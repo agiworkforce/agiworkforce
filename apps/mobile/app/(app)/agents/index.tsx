@@ -1,10 +1,9 @@
 import { useCallback, useState } from 'react';
 import { View, useWindowDimensions, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { Menu, Bot } from 'lucide-react-native';
+import { ArrowLeft, Bot } from 'lucide-react-native';
 import { Text } from '@/components/ui/text';
 import { AgentCard } from '@/components/agents/AgentCard';
 import { useAgentStore } from '@/stores/agentStore';
@@ -12,7 +11,6 @@ import { useConnectionStore } from '@/stores/connectionStore';
 import { colors } from '@/lib/theme';
 
 export default function AgentsScreen() {
-  const navigation = useNavigation();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
@@ -46,15 +44,22 @@ export default function AgentsScreen() {
     setTimeout(() => setRefreshing(false), 1500);
   }, [connectionStatus, sendControl]);
 
+  const handleBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(app)' as Parameters<typeof router.replace>[0]);
+  }, [router]);
+
   return (
     <SafeAreaView className="flex-1 bg-surface-base">
       {/* Header */}
-      <View className="flex-row items-center px-4 h-12 gap-3">
+      <View className="flex-row items-center px-3 h-12 gap-3">
         <Pressable
-          onPress={() => navigation.dispatch(DrawerActions.toggleDrawer())}
-          className="p-2 -ml-2 rounded-lg active:bg-white/5"
+          onPress={handleBack}
+          className="p-2 rounded-lg active:bg-white/5"
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
         >
-          <Menu size={22} color={colors.textSecondary} />
+          <ArrowLeft size={20} color={colors.textSecondary} />
         </Pressable>
 
         <View className="flex-row items-center gap-2 flex-1">
