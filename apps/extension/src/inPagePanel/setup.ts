@@ -1,14 +1,6 @@
 /**
- * In-page panel setup entry point.
- *
- * `setupInPagePanel()` is called by content.ts inside `initialize()`.
- * It is gated on the `in_page_panel_enabled` chrome.storage.local flag
- * (default: true). The user can toggle this off from the popup.
- *
- * Replaces the previous `injectFloatingOverlay()` call so the launcher and
- * panel coexist in a single shadow-DOM host tree.
- *
- * @module inPagePanel/setup
+ * @deprecated import from 'features/content/in-page-panel' instead.
+ * Re-export shim — canonical source: src/features/content/in-page-panel/setup.ts
  */
 
 import { createLauncher, loadPosition, applyPosition, attachScrollBehaviour } from './launcher';

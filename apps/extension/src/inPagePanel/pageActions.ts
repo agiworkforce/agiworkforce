@@ -1,14 +1,6 @@
 /**
- * Page-aware action definitions for the in-page chat overlay.
- *
- * `getPageActions(url)` returns 3-4 quick-action chips appropriate for the
- * current page. Site-specific templates are checked first (YouTube watch pages,
- * GitHub PRs), then generic defaults are returned for all other pages.
- *
- * Each Action carries the chip label, a prompt template function, and an
- * optional icon (single Unicode character for zero-weight rendering).
- *
- * @module inPagePanel/pageActions
+ * @deprecated import from 'features/content/in-page-panel' instead.
+ * Re-export shim — canonical source: src/features/content/in-page-panel/pageActions.ts
  */
 
 export interface PageAction {

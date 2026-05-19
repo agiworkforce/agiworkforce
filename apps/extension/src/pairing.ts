@@ -1,20 +1,11 @@
 /**
- * Desktop pairing state machine for the Chrome extension.
+ * @deprecated import from 'features/native-bridge' instead.
  *
- * States: IDLE → REQUESTING → PAIRED | ERROR
- *         PAIRED → IDLE (unpair)
- *
- * The token returned by the desktop is stored in chrome.storage.session
- * ('agi_bridge_token') so background.ts can attach it to bridge requests
- * as X-Bridge-Token without further reads.
- *
- * The desktop endpoint is POST http://127.0.0.1:8787/pair (or overridden
- * bridge URL + /pair). If the desktop is not yet running an actual /pair
- * endpoint, the flow degrades gracefully: request fails → ERROR state with
- * a clear message.
- *
- * Desktop bridge must implement POST /pair and return
- * { token: string; fingerprint: string }.
+ * Re-export shim — canonical source has moved to
+ * `src/features/native-bridge/pairing.ts`. This file is kept so that:
+ *   - Existing test imports (`../src/pairing`) resolve unchanged.
+ *   - `popup.ts` keeps its current import path unchanged.
+ * Do not add new imports to this path.
  */
 
 export type PairingPhase = 'idle' | 'requesting' | 'paired' | 'error';
