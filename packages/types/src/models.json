@@ -13,14 +13,8 @@
     "managed_cloud": {
       "label": "Managed Cloud",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 1,
-        "outputPerMillion": 1
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 1 },
       "modelPrefixes": ["ideogram"],
       "aliases": ["managed_cloud", "managedcloud", "cloud"],
       "defaultModel": "gemini-3.1-flash-lite",
@@ -38,14 +32,8 @@
     "openai": {
       "label": "OpenAI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 1,
-        "outputPerMillion": 1
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 1 },
       "modelPrefixes": ["gpt-", "o1", "o3", "o4", "dall-e", "tts-", "whisper", "sora", "gpt-image"],
       "aliases": [],
       "defaultModel": "gpt-5.5",
@@ -80,14 +68,8 @@
     "anthropic": {
       "label": "Anthropic",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1.05,
-        "completion": 1.05
-      },
-      "defaultPricing": {
-        "inputPerMillion": 3,
-        "outputPerMillion": 15
-      },
+      "tokenMultiplier": { "prompt": 1.05, "completion": 1.05 },
+      "defaultPricing": { "inputPerMillion": 3, "outputPerMillion": 15 },
       "modelPrefixes": ["claude"],
       "aliases": [],
       "defaultModel": "claude-sonnet-4.6",
@@ -113,14 +95,8 @@
     "google": {
       "label": "Google",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 0.95,
-        "completion": 0.95
-      },
-      "defaultPricing": {
-        "inputPerMillion": 1,
-        "outputPerMillion": 5
-      },
+      "tokenMultiplier": { "prompt": 0.95, "completion": 0.95 },
+      "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 5 },
       "modelPrefixes": ["gemini", "imagen", "veo"],
       "aliases": [],
       "defaultModel": "gemini-3.1-pro-preview",
@@ -143,14 +119,8 @@
     "xai": {
       "label": "xAI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.2,
-        "outputPerMillion": 0.5
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.2, "outputPerMillion": 0.5 },
       "modelPrefixes": ["grok"],
       "aliases": ["xai", "grok"],
       "defaultModel": "grok-4.3",
@@ -181,14 +151,8 @@
     "deepseek": {
       "label": "DeepSeek",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1.05,
-        "completion": 1.05
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.14,
-        "outputPerMillion": 0.28
-      },
+      "tokenMultiplier": { "prompt": 1.05, "completion": 1.05 },
+      "defaultPricing": { "inputPerMillion": 0.14, "outputPerMillion": 0.28 },
       "modelPrefixes": ["deepseek"],
       "aliases": [],
       "defaultModel": "deepseek-v4-flash",
@@ -212,14 +176,8 @@
     "qwen": {
       "label": "Qwen",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.5,
-        "outputPerMillion": 2
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.5, "outputPerMillion": 2 },
       "modelPrefixes": ["qwen"],
       "aliases": ["qwen", "alibaba"],
       "defaultModel": "qwen-max",
@@ -236,14 +194,8 @@
     "moonshot": {
       "label": "Moonshot AI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.95,
-        "outputPerMillion": 4
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.95, "outputPerMillion": 4 },
       "modelPrefixes": ["kimi", "moonshot"],
       "aliases": ["moonshot", "kimi"],
       "defaultModel": "kimi-k2.6",
@@ -266,14 +218,8 @@
     "perplexity": {
       "label": "Perplexity",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 1,
-        "outputPerMillion": 1
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 1 },
       "modelPrefixes": ["sonar"],
       "aliases": ["perplexity", "pplx", "sonar"],
       "defaultModel": "sonar-deep-research",
@@ -290,14 +236,8 @@
     "zhipu": {
       "label": "ZhipuAI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 1.4,
-        "outputPerMillion": 4.4
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 1.4, "outputPerMillion": 4.4 },
       "modelPrefixes": ["glm"],
       "aliases": ["zhipu", "zhipuai", "bigmodel", "glm", "z.ai", "zai"],
       "defaultModel": "glm-5.1",
@@ -319,14 +259,8 @@
     "mistral": {
       "label": "Mistral AI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.5,
-        "outputPerMillion": 1.5
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.5, "outputPerMillion": 1.5 },
       "modelPrefixes": ["mistral", "codestral", "pixtral"],
       "aliases": ["mistral", "mistral-ai", "mistral_ai"],
       "defaultModel": "mistral-large-3",
@@ -343,14 +277,8 @@
     "groq": {
       "label": "Groq",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.27,
-        "outputPerMillion": 0.27
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.27, "outputPerMillion": 0.27 },
       "modelPrefixes": [],
       "aliases": ["groq"],
       "defaultModel": "llama-3.3-70b-versatile",
@@ -367,14 +295,8 @@
     "together": {
       "label": "Together AI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.88,
-        "outputPerMillion": 0.88
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.88, "outputPerMillion": 0.88 },
       "modelPrefixes": [],
       "aliases": ["together", "together-ai", "together_ai", "togetherai"],
       "defaultModel": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
@@ -391,14 +313,8 @@
     "fireworks": {
       "label": "Fireworks AI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.9,
-        "outputPerMillion": 0.9
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.9, "outputPerMillion": 0.9 },
       "modelPrefixes": ["accounts/fireworks"],
       "aliases": ["fireworks", "fireworks-ai", "fireworks_ai", "fireworksai"],
       "defaultModel": "accounts/fireworks/models/llama-v3p3-70b-instruct",
@@ -415,14 +331,8 @@
     "cerebras": {
       "label": "Cerebras",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.1,
-        "outputPerMillion": 0.1
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.1, "outputPerMillion": 0.1 },
       "modelPrefixes": [],
       "aliases": ["cerebras"],
       "defaultModel": "llama-3.3-70b",
@@ -439,14 +349,8 @@
     "deepinfra": {
       "label": "DeepInfra",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.35,
-        "outputPerMillion": 0.35
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.35, "outputPerMillion": 0.35 },
       "modelPrefixes": [],
       "aliases": ["deepinfra", "deep-infra", "deep_infra"],
       "defaultModel": "meta-llama/Llama-3.3-70B-Instruct",
@@ -463,14 +367,8 @@
     "cohere": {
       "label": "Cohere",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 2.5,
-        "outputPerMillion": 10
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 2.5, "outputPerMillion": 10 },
       "modelPrefixes": ["command"],
       "aliases": ["cohere"],
       "defaultModel": "command-r-plus",
@@ -487,14 +385,8 @@
     "ai21": {
       "label": "AI21 Labs",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.2,
-        "outputPerMillion": 0.8
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.2, "outputPerMillion": 0.8 },
       "modelPrefixes": ["jamba"],
       "aliases": ["ai21", "ai21-labs", "ai21_labs"],
       "defaultModel": "jamba-1.5-large",
@@ -511,14 +403,8 @@
     "sambanova": {
       "label": "Sambanova",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.1,
-        "outputPerMillion": 0.1
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.1, "outputPerMillion": 0.1 },
       "modelPrefixes": ["Meta-Llama"],
       "aliases": ["sambanova", "samba-nova", "samba_nova"],
       "defaultModel": "Meta-Llama-3.3-70B-Instruct",
@@ -535,14 +421,8 @@
     "azure": {
       "label": "Azure OpenAI",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 2.5,
-        "outputPerMillion": 10
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 2.5, "outputPerMillion": 10 },
       "modelPrefixes": [],
       "aliases": ["azure", "azure-openai", "azure_openai"],
       "defaultModel": "gpt-5.5",
@@ -559,14 +439,8 @@
     "bedrock": {
       "label": "AWS Bedrock",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 3,
-        "outputPerMillion": 15
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 3, "outputPerMillion": 15 },
       "modelPrefixes": ["anthropic.", "amazon.", "meta.", "ai21.", "cohere.", "mistral."],
       "aliases": ["bedrock", "aws-bedrock", "aws_bedrock"],
       "defaultModel": "anthropic.claude-sonnet-4-6-v1:0",
@@ -583,14 +457,8 @@
     "nvidia_nim": {
       "label": "NVIDIA NIM",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0.5,
-        "outputPerMillion": 1.5
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0.5, "outputPerMillion": 1.5 },
       "modelPrefixes": ["nvidia/", "meta/", "mistralai/"],
       "aliases": ["nvidia_nim", "nvidia-nim", "nim"],
       "defaultModel": "nvidia/llama-3.3-nemotron-super-49b-v1",
@@ -607,14 +475,8 @@
     "open_router": {
       "label": "OpenRouter",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0,
-        "outputPerMillion": 0
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0, "outputPerMillion": 0 },
       "modelPrefixes": ["meta-llama/", "mistralai/", "nvidia/", "qwen/", "google/", "openrouter/"],
       "aliases": ["open_router", "openrouter", "open-router"],
       "defaultModel": "meta-llama/llama-3.3-70b-instruct:free",
@@ -631,14 +493,8 @@
     "ollama": {
       "label": "Ollama (Local)",
       "sseDelimiter": "\n",
-      "tokenMultiplier": {
-        "prompt": 1.1,
-        "completion": 1.1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0,
-        "outputPerMillion": 0
-      },
+      "tokenMultiplier": { "prompt": 1.1, "completion": 1.1 },
+      "defaultPricing": { "inputPerMillion": 0, "outputPerMillion": 0 },
       "modelPrefixes": [],
       "aliases": [],
       "defaultModel": "",
@@ -655,14 +511,8 @@
     "runway": {
       "label": "Runway",
       "sseDelimiter": "\n\n",
-      "tokenMultiplier": {
-        "prompt": 1,
-        "completion": 1
-      },
-      "defaultPricing": {
-        "inputPerMillion": 0,
-        "outputPerMillion": 0
-      },
+      "tokenMultiplier": { "prompt": 1, "completion": 1 },
+      "defaultPricing": { "inputPerMillion": 0, "outputPerMillion": 0 },
       "modelPrefixes": ["runway", "gen4_"],
       "aliases": ["runway-ml", "runwayml"],
       "defaultModel": "runway-gen-4",
@@ -817,13 +667,7 @@
         "research": true,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 84.5,
-        "humaneval": 98,
-        "mmlu": 92.5,
-        "gpqa": 86,
-        "aime": 92
-      },
+      "benchmarks": { "swebench": 84.5, "humaneval": 98, "mmlu": 92.5, "gpqa": 86, "aime": 92 },
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "best",
@@ -837,10 +681,11 @@
       "name": "Claude 4.8 Opus",
       "provider": "anthropic",
       "modelType": "reasoning",
+      "variantPartner": "claude-sonnet-4.6",
       "contextWindow": 1000000,
       "inputCost": 5,
       "outputCost": 25,
-      "variantPartner": "claude-sonnet-4.6",
+      "cached_input": 0.5,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -860,14 +705,9 @@
       "qualityTier": "best",
       "bestFor": ["Frontier Coding", "Agentic Workflows", "Computer Use", "Long Documents"],
       "released": "May 2026",
-      "cached_input": 0.5,
       "deprecation_date": null,
       "tokenizer_drift_factor": 0.35,
-      "tokenizer_drift_range": {
-        "min": 1,
-        "max": 1.35,
-        "unit": "multiplier-vs-baseline"
-      },
+      "tokenizer_drift_range": { "min": 1, "max": 1.35, "unit": "multiplier-vs-baseline" },
       "tokenizer_drift_warning": "Claude Opus 4.8 inherits the Opus 4.7 tokenizer baseline (re-baselined 2026-04): the same input text can yield 1.0x to 1.35x tokens vs prior Claude families (Sonnet 4.6, Opus <=4.6). Re-baseline cost + latency budgets; cached prompts from earlier models may overshoot the context window. See packages/routing/src/three-tier-router.ts ESTIMATE_INFLATION."
     },
     "claude-sonnet-4.6": {
@@ -876,10 +716,10 @@
       "name": "Claude 4.6 Sonnet",
       "provider": "anthropic",
       "modelType": "code",
+      "variantPartner": "claude-opus-4.8",
       "contextWindow": 200000,
       "inputCost": 3,
       "outputCost": 15,
-      "variantPartner": "claude-opus-4.8",
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -894,13 +734,7 @@
         "research": true,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 78.5,
-        "humaneval": 96.2,
-        "mmlu": 89.5,
-        "gpqa": 76,
-        "aime": 88
-      },
+      "benchmarks": { "swebench": 78.5, "humaneval": 96.2, "mmlu": 89.5, "gpqa": 76, "aime": 88 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -931,13 +765,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 45,
-        "humaneval": 88,
-        "mmlu": 85,
-        "gpqa": 55,
-        "aime": 40
-      },
+      "benchmarks": { "swebench": 45, "humaneval": 88, "mmlu": 85, "gpqa": 55, "aime": 40 },
       "speed": "very-fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -957,10 +785,10 @@
       "name": "Gemini 3.1 Pro",
       "provider": "google",
       "modelType": "reasoning",
+      "variantPartner": "gemini-3.1-flash-lite",
       "contextWindow": 2000000,
       "inputCost": 2,
       "outputCost": 12,
-      "variantPartner": "gemini-3.1-flash-lite",
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -975,13 +803,7 @@
         "research": true,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 74.2,
-        "humaneval": 93.5,
-        "mmlu": 89.5,
-        "gpqa": 91.9,
-        "aime": 95
-      },
+      "benchmarks": { "swebench": 74.2, "humaneval": 93.5, "mmlu": 89.5, "gpqa": 91.9, "aime": 95 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -995,10 +817,10 @@
       "name": "Gemini 3.1 Flash Lite",
       "provider": "google",
       "modelType": "chat",
+      "variantPartner": "gemini-3.1-pro-preview",
       "contextWindow": 1000000,
       "inputCost": 0.25,
       "outputCost": 1.5,
-      "variantPartner": "gemini-3.1-pro-preview",
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1013,13 +835,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 76.2,
-        "humaneval": 91,
-        "mmlu": 88.6,
-        "gpqa": 60,
-        "aime": 88
-      },
+      "benchmarks": { "swebench": 76.2, "humaneval": 91, "mmlu": 88.6, "gpqa": 60, "aime": 88 },
       "speed": "very-fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -1172,13 +988,7 @@
         "research": true,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 68,
-        "humaneval": 96.5,
-        "mmlu": 91.5,
-        "gpqa": 80,
-        "aime": 82
-      },
+      "benchmarks": { "swebench": 68, "humaneval": 96.5, "mmlu": 91.5, "gpqa": 80, "aime": 82 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "best",
@@ -1209,13 +1019,7 @@
         "research": true,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 55.3,
-        "humaneval": 94.2,
-        "mmlu": 89.8,
-        "gpqa": 74.5,
-        "aime": 70
-      },
+      "benchmarks": { "swebench": 55.3, "humaneval": 94.2, "mmlu": 89.8, "gpqa": 74.5, "aime": 70 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -1247,13 +1051,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 42,
-        "humaneval": 88.5,
-        "mmlu": 84.2,
-        "gpqa": 58,
-        "aime": 45
-      },
+      "benchmarks": { "swebench": 42, "humaneval": 88.5, "mmlu": 84.2, "gpqa": 58, "aime": 45 },
       "speed": "very-fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -1285,13 +1083,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 35,
-        "humaneval": 75,
-        "mmlu": 78,
-        "gpqa": 42,
-        "aime": 30
-      },
+      "benchmarks": { "swebench": 35, "humaneval": 75, "mmlu": 78, "gpqa": 42, "aime": 30 },
       "speed": "very-fast",
       "quality": "fair",
       "qualityTier": "fast",
@@ -1323,13 +1115,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 48,
-        "humaneval": 85,
-        "mmlu": 85,
-        "gpqa": 60,
-        "aime": 55
-      },
+      "benchmarks": { "swebench": 48, "humaneval": 85, "mmlu": 85, "gpqa": 60, "aime": 55 },
       "speed": "fast",
       "quality": "good",
       "qualityTier": "balanced",
@@ -1392,13 +1178,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 30,
-        "humaneval": 70,
-        "mmlu": 75,
-        "gpqa": 38,
-        "aime": 25
-      },
+      "benchmarks": { "swebench": 30, "humaneval": 70, "mmlu": 75, "gpqa": 38, "aime": 25 },
       "speed": "very-fast",
       "quality": "fair",
       "qualityTier": "fast",
@@ -1413,10 +1193,11 @@
       "name": "DeepSeek V4 Flash",
       "provider": "deepseek",
       "modelType": "code",
+      "variantPartner": "deepseek-v4-pro",
       "contextWindow": 1000000,
       "inputCost": 0.14,
       "outputCost": 0.28,
-      "variantPartner": "deepseek-v4-pro",
+      "cached_input": 0.0028,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1431,19 +1212,12 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 75,
-        "humaneval": 95,
-        "mmlu": 87,
-        "gpqa": 75,
-        "aime": 85
-      },
+      "benchmarks": { "swebench": 75, "humaneval": 95, "mmlu": 87, "gpqa": 75, "aime": 85 },
       "speed": "very-fast",
       "quality": "excellent",
       "qualityTier": "fast",
       "bestFor": ["Cost-Effective", "Coding", "Long Context", "Multimodal", "High Volume"],
       "released": "April 2026",
-      "cached_input": 0.0028,
       "deprecation_date": null
     },
     "deepseek-v4-pro": {
@@ -1452,10 +1226,11 @@
       "name": "DeepSeek V4 Pro",
       "provider": "deepseek",
       "modelType": "reasoning",
-      "contextWindow": 1000000,
-      "inputCost": 0.14,
-      "outputCost": 0.28,
       "variantPartner": "deepseek-v4-flash",
+      "contextWindow": 1000000,
+      "inputCost": 0.435,
+      "outputCost": 0.87,
+      "cached_input": 0.003625,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1470,13 +1245,7 @@
         "research": true,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 81,
-        "humaneval": 96,
-        "mmlu": 92,
-        "gpqa": 87,
-        "aime": 95
-      },
+      "benchmarks": { "swebench": 81, "humaneval": 96, "mmlu": 92, "gpqa": 87, "aime": 95 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "best",
@@ -1488,14 +1257,8 @@
         "Cost-Effective"
       ],
       "released": "April 2026",
-      "cached_input": 0.0028,
-      "promo_expires_at": "2026-05-31T15:59:00Z",
-      "post_promo_prices": {
-        "input": 1.74,
-        "output": 3.48,
-        "cached_input": 0.0145
-      },
-      "deprecation_date": null
+      "deprecation_date": null,
+      "pricingNote": "DeepSeek made its 75% V4-Pro launch discount permanent on 2026-05-22: flat $0.435/$0.87 per 1M tokens, cache-read $0.003625. No post-promo reversion."
     },
     "qwen-max": {
       "id": "qwen-max",
@@ -1504,8 +1267,8 @@
       "provider": "qwen",
       "modelType": "reasoning",
       "contextWindow": 128000,
-      "inputCost": 1.2,
-      "outputCost": 6,
+      "inputCost": 1.6,
+      "outputCost": 6.4,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1520,13 +1283,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 58,
-        "humaneval": 93,
-        "mmlu": 88,
-        "gpqa": 65,
-        "aime": 60
-      },
+      "benchmarks": { "swebench": 58, "humaneval": 93, "mmlu": 88, "gpqa": 65, "aime": 60 },
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -1541,8 +1298,9 @@
       "provider": "qwen",
       "modelType": "multimodal",
       "contextWindow": 1000000,
-      "inputCost": 0.4,
-      "outputCost": 1.2,
+      "inputCost": 0.5,
+      "outputCost": 3,
+      "cached_input": 0.05,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1557,13 +1315,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 70,
-        "humaneval": 94,
-        "mmlu": 90,
-        "gpqa": 78,
-        "aime": 88
-      },
+      "benchmarks": { "swebench": 70, "humaneval": 94, "mmlu": 90, "gpqa": 78, "aime": 88 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -1600,13 +1352,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 25,
-        "humaneval": 70,
-        "mmlu": 75,
-        "gpqa": 35,
-        "aime": 25
-      },
+      "benchmarks": { "swebench": 25, "humaneval": 70, "mmlu": 75, "gpqa": 35, "aime": 25 },
       "speed": "very-fast",
       "quality": "fair",
       "qualityTier": "fast",
@@ -1622,7 +1368,7 @@
       "modelType": "chat",
       "contextWindow": 1000000,
       "inputCost": 0.05,
-      "outputCost": 0.3,
+      "outputCost": 0.2,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1637,13 +1383,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 28,
-        "humaneval": 72,
-        "mmlu": 76,
-        "gpqa": 38,
-        "aime": 28
-      },
+      "benchmarks": { "swebench": 28, "humaneval": 72, "mmlu": 76, "gpqa": 38, "aime": 28 },
       "speed": "very-fast",
       "quality": "fair",
       "qualityTier": "fast",
@@ -1674,13 +1414,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 40,
-        "humaneval": 82,
-        "mmlu": 70,
-        "gpqa": 35,
-        "aime": 25
-      },
+      "benchmarks": { "swebench": 40, "humaneval": 82, "mmlu": 70, "gpqa": 35, "aime": 25 },
       "speed": "very-fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -1711,13 +1445,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 52,
-        "humaneval": 88,
-        "mmlu": 82,
-        "gpqa": 50,
-        "aime": 45
-      },
+      "benchmarks": { "swebench": 52, "humaneval": 88, "mmlu": 82, "gpqa": 50, "aime": 45 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -1732,8 +1460,9 @@
       "provider": "moonshot",
       "modelType": "multimodal",
       "contextWindow": 262144,
-      "inputCost": 0.6,
-      "outputCost": 2.5,
+      "inputCost": 0.95,
+      "outputCost": 4,
+      "cached_input": 0.16,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1748,13 +1477,7 @@
         "research": false,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 80.2,
-        "humaneval": 96,
-        "mmlu": 89,
-        "gpqa": 86,
-        "aime": 99
-      },
+      "benchmarks": { "swebench": 80.2, "humaneval": 96, "mmlu": 89, "gpqa": 86, "aime": 99 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "best",
@@ -1766,7 +1489,6 @@
         "Video"
       ],
       "released": "April 2026",
-      "cached_input": 0.15,
       "deprecation_date": null,
       "supersedes": [
         "kimi-k2.5",
@@ -1801,13 +1523,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 55,
-        "humaneval": 92,
-        "mmlu": 88,
-        "gpqa": 68,
-        "aime": 62
-      },
+      "benchmarks": { "swebench": 55, "humaneval": 92, "mmlu": 88, "gpqa": 68, "aime": 62 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -1838,13 +1554,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 42,
-        "humaneval": 85,
-        "mmlu": 84,
-        "gpqa": 55,
-        "aime": 45
-      },
+      "benchmarks": { "swebench": 42, "humaneval": 85, "mmlu": 84, "gpqa": 55, "aime": 45 },
       "speed": "fast",
       "quality": "good",
       "qualityTier": "balanced",
@@ -1905,11 +1615,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 48,
-        "humaneval": 90,
-        "mmlu": 72
-      },
+      "benchmarks": { "swebench": 48, "humaneval": 90, "mmlu": 72 },
       "speed": "very-fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -1954,8 +1660,9 @@
       "provider": "zhipu",
       "modelType": "code",
       "contextWindow": 128000,
-      "inputCost": 0.14,
-      "outputCost": 0.42,
+      "inputCost": 0.6,
+      "outputCost": 2.2,
+      "cached_input": 0.11,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -1970,13 +1677,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 73.8,
-        "humaneval": 85,
-        "mmlu": 88,
-        "gpqa": 85.7,
-        "aime": 95.7
-      },
+      "benchmarks": { "swebench": 73.8, "humaneval": 85, "mmlu": 88, "gpqa": 85.7, "aime": 95.7 },
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -1994,6 +1695,7 @@
       "contextWindow": 200000,
       "inputCost": 1.4,
       "outputCost": 4.4,
+      "cached_input": 0.26,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -2008,13 +1710,7 @@
         "research": true,
         "codeExecution": true
       },
-      "benchmarks": {
-        "swebench": 79,
-        "humaneval": 92,
-        "mmlu": 90,
-        "gpqa": 84,
-        "aime": 92
-      },
+      "benchmarks": { "swebench": 79, "humaneval": 92, "mmlu": 90, "gpqa": 84, "aime": 92 },
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "best",
@@ -2035,8 +1731,9 @@
       "provider": "zhipu",
       "modelType": "multimodal",
       "contextWindow": 128000,
-      "inputCost": 0.14,
-      "outputCost": 0.42,
+      "inputCost": 0.3,
+      "outputCost": 0.9,
+      "cached_input": 0.05,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -2051,13 +1748,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 68,
-        "humaneval": 82,
-        "mmlu": 86,
-        "gpqa": 58,
-        "aime": 75
-      },
+      "benchmarks": { "swebench": 68, "humaneval": 82, "mmlu": 86, "gpqa": 58, "aime": 75 },
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -2089,13 +1780,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "swebench": 45,
-        "humaneval": 75,
-        "mmlu": 78,
-        "gpqa": 40,
-        "aime": 45
-      },
+      "benchmarks": { "swebench": 45, "humaneval": 75, "mmlu": 78, "gpqa": 40, "aime": 45 },
       "speed": "very-fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -2127,9 +1812,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "mmlu": 75
-      },
+      "benchmarks": { "mmlu": 75 },
       "speed": "fast",
       "quality": "good",
       "qualityTier": "fast",
@@ -2160,10 +1843,7 @@
         "research": false,
         "codeExecution": false
       },
-      "benchmarks": {
-        "mmlu": 82,
-        "gpqa": 55
-      },
+      "benchmarks": { "mmlu": 82, "gpqa": 55 },
       "speed": "medium",
       "quality": "good",
       "qualityTier": "balanced",
@@ -2194,10 +1874,7 @@
         "research": true,
         "codeExecution": false
       },
-      "benchmarks": {
-        "mmlu": 85,
-        "gpqa": 62
-      },
+      "benchmarks": { "mmlu": 85, "gpqa": 62 },
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -2228,9 +1905,7 @@
         "research": true,
         "codeExecution": false
       },
-      "benchmarks": {
-        "mmlu": 88
-      },
+      "benchmarks": { "mmlu": 88 },
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "balanced",
@@ -2261,9 +1936,7 @@
         "research": true,
         "codeExecution": false
       },
-      "benchmarks": {
-        "mmlu": 88
-      },
+      "benchmarks": { "mmlu": 88 },
       "speed": "slow",
       "quality": "excellent",
       "qualityTier": "best",
@@ -2310,7 +1983,6 @@
       "contextWindow": 4000,
       "inputCost": 0,
       "outputCost": 20,
-      "imagePerImageCost": 0.02,
       "capabilities": {
         "streaming": false,
         "tools": false,
@@ -2330,8 +2002,9 @@
       "qualityTier": "economy",
       "bestFor": ["Quick Images", "High Volume"],
       "released": "2026",
-      "pricingNote": "Fast variant of Imagen 4 — $0.02/image at 1024x1024 (vs $0.04 for Imagen 4 standard, $0.06 for Ultra). Per auto-routing-spec.md §4 Pool B image slot.",
-      "deprecation_date": null
+      "deprecation_date": null,
+      "imagePerImageCost": 0.02,
+      "pricingNote": "Fast variant of Imagen 4 — $0.02/image at 1024x1024 (vs $0.04 for Imagen 4 standard, $0.06 for Ultra). Per auto-routing-spec.md §4 Pool B image slot."
     },
     "runway-gen-4": {
       "id": "runway-gen-4",
@@ -2342,7 +2015,6 @@
       "contextWindow": 4000,
       "inputCost": 0,
       "outputCost": 0,
-      "videoPerSecondCost": 0.05,
       "capabilities": {
         "streaming": false,
         "tools": false,
@@ -2362,8 +2034,9 @@
       "qualityTier": "balanced",
       "bestFor": ["AI Video Generation", "Pro+ / Max tiers"],
       "released": "2025",
-      "pricingNote": "Per auto-routing-spec.md §4 Pool B video slot. ~$0.05/second at 720p. Pro+ caps at 60 sec/mo (~$3 COGS); Max caps at 5 min/mo. Sora-2 unavailable as of April 2026 — Runway Gen-4 is the chosen replacement.",
-      "deprecation_date": null
+      "deprecation_date": null,
+      "videoPerSecondCost": 0.05,
+      "pricingNote": "Per auto-routing-spec.md §4 Pool B video slot. ~$0.05/second at 720p. Pro+ caps at 60 sec/mo (~$3 COGS); Max caps at 5 min/mo. Sora-2 unavailable as of April 2026 — Runway Gen-4 is the chosen replacement."
     },
     "imagen-4-ultra": {
       "id": "imagen-4-ultra",
@@ -3032,10 +2705,10 @@
       "name": "GPT-5.4 Mini",
       "provider": "openai",
       "modelType": "reasoning",
+      "variantPartner": "gpt-5.5",
       "contextWindow": 400000,
       "inputCost": 0.75,
       "outputCost": 4.5,
-      "variantPartner": "gpt-5.5",
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -3081,155 +2754,61 @@
   },
   "modelPresets": {
     "managed_cloud": [
-      {
-        "value": "auto-economy",
-        "label": "Auto (Economy)"
-      },
-      {
-        "value": "auto-balanced",
-        "label": "Auto Balanced"
-      },
-      {
-        "value": "auto-premium",
-        "label": "Auto (Best Model)"
-      }
+      { "value": "auto-economy", "label": "Auto (Economy)" },
+      { "value": "auto-balanced", "label": "Auto Balanced" },
+      { "value": "auto-premium", "label": "Auto (Best Model)" }
     ],
     "ollama": [],
     "openai": [
-      {
-        "value": "gpt-5.5",
-        "label": "GPT-5.5"
-      },
-      {
-        "value": "gpt-5.4-mini",
-        "label": "GPT-5.4 Mini"
-      }
+      { "value": "gpt-5.5", "label": "GPT-5.5" },
+      { "value": "gpt-5.4-mini", "label": "GPT-5.4 Mini" }
     ],
     "anthropic": [
-      {
-        "value": "claude-sonnet-4.6",
-        "label": "Claude 4.6 Sonnet"
-      },
-      {
-        "value": "claude-haiku-4.5",
-        "label": "Claude 4.5 Haiku"
-      }
+      { "value": "claude-sonnet-4.6", "label": "Claude 4.6 Sonnet" },
+      { "value": "claude-haiku-4.5", "label": "Claude 4.5 Haiku" }
     ],
     "google": [
-      {
-        "value": "gemini-3.1-pro-preview",
-        "label": "Gemini 3.1 Pro"
-      },
-      {
-        "value": "gemini-3.1-flash-lite",
-        "label": "Gemini 3.1 Flash Lite"
-      }
+      { "value": "gemini-3.1-pro-preview", "label": "Gemini 3.1 Pro" },
+      { "value": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash Lite" }
     ],
     "xai": [
-      {
-        "value": "grok-4.3",
-        "label": "Grok 4.3"
-      },
-      {
-        "value": "grok-4-1-fast-reasoning",
-        "label": "Grok 4.1 Fast Reasoning"
-      }
+      { "value": "grok-4.3", "label": "Grok 4.3" },
+      { "value": "grok-4-1-fast-reasoning", "label": "Grok 4.1 Fast Reasoning" }
     ],
     "deepseek": [
-      {
-        "value": "deepseek-v4-pro",
-        "label": "DeepSeek V4 Pro"
-      },
-      {
-        "value": "deepseek-v4-flash",
-        "label": "DeepSeek V4 Flash"
-      }
+      { "value": "deepseek-v4-pro", "label": "DeepSeek V4 Pro" },
+      { "value": "deepseek-v4-flash", "label": "DeepSeek V4 Flash" }
     ],
     "qwen": [
-      {
-        "value": "qwen-3.6-plus",
-        "label": "Qwen 3.6 Plus"
-      },
-      {
-        "value": "qwen-max",
-        "label": "Qwen Max"
-      }
+      { "value": "qwen-3.6-plus", "label": "Qwen 3.6 Plus" },
+      { "value": "qwen-max", "label": "Qwen Max" }
     ],
-    "moonshot": [
-      {
-        "value": "kimi-k2.6",
-        "label": "Kimi K2.6"
-      }
-    ],
+    "moonshot": [{ "value": "kimi-k2.6", "label": "Kimi K2.6" }],
     "perplexity": [],
-    "zhipu": [
-      {
-        "value": "glm-5.1",
-        "label": "GLM-5.1"
-      }
-    ],
+    "zhipu": [{ "value": "glm-5.1", "label": "GLM-5.1" }],
     "mistral": [
-      {
-        "value": "mistral-large-3",
-        "label": "Mistral Large 3"
-      },
-      {
-        "value": "mistral-medium-3",
-        "label": "Mistral Medium 3.1"
-      },
-      {
-        "value": "mistral-small-3",
-        "label": "Mistral Small 4"
-      },
-      {
-        "value": "codestral-2",
-        "label": "Codestral 2"
-      },
-      {
-        "value": "pixtral-large",
-        "label": "Pixtral Large"
-      }
+      { "value": "mistral-large-3", "label": "Mistral Large 3" },
+      { "value": "mistral-medium-3", "label": "Mistral Medium 3.1" },
+      { "value": "mistral-small-3", "label": "Mistral Small 4" },
+      { "value": "codestral-2", "label": "Codestral 2" },
+      { "value": "pixtral-large", "label": "Pixtral Large" }
     ],
     "groq": [
-      {
-        "value": "groq-llama-3.3-70b",
-        "label": "Llama 3.3 70B (Groq)"
-      },
-      {
-        "value": "groq-llama-3.1-8b",
-        "label": "Llama 3.1 8B Instant (Groq)"
-      }
+      { "value": "groq-llama-3.3-70b", "label": "Llama 3.3 70B (Groq)" },
+      { "value": "groq-llama-3.1-8b", "label": "Llama 3.1 8B Instant (Groq)" }
     ],
     "nvidia_nim": [],
     "open_router": [
-      {
-        "value": "anthropic/claude-opus-4",
-        "label": "Claude Opus 4 (via OpenRouter)"
-      },
-      {
-        "value": "openai/gpt-4o",
-        "label": "GPT-4o (via OpenRouter)"
-      },
-      {
-        "value": "google/gemini-2.5-pro",
-        "label": "Gemini 2.5 Pro (via OpenRouter)"
-      },
-      {
-        "value": "deepseek/deepseek-r1",
-        "label": "DeepSeek R1 (via OpenRouter)"
-      },
-      {
-        "value": "meta-llama/llama-3.3-70b-instruct:free",
-        "label": "Llama 3.3 70B (Free)"
-      },
+      { "value": "anthropic/claude-opus-4", "label": "Claude Opus 4 (via OpenRouter)" },
+      { "value": "openai/gpt-4o", "label": "GPT-4o (via OpenRouter)" },
+      { "value": "google/gemini-2.5-pro", "label": "Gemini 2.5 Pro (via OpenRouter)" },
+      { "value": "deepseek/deepseek-r1", "label": "DeepSeek R1 (via OpenRouter)" },
+      { "value": "meta-llama/llama-3.3-70b-instruct:free", "label": "Llama 3.3 70B (Free)" },
       {
         "value": "mistralai/mistral-small-3.1-24b-instruct:free",
         "label": "Mistral Small 3.1 (Free)"
       },
-      {
-        "value": "qwen/qwen3-coder:free",
-        "label": "Qwen3 Coder (Free)"
-      },
+      { "value": "qwen/qwen3-coder:free", "label": "Qwen3 Coder (Free)" },
       {
         "value": "nvidia/llama-3.3-nemotron-super-49b-v1:free",
         "label": "Nemotron Super 49B (Free)"
