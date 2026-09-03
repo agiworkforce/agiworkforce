@@ -20,6 +20,7 @@ import { SubscriptionService } from '@/lib/services/subscription-service';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
 
 export const runtime = 'nodejs';
+export const maxDuration = 600;
 
 type RouteContext = { params: Promise<{ sessionId: string }> };
 
@@ -78,6 +79,7 @@ async function handleRun(request: NextRequest, context: RouteContext) {
         sessionId,
         body['command'],
         planTier,
+        request.signal,
       ),
     );
   } catch (error) {
