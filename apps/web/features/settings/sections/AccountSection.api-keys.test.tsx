@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountSection } from './AccountSection';
 
@@ -59,9 +60,17 @@ vi.mock('../hooks/use-settings-queries', async (importOriginal) => ({
 }));
 
 describe('AccountSection API keys', () => {
-  it('mounts the scoped API-key manager on the reachable Account surface', () => {
+  it('drills into the scoped API-key manager from the API keys row', async () => {
     render(<AccountSection />);
 
+    expect(screen.queryByText('Scoped API key manager')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'API keys' }));
+
     expect(screen.getByText('Scoped API key manager')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /API keys/ }));
+
+    expect(screen.queryByText('Scoped API key manager')).not.toBeInTheDocument();
   });
 });
