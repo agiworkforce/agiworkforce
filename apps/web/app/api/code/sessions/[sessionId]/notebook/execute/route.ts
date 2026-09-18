@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { effectivePlanTier } from '@agiworkforce/types';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -13,6 +14,7 @@ import {
   CloudCodeNotFoundError,
   CloudCodeUnavailableError,
   CloudCodeValidationError,
+  getCloudCodeSession,
   isCloudCodeSchemaUnavailable,
   runCloudCodeNotebookCell,
 } from '@/lib/services/cloud-code-session-service';
@@ -23,6 +25,7 @@ import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
 } from '@/lib/services/managed-compute-access';
+import { recordNotebookRun, requireNotebookNetworkPolicy } from '../lib/notebook-runs';
 
 export const runtime = 'nodejs';
 export const maxDuration = 600;
@@ -87,9 +90,30 @@ async function handleExecute(request: NextRequest, context: RouteContext) {
   if (accessGateResponse) return accessGateResponse;
   const planTier = effectivePlanTier(subscription?.plan_tier, subscription?.status);
   try {
-    return NextResponse.json(
-      await runCloudCodeNotebookCell(db, { userId, organizationId }, sessionId, body, planTier),
+    const owner = { userId, organizationId };
+    const session = await getCloudCodeSession(db, owner, sessionId);
+    const networkAccess = requireNotebookNetworkPolicy(
+      session.networkAccess,
+      body['requireNetworkAccess'],
     );
+    const startedAt = new Date().toISOString();
+    const outcome = await runCloudCodeNotebookCell(db, owner, sessionId, body, planTier);
+    await recordNotebookRun(db, {
+      userId,
+      organizationId,
+      sessionId,
+      runId: randomUUID(),
+      cellId: typeof body['cellId'] === 'string' && body['cellId'].trim() ? body['cellId'] : 'cell',
+      cellIndex: 0,
+      language: typeof body['language'] === 'string' ? body['language'] : 'python',
+      code: typeof body['code'] === 'string' ? body['code'] : '',
+      networkAccess,
+      fromTop: false,
+      ok: outcome.ok,
+      error: outcome.error,
+      startedAt,
+    });
+    return NextResponse.json(outcome);
   } catch (error) {
     rethrowCloudCodeError(error);
   }
