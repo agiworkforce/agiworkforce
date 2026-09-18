@@ -6,11 +6,11 @@ import { z } from 'zod';
 import { requireCsrfToken } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
-import { getClerkAuthUser } from '@/lib/api-auth';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { getUserScopedDb } from '@/lib/server/rls-db';
 import { unauthorizedResponseFor } from '@/lib/api-auth-response';
 import { isMfaRequiredError } from '@/lib/mfa-policy-gate';
 import { isIpNotAllowedError } from '@/lib/ip-allow-list-gate';
-import { getNeonDb } from '@/lib/server/neon-db';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace-audit';
 import { buildWorkspaceFeatureGateResponse } from '@/lib/managed-compute-gate';
 import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
@@ -43,9 +43,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const csrfResponse = await requireCsrfToken(request);
   if (csrfResponse) return csrfResponse as NextResponse;
 
+  let db: DatabaseAdapter;
   let userId: string;
   try {
-    ({ userId } = await getClerkAuthUser(request));
+    ({ db, userId } = await getUserScopedDb(request));
   } catch (authError) {
     if (isMfaRequiredError(authError) || isIpNotAllowedError(authError)) {
       return unauthorizedResponseFor(authError);
@@ -126,7 +127,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const peerToken = initiator === 'desktop' ? pairTokens.mobile : pairTokens.desktop;
 
-  await recordWorkspaceAuditEvent(getNeonDb(), request, {
+  await recordWorkspaceAuditEvent(db, request, {
     userId,
     eventType: 'remote_pairing_initiated',
     detail: {
