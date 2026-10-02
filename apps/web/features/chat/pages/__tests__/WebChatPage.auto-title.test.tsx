@@ -226,7 +226,13 @@ function jsonResponse(body: unknown): Response {
   });
 }
 
-function seedFirstTurn(options: { title: string; isTemporary?: boolean }): void {
+const LOCAL_MODEL_ID = 'local:ollama/qwen2.5:1.5b';
+
+function seedFirstTurn(options: {
+  title: string;
+  isTemporary?: boolean;
+  answeredOnDevice?: boolean;
+}): void {
   useChatStore.getState().reset();
   useChatStore.getState().setConversations([
     {
@@ -249,6 +255,9 @@ function seedFirstTurn(options: { title: string; isTemporary?: boolean }): void 
       role: 'assistant',
       content: 'Sure.',
       createdAt: '2026-08-15T00:00:02.000Z',
+      ...(options.answeredOnDevice
+        ? { model: LOCAL_MODEL_ID, metadata: { privacyMode: 'local' as const } }
+        : {}),
     },
   ]);
 }
@@ -316,6 +325,18 @@ describe('WebChatPage auto-title (WEB-85)', () => {
 
   it('keeps a temporary chat title on this device and never writes it to the server', async () => {
     seedFirstTurn({ title: 'New Chat', isTemporary: true });
+    const fetchMock = vi.fn(async () => jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<WebChatPage />);
+
+    await waitFor(() => expect(storeTitle()).toBe(CLIENT_TRUNCATION));
+    expect(mocks.updateConversation).not.toHaveBeenCalled();
+    expect(conversationTitleReads(fetchMock)).toEqual([]);
+  });
+
+  it('keeps the title of a saved chat answered on this device off the server', async () => {
+    seedFirstTurn({ title: 'New Chat', answeredOnDevice: true });
     const fetchMock = vi.fn(async () => jsonResponse({}));
     vi.stubGlobal('fetch', fetchMock);
 
