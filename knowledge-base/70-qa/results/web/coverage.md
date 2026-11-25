@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 38 of 47 Verified, 2 In progress, 6 Blocked, 1 Not inspected.
+**Count:** 39 of 47 Verified, 1 In progress, 6 Blocked, 1 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -31,7 +31,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 16 | Office files (Word, PowerPoint) | Premium | create, download, open | duplicate Word title; 71b8706d91 | Verified | 2026-11-25-W-9-subscribed |
 | 17 | Office files (Excel) | Premium | create | refused at the five-hour limit in the same turn | Blocked (retest after the usage reset) | 2026-11-25-W-9-subscribed |
 | 18 | Usage limit reached | Premium 1440 | banner, reset time, send disabled | none | Verified | 2026-11-25-W-19-subscribed |
-| 19 | Upgrade dialog and Get Max | Premium 1440 | plan cards, no checkout | Get Max opens Billing with no Max path for a manual plan | In progress | 2026-11-25-W-19-subscribed |
+| 19 | Upgrade dialog and Get Max | Premium 1440 | plan cards, no checkout | for a plan granted by hand, Get Max shows a toast ('…Contact support to change it.') and opens Billing, which carries the same sentence and a Contact support link. That is the designed end (useUpgradePlanFlow, manual source); no defect | Verified | 2026-11-25-W-19-subscribed |
 | 20 | Settings > Appearance | 1280 | theme switch persists | none | Verified | 2026-11-24-W-1-free |
 | 21 | Settings > General name | 1280 | save, greeting uses it | none | Verified | 2026-11-24-W-1-free |
 | 22 | Opening another account's chat | 1440 | open /chat/<id> of another account | none: toast "This conversation is unavailable. It may have been deleted." for about 8 s, same as a deleted chat, then /chat. An earlier "silent" note was a timing error in the check and is withdrawn | Verified | 2026-11-25-W-14 |
