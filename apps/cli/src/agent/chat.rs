@@ -1317,7 +1317,8 @@ team, not from the user:\n",
             prefix.push_str(
                 "[plan-mode] You must call the `update_plan` tool with a complete, ordered plan \
 of steps before any mutating action (run_command, edit_file, write_file, apply_patch, MCP tools, \
-task subagents). The user reviews and approves the plan; only then can you execute mutating \
+task subagents). Read-only tools work now: read the files the task touches first, so each step \
+names the actual file and change. The user reviews and approves the plan; only then can you execute mutating \
 tools. If your plan is rejected, the rejection feedback will be prefixed to the next user \
 message -- revise and call `update_plan` again.\n\n",
             );
