@@ -5606,8 +5606,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 match app.session.switch_model_by_name(arg) {
                     Ok(()) => {
                         app.sync_stats();
-                        let provider = crate::models::provider_name(&app.session.provider);
-                        SlashResult::SystemMessage(format!("Switched to {} ({})", arg, provider))
+                        SlashResult::SystemMessage(crate::output::model_switched_notice(
+                            &app.session.model,
+                            &app.session.provider,
+                        ))
                     }
                     Err(_) if app.session.privacy_mode == crate::agent::PrivacyMode::Local => {
                         SlashResult::RunLocalModelSwitch(arg.to_string())
@@ -7716,9 +7718,10 @@ async fn run_event_loop(
                                 {
                                     Ok(()) => {
                                         app.sync_stats();
-                                        let provider =
-                                            crate::models::provider_name(&app.session.provider);
-                                        format!("Switched to {} ({})", model, provider)
+                                        crate::output::model_switched_notice(
+                                            &app.session.model,
+                                            &app.session.provider,
+                                        )
                                     }
                                     Err(err) => format!(
                                         "Model switch failed: {}",
