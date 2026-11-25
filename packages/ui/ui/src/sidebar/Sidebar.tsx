@@ -670,33 +670,25 @@ export function Sidebar(props: SidebarProps) {
               on "All". Projects are reached from the rail and the Projects
               section below, which is also where claude.ai scopes them. */}
           {!isSimpleMode && archivedCount > 0 && (
-            <div className="flex shrink-0 items-center justify-end px-3 py-2">
+            <div className="shrink-0 px-2 pt-1.5">
               <button
                 type="button"
                 onClick={() => setArchivedViewRequested((v) => !v)}
                 aria-pressed={showArchived}
-                aria-label={
-                  showArchived
-                    ? t('sidebar.showActive', 'Show active')
-                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })
-                }
-                title={
-                  showArchived
-                    ? t('sidebar.showActive', 'Show active')
-                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })
-                }
                 className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-md transition-colors pointer-coarse:h-11 pointer-coarse:w-11',
+                  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
                   FOCUS_RING,
-                  // --chat-* rather than --warning-*: this component renders on
-                  // desktop too, which loads chat.css but not foundation.css.
-                  // Measured on the sidebar surface: 6.55:1 light, 8.34:1 dark.
                   showArchived
-                    ? 'bg-[var(--chat-warning-bg)] text-[var(--chat-warning-fg)]'
-                    : 'text-muted-foreground hover:text-foreground',
+                    ? 'bg-accent text-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
-                <Archive className="h-3.5 w-3.5" />
+                <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1 text-start">
+                  {showArchived
+                    ? t('sidebar.showActive', 'Show active')
+                    : t('sidebar.archivedCount', 'Archived ({{count}})', { count: archivedCount })}
+                </span>
               </button>
             </div>
           )}
