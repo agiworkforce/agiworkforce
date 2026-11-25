@@ -4,7 +4,7 @@
 # and must show its fallback wording. Refuses any database that is not on 127.0.0.1.
 # Usage: slack-fixture.sh <label>   prints the link address (valid 60 minutes)
 set -eu
-ENVF=${AGI_CHECKOUT:-$HOME/Desktop/agiworkforce}/apps/web/.env.local
+ENVF=${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}/apps/web/.env.local
 URL=$(grep -E '^DATABASE_URL=' "$ENVF" | tail -1 | cut -d= -f2- | tr -d '"')
 case "$URL" in *@127.0.0.1:5432/*) ;; *) echo "refusing: not the local database"; exit 2;; esac
 LABEL=$(echo "${1:-A}" | tr -cd 'A-Z0-9' | cut -c1-6)
