@@ -304,7 +304,9 @@ Pending. Each entry needs the source URL and the date verified.
 
 ## Next action
 
-Owner reviews the design canvas (R-3) and answers its four questions, plus decisions 16 to 18. Web coverage is 40 of 47 verified with none uninspected; what is left there is row 27 (sandbox reservation, a billing decision) and six blocked rows (sign-up human check, voice fake microphone, outside accounts, usage window). Next surface: Desktop, per the brief's order.
+- **Design:** revision 2 is on the canvas (page "Revision 2"). Decisions D-1 to D-15 are final unless the owner reopens one.
+- **Implementation continuation point:** S1a is done (fea49aedb8). The next stage is S1b: the footer row outside the card in `ChatComposerNew.tsx` and a plain `+`. The tests that pin the old layout must be rewritten: `ChatComposerNew.test.tsx` (the `.chat-composer-row` and `.chat-composer-leading-end` assertions) and `e2e/composer-resting-geometry.spec.ts`. After S1b, continue with S2 to S7 in order.
+- **Owner instruction (25 Nov, evening):** test the other applications now. Desktop is next, then Mobile, CLI, VS Code and Chrome, with one app under test at a time. The S1b to S7 work resumes when the owner says so or when the app passes leave time.
 
 ## Appendix: owner brief, 25 November 2026 (verbatim)
 
