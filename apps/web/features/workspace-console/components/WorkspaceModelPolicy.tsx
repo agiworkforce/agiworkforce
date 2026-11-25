@@ -12,6 +12,7 @@ import {
 import { useServerDraftSync } from '../hooks/use-server-draft-sync';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useUnsavedChangesGuard } from '@agiworkforce/ui';
+import { getProviderDisplayLabel } from '@agiworkforce/types';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -180,7 +181,8 @@ export function WorkspaceModelPolicy() {
     return (
       model.name.toLowerCase().includes(needle) ||
       model.id.toLowerCase().includes(needle) ||
-      model.provider.toLowerCase().includes(needle)
+      model.provider.toLowerCase().includes(needle) ||
+      getProviderDisplayLabel(model.provider).toLowerCase().includes(needle)
     );
   });
 
@@ -208,7 +210,7 @@ export function WorkspaceModelPolicy() {
                 style={{ borderColor: 'var(--settings-border)' }}
               >
                 <span className="text-sm" style={{ color: 'var(--text-1)' }}>
-                  {provider.replace(/_/g, ' ')}
+                  {getProviderDisplayLabel(provider)}
                 </span>
                 <div className="flex shrink-0 gap-2">
                   <button
@@ -320,7 +322,7 @@ export function WorkspaceModelPolicy() {
                       {model.name}
                     </span>
                     <span className="truncate text-caption" style={{ color: 'var(--text-3)' }}>
-                      {model.provider.replace(/_/g, ' ')}
+                      {getProviderDisplayLabel(model.provider)}
                       {model.live ? '' : ' · not live'}
                     </span>
                   </span>

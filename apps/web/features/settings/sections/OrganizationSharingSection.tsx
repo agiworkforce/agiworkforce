@@ -727,7 +727,7 @@ export function OrganizationSharingSection() {
             one: '{{count}} member',
             other: '{{count}} members',
           })}{' '}
-          · you are a {overview.currentUserRole}
+          · your role: {overview.currentUserRole}
         </Empty>
       </SectionCard>
 

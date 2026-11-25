@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 37 of 47 Verified, 2 In progress, 6 Blocked, 2 Not inspected.
+**Count:** 38 of 47 Verified, 2 In progress, 6 Blocked, 1 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -53,7 +53,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 38 | Search (sidebar) | 1440 Premium | open, type, Enter, categories, result labels | raw role values and 'Title' as result badges, 'Sessions' for chats (fixed). The Ctrl hint was the test browser's Android user agent, not a defect | Verified | 2026-11-25-W-38-search |
 | 39 | Settings: other panes | 1440 Premium | all 20 remaining panes opened, no console errors; Reflect recap refreshed | Reflect copy, plural and chart width (fixed); duplicate Workspace administration entry (open, needs decision) | Verified | 2026-11-25-W-39-settings |
 | 40 | Billing and Usage pages | 1440 Premium | plan, status, price, credit history; window, week and top-model limits match the 41.7 of 50 used | none. No purchase path exercised (manual plan) | Verified | 2026-11-25-W-39-settings |
-| 41 | Workspace admin pages | | | | Not inspected | |
+| 41 | Workspace admin pages | 1440 Team owner (agi-dev-team) | all 15 console pages opened read-only, no console errors | raw provider ids, duplicate Members title, 'a owner' (fixed); first policy save would turn Cloud off (open, owner decision); audit table scrolls sideways at 1440 | Verified | 2026-11-25-W-41-workspace |
 | 42 | Public pages (home, pricing, legal) | 1440 signed out | home, pricing, terms, privacy load with titles and headings | pricing line joined by a semicolon (fixed); home has no visible headline (open, Fable and owner) | Verified | 2026-11-25-W-42-public |
 | 43 | Content rendering: tables, code, math, diagrams | 1440 Premium, GPT-6 Luna | table, code block, inline and display math, mermaid | all render; typed '-->' drawn as an arrow, uneven diagram caption, Title Case titles (all fixed) | Verified | 2026-11-25-W-43-rendering |
 | 44 | Temporary (incognito) chat | 1440 Premium | turn on from + menu, send, sidebar, database | message text in the tab title, 'for this turn' note (fixed). The database keeps only an empty placeholder row. Locales need the new note; naming Incognito vs Temporary chat is an owner decision | Verified | 2026-11-25-W-44-temporary |
