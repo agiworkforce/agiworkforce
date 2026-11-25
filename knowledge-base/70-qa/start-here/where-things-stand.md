@@ -10,6 +10,8 @@ revision: 'f51d16e747'
 
 Every line says which build it refers to.
 
+The owner's 25 November 2026 improvement brief, its requirement status and the exact next action live in [product-improvement-plan.md](../product-improvement-plan.md). Read it before resuming that work.
+
 | Name used below | What it is                                                                                                                                                  |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Main**        | `~/Desktop/agiworkforce`, branch `main`. On 2026-11-24 it received the six fixes below, five small branches from the other agent, this knowledge base and the updated agent contract. This is the current code and what a tester should build |
