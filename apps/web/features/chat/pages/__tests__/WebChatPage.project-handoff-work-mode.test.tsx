@@ -420,6 +420,7 @@ describe('the first message sent from a project page', () => {
     sendFromProjectPage('chat');
 
     expect(await modeOfTheProjectTurn()).toBe('chat');
+    expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
   });
 
   it('sends the promoted free model a Free account chose, after the promotion is read', async () => {
