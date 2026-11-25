@@ -6959,34 +6959,54 @@ const ChatComposerNewComponent = ({
                 />
               </div>
 
-              {/* Trailing slot: voice entry while the field is empty, send once
-                it has text, Stop while a turn is running. */}
-              {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' && !hasContent ? (
+              {/* Voice conversation sits beside dictation as its own control, so
+                the trailing slot is only ever Send, Queue or Stop (design
+                revision 2, D-3 and D-4): an empty field never shows a dark,
+                send-like button. */}
+              {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' ? (
                 <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} />
-              ) : (
+              ) : null}
+
+              {/* While a turn runs: Stop, plus Queue once there is something to
+                send. Enter queues as before; nothing is sent by typing. */}
+              {sendButtonMode === 'stop' && hasContent ? (
                 <SendButton
-                  mode={sendButtonMode}
-                  isSending={isSendPending}
+                  mode="queue"
                   hasContent={hasContent}
                   queuedCount={queuedFollowUps.length}
-                  disabled={
-                    composerDisabled ||
-                    (sendButtonMode !== 'stop' &&
-                      (online === false ||
-                        hasAttachmentConflict ||
-                        Boolean(promotionalToolConflict) ||
-                        searchAllowanceBlocksSend ||
-                        mediaAttachmentConflict ||
-                        imageEditConflict ||
-                        localAttachmentConflict ||
-                        localProjectConflict ||
-                        selectedMediaModelUnavailable))
-                  }
-                  disabledReason={sendDisabledReason}
-                  onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
+                  disabled={composerDisabled || online === false || hasAttachmentConflict}
+                  onClick={handleSubmit}
                   className="shrink-0"
                 />
-              )}
+              ) : null}
+              <SendButton
+                mode={sendButtonMode}
+                isSending={isSendPending}
+                hasContent={hasContent}
+                queuedCount={sendButtonMode === 'stop' && hasContent ? 0 : queuedFollowUps.length}
+                disabled={
+                  composerDisabled ||
+                  (sendButtonMode !== 'stop' &&
+                    (online === false ||
+                      hasAttachmentConflict ||
+                      Boolean(promotionalToolConflict) ||
+                      searchAllowanceBlocksSend ||
+                      mediaAttachmentConflict ||
+                      imageEditConflict ||
+                      localAttachmentConflict ||
+                      localProjectConflict ||
+                      selectedMediaModelUnavailable))
+                }
+                disabledReason={sendDisabledReason}
+                onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
+                className={cn(
+                  'shrink-0',
+                  // Beside Queue, Stop is the quieter control so the two are told apart.
+                  sendButtonMode === 'stop' &&
+                    hasContent &&
+                    'border border-[var(--chat-border-strong)] bg-transparent text-foreground hover:bg-muted/60',
+                )}
+              />
             </div>
           </div>
 

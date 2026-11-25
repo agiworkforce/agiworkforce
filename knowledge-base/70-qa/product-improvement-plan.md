@@ -26,7 +26,7 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 | R-2 | Skills inventory and Fable consultation (3) | Done | n/a | n/a | Fable 5.2 report recorded below; skills used: orchestrator (routing), unslop/antislop and design-taste for visual work |
 | R-3 | Design package: composer, right panel, model selector, states (4, 5, 9; revision 2) | Designing (revision 2) | Design canvas https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N | | Revision 1 superseded in part by the owner's corrections; decisions D-1 to D-15 in "Design revision 2" |
 | R-4 | Visual direction: plain, compact, concise copy (5 general) | Partial | Partial | Partial | Routine fixes landed on Web (see Done so far); sweep continues per screen |
-| R-5 | Composer redesign (5 composer; revision 2 D-1 to D-6) | Implementing in stages S1 to S7 | | | S1 first: plain +, footer row, Send rule, Send beside Stop |
+| R-5 | Composer redesign (5 composer; revision 2 D-1 to D-6) | S1a implemented | S1a verified 1440 light | S1a verified (queue sent after the reply) | Next: S1b footer row outside the card; evidence `evidence/web/2026-11-25-S1a-composer/` |
 | R-6 | Artifact panel (5 artifact panel) | Implemented 102969308d | Verified 1440, 390, 360 touch | Verified | Keep; recheck after composer/panel redesign |
 | R-7 | Right panel contextual redesign (5 right panel) | Not started (structural) | | | Known defects: 2/2 ticked before Start work, title repeats prompt, empty Outputs on simple answers |
 | R-8 | Unify Chat and Work (6) | Not started (structural) | | | Needs Fable advice and owner review; migration of existing chats |
@@ -122,7 +122,7 @@ The owner's correction brief (Appendix B, verbatim) revises the first design pac
 | "Nothing sits under the composer" | D-1: a plain footer row of controls under the input, on the page background, with no shelf or tray |
 | `+` in a bordered square | D-1: plain `+` glyph with a 36 px invisible target, hover fill and focus ring only |
 | Project chip, model and send on the same line as the reply draft | D-1: the draft gets the card's full width; settings move to the footer |
-| Running state with only Stop | D-2: Stop plus a separate Send when a draft is ready |
+| Running state with only Stop | D-2: Stop plus Queue when a draft is ready; steering offered for tasks |
 | Dictation moved into the `+` menu on narrow widths | D-4: dictation stays a direct control at every width |
 | Creator rows that expand into nested model lists with a provider card inside a model row | D-7: company rows, a separate model menu, and a separate provider control |
 | "Pick only by hand", "Fastest", "Most capable" labels | D-11: capability facts and prices only |
@@ -147,13 +147,11 @@ The owner's correction brief (Appendix B, verbatim) revises the first design pac
   - Both grow up to 40% of the viewport, then scroll.
 - Draft, attachments, project, focus and caret survive every layout change. The card never changes component between states; only its contents change.
 
-**D-2 Sending while a task runs.**
-- While a task runs, the Send/Stop slot shows Stop (square).
-- When the draft has content, a Send button appears to the left of Stop.
-- Enter or Send delivers the message to the running task at its next step ("Steer"). The task reads it before its next action.
-- To send it after the task finishes instead, use the chevron on Send ("Send after it finishes"), or Cmd/Ctrl+Shift+Enter.
-- On touch, the same choice is a long-press on Send.
-- Typing never steers. Only an explicit submit does.
+**D-2 Sending while a reply or task runs.**
+- The slot shows Stop. When the draft has content, a Queue button appears beside Stop.
+- Enter or Queue adds the message to the queue, which is the existing behaviour. It is sent when the current reply finishes, and is listed above the composer where it can be edited or removed.
+- For Work tasks that accept steering, the chevron on Queue (or long-press on touch, or Cmd/Ctrl+Shift+Enter) chooses "Steer the task now". That uses the existing per-item steer, and the task reads the message at its next step.
+- Typing never sends or steers.
 
 **D-3 One Send rule.**
 - Send is enabled when the draft has non-space text, or at least one attachment has finished uploading.
@@ -289,7 +287,7 @@ The owner's correction brief (Appendix B, verbatim) revises the first design pac
 
 ### Implementation stages (Web first, then the other apps)
 
-1. **S1 Composer chrome:** plain `+`, the footer row on the page background, the Send rule, Send next to Stop while running, and direct dictation.
+1. **S1 Composer chrome:** S1a (done first): one Send rule in the trailing slot, voice conversation moved beside dictation, and Queue beside Stop while running. S1b: footer row outside the card and the plain `+` without the active tint. That needs the composer layout tests rewritten.
 2. **S2:** Attachment chips and upload states, the `/` list and the `+` menu order.
 3. **S3:** Model selector company rows with persistence rules D-8 (needs `conversation.modelSelection` with timestamps).
 4. **S4:** Provider control and per-route effort.
