@@ -138,8 +138,10 @@ pub(super) async fn handle_slash_command(
             } else {
                 match session.switch_model_by_name_or_local(config, arg).await {
                     Ok(()) => {
-                        let provider = crate::models::provider_name(&session.provider);
-                        output::print_info(&format!("Switched to {} ({})", arg, provider));
+                        output::print_info(&output::model_switched_notice(
+                            &session.model,
+                            &session.provider,
+                        ));
                     }
                     Err(err) => output::print_warn(&err.to_string()),
                 }
