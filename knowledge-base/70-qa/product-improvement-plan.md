@@ -24,7 +24,7 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 |---|---|---|---|---|---|
 | R-1 | Persist brief, master record, pointer (2) | Done | n/a | n/a | This file; pointer in `knowledge-base/70-qa/start-here/where-things-stand.md` |
 | R-2 | Skills inventory and Fable consultation (3) | Done | n/a | n/a | Fable 5.2 report recorded below; skills used: orchestrator (routing), unslop/antislop and design-taste for visual work |
-| R-3 | Design package: composer, right panel, model selector, states (4, 5, 9) | Not started | | | Needs prototypes, then one consolidated owner review |
+| R-3 | Design package: composer, right panel, model selector, states (4, 5, 9) | Awaiting owner review | Design canvas https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N | | Three artboards (composer states, side panel, model selector) and four review questions on the canvas |
 | R-4 | Visual direction: plain, compact, concise copy (5 general) | Partial | Partial | Partial | Routine fixes landed on Web (see Done so far); sweep continues per screen |
 | R-5 | Composer redesign (5 composer) | Not started (structural) | | | Blocked on R-3 and R-7 (Chat/Work switch removal depends on unification) |
 | R-6 | Artifact panel (5 artifact panel) | Implemented 102969308d | Verified 1440, 390, 360 touch | Verified | Keep; recheck after composer/panel redesign |
@@ -114,7 +114,7 @@ Pending. Each entry needs the source URL and the date verified.
 
 ## Next action
 
-Build the design package (composer, right panel, model selector) for one owner review. Meanwhile continue routine Web fixes screen by screen from `results/web/coverage.md` row 31 on.
+Owner reviews the design canvas (R-3) and answers its four questions. Meanwhile continue routine Web fixes screen by screen from `results/web/coverage.md` row 31 on.
 
 ## Appendix: owner brief, 25 November 2026 (verbatim)
 
