@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 23 of 47 Verified, 3 In progress, 2 Blocked, 19 Not inspected.
+**Count:** 23 of 47 Verified, 3 In progress, 3 Blocked, 18 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 26 | Memory | 1440 | turn on, save from chat, recall in new chat, manage, delete with confirmation | none in function; the turn after turning memory on rebuilt the prompt cache (8.17 credits, about 9% of the Premium window, once); later turns back to about 0.6 | Verified | 2026-11-25-memory |
 | 27 | Work tasks | 1440 Premium | plan, start, file output, code step | raw error code in the panel (fixed); sandbox refusal worded as an empty budget (fixed). Open: the code sandbox holds its whole planned run up front, so at 81% on the meter it was refused as 'limit reached'; one tiny CSV task moved the meter 59% to 81%; panel shows 2/2 ticked before work starts; panel title repeats the prompt | In progress | 2026-11-25-work |
 | 28 | Scheduled tasks | 1440 Premium | create one-time task on Claude Haiku 5.5, local clock sweep, run succeeded, card after run | title case across form and card 7b34e2f719; finished task shown as Paused and mixed monospace 02f4ee55a5. Open: React hydration error #418 on /chat/schedules load | Verified | 2026-11-25-scheduled |
-| 29 | Connectors | | | | Not inspected | |
+| 29 | Connectors | 1440 Premium | directory, search, filters, detail, Add menu | bare padlock as the connect control (labelled, pending rebuild check); Add menu holds only Browse connectors while browsing; OAuth connect needs HTTPS locally | Blocked (connect flow) | 2026-11-25-connectors |
 | 30 | Cloud code | | | | Not inspected | |
 | 31 | Voice | | | | Not inspected | |
 | 32 | Library | | | | Not inspected | |
