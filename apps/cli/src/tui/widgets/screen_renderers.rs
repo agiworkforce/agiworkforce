@@ -151,10 +151,14 @@ pub struct McpScope {
     pub servers: Vec<McpServerSummary>,
 }
 
+fn count_of(count: usize, one: &str, many: &str) -> String {
+    format!("{count} {}", if count == 1 { one } else { many })
+}
+
 pub fn render_mcp_list(scopes: &[McpScope]) -> String {
     let total: usize = scopes.iter().map(|s| s.servers.len()).sum();
     let mut body: Vec<String> = Vec::new();
-    body.push(format!("  {} servers", total));
+    body.push(format!("  {}", count_of(total, "server", "servers")));
     body.push(String::new());
 
     for (i, scope) in scopes.iter().enumerate() {
@@ -163,7 +167,7 @@ pub fn render_mcp_list(scopes: &[McpScope]) -> String {
             let cursor = if i == 0 && j == 0 { "❯ " } else { "  " };
             let tools = match server.tool_count {
                 Some(n) if matches!(server.status, McpStatus::Connected) => {
-                    format!(" · {} tools", n)
+                    format!(" · {}", count_of(n, "tool", "tools"))
                 }
                 _ => String::new(),
             };
@@ -178,7 +182,13 @@ pub fn render_mcp_list(scopes: &[McpScope]) -> String {
         body.push(String::new());
     }
 
-    body.push("  ※ Run `agi --debug` to see error logs".to_string());
+    let any_failed = scopes
+        .iter()
+        .flat_map(|scope| &scope.servers)
+        .any(|server| matches!(server.status, McpStatus::Failed));
+    if any_failed {
+        body.push("  ※ Run `agi --debug` to see error logs".to_string());
+    }
     body.push("  https://agiworkforce.com/integrations for help".to_string());
 
     frame(
@@ -1054,6 +1064,31 @@ mod tests {
         assert!(s.contains("hunter-remote-mcp · ✔ connected · 34 tools"));
         assert!(s.contains("    Built-in MCPs (always available)"));
         assert!(s.contains("agi-in-chrome · ✔ connected · 20 tools"));
+    }
+
+    #[test]
+    fn mcp_list_counts_one_server_and_tool_in_the_singular() {
+        let scopes = vec![McpScope {
+            label: "Configured servers".into(),
+            servers: vec![McpServerSummary {
+                name: "qa-inventory".into(),
+                status: McpStatus::Connected,
+                tool_count: Some(1),
+            }],
+        }];
+        let s = render_mcp_list(&scopes);
+        assert!(s.contains("  1 server\n"), "{s}");
+        assert!(s.contains("qa-inventory · ✔ connected · 1 tool"), "{s}");
+        assert!(!s.contains("agi --debug"), "{s}");
+        let failed = vec![McpScope {
+            label: "Configured servers".into(),
+            servers: vec![McpServerSummary {
+                name: "broken".into(),
+                status: McpStatus::Failed,
+                tool_count: None,
+            }],
+        }];
+        assert!(render_mcp_list(&failed).contains("agi --debug"));
     }
 
     #[test]
