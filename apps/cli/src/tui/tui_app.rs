@@ -5285,6 +5285,25 @@ fn handle_theme_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
 // Natural language mode detection
 // ---------------------------------------------------------------------------
 
+/// What to do with a plan that waits for approval. Plan mode keeps mutating
+/// tools locked until the user answers, and nothing else on screen says how.
+fn plan_approval_hint(
+    plan_mode: bool,
+    plan_approved: bool,
+    has_plan: bool,
+) -> Option<&'static str> {
+    (plan_mode && !plan_approved && has_plan).then_some(
+        "The plan waits for you. /plan accept carries it out, /plan reject <feedback> asks for a revision, /plan show shows it.",
+    )
+}
+
+/// The mode a message asks for, when it is not the mode already on. A prompt in
+/// plan mode that says "plan before changing anything" changes nothing, so it
+/// must not announce plan mode a second time.
+fn mode_intent_change(text: &str, current: InteractionMode) -> Option<InteractionMode> {
+    detect_mode_intent(text).filter(|mode| *mode != current)
+}
+
 /// Detect if user is asking to switch modes via natural language.
 ///
 /// SECURITY: Permission-*escalating* modes (AcceptEdits, BypassPermissions,
@@ -7414,7 +7433,7 @@ async fn run_event_loop(
                     app.prompt_history.record(&text);
                     // Detect natural language mode switches.
                     let mut handled_as_mode_command = false;
-                    if let Some(new_mode) = detect_mode_intent(&text) {
+                    if let Some(new_mode) = mode_intent_change(&text, app.mode) {
                         if apply_mode(app, new_mode) {
                             let hcfg = app.session.hooks_config().clone();
                             crate::hooks::run_hooks(
@@ -8666,6 +8685,17 @@ async fn send_message_with_prompt(
                 });
             }
 
+            if let Some(hint) = plan_approval_hint(
+                app.session.plan_mode,
+                app.session.plan_approved,
+                app.session.current_plan.is_some(),
+            ) {
+                app.chat_messages.push(ChatMessage {
+                    role: ChatRole::System,
+                    text: hint.to_string(),
+                });
+            }
+
             if let Some(footer) = crate::sources::render_footer(&turn.sources) {
                 app.chat_messages.push(ChatMessage {
                     role: ChatRole::System,
@@ -9456,6 +9486,25 @@ mod tests {
             ),
             "Auto, file edits, read-only tools and commands the safety classifier clears run; everything else asks. /auto-mode-setup reviews this repository."
         );
+    }
+
+    #[test]
+    fn a_plan_waiting_for_approval_says_how_to_answer_it() {
+        let hint = plan_approval_hint(true, false, true).expect("hint");
+        assert!(hint.contains("/plan accept") && hint.contains("/plan reject"));
+        assert_eq!(plan_approval_hint(true, true, true), None);
+        assert_eq!(plan_approval_hint(true, false, false), None);
+        assert_eq!(plan_approval_hint(false, false, true), None);
+    }
+
+    #[test]
+    fn a_mode_request_for_the_mode_already_on_changes_nothing() {
+        let text = "Plan how to fix add. Show me the plan before changing anything.";
+        assert_eq!(
+            mode_intent_change(text, InteractionMode::Chat),
+            Some(InteractionMode::Plan)
+        );
+        assert_eq!(mode_intent_change(text, InteractionMode::Plan), None);
     }
 
     #[test]
