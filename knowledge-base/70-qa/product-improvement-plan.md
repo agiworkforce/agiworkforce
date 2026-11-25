@@ -117,7 +117,7 @@ Pending. Each entry needs the source URL and the date verified.
 
 ## Next action
 
-Owner reviews the design canvas (R-3) and answers its four questions. Meanwhile continue routine Web fixes screen by screen from `results/web/coverage.md` row 31 on.
+Owner reviews the design canvas (R-3) and answers its four questions, plus decisions 16 to 18. Web coverage is 40 of 47 verified with none uninspected; what is left there is row 27 (sandbox reservation, a billing decision) and six blocked rows (sign-up human check, voice fake microphone, outside accounts, usage window). Next surface: Desktop, per the brief's order.
 
 ## Appendix: owner brief, 25 November 2026 (verbatim)
 
