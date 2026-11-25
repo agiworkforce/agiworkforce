@@ -2638,7 +2638,7 @@ export function ArtifactPreview({
               />
               <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
-                <span className="truncate">{typeLabel}</span>
+                <span className="shrink-0">{typeLabel}</span>
                 {showVersionChip && (
                   <div
                     className="flex shrink-0 items-center gap-0.5 rounded-md border border-border/40 bg-muted/40 px-0.5"
