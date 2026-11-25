@@ -226,7 +226,10 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
               Sites
             </h1>
             <p className="max-w-2xl text-sm text-[var(--chat-text-secondary)] max-md:order-last max-md:basis-full">
-              Your published apps. Search and sorting apply to this page only.
+              Your published apps.
+              {state.status === 'ready' && (state.cursor !== null || state.nextCursor !== null)
+                ? ' Search and sorting apply to this page only.'
+                : null}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
