@@ -25,7 +25,11 @@ async function initializeFrenchHost() {
       fr: {
         chat: {
           newChat: 'Nouvelle discussion',
-          sidebar: { chats: 'Discussions', noConversations: 'Aucune conversation' },
+          sidebar: {
+            chats: 'Discussions',
+            noConversations: 'Aucune conversation',
+            newChatAction: 'Nouvelle discussion',
+          },
           composer: {
             sendWithShortcut: 'Envoyer le message ({{shortcut}})',
             stopCurrentResponse: 'Arrêter la réponse en cours',
