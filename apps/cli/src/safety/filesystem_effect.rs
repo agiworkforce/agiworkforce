@@ -99,6 +99,25 @@ const WRITES: &[&str] = &[
 
 const DELETES: &[&str] = &["rm", "rmdir", "shred", "srm", "unlink"];
 
+/// Git subcommands that only inspect the repository. Every other subcommand
+/// writes to the working tree or to `.git` (`add` and `commit` update the index
+/// and the object store), so none of them is reported as a read.
+const GIT_READS: &[&str] = &[
+    "blame", "cat-file", "describe", "diff", "grep", "help", "log", "ls-files", "ls-tree",
+    "reflog", "rev-parse", "shortlog", "show", "status", "version",
+];
+
+fn git_effect(subcommand: Option<&str>) -> FilesystemEffect {
+    match subcommand {
+        None | Some("--version") => FilesystemEffect::Read,
+        Some(sub) if GIT_READS.contains(&sub) => FilesystemEffect::Read,
+        Some("clean") | Some("rm") => FilesystemEffect::Delete,
+        // A global option such as `-C dir` hides the subcommand.
+        Some(sub) if sub.starts_with('-') => FilesystemEffect::Unknown,
+        Some(_) => FilesystemEffect::Write,
+    }
+}
+
 /// The strongest filesystem effect any segment of `command` can have.
 pub(crate) fn classify_filesystem_effect(command: &str) -> FilesystemEffect {
     super::split_segments(command)
@@ -131,13 +150,7 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
                 FilesystemEffect::Read
             }
         }
-        "git" => match rest.first().copied() {
-            Some("clean") => FilesystemEffect::Delete,
-            Some("checkout") | Some("restore") | Some("apply") | Some("pull") | Some("merge")
-            | Some("stash") | Some("reset") | Some("clone") => FilesystemEffect::Write,
-            Some(_) => FilesystemEffect::Read,
-            None => FilesystemEffect::Read,
-        },
+        "git" => git_effect(rest.first().copied()),
         "sed" => {
             if rest.iter().any(|arg| sed_argument_edits_in_place(arg)) {
                 FilesystemEffect::Write
@@ -225,6 +238,27 @@ mod tests {
         ] {
             assert_eq!(classify_filesystem_effect(command), expected, "{command}");
         }
+    }
+
+    #[test]
+    fn git_reads_only_when_the_subcommand_only_inspects() {
+        for (command, expected) in [
+            ("git status --short", FilesystemEffect::Read),
+            ("git diff -- wordcount.py", FilesystemEffect::Read),
+            ("git log -1", FilesystemEffect::Read),
+            ("git add -- wordcount.py", FilesystemEffect::Write),
+            ("git commit -m \"Fix word counting\"", FilesystemEffect::Write),
+            ("git mv a b", FilesystemEffect::Write),
+            ("git tag v1", FilesystemEffect::Write),
+            ("git rm notes.txt", FilesystemEffect::Delete),
+            ("git -C sub status", FilesystemEffect::Unknown),
+        ] {
+            assert_eq!(classify_filesystem_effect(command), expected, "{command}");
+        }
+        assert_eq!(
+            classify_filesystem_effect("git add -- a.py && git commit -m fix"),
+            FilesystemEffect::Write
+        );
     }
 
     #[test]
