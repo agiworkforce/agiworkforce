@@ -1,0 +1,65 @@
+---
+id: "DOC-70-qa-results-web-coverage"
+type: "results"
+title: "Web coverage record"
+last_reviewed: "2026-11-25"
+revision: "deb9293924"
+---
+# Web coverage record
+
+Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
+
+**Count:** 17 of 46 Verified, 1 In progress, 2 Blocked, 26 Not inspected.
+
+| # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | Login, email and code | light 1280, dark 390 | sign-in, wrong code, sign out, signed-out redirect | none | Verified | 2026-11-24-W-1-free, -subscribed |
+| 2 | Age and terms steps | 1280 | empty submit, 34 accepted, terms gate | none | Verified | 2026-11-24-W-1-free |
+| 3 | Public sign-up form | any | (human check cannot be completed by the automated browser) | | Blocked | |
+| 4 | Chat home greeting and account row | 1280, 390 | first-time account name | email-derived name saved; 6ce7ca0d4d | Verified | 2026-11-24-W-1-free |
+| 5 | Chat send and answer | 1280, 390, dark | correctness, timing, reload | none | Verified | 2026-11-24-W-2-free |
+| 6 | Composer offline and reconnect | 1280 | draft kept, notice, send after reconnect | stale offline notice; 1be60b87df | Verified | 2026-11-24-W-2-free |
+| 7 | Edit message and branches | 1280 | edit, versions, reload | none | Verified | 2026-11-25-W-3-free |
+| 8 | Stop and regenerate | 1280 | stop mid-stream, Try again, reload | none | Verified | 2026-11-25-W-3-free |
+| 9 | Notification bell | 1280 | ordinary chat reply | agent-run notice per reply; 256e00b1cc | Verified | 2026-11-25-notice-fix |
+| 10 | Attachments in composer and message | 1280, 390, touch | stage, remove, send, preview, PDF open | chip overlap f2adc4fd79; pill dots 0276bf12a9 | Verified | 2026-11-25-W-4-free |
+| 11 | Web search and citations | 1280 | answer, citation opens official page | none | Verified | 2026-11-25-W-5-free |
+| 12 | Model picker | Free and Premium 1440 | choice used, persists, Auto attribution | Free has no Auto (open product choice) | Verified | 2026-11-25-W-6-* |
+| 13 | Image generation and edit | Premium 1280 | generate, edit, versions, reload | version counter wrapped; 4315c4bfea | Verified | 2026-11-25-W-7-subscribed |
+| 14 | Artifact panel | 1440 (400 px panel), 390, touch 360, light and dark | open, preview/source, long title, rename, More, notice dismiss, download and reopen file | kind label 349b643e3e; header and notice 102969308d; touch targets 4af83eb847 | Verified | 2026-11-25-W-8-subscribed, -artifact-panel, -touch-rule |
+| 15 | Sidebar New chat | 1440 | label, opens new chat | label case; cf03f4fc40 | Verified | 2026-11-25-W-8-subscribed |
+| 16 | Office files (Word, PowerPoint) | Premium | create, download, open | duplicate Word title; 71b8706d91 | Verified | 2026-11-25-W-9-subscribed |
+| 17 | Office files (Excel) | Premium | create | refused at the five-hour limit in the same turn | Blocked (retest after the usage reset) | 2026-11-25-W-9-subscribed |
+| 18 | Usage limit reached | Premium 1440 | banner, reset time, send disabled | none | Verified | 2026-11-25-W-19-subscribed |
+| 19 | Upgrade dialog and Get Max | Premium 1440 | plan cards, no checkout | Get Max opens Billing with no Max path for a manual plan | In progress | 2026-11-25-W-19-subscribed |
+| 20 | Settings > Appearance | 1280 | theme switch persists | none | Verified | 2026-11-24-W-1-free |
+| 21 | Settings > General name | 1280 | save, greeting uses it | none | Verified | 2026-11-24-W-1-free |
+| 22 | Opening another account's chat | 1280 | access | silent redirect to empty chat | Not inspected (fix pending with sharing) | |
+| 23 | Recents row menu: rename, pin, archive, delete | | | | Not inspected | |
+| 24 | Sharing a chat and signed-out link | | | | Not inspected | |
+| 25 | Projects with instructions and files | | | | Not inspected | |
+| 26 | Memory | | | | Not inspected | |
+| 27 | Work tasks | | | | Not inspected | |
+| 28 | Scheduled tasks | | | | Not inspected | |
+| 29 | Connectors | | | | Not inspected | |
+| 30 | Cloud code | | | | Not inspected | |
+| 31 | Voice | | | | Not inspected | |
+| 32 | Library | | | | Not inspected | |
+| 33 | Sites | | | | Not inspected | |
+| 34 | Study | | | | Not inspected | |
+| 35 | Live artifacts | | | | Not inspected | |
+| 36 | Agents | | | | Not inspected | |
+| 37 | Code (home switch) | | | | Not inspected | |
+| 38 | Search (sidebar) | | | | Not inspected | |
+| 39 | Settings: other panes | | | | Not inspected | |
+| 40 | Billing and Usage pages | | | | Not inspected | |
+| 41 | Workspace admin pages | | | | Not inspected | |
+| 42 | Public pages (home, pricing, legal) | | | | Not inspected | |
+| 43 | Content rendering: tables, code, math, diagrams | | | | Not inspected | |
+| 44 | Temporary (incognito) chat | | | | Not inspected | |
+| 45 | Deep Research | | | | Not inspected | |
+| 46 | Keyboard navigation and focus across the shell | | | | Not inspected | |
+
+## Handoff
+
+Current app: Web. Last fixed: artifact panel header and notice (102969308d). Next: Excel file retest after usage reset, then rows 22 to 46 in order. Account state: Premium reset 2026-11-25 01:54; Free accounts agi-qa-web-free1125, agi-qa-web-free1125b. Run kit: `~/.cache/agi-audit/qa-web/` (signin.sh, send.sh, shot.sh, probe scripts, rec.py, scorecard.py).
