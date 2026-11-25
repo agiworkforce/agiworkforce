@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
+import { isStudySessionActive } from '@/features/study/lib/study-session';
 import { useConversationStudySession } from '@/features/study/hooks/use-conversation-study-session';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import { useWindowEdgeOffset } from '@/features/chat/hooks/use-window-edge-offset';
@@ -2218,6 +2219,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     temporaryChatActive ? null : (displayedConversationId ?? null),
   );
   const studyModeIndicator = <StudyModeIndicator {...studySession} />;
+  const studyPlaceholder =
+    studySession.session && isStudySessionActive(studySession.session)
+      ? `Ask about ${studySession.session.topic}, or say where to start`
+      : undefined;
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [instructionsDialogOpen, setInstructionsDialogOpen] = useState(false);
   const hasMessages = displayedMessages.length > 0;
@@ -7683,7 +7688,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
-                        placeholder={t('chat:placeholderEmpty')}
+                        placeholder={studyPlaceholder ?? t('chat:placeholderEmpty')}
                         prefillText={composerPrefill}
                         onPrefillConsumed={handleComposerPrefillConsumed}
                         draftReplacement={draftConflict.replacement}
@@ -7811,7 +7816,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
-                        placeholder={t('chat:placeholder')}
+                        placeholder={studyPlaceholder ?? t('chat:placeholder')}
                         onEditLastMessage={editLastUserMessage}
                         prefillText={composerPrefill}
                         onPrefillConsumed={handleComposerPrefillConsumed}
