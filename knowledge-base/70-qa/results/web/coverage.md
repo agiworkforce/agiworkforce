@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 23 of 47 Verified, 3 In progress, 4 Blocked, 17 Not inspected.
+**Count:** 24 of 47 Verified, 3 In progress, 4 Blocked, 16 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -44,7 +44,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 29 | Connectors | 1440 Premium | directory, search, filters, detail, Add menu | bare padlock as the connect control (labelled, pending rebuild check); Add menu holds only Browse connectors while browsing; OAuth connect needs HTTPS locally | Blocked (connect flow) | 2026-11-25-connectors |
 | 30 | Cloud code | 1440 Premium | Code home, usage card, entry points | none on the home screen; a session needs the GitHub App (not set up locally) and a sandbox hold larger than the 9.4 credits left | Blocked (GitHub App, usage window) | 2026-11-25-code |
 | 31 | Voice | | | | Not inspected | |
-| 32 | Library | | | | Not inspected | |
+| 32 | Library | 1440 Premium | storage line, tabs, search, open CSV viewer, delete, Recently deleted, restore | a CSV asked for with 1.20 was written as 1.2: the file tool's example used JSON numbers (74f6a9f4ee). Note: an edited image keeps the original prompt as its name | Verified | 2026-11-25-library |
 | 33 | Sites | | | | Not inspected | |
 | 34 | Study | | | | Not inspected | |
 | 35 | Live artifacts | | | | Not inspected | |
