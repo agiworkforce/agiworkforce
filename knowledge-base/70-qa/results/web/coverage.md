@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 23 of 47 Verified, 3 In progress, 3 Blocked, 18 Not inspected.
+**Count:** 23 of 47 Verified, 3 In progress, 4 Blocked, 17 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -42,7 +42,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 27 | Work tasks | 1440 Premium | plan, start, file output, code step | raw error code in the panel (fixed); sandbox refusal worded as an empty budget (fixed). Open: the code sandbox holds its whole planned run up front, so at 81% on the meter it was refused as 'limit reached'; one tiny CSV task moved the meter 59% to 81%; panel shows 2/2 ticked before work starts; panel title repeats the prompt | In progress | 2026-11-25-work |
 | 28 | Scheduled tasks | 1440 Premium | create one-time task on Claude Haiku 5.5, local clock sweep, run succeeded, card after run | title case across form and card 7b34e2f719; finished task shown as Paused and mixed monospace 02f4ee55a5. Open: React hydration error #418 on /chat/schedules load | Verified | 2026-11-25-scheduled |
 | 29 | Connectors | 1440 Premium | directory, search, filters, detail, Add menu | bare padlock as the connect control (labelled, pending rebuild check); Add menu holds only Browse connectors while browsing; OAuth connect needs HTTPS locally | Blocked (connect flow) | 2026-11-25-connectors |
-| 30 | Cloud code | | | | Not inspected | |
+| 30 | Cloud code | 1440 Premium | Code home, usage card, entry points | none on the home screen; a session needs the GitHub App (not set up locally) and a sandbox hold larger than the 9.4 credits left | Blocked (GitHub App, usage window) | 2026-11-25-code |
 | 31 | Voice | | | | Not inspected | |
 | 32 | Library | | | | Not inspected | |
 | 33 | Sites | | | | Not inspected | |
