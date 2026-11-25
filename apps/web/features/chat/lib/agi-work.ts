@@ -9,7 +9,7 @@ export const WORK_HISTORY_ROUTE = '/tasks';
 export const AGI_WORK_TITLE_SUFFIX = ` · ${AGI_WORK_LABEL}`;
 
 export const AGI_WORK_AUTONOMY_NOTICE_BODY =
-  'Some tools run without asking under your Tool Approvals setting. Destructive or unknown actions, saved Ask and Deny choices, and workspace restrictions still apply.';
+  'Some tools run without asking, per Tool Approvals. Destructive or unknown actions, your saved choices and workspace rules still apply.';
 
 export const AGI_WORK_AUTONOMY_NOTICE_ACTION = 'Review approvals';
 
