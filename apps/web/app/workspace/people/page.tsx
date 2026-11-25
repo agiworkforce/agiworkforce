@@ -14,7 +14,7 @@ export default function WorkspacePeoplePage() {
       title="Members"
       description="Who belongs to this workspace, what role they hold, and how many seats that consumes."
     >
-      <TeamSection />
+      <TeamSection showHeader={false} />
     </ConsolePage>
   );
 }
