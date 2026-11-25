@@ -282,7 +282,7 @@ function DocumentChip({
       />
       <div
         className={cn(
-          'flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2',
+          'flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 py-2 ps-3 pe-5',
           'max-w-[180px]',
         )}
       >
