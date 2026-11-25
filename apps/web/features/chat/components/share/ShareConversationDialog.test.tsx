@@ -599,7 +599,7 @@ describe('ShareConversationDialog on a chat that is already shared', () => {
       ),
     );
     renderSavedChat();
-    expect(await screen.findByRole('heading', { name: 'Conversation links' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Chat links' })).toBeInTheDocument();
     expect(screen.queryByText(/Nobody else can/)).toBeNull();
     expect(screen.queryByTestId('share-link-count')).toBeNull();
     const audience = screen.getByLabelText('Who can open this');
