@@ -53,9 +53,9 @@ Verified in the running app unless noted. Commit ids on `qa/web`.
 - Titles name the topic, not a guessed answer (c248b71d37); shorter Work approvals notice (610fb11c3d).
 - Work panel hides machine error codes (686d9806dd); sandbox refusal wording (704c711bf3).
 - Scheduled: sentence case (7b34e2f719), finished task not called Paused (02f4ee55a5), single main landmark (2ce20ab25f).
-- CSV values keep their written form (74f6a9f4ee); coming-soon connectors labelled (5b469418d7, label check pending one rebuild).
-- Sites paging note and controls only when paged (07301e92f5, a33439c658; pending rebuild check).
-- Accessible names match visible labels: Save to Library (aa7ee467d9), code approval control (76a905eb96; pending rebuild check).
+- CSV values keep their written form (74f6a9f4ee); coming-soon connectors labelled (5b469418d7, verified).
+- Sites paging note and controls only when paged (07301e92f5, a33439c658; verified).
+- Accessible names match visible labels: Save to Library (aa7ee467d9), code approval control (76a905eb96); both verified.
 
 ## Open defects and owner decisions
 
