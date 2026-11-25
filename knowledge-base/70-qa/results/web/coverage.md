@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 17 of 46 Verified, 1 In progress, 2 Blocked, 26 Not inspected.
+**Count:** 19 of 46 Verified, 1 In progress, 2 Blocked, 24 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -34,8 +34,8 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 19 | Upgrade dialog and Get Max | Premium 1440 | plan cards, no checkout | Get Max opens Billing with no Max path for a manual plan | In progress | 2026-11-25-W-19-subscribed |
 | 20 | Settings > Appearance | 1280 | theme switch persists | none | Verified | 2026-11-24-W-1-free |
 | 21 | Settings > General name | 1280 | save, greeting uses it | none | Verified | 2026-11-24-W-1-free |
-| 22 | Opening another account's chat | 1280 | access | silent redirect to empty chat | Not inspected (fix pending with sharing) | |
-| 23 | Recents row menu: rename, pin, archive, delete | | | | Not inspected | |
+| 22 | Opening another account's chat | 1440 | open /chat/<id> of another account | none: toast "This conversation is unavailable. It may have been deleted." for about 8 s, same as a deleted chat, then /chat. An earlier "silent" note was a timing error in the check and is withdrawn | Verified | 2026-11-25-W-14 |
+| 23 | Recents row menu: rename, pin, mark unread, archive, restore, delete | 1440 | each action, database row checked, toast and Undo | rename field had no accessible name; archived toggle was a lone unlabeled icon in an empty band; delete dialog said "conversation" beside "chat" everywhere else | Verified | 2026-11-25-W-13 |
 | 24 | Sharing a chat and signed-out link | | | | Not inspected | |
 | 25 | Projects with instructions and files | | | | Not inspected | |
 | 26 | Memory | | | | Not inspected | |
