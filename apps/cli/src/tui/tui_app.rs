@@ -2143,7 +2143,11 @@ fn answer_details(
             crate::output::format_tokens(turn.output_tokens)
         ),
     ];
-    if turn.cost_usd > 0.0 && !turn.via_subscription {
+    // A Managed Cloud turn is followed by the amount the account was actually
+    // billed ("This turn: … credits billed"). The catalog estimate here read
+    // as a second, different charge for the same turn, so it is shown only for
+    // turns nothing else prices.
+    if turn.cost_usd > 0.0 && !turn.via_subscription && turn.managed_request_ids.is_empty() {
         parts.push(crate::output::format_session_credits(turn.cost_usd));
     }
     parts.push(crate::output::format_duration_ms(elapsed.as_millis() as u64));
@@ -8775,6 +8779,37 @@ fn put_back_in_composer(app: &mut TuiApp, text: &str) {
 
 #[cfg(test)]
 mod tests {
+
+    fn turn_costing(cost_usd: f64, managed_request_ids: Vec<String>) -> crate::agent::TurnResult {
+        crate::agent::TurnResult {
+            response: "Hi".to_string(),
+            input_tokens: 1_000,
+            output_tokens: 10,
+            cache_read_tokens: 0,
+            cache_creation_tokens: 0,
+            cost_usd,
+            via_subscription: false,
+            incomplete: None,
+            managed_request_ids,
+            sources: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_managed_turn_leaves_pricing_to_the_billed_line() {
+        let managed = answer_details(
+            "gpt-6-luna",
+            &turn_costing(0.002, vec!["req_1".to_string()]),
+            std::time::Duration::from_secs(2),
+        );
+        assert!(!managed.contains("credit"), "{managed}");
+        let own_key = answer_details(
+            "gpt-6-luna",
+            &turn_costing(0.002, Vec::new()),
+            std::time::Duration::from_secs(2),
+        );
+        assert!(own_key.contains("credit"), "{own_key}");
+    }
     use super::*;
     use crate::command_registry::builtin_slash_registry_commands;
     use crate::tui::widgets::interactive::{InteractiveView, KeyAction, ViewAction};
