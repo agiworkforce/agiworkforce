@@ -6172,7 +6172,7 @@ const ChatComposerNewComponent = ({
 
                 {/* Chat | Work sits on the face at every width and in an
                 existing chat, so the "+" menu carries no Mode row. */}
-                {projectPicker && canUseAgiWork && !imageMode && !videoMode && (
+                {(projectPicker || projectId) && canUseAgiWork && !imageMode && !videoMode && (
                   <div
                     data-testid="composer-work-mode"
                     className="chat-composer-mode-inline flex shrink-0 flex-row items-center self-center rounded-full border border-[var(--chat-border-strong)] bg-muted/40 p-px text-xs font-medium @[44rem]:p-0.5 @[44rem]:text-sm"
