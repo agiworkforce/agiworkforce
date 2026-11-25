@@ -24,9 +24,9 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 |---|---|---|---|---|---|
 | R-1 | Persist brief, master record, pointer (2) | Done | n/a | n/a | This file; pointer in `knowledge-base/70-qa/start-here/where-things-stand.md` |
 | R-2 | Skills inventory and Fable consultation (3) | Done | n/a | n/a | Fable 5.2 report recorded below; skills used: orchestrator (routing), unslop/antislop and design-taste for visual work |
-| R-3 | Design package: composer, right panel, model selector, states (4, 5, 9) | Awaiting owner review | Design canvas https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N | | Three artboards (composer states, side panel, model selector) and four review questions on the canvas |
+| R-3 | Design package: composer, right panel, model selector, states (4, 5, 9; revision 2) | Designing (revision 2) | Design canvas https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N | | Revision 1 superseded in part by the owner's corrections; decisions D-1 to D-15 in "Design revision 2" |
 | R-4 | Visual direction: plain, compact, concise copy (5 general) | Partial | Partial | Partial | Routine fixes landed on Web (see Done so far); sweep continues per screen |
-| R-5 | Composer redesign (5 composer) | Not started (structural) | | | Blocked on R-3 and R-7 (Chat/Work switch removal depends on unification) |
+| R-5 | Composer redesign (5 composer; revision 2 D-1 to D-6) | Implementing in stages S1 to S7 | | | S1 first: plain +, footer row, Send rule, Send beside Stop |
 | R-6 | Artifact panel (5 artifact panel) | Implemented 102969308d | Verified 1440, 390, 360 touch | Verified | Keep; recheck after composer/panel redesign |
 | R-7 | Right panel contextual redesign (5 right panel) | Not started (structural) | | | Known defects: 2/2 ticked before Start work, title repeats prompt, empty Outputs on simple answers |
 | R-8 | Unify Chat and Work (6) | Not started (structural) | | | Needs Fable advice and owner review; migration of existing chats |
@@ -109,7 +109,196 @@ Migration: six flagged stages, each reversible except the last (dropping client 
 
 ## Design package
 
-Pending. Prototypes and annotated mockups will be linked here.
+Revision 1 (superseded in part) and revision 2 artboards are on the design canvas: https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N. Decisions are in "Design revision 2" below.
+
+## Design revision 2: owner corrections, 25 November 2026
+
+The owner's correction brief (Appendix B, verbatim) revises the first design package. The decisions below are final unless the owner reopens one. Canvas: https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N (revision 2 artboards). Annotations stay on the canvas notes, outside the product frames.
+
+### Superseded by this revision
+
+| Earlier proposal (revision 1) | Replaced by |
+|---|---|
+| "Nothing sits under the composer" | D-1: a plain footer row of controls under the input, on the page background, with no shelf or tray |
+| `+` in a bordered square | D-1: plain `+` glyph with a 36 px invisible target, hover fill and focus ring only |
+| Project chip, model and send on the same line as the reply draft | D-1: the draft gets the card's full width; settings move to the footer |
+| Running state with only Stop | D-2: Stop plus a separate Send when a draft is ready |
+| Dictation moved into the `+` menu on narrow widths | D-4: dictation stays a direct control at every width |
+| Creator rows that expand into nested model lists with a provider card inside a model row | D-7: company rows, a separate model menu, and a separate provider control |
+| "Pick only by hand", "Fastest", "Most capable" labels | D-11: capability facts and prices only |
+| A universal Thinking Off / On / Max control | D-10: effort values taken from the selected model and provider |
+| Permission buttons "Allow once / Always in this chat / Deny" | D-12: action-specific buttons, with any lasting permission naming its scope |
+| Task panel waiting on "Start" before ordinary work | D-13: authorized tasks start straight away; they pause only for a real decision |
+| Selection order step 4, "lowest-cost eligible model" for users with no choice | D-8: new users start on Automatic, which is labelled as such and easy to change |
+| One "Auto" label used for several things | D-9: separate names for automatic model choice, provider routing and approvals |
+| Narrow composer showing only the creator mark | D-7: a readable model name at every width |
+
+### Decisions
+
+**D-1 Composer structure.**
+- The input card holds three things: attachment chips above the draft, the draft itself, and the Send/Stop slot at its bottom-right.
+- Everything else sits in one footer row under the card, directly on the page background:
+  - left: `+`, dictation, voice conversation and a voice settings chevron, then the project chip;
+  - right: the model control (logo, model name, effort) and the approvals control.
+- Secondary icons are plain glyphs at rest. They get a hover fill and a focus ring, never a permanent outline. The click target is at least 36 px, and 44 px on touch.
+- Sizing:
+  - Reply height starts at one line of 24 px text inside a 52 px card.
+  - The empty-conversation card starts at three lines.
+  - Both grow up to 40% of the viewport, then scroll.
+- Draft, attachments, project, focus and caret survive every layout change. The card never changes component between states; only its contents change.
+
+**D-2 Sending while a task runs.**
+- While a task runs, the Send/Stop slot shows Stop (square).
+- When the draft has content, a Send button appears to the left of Stop.
+- Enter or Send delivers the message to the running task at its next step ("Steer"). The task reads it before its next action.
+- To send it after the task finishes instead, use the chevron on Send ("Send after it finishes"), or Cmd/Ctrl+Shift+Enter.
+- On touch, the same choice is a long-press on Send.
+- Typing never steers. Only an explicit submit does.
+
+**D-3 One Send rule.**
+- Send is enabled when the draft has non-space text, or at least one attachment has finished uploading.
+- It also requires that no attachment is still uploading or has failed, and that the draft is within the length limit.
+- Otherwise Send is shown disabled in neutral grey. Its tooltip names the reason: "Waiting for upload" or "Remove the failed file".
+- The rule is identical on desktop, mobile, empty and reply composers.
+
+**D-4 Dictation and voice.**
+- Dictation (microphone glyph) turns speech into draft text. It stays a direct control at every width.
+- Voice conversation (waveform glyph) starts a live spoken session.
+- The chevron next to them opens "Voice and dictation": microphone device, dictation language and spoken voice.
+
+**D-5 `+` menu and discovery.**
+- `+` opens, in this order:
+  - Add photos and files
+  - Add from Library
+  - Project (submenu)
+  - Connectors (submenu with per-chat toggles and "Manage connectors")
+  - Skills (submenu with search; skills load on demand when a message needs them)
+  - Deep Research
+  - Create image
+  - Temporary chat
+- Typing `/` at the start of a word opens a list anchored to the caret. It contains skills and commands, filtered as the user types and navigable with the arrow keys. Enter inserts the choice as a removable chip.
+- Context in use shows as chips: the project in the footer, files above the draft, and each skill as a chip in the draft. Each chip has a remove control.
+
+**D-6 Attachments.**
+- A chip shows the file type, a middle-truncated name (full name in the tooltip), the size and a remove control.
+- While uploading, the chip shows a progress ring. Send waits.
+- A failed upload shows "Upload failed" with Retry and Remove, and blocks Send until it is resolved.
+
+**D-7 Model selector.**
+- **Compact control:** company logo, model short name and effort (muted), for example "Sonnet 5.5 · High". At narrow widths, effort drops first, then the logo; the model name stays.
+- **Menu:** one row per company, `[logo] [Company] [model ▾]`.
+  - The row in use for this chat is marked with a check and "In use".
+  - Other rows show the remembered model in muted text.
+  - Clicking a row, or its model portion, opens that company's model list. Opening or browsing changes nothing.
+  - "Automatic" sits at the top as its own choice.
+- **Company model list:** the latest supported version of each family the product offers (for example Opus 5.5, Sonnet 5.5 and Haiku 5.5; GPT-6 Astra, GPT-6.1 Sol and GPT-6 Luna). There are no superseded duplicates. Each row shows one line of facts plus the price.
+- **Choosing a model** does four things:
+  - makes it active for this chat;
+  - updates the row immediately;
+  - stores it as that company's remembered model;
+  - keeps the other companies' remembered models.
+- Under the company list, a compact settings line for the active model shows Provider and Effort.
+- On mobile this is a bottom sheet: companies, then models (a pushed screen), then provider (a pushed screen), with back and close. The selection stays when the sheet closes.
+- Logos come from `apps/web/public/providers/*.svg`. Sarvam has no asset yet, so it shows its name until R-14 adds the official logo.
+
+**D-8 Selection and persistence.**
+1. **Conversation:** the chat stores its own explicit selection (model or Automatic, plus provider and effort), with a timestamp. It is never rewritten by a preference.
+2. **Remembered per company:** the user's last explicit model for each company, and the last explicit provider and effort for each model.
+3. **Default for new chats:** the user's last explicit choice. That includes Automatic.
+4. **Users with no choice yet** start on Automatic, shown by name. A saved preference applies only when it is newer than the chat's own selection, and only to new chats.
+- History keeps the model and provider that actually ran each turn.
+
+**D-9 Three automations with three names.**
+- "Automatic" chooses the model for each message.
+- "Best available" routes to a provider for the chosen model, and appears only in the provider menu.
+- "Approvals" decides whether actions ask first.
+- No control is labelled with a bare "Auto".
+- Choosing Automatic is an explicit choice; a remembered fixed model does not override it.
+
+**D-10 Effort.**
+- The Effort menu lists the selected route's supported values from the catalog (`reasoning.supportedEfforts`). Examples:
+  - Sonnet 5.5: Off, Low, Medium, High, Extra high, Max (Off because `canDisableThinking`)
+  - Opus 5.5: Low to Max
+  - Gemini 3.8 Flash: Low, Medium, High
+  - GPT-6 Luna: None to Max
+- When switching models, a supported effort carries over. An unsupported one moves to the nearest supported value, and a one-line note says so, for example "Effort set to High. Gemini 3.8 Flash has no Max."
+
+**D-11 Price, region, errors.**
+- Prices are list prices per 1M tokens, input / output, in the provider's billing currency. They come from the catalog with its as-of date.
+- The customer charge is shown in credits on Usage, never mixed with provider prices.
+- A missing price reads "Price not listed", and is never treated as free.
+- Region labels state their meaning: "Not offered in your region", "Runs in the EU", or "Blocked by your workspace's data residency".
+- Errors are specific:
+  - Catalog failure: "Couldn't load the model list. Sonnet 5.5 is still selected." with Retry.
+  - Unavailable model: the actual reason, plus alternatives.
+  - Provider access: "Add your OpenRouter key" or "Connect".
+  - Inference failures appear in the thread, not the selector.
+
+**D-12 Permissions.**
+- A request names its action and shows what will happen. For an email, that is:
+  - the sending account, recipients, subject, body and attachments;
+  - the buttons Send, Edit and Cancel.
+- A lasting permission is offered only with its scope written out, for example "Let this chat send email from wren@cedarbay.co without asking". It can be revoked under Approvals.
+- The quiet footer control "Approvals: Ask" opens the policy menu. There is no notice above the composer.
+
+**D-13 No needless Start.**
+- Ordinary authorized tasks run as soon as they are sent. The plan is shown as progress.
+- A task pauses only for a permission rule, a user preference, or a consequential choice such as spend over the estimate, a destructive action, or an external send.
+
+**D-14 Right panel.**
+- **Scope:** the panel shows one task, the task of the turn the user last opened (the latest by default). Its title and status are that task's. "Chat resources" (all files and links in the chat) is a separate tab.
+- **Sections**, shown only when non-empty:
+  - Result: the requested answer first, for example "Total: $4.70", then the outputs;
+  - Needs you;
+  - Progress (steps and time, collapsed);
+  - Context;
+  - Used.
+- **Concurrent activities** are listed separately, each with its own status.
+- **Behaviour:**
+  - The user's open or closed choice is remembered.
+  - A plain answer never opens the panel.
+  - Closing the panel neither stops the task nor drops the selected output.
+  - The panel resizes with a handle, from 320 px to 50% of the window.
+  - Content updates never close it.
+- **Failure states:**
+  - Failed: the error plus "Retry from this step".
+  - Cancelled: partial outputs are kept and labelled.
+  - Partial: completed outputs plus what is missing.
+
+**D-15 Completion notice.**
+- When a reply finishes in another chat, a toast appears top-right with the chat title, one line of the reply and a close control (owner screenshot reference). Clicking it opens that chat. It does not move focus.
+- It follows Settings > Notifications, and repeated toasts from the same chat merge into one.
+
+### Verification criteria
+
+- Composer: in every state of the canvas, the draft has at least 80% of the card width at 1440 and at 390.
+- Composer: no bordered `+`.
+- Composer: the Send rule (D-3) holds in unit tests and in the running app.
+- Composer: draft and caret survive empty → reply → running → narrow.
+- Model selector: browsing a company changes nothing (checked with a test).
+- Model selector: choosing a model updates the row, the chat's selection and the company memory.
+- Model selector: a newer explicit chat choice is never overwritten by a preference.
+- Effort menu: values match `supportedEfforts` for each route.
+- Provider menu: lists only routes in `model-routes.json` for that model, with price and access state.
+- No surface shows a bare "Auto".
+- Permissions: the email request shows account, recipients, subject, body and attachments, and Send performs exactly that send.
+- Right panel: a plain answer opens nothing.
+- Right panel: closing the panel during a run does not cancel it.
+- Right panel: the CSV task shows the total first.
+- Visual checks of each implemented stage at 1440, 768 and 390 in light and dark, with screenshots in `evidence/web/`.
+
+### Implementation stages (Web first, then the other apps)
+
+1. **S1 Composer chrome:** plain `+`, the footer row on the page background, the Send rule, Send next to Stop while running, and direct dictation.
+2. **S2:** Attachment chips and upload states, the `/` list and the `+` menu order.
+3. **S3:** Model selector company rows with persistence rules D-8 (needs `conversation.modelSelection` with timestamps).
+4. **S4:** Provider control and per-route effort.
+5. **S5:** Permission review cards.
+6. **S6:** Right panel scope and sections.
+7. **S7:** Completion notice.
+
+Each stage follows screenshot → fix → verify, and commits separately. Continuation point: see "Next action".
+
 
 ## Model, provider, region and pricing research
 
@@ -732,3 +921,395 @@ The final report must state:
 Keep the full specification and evidence in the repository. Keep progress updates and the final chat summary concise and useful.
 
 **Begin by persisting this brief, inspecting the implementation and installed skills, and preparing the reference inventory, Fable consultation, and concrete design package. Then implement the finalized plan through the screenshot–fix–verify loop.**
+
+## Appendix B: owner correction brief, 25 November 2026 (verbatim)
+
+This brief supplements the 25 November brief above; it does not replace it. Section 4 of it supersedes the catalog design proposed in revision 1.
+
+Revise the proposed composer, model selector, permission interactions, and right panel before treating these designs as finalized.
+
+Preserve the existing master improvement brief. Add these corrections to the same project record, and record which earlier design decisions they supersede.
+
+I have recently changed how the model selector looks and behaves. Inspect the current implementation and my recent changes before editing it. Build on those changes and preserve unrelated work.
+
+1. Overall design direction
+
+The interface should feel plain, compact, consistent, and carefully designed.
+
+Use the supplied Claude composer references for spacing, simplicity, and control grouping. Use relevant ChatGPT references where they improve project access, files, outputs, and contextual panels.
+
+Apply the installed Unslop and Taste skills. Follow the existing orchestrator/Fable architecture process for structural changes.
+
+Keep these principles throughout:
+
+Give the conversation and the user’s draft most of the available space.
+
+Use spacing, alignment, and typography to organize controls.
+
+Keep secondary controls visually quiet.
+
+Keep useful features discoverable.
+
+Use concise product copy.
+
+Preserve the user’s explicit choices.
+
+Base displayed state on actual application state.
+
+Design annotations belong outside the proposed product interface. Detailed implementation explanations belong in the project documentation.
+
+2. Correct the composer structure
+
+Remove the square around +
+
+I do not like the visible square around the attachment/add button.
+
+Use a plain + icon at rest, following the supplied references. Preserve a generous invisible click/touch target, an accessible label, and clear hover and keyboard-focus feedback.
+
+Do not replace the square with another permanently outlined container. Apply the same restraint to other secondary toolbar icons.
+
+Use a plain row beneath the input
+
+The earlier annotation “Nothing sits under the composer” misinterpreted my preference.
+
+I want useful controls beneath the input, sitting directly on the page background. Remove the separate shaded shelf, attached tray, or partial-width container.
+
+A clean footer can contain project/context, model settings, permissions, and other appropriate controls without creating another large visual block.
+
+Preserve the typing area
+
+The proposed reply composer places the project chip, attachment control, model selector, and send button on the same line as the draft. This leaves too little room for typing.
+
+Give the draft most of the input width. Place secondary settings in the plain footer and position actual attachments near the draft.
+
+A compact reply height should be the starting height. Allow the input to grow for multiline text, pasted content, and other supported input.
+
+Keep controls predictable
+
+Design a coherent relationship between:
+
+Empty conversation.
+
+Active conversation.
+
+A task running.
+
+A pending approval.
+
+A populated draft.
+
+Attached or uploading files.
+
+Narrow panels and mobile layouts.
+
+Keep attachment, model, project, permission, dictation, and voice controls easy to locate across these states.
+
+Preserve drafts, attachments, selected context, focus, and cursor position during layout changes.
+
+3. Resolve Send, Stop, dictation, and skills
+
+Sending while work is running
+
+The proposed running state invites the user to add a message but shows only Stop.
+
+Show exactly how a user submits a message while a task is running, including on touch devices. Keep Stop accessible while providing a clear submission action when there is a valid draft.
+
+Define whether the submitted message steers the current task, queues a follow-up, or starts another supported interaction.
+
+Typing must remain draft editing. Only explicit submission should trigger execution or steering.
+
+Consistent Send states
+
+Use one consistent rule for enabling Send across desktop, mobile, empty, and reply states.
+
+An empty-looking input should not show an active Send button unless there is actual supported content ready to submit.
+
+Dictation and voice
+
+Keep direct access to dictation where it is an intended primary input method. Do not automatically bury it inside the attachment menu to make the layout look smaller.
+
+Distinguish dictation from a live voice conversation. Put device, language, and related settings in appropriate menus.
+
+Skills and attachment discovery
+
+Show what opens from +, where users discover runtime skills and connectors, and how they add or remove context.
+
+If slash commands are supported, design their actual discovery and selection flow.
+
+Demonstrate uploading, upload failure, removable attachments, long filenames, and project selection. These flows must be usable within the clean composer design.
+
+4. Replace the proposed model catalog with my updated selection pattern
+
+I do not like the current catalog design with large nested sections, a provider card embedded inside a model row, repeated descriptions, and excessive controls shown simultaneously.
+
+Use this company-row structure:
+
+[Company logo] [Company name] [Selected model ▾]
+
+The company is the organization that created the model. The inference provider is a separate choice.
+
+Use actual company logos from appropriate assets. Keep company identity clear and use a consistent logo size and alignment.
+
+Company rows
+
+Each company row should display:
+
+Its logo.
+
+Its name.
+
+The relevant selected or remembered model.
+
+A clear control for choosing another model from that company.
+
+Clearly distinguish the company/model currently active in the conversation from remembered selections shown for other companies.
+
+Opening or exploring a company’s options must not silently change the active model.
+
+Clicking the model
+
+Clicking the model portion of a company row should open the model choices for that company.
+
+Show the latest supported version of each distinct model family that the product offers from that company.
+
+“Latest versions” does not mean showing only one flagship model. Preserve the choice among the company’s different current families and applicable variants.
+
+The normal selection list should:
+
+Contain models from the selected creator.
+
+Use verified model names and identifiers.
+
+Show the latest supported versions.
+
+Avoid duplicate entries for superseded versions.
+
+Indicate the current selection clearly.
+
+Keep capability and price information concise and useful.
+
+Use a compact popover, focused view, or appropriate mobile sheet. Avoid expanding every model and provider into one large nested catalog.
+
+Selecting and saving a model
+
+When the user selects a model:
+
+Update the company row immediately.
+
+Make the selection active for the current conversation when chosen from that conversation’s selector.
+
+Save the preference at the appropriate scope.
+
+Preserve the remembered choices for other companies.
+
+Keep the selected model visible after the menu closes.
+
+Document the persistence rules for conversation selections and remembered preferences. A saved preference must not overwrite a newer explicit selection.
+
+The next time the user returns to that company, retain their previous valid choice.
+
+5. Offer inference-provider choice after model selection
+
+Once a model is selected, provide a clear, separate way to choose its inference provider.
+
+The flow should be understandable:
+
+Choose company/model → choose or change provider → retain the choices.
+
+The provider control should be compact and easy to find. It should not require displaying a large provider card inside every model row.
+
+Show providers that actually serve the selected model. Represent availability, account access, connection requirements, regional restrictions, and pricing accurately.
+
+When the user selects a provider:
+
+Save the preference at the documented scope.
+
+Use that provider for the selected model.
+
+Keep the chosen provider inspectable.
+
+Record the actual provider used for execution.
+
+When changing models, preserve the provider preference if it remains compatible. If it does not, explain the situation and present valid alternatives.
+
+If there is only one usable provider, show that clearly without adding an unnecessary selection step.
+
+Keep creator and provider identities separate. A model remains associated with its creator even when another company serves it.
+
+6. Make user choice the governing rule
+
+I prefer users to choose the models and providers they like.
+
+Price, recommendations, regional relevance, and capability information should help users make that choice.
+
+Do not replace a valid explicit choice simply because another model is cheaper, more popular, regionally preferred, or recommended by the router.
+
+Automatic selection may remain an optional feature where supported, but it must have a clear meaning and must not be imposed on users who selected a model or provider.
+
+Distinguish:
+
+Automatic model selection.
+
+Automatic inference-provider routing.
+
+Permission or approval automation.
+
+Do not use an unexplained “Auto” control for several different concepts.
+
+Treat selecting an automatic policy as an explicit choice too. A remembered fixed model must not silently override it.
+
+For users without a selection, apply the documented default behavior and make it easy to change. An economical recommendation must not become a reason to hide other available current models.
+
+If an explicitly selected model or provider becomes unavailable, explain the problem and offer alternatives. Follow only fallback behavior the user has actually enabled.
+
+7. Keep the model selector understandable in every size
+
+Design and demonstrate:
+
+The compact composer control.
+
+Collapsed company rows.
+
+A company’s model menu.
+
+A selected model.
+
+Provider selection.
+
+Applicable effort settings.
+
+Loading and catalog errors.
+
+Unavailable options.
+
+Narrow desktop panels.
+
+Mobile layouts.
+
+On desktop, preserve the requested company logo, company name, and model relationship.
+
+On narrow screens, keep a readable model name. A creator logo alone does not identify which model is selected.
+
+Move lower-priority details into the menu before removing essential identity. Make current model and provider information easy to inspect.
+
+For mobile, show the complete interaction: opening, choosing a company/model, choosing a provider, returning, closing, and retaining the selection.
+
+Use consistent selection indicators and keyboard/focus behavior. The user should understand which choices are active, remembered, or unavailable.
+
+8. Correct model settings, pricing, and error handling
+
+Model-specific settings
+
+Thinking and effort controls must reflect the settings supported by the selected model and provider.
+
+Do not use a universal “Off / On / Max” control unless those values accurately map to the selected route.
+
+Preserve compatible settings when switching models. Explain or visibly resolve incompatible settings.
+
+Latest-model policy
+
+Verify current model families, versions, availability, and identifiers using official sources during implementation.
+
+Do not treat screenshot labels as authoritative API information.
+
+Apply the latest-version policy to ordinary new selections while preserving historical model/provider metadata and access to old conversations and outputs.
+
+If a saved selection no longer qualifies or becomes unavailable, handle it explicitly. Do not silently rewrite historical attribution or switch an active conversation to a different model.
+
+Pricing and region
+
+Keep prices concise and comparable.
+
+Show understandable units and the applicable display currency. Distinguish customer charges from provider costs.
+
+Do not assign display currency solely from the model creator’s country.
+
+Clarify whether a region label describes availability, execution location, or a routing/residency restriction. Use the actual reason when an option is unavailable.
+
+Recommendations and regional ordering must preserve valid user preferences.
+
+Error messages
+
+A catalog-loading failure does not prove that the selected model still works.
+
+Use accurate recovery text, preserve the existing selection where possible, and distinguish catalog errors from unavailable models, missing provider access, and inference failures.
+
+Replace awkward or unsupported labels such as “Pick only by hand,” “Fastest,” or “Most capable” with concise, accurate information.
+
+9. Improve permission interactions
+
+Design permission requests around the specific action.
+
+For an email, provide a reviewable message, including the sending account, recipients, subject, body, and attachments where applicable.
+
+Use clear actions such as Send, Edit, or Cancel when those match the operation.
+
+“Always in this chat” must not imply an undefined permission grant. If persistent permission choices are supported, state their action and resource scope.
+
+Keep permission settings discoverable through a quiet control without restoring the long notice above the composer.
+
+Ordinary authorized tasks should proceed without an unnecessary Start confirmation. Show plans when useful, and pause when an actual user preference, permission rule, or consequential decision requires review.
+
+10. Refine the right panel around useful outcomes
+
+Keep the right panel contextual and respect the user’s open/closed preference.
+
+A simple answer should not open an empty task panel.
+
+For actual tasks, organize:
+
+Relevant progress.
+
+Required decisions.
+
+Outputs.
+
+Attached context.
+
+Resources actually used.
+
+Make the requested result easy to find. In the CSV example, show the requested total as well as the file. Keep execution duration and step counts secondary.
+
+Define whether the panel represents the current task, a selected earlier task, or conversation-wide resources. Keep its title, status, and contents consistent with that scope.
+
+Resolve the example that shows running code and waiting for email approval together. Separate alternative states or identify concurrent activities clearly.
+
+Demonstrate opening outputs, artifact previews, reopening the panel, resizing, failure, cancellation, partial completion, and retry.
+
+Closing the panel must not stop the task or discard the selected output. Temporary content changes must not unexpectedly close a panel the user is reading.
+
+11. Review the complete application, then implement
+
+Show the revised designs inside realistic application layouts.
+
+Include:
+
+Empty and populated composers.
+
+Multiline drafts.
+
+Attachments and upload states.
+
+Open menus.
+
+A running task with a draft ready to submit.
+
+A pending permission request.
+
+Completed and failed tasks.
+
+Model and provider selection.
+
+Wide, narrow, and mobile layouts.
+
+Both supported themes.
+
+Use realistic, coherent examples. Keep design explanations outside the interface.
+
+Update the existing master record with these requirements, finalized decisions, screenshots, verification criteria, and remaining work. Record that this company/model/provider selection pattern supersedes the earlier catalog proposal.
+
+The broader requirements for unified Chat/Work, accurate capability awareness, runtime skills, model refresh, Sarvam integration, regional behavior, and all maintained applications remain in force.
+
+Prepare a concrete revised design for any unresolved material choices. Use the preferences already stated without repeatedly asking me to approve them again.
+
+Once the relevant design and architecture are finalized, implement in bounded stages and follow the existing screenshot → fix → verify process. Preserve recent changes and document the exact continuation point for another agent.
