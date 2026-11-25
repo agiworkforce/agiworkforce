@@ -104,6 +104,8 @@ Migration: six flagged stages, each reversible except the last (dropping client 
 14. Promote the chat prompt from v6 to v17 through the prompt release process.
 15. Publishing an artifact: add a confirmation step or keep one click.
 16. One name for the private mode: the + menu says "Use incognito", the header says "Temporary chat" (both are pinned by tests).
+17. Workspace policy default: with no saved policy the form starts with Cloud off, so an owner's first save of any setting turns Cloud off for every member.
+18. Public home page: no visible headline on the first screen, and the tab title names other companies' products (public-page design runs on Fable).
 
 ## Design package
 
