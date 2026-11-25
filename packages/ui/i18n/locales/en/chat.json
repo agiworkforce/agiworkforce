@@ -58,7 +58,7 @@
   "compactModeEnabled": "Compact mode enabled",
   "compactModeDisabled": "Compact mode disabled",
   "placeholderEmpty": "How can I help you today?",
-  "shareConversation": "Share conversation",
+  "shareConversation": "Share chat",
   "openNavigation": "Open navigation",
   "openPanels": "Panels",
   "artifactPublish": {
@@ -245,7 +245,7 @@
     "newConversation": "New Conversation",
     "renameConversation": "Rename conversation",
     "saveTitle": "Save title",
-    "shareConversation": "Share conversation",
+    "shareConversation": "Share chat",
     "temporaryChat": "Temporary chat",
     "temporaryChatRetentionNote": "Won't be saved to your history and skips memory for this turn.",
     "temporaryChatPersonalized": "Personalized",
