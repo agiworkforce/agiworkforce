@@ -493,6 +493,15 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
   ];
 
   const lines = content.split(/\r?\n/).map((line) => line.trim());
+  const firstLine = lines.findIndex((line) => line !== '');
+  const leadingHeading = /^#{1,3}\s+(.+)$/.exec(lines[firstLine] ?? '');
+  if (
+    leadingHeading &&
+    stripInlineMarkdown(leadingHeading[1] ?? '').toLocaleLowerCase() ===
+      title.trim().toLocaleLowerCase()
+  ) {
+    lines.splice(0, firstLine + 1);
+  }
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
 
