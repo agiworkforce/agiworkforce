@@ -2443,8 +2443,12 @@ const ChatComposerNewComponent = ({
     setSendPendingFlag(false);
   }, [droppedFiles, handleFileDrop, onDroppedFilesConsumed]);
 
-  // Auto-resize textarea
-  useEffect(() => {
+  // Auto-resize textarea. This and the two measurements below are layout
+  // effects: as passive effects their state updates rendered this large
+  // component again concurrently, and a keystroke landing in that render had
+  // its controlled value restored to the previous text (the burst lost the
+  // character typed as the draft first wrapped).
+  useLayoutEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     // On a narrow first paint the empty-state flex layout can temporarily make
@@ -2467,7 +2471,7 @@ const ChatComposerNewComponent = ({
     textarea.style.height = `${newHeight}px`;
   }, [message, emptyState, composerExpanded]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (composerExpanded) return;
     if (!message.trim()) {
       setComposerExpandable(false);
@@ -2511,7 +2515,7 @@ const ChatComposerNewComponent = ({
 
   // The widened field would hold on one line what wrapped in the narrow one, so
   // the stacked layout is left only when the draft is cleared, never re-measured.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!message.trim()) {
       setComposerWrapsLines(false);
       return;
