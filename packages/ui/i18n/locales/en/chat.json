@@ -247,7 +247,7 @@
     "saveTitle": "Save title",
     "shareConversation": "Share chat",
     "temporaryChat": "Temporary chat",
-    "temporaryChatRetentionNote": "Won't be saved to your history and skips memory for this turn.",
+    "temporaryChatRetentionNote": "Not saved to your history, search or memory.",
     "temporaryChatPersonalized": "Personalized",
     "temporaryChatUnpersonalized": "Unpersonalized",
     "temporaryChatPersonalizationHint": "Personalized uses your profile, instructions and response style.",
