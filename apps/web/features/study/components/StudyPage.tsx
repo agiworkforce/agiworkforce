@@ -350,8 +350,8 @@ export function StudyPage({
                   <button
                     type="button"
                     onClick={() => handleDelete(session)}
-                    aria-label={`Delete conversation: ${session.topic}`}
-                    title="Delete conversation"
+                    aria-label={`Delete chat: ${session.topic}`}
+                    title="Delete chat"
                     className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />

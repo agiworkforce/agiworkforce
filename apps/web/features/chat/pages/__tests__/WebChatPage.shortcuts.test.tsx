@@ -549,10 +549,10 @@ describe('WebChatPage keyboard shortcut wiring', () => {
 
     (latestShortcutOptions()['onDeleteConversation'] as () => void)();
 
-    expect(await screen.findByText('Delete conversation?')).toBeTruthy();
+    expect(await screen.findByText('Delete chat?')).toBeTruthy();
     expect(mocks.deleteConversation).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete conversation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete chat' }));
 
     await waitFor(() => expect(mocks.deleteConversation).toHaveBeenCalledWith(CONVERSATION_ID));
   });
@@ -563,7 +563,7 @@ describe('WebChatPage keyboard shortcut wiring', () => {
     await screen.findByTestId('message-list');
 
     (latestShortcutOptions()['onDeleteConversation'] as () => void)();
-    await screen.findByText('Delete conversation?');
+    await screen.findByText('Delete chat?');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(mocks.deleteConversation).not.toHaveBeenCalled();

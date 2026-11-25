@@ -76,9 +76,9 @@ interface ListRow {
 function bulkDeleteConfirm(rows: readonly ListRow[]) {
   if (rows.length === 1) return conversationDeleteConfirm(rows[0]?.conversation.title);
   return {
-    title: `Delete ${rows.length} conversations?`,
-    description: `These ${rows.length} conversations and every message in them will be removed from your chats. This cannot be undone. Images and videos generated in them stay in your library.`,
-    confirmLabel: 'Delete conversations',
+    title: `Delete ${rows.length} chats?`,
+    description: `These ${rows.length} chats and their messages will be removed from your chats. This can’t be undone. Images and videos made in them stay in your library.`,
+    confirmLabel: 'Delete chats',
   };
 }
 
