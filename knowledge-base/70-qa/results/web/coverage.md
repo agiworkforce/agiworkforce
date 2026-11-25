@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 26 of 47 Verified, 4 In progress, 5 Blocked, 12 Not inspected.
+**Count:** 27 of 47 Verified, 3 In progress, 5 Blocked, 12 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -46,8 +46,8 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 31 | Voice | | | | Not inspected | |
 | 32 | Library | 1440 Premium | storage line, tabs, search, open CSV viewer, delete, Recently deleted, restore | a CSV asked for with 1.20 was written as 1.2: the file tool's example used JSON numbers (74f6a9f4ee). Note: an edited image keeps the original prompt as its name | Verified | 2026-11-25-library |
 | 33 | Sites | 1440 Premium | empty state, publish artifact, listed card, visit link, paging | paging note and buttons shown with one page (07301e92f5, a33439c658). Open: Publish makes an artifact public in one click without a confirmation | Verified | 2026-11-25-sites |
-| 34 | Study | 1440 Premium | start a Learn session, study bar, composer | the new session opened on a generic greeting and placeholder with nothing to start from (88396df2a9, pending rebuild check). Open: British and American spelling mixed across the product (Practise, colour, Customise beside Personalization); native selects use larger text than their labels | In progress | 2026-11-25-study |
-| 35 | Live artifacts | 1440 Premium | empty state | unclear empty-state copy (071c1da111, pending rebuild check); creating one needs a connector, which is Coming soon locally | Blocked (connectors) | 2026-11-25-live-artifacts |
+| 34 | Study | 1440 Premium | start a Learn session, study bar, composer | the new session opened on a generic greeting and placeholder with nothing to start from (88396df2a9: placeholder now "Ask about eigenvalues, or say where to start"). Open: British and American spelling mixed across the product (Practise, colour, Customise beside Personalization); native selects use larger text than their labels | Verified | 2026-11-25-study |
+| 35 | Live artifacts | 1440 Premium | empty state | unclear empty-state copy (071c1da111, verified); creating one needs a connector, which is Coming soon locally | Blocked (connectors) | 2026-11-25-live-artifacts |
 | 36 | Agents | 1440 Premium | create an agent with instructions, chat with it | none; the agent followed its instruction | Verified | 2026-11-25-agents |
 | 37 | Code (home switch) | | | | Not inspected | |
 | 38 | Search (sidebar) | | | | Not inspected | |
