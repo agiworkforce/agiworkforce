@@ -11,9 +11,8 @@ export type ChatTextSize = 'small' | 'default' | 'large';
 export type AccentColor = 'default' | 'green' | 'blue' | 'violet' | 'rose';
 
 export const ACCENT_COLORS: ReadonlyArray<{ value: AccentColor; label: string }> = [
-  { value: 'default', label: 'AGI amber' },
+  { value: 'default', label: 'Blue' },
   { value: 'green', label: 'Green' },
-  { value: 'blue', label: 'Blue' },
   { value: 'violet', label: 'Violet' },
   { value: 'rose', label: 'Rose' },
 ];
