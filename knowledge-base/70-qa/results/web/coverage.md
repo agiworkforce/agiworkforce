@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 29 of 47 Verified, 3 In progress, 5 Blocked, 10 Not inspected.
+**Count:** 30 of 47 Verified, 3 In progress, 5 Blocked, 9 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -55,7 +55,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 40 | Billing and Usage pages | | | | Not inspected | |
 | 41 | Workspace admin pages | | | | Not inspected | |
 | 42 | Public pages (home, pricing, legal) | | | | Not inspected | |
-| 43 | Content rendering: tables, code, math, diagrams | | | | Not inspected | |
+| 43 | Content rendering: tables, code, math, diagrams | 1440 Premium, GPT-6 Luna | table, code block, inline and display math, mermaid | all render; typed '-->' drawn as an arrow, uneven diagram caption, Title Case titles (all fixed) | Verified | 2026-11-25-W-43-rendering |
 | 44 | Temporary (incognito) chat | 1440 Premium | turn on from + menu, send, sidebar, database | message text in the tab title, 'for this turn' note (fixed). Nothing stored in the database. Locales need the new note; naming Incognito vs Temporary chat is an owner decision | Verified | 2026-11-25-W-44-temporary |
 | 45 | Deep Research | | | | Not inspected | |
 | 46 | Keyboard navigation and focus across the shell | | | | Not inspected | |

@@ -371,10 +371,17 @@
 
 .mermaid-caption {
   margin-top: 0.375rem;
+  column-gap: 1rem;
   font-size: 12px;
 }
 
 .mermaid-caption button {
+  /* The caption's actions are one row of small text links; the shared Button
+   * size classes would otherwise make two of the three larger than the third. */
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--chat-text-muted);
   text-decoration: underline;
   text-underline-offset: 2px;

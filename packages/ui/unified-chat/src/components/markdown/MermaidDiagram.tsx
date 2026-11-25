@@ -302,8 +302,14 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
         {interactive ? (
           <>
             <figcaption className="mermaid-caption flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setShowSource((v) => !v)}>
-                {showSource ? 'Hide source' : 'Show source'}
+              <button
+                type="button"
+                aria-expanded={showSource}
+                onClick={() => setShowSource((v) => !v)}
+              >
+                {showSource
+                  ? t('markdown.hideDiagramSource', 'Hide source')
+                  : t('markdown.showDiagramSource', 'Show source')}
               </button>
               {copySource}
               <Dialog open={expanded} onOpenChange={setExpanded}>
