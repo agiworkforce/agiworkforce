@@ -2636,7 +2636,7 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
                 <span className="shrink-0">{typeLabel}</span>
                 {showVersionChip && (
@@ -2648,7 +2648,7 @@ export function ArtifactPreview({
                       type="button"
                       onClick={() => stepVersion(versionTimeline.previous)}
                       disabled={!versionTimeline.previous}
-                      className="flex h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
+                      className="relative flex h-5 min-h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                       aria-label="Previous version"
                       title="Previous version"
                     >
@@ -2666,7 +2666,7 @@ export function ArtifactPreview({
                       aria-label={`Version ${versionTimeline.position} of ${versionTimeline.total}. Show version history`}
                       title="Version history"
                       className={cn(
-                        'min-w-[2.5rem] rounded-compact text-center text-xs tabular-nums transition-colors hover:text-foreground',
+                        "relative min-h-5 min-w-[2.5rem] rounded-compact text-center text-xs tabular-nums transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] hover:text-foreground",
                         historyOpen ? 'text-foreground' : 'text-muted-foreground',
                       )}
                       data-testid="artifact-version-history-toggle"
@@ -2679,7 +2679,7 @@ export function ArtifactPreview({
                       type="button"
                       onClick={() => stepVersion(versionTimeline.next)}
                       disabled={!versionTimeline.next}
-                      className="flex h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
+                      className="relative flex h-5 min-h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                       aria-label="Next version"
                       title="Next version"
                     >
