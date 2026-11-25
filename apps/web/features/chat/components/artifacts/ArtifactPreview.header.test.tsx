@@ -79,7 +79,7 @@ describe('artifact panel header', () => {
     renderPanel();
 
     expect(screen.getByRole('button', { name: 'Download artifact' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy artifact' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy contents' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close artifact viewer' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Refresh preview' })).toBeNull();
@@ -88,6 +88,8 @@ describe('artifact panel header', () => {
     openMore();
     const menu = screen.getByRole('menu', { name: 'More artifact actions' });
     for (const name of [
+      'Copy contents',
+      'Full screen',
       'Refresh preview',
       'Open in new tab',
       'Duplicate this artifact',

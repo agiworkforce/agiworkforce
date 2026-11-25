@@ -79,7 +79,7 @@ describe('ArtifactPreview · generated workbook', () => {
     render(<ArtifactPreview variant="panel" artifact={workbookArtifact()} />);
 
     const modified = await screen.findByTestId('artifact-last-modified');
-    expect(modified.textContent).toMatch(/^Last modified /);
+    expect(modified.textContent).toMatch(/ago|now/);
     expect(modified.getAttribute('datetime')).toBe('2026-10-13T00:00:00.000Z');
   });
 

@@ -58,7 +58,7 @@ describe('ArtifactPreview · opened from a code block Edit button', () => {
     const editor = await sourceEditor();
     expect(editor.state.doc.toString()).toBe('<p>original</p>');
     await waitFor(() => expect(editor.hasFocus).toBe(true));
-    expect(screen.getByLabelText('Source').className).toContain('text-primary');
+    expect(screen.getByLabelText('Source')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('artifact-save-source')).toBeTruthy();
     expect(useArtifactsStore.getState().editRequestedArtifactId).toBeNull();
 
@@ -89,7 +89,7 @@ describe('ArtifactPreview · opened from a code block Edit button', () => {
     const view = render(<LivePanel />);
 
     expect(screen.queryByTestId('artifact-source-editor')).toBeNull();
-    expect(screen.getByLabelText('Preview').className).toContain('text-primary');
+    expect(screen.getByLabelText('Preview')).toHaveAttribute('aria-pressed', 'true');
     expect(previewFrame()).toBeTruthy();
 
     view.unmount();

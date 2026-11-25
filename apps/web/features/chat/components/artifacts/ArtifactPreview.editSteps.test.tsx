@@ -129,7 +129,7 @@ describe('artifact last modified line', () => {
     render(<LivePanel />);
     const line = screen.getByTestId('artifact-last-modified');
     expect(line.tagName).toBe('TIME');
-    expect(line).toHaveTextContent(/^Last modified /);
+    expect(line).toHaveTextContent(/ago|now/);
     const latest = useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID).at(-1)!;
     expect(line).toHaveAttribute('datetime', latest.updatedAt ?? latest.createdAt);
   });
