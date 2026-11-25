@@ -396,7 +396,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'array',
             minItems: 1,
             description:
-              'CSV only, and required for csv: rows of cells, the first row being the header, such as [["Fruit", "Price"], ["Apple", 0.5]].',
+              'CSV only, and required for csv: rows of cells, the first row being the header, such as [["Fruit", "Price"], ["Apple", "0.50"]]. Write a value as a string when its exact form matters, such as a price, a leading zero or an ID: a JSON number drops trailing zeros.',
             items: { type: 'array', items: { type: ['string', 'number'] } },
           },
         },
