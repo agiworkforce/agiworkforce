@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 27 of 47 Verified, 3 In progress, 5 Blocked, 12 Not inspected.
+**Count:** 28 of 47 Verified, 3 In progress, 5 Blocked, 11 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -50,7 +50,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 35 | Live artifacts | 1440 Premium | empty state | unclear empty-state copy (071c1da111, verified); creating one needs a connector, which is Coming soon locally | Blocked (connectors) | 2026-11-25-live-artifacts |
 | 36 | Agents | 1440 Premium | create an agent with instructions, chat with it | none; the agent followed its instruction | Verified | 2026-11-25-agents |
 | 37 | Code (home switch) | | | | Not inspected | |
-| 38 | Search (sidebar) | | | | Not inspected | |
+| 38 | Search (sidebar) | 1440 Premium | open, type, Enter, categories, result labels | raw role values and 'Title' as result badges, 'Sessions' for chats (fixed). The Ctrl hint was the test browser's Android user agent, not a defect | Verified | 2026-11-25-W-38-search |
 | 39 | Settings: other panes | | | | Not inspected | |
 | 40 | Billing and Usage pages | | | | Not inspected | |
 | 41 | Workspace admin pages | | | | Not inspected | |
