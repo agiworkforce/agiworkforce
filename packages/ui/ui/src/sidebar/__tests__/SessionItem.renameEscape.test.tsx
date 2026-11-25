@@ -43,6 +43,13 @@ describe('inline rename escape signal for a hosting drawer', () => {
     expect(isInlineEditActive()).toBe(false);
   });
 
+  it('names the rename field for assistive technology', () => {
+    startRename();
+    expect((screen.getByRole('textbox', { name: 'Chat name' }) as HTMLInputElement).value).toBe(
+      session.title,
+    );
+  });
+
   it('reports an inline edit while the rename field is open', () => {
     startRename();
     expect(isInlineEditActive()).toBe(true);

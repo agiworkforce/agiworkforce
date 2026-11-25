@@ -127,7 +127,7 @@ describe('pinned conversations', () => {
 
     expect(allRowTitles()).toEqual(['Active thread']);
 
-    fireEvent.click(screen.getByLabelText('Archived (1)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }));
 
     expect(pinnedTitles()).toEqual(['Archived pin']);
     expect(allRowTitles()).not.toContain('Active thread');
