@@ -1060,12 +1060,24 @@ impl TuiApp {
 
     /// Discard the conversation: what `/clear` does, and what the
     /// `clear_chat` keybinding action does when a config binds it.
-    fn discard_conversation(&mut self) {
-        self.session.clear();
+    /// Leave the conversation for a new one. The one left keeps its saved
+    /// session, so `agi resume` still reopens it; only the screen and the
+    /// model's context start over. Returns the id of the session left, when
+    /// it was saved.
+    fn discard_conversation(&mut self) -> Option<String> {
+        let left = self
+            .session
+            .managed_session
+            .as_ref()
+            .map(|managed| managed.session_id.as_str().to_string());
+        if let Err(error) = self.session.start_fresh_managed_session() {
+            tracing::warn!(%error, "could not open a new session; the conversation was cleared in place");
+        }
         self.chat_messages.clear();
         self.clear_tool_cells();
         self.chat_scroll.jump_to_bottom();
         self.sync_stats();
+        left
     }
 
     fn clear_tool_cells(&mut self) {
@@ -5285,6 +5297,15 @@ fn handle_theme_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
 // Natural language mode detection
 // ---------------------------------------------------------------------------
 
+/// The notice after `/clear` or `/new`: where the conversation just left can
+/// be found again.
+fn left_conversation_notice(done: &str, left: Option<&str>) -> String {
+    match left {
+        Some(id) => format!("{done} The previous conversation is saved; agi resume {id} reopens it."),
+        None => done.to_string(),
+    }
+}
+
 /// What to do with a plan that waits for approval. Plan mode keeps mutating
 /// tools locked until the user answers, and nothing else on screen says how.
 fn plan_approval_hint(
@@ -5568,10 +5589,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
     match cmd.as_str() {
         "/exit" | "/quit" | "/q" => SlashResult::Quit,
 
-        "/clear" => {
-            app.discard_conversation();
-            SlashResult::SystemMessage("Context cleared.".to_string())
-        }
+        "/clear" => SlashResult::SystemMessage(left_conversation_notice(
+            "Context cleared.",
+            app.discard_conversation().as_deref(),
+        )),
 
         "/model" | "/m" => {
             if arg.is_empty() {
@@ -5860,10 +5881,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
             }
         }
 
-        "/new" => {
-            app.discard_conversation();
-            SlashResult::SystemMessage("Started new conversation.".to_string())
-        }
+        "/new" => SlashResult::SystemMessage(left_conversation_notice(
+            "Started new conversation.",
+            app.discard_conversation().as_deref(),
+        )),
 
         "/models" if !arg.is_empty() => SlashResult::SystemMessage(
             crate::provider::find_model(arg)
@@ -8828,13 +8849,13 @@ mod tests {
     #[test]
     fn a_managed_turn_leaves_pricing_to_the_billed_line() {
         let managed = answer_details(
-            "gpt-6-luna",
+            "fixture-model",
             &turn_costing(0.002, vec!["req_1".to_string()]),
             std::time::Duration::from_secs(2),
         );
         assert!(!managed.contains("credit"), "{managed}");
         let own_key = answer_details(
-            "gpt-6-luna",
+            "fixture-model",
             &turn_costing(0.002, Vec::new()),
             std::time::Duration::from_secs(2),
         );
