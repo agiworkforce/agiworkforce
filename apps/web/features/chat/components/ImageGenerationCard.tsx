@@ -1130,7 +1130,7 @@ function ResultCard({
         </div>
 
         {version && (
-          <div className="flex items-center" role="group" aria-label="Image versions">
+          <div className="flex shrink-0 items-center" role="group" aria-label="Image versions">
             <button
               type="button"
               onClick={version.onPrevious}
@@ -1140,7 +1140,10 @@ function ResultCard({
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <span className="px-1 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+            <span
+              className="whitespace-nowrap px-1 text-xs tabular-nums text-muted-foreground"
+              aria-live="polite"
+            >
               {version.index + 1} / {version.total}
             </span>
             <button
