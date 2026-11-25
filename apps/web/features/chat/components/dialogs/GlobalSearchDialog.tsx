@@ -70,6 +70,12 @@ interface GlobalSearchDialogProps {
 
 const EMPTY_SHORTCUT_IDS: string[] = [];
 const LOCAL_CODE_CATEGORY = { id: 'local-code', label: 'Local Code' } as const;
+
+const ROLE_LABELS: Readonly<Record<string, string>> = {
+  user: 'Your message',
+  assistant: 'Reply',
+  system: 'System',
+};
 const SEARCH_RESULT_LIMIT = 50;
 type SearchCategory = GlobalSearchCategory | typeof LOCAL_CODE_CATEGORY.id;
 
@@ -79,7 +85,7 @@ const FOOTER_KEY_CLASS =
 const RESULT_TYPE_LABELS: Partial<Record<SearchResult['type'], string>> = {
   project: 'Project',
   file: 'File',
-  session: 'Title',
+  session: 'Chat title',
   artifact: 'Artifact',
   research_report: 'Report',
   developer_session: 'Code session',
@@ -479,7 +485,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                 describes the dialog for assistive tech (silences the Radix
                 "Missing Description" warning). */}
             <DialogDescription className="sr-only">
-              Search sessions, Code, artifacts, projects, and schedules.
+              Search chats, code, artifacts, projects and schedules.
             </DialogDescription>
           </DialogHeader>
 
@@ -557,7 +563,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
               <div className="mt-4 space-y-4 rounded-lg border bg-background p-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
-                    <Label className="text-xs">Message Type</Label>
+                    <Label className="text-xs">Message type</Label>
                     <Select
                       value={roleFilter}
                       onValueChange={(value: 'all' | 'user' | 'assistant' | 'system') =>
@@ -837,7 +843,8 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                       <Badge variant="outline" className="px-1.5 py-0 text-caption">
                         {localCode
                           ? LOCAL_CODE_CATEGORY.label
-                          : (RESULT_TYPE_LABELS[result.type] ?? result.role)}
+                          : (RESULT_TYPE_LABELS[result.type] ??
+                            (result.role ? (ROLE_LABELS[result.role] ?? result.role) : 'Message'))}
                       </Badge>
                     </div>
                   </button>
