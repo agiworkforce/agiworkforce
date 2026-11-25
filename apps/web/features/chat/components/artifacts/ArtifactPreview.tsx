@@ -2574,7 +2574,7 @@ export function ArtifactPreview({
         icon: Library,
         group: 'Keep',
         disabled: savingToLibrary,
-        ariaLabel: 'Save this artifact to your Library',
+        ariaLabel: 'Save to Library',
         testId: 'artifact-save-to-library',
         onSelect: () => void handleSaveToLibrary(),
       });
