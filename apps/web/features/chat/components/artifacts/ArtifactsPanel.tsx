@@ -717,10 +717,10 @@ export function ArtifactsPanel({
                 title={cloudSyncStatus === 'error' ? (cloudSyncError ?? undefined) : undefined}
               >
                 {cloudSyncStatus === 'syncing'
-                  ? 'Syncing…'
+                  ? 'Saving…'
                   : cloudSyncStatus === 'error'
-                    ? 'Sync retrying'
-                    : 'Synced'}
+                    ? 'Couldn’t save · retrying'
+                    : 'Saved'}
               </span>
             )}
           </div>

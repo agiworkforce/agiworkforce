@@ -90,9 +90,9 @@ describe('the artifact storage notice describes what actually happens', () => {
   const syncRoute = webSource('app/api/chat/sync/route.ts');
 
   it('keeps its wording in the copy module the component renders', () => {
-    expect(noticeCopy).toContain('saved to your account automatically');
+    expect(noticeCopy).toContain('Artifacts save automatically');
     expect(noticeComponent).toContain("from '../lib/artifact-storage-notice-copy'");
-    expect(noticeComponent).not.toMatch(/saved to your account/);
+    expect(noticeComponent).not.toMatch(/save automatically/);
   });
 
   it.each([
@@ -111,7 +111,7 @@ describe('the artifact storage notice describes what actually happens', () => {
   });
 
   it('claims artifacts are saved automatically because the chat page syncs them and every saved assistant turn is indexed', () => {
-    expect(noticeCopy).toContain('saved to your account automatically');
+    expect(noticeCopy).toContain('Artifacts save automatically');
     expect(webSource('features/chat/pages/WebChatPage.tsx')).toContain('useArtifactCloudSync()');
     expect(webSource('app/api/chat/conversations/[id]/messages/lib/persist-message.ts')).toContain(
       'scheduleArtifactIndexing(',
@@ -164,7 +164,7 @@ describe('the artifact storage notice describes what actually happens', () => {
   });
 
   it('names a public link and the workspace because publishing reaches a link or the workspace', () => {
-    expect(noticeCopy).toContain('publish an artifact, to a public link or your workspace');
+    expect(noticeCopy).toContain('publish one to a public link or your workspace');
     const publisher = webSource('features/chat/components/artifacts/publishArtifactClient.ts');
     expect(publisher).toContain('ManagedCloudPublishedArtifactPublishResponseSchema.safeParse(');
     expect(publisher).toContain('visibility: body.visibility');
@@ -176,7 +176,7 @@ describe('the artifact storage notice describes what actually happens', () => {
   });
 
   it('names sharing the chat because a shared chat carries a snapshot of its artifacts', () => {
-    expect(noticeCopy).toContain('share the chat it is in');
+    expect(noticeCopy).toContain('or share its chat');
     expect(webSource('features/chat/hooks/use-share-conversation.ts')).toContain(
       'snapshotArtifacts(',
     );

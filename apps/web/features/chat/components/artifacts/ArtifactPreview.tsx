@@ -2269,6 +2269,39 @@ export function ArtifactPreview({
     const canShareArtifact = Boolean(onShare) || hasGeneratedFileManifest;
     const isBinaryDownload = isPdf || isDocx || isImage;
     const moreMenuItems: ArtifactMenuItem[] = [];
+    if (!isPdf && !isDocx && !isImage) {
+      moreMenuItems.push({
+        id: 'copy-contents',
+        label: 'Copy contents',
+        icon: Copy,
+        onSelect: () => void handleCopy(),
+        testId: 'artifact-copy-contents-menu',
+      });
+    }
+    if (canComment) {
+      moreMenuItems.push({
+        id: 'comments',
+        label: commentsOpen ? 'Hide comments' : COMMENTS_LABEL,
+        icon: MessageSquare,
+        onSelect: () => setCommentsOpen((open) => !open),
+        testId: 'artifact-comments-menu',
+      });
+    }
+    moreMenuItems.push({
+      id: 'fullscreen',
+      label: isFullscreen ? 'Exit full screen' : 'Full screen',
+      icon: Maximize2,
+      onSelect: handleFullscreen,
+      testId: 'artifact-fullscreen-menu',
+    });
+    if (versionCount > 0 && versionTimeline.total <= 1) {
+      moreMenuItems.push({
+        id: 'version-history',
+        label: 'Version history',
+        onSelect: () => setHistoryOpen(true),
+        testId: 'artifact-version-history-menu',
+      });
+    }
     const downloadItems: ArtifactMenuItem[] = [];
     if (canRequestEdits) {
       moreMenuItems.push({
@@ -2592,12 +2625,13 @@ export function ArtifactPreview({
                     setChangesShownFor(null);
                   }}
                   className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-compact transition-colors',
+                    'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'preview' && !showChanges
-                      ? 'bg-primary/15 text-primary'
+                      ? 'bg-background text-foreground shadow-e1'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Preview"
+                  aria-pressed={activeTab === 'preview' && !showChanges}
                   title="Preview"
                 >
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2609,12 +2643,13 @@ export function ArtifactPreview({
                     setChangesShownFor(null);
                   }}
                   className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-compact transition-colors',
+                    'flex h-6 min-h-6 w-6 items-center justify-center rounded-compact transition-colors pointer-coarse:h-8 pointer-coarse:w-8',
                     activeTab === 'code' && !showChanges
-                      ? 'bg-primary/15 text-primary'
+                      ? 'bg-background text-foreground shadow-e1'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                   aria-label="Source"
+                  aria-pressed={activeTab === 'code' && !showChanges}
                   title="Source"
                 >
                   <Code className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2636,10 +2671,10 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+              <div className="flex h-5 min-w-0 flex-wrap items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground">
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
                 <span className="shrink-0">{typeLabel}</span>
-                {showVersionChip && (
+                {showVersionChip && versionTimeline.total > 1 && (
                   <div
                     className="flex shrink-0 items-center gap-0.5 rounded-md border border-border/40 bg-muted/40 px-0.5"
                     data-testid="artifact-version-chip"
@@ -2648,7 +2683,7 @@ export function ArtifactPreview({
                       type="button"
                       onClick={() => stepVersion(versionTimeline.previous)}
                       disabled={!versionTimeline.previous}
-                      className="relative flex h-5 min-h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
+                      className="relative flex h-4 min-h-4 w-4 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                       aria-label="Previous version"
                       title="Previous version"
                     >
@@ -2666,7 +2701,7 @@ export function ArtifactPreview({
                       aria-label={`Version ${versionTimeline.position} of ${versionTimeline.total}. Show version history`}
                       title="Version history"
                       className={cn(
-                        "relative min-h-5 min-w-[2.5rem] rounded-compact text-center text-xs tabular-nums transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] hover:text-foreground",
+                        "relative h-4 min-h-4 min-w-[2.5rem] rounded-compact leading-4 text-center text-xs tabular-nums transition-colors before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] hover:text-foreground",
                         historyOpen ? 'text-foreground' : 'text-muted-foreground',
                       )}
                       data-testid="artifact-version-history-toggle"
@@ -2679,13 +2714,18 @@ export function ArtifactPreview({
                       type="button"
                       onClick={() => stepVersion(versionTimeline.next)}
                       disabled={!versionTimeline.next}
-                      className="relative flex h-5 min-h-5 w-5 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
+                      className="relative flex h-4 min-h-4 w-4 items-center justify-center rounded-compact text-muted-foreground transition-colors before:absolute before:-inset-2.5 before:content-[''] hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground"
                       aria-label="Next version"
                       title="Next version"
                     >
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
+                )}
+                {showVersionChip && versionTimeline.total <= 1 && (
+                  <span className="shrink-0 tabular-nums" data-testid="artifact-version-label">
+                    <span aria-hidden="true">· </span>v{versionTimeline.position}
+                  </span>
                 )}
                 {modifiedLabel && shownVersionModifiedAt && (
                   <time
@@ -2694,10 +2734,11 @@ export function ArtifactPreview({
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     })}
-                    className="min-w-0 truncate"
+                    className="shrink-0"
                     data-testid="artifact-last-modified"
                   >
-                    Last modified {modifiedLabel}
+                    <span aria-hidden="true">· </span>
+                    {modifiedLabel}
                   </time>
                 )}
               </div>
@@ -2770,7 +2811,7 @@ export function ArtifactPreview({
                 onClick={() =>
                   hasGeneratedFileManifest ? void handleShareGeneratedFile() : onShare?.()
                 }
-                className="h-7 px-2"
+                className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                 aria-label="Share artifact"
                 title="Share"
                 data-testid="artifact-share"
@@ -2785,7 +2826,7 @@ export function ArtifactPreview({
                 size="sm"
                 onClick={downloadItems[0]!.onSelect}
                 disabled={downloadItems[0]!.disabled}
-                className="h-7 px-2"
+                className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                 aria-label="Download artifact"
                 title="Download"
                 data-testid="artifact-download"
@@ -2799,7 +2840,7 @@ export function ArtifactPreview({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2"
+                    className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                     aria-label="Download artifact"
                     title="Download"
                     data-testid="artifact-download"
@@ -2826,7 +2867,10 @@ export function ArtifactPreview({
                 variant="ghost"
                 size="sm"
                 onClick={() => setCommentsOpen((open) => !open)}
-                className={cn('h-7 px-2', commentsOpen && 'bg-muted text-foreground')}
+                className={cn(
+                  'hidden h-7 min-h-7 px-2 pointer-coarse:h-9 @[30rem]:inline-flex',
+                  commentsOpen && 'bg-muted text-foreground',
+                )}
                 aria-pressed={commentsOpen}
                 aria-label={
                   openCommentAnchors.length > 0
@@ -2896,9 +2940,9 @@ export function ArtifactPreview({
                 variant="ghost"
                 size="sm"
                 onClick={() => void handleCopy()}
-                className="h-7 px-2"
-                aria-label={copied ? 'Copied' : 'Copy artifact'}
-                title="Copy"
+                className="hidden h-7 min-h-7 px-2 pointer-coarse:h-9 @[28rem]:inline-flex"
+                aria-label={copied ? 'Copied' : 'Copy contents'}
+                title="Copy contents"
               >
                 {copied ? (
                   <>
@@ -2935,7 +2979,7 @@ export function ArtifactPreview({
               variant="ghost"
               size="sm"
               onClick={handleFullscreen}
-              className="h-7 px-2"
+              className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
               title={isFullscreen ? 'Exit fullscreen' : 'Expand'}
             >
@@ -2949,7 +2993,7 @@ export function ArtifactPreview({
                 variant="ghost"
                 size="sm"
                 onClick={onClose}
-                className="h-7 w-7 p-0"
+                className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                 aria-label="Close artifact viewer"
               >
                 <X className="h-3.5 w-3.5" />
@@ -3474,7 +3518,7 @@ export function ArtifactPreview({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2"
+                  className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
                   aria-label="Download artifact"
                   title="Download"
                 >
@@ -3525,7 +3569,7 @@ export function ArtifactPreview({
               onClick={() =>
                 hasGeneratedFileManifest ? void handleShareGeneratedFile() : onShare?.()
               }
-              className="h-7 px-2"
+              className="h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9"
               aria-label="Share artifact"
               title="Share"
             >
@@ -3563,7 +3607,11 @@ export function ArtifactPreview({
             variant="ghost"
             size="sm"
             onClick={handleFullscreen}
-            className={isFullscreen ? 'flex h-7 px-2' : 'hidden h-7 px-2 @[22rem]:flex'}
+            className={
+              isFullscreen
+                ? 'flex h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9'
+                : 'hidden h-7 min-h-7 w-7 p-0 pointer-coarse:h-9 pointer-coarse:w-9 @[22rem]:flex'
+            }
             aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             title="Fullscreen"
           >

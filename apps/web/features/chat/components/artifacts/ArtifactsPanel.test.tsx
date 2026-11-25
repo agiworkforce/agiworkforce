@@ -118,7 +118,10 @@ describe('ArtifactsPanel · live artifact streaming', () => {
     useArtifactsStore.getState().setCloudSyncStatus('error', 'network unavailable');
     render(<ArtifactsPanel />);
 
-    expect(screen.getByText('Sync retrying')).toHaveAttribute('title', 'network unavailable');
+    expect(screen.getByText('Couldn’t save · retrying')).toHaveAttribute(
+      'title',
+      'network unavailable',
+    );
   });
 
   it('sizes the panel header to the panel, not the viewport', () => {
