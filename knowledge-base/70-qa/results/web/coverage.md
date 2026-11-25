@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 33 of 47 Verified, 3 In progress, 5 Blocked, 6 Not inspected.
+**Count:** 34 of 47 Verified, 3 In progress, 5 Blocked, 5 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -58,7 +58,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 43 | Content rendering: tables, code, math, diagrams | 1440 Premium, GPT-6 Luna | table, code block, inline and display math, mermaid | all render; typed '-->' drawn as an arrow, uneven diagram caption, Title Case titles (all fixed) | Verified | 2026-11-25-W-43-rendering |
 | 44 | Temporary (incognito) chat | 1440 Premium | turn on from + menu, send, sidebar, database | message text in the tab title, 'for this turn' note (fixed). The database keeps only an empty placeholder row. Locales need the new note; naming Incognito vs Temporary chat is an owner decision | Verified | 2026-11-25-W-44-temporary |
 | 45 | Deep Research | | | | Not inspected | |
-| 46 | Keyboard navigation and focus across the shell | | | | Not inspected | |
+| 46 | Keyboard navigation and focus across the shell | 1440 Premium | Tab from page start to composer, arrow keys in chat list, focus ring on every stop | every row's More options was a tab stop (fixed); token-budget label (fixed); two targets under 44 px (open) | Verified | 2026-11-25-W-46-keyboard |
 | 47 | Fast input into an empty project composer | 1440 | 70-character burst | one character lost about 50 ms after the first key (React commits a value one behind) | In progress | 2026-11-25-W-11 |
 
 ## Handoff

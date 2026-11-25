@@ -90,7 +90,7 @@
     "agiWork": "Work",
     "archive": "Archive",
     "archivedCount": "Archived ({{count}})",
-    "budgetUsed": "{{percent}}% of token budget used",
+    "budgetUsed": "{{percent}}% of your usage limit used",
     "chats": "Chats",
     "closeSearch": "Close search",
     "cloud": "Cloud",

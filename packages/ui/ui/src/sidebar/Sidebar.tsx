@@ -334,9 +334,12 @@ export function Sidebar(props: SidebarProps) {
     const rows = container.querySelectorAll<HTMLElement>('[data-sidebar-session-index]');
     rows.forEach((row) => {
       const index = Number(row.dataset['sidebarSessionIndex']);
-      const button = row.querySelector<HTMLElement>(ROW_FOCUSABLE_SELECTOR);
-      if (!button) return;
-      button.tabIndex = index === activeRowIndex ? 0 : -1;
+      // Every control in the row follows the row: otherwise each inactive
+      // row's "More options" stays a tab stop and Tab walks the whole list.
+      const tabIndex = index === activeRowIndex ? 0 : -1;
+      row.querySelectorAll<HTMLElement>(ROW_FOCUSABLE_SELECTOR).forEach((control) => {
+        control.tabIndex = tabIndex;
+      });
     });
     if (pendingFocusRef.current) {
       pendingFocusRef.current = false;
@@ -1059,10 +1062,10 @@ export function Sidebar(props: SidebarProps) {
             <button
               type="button"
               onClick={onOpenUsage}
-              title={t('sidebar.budgetUsed', '{{percent}}% of token budget used', {
+              title={t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
                 percent: Math.round(budgetPercent),
               })}
-              aria-label={t('sidebar.budgetUsed', '{{percent}}% of token budget used', {
+              aria-label={t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', {
                 percent: Math.round(budgetPercent),
               })}
               className={cn(
