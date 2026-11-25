@@ -1001,10 +1001,10 @@
 
   /* A control whose shape is its meaning is left out: a switch, checkbox,
      radio or slider thumb stretched to this height stops looking like one. */
-  @media (max-width: 640px) {
+  @media (pointer: coarse) {
     button:not(:where([role='switch'], [role='checkbox'], [role='radio'], [role='slider'])),
     [role='button'] {
-      min-height: 40px; /* Touch-friendly on mobile */
+      min-height: 40px;
     }
   }
 
