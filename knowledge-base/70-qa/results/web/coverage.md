@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 20 of 46 Verified, 1 In progress, 2 Blocked, 23 Not inspected.
+**Count:** 21 of 47 Verified, 2 In progress, 2 Blocked, 22 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 22 | Opening another account's chat | 1440 | open /chat/<id> of another account | none: toast "This conversation is unavailable. It may have been deleted." for about 8 s, same as a deleted chat, then /chat. An earlier "silent" note was a timing error in the check and is withdrawn | Verified | 2026-11-25-W-14 |
 | 23 | Recents row menu: rename, pin, mark unread, archive, restore, delete | 1440 | each action, database row checked, toast and Undo | rename field had no accessible name; archived toggle was a lone unlabeled icon in an empty band; delete dialog said "conversation" beside "chat" everywhere else | Verified | 2026-11-25-W-13 |
 | 24 | Sharing a chat and signed-out link | 1440, second signed-out browser | create link, open signed out, revoke, reopen | any chat with a generated Word, Excel or PowerPoint file could not be shared ("changes that are not saved"); dialog copy said conversation and padded options | Verified | 2026-11-25-W-14 |
-| 25 | Projects with instructions and files | 1440 | create, instruction, PDF source indexed, in-project chat used both, rename via settings | auto-title guessed an answer ("Station Unknown") c248b71d37; long approvals notice 610fb11c3d; a burst typed into an empty project composer loses one character about 50 ms after the first key (see defects) | In progress | 2026-11-25-W-11 |
+| 25 | Projects with instructions and files | 1440 | create, instruction, PDF source indexed, in-project chat used both, Chat and Work toggle, mode kept after send | title guessed an answer c248b71d37; long approvals notice 610fb11c3d; no Chat/Work toggle on the project composer e0146ad79a; a Chat turn was relabelled Work on arrival b87acac0dc, 618ff40281 | Verified | 2026-11-25-W-11 |
 | 26 | Memory | | | | Not inspected | |
 | 27 | Work tasks | | | | Not inspected | |
 | 28 | Scheduled tasks | | | | Not inspected | |
@@ -59,7 +59,8 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 44 | Temporary (incognito) chat | | | | Not inspected | |
 | 45 | Deep Research | | | | Not inspected | |
 | 46 | Keyboard navigation and focus across the shell | | | | Not inspected | |
+| 47 | Fast input into an empty project composer | 1440 | 70-character burst | one character lost about 50 ms after the first key (React commits a value one behind) | In progress | 2026-11-25-W-11 |
 
 ## Handoff
 
-Current app: Web. Last fixed: artifact panel header and notice (102969308d). Next: Excel file retest after usage reset, then rows 25 to 46 in order. Kit scripts now default to the checkout they live in; never run them against ~/Desktop/agiworkforce. Account state: Premium reset 2026-11-25 01:54; Free accounts agi-qa-web-free1125, agi-qa-web-free1125b. Run kit: `~/.cache/agi-audit/qa-web/` (signin.sh, send.sh, shot.sh, probe scripts, rec.py, scorecard.py).
+Current app: Web. Last fixed: artifact panel header and notice (102969308d). Next: Excel file retest after usage reset, then rows 26 to 46 in order; row 47 needs a root cause. Pre-existing failure in the base commit: ChatComposerNew.focusRing.test.tsx (2 tests), not from this lane. Kit scripts now default to the checkout they live in; never run them against ~/Desktop/agiworkforce. Account state: Premium reset 2026-11-25 01:54; Free accounts agi-qa-web-free1125, agi-qa-web-free1125b. Run kit: `~/.cache/agi-audit/qa-web/` (signin.sh, send.sh, shot.sh, probe scripts, rec.py, scorecard.py).
