@@ -114,7 +114,7 @@ function RemoveButton({
         // states. The dot stays small because it sits on the corner of a
         // thumbnail; the pseudo-element gives the finger a 40px target without
         // changing what is drawn or how the row lays out.
-        'flex h-6 w-6 items-center justify-center rounded-full',
+        'flex h-6 min-h-6 w-6 items-center justify-center rounded-full',
         "before:absolute before:-inset-2 before:content-['']",
         'bg-background/90 border border-border shadow-e1',
         'text-muted-foreground hover:text-foreground hover:bg-muted',
