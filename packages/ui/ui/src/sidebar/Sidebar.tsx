@@ -605,7 +605,7 @@ export function Sidebar(props: SidebarProps) {
                 )}
               >
                 <SquarePen className="h-4 w-4" />
-                {t('newChat', 'New Chat')}
+                {t('sidebar.newChatAction', 'New chat')}
               </button>
             </div>
           </div>
