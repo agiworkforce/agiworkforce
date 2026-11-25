@@ -75,6 +75,7 @@ export function snapshotArtifacts(
   let adoptedIds: Map<string, string> | undefined;
   const savedIds = new Set(artifacts.map((artifact) => artifact.id));
   return artifacts.flatMap((artifact) => {
+    if (artifact.content.trim().startsWith('/api/files/')) return [];
     let block = blockWithId(artifact.id);
     if (!block) {
       adoptedIds ??= new Map(
