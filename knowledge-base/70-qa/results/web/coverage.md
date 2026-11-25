@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 39 of 47 Verified, 1 In progress, 6 Blocked, 1 Not inspected.
+**Count:** 40 of 47 Verified, 1 In progress, 6 Blocked, 0 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -57,7 +57,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 42 | Public pages (home, pricing, legal) | 1440 signed out | home, pricing, terms, privacy load with titles and headings | pricing line joined by a semicolon (fixed); home has no visible headline (open, Fable and owner) | Verified | 2026-11-25-W-42-public |
 | 43 | Content rendering: tables, code, math, diagrams | 1440 Premium, GPT-6 Luna | table, code block, inline and display math, mermaid | all render; typed '-->' drawn as an arrow, uneven diagram caption, Title Case titles (all fixed) | Verified | 2026-11-25-W-43-rendering |
 | 44 | Temporary (incognito) chat | 1440 Premium | turn on from + menu, send, sidebar, database | message text in the tab title, 'for this turn' note (fixed). The database keeps only an empty placeholder row. Locales need the new note; naming Incognito vs Temporary chat is an owner decision | Verified | 2026-11-25-W-44-temporary |
-| 45 | Deep Research | | | | Not inspected | |
+| 45 | Deep Research | 1440 Team owner, GPT-6 Luna | + menu Deep Research, plan with cost estimate, Start research, report with cited python.org sources and follow-ups | works. The local stack has no search provider, which the report states; two noisy failed requests in the console (open) | Verified | 2026-11-25-W-45-deep-research |
 | 46 | Keyboard navigation and focus across the shell | 1440 Premium | Tab from page start to composer, arrow keys in chat list, focus ring on every stop | every row's More options was a tab stop (fixed); token-budget label (fixed); two targets under 44 px (open) | Verified | 2026-11-25-W-46-keyboard |
 | 47 | Fast input into an empty project composer | 1440 | 75 and 140-character bursts after reload | a character was lost when the draft first wrapped: the wrap measurement ran as a passive effect and caused a concurrent re-render (fixed with layout effects) | Verified | 2026-11-25-W-11 |
 
