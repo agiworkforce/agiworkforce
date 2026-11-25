@@ -93,7 +93,7 @@ describe('artifact panel header', () => {
       'Refresh preview',
       'Open in new tab',
       'Duplicate this artifact',
-      'Save this artifact to your Library',
+      'Save to Library',
     ]) {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
