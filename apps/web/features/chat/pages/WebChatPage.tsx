@@ -179,7 +179,11 @@ import {
   hasSelfServeUpgradePath,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
-import { accountInitial, normalizeDisplayName } from '@agiworkforce/utils/display-name';
+import {
+  accountInitial,
+  emailDisplayName,
+  normalizeDisplayName,
+} from '@agiworkforce/utils/display-name';
 import {
   Menu,
   Share2,
@@ -704,7 +708,7 @@ export function resolveChatAccountDisplay(
 } {
   // Shared normalisation (see @agiworkforce/utils/display-name): the identity
   // provider's stored casing is not a presentation decision.
-  const rawName = user?.name?.trim() || user?.email?.trim().split('@')[0]?.trim();
+  const rawName = user?.name?.trim() || emailDisplayName(user?.email);
   const displayName = rawName ? normalizeDisplayName(rawName) : undefined;
 
   // Billing readiness and identity readiness are two different fetches, and a

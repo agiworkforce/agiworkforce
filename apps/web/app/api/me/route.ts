@@ -200,16 +200,8 @@ async function handleGetMe(request: NextRequest) {
     const subscription = entitlement.subscription;
     const profile = identity.profile;
 
-    if (
-      (!identity.displayName && (clerkName || resolvedEmail)) ||
-      (!profile?.email?.trim() && verifiedProfileEmail)
-    ) {
-      await backfillProfileFromUpstream(
-        db,
-        userId,
-        resolveVisibleName(identity, clerkName, resolvedEmail),
-        verifiedProfileEmail,
-      );
+    if ((!identity.displayName && clerkName) || (!profile?.email?.trim() && verifiedProfileEmail)) {
+      await backfillProfileFromUpstream(db, userId, clerkName, verifiedProfileEmail);
     }
 
     const rawRoutingPreferences = profile?.routing_preferences;
