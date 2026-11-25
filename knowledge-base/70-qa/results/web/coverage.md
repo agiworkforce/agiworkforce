@@ -37,7 +37,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 22 | Opening another account's chat | 1440 | open /chat/<id> of another account | none: toast "This conversation is unavailable. It may have been deleted." for about 8 s, same as a deleted chat, then /chat. An earlier "silent" note was a timing error in the check and is withdrawn | Verified | 2026-11-25-W-14 |
 | 23 | Recents row menu: rename, pin, mark unread, archive, restore, delete | 1440 | each action, database row checked, toast and Undo | rename field had no accessible name; archived toggle was a lone unlabeled icon in an empty band; delete dialog said "conversation" beside "chat" everywhere else | Verified | 2026-11-25-W-13 |
 | 24 | Sharing a chat and signed-out link | 1440, second signed-out browser | create link, open signed out, revoke, reopen | any chat with a generated Word, Excel or PowerPoint file could not be shared ("changes that are not saved"); dialog copy said conversation and padded options | Verified | 2026-11-25-W-14 |
-| 25 | Projects with instructions and files | | | | Not inspected | |
+| 25 | Projects with instructions and files | 1440 | create, instruction, PDF source indexed, in-project chat used both, rename via settings | auto-title guessed an answer ("Station Unknown") c248b71d37; long approvals notice 610fb11c3d; a burst typed into an empty project composer loses one character about 50 ms after the first key (see defects) | In progress | 2026-11-25-W-11 |
 | 26 | Memory | | | | Not inspected | |
 | 27 | Work tasks | | | | Not inspected | |
 | 28 | Scheduled tasks | | | | Not inspected | |
