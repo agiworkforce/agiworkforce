@@ -24,7 +24,7 @@ const CAUSE_SENTENCE: Record<E2BUnavailableCause, string> = {
   // Upgrades can be behind an access code or the waitlist, so no sentence sends
   // the reader to buy one; Usage is where the reset is shown.
   'over-quota':
-    'this account has no usage budget left to pay for sandbox time; Usage in Settings shows when it resets',
+    'there is not enough usage left in this window to start a code sandbox; Usage in Settings shows when it resets',
   // An outage read as the account's own limit the last time these were one
   // cause, so the sentence says whose problem it is before anything else.
   'provider-error':
