@@ -774,6 +774,18 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Geist's ligatures draw "->" and "-->" as arrows. In what people type and
+     in messages that changes their text (code, flowchart syntax), so those
+     places show the characters as written. */
+  .message-text,
+  textarea,
+  input {
+    font-feature-settings:
+      'rlig' 1,
+      'calt' 0,
+      'liga' 0;
+  }
+
   /* Native form controls default to the browser's own accent (blue in every
      Chromium/WebKit build), which read as unstyled next to the product's
      amber Radix controls. */

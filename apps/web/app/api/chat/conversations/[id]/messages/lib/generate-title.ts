@@ -56,6 +56,7 @@ export const CONVERSATION_TITLE_QUOTA_FEATURE = 'conversation_title';
 const TITLE_SYSTEM_PROMPT =
   'Write a short title (6 words or fewer) that names the topic of the message below. ' +
   'Do not answer the message and do not guess facts it does not state. ' +
+  'Use sentence case: capitalize only the first word and proper nouns. ' +
   'Reply with the title text only: no quotes, no markdown, no trailing punctuation, no preamble.';
 
 /**
