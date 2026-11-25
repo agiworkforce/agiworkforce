@@ -23,7 +23,7 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 | ID | Requirement (brief section) | Implementation | Visual | Functional | Notes and next action |
 |---|---|---|---|---|---|
 | R-1 | Persist brief, master record, pointer (2) | Done | n/a | n/a | This file; pointer in `knowledge-base/70-qa/start-here/where-things-stand.md` |
-| R-2 | Skills inventory and Fable consultation (3) | Investigating | n/a | n/a | Consult Fable with the architecture assignment below; record model and findings |
+| R-2 | Skills inventory and Fable consultation (3) | Done | n/a | n/a | Fable 5.2 report recorded below; skills used: orchestrator (routing), unslop/antislop and design-taste for visual work |
 | R-3 | Design package: composer, right panel, model selector, states (4, 5, 9) | Not started | | | Needs prototypes, then one consolidated owner review |
 | R-4 | Visual direction: plain, compact, concise copy (5 general) | Partial | Partial | Partial | Routine fixes landed on Web (see Done so far); sweep continues per screen |
 | R-5 | Composer redesign (5 composer) | Not started (structural) | | | Blocked on R-3 and R-7 (Chat/Work switch removal depends on unification) |
@@ -71,7 +71,38 @@ Bounded question, with repository evidence gathered by the coordinator: current 
 
 ## Fable consultation
 
-Running on 2026-11-25: model Fable (claude-fable via the orchestrator `orch-assessor` route, high effort), given the staged source files listed in the assignment above. Findings will be recorded here.
+Done 25 November 2026. Model: Fable 5.2 (`claude-fable-5-2`), orchestrator `orch-assessor` route, high effort, run as a background agent with copies of the real source files (list in the assignment above). Full report with file and line citations: [fable-architecture-2026-11-25.md](fable-architecture-2026-11-25.md). Files it did not have (capability preamble builder, prompt resolver, adapter table, tool loop, compute metering, artifacts store, schema) are marked as inferences there.
+
+Coordinator checks: verified in source that unknown prices default to zero (`packages/ai/routing/src/pricing.ts` inputCost `?? 0`; `auto.ts` routeExpectedCents `?? 0`), that a credit shortfall swaps to a cheaper model unless a route is pinned, explicit choice or not (request-processor `findCheaperFallbackModel`), and that the pinned chat prompt is v6. These agree with the report.
+
+### Recommendations adopted as the working architecture (subject to the owner decisions below)
+
+1. Chat and Work: one route already exists; drop the client-chosen mode. Each turn gets a run with a server-decided `lane` (answer, tools, task, research) that escalates on evidence (tool calls, a new `start_task` tool, sandbox or file outputs). Plan approval becomes a checkpoint on the same run (one request id, one reservation) instead of a client regenerate. The right panel reads one run's journal and appears only for task lanes or runs with sources or outputs. Entitlement moves from the Work label to capabilities.
+2. Identity and capability: one server capability snapshot (identity, capability ladder, environments, entitlements, region, skills) with a hash, feeding UI, prompt, tool catalog, routing and the permission gate. Prompt layout: stable prefix; conversation-stable instructions; a deterministic tools array per conversation; a short uncached session-state block after the history. Pin a prompt version that carries identity and serving-model sections.
+3. Runtime skills: product skills get their own directory, manifest and lock separate from `.agents/skills`; always-present `skill` tool; dependency checks at load against the real environment; activation records and journal events.
+4. Catalog: Creator, Model, Provider, Route and Price sheet records (currency, unit, effective date, source, verified date, status); remove zero defaults; server-side selection resolver that returns its source; explicit choices never silently substituted.
+5. Sarvam AI Token Factory: one OpenAI-compatible provider (`https://api.sarvam.ai/v2`, per docs.sarvam.ai read 25 November 2026, to re-verify at implementation); other creators' models listed under their real creators; rupee prices need the currency field; live check blocked on a credential.
+6. Region: eight separate fields with a stated authority each; ordering fields never admit or refuse; billable rows record model, provider, route, price version, exchange-rate id and execution region.
+
+Migration: six flagged stages, each reversible except the last (dropping client mode maps). Catalog work runs on an independent track. See section 4 of the report.
+
+### Owner decisions needed (from the report, section 7)
+
+1. What Pro buys once the Work label is gone.
+2. Plan approval default: always, never, or above a cost or consequence threshold.
+3. A follow-up while a run awaits approval: supersede it or keep both.
+4. Sandbox reservation slice size and the short-credit wording.
+5. Order of user default and workspace default; may a workspace force a model.
+6. Unknown price: selectable with a warning, or not selectable.
+7. Credit shortfall with an explicit model: refuse with an offer (recommended) or substitute.
+8. Reference token mix for "economical".
+9. May Auto use other creators' models hosted by Sarvam, given the 8 September routing decision.
+10. Regional retail prices, exchange-rate source, rounding.
+11. May the catalog region default from a network hint.
+12. Accept one extra database transaction on every plain turn, and its latency budget.
+13. Operator wording for identity answers (now "a product of AGI Automation LLC").
+14. Promote the chat prompt from v6 to v17 through the prompt release process.
+15. Publishing an artifact: add a confirmation step or keep one click.
 
 ## Design package
 
@@ -83,7 +114,7 @@ Pending. Each entry needs the source URL and the date verified.
 
 ## Next action
 
-Gather repository evidence for the Fable assignment, run the consultation, record it here, then build the design package (composer, right panel, model selector) for one owner review. Meanwhile continue routine Web fixes screen by screen from `results/web/coverage.md` row 31 on.
+Build the design package (composer, right panel, model selector) for one owner review. Meanwhile continue routine Web fixes screen by screen from `results/web/coverage.md` row 31 on.
 
 ## Appendix: owner brief, 25 November 2026 (verbatim)
 
