@@ -290,7 +290,7 @@ export function ScheduleCard({
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-muted-foreground">Time Zone</dt>
+                <dt className="font-medium text-muted-foreground">Time zone</dt>
                 <dd className="break-words font-mono" translate="no">
                   {schedule.timezone}
                 </dd>
@@ -404,7 +404,7 @@ export function ScheduleCard({
               onClick={() => onEdit(schedule)}
               disabled={!canEdit}
               aria-label={`Edit ${schedule.name}`}
-              title="Edit Schedule"
+              title="Edit schedule"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
             </Button>
