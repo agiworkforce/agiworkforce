@@ -6,7 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useUser } from '@clerk/expo';
-import { normalizeDisplayName } from '@agiworkforce/utils/display-name';
+import { emailDisplayName, normalizeDisplayName } from '@agiworkforce/utils/display-name';
 import {
   Archive,
   Bell,
@@ -389,7 +389,7 @@ function ProfileHeader({ onPress }: { onPress: () => void }) {
     clerkUser?.fullName ||
     clerkUser?.firstName ||
     clerkUser?.username ||
-    clerkUser?.primaryEmailAddress?.emailAddress?.split('@')[0];
+    emailDisplayName(clerkUser?.primaryEmailAddress?.emailAddress);
   const displayName = isCloudMode
     ? cloudProfileName ||
       (providerName ? normalizeDisplayName(providerName) : undefined) ||

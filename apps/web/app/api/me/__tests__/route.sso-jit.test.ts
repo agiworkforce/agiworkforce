@@ -74,7 +74,7 @@ describe('GET /api/me single sign-on provisioning', () => {
   });
 
   it.each(['verified', 'unverified', 'unknown'])(
-    'persists email-only identity only when email verification is %s',
+    'persists email-only identity only when email verification is %s, never an email-derived name',
     async (verification) => {
       mockGetIdentityUser.mockResolvedValue({
         ...identityUser([]),
@@ -87,14 +87,41 @@ describe('GET /api/me single sign-on provisioning', () => {
         expect(mockBackfill).toHaveBeenCalledWith(
           expect.anything(),
           'user-1',
-          'ada',
+          undefined,
           'ada@acme.test',
         );
       } else {
-        expect(mockBackfill).toHaveBeenCalledWith(expect.anything(), 'user-1', 'ada', null);
+        expect(mockBackfill).not.toHaveBeenCalled();
       }
     },
   );
+
+  it('persists the identity provider name as the profile name', async () => {
+    mockGetIdentityUser.mockResolvedValue(identityUser([]));
+    await GET(new NextRequest('http://localhost:3000/api/me'));
+    expect(mockBackfill).toHaveBeenCalledWith(expect.anything(), 'user-1', 'Ada', 'ada@acme.test');
+  });
+
+  it('shows a nameless account by its address without the plus subaddress and stores no name', async () => {
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: 'user-1',
+      email: 'ada+trials@acme.test',
+    });
+    mockGetIdentityUser.mockResolvedValue({
+      ...identityUser([]),
+      fullName: null,
+      primaryEmail: 'ada+trials@acme.test',
+    });
+    const response = await GET(new NextRequest('http://localhost:3000/api/me'));
+    const body = (await response.json()) as { name?: string };
+    expect(body.name).toBe('ada');
+    expect(mockBackfill).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      undefined,
+      'ada+trials@acme.test',
+    );
+  });
 
   it('provisions workspace membership for a user who signed in through an enterprise connection', async () => {
     const accounts = [{ connectionId: 'econ_1', emailAddress: 'ada@acme.test', active: true }];

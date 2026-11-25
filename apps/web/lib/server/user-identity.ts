@@ -13,7 +13,7 @@ import {
   normalizeResponseStylePreference,
   responseStyleLines,
 } from '@/lib/preferences/response-style-preferences';
-import { normalizeDisplayName } from '@agiworkforce/utils/display-name';
+import { emailDisplayName, normalizeDisplayName } from '@agiworkforce/utils/display-name';
 
 export const USER_IDENTITY_SETTINGS_NAMESPACE = 'general';
 
@@ -336,7 +336,7 @@ export function resolveVisibleName(
   return (
     identity.displayName ??
     normalizeText(upstreamName, 120) ??
-    normalizeText(email?.split('@')[0], 120) ??
+    normalizeText(emailDisplayName(email), 120) ??
     'User'
   );
 }

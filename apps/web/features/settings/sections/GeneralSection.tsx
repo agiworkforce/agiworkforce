@@ -1,5 +1,6 @@
 'use client';
 
+import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -81,7 +82,7 @@ export function GeneralSection() {
       serverProfile?.display_name ??
         user?.name ??
         identityUser?.fullName ??
-        accountEmail.split('@')[0] ??
+        emailDisplayName(accountEmail) ??
         '',
     );
     setProfileReady(true);
