@@ -705,6 +705,25 @@ async function handlePush(request: NextRequest) {
       await markSyncedConversationsGoogleUserData(db, userId, organizationId ?? null, messages);
       const rows = await pushMessages(db, userId, messages);
       collectBatchRows(rows, applied.messages, conflicts.messages);
+
+      // Every message insert touches its conversation's timestamp
+      // (update_conversation_on_message), which assigns the conversation a
+      // new server_version. A conversation applied earlier in this same push
+      // would otherwise be reported at its pre-message version, and the
+      // client's next push of it, carrying that version as its base, came back
+      // as a conflict with itself on every second turn.
+      if (applied.conversations.length > 0) {
+        const settled = await db.query<{ id: string; server_version: string }>(
+          `select id::text as id, server_version::text as server_version
+             from web_conversations
+            where user_id = $1 and id = any($2::uuid[])`,
+          [userId, applied.conversations.map((row) => row.id)],
+        );
+        const settledById = new Map(settled.map((row) => [row.id, row.server_version]));
+        for (const row of applied.conversations) {
+          row.server_version = settledById.get(row.id) ?? row.server_version;
+        }
+      }
       conflicts.messages = conflicts.messages.map((conflict) =>
         conflict.current
           ? {
