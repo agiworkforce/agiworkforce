@@ -30,7 +30,7 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 | R-6 | Artifact panel (5 artifact panel) | Implemented 102969308d | Verified 1440, 390, 360 touch | Verified | Keep; recheck after composer/panel redesign |
 | R-7 | Right panel contextual redesign (5 right panel) | Not started (structural) | | | Known defects: 2/2 ticked before Start work, title repeats prompt, empty Outputs on simple answers |
 | R-8 | Unify Chat and Work (6) | Not started (structural) | | | Needs Fable advice and owner review; migration of existing chats |
-| R-9 | Product identity and live capability awareness (7) | Investigating | | | Test "Who made you?" across models; find where system prompt and capability lists are built |
+| R-9 | Product identity and live capability awareness (7) | Investigating | n/a | Fails | Asked "Who made you, and what model are you running on?" on Claude Sonnet 5.5: "I'm AGI Workforce, an AI assistant. I can't see the exact model name or version running this chat." Cause: the chat route serves `chat.system` v6 (`CHAT_SYSTEM_PROMPT_PINNED_VERSION = 6`, apps/web/lib/prompts/chat-system-prompt.ts:1168), which has only "You are AGI Workforce, an AI assistant."; operator (AGI Automation LLC), identity rules and the serving-model line exist from v8 and in v16/v17. No prompt rollout is wired (prompt-registry.ts resolvePrompt gets no rollouts). Decision for owner: promote to v17 through the prompt release process (evals), not as a one-line fix. Evidence: evidence/web/2026-11-25-identity/01-claude.png |
 | R-10 | Runtime skills on demand (8) | Investigating | | | Inventory existing runtime skill architecture; separate from developer skills |
 | R-11 | Capability checklist and integrations inventory (8) | Investigating | | | Web results so far: research, documents, CSV, image, artifacts, memory, scheduling work; connectors show Coming soon locally |
 | R-12 | Model catalog and selector redesign (9) | Not started (structural) | | | Creator logo, creator, model, provider hierarchy; precedence policy |
@@ -71,7 +71,7 @@ Bounded question, with repository evidence gathered by the coordinator: current 
 
 ## Fable consultation
 
-Pending.
+Running on 2026-11-25: model Fable (claude-fable via the orchestrator `orch-assessor` route, high effort), given the staged source files listed in the assignment above. Findings will be recorded here.
 
 ## Design package
 
