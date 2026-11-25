@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 21 of 47 Verified, 2 In progress, 2 Blocked, 22 Not inspected.
+**Count:** 22 of 47 Verified, 2 In progress, 2 Blocked, 21 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 23 | Recents row menu: rename, pin, mark unread, archive, restore, delete | 1440 | each action, database row checked, toast and Undo | rename field had no accessible name; archived toggle was a lone unlabeled icon in an empty band; delete dialog said "conversation" beside "chat" everywhere else | Verified | 2026-11-25-W-13 |
 | 24 | Sharing a chat and signed-out link | 1440, second signed-out browser | create link, open signed out, revoke, reopen | any chat with a generated Word, Excel or PowerPoint file could not be shared ("changes that are not saved"); dialog copy said conversation and padded options | Verified | 2026-11-25-W-14 |
 | 25 | Projects with instructions and files | 1440 | create, instruction, PDF source indexed, in-project chat used both, Chat and Work toggle, mode kept after send | title guessed an answer c248b71d37; long approvals notice 610fb11c3d; no Chat/Work toggle on the project composer e0146ad79a; a Chat turn was relabelled Work on arrival b87acac0dc, 618ff40281 | Verified | 2026-11-25-W-11 |
-| 26 | Memory | | | | Not inspected | |
+| 26 | Memory | 1440 | turn on, save from chat, recall in new chat, manage, delete with confirmation | none in function; two tiny memory turns moved the usage meter 38% to 56% (about 9% each, against about 2% for an ordinary question); needs a cost check | Verified | 2026-11-25-memory |
 | 27 | Work tasks | | | | Not inspected | |
 | 28 | Scheduled tasks | | | | Not inspected | |
 | 29 | Connectors | | | | Not inspected | |
