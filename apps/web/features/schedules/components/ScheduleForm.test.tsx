@@ -113,7 +113,7 @@ describe('ScheduleForm access guidance', () => {
     const recent = screen.getByRole('checkbox', { name: 'Recent chats' });
 
     expect(recent).toHaveAttribute('aria-checked', String(recentChats));
-    expect(screen.getByLabelText('Task Instructions')).toHaveAccessibleDescription(
+    expect(screen.getByLabelText('Task instructions')).toHaveAccessibleDescription(
       /Recent chats.*only when selected below.*Search past chats.*Settings/,
     );
     expect(screen.queryByText(/Scheduled runs do not see your chats/)).not.toBeInTheDocument();

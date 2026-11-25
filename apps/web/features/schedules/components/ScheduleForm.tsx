@@ -170,7 +170,7 @@ export function ScheduleForm({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('name')}>Schedule Name</Label>
+            <Label htmlFor={fieldId('name')}>Schedule name</Label>
             <Input
               id={fieldId('name')}
               name="scheduleName"
@@ -205,7 +205,7 @@ export function ScheduleForm({
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('prompt')}>Task Instructions</Label>
+            <Label htmlFor={fieldId('prompt')}>Task instructions</Label>
             <Textarea
               id={fieldId('prompt')}
               name="taskInstructions"
@@ -303,14 +303,14 @@ export function ScheduleForm({
               aria-invalid={Boolean(errors.recurrence)}
               aria-describedby={describedBy('recurrence', errors)}
             >
-              <option value="once">One Time</option>
+              <option value="once">One time</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
               <option value="interval">Interval</option>
-              <option value="custom">Custom Cron</option>
-              <option value="rrule">Recurrence Rule</option>
-              <option value="event">When An Event Happens</option>
+              <option value="custom">Custom cron</option>
+              <option value="rrule">Recurrence rule</option>
+              <option value="event">When an event happens</option>
             </select>
             <FieldError field="recurrence" errors={errors} />
           </div>
@@ -318,7 +318,7 @@ export function ScheduleForm({
 
         {draft.recurrence === 'once' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('scheduledLocal')}>Run At</Label>
+            <Label htmlFor={fieldId('scheduledLocal')}>Run at</Label>
             <Input
               id={fieldId('scheduledLocal')}
               name="scheduledLocal"
@@ -339,7 +339,7 @@ export function ScheduleForm({
         {draft.recurrence === 'interval' && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor={fieldId('intervalValue')}>Repeat Every</Label>
+              <Label htmlFor={fieldId('intervalValue')}>Repeat every</Label>
               <Input
                 id={fieldId('intervalValue')}
                 name="intervalValue"
@@ -360,7 +360,7 @@ export function ScheduleForm({
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor={fieldId('intervalUnit')}>Interval Unit</Label>
+              <Label htmlFor={fieldId('intervalUnit')}>Interval unit</Label>
               <select
                 id={fieldId('intervalUnit')}
                 name="intervalUnit"
@@ -384,7 +384,7 @@ export function ScheduleForm({
 
         {['daily', 'weekly', 'monthly'].includes(draft.recurrence) && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('timeOfDay')}>Local Time</Label>
+            <Label htmlFor={fieldId('timeOfDay')}>Local time</Label>
             <Input
               id={fieldId('timeOfDay')}
               name="timeOfDay"
@@ -451,7 +451,7 @@ export function ScheduleForm({
 
         {draft.recurrence === 'custom' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('cronExpression')}>Cron Expression</Label>
+            <Label htmlFor={fieldId('cronExpression')}>Cron expression</Label>
             <Input
               id={fieldId('cronExpression')}
               name="cronExpression"
@@ -474,7 +474,7 @@ export function ScheduleForm({
 
         {draft.recurrence === 'rrule' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('recurrenceRule')}>Recurrence Rule</Label>
+            <Label htmlFor={fieldId('recurrenceRule')}>Recurrence rule</Label>
             <Textarea
               id={fieldId('recurrenceRule')}
               name="recurrenceRule"
@@ -507,7 +507,7 @@ export function ScheduleForm({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor={fieldId('timezone')}>Time Zone</Label>
+          <Label htmlFor={fieldId('timezone')}>Time zone</Label>
           <Input
             id={fieldId('timezone')}
             name="timezone"
@@ -559,7 +559,7 @@ export function ScheduleForm({
             <div className="mt-4 space-y-4">
               {draft.recurrence !== 'once' && (
                 <div className="space-y-2">
-                  <Label htmlFor={fieldId('daypartPreset')}>Only Run During</Label>
+                  <Label htmlFor={fieldId('daypartPreset')}>Only run during</Label>
                   <select
                     id={fieldId('daypartPreset')}
                     name="daypartPreset"
@@ -666,7 +666,7 @@ export function ScheduleForm({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={fieldId('conditionUrl')}>Only Run When This Page Changes</Label>
+                <Label htmlFor={fieldId('conditionUrl')}>Only run when this page changes</Label>
                 <Input
                   id={fieldId('conditionUrl')}
                   name="conditionUrl"
@@ -741,7 +741,7 @@ export function ScheduleForm({
           </summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor={fieldId('maxExecutions')}>Maximum Runs</Label>
+              <Label htmlFor={fieldId('maxExecutions')}>Maximum runs</Label>
               <Input
                 id={fieldId('maxExecutions')}
                 name="maxExecutions"
@@ -760,7 +760,7 @@ export function ScheduleForm({
               <FieldError field="maxExecutions" errors={errors} />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor={fieldId('creditCap')}>Credit Cap</Label>
+              <Label htmlFor={fieldId('creditCap')}>Credit cap</Label>
               <Input
                 id={fieldId('creditCap')}
                 name="creditCap"
@@ -788,7 +788,7 @@ export function ScheduleForm({
         <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
           <div className="min-w-0">
             <Label htmlFor={fieldId('isActive')} className="cursor-pointer">
-              Active After Save
+              Active after save
             </Label>
             <p className="text-xs text-muted-foreground">
               Pause it now if you want to review the schedule before it can run.
@@ -798,7 +798,7 @@ export function ScheduleForm({
             id={fieldId('isActive')}
             checked={draft.isActive}
             onCheckedChange={(isActive) => set({ isActive })}
-            aria-label="Active After Save"
+            aria-label="Active after save"
           />
         </div>
       </div>
@@ -813,7 +813,7 @@ export function ScheduleForm({
           ) : (
             <CalendarClock className="me-2 h-4 w-4" aria-hidden="true" />
           )}
-          {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Schedule'}
+          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create schedule'}
         </Button>
       </div>
     </form>

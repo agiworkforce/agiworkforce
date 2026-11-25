@@ -186,13 +186,13 @@ export function formatDuration(durationMs: number | null): string {
 
 export function recurrenceLabel(recurrence: ProductRecurrence): string {
   const labels: Record<ProductRecurrence, string> = {
-    once: 'One Time',
+    once: 'One time',
     daily: 'Daily',
     weekly: 'Weekly',
     monthly: 'Monthly',
-    custom: 'Custom Cron',
+    custom: 'Custom cron',
     interval: 'Interval',
-    rrule: 'Recurrence Rule',
+    rrule: 'Recurrence rule',
     event: 'On An Event',
   };
   return labels[recurrence];
