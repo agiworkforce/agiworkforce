@@ -533,7 +533,7 @@ fn core_tool_definitions() -> Vec<ToolDefinition> {
         def(
             "run_command",
             &format!(
-                "Execute a shell command and return stdout/stderr. Use for system commands, builds, tests, git operations, etc. A command is stopped after {} seconds unless it runs in the background: set run_in_background for dev servers, watchers, interactive programs and long builds.",
+                "Execute a shell command and return stdout/stderr. Use for system commands, builds and tests. Read-only git commands such as status, diff and log work here, but the sandbox keeps .git read-only: stage, commit and other git changes go through the git_* tools (git_stage, git_commit and the rest). A command is stopped after {} seconds unless it runs in the background: set run_in_background for dev servers, watchers, interactive programs and long builds.",
                 crate::tools::COMMAND_TIMEOUT.as_secs()
             ),
             serde_json::json!({
