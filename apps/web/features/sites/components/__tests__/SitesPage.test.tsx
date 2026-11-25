@@ -815,3 +815,17 @@ describe('SitesPage common cleanup ownership model', () => {
     }
   });
 });
+
+describe('SitesPage subtitle with a single page of sites', () => {
+  it('leaves out the per-page search note when nothing is paged', async () => {
+    mocks.listPublishedSitesPage.mockResolvedValueOnce({
+      sites: [site()],
+      workspace: null,
+      nextCursor: null,
+    });
+    render(<SitesPage />);
+    await screen.findByTestId('site-card');
+    expect(screen.getByText('Your published apps.')).toBeInTheDocument();
+    expect(screen.queryByText(/apply to this page only/)).toBeNull();
+  });
+});
