@@ -54,7 +54,11 @@ import {
   trackAgentRunOutcome,
   type AgentRunNotice,
 } from './agent-notification-service';
-import { isPhoneChatReply, notifyChatReplyReady } from './chat-reply-notification-service';
+import {
+  isFinishedChatReply,
+  isPhoneChatReply,
+  notifyChatReplyReady,
+} from './chat-reply-notification-service';
 
 const TERMINAL_STATE_VALUES: string[] = [...TERMINAL_AGENT_TASK_STATES];
 
@@ -161,6 +165,10 @@ async function announceAgentRunEvent(
     if (run && isPhoneChatReply(run, notice.event)) {
       trackAgentRunOutcome(notice);
       await notifyChatReplyReady(run);
+      return;
+    }
+    if (run && isFinishedChatReply(run, notice.event)) {
+      trackAgentRunOutcome(notice);
       return;
     }
     if (run && (await isResearchReportReady(db, run, notice.event))) {
