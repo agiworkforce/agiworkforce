@@ -135,6 +135,11 @@ describe('composer offline recovery', () => {
 
     expect(sendButton()).toBeEnabled();
     expect(textarea).toHaveValue('send this after reconnecting');
+    expect(
+      screen.queryByText(
+        'You are offline. Your draft is saved here and can be sent after you reconnect.',
+      ),
+    ).not.toBeInTheDocument();
   });
 });
 

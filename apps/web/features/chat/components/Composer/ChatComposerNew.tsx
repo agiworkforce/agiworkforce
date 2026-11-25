@@ -873,6 +873,10 @@ const ChatComposerNewComponent = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (online === false) return;
+    setLocalNotice((notice) => (notice === SEND_REASON.offline ? null : notice));
+  }, [online]);
   const [statusLines, setStatusLines] = useState<readonly ChatStatusLine[] | null>(null);
   const [pastedTextUndo, setPastedTextUndo] = useState<{ file: File; text: string } | null>(null);
   const [pastedCodeUndo, setPastedCodeUndo] = useState<{ fenced: string; raw: string } | null>(
