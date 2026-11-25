@@ -2159,6 +2159,12 @@ describe('ChatComposerNew', () => {
     expect(textarea).toHaveValue('');
   });
 
+  it('shows Chat and Work on a project page composer, which has no project picker', () => {
+    render(<ChatComposerNew onSend={vi.fn()} emptyState projectId="proj-1" />);
+
+    expect(screen.getByTestId('composer-work-mode')).toBeInTheDocument();
+  });
+
   it('puts the text field on a row of its own above the control row at every width', () => {
     render(
       <ChatComposerNew
