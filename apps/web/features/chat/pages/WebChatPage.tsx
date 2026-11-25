@@ -3001,6 +3001,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       projectHandoffInFlightRef.current = handoff.id;
       let committed = false;
+      if (handoff.meta.workMode) {
+        useChatStore.getState().setComposerToggles({ workMode: handoff.meta.workMode }, null);
+      }
       void sendContent(handoff.content, {
         userMessageId: handoff.userMessageId,
         assistantMessageId: handoff.assistantMessageId,
