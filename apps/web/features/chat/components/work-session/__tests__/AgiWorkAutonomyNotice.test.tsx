@@ -33,7 +33,7 @@ describe('AGI Work autonomy disclosure', () => {
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);
 
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
-    expect(screen.getByText(NOTICE).textContent).toContain('workspace restrictions still apply');
+    expect(screen.getByText(NOTICE).textContent).toContain('workspace rules still apply');
   });
 
   it('discloses the website Skip approvals default', async () => {
