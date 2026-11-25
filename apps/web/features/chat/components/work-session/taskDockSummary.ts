@@ -209,7 +209,6 @@ function stepFromActivity(messageId: string, entry: AgentActivityEntry): TaskDoc
     return {
       id: `${messageId}:${entry.id}`,
       label: entry.message,
-      ...(entry.code ? { detail: entry.code } : {}),
       status: 'failed',
     };
   }
