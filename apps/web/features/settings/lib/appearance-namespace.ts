@@ -52,9 +52,9 @@ export interface AppearanceNamespace {
 
 // Mobile's vocabulary (cloudSettingsMapping.ts), so the two surfaces share one
 // copy. Mobile's 'neutral' has no web equivalent and is absent from the reverse
-// map on purpose: hydrating it must leave web alone, not repaint it amber.
+// map on purpose: hydrating it must leave web alone.
 const ACCENT_TO_CLOUD: Readonly<Record<AccentColor, string>> = {
-  default: 'amber',
+  default: 'blue',
   green: 'green',
   blue: 'blue',
   violet: 'violet',

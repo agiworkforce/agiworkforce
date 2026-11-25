@@ -41,8 +41,8 @@ describe('the appearance namespace web and mobile share', () => {
     expect(projected.font).toBe('system');
   });
 
-  it('calls the AGI amber accent what mobile calls it, in both directions', () => {
-    expect(toAppearanceNamespace(WEB_DEFAULTS).accentColor).toBe('amber');
+  it('stores the default blue accent as blue and reads a phone amber back as the default', () => {
+    expect(toAppearanceNamespace(WEB_DEFAULTS).accentColor).toBe('blue');
     expect(fromAppearanceNamespace({ accentColor: 'amber' }).accentColor).toBe('default');
   });
 
@@ -57,7 +57,7 @@ describe('the appearance namespace web and mobile share', () => {
       local,
     );
 
-    expect(acknowledged).toMatchObject({ accentColor: 'amber', theme: 'dark', futureKey: 'x' });
+    expect(acknowledged).toMatchObject({ accentColor: 'blue', theme: 'dark', futureKey: 'x' });
     expect(appearanceDelta(acknowledged, local)).toEqual({ theme: 'system' });
   });
 

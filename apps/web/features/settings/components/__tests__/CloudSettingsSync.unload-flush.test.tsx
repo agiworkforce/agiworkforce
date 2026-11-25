@@ -10,7 +10,7 @@ const preferences = {
     namespace === 'appearance'
       ? {
           theme: 'system',
-          accentColor: 'amber',
+          accentColor: 'blue',
           font: 'default',
           textSize: 'default',
           motion: 'system',
@@ -107,7 +107,7 @@ describe('a pending appearance write and a page unload', () => {
     await settle();
 
     act(() => {
-      useSettingsStore.getState().setAccentColor('blue');
+      useSettingsStore.getState().setAccentColor('green');
     });
     await settle();
 
@@ -119,7 +119,7 @@ describe('a pending appearance write and a page unload', () => {
 
     expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith(
       'appearance',
-      { accentColor: 'blue' },
+      { accentColor: 'green' },
       { merge: true, keepalive: true },
     );
   });
@@ -140,7 +140,7 @@ describe('a pending appearance write and a page unload', () => {
     await settle();
 
     act(() => {
-      useSettingsStore.getState().setAccentColor('blue');
+      useSettingsStore.getState().setAccentColor('green');
     });
     await settle();
     act(() => {

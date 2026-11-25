@@ -296,7 +296,7 @@ describe('changing a control on web', () => {
       namespace === 'appearance'
         ? {
             theme: 'system',
-            accentColor: 'amber',
+            accentColor: 'blue',
             font: 'default',
             textSize: 'default',
             motion: 'system',
@@ -318,13 +318,13 @@ describe('changing a control on web', () => {
     await settle();
 
     act(() => {
-      useSettingsStore.getState().setAccentColor('blue');
+      useSettingsStore.getState().setAccentColor('green');
     });
     await flushDebounce();
 
     expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith(
       'appearance',
-      { accentColor: 'blue' },
+      { accentColor: 'green' },
       { merge: true, keepalive: true },
     );
   });
@@ -361,13 +361,13 @@ describe('changing a control on web', () => {
     expect(useSettingsStore.getState().accentColor).toBe('default');
 
     act(() => {
-      useSettingsStore.getState().setAccentColor('blue');
+      useSettingsStore.getState().setAccentColor('green');
     });
     await flushDebounce();
 
     expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith(
       'appearance',
-      { accentColor: 'blue' },
+      { accentColor: 'green' },
       { merge: true, keepalive: true },
     );
   });
@@ -378,7 +378,7 @@ describe('changing a control on web', () => {
       namespace === 'appearance'
         ? {
             theme: 'system',
-            accentColor: 'amber',
+            accentColor: 'blue',
             font: 'default',
             textSize: 'default',
             motion: 'system',
