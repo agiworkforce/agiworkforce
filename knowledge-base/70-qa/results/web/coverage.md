@@ -39,7 +39,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 24 | Sharing a chat and signed-out link | 1440, second signed-out browser | create link, open signed out, revoke, reopen | any chat with a generated Word, Excel or PowerPoint file could not be shared ("changes that are not saved"); dialog copy said conversation and padded options | Verified | 2026-11-25-W-14 |
 | 25 | Projects with instructions and files | 1440 | create, instruction, PDF source indexed, in-project chat used both, Chat and Work toggle, mode kept after send | title guessed an answer c248b71d37; long approvals notice 610fb11c3d; no Chat/Work toggle on the project composer e0146ad79a; a Chat turn was relabelled Work on arrival b87acac0dc, 618ff40281 | Verified | 2026-11-25-W-11 |
 | 26 | Memory | 1440 | turn on, save from chat, recall in new chat, manage, delete with confirmation | none in function; the turn after turning memory on rebuilt the prompt cache (8.17 credits, about 9% of the Premium window, once); later turns back to about 0.6 | Verified | 2026-11-25-memory |
-| 27 | Work tasks | | | | Not inspected | |
+| 27 | Work tasks | 1440 Premium | plan, start, file output, code step | raw error code in the panel (fixed); sandbox refusal worded as an empty budget (fixed). Open: the code sandbox holds its whole planned run up front, so at 81% on the meter it was refused as 'limit reached'; one tiny CSV task moved the meter 59% to 81%; panel shows 2/2 ticked before work starts; panel title repeats the prompt | In progress | 2026-11-25-work |
 | 28 | Scheduled tasks | | | | Not inspected | |
 | 29 | Connectors | | | | Not inspected | |
 | 30 | Cloud code | | | | Not inspected | |
