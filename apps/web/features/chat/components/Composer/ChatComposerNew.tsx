@@ -1217,7 +1217,8 @@ const ChatComposerNewComponent = ({
 
   // Entering with a preselected project (sidebar "New chat in project" /
   // project-page handoff → ?projectId= → host store) lands eligible accounts in
-  // Work. Free/basic accounts keep ordinary project-scoped chat; Work
+  // Work for a new chat only. A conversation keeps the mode its turns ran in, so
+  // a Chat turn sent from the project page is not relabelled Work on arrival. Free/basic accounts keep ordinary project-scoped chat; Work
   // needs the canUseAgiWork capability, which carries the `agi_work` plan
   // capability and the Work switch the server enforces.
   const pickerActiveProjectId = projectPicker?.activeProjectId ?? null;
@@ -1229,7 +1230,7 @@ const ChatComposerNewComponent = ({
     const current = useChatStore.getState().getComposerToggles(conversationId).workMode;
     if (!canUseAgiWork) {
       if (current !== 'chat') setWorkMode('chat');
-    } else if (pickerActiveProjectId && current !== 'agiwork') {
+    } else if (pickerActiveProjectId && !conversationId && current !== 'agiwork') {
       setWorkMode('agiwork');
     }
   }, [billingPolicyReady, canUseAgiWork, pickerActiveProjectId, setWorkMode, conversationId]);

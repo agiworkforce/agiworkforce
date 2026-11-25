@@ -2337,6 +2337,27 @@ describe('ChatComposerNew', () => {
     vi.unstubAllGlobals();
   });
 
+  it('keeps a project conversation in Chat when it was sent as Chat', () => {
+    useChatStore.getState().setComposerToggles({ workMode: 'chat' }, 'conv-project-chat');
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId="conv-project-chat"
+        projectPicker={{
+          projects: [{ id: 'proj-1', name: 'Website Redesign' }],
+          activeProjectId: 'proj-1',
+          onSelectProject: vi.fn(),
+          onCreateProject: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(useChatStore.getState().getComposerToggles('conv-project-chat').workMode).toBe('chat');
+    expect(
+      within(screen.getByTestId('composer-work-mode')).getByRole('button', { name: 'Chat' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('names the picked project on the bar and still sends it in the meta', () => {
     const onSend = vi.fn();
     render(
