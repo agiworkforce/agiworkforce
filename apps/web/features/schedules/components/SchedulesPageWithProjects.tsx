@@ -43,7 +43,7 @@ export function SchedulesPageWithProjects() {
   const billingInitialized = useBillingStore((state) => state.initialized);
 
   return (
-    <main className="min-h-full bg-background text-foreground">
+    <div className="min-h-full bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[68rem] flex-col gap-8 px-8 py-12 max-md:px-4 max-md:pt-6">
         <LocalRoutinesSection />
         {billingIsLoading || !billingInitialized ? (
@@ -65,7 +65,7 @@ export function SchedulesPageWithProjects() {
           />
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
