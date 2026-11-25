@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 35 of 47 Verified, 3 In progress, 5 Blocked, 4 Not inspected.
+**Count:** 35 of 47 Verified, 3 In progress, 6 Blocked, 3 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -43,7 +43,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 28 | Scheduled tasks | 1440 Premium | create one-time task on Claude Haiku 5.5, local clock sweep, run succeeded, card after run | title case across form and card 7b34e2f719; finished task shown as Paused and mixed monospace 02f4ee55a5. Open: React hydration error #418 on /chat/schedules load | Verified | 2026-11-25-scheduled |
 | 29 | Connectors | 1440 Premium | directory, search, filters, detail, Add menu | bare padlock as the connect control (labelled, pending rebuild check); Add menu holds only Browse connectors while browsing; OAuth connect needs HTTPS locally | Blocked (connect flow) | 2026-11-25-connectors |
 | 30 | Cloud code | 1440 Premium | Code home, usage card, entry points | none on the home screen; a session needs the GitHub App (not set up locally) and a sandbox hold larger than the 9.4 credits left | Blocked (GitHub App, usage window) | 2026-11-25-code |
-| 31 | Voice | | | | Not inspected | |
+| 31 | Voice | 1440 Premium, fake microphone | dictation start and stop | blocked: getUserMedia never resolves with the kit's fake audio file in Chrome 157, so no audio reaches transcription. Found on the way: Stop while the mic is pending says only 'Recording discarded' | Blocked | |
 | 32 | Library | 1440 Premium | storage line, tabs, search, open CSV viewer, delete, Recently deleted, restore | a CSV asked for with 1.20 was written as 1.2: the file tool's example used JSON numbers (74f6a9f4ee). Note: an edited image keeps the original prompt as its name | Verified | 2026-11-25-library |
 | 33 | Sites | 1440 Premium | empty state, publish artifact, listed card, visit link, paging | paging note and buttons shown with one page (07301e92f5, a33439c658). Open: Publish makes an artifact public in one click without a confirmation | Verified | 2026-11-25-sites |
 | 34 | Study | 1440 Premium | start a Learn session, study bar, composer | the new session opened on a generic greeting and placeholder with nothing to start from (88396df2a9: placeholder now "Ask about eigenvalues, or say where to start"). Open: British and American spelling mixed across the product (Practise, colour, Customise beside Personalization); native selects use larger text than their labels | Verified | 2026-11-25-study |
