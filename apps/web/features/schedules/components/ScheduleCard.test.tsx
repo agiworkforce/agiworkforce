@@ -119,6 +119,15 @@ describe('ScheduleCard timing', () => {
   });
 });
 
+describe('ScheduleCard once a one-time run has finished', () => {
+  it('does not call the finished schedule paused', () => {
+    renderCard({ ...baseSchedule, status: 'completed', isEnabled: false });
+
+    expect(screen.queryByText('Paused')).not.toBeInTheDocument();
+    expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent('None');
+  });
+});
+
 describe('ScheduleCard next-run chips', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -136,7 +145,7 @@ describe('ScheduleCard next-run chips', () => {
     expect(screen.getByText('Times are shown in America/Chicago')).toBeInTheDocument();
     const chips = within(screen.getByRole('list', { name: 'Next runs for Weekly digest' }));
     expect(chips.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('Next Run').nextElementSibling).toHaveTextContent(/2026/);
+    expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent(/2026/);
   });
 
   it('computes upcoming runs from the cron and shows overflow as +N', () => {

@@ -271,9 +271,9 @@ export function ScheduleCard({
                   </ul>
                 </div>
               ) : null
-            ) : (
+            ) : schedule.status !== 'completed' ? (
               <p className="text-sm text-muted-foreground">Paused</p>
-            )}
+            ) : null}
 
             {schedule.description && (
               <p className="break-words text-sm text-muted-foreground">{schedule.description}</p>
@@ -285,26 +285,31 @@ export function ScheduleCard({
             <dl className="grid gap-x-6 gap-y-2 text-xs text-muted-foreground sm:grid-cols-2 xl:grid-cols-3">
               <div className="min-w-0">
                 <dt className="font-medium text-muted-foreground">Timing</dt>
-                <dd className="break-words font-mono" title={rawCron ?? undefined}>
+                <dd
+                  className={cn('break-words', rawCron && 'font-mono')}
+                  title={rawCron ?? undefined}
+                >
                   {scheduleTiming(schedule)}
                 </dd>
               </div>
               <div className="min-w-0">
                 <dt className="font-medium text-muted-foreground">Time zone</dt>
-                <dd className="break-words font-mono" translate="no">
+                <dd className="break-words" translate="no">
                   {schedule.timezone}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-muted-foreground">Next Run</dt>
+                <dt className="font-medium text-muted-foreground">Next run</dt>
                 <dd>
                   {schedule.isEnabled
                     ? formatDateTime(schedule.nextExecutionAt, schedule.timezone)
-                    : 'Paused'}
+                    : schedule.status === 'completed'
+                      ? 'None'
+                      : 'Paused'}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-medium text-muted-foreground">Last Run</dt>
+                <dt className="font-medium text-muted-foreground">Last run</dt>
                 <dd>{formatDateTime(schedule.lastExecutedAt, schedule.timezone)}</dd>
               </div>
               <div className="min-w-0">
