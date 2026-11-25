@@ -171,4 +171,17 @@ describe('cloud agent workflow stream projection', () => {
 
     expect(projected).toHaveLength(0);
   });
+
+  it('keeps how the turn ended, which arrives with an empty delta', () => {
+    const chunk = new TextEncoder().encode(
+      `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}\n\n`,
+    );
+
+    const projected = projectCloudAgentWorkflowChunk(chunk);
+
+    expect(projected).toHaveLength(1);
+    expect(JSON.parse(projected[0]!.sse.slice(6))).toEqual({
+      choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+    });
+  });
 });
