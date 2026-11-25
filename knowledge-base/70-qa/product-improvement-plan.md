@@ -103,6 +103,7 @@ Migration: six flagged stages, each reversible except the last (dropping client 
 13. Operator wording for identity answers (now "a product of AGI Automation LLC").
 14. Promote the chat prompt from v6 to v17 through the prompt release process.
 15. Publishing an artifact: add a confirmation step or keep one click.
+16. One name for the private mode: the + menu says "Use incognito", the header says "Temporary chat" (both are pinned by tests).
 
 ## Design package
 
