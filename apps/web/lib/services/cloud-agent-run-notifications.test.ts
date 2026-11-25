@@ -273,7 +273,7 @@ describe('cloud agent run notifications', () => {
     );
   });
 
-  it('keeps the run notice for a chat started on another surface or a failed reply', async () => {
+  it('records a finished chat reply from another surface without a run notice, and announces a failed reply', async () => {
     vi.mocked(db.query)
       .mockResolvedValueOnce([
         { ...RUN_ROW, work_mode: 'chat', state: 'completed', previous_state: 'running' },
@@ -292,7 +292,15 @@ describe('cloud agent run notifications', () => {
     await transitionCloudAgentRun(db, { userId: 'user-1', runId: RUN_ROW.id, state: 'failed' });
 
     expect(mocks.notifyReply).not.toHaveBeenCalled();
-    expect(mocks.notify).toHaveBeenCalledTimes(2);
+    expect(mocks.notify).toHaveBeenCalledTimes(1);
+    expect(mocks.notify).toHaveBeenCalledWith(db, {
+      userId: 'user-1',
+      runId: RUN_ROW.id,
+      event: 'failed',
+    });
+    expect(mocks.trackOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user-1', event: 'completed' }),
+    );
   });
 
   it('leaves a finished research run to the report notice and still announces a failed one', async () => {
