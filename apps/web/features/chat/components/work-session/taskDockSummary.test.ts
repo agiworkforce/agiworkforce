@@ -240,3 +240,31 @@ describe('taskDockSummary outputs and run identity', () => {
     ).toBe(false);
   });
 });
+
+describe('taskDockSummary errors', () => {
+  it('shows the error sentence and keeps its machine code out of the step', () => {
+    const summary = buildTaskDockSummary({
+      messages: [
+        activityMessage(
+          [
+            {
+              kind: 'error',
+              id: 'error-1',
+              message: 'Code execution was not available.',
+              code: 'rolling_five_hour_limit_reached',
+              atMs: 2_000,
+            },
+          ],
+          'failed',
+        ),
+      ],
+      artifacts: [],
+    });
+
+    const step = summary.steps.find(
+      (candidate) => candidate.label === 'Code execution was not available.',
+    );
+    expect(step?.status).toBe('failed');
+    expect(step?.detail).toBeUndefined();
+  });
+});
