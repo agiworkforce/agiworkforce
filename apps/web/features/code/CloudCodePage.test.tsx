@@ -2979,7 +2979,7 @@ describe('CloudCodePage', () => {
     );
     render(<CloudCodePage api={createApi()} />);
 
-    const trigger = await screen.findByRole('button', { name: 'Approval mode' });
+    const trigger = await screen.findByRole('button', { name: /^Approval mode/ });
     expect(trigger).toHaveAttribute('aria-busy', 'true');
     expect(trigger).not.toHaveTextContent('Ask');
     expect(trigger).not.toHaveTextContent('Auto');
@@ -3213,7 +3213,7 @@ describe('CloudCodePage', () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Approval mode' }));
+    await user.click(await screen.findByRole('button', { name: /^Approval mode/ }));
 
     expect(await screen.findByText('Mode')).toBeInTheDocument();
     expect(screen.getByText('Ask before every action')).toBeInTheDocument();
@@ -3719,7 +3719,7 @@ describe('CloudCodePage', () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Approval mode' }));
+    await user.click(await screen.findByRole('button', { name: /^Approval mode/ }));
 
     const rows = (await screen.findAllByRole('menuitemradio')).filter((row) =>
       TOOL_APPROVAL_POLICY_OPTIONS.some((option) => row.textContent?.includes(option.label)),
@@ -3875,7 +3875,7 @@ describe('the environment the composer starts a session in', () => {
       'title',
       'Edits files without asking. Asks before commands and git hook or MCP changes.',
     );
-    expect(screen.queryByRole('button', { name: 'Approval mode' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Approval mode/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Ask before every action')).not.toBeInTheDocument();
   });
 

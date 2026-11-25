@@ -1418,7 +1418,13 @@ function ApprovalModeControl({
         <button
           type="button"
           className={`${styles['controlButton']} ${styles['controlButtonMode']}`}
-          aria-label={CODE_COPY.approvalMode}
+          aria-label={
+            planning
+              ? `${CODE_COPY.approvalMode}: ${CODE_COPY.planMode}`
+              : policy
+                ? `${CODE_COPY.approvalMode}: ${toolApprovalPolicyOption(policy).shortLabel}`
+                : CODE_COPY.approvalMode
+          }
           aria-busy={policy === null}
         >
           {planning ? (
