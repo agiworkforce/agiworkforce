@@ -202,7 +202,7 @@ const LOCAL_GRANT_GUIDANCE = 'Asks once, then lists what Ollama and LM Studio ha
 const LOCAL_EMPTY_TEXT = 'No models loaded on this device yet.';
 
 const PLAN_PAGE_LINK_TEXT = 'What each plan includes';
-const AUTO_GUIDANCE = 'Picks the best model for each message';
+const AUTO_GUIDANCE = 'Picks a model for each message';
 const PICKER_TITLE = 'Models';
 const PICKER_QUERY_LABEL = 'Matching';
 const PICKER_COMPOSER_CARD_ID = 'chat-composer';
@@ -1632,6 +1632,44 @@ export function ComposerFooter({
                             }}
                           />
 
+                          {paidPlan &&
+                            shortList.current &&
+                            (() => {
+                              const model = AVAILABLE_MODELS.find(
+                                (candidate) => candidate.id === shortList.current?.id,
+                              );
+                              return model ? renderModelRow(model) : null;
+                            })()}
+
+                          {paidPlan && shortList.recommended.length > 0 && (
+                            <>
+                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
+                              {shortList.recommended.map((row) => {
+                                const model = AVAILABLE_MODELS.find(
+                                  (candidate) => candidate.id === row.id,
+                                );
+                                return model ? renderModelRow(model) : null;
+                              })}
+                            </>
+                          )}
+
+                          {paidPlan && shortList.favourites.length > 0 && (
+                            <>
+                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
+                              {shortList.favourites.map((row) => {
+                                const model = AVAILABLE_MODELS.find(
+                                  (candidate) => candidate.id === row.id,
+                                );
+                                return model ? renderModelRow(model) : null;
+                              })}
+                            </>
+                          )}
+
+                          {/* Design revision 3, R3-7: the automatic choices follow the
+                              models instead of leading the menu. */}
+                          {paidPlan && shortList.auto && (
+                            <p className={PICKER_SECTION_LABEL_CLASS}>Automatic</p>
+                          )}
                           {paidPlan && shortList.auto && (
                             <AutoRow
                               auto={shortList.auto}
@@ -1680,40 +1718,6 @@ export function ComposerFooter({
                                 }
                               />
                             ))}
-
-                          {paidPlan &&
-                            shortList.current &&
-                            (() => {
-                              const model = AVAILABLE_MODELS.find(
-                                (candidate) => candidate.id === shortList.current?.id,
-                              );
-                              return model ? renderModelRow(model) : null;
-                            })()}
-
-                          {paidPlan && shortList.recommended.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
-                              {shortList.recommended.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
-                          {paidPlan && shortList.favourites.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
-                              {shortList.favourites.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
                           {!planResolved && (
                             <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
                           )}
