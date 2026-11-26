@@ -1991,7 +1991,7 @@ function NavButton({
             aria-hidden="true"
             data-testid={NAV_MATURITY_LABEL_TESTID}
             className={cn(
-              'shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold uppercase tracking-wider',
+              'shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold',
               isActive ? 'bg-background text-foreground' : 'bg-accent text-accent-foreground',
             )}
           >
