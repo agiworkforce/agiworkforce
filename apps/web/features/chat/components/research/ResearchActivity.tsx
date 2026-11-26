@@ -87,9 +87,7 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
       >
         <MessageSquare className="mt-[2px] h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
         <span className="min-w-0 flex-1 leading-snug text-foreground">{step.description}</span>
-        <span className="shrink-0 text-caption uppercase tracking-wide text-muted-foreground">
-          {GUIDANCE_STEP_LABEL}
-        </span>
+        <span className="shrink-0 text-caption text-muted-foreground">{GUIDANCE_STEP_LABEL}</span>
       </li>
     );
   }

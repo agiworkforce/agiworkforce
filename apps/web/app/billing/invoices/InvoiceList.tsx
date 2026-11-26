@@ -123,7 +123,7 @@ export function InvoiceList() {
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">Your invoices, newest first</caption>
         <thead>
-          <tr className="border-b border-border text-start text-xs uppercase tracking-wider text-muted-foreground">
+          <tr className="border-b border-border text-start text-xs text-muted-foreground">
             <th scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
               Date
             </th>

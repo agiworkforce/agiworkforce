@@ -221,7 +221,7 @@ export function WorkspaceConsoleNav() {
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
         >
           <span className="min-w-0">
-            <span className="block text-caption font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <span className="block text-caption font-medium text-muted-foreground">
               Administration
             </span>
             <span className="block truncate text-sm font-semibold text-foreground">

@@ -308,7 +308,7 @@ function PlanCardView(props: PlanCardViewProps) {
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-h4 text-foreground">{plan.name}</h3>
           {recommended ? (
-            <Badge variant="secondary" className="shrink-0 text-sm uppercase tracking-wide">
+            <Badge variant="secondary" className="shrink-0 text-sm">
               Recommended
             </Badge>
           ) : null}
