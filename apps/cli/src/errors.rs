@@ -411,9 +411,10 @@ impl fmt::Display for CliError {
             } => {
                 write!(
                     f,
-                    "Cloud chat requires {} plan. Reason: {}\nPlans and availability: https://agiworkforce.com/pricing?from=cli-paywall&tier={}&feature={}",
+                    "Cloud chat requires {} plan. Reason: {}\nPlans and availability: {}?from=cli-paywall&tier={}&feature={}",
                     remote_text(required_tier),
                     remote_text(reason),
+                    crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH),
                     urlencoding::encode(required_tier),
                     urlencoding::encode(feature),
                 )
@@ -638,12 +639,14 @@ impl CliError {
                 Some(model) => format!(
                     "Choose a model your plan includes, such as {} (`--model {model}`), or set \
                      that provider's own key. Run `agi plans` to see what each plan includes. \
-                     {PLANS_AND_AVAILABILITY}",
-                    crate::model_catalog::display_name(model)
+                     {}",
+                    crate::model_catalog::display_name(model),
+                    plans_and_availability()
                 ),
                 None => format!(
                     "Choose a model your plan includes, or set that provider's own key. Run \
-                     `agi plans` to see what each plan includes. {PLANS_AND_AVAILABILITY}"
+                     `agi plans` to see what each plan includes. {}",
+                    plans_and_availability()
                 ),
             },
             CliError::ModelUnavailable { model } => match plan_alternative(model) {
@@ -659,7 +662,8 @@ impl CliError {
             CliError::Paywall { .. } => format!(
                 "Run `agi usage` to see when the limit resets, or switch to your own provider \
                  key with `--provider <name>`. Run `agi plans` to see what each plan includes. \
-                 {PLANS_AND_AVAILABILITY}"
+                 {}",
+                plans_and_availability()
             ),
             CliError::UsageLimit {
                 recovery_href,
@@ -1019,7 +1023,12 @@ impl CliError {
 
 /// Whether upgrades are open or staged is decided by the server at run time,
 /// so a compiled-in hint may state neither: it names the page that knows.
-const PLANS_AND_AVAILABILITY: &str = "Plans and availability: https://agiworkforce.com/pricing";
+fn plans_and_availability() -> String {
+    format!(
+        "Plans and availability: {}",
+        crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
+    )
+}
 
 /// The next move for a failure the gateway reported inside an open stream. A
 /// wait is stated only when the provider stated one.
@@ -1635,7 +1644,7 @@ mod tests {
             )),
             "{hint}"
         );
-        assert!(hint.ends_with(PLANS_AND_AVAILABILITY), "{hint}");
+        assert!(hint.ends_with(&plans_and_availability()), "{hint}");
     }
 
     #[test]
