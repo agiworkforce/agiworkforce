@@ -2120,6 +2120,7 @@ const ChatComposerNewComponent = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (active as HTMLElement).isContentEditable)
         return;
     }
+    composerFocusEvents.markAutomaticFocus(composerCardRef.current);
     focusComposer();
   }, [focusComposer]);
 
