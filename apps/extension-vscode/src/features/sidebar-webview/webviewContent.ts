@@ -326,9 +326,9 @@ export function getWebviewContent(
       flex-shrink: 0;
     }
     /* Trust boundary carried on the pill as data-boundary, so the colour lives
-       in CSS rather than in inline styles the script has to write. Managed
-       cloud is the only boundary whose prompts leave the machine, so it is the
-       only one tinted as a warning. */
+       in CSS rather than in inline styles the script has to write. Cloud is
+       tinted with the product's blue rather than a warning colour: it is a
+       normal plan route, and the pill's label and title say where prompts go. */
     .session-identity[data-boundary='local'] .session-identity-dot {
       background: var(--success);
     }
@@ -336,12 +336,12 @@ export function getWebviewContent(
       background: var(--accent-teal);
     }
     .session-identity[data-boundary='cloud'] .session-identity-dot {
-      background: var(--warning);
+      background: var(--link);
     }
     .session-identity[data-boundary='cloud'] {
-      color: var(--warning);
-      border-color: var(--warning-border);
-      background: var(--warning-bg);
+      color: var(--link);
+      border-color: color-mix(in srgb, var(--link) 45%, transparent);
+      background: color-mix(in srgb, var(--link) 12%, transparent);
     }
     .session-identity[data-boundary='none'] .session-identity-dot {
       background: var(--text-secondary);
@@ -3884,7 +3884,7 @@ export function getWebviewContent(
     var SESSION_IDENTITY_BY_SOURCE = {
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
-      'managed-plan': { label: 'Managed', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
+      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
       'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
       'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
     };
