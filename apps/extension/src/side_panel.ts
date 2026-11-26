@@ -9856,8 +9856,11 @@ function handleStreamError(
   const failedTurn = _ctx.messages.find((message) => message.id === id);
   if (failedTurn) {
     if (!canRetryPause) {
-      settleChatToolActivity(failedTurn, 'error');
-      settleFailedAgentActivity(failedTurn);
+      // The stream of a turn the user is stopping ends with a cancellation
+      // error before the stop completes; that is a stop, not a failure.
+      const userStopped = errorCode === 'cancelled' && stoppingStreamId === id;
+      settleChatToolActivity(failedTurn, userStopped ? 'cancelled' : 'error');
+      settleFailedAgentActivity(failedTurn, Date.now(), userStopped ? 'cancelled' : 'failed');
     }
     if (streamUsedQuick) failedTurn.managedQuickMode = true;
     if (failedRoute) applyResolvedRoute(failedTurn, failedRoute);

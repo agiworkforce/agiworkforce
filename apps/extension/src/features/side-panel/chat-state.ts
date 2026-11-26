@@ -232,11 +232,12 @@ export function reopenBrowserActivity(message: SidePanelChatMessage): void {
 export function settleFailedAgentActivity(
   message: SidePanelChatMessage,
   completedAtMs = Date.now(),
+  status: 'failed' | 'cancelled' = 'failed',
 ): void {
   const activity = message.agentActivity;
   if (!activity || isAgentActivityTerminal(activity.status)) return;
   message.agentActivity = finishAgentActivityLocally(activity, {
-    status: 'failed',
+    status,
     completedAtMs: Math.max(activity.updatedAtMs, completedAtMs),
   });
 }
