@@ -175,6 +175,63 @@
       "minContextTokens": 1050000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "gpt-6.2-sol",
+        "generation": "6.2",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-26",
+        "promotionReason": "moved on the owner's instruction of 2026-11-26; the eval gate was not run",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-balanced at tier balanced",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 2,
+          "outputPerMillion": 10,
+          "cacheReadPerMillion": 0.1,
+          "cacheWritePerMillion": 2.5
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": false,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1050000,
+          "maxInputTokens": 922000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-06-01"
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-6.1-sol",
         "generation": "6.1",
         "lifecycle": "stable",
@@ -231,43 +288,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-5.6-terra",
-        "generation": "5.6",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 2,
-          "outputPerMillion": 12,
-          "cacheReadPerMillion": 0.2,
-          "cacheWritePerMillion": 2.5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1050000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-02-16"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -275,6 +295,12 @@
           "from": "gpt-5.6-terra",
           "to": "gpt-6.1-sol",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-11-26",
+          "from": "gpt-6.1-sol",
+          "to": "gpt-6.2-sol",
+          "reason": "moved on the owner's instruction of 2026-11-26; the eval gate was not run"
         }
       ]
     },
