@@ -248,6 +248,8 @@ const SWITCH_MODEL_ANYWAY = 'Switch anyway';
 const MEMORY_TURN_ON_ACTION = 'Turn memory on';
 const MEMORY_KEPT_OFF_HERE = `Memory stays off here because ${optOutSettingFor('memory.enabled')} is on for this workspace. Your user setting was not changed.`;
 
+const ACCOUNT_MEMORY_SETTINGS_ACTION = 'Open memory settings';
+
 async function requireMemoryEnabledForCapture(context: vscode.ExtensionContext): Promise<boolean> {
   if (Config.memoryEnabled()) return true;
   if (Config.memoryOptedOutHere()) {
@@ -2061,6 +2063,21 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
 
     register('agi-workforce.memory.create', async (prefill?: unknown) => {
       if (!(await requireMemoryEnabledForCapture(context))) return;
+      // VS Code's own switch can be on while the account's is off, and then the
+      // account refuses the fact; say so before asking for one.
+      const accountStore = getAccountMemoryStore();
+      if (accountStore !== undefined && (await accountStore.accountMemoryOff())) {
+        const choice = await vscode.window.showInformationMessage(
+          'Memory is off for your account, so new facts are not saved. Turn it on in memory settings on the web.',
+          ACCOUNT_MEMORY_SETTINGS_ACTION,
+        );
+        if (choice === ACCOUNT_MEMORY_SETTINGS_ACTION) {
+          await vscode.env.openExternal(
+            vscode.Uri.parse(`${getCloudWebOrigin()}/settings/memory?from=vscode-extension`),
+          );
+        }
+        return;
+      }
       const text = await vscode.window.showInputBox({
         title: `${PRODUCT_NAMES.code}, Add Memory Fact`,
         value: typeof prefill === 'string' ? prefill : '',
