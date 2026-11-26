@@ -880,7 +880,7 @@ export function Sidebar(props: SidebarProps) {
                         {({ close }) => (
                           <>
                             {/* Non-interactive section label */}
-                            <div className="px-2 py-1 text-caption font-semibold uppercase tracking-wider text-muted-foreground">
+                            <div className="px-2 py-1 text-caption font-semibold text-muted-foreground">
                               {t('sidebar.organizeChats', 'Organize chats')}
                             </div>
                             <MenuSeparator />

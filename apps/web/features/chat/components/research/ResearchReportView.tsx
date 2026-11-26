@@ -524,7 +524,7 @@ export function ResearchReportView({
             <section className="mb-4" aria-labelledby="research-report-key-findings">
               <h3
                 id="research-report-key-findings"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Key findings
               </h3>
@@ -540,7 +540,7 @@ export function ResearchReportView({
             <section className="mb-4" aria-labelledby="research-report-questions">
               <h3
                 id="research-report-questions"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Planned questions
               </h3>
@@ -565,7 +565,7 @@ export function ResearchReportView({
               className="mb-4 rounded-lg border border-border/30 bg-muted/20 p-3"
               aria-label="Report contents"
             >
-              <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
                 <List className="h-3.5 w-3.5" aria-hidden="true" />
                 Contents
               </p>
@@ -605,7 +605,7 @@ export function ResearchReportView({
             <section className="mt-5" aria-labelledby="research-report-sources">
               <h3
                 id="research-report-sources"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Sources
               </h3>
@@ -625,7 +625,7 @@ export function ResearchReportView({
             <section className="mt-5" aria-labelledby="research-report-sources">
               <h3
                 id="research-report-sources"
-                className="mb-1.5 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+                className="mb-1.5 text-sm font-semibold text-muted-foreground"
               >
                 Sources
               </h3>

@@ -1137,7 +1137,7 @@ export function SchedulesPage({
             */}
             {canCreateSchedules && (
               <div className="mt-10 text-start">
-                <h3 className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground max-md:text-sm max-md:font-medium max-md:normal-case max-md:tracking-normal">
+                <h3 className="text-center text-xs font-semibold text-muted-foreground max-md:text-sm max-md:font-medium max-md:normal-case max-md:tracking-normal">
                   Or start from one of these
                 </h3>
                 <ScheduleTemplateGrid

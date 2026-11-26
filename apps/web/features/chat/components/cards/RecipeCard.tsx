@@ -88,7 +88,7 @@ export function RecipeCard({ content }: RecipeCardProps) {
           <section aria-labelledby="recipe-ingredients-heading">
             <h4
               id="recipe-ingredients-heading"
-              className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+              className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted-foreground"
             >
               <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
               Ingredients
@@ -126,7 +126,7 @@ export function RecipeCard({ content }: RecipeCardProps) {
           <section aria-labelledby="recipe-instructions-heading">
             <h4
               id="recipe-instructions-heading"
-              className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+              className="mb-3 text-sm font-semibold text-muted-foreground"
             >
               Instructions
             </h4>

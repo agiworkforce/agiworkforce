@@ -402,9 +402,7 @@ export function LocalAccessSection() {
     <section className="flex flex-col gap-4">
       {confirmDialog}
       <div>
-        <h3 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-          {HEADING}
-        </h3>
+        <h3 className="text-sm font-medium text-muted-foreground">{HEADING}</h3>
         <p className="mt-1 text-xs text-muted-foreground">{INTRO}</p>
       </div>
 
