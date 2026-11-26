@@ -152,6 +152,7 @@ import {
   FIRST_PROVIDER_STEP,
   isFreePostToolSameRouteRetryEligible,
   retargetMessagesToModel,
+  retargetToolsToProvider,
   type FailoverStepContext,
 } from './managed-failover';
 import {
@@ -4237,6 +4238,15 @@ export async function* runToolLoop(
                 stepRequest.messages,
                 processed,
                 attemptProcessed.chatRequest.model,
+              ),
+        tools:
+          attemptProcessed === processed
+            ? stepRequest.tools
+            : retargetToolsToProvider(
+                stepRequest.tools,
+                processed.provider,
+                attemptProcessed.provider,
+                attemptProcessed.llmRequest.model,
               ),
         model: attemptProcessed.llmRequest.model,
         effort: attemptProcessed.llmRequest.effort,
