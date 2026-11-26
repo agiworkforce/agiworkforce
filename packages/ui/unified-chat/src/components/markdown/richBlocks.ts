@@ -276,3 +276,51 @@ export function richBlocksAsPlainText(markdown: string): string {
   }
   return output.join('\n');
 }
+
+const PROSE_SUBJECT_LINE = /^\s*(?:\*\*|__)?Subject:(?:\*\*|__)?\s*(.+?)\s*(?:\*\*|__)?\s*$/i;
+const PROSE_GREETING_LINE =
+  /^\s*(?:hi|hello|hey|dear|good (?:morning|afternoon|evening)|greetings)\b[^\n]{0,80}[,!:]?\s*$/i;
+const PROSE_SIGN_OFF_LINE =
+  /^\s*(?:thanks|thank you|many thanks|best|best regards|kind regards|warm regards|regards|sincerely|cheers|all the best|warmly|respectfully)[,.!]?\s*$/i;
+
+/**
+ * An email the model drafted as plain prose ("Subject: ..." then a greeting,
+ * the body and a sign-off) is rewritten as an ```email fence, so it shows as
+ * the email card the user can edit, copy or open in their mail app. Anything
+ * without all three parts is left as written.
+ */
+export function promoteProseEmailDraft(markdown: string): string {
+  if (!/Subject:/i.test(markdown) || /```\s*email\b/i.test(markdown)) return markdown;
+  const lines = markdown.split('\n');
+  const subjectAt = lines.findIndex((line) => PROSE_SUBJECT_LINE.test(line));
+  if (subjectAt < 0) return markdown;
+  let greetingAt = -1;
+  for (let i = subjectAt + 1; i < Math.min(lines.length, subjectAt + 4); i += 1) {
+    if (lines[i]!.trim() === '') continue;
+    if (PROSE_GREETING_LINE.test(lines[i]!)) greetingAt = i;
+    break;
+  }
+  if (greetingAt < 0) return markdown;
+  const signOffAt = lines.findIndex(
+    (line, i) => i > greetingAt + 1 && PROSE_SIGN_OFF_LINE.test(line),
+  );
+  if (signOffAt < 0) return markdown;
+  // The name under the sign-off: up to two short lines before a blank line.
+  let end = signOffAt;
+  for (let i = signOffAt + 1; i < Math.min(lines.length, signOffAt + 3); i += 1) {
+    const line = lines[i]!.trim();
+    if (line === '' || line.length > 60) break;
+    end = i;
+  }
+  const subject = PROSE_SUBJECT_LINE.exec(lines[subjectAt]!)![1]!
+    .replace(/\*\*|__/g, '')
+    .trim();
+  const body = lines
+    .slice(greetingAt, end + 1)
+    .map((line) => line.replace(/\s+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n');
+  if (body.includes('```')) return markdown;
+  const fence = ['```email', 'To:', `Subject: ${subject}`, '', body, '```'].join('\n');
+  return [...lines.slice(0, subjectAt), fence, ...lines.slice(end + 1)].join('\n').trim();
+}
