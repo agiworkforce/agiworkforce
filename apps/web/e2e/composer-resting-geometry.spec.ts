@@ -13,6 +13,11 @@ interface ComposerGeometry {
   rowScrollWidth: number;
   bottoms: number[];
   backdropFilter: string;
+  footerInsideCard: boolean;
+  footerGap: number;
+  footerHeight: number;
+  footerClientWidth: number;
+  footerScrollWidth: number;
 }
 
 test('an existing chat keeps the resting composer on one line', async ({ page }) => {
@@ -40,21 +45,25 @@ test('an existing chat keeps the resting composer on one line', async ({ page })
     const geometry: ComposerGeometry = await composer.evaluate((card) => {
       const row = card.querySelector<HTMLElement>('.chat-composer-row');
       const field = card.querySelector<HTMLElement>('.chat-composer-field');
-      const leading = card.querySelector<HTMLElement>('.chat-composer-leading-end');
-      const trailing = [...card.querySelectorAll<HTMLElement>('button')]
-        .filter((button) => button.getBoundingClientRect().width > 0)
-        .at(-1);
-      if (!row || !field || !leading || !trailing) {
+      const send = card.querySelector<HTMLElement>('.chat-composer-send');
+      const footer = document.querySelector<HTMLElement>('.chat-composer-footer');
+      if (!row || !field || !send || !footer) {
         throw new Error('composer controls did not render');
       }
-
+      const cardBox = card.getBoundingClientRect();
+      const footerBox = footer.getBoundingClientRect();
       return {
-        cardHeight: card.getBoundingClientRect().height,
+        cardHeight: cardBox.height,
         rowHeight: row.getBoundingClientRect().height,
         rowClientWidth: row.clientWidth,
         rowScrollWidth: row.scrollWidth,
-        bottoms: [leading, field, trailing].map((node) => node.getBoundingClientRect().bottom),
+        bottoms: [field, send].map((node) => node.getBoundingClientRect().bottom),
         backdropFilter: getComputedStyle(card).backdropFilter,
+        footerInsideCard: card.contains(footer),
+        footerGap: footerBox.top - cardBox.bottom,
+        footerHeight: footerBox.height,
+        footerClientWidth: footer.clientWidth,
+        footerScrollWidth: footer.scrollWidth,
       };
     });
 
@@ -67,6 +76,13 @@ test('an existing chat keeps the resting composer on one line', async ({ page })
     expect(geometry.rowScrollWidth).toBeLessThanOrEqual(geometry.rowClientWidth + 1);
     expect(Math.max(...geometry.bottoms) - Math.min(...geometry.bottoms)).toBeLessThanOrEqual(1);
     expect(geometry.backdropFilter).toBe('none');
+    // Design revision 2, D-1: one footer row of controls under the card.
+    expect(geometry.footerInsideCard).toBe(false);
+    expect(geometry.footerGap).toBeGreaterThanOrEqual(0);
+    expect(geometry.footerHeight, `${viewport.name} footer should be one row`).toBeLessThanOrEqual(
+      44,
+    );
+    expect(geometry.footerScrollWidth).toBeLessThanOrEqual(geometry.footerClientWidth + 1);
   }
 });
 

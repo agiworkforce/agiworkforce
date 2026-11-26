@@ -355,55 +355,49 @@ describe('ChatComposerNew', () => {
     }
   });
 
-  it('keeps plus, textbox, and Send in one row container at rest', () => {
+  it('keeps the draft and Send in the card and every other control in the footer row (D-1)', () => {
     const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
-    const cluster = container.querySelector('.chat-composer-row') as HTMLElement | null;
-    expect(cluster).toBeTruthy();
-    expect(cluster!.className).toContain('min-w-0');
+    const card = container.querySelector('#chat-composer') as HTMLElement;
+    const row = container.querySelector('.chat-composer-row') as HTMLElement;
+    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+    expect(row).toHaveClass('min-w-0');
 
     const plus = screen.getByRole('button', { name: /add attachments and tools/i });
     const send = screen.getByRole('button', { name: /send message/i });
     const textarea = screen.getByRole('textbox', { name: /message input/i });
-    const controls = container.querySelector('.chat-composer-controls') as HTMLElement | null;
-    const leading = container.querySelector('.chat-composer-leading-end') as HTMLElement | null;
-    // Parity target: one row at rest (plus, textbox, right cluster), not the
-    // textbox on its own row above a separate control row.
-    expect(cluster!.contains(plus)).toBe(true);
-    expect(cluster!.contains(textarea)).toBe(true);
-    expect(cluster!.contains(send)).toBe(true);
-    expect(controls).toHaveClass('contents');
-    expect(leading).toHaveClass('order-[-2]');
+    const dictation = screen.getByRole('button', { name: /voice input/i });
+    // Design revision 2, D-1: the card holds the draft and the Send slot; +,
+    // voice and the settings sit in one row under the card, outside it.
+    expect(row.contains(textarea)).toBe(true);
+    expect(row.contains(send)).toBe(true);
+    expect(row.contains(plus)).toBe(false);
+    expect(card.contains(footer)).toBe(false);
+    expect(footer.contains(plus)).toBe(true);
+    expect(footer.contains(dictation)).toBe(true);
+    expect(container.querySelector('.chat-composer-leading-end')).toHaveClass('me-auto');
   });
 
-  it('gives a draft that wraps the full width and moves the controls to a row below', () => {
+  it('gives a draft that wraps the full width while the footer row stays put', () => {
     const scrollHeight = vi
       .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
       .mockReturnValue(72);
     try {
       const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
       const textarea = screen.getByRole('textbox', { name: /message input/i });
-      const row = container.querySelector('.chat-composer-row') as HTMLElement;
       const field = container.querySelector('.chat-composer-field') as HTMLElement;
-      const controls = container.querySelector('.chat-composer-controls') as HTMLElement;
-      const leading = container.querySelector('.chat-composer-leading-end') as HTMLElement;
+      const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+      const plus = screen.getByRole('button', { name: /add attachments and tools/i });
 
       fireEvent.change(textarea, {
         target: { value: 'a draft long enough to wrap onto a second line' },
       });
-
-      expect(row).toHaveClass('flex-wrap');
       expect(field).toHaveClass('basis-full');
-      expect(controls).toHaveClass('flex', 'w-full');
-      expect(leading).toHaveClass('me-auto');
+      expect(footer.contains(plus)).toBe(true);
 
       scrollHeight.mockReturnValue(36);
-      fireEvent.change(textarea, { target: { value: 'short' } });
-      expect(row).toHaveClass('flex-wrap');
-
       fireEvent.change(textarea, { target: { value: '' } });
-      expect(row).toHaveClass('flex-nowrap');
-      expect(controls).toHaveClass('contents');
-      expect(leading).toHaveClass('order-[-2]');
+      expect(field).toHaveClass('basis-0');
+      expect(footer.contains(plus)).toBe(true);
     } finally {
       scrollHeight.mockRestore();
     }
@@ -2056,7 +2050,7 @@ describe('ChatComposerNew', () => {
     const chatButton = screen.getByRole('button', { name: 'Chat' });
     expect(chatButton).toHaveAttribute('aria-pressed', 'true');
     expect(chatButton.parentElement).toHaveClass('chat-composer-mode-inline');
-    expect(chatButton.closest('.chat-composer-row')).not.toBeNull();
+    expect(chatButton.closest('.chat-composer-footer')).not.toBeNull();
     expect(chatButton.closest('.chat-composer-leading-end')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Chat' })).toHaveAttribute(
       'title',

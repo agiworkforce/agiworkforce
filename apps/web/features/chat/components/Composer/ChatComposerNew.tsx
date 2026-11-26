@@ -5939,1036 +5939,11 @@ const ChatComposerNewComponent = ({
               )}
             </div>
 
-            {/* The controls flatten into the active-chat row so the leading
-                cluster sits before the field and the remaining controls sit
-                after it. The home composer keeps this wrapper as its second row. */}
-            <div
-              className={cn(
-                'chat-composer-controls min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
-                composerStacked ? 'flex w-full' : 'contents',
-                mediaControlsWrap && 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1.5',
-              )}
-            >
-              <div
-                className={cn(
-                  'chat-composer-leading-end flex shrink-0 flex-row items-center gap-1 sm:gap-2',
-                  composerStacked ? 'me-auto' : 'order-[-2]',
-                  mediaControlsWrap && 'max-sm:me-0',
-                )}
-              >
-                {/* + Overflow Menu Button */}
-                <div className="relative shrink-0" ref={overflowRef}>
-                  <button
-                    ref={overflowTriggerRef}
-                    onClick={() => {
-                      const next = !showOverflowMenu;
-                      setShowOverflowMenu(next);
-                    }}
-                    disabled={composerDisabled}
-                    className={cn(
-                      'relative flex h-8 min-h-0 w-8 items-center justify-center rounded-full transition-colors sm:h-9 sm:w-9',
-                      PHONE_TOUCH_HIT_AREA_CLASS,
-                      hasOverflowActive
-                        ? 'bg-[var(--chat-accent-primary)]/10 text-[var(--chat-accent-primary-text)]'
-                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                      composerDisabled && 'cursor-not-allowed opacity-50',
-                    )}
-                    aria-label={
-                      hasOverflowActive
-                        ? tChat('composer.addAttachmentsAndToolsActive', {
-                            count: overflowActiveCount,
-                            defaultValue: `Add attachments and tools: ${overflowActiveCount} active`,
-                          })
-                        : tChat('composer.addAttachmentsAndTools', {
-                            defaultValue: 'Add attachments and tools',
-                          })
-                    }
-                    aria-pressed={hasOverflowActive}
-                    aria-expanded={showOverflowMenu}
-                  >
-                    <Plus className="h-5 w-5" />
-                    {/* WCAG 1.4.1: the count badge carries the active state as
-                  shape and text, not colour alone. */}
-                    {hasOverflowActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground"
-                      >
-                        {overflowActiveCount}
-                      </span>
-                    )}
-                  </button>
-
-                  {/* + Menu Popover.
-
-                Portaled and viewport-clamped (see AnchoredComposerMenu): as an
-                `absolute bottom-full` child it was clipped by the chat shell's
-                overflow-hidden column, and at ordinary laptop viewport heights
-                the clip removed its FIRST row, "Add photos & files", leaving
-                the product with no reachable way to attach a file. */}
-                  <ComposerPlusMenu
-                    anchorRef={overflowTriggerRef}
-                    contentRef={overflowMenuRef}
-                    open={showOverflowMenu}
-                    onRequestClose={() => setShowOverflowMenu(false)}
-                    closeMenu={closeMenu}
-                    workPalette={workScopeBarVisible}
-                    onAddFiles={() => {
-                      fileInputRef.current?.click();
-                      closeMenu();
-                    }}
-                    onAttachLibraryFile={(file) =>
-                      handleFileDrop([file]).then((taken) => taken.length > 0)
-                    }
-                    showLocalFolderRow={desktopHost !== null}
-                    onAttachFromLocalFolder={() => {
-                      setLocalFolderPickerOpen(true);
-                      closeMenu();
-                    }}
-                    showDesktopActionRows={desktopHost !== null}
-                    isReadingClipboard={readingClipboard}
-                    onAttachClipboard={() => {
-                      void handleAttachClipboard();
-                      closeMenu();
-                    }}
-                    onRunLocalCommand={() => {
-                      setLocalCommandOpen(true);
-                      closeMenu();
-                    }}
-                    onUseBrowser={() => {
-                      setBrowserToolsOpen(true);
-                      closeMenu();
-                    }}
-                    deviceStepsEnabled={deviceStepsEnabled !== false}
-                    onToggleDeviceSteps={() =>
-                      setComposerToggles({ deviceStepsEnabled: deviceStepsEnabled === false })
-                    }
-                    mediaModeActive={mediaModeActive}
-                    attachmentsUnavailable={attachmentsUnavailable}
-                    attachmentUnavailableTitle={
-                      restrictedFreeChat && !promotionalVisionChat
-                        ? 'This free model accepts text only. Choose Free Auto to attach files.'
-                        : undefined
-                    }
-                    attachLimitNote={attachLimitNote}
-                    mediaModeNoun={mediaModeNoun}
-                    billingPolicyReady={billingPolicyReady}
-                    billingPolicyError={Boolean(billingPolicyError)}
-                    mediaAvailabilityStatus={
-                      mediaModelsReady ? 'ready' : mediaModelsSettled ? 'error' : 'loading'
-                    }
-                    hostCanGenerateImage={hostCanGenerateImage}
-                    imageModelsAvailable={availableImageModels.length > 0}
-                    canUseImageGeneration={canUseImageGeneration}
-                    imageAccess={imageAccess}
-                    imageOfferNote={
-                      limitedMedia.image ? freeMediaOfferNote(limitedMedia.image) : null
-                    }
-                    freeMediaOfferChecking={freeMediaOfferChecking}
-                    imageMode={imageMode}
-                    onCreateImage={handleCreateImageFromMenu}
-                    hostCanGenerateVideo={hostCanGenerateVideo}
-                    videoModelsAvailable={availableVideoModels.length > 0}
-                    canUseVideoGeneration={canUseVideoGeneration}
-                    videoAccess={videoAccess}
-                    videoOfferNote={
-                      limitedMedia.video ? freeMediaOfferNote(limitedMedia.video) : null
-                    }
-                    videoMode={videoMode}
-                    onCreateVideo={handleCreateVideoFromMenu}
-                    showWorkingFolderRow={!projectPicker && canUseWorkingDirectory}
-                    canPickFolder={canPickFolder}
-                    folderName={folderName}
-                    onPickFolder={() => {
-                      pickFolder();
-                      closeMenu();
-                    }}
-                    onClearFolder={clearFolder}
-                    selectedSkillName={selectedSkillName}
-                    onOpenSettings={openSettings}
-                    connectorsSubmenuOpen={connectorsSubmenuOpen}
-                    onToggleConnectorsSubmenu={() => setConnectorsSubmenuOpen((open) => !open)}
-                    connectorsLoading={connectorsLoading}
-                    connectors={connectedConnectorOptions}
-                    disabledConnectorIds={disabledConnectorIds}
-                    onSetConnectorEnabled={setConnectorEnabled}
-                    webSearchEnabled={webSearchEnabled}
-                    showScopeRow={workScopeBarVisible && !mediaModeActive}
-                    scopeOpen={agiWorkFieldsOpen}
-                    scopeDisabled={isTurnActive || composerDisabled}
-                    onToggleScope={() => {
-                      setAgiWorkFieldsOpen((open) => !open);
-                      closeMenu();
-                    }}
-                    researchEnabled={researchEnabled}
-                    researchDisabled={disabled || !researchAllowed || !researchAvailableForModel}
-                    researchTitle={
-                      researchNeedsUpgrade
-                        ? 'Upgrade to use Deep Research'
-                        : !billingPolicyReady
-                          ? 'Checking your plan…'
-                          : researchDenialTitle
-                            ? researchDenialTitle
-                            : !researchAvailableForModel
-                              ? "Deep Research isn't available for this model. Choose Auto or a model that supports Deep Research."
-                              : undefined
-                    }
-                    onToggleResearch={() => {
-                      handleResearchToggle();
-                      closeMenu();
-                    }}
-                    codeExecutionEnabled={codeExecutionEnabled}
-                    codeExecutionDisabled={disabled || !modelSupportsCodeExecution}
-                    codeExecutionTitle={
-                      !modelSupportsCodeExecution
-                        ? "Run code isn't available for this model on this deployment. Choose Auto or a model that can run code."
-                        : undefined
-                    }
-                    onToggleCodeExecution={() => {
-                      handleCodeExecutionToggle();
-                      closeMenu();
-                    }}
-                    officeOutputFormat={officeCreationEnabled ? officeOutputFormat : null}
-                    officeCreationDisabled={disabled || !modelSupportsOfficeCreation}
-                    officeCreationTitle={
-                      !modelSupportsOfficeCreation
-                        ? "Office file creation isn't available for this model."
-                        : undefined
-                    }
-                    onSelectOfficeOutput={(format) => {
-                      handleSelectOfficeOutput(format);
-                      closeMenu();
-                    }}
-                    memoryEnabled={memoryCapabilityEnabled && memoryEnabledForChat && !isIncognito}
-                    memoryDisabled={disabled || !memoryCapabilityEnabled || isIncognito}
-                    memoryTitle={
-                      isIncognito
-                        ? 'Temporary chats never read or save memory.'
-                        : !memoryCapabilityEnabled
-                          ? 'Turn on Memory in Settings > Personalization to use it here.'
-                          : undefined
-                    }
-                    onToggleMemory={() => {
-                      handleMemoryToggle();
-                      closeMenu();
-                    }}
-                    showTemporaryChat={
-                      temporaryChatAvailable &&
-                      (!activeConversationId || Boolean(onSetTemporaryChat))
-                    }
-                    temporaryChatSaving={isSavingIncognito}
-                    isIncognito={isIncognito}
-                    canToggleIncognito={canToggleIncognito}
-                    onToggleIncognito={() => {
-                      void handleIncognitoToggle();
-                      closeMenu();
-                    }}
-                    canEndTemporaryChat={canEndTemporaryChat}
-                    onEndTemporaryChat={() => {
-                      handleEndTemporaryChat();
-                      closeMenu();
-                    }}
-                    skills={availableSkills}
-                    onSelectSkill={handleSkillSelect}
-                    folders={projectPicker?.projects ?? EMPTY_PALETTE_FOLDERS}
-                    onSelectFolder={handlePickProject}
-                  />
-                </div>
-
-                {/* Chat | Work sits on the face at every width and in an
-                existing chat, so the "+" menu carries no Mode row. */}
-                {(projectPicker || projectId) && canUseAgiWork && !imageMode && !videoMode && (
-                  <div
-                    data-testid="composer-work-mode"
-                    className="chat-composer-mode-inline flex shrink-0 flex-row items-center self-center rounded-full border border-[var(--chat-border-strong)] bg-muted/40 p-px text-xs font-medium @[44rem]:p-0.5 @[44rem]:text-sm"
-                  >
-                    {(['chat', 'agiwork'] as const).map((mode) => {
-                      const ModeGlyph = WORK_MODE_GLYPHS[mode];
-                      return (
-                        <button
-                          key={mode}
-                          type="button"
-                          onClick={() => handleWorkModeChange(mode)}
-                          disabled={isTurnActive || composerDisabled}
-                          aria-pressed={workMode === mode}
-                          aria-label={tChat(WORK_MODE_LABEL_KEYS[mode], {
-                            defaultValue: WORK_MODE_LABELS[mode],
-                          })}
-                          title={tChat(WORK_MODE_TITLE_KEYS[mode], {
-                            defaultValue: WORK_MODE_TITLES[mode],
-                          })}
-                          className={cn(
-                            'relative flex h-6 min-h-0 w-6 items-center justify-center rounded-full transition-colors @[44rem]:h-7 @[44rem]:w-auto @[44rem]:px-2.5',
-                            WORK_MODE_SEGMENT_HIT_AREA_CLASS,
-                            workMode === mode
-                              ? 'bg-background text-foreground shadow-e1'
-                              : 'text-muted-foreground hover:text-foreground',
-                            (isTurnActive || composerDisabled) && 'cursor-not-allowed opacity-50',
-                          )}
-                        >
-                          <ModeGlyph className="h-4 w-4 @[44rem]:hidden" aria-hidden="true" />
-                          <span className="hidden @[44rem]:inline">
-                            {tChat(WORK_MODE_LABEL_KEYS[mode], {
-                              defaultValue: WORK_MODE_LABELS[mode],
-                            })}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {canUseAgiWork && workMode === 'agiwork' && !imageMode && !videoMode && (
-                  <ComposerApprovalModeControl disabled={composerDisabled} />
-                )}
-              </div>
-
-              {/* Per-chat Memory-off marker: visible without opening the menu,
-                silent when memory is on (the common case). */}
-              {memoryCapabilityEnabled && !memoryEnabledForChat && (
-                <span
-                  data-testid="memory-indicator"
-                  data-active="false"
-                  title="Memory is off for this conversation. This turn neither reads nor saves account memories."
-                  className="inline-flex shrink-0 items-center self-center text-[var(--chat-text-muted)]"
-                >
-                  <Brain className="h-4 w-4" aria-hidden="true" />
-                  <span className="sr-only">Memory off</span>
-                </span>
-              )}
-
-              {primaryOverflowActive && PrimaryOverflowIcon && (
-                <div
-                  role="status"
-                  aria-label={`Active options: ${overflowActiveOptions
-                    .map((option) => option.label)
-                    .join(', ')}`}
-                  title={overflowActiveOptions.map((option) => option.label).join(', ')}
-                  className="flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full border border-[var(--chat-accent-primary)]/25 bg-[var(--chat-accent-primary)]/10 px-2 text-caption font-medium text-[var(--chat-accent-primary-text)]"
-                >
-                  <PrimaryOverflowIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  <span className="hidden max-w-24 truncate sm:inline">
-                    {primaryOverflowActive.label}
-                  </span>
-                  {overflowActiveCount > 1 && (
-                    <span aria-hidden="true" className="shrink-0 tabular-nums">
-                      +{overflowActiveCount - 1}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Image-mode pills (only when the user is generating an image). */}
-              {imageMode && (
-                <div className={cn('flex shrink-0 items-center gap-1 max-sm:contents')}>
-                  {/* Image pill: click to exit image mode */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImageMode(false);
-                      setImageAspectRatio('auto');
-                      setImageModelId(availableImageModels[0]?.id ?? '');
-                    }}
-                    className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
-                    aria-label="Exit image generation mode"
-                    title="Click to exit image generation mode"
-                  >
-                    <ImageIcon className="h-4 w-4" />
-                    <span>Image</span>
-                    <X className="h-4 w-4 opacity-60" />
-                  </button>
-
-                  {/* Aspect ratio selector */}
-                  {!selectedImageIsPromotional && (
-                    <div className="relative">
-                      <button
-                        ref={imageAspectTriggerRef}
-                        type="button"
-                        onClick={() => {
-                          setShowImageAspectMenu((p) => !p);
-                          setShowImageStyleMenu(false);
-                          setShowImageModelMenu(false);
-                        }}
-                        className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                        aria-label="Select aspect ratio"
-                      >
-                        {imageAspectOptions.find(
-                          (option) => option.id === effectiveImageAspectRatio,
-                        )?.label ?? 'Auto'}
-                        <ChevronDown className="h-4 w-4" />
-                      </button>
-                      <AnchoredComposerMenu
-                        anchorRef={imageAspectTriggerRef}
-                        open={showImageAspectMenu}
-                        label="Image aspect ratio"
-                        onRequestClose={() => setShowImageAspectMenu(false)}
-                        className="w-44 p-1"
-                      >
-                        {imageAspectOptions.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              setImageAspectRatio(opt.id);
-                              setShowImageAspectMenu(false);
-                            }}
-                            className={cn(
-                              'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                              effectiveImageAspectRatio === opt.id
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted/60',
-                            )}
-                          >
-                            <span className="flex-1 text-start">{opt.label}</span>
-                            {effectiveImageAspectRatio === opt.id && (
-                              <Check className="h-4 w-4 shrink-0 text-primary" />
-                            )}
-                          </button>
-                        ))}
-                      </AnchoredComposerMenu>
-                    </div>
-                  )}
-
-                  <div className="relative">
-                    <button
-                      ref={imageStyleTriggerRef}
-                      type="button"
-                      onClick={() => {
-                        setShowImageStyleMenu((p) => !p);
-                        setShowImageAspectMenu(false);
-                        setShowImageModelMenu(false);
-                      }}
-                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                      aria-label="Add a style to the prompt"
-                    >
-                      Style
-                      <ChevronDown className="h-4 w-4" />
-                    </button>
-                    <AnchoredComposerMenu
-                      anchorRef={imageStyleTriggerRef}
-                      open={showImageStyleMenu}
-                      label="Image style"
-                      onRequestClose={() => setShowImageStyleMenu(false)}
-                      className="w-56 p-1"
-                    >
-                      {IMAGE_STYLE_PRESETS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => {
-                            appendComposerMessage(
-                              `${messageRef.current.trim() ? ', ' : ''}${preset.phrase}`,
-                            );
-                            setShowImageStyleMenu(false);
-                            focusComposer();
-                          }}
-                          className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
-                        >
-                          <span className="font-medium text-foreground">{preset.label}</span>
-                          <span className="text-muted-foreground">{preset.phrase}</span>
-                        </button>
-                      ))}
-                    </AnchoredComposerMenu>
-                  </div>
-
-                  {imageSourceFile && imageModelSupportsEdit && (
-                    <div className="relative">
-                      <button
-                        ref={imageOperationTriggerRef}
-                        type="button"
-                        onClick={() => {
-                          setShowImageOperationMenu((p) => !p);
-                          setShowImageAspectMenu(false);
-                          setShowImageModelMenu(false);
-                        }}
-                        className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                        aria-label="What to do with the attached image"
-                      >
-                        {
-                          IMAGE_EDIT_OPERATIONS.find(
-                            (option) => option.id === effectiveImageOperation,
-                          )?.label
-                        }
-                        <ChevronDown className="h-4 w-4" />
-                      </button>
-                      <AnchoredComposerMenu
-                        anchorRef={imageOperationTriggerRef}
-                        open={showImageOperationMenu}
-                        label="Attached image action"
-                        onRequestClose={() => setShowImageOperationMenu(false)}
-                        className="w-64 p-1"
-                      >
-                        {imageOperationOptions.map((option) => (
-                          <button
-                            key={option.id}
-                            type="button"
-                            onClick={() => {
-                              setImageOperation(option.id);
-                              setShowImageOperationMenu(false);
-                            }}
-                            className={cn(
-                              'flex w-full items-start gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                              effectiveImageOperation === option.id
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted/60',
-                            )}
-                          >
-                            <span className="flex-1 text-start">
-                              <span className="block font-medium">{option.label}</span>
-                              <span className="block text-muted-foreground">{option.hint}</span>
-                            </span>
-                            {effectiveImageOperation === option.id && (
-                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            )}
-                          </button>
-                        ))}
-                        {imageMaskFile === undefined && attachments.length === 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowImageOperationMenu(false);
-                              setMaskDialogFile(imageSourceFile ?? null);
-                            }}
-                            className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
-                          >
-                            <span className="font-medium text-foreground">Select an area</span>
-                            <span className="text-muted-foreground">
-                              Paint over the part to redraw
-                            </span>
-                          </button>
-                        )}
-                      </AnchoredComposerMenu>
-                      <ImageMaskDialog
-                        file={maskDialogFile}
-                        onClose={() => setMaskDialogFile(null)}
-                        onDone={handleImageMaskDone}
-                      />
-                    </div>
-                  )}
-
-                  {imageModelSupportsEdit && (
-                    <button
-                      type="button"
-                      aria-pressed={imageTransparentBackground}
-                      onClick={() => setImageTransparentBackground((current) => !current)}
-                      className={cn(
-                        'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium transition-all',
-                        imageTransparentBackground
-                          ? 'border-primary/30 bg-primary/15 text-primary'
-                          : 'border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                      )}
-                      title="Return the image on a transparent background"
-                    >
-                      Transparent
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Video-mode controls. Aspect/quality come from the selected
-              model's catalog output tuples; restricted qualities carry their
-              required duration on send. Exit resets the whole media choice. */}
-              {videoMode && (
-                <div className={cn('flex shrink-0 items-center gap-1 max-sm:contents')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVideoMode(false);
-                      setVideoModelId(availableVideoModels[0]?.id ?? '');
-                      setVideoAspectRatio('16:9');
-                      setVideoResolution('720p');
-                      setShowVideoAspectMenu(false);
-                      setShowVideoQualityMenu(false);
-                    }}
-                    className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
-                    aria-label="Exit video generation mode"
-                    title="Click to exit video generation mode"
-                  >
-                    <Video className="h-4 w-4" />
-                    <span>Video</span>
-                    <X className="h-4 w-4 opacity-60" />
-                  </button>
-
-                  {videoInputLimit > 0 &&
-                    attachments.length > 0 &&
-                    !videoInputUnusable &&
-                    (attachments.length === 1 ? (
-                      <div className="relative">
-                        <button
-                          ref={videoInputTriggerRef}
-                          type="button"
-                          onClick={() => {
-                            setShowVideoInputMenu((p) => !p);
-                            setShowVideoAspectMenu(false);
-                            setShowVideoQualityMenu(false);
-                            setShowVideoDurationMenu(false);
-                            setShowVideoModelMenu(false);
-                          }}
-                          className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                          aria-label="How the attached image is used"
-                        >
-                          {
-                            VIDEO_INPUT_OPTIONS.find(
-                              (option) => option.id === effectiveVideoInputKind,
-                            )?.label
-                          }
-                          <ChevronDown className="h-4 w-4" />
-                        </button>
-                        <AnchoredComposerMenu
-                          anchorRef={videoInputTriggerRef}
-                          open={showVideoInputMenu}
-                          label="Attached image use"
-                          onRequestClose={() => setShowVideoInputMenu(false)}
-                          className="w-64 p-1"
-                        >
-                          {VIDEO_INPUT_OPTIONS.map((option) => (
-                            <button
-                              key={option.id}
-                              type="button"
-                              onClick={() => {
-                                setVideoInputKind(option.id);
-                                setShowVideoInputMenu(false);
-                              }}
-                              className={cn(
-                                'flex w-full items-start gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors',
-                                effectiveVideoInputKind === option.id
-                                  ? 'bg-primary/10 text-primary'
-                                  : 'hover:bg-muted/60',
-                              )}
-                            >
-                              <span className="flex-1 text-start">
-                                <span className="block font-medium">{option.label}</span>
-                                <span className="block text-muted-foreground">{option.hint}</span>
-                              </span>
-                              {effectiveVideoInputKind === option.id && (
-                                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                              )}
-                            </button>
-                          ))}
-                        </AnchoredComposerMenu>
-                      </div>
-                    ) : (
-                      <span className="flex h-8 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground">
-                        Reference images
-                      </span>
-                    ))}
-
-                  {/* Aspect ratio. Options come from the model's published
-                    `videoGeneration.outputSizes`, so a model that offers only
-                    landscape shows one entry rather than a lie. */}
-                  {!selectedVideoIsPromotional && videoAspectOptions.length > 1 && (
-                    <div className="relative">
-                      <button
-                        ref={videoAspectTriggerRef}
-                        type="button"
-                        onClick={() => {
-                          setShowVideoAspectMenu((p) => !p);
-                          setShowVideoDurationMenu(false);
-                          setShowVideoQualityMenu(false);
-                          setShowVideoModelMenu(false);
-                        }}
-                        className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                        aria-label="Select video aspect ratio"
-                      >
-                        {effectiveVideoAspectRatio}
-                        <ChevronDown className="h-4 w-4" />
-                      </button>
-                      <AnchoredComposerMenu
-                        anchorRef={videoAspectTriggerRef}
-                        open={showVideoAspectMenu}
-                        label="Video aspect ratio"
-                        onRequestClose={() => setShowVideoAspectMenu(false)}
-                        className="w-44 p-1"
-                      >
-                        {videoAspectOptions.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              setVideoAspectRatio(opt.id);
-                              setShowVideoAspectMenu(false);
-                            }}
-                            className={cn(
-                              'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                              effectiveVideoAspectRatio === opt.id
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted/60',
-                            )}
-                          >
-                            <span className="flex-1 text-start">{opt.label}</span>
-                            {effectiveVideoAspectRatio === opt.id && (
-                              <Check className="h-4 w-4 shrink-0 text-primary" />
-                            )}
-                          </button>
-                        ))}
-                      </AnchoredComposerMenu>
-                    </div>
-                  )}
-
-                  {/* Quality. Scoped to the chosen aspect because the two are not
-                    independent, a resolution can exist in landscape and not in
-                    portrait. Durations a quality restricts are surfaced inline
-                    so the 8s-only rule is visible BEFORE a failed send. */}
-                  {!selectedVideoIsPromotional && videoQualityOptions.length > 1 && (
-                    <div className="relative">
-                      <button
-                        ref={videoQualityTriggerRef}
-                        type="button"
-                        onClick={() => {
-                          setShowVideoQualityMenu((p) => !p);
-                          setShowVideoDurationMenu(false);
-                          setShowVideoAspectMenu(false);
-                          setShowVideoModelMenu(false);
-                        }}
-                        className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                        aria-label="Select video quality"
-                      >
-                        {videoQualityOptions.find((o) => o.id === effectiveVideoResolution)
-                          ?.label ?? effectiveVideoResolution}
-                        <ChevronDown className="h-4 w-4" />
-                      </button>
-                      <AnchoredComposerMenu
-                        anchorRef={videoQualityTriggerRef}
-                        open={showVideoQualityMenu}
-                        label="Video quality"
-                        onRequestClose={() => setShowVideoQualityMenu(false)}
-                        className="w-52 p-1"
-                      >
-                        {videoQualityOptions.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              setVideoResolution(opt.id);
-                              setShowVideoQualityMenu(false);
-                            }}
-                            className={cn(
-                              'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                              effectiveVideoResolution === opt.id
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted/60',
-                            )}
-                          >
-                            <span className="flex-1 text-start">{opt.label}</span>
-                            {opt.durationSecs && (
-                              <span className="shrink-0 text-caption text-muted-foreground">
-                                {opt.durationSecs.join('/')}s only
-                              </span>
-                            )}
-                            {effectiveVideoResolution === opt.id && (
-                              <Check className="h-4 w-4 shrink-0 text-primary" />
-                            )}
-                          </button>
-                        ))}
-                      </AnchoredComposerMenu>
-                    </div>
-                  )}
-                  {!selectedVideoIsPromotional && videoDurationOptions.length > 1 && (
-                    <div className="relative">
-                      <button
-                        ref={videoDurationTriggerRef}
-                        type="button"
-                        onClick={() => {
-                          setShowVideoDurationMenu((p) => !p);
-                          setShowVideoQualityMenu(false);
-                          setShowVideoAspectMenu(false);
-                          setShowVideoModelMenu(false);
-                        }}
-                        className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                        aria-label="Select video length"
-                      >
-                        {effectiveVideoDurationSecs}s
-                        <ChevronDown className="h-4 w-4" />
-                      </button>
-                      <AnchoredComposerMenu
-                        anchorRef={videoDurationTriggerRef}
-                        open={showVideoDurationMenu}
-                        label="Video length"
-                        onRequestClose={() => setShowVideoDurationMenu(false)}
-                        className="w-40 p-1"
-                      >
-                        {videoDurationOptions.map((secs) => (
-                          <button
-                            key={secs}
-                            type="button"
-                            onClick={() => {
-                              setVideoDurationChoice(secs);
-                              setShowVideoDurationMenu(false);
-                            }}
-                            className={cn(
-                              'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                              effectiveVideoDurationSecs === secs
-                                ? 'bg-primary/10 text-primary'
-                                : 'hover:bg-muted/60',
-                            )}
-                          >
-                            <span className="flex-1 text-start">{secs} seconds</span>
-                            {effectiveVideoDurationSecs === secs && (
-                              <Check className="h-4 w-4 shrink-0 text-primary" />
-                            )}
-                          </button>
-                        ))}
-                      </AnchoredComposerMenu>
-                    </div>
-                  )}
-                  {!selectedVideoIsPromotional && videoModelId && (
-                    <VideoCostEstimate
-                      modelId={videoModelId}
-                      resolution={effectiveVideoResolution}
-                      aspectRatio={effectiveVideoAspectRatio}
-                      {...(effectiveVideoDurationSecs !== undefined
-                        ? { durationSecs: effectiveVideoDurationSecs }
-                        : {})}
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Style and model selectors. In normal mode the full ComposerFooter
-              sits inline beside the send button; in image mode the image-model
-              picker takes its place. The textbox above carries the row's
-              `flex-1`, so these right-cluster controls need no `ms-auto` of
-              their own to reach the right edge.
-
-              Video mode is excluded for the same reason as image mode, and it used
-              not to be: the video pill above documents that video resolves its model
-              from the catalog's `video_generation` slot rather
-              than from this picker, but the picker still rendered, so entering video
-              mode left an unrelated text-model label displayed beside
-              "Describe the video you want". That label named a model which had no part
-              in the generation the send button would actually run, which is exactly the
-              stale-model-label class the capability-honesty rule forbids. Showing no
-              model here is strictly better than showing the wrong one; surfacing the
-              resolved video model as a read-only label is the follow-up. */}
-              {!imageMode && !videoMode && (
-                <ComposerFooter
-                  conversationId={conversationId}
-                  inline
-                  className="min-w-0 shrink"
-                  showModelSelector
-                  lockModelSelector={false}
-                  pendingAttachmentCount={attachments.length}
-                  onUpgradeRequest={onUpgradeRequest}
-                  onModelChange={onModelChange}
-                  fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
-                />
-              )}
-
-              {imageMode && (
-                <span
-                  aria-hidden="true"
-                  className="hidden max-sm:order-1 max-sm:block max-sm:h-0 max-sm:basis-full"
-                />
-              )}
-              {imageMode && (
-                <div className="relative shrink-0 max-sm:order-2 max-sm:min-w-0 max-sm:shrink">
-                  <button
-                    ref={imageModelTriggerRef}
-                    type="button"
-                    onClick={() => {
-                      setShowImageModelMenu((p) => !p);
-                      setShowImageAspectMenu(false);
-                    }}
-                    className="flex h-8 max-w-full items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                    aria-label="Select image model"
-                  >
-                    <span className="max-w-[120px] truncate">
-                      {availableImageModels.find((m) => m.id === imageModelId)?.label ??
-                        (!mediaModelsSettled
-                          ? 'Checking image models…'
-                          : 'No image model available')}
-                    </span>
-                    <ChevronDown className="h-4 w-4 shrink-0" />
-                  </button>
-                  <AnchoredComposerMenu
-                    anchorRef={imageModelTriggerRef}
-                    open={showImageModelMenu}
-                    label="Image model"
-                    onRequestClose={() => setShowImageModelMenu(false)}
-                    align="end"
-                    className={MEDIA_MODEL_MENU_CLASS}
-                  >
-                    {availableImageModels.map((m, index) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-label={m.label}
-                        aria-describedby={`image-model-route-${index}`}
-                        onClick={() => {
-                          setImageModelId(m.id);
-                          if (!isImageAspectRatioSupported(m.id, imageAspectRatio)) {
-                            setImageAspectRatio('auto');
-                          }
-                          setShowImageModelMenu(false);
-                        }}
-                        className={cn(
-                          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                          imageModelId === m.id
-                            ? 'bg-primary/10 text-primary'
-                            : 'hover:bg-muted/60',
-                        )}
-                      >
-                        <span className="min-w-0 flex-1 text-start">
-                          <span className={MEDIA_MODEL_NAME_CLASS}>{m.label}</span>
-                          <span
-                            id={`image-model-route-${index}`}
-                            className="block text-caption text-muted-foreground"
-                          >
-                            {m.source === 'promotional'
-                              ? `Free · ${promotionalMediaIssuer ?? 'provider'} quota`
-                              : `Paid · ${m.provider}`}
-                          </span>
-                        </span>
-                        {imageModelId === m.id && (
-                          <Check className="h-4 w-4 shrink-0 text-primary" />
-                        )}
-                      </button>
-                    ))}
-                    {mediaAvailabilityStatus === 'error' && (
-                      <button
-                        type="button"
-                        onClick={retryMediaAvailability}
-                        className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                      >
-                        Retry model availability
-                      </button>
-                    )}
-                    {promotionalMediaStatus === 'error' && (
-                      <button
-                        type="button"
-                        onClick={retryPromotionalMedia}
-                        className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                      >
-                        Retry free model availability
-                      </button>
-                    )}
-                    {mediaModelsSettled && availableImageModels.length === 0 && (
-                      <p className="px-3 py-2 text-xs text-muted-foreground">
-                        This deployment is not ready for image generation.
-                      </p>
-                    )}
-                  </AnchoredComposerMenu>
-                </div>
-              )}
-
-              {/* Video model picker. Mirrors the image picker above and takes the
-                place of the text-model ComposerFooter, which is hidden in video
-                mode. Before this existed, entering video mode left the TEXT
-                selector on screen, so "Describe the video you want" sat beside a
-                text model that had no part in the
-                generation the send button ran, a stale model label. */}
-              {videoMode && (
-                <div className="relative shrink-0">
-                  <button
-                    ref={videoModelTriggerRef}
-                    type="button"
-                    onClick={() => setShowVideoModelMenu((p) => !p)}
-                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
-                    aria-label="Select video model"
-                  >
-                    {/* Same contract as the image label: the catalog is the only
-                      source, so an empty catalog says so instead of naming a
-                      model that cannot run. */}
-                    <span className="max-w-[120px] truncate">
-                      {availableVideoModels.find((m) => m.id === videoModelId)?.label ??
-                        (!mediaModelsSettled
-                          ? 'Checking video models…'
-                          : 'No video model available')}
-                    </span>
-                    <ChevronDown className="h-4 w-4 shrink-0" />
-                  </button>
-                  <AnchoredComposerMenu
-                    anchorRef={videoModelTriggerRef}
-                    open={showVideoModelMenu}
-                    label="Video model"
-                    onRequestClose={() => setShowVideoModelMenu(false)}
-                    align="end"
-                    className={MEDIA_MODEL_MENU_CLASS}
-                  >
-                    {availableVideoModels.map((m, index) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-label={m.label}
-                        aria-describedby={`video-model-route-${index}`}
-                        onClick={() => {
-                          setVideoModelId(m.id);
-                          setShowVideoModelMenu(false);
-                        }}
-                        className={cn(
-                          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
-                          videoModelId === m.id
-                            ? 'bg-primary/10 text-primary'
-                            : 'hover:bg-muted/60',
-                        )}
-                      >
-                        <span className="min-w-0 flex-1 text-start">
-                          <span className={MEDIA_MODEL_NAME_CLASS}>{m.label}</span>
-                          <span
-                            id={`video-model-route-${index}`}
-                            className="block text-caption text-muted-foreground"
-                          >
-                            {m.source === 'promotional'
-                              ? `Free · ${promotionalMediaIssuer ?? 'provider'} quota`
-                              : `Paid · ${m.provider}`}
-                          </span>
-                        </span>
-                        {videoModelId === m.id && (
-                          <Check className="h-4 w-4 shrink-0 text-primary" />
-                        )}
-                      </button>
-                    ))}
-                    {mediaAvailabilityStatus === 'error' && (
-                      <button
-                        type="button"
-                        onClick={retryMediaAvailability}
-                        className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                      >
-                        Retry model availability
-                      </button>
-                    )}
-                    {promotionalMediaStatus === 'error' && (
-                      <button
-                        type="button"
-                        onClick={retryPromotionalMedia}
-                        className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                      >
-                        Retry free model availability
-                      </button>
-                    )}
-                    {mediaModelsSettled && availableVideoModels.length === 0 && (
-                      <p className="px-3 py-2 text-xs text-muted-foreground">
-                        This deployment is not ready for video generation.
-                      </p>
-                    )}
-                  </AnchoredComposerMenu>
-                </div>
-              )}
-
-              {/* Voice input is part of free chat and remains capability-neutral. */}
-              <div className={cn('relative shrink-0', mediaControlsWrap && 'max-sm:ms-auto')}>
-                {/* Dictation follows the textarea, which stays enabled during
-                  streaming so a queued follow-up can be dictated. */}
-                <VoiceInputButton
-                  onStart={startDictation}
-                  active={dictation.isActive}
-                  disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
-                  disabledReason={
-                    dictationSwitchedOff ??
-                    (!dictationEnabled ? DICTATION_DISABLED_IN_SETTINGS : undefined)
-                  }
-                />
-              </div>
-
-              {/* Voice conversation sits beside dictation as its own control, so
-                the trailing slot is only ever Send, Queue or Stop (design
-                revision 2, D-3 and D-4): an empty field never shows a dark,
-                send-like button. */}
-              {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' ? (
-                <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} />
-              ) : null}
-
+            {/* Design revision 2, D-1: the card holds the draft and the Send,
+                Queue or Stop slot; every other control sits in the footer row. */}
+            <div className="chat-composer-send flex shrink-0 flex-row items-end gap-1 self-end">
               {/* While a turn runs: Stop, plus Queue once there is something to
-                send. Enter queues as before; nothing is sent by typing. */}
+                  send. Enter queues as before; nothing is sent by typing. */}
               {sendButtonMode === 'stop' && hasContent ? (
                 <SendButton
                   mode="queue"
@@ -7273,6 +6248,1012 @@ const ChatComposerNewComponent = ({
             </AnchoredComposerMenu>
           </div>
         )}
+
+      {/* Design revision 2, D-1: the footer row under the card, on the page
+          background: +, voice, project and the model and approvals controls. */}
+      <div className="chat-composer-footer @container mt-1.5 flex min-w-0 px-1">
+        <div
+          className={cn(
+            'chat-composer-controls flex w-full min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
+            mediaControlsWrap && 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1.5',
+          )}
+        >
+          <div
+            className={cn(
+              'chat-composer-leading-end flex shrink-0 flex-row items-center gap-1 sm:gap-2',
+              'me-auto',
+              mediaControlsWrap && 'max-sm:me-0',
+            )}
+          >
+            {/* + Overflow Menu Button */}
+            <div className="relative shrink-0" ref={overflowRef}>
+              <button
+                ref={overflowTriggerRef}
+                onClick={() => {
+                  const next = !showOverflowMenu;
+                  setShowOverflowMenu(next);
+                }}
+                disabled={composerDisabled}
+                className={cn(
+                  // D-1: a plain + at rest, with a 36 px target; the count
+                  // badge, not a tint, says tools are on.
+                  'relative flex h-9 min-h-0 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
+                  PHONE_TOUCH_HIT_AREA_CLASS,
+                  composerDisabled && 'cursor-not-allowed opacity-50',
+                )}
+                aria-label={
+                  hasOverflowActive
+                    ? tChat('composer.addAttachmentsAndToolsActive', {
+                        count: overflowActiveCount,
+                        defaultValue: `Add attachments and tools: ${overflowActiveCount} active`,
+                      })
+                    : tChat('composer.addAttachmentsAndTools', {
+                        defaultValue: 'Add attachments and tools',
+                      })
+                }
+                aria-pressed={hasOverflowActive}
+                aria-expanded={showOverflowMenu}
+              >
+                <Plus className="h-5 w-5" />
+                {/* WCAG 1.4.1: the count badge carries the active state as
+              shape and text, not colour alone. */}
+                {hasOverflowActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground"
+                  >
+                    {overflowActiveCount}
+                  </span>
+                )}
+              </button>
+
+              {/* + Menu Popover.
+
+            Portaled and viewport-clamped (see AnchoredComposerMenu): as an
+            `absolute bottom-full` child it was clipped by the chat shell's
+            overflow-hidden column, and at ordinary laptop viewport heights
+            the clip removed its FIRST row, "Add photos & files", leaving
+            the product with no reachable way to attach a file. */}
+              <ComposerPlusMenu
+                anchorRef={overflowTriggerRef}
+                contentRef={overflowMenuRef}
+                open={showOverflowMenu}
+                onRequestClose={() => setShowOverflowMenu(false)}
+                closeMenu={closeMenu}
+                workPalette={workScopeBarVisible}
+                onAddFiles={() => {
+                  fileInputRef.current?.click();
+                  closeMenu();
+                }}
+                onAttachLibraryFile={(file) =>
+                  handleFileDrop([file]).then((taken) => taken.length > 0)
+                }
+                showLocalFolderRow={desktopHost !== null}
+                onAttachFromLocalFolder={() => {
+                  setLocalFolderPickerOpen(true);
+                  closeMenu();
+                }}
+                showDesktopActionRows={desktopHost !== null}
+                isReadingClipboard={readingClipboard}
+                onAttachClipboard={() => {
+                  void handleAttachClipboard();
+                  closeMenu();
+                }}
+                onRunLocalCommand={() => {
+                  setLocalCommandOpen(true);
+                  closeMenu();
+                }}
+                onUseBrowser={() => {
+                  setBrowserToolsOpen(true);
+                  closeMenu();
+                }}
+                deviceStepsEnabled={deviceStepsEnabled !== false}
+                onToggleDeviceSteps={() =>
+                  setComposerToggles({ deviceStepsEnabled: deviceStepsEnabled === false })
+                }
+                mediaModeActive={mediaModeActive}
+                attachmentsUnavailable={attachmentsUnavailable}
+                attachmentUnavailableTitle={
+                  restrictedFreeChat && !promotionalVisionChat
+                    ? 'This free model accepts text only. Choose Free Auto to attach files.'
+                    : undefined
+                }
+                attachLimitNote={attachLimitNote}
+                mediaModeNoun={mediaModeNoun}
+                billingPolicyReady={billingPolicyReady}
+                billingPolicyError={Boolean(billingPolicyError)}
+                mediaAvailabilityStatus={
+                  mediaModelsReady ? 'ready' : mediaModelsSettled ? 'error' : 'loading'
+                }
+                hostCanGenerateImage={hostCanGenerateImage}
+                imageModelsAvailable={availableImageModels.length > 0}
+                canUseImageGeneration={canUseImageGeneration}
+                imageAccess={imageAccess}
+                imageOfferNote={limitedMedia.image ? freeMediaOfferNote(limitedMedia.image) : null}
+                freeMediaOfferChecking={freeMediaOfferChecking}
+                imageMode={imageMode}
+                onCreateImage={handleCreateImageFromMenu}
+                hostCanGenerateVideo={hostCanGenerateVideo}
+                videoModelsAvailable={availableVideoModels.length > 0}
+                canUseVideoGeneration={canUseVideoGeneration}
+                videoAccess={videoAccess}
+                videoOfferNote={limitedMedia.video ? freeMediaOfferNote(limitedMedia.video) : null}
+                videoMode={videoMode}
+                onCreateVideo={handleCreateVideoFromMenu}
+                showWorkingFolderRow={!projectPicker && canUseWorkingDirectory}
+                canPickFolder={canPickFolder}
+                folderName={folderName}
+                onPickFolder={() => {
+                  pickFolder();
+                  closeMenu();
+                }}
+                onClearFolder={clearFolder}
+                selectedSkillName={selectedSkillName}
+                onOpenSettings={openSettings}
+                connectorsSubmenuOpen={connectorsSubmenuOpen}
+                onToggleConnectorsSubmenu={() => setConnectorsSubmenuOpen((open) => !open)}
+                connectorsLoading={connectorsLoading}
+                connectors={connectedConnectorOptions}
+                disabledConnectorIds={disabledConnectorIds}
+                onSetConnectorEnabled={setConnectorEnabled}
+                webSearchEnabled={webSearchEnabled}
+                showScopeRow={workScopeBarVisible && !mediaModeActive}
+                scopeOpen={agiWorkFieldsOpen}
+                scopeDisabled={isTurnActive || composerDisabled}
+                onToggleScope={() => {
+                  setAgiWorkFieldsOpen((open) => !open);
+                  closeMenu();
+                }}
+                researchEnabled={researchEnabled}
+                researchDisabled={disabled || !researchAllowed || !researchAvailableForModel}
+                researchTitle={
+                  researchNeedsUpgrade
+                    ? 'Upgrade to use Deep Research'
+                    : !billingPolicyReady
+                      ? 'Checking your plan…'
+                      : researchDenialTitle
+                        ? researchDenialTitle
+                        : !researchAvailableForModel
+                          ? "Deep Research isn't available for this model. Choose Auto or a model that supports Deep Research."
+                          : undefined
+                }
+                onToggleResearch={() => {
+                  handleResearchToggle();
+                  closeMenu();
+                }}
+                codeExecutionEnabled={codeExecutionEnabled}
+                codeExecutionDisabled={disabled || !modelSupportsCodeExecution}
+                codeExecutionTitle={
+                  !modelSupportsCodeExecution
+                    ? "Run code isn't available for this model on this deployment. Choose Auto or a model that can run code."
+                    : undefined
+                }
+                onToggleCodeExecution={() => {
+                  handleCodeExecutionToggle();
+                  closeMenu();
+                }}
+                officeOutputFormat={officeCreationEnabled ? officeOutputFormat : null}
+                officeCreationDisabled={disabled || !modelSupportsOfficeCreation}
+                officeCreationTitle={
+                  !modelSupportsOfficeCreation
+                    ? "Office file creation isn't available for this model."
+                    : undefined
+                }
+                onSelectOfficeOutput={(format) => {
+                  handleSelectOfficeOutput(format);
+                  closeMenu();
+                }}
+                memoryEnabled={memoryCapabilityEnabled && memoryEnabledForChat && !isIncognito}
+                memoryDisabled={disabled || !memoryCapabilityEnabled || isIncognito}
+                memoryTitle={
+                  isIncognito
+                    ? 'Temporary chats never read or save memory.'
+                    : !memoryCapabilityEnabled
+                      ? 'Turn on Memory in Settings > Personalization to use it here.'
+                      : undefined
+                }
+                onToggleMemory={() => {
+                  handleMemoryToggle();
+                  closeMenu();
+                }}
+                showTemporaryChat={
+                  temporaryChatAvailable && (!activeConversationId || Boolean(onSetTemporaryChat))
+                }
+                temporaryChatSaving={isSavingIncognito}
+                isIncognito={isIncognito}
+                canToggleIncognito={canToggleIncognito}
+                onToggleIncognito={() => {
+                  void handleIncognitoToggle();
+                  closeMenu();
+                }}
+                canEndTemporaryChat={canEndTemporaryChat}
+                onEndTemporaryChat={() => {
+                  handleEndTemporaryChat();
+                  closeMenu();
+                }}
+                skills={availableSkills}
+                onSelectSkill={handleSkillSelect}
+                folders={projectPicker?.projects ?? EMPTY_PALETTE_FOLDERS}
+                onSelectFolder={handlePickProject}
+              />
+            </div>
+
+            {/* Chat | Work sits on the face at every width and in an
+            existing chat, so the "+" menu carries no Mode row. */}
+            {/* Voice input is part of free chat and remains capability-neutral. */}
+            <div className="relative shrink-0">
+              {/* Dictation follows the textarea, which stays enabled during
+                  streaming so a queued follow-up can be dictated. */}
+              <VoiceInputButton
+                onStart={startDictation}
+                active={dictation.isActive}
+                disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
+                disabledReason={
+                  dictationSwitchedOff ??
+                  (!dictationEnabled ? DICTATION_DISABLED_IN_SETTINGS : undefined)
+                }
+              />
+            </div>
+
+            {/* Voice conversation sits beside dictation as its own control, so
+                the trailing slot is only ever Send, Queue or Stop (design
+                revision 2, D-3 and D-4): an empty field never shows a dark,
+                send-like button. */}
+            {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' ? (
+              <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} />
+            ) : null}
+
+            {(projectPicker || projectId) && canUseAgiWork && !imageMode && !videoMode && (
+              <div
+                data-testid="composer-work-mode"
+                className="chat-composer-mode-inline flex shrink-0 flex-row items-center self-center rounded-full border border-[var(--chat-border-strong)] bg-muted/40 p-px text-xs font-medium @[44rem]:p-0.5 @[44rem]:text-sm"
+              >
+                {(['chat', 'agiwork'] as const).map((mode) => {
+                  const ModeGlyph = WORK_MODE_GLYPHS[mode];
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => handleWorkModeChange(mode)}
+                      disabled={isTurnActive || composerDisabled}
+                      aria-pressed={workMode === mode}
+                      aria-label={tChat(WORK_MODE_LABEL_KEYS[mode], {
+                        defaultValue: WORK_MODE_LABELS[mode],
+                      })}
+                      title={tChat(WORK_MODE_TITLE_KEYS[mode], {
+                        defaultValue: WORK_MODE_TITLES[mode],
+                      })}
+                      className={cn(
+                        'relative flex h-6 min-h-0 w-6 items-center justify-center rounded-full transition-colors @[44rem]:h-7 @[44rem]:w-auto @[44rem]:px-2.5',
+                        WORK_MODE_SEGMENT_HIT_AREA_CLASS,
+                        workMode === mode
+                          ? 'bg-background text-foreground shadow-e1'
+                          : 'text-muted-foreground hover:text-foreground',
+                        (isTurnActive || composerDisabled) && 'cursor-not-allowed opacity-50',
+                      )}
+                    >
+                      <ModeGlyph className="h-4 w-4 @[44rem]:hidden" aria-hidden="true" />
+                      <span className="hidden @[44rem]:inline">
+                        {tChat(WORK_MODE_LABEL_KEYS[mode], {
+                          defaultValue: WORK_MODE_LABELS[mode],
+                        })}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {canUseAgiWork && workMode === 'agiwork' && !imageMode && !videoMode && (
+              <ComposerApprovalModeControl disabled={composerDisabled} />
+            )}
+          </div>
+
+          {/* Per-chat Memory-off marker: visible without opening the menu,
+            silent when memory is on (the common case). */}
+          {memoryCapabilityEnabled && !memoryEnabledForChat && (
+            <span
+              data-testid="memory-indicator"
+              data-active="false"
+              title="Memory is off for this conversation. This turn neither reads nor saves account memories."
+              className="inline-flex shrink-0 items-center self-center text-[var(--chat-text-muted)]"
+            >
+              <Brain className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Memory off</span>
+            </span>
+          )}
+
+          {primaryOverflowActive && PrimaryOverflowIcon && (
+            <div
+              role="status"
+              aria-label={`Active options: ${overflowActiveOptions
+                .map((option) => option.label)
+                .join(', ')}`}
+              title={overflowActiveOptions.map((option) => option.label).join(', ')}
+              className="flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full border border-[var(--chat-accent-primary)]/25 bg-[var(--chat-accent-primary)]/10 px-2 text-caption font-medium text-[var(--chat-accent-primary-text)]"
+            >
+              <PrimaryOverflowIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span className="hidden max-w-24 truncate sm:inline">
+                {primaryOverflowActive.label}
+              </span>
+              {overflowActiveCount > 1 && (
+                <span aria-hidden="true" className="shrink-0 tabular-nums">
+                  +{overflowActiveCount - 1}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Image-mode pills (only when the user is generating an image). */}
+          {imageMode && (
+            <div className={cn('flex shrink-0 items-center gap-1 max-sm:contents')}>
+              {/* Image pill: click to exit image mode */}
+              <button
+                type="button"
+                onClick={() => {
+                  setImageMode(false);
+                  setImageAspectRatio('auto');
+                  setImageModelId(availableImageModels[0]?.id ?? '');
+                }}
+                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
+                aria-label="Exit image generation mode"
+                title="Click to exit image generation mode"
+              >
+                <ImageIcon className="h-4 w-4" />
+                <span>Image</span>
+                <X className="h-4 w-4 opacity-60" />
+              </button>
+
+              {/* Aspect ratio selector */}
+              {!selectedImageIsPromotional && (
+                <div className="relative">
+                  <button
+                    ref={imageAspectTriggerRef}
+                    type="button"
+                    onClick={() => {
+                      setShowImageAspectMenu((p) => !p);
+                      setShowImageStyleMenu(false);
+                      setShowImageModelMenu(false);
+                    }}
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    aria-label="Select aspect ratio"
+                  >
+                    {imageAspectOptions.find((option) => option.id === effectiveImageAspectRatio)
+                      ?.label ?? 'Auto'}
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  <AnchoredComposerMenu
+                    anchorRef={imageAspectTriggerRef}
+                    open={showImageAspectMenu}
+                    label="Image aspect ratio"
+                    onRequestClose={() => setShowImageAspectMenu(false)}
+                    className="w-44 p-1"
+                  >
+                    {imageAspectOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setImageAspectRatio(opt.id);
+                          setShowImageAspectMenu(false);
+                        }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                          effectiveImageAspectRatio === opt.id
+                            ? 'bg-primary/10 text-primary'
+                            : 'hover:bg-muted/60',
+                        )}
+                      >
+                        <span className="flex-1 text-start">{opt.label}</span>
+                        {effectiveImageAspectRatio === opt.id && (
+                          <Check className="h-4 w-4 shrink-0 text-primary" />
+                        )}
+                      </button>
+                    ))}
+                  </AnchoredComposerMenu>
+                </div>
+              )}
+
+              <div className="relative">
+                <button
+                  ref={imageStyleTriggerRef}
+                  type="button"
+                  onClick={() => {
+                    setShowImageStyleMenu((p) => !p);
+                    setShowImageAspectMenu(false);
+                    setShowImageModelMenu(false);
+                  }}
+                  className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                  aria-label="Add a style to the prompt"
+                >
+                  Style
+                  <ChevronDown className="h-4 w-4" />
+                </button>
+                <AnchoredComposerMenu
+                  anchorRef={imageStyleTriggerRef}
+                  open={showImageStyleMenu}
+                  label="Image style"
+                  onRequestClose={() => setShowImageStyleMenu(false)}
+                  className="w-56 p-1"
+                >
+                  {IMAGE_STYLE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        appendComposerMessage(
+                          `${messageRef.current.trim() ? ', ' : ''}${preset.phrase}`,
+                        );
+                        setShowImageStyleMenu(false);
+                        focusComposer();
+                      }}
+                      className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
+                    >
+                      <span className="font-medium text-foreground">{preset.label}</span>
+                      <span className="text-muted-foreground">{preset.phrase}</span>
+                    </button>
+                  ))}
+                </AnchoredComposerMenu>
+              </div>
+
+              {imageSourceFile && imageModelSupportsEdit && (
+                <div className="relative">
+                  <button
+                    ref={imageOperationTriggerRef}
+                    type="button"
+                    onClick={() => {
+                      setShowImageOperationMenu((p) => !p);
+                      setShowImageAspectMenu(false);
+                      setShowImageModelMenu(false);
+                    }}
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    aria-label="What to do with the attached image"
+                  >
+                    {
+                      IMAGE_EDIT_OPERATIONS.find((option) => option.id === effectiveImageOperation)
+                        ?.label
+                    }
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  <AnchoredComposerMenu
+                    anchorRef={imageOperationTriggerRef}
+                    open={showImageOperationMenu}
+                    label="Attached image action"
+                    onRequestClose={() => setShowImageOperationMenu(false)}
+                    className="w-64 p-1"
+                  >
+                    {imageOperationOptions.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => {
+                          setImageOperation(option.id);
+                          setShowImageOperationMenu(false);
+                        }}
+                        className={cn(
+                          'flex w-full items-start gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                          effectiveImageOperation === option.id
+                            ? 'bg-primary/10 text-primary'
+                            : 'hover:bg-muted/60',
+                        )}
+                      >
+                        <span className="flex-1 text-start">
+                          <span className="block font-medium">{option.label}</span>
+                          <span className="block text-muted-foreground">{option.hint}</span>
+                        </span>
+                        {effectiveImageOperation === option.id && (
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        )}
+                      </button>
+                    ))}
+                    {imageMaskFile === undefined && attachments.length === 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowImageOperationMenu(false);
+                          setMaskDialogFile(imageSourceFile ?? null);
+                        }}
+                        className="flex w-full flex-col items-start gap-0.5 rounded-lg px-3 py-1.5 text-start text-xs transition-colors hover:bg-muted/60"
+                      >
+                        <span className="font-medium text-foreground">Select an area</span>
+                        <span className="text-muted-foreground">Paint over the part to redraw</span>
+                      </button>
+                    )}
+                  </AnchoredComposerMenu>
+                  <ImageMaskDialog
+                    file={maskDialogFile}
+                    onClose={() => setMaskDialogFile(null)}
+                    onDone={handleImageMaskDone}
+                  />
+                </div>
+              )}
+
+              {imageModelSupportsEdit && (
+                <button
+                  type="button"
+                  aria-pressed={imageTransparentBackground}
+                  onClick={() => setImageTransparentBackground((current) => !current)}
+                  className={cn(
+                    'flex h-8 items-center rounded-full border px-2.5 text-xs font-medium transition-all',
+                    imageTransparentBackground
+                      ? 'border-primary/30 bg-primary/15 text-primary'
+                      : 'border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  )}
+                  title="Return the image on a transparent background"
+                >
+                  Transparent
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Video-mode controls. Aspect/quality come from the selected
+          model's catalog output tuples; restricted qualities carry their
+          required duration on send. Exit resets the whole media choice. */}
+          {videoMode && (
+            <div className={cn('flex shrink-0 items-center gap-1 max-sm:contents')}>
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoMode(false);
+                  setVideoModelId(availableVideoModels[0]?.id ?? '');
+                  setVideoAspectRatio('16:9');
+                  setVideoResolution('720p');
+                  setShowVideoAspectMenu(false);
+                  setShowVideoQualityMenu(false);
+                }}
+                className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
+                aria-label="Exit video generation mode"
+                title="Click to exit video generation mode"
+              >
+                <Video className="h-4 w-4" />
+                <span>Video</span>
+                <X className="h-4 w-4 opacity-60" />
+              </button>
+
+              {videoInputLimit > 0 &&
+                attachments.length > 0 &&
+                !videoInputUnusable &&
+                (attachments.length === 1 ? (
+                  <div className="relative">
+                    <button
+                      ref={videoInputTriggerRef}
+                      type="button"
+                      onClick={() => {
+                        setShowVideoInputMenu((p) => !p);
+                        setShowVideoAspectMenu(false);
+                        setShowVideoQualityMenu(false);
+                        setShowVideoDurationMenu(false);
+                        setShowVideoModelMenu(false);
+                      }}
+                      className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                      aria-label="How the attached image is used"
+                    >
+                      {
+                        VIDEO_INPUT_OPTIONS.find((option) => option.id === effectiveVideoInputKind)
+                          ?.label
+                      }
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
+                    <AnchoredComposerMenu
+                      anchorRef={videoInputTriggerRef}
+                      open={showVideoInputMenu}
+                      label="Attached image use"
+                      onRequestClose={() => setShowVideoInputMenu(false)}
+                      className="w-64 p-1"
+                    >
+                      {VIDEO_INPUT_OPTIONS.map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => {
+                            setVideoInputKind(option.id);
+                            setShowVideoInputMenu(false);
+                          }}
+                          className={cn(
+                            'flex w-full items-start gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors',
+                            effectiveVideoInputKind === option.id
+                              ? 'bg-primary/10 text-primary'
+                              : 'hover:bg-muted/60',
+                          )}
+                        >
+                          <span className="flex-1 text-start">
+                            <span className="block font-medium">{option.label}</span>
+                            <span className="block text-muted-foreground">{option.hint}</span>
+                          </span>
+                          {effectiveVideoInputKind === option.id && (
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                          )}
+                        </button>
+                      ))}
+                    </AnchoredComposerMenu>
+                  </div>
+                ) : (
+                  <span className="flex h-8 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 text-sm font-medium text-muted-foreground">
+                    Reference images
+                  </span>
+                ))}
+
+              {/* Aspect ratio. Options come from the model's published
+                `videoGeneration.outputSizes`, so a model that offers only
+                landscape shows one entry rather than a lie. */}
+              {!selectedVideoIsPromotional && videoAspectOptions.length > 1 && (
+                <div className="relative">
+                  <button
+                    ref={videoAspectTriggerRef}
+                    type="button"
+                    onClick={() => {
+                      setShowVideoAspectMenu((p) => !p);
+                      setShowVideoDurationMenu(false);
+                      setShowVideoQualityMenu(false);
+                      setShowVideoModelMenu(false);
+                    }}
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    aria-label="Select video aspect ratio"
+                  >
+                    {effectiveVideoAspectRatio}
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  <AnchoredComposerMenu
+                    anchorRef={videoAspectTriggerRef}
+                    open={showVideoAspectMenu}
+                    label="Video aspect ratio"
+                    onRequestClose={() => setShowVideoAspectMenu(false)}
+                    className="w-44 p-1"
+                  >
+                    {videoAspectOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setVideoAspectRatio(opt.id);
+                          setShowVideoAspectMenu(false);
+                        }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                          effectiveVideoAspectRatio === opt.id
+                            ? 'bg-primary/10 text-primary'
+                            : 'hover:bg-muted/60',
+                        )}
+                      >
+                        <span className="flex-1 text-start">{opt.label}</span>
+                        {effectiveVideoAspectRatio === opt.id && (
+                          <Check className="h-4 w-4 shrink-0 text-primary" />
+                        )}
+                      </button>
+                    ))}
+                  </AnchoredComposerMenu>
+                </div>
+              )}
+
+              {/* Quality. Scoped to the chosen aspect because the two are not
+                independent, a resolution can exist in landscape and not in
+                portrait. Durations a quality restricts are surfaced inline
+                so the 8s-only rule is visible BEFORE a failed send. */}
+              {!selectedVideoIsPromotional && videoQualityOptions.length > 1 && (
+                <div className="relative">
+                  <button
+                    ref={videoQualityTriggerRef}
+                    type="button"
+                    onClick={() => {
+                      setShowVideoQualityMenu((p) => !p);
+                      setShowVideoDurationMenu(false);
+                      setShowVideoAspectMenu(false);
+                      setShowVideoModelMenu(false);
+                    }}
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    aria-label="Select video quality"
+                  >
+                    {videoQualityOptions.find((o) => o.id === effectiveVideoResolution)?.label ??
+                      effectiveVideoResolution}
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  <AnchoredComposerMenu
+                    anchorRef={videoQualityTriggerRef}
+                    open={showVideoQualityMenu}
+                    label="Video quality"
+                    onRequestClose={() => setShowVideoQualityMenu(false)}
+                    className="w-52 p-1"
+                  >
+                    {videoQualityOptions.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setVideoResolution(opt.id);
+                          setShowVideoQualityMenu(false);
+                        }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                          effectiveVideoResolution === opt.id
+                            ? 'bg-primary/10 text-primary'
+                            : 'hover:bg-muted/60',
+                        )}
+                      >
+                        <span className="flex-1 text-start">{opt.label}</span>
+                        {opt.durationSecs && (
+                          <span className="shrink-0 text-caption text-muted-foreground">
+                            {opt.durationSecs.join('/')}s only
+                          </span>
+                        )}
+                        {effectiveVideoResolution === opt.id && (
+                          <Check className="h-4 w-4 shrink-0 text-primary" />
+                        )}
+                      </button>
+                    ))}
+                  </AnchoredComposerMenu>
+                </div>
+              )}
+              {!selectedVideoIsPromotional && videoDurationOptions.length > 1 && (
+                <div className="relative">
+                  <button
+                    ref={videoDurationTriggerRef}
+                    type="button"
+                    onClick={() => {
+                      setShowVideoDurationMenu((p) => !p);
+                      setShowVideoQualityMenu(false);
+                      setShowVideoAspectMenu(false);
+                      setShowVideoModelMenu(false);
+                    }}
+                    className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                    aria-label="Select video length"
+                  >
+                    {effectiveVideoDurationSecs}s
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  <AnchoredComposerMenu
+                    anchorRef={videoDurationTriggerRef}
+                    open={showVideoDurationMenu}
+                    label="Video length"
+                    onRequestClose={() => setShowVideoDurationMenu(false)}
+                    className="w-40 p-1"
+                  >
+                    {videoDurationOptions.map((secs) => (
+                      <button
+                        key={secs}
+                        type="button"
+                        onClick={() => {
+                          setVideoDurationChoice(secs);
+                          setShowVideoDurationMenu(false);
+                        }}
+                        className={cn(
+                          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                          effectiveVideoDurationSecs === secs
+                            ? 'bg-primary/10 text-primary'
+                            : 'hover:bg-muted/60',
+                        )}
+                      >
+                        <span className="flex-1 text-start">{secs} seconds</span>
+                        {effectiveVideoDurationSecs === secs && (
+                          <Check className="h-4 w-4 shrink-0 text-primary" />
+                        )}
+                      </button>
+                    ))}
+                  </AnchoredComposerMenu>
+                </div>
+              )}
+              {!selectedVideoIsPromotional && videoModelId && (
+                <VideoCostEstimate
+                  modelId={videoModelId}
+                  resolution={effectiveVideoResolution}
+                  aspectRatio={effectiveVideoAspectRatio}
+                  {...(effectiveVideoDurationSecs !== undefined
+                    ? { durationSecs: effectiveVideoDurationSecs }
+                    : {})}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Style and model selectors. In normal mode the full ComposerFooter
+          sits inline beside the send button; in image mode the image-model
+          picker takes its place. The textbox above carries the row's
+          `flex-1`, so these right-cluster controls need no `ms-auto` of
+          their own to reach the right edge.
+
+          Video mode is excluded for the same reason as image mode, and it used
+          not to be: the video pill above documents that video resolves its model
+          from the catalog's `video_generation` slot rather
+          than from this picker, but the picker still rendered, so entering video
+          mode left an unrelated text-model label displayed beside
+          "Describe the video you want". That label named a model which had no part
+          in the generation the send button would actually run, which is exactly the
+          stale-model-label class the capability-honesty rule forbids. Showing no
+          model here is strictly better than showing the wrong one; surfacing the
+          resolved video model as a read-only label is the follow-up. */}
+          {!imageMode && !videoMode && (
+            <ComposerFooter
+              conversationId={conversationId}
+              inline
+              className="min-w-0 shrink"
+              showModelSelector
+              lockModelSelector={false}
+              pendingAttachmentCount={attachments.length}
+              onUpgradeRequest={onUpgradeRequest}
+              onModelChange={onModelChange}
+              fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
+            />
+          )}
+
+          {imageMode && (
+            <span
+              aria-hidden="true"
+              className="hidden max-sm:order-1 max-sm:block max-sm:h-0 max-sm:basis-full"
+            />
+          )}
+          {imageMode && (
+            <div className="relative shrink-0 max-sm:order-2 max-sm:min-w-0 max-sm:shrink">
+              <button
+                ref={imageModelTriggerRef}
+                type="button"
+                onClick={() => {
+                  setShowImageModelMenu((p) => !p);
+                  setShowImageAspectMenu(false);
+                }}
+                className="flex h-8 max-w-full items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                aria-label="Select image model"
+              >
+                <span className="max-w-[120px] truncate">
+                  {availableImageModels.find((m) => m.id === imageModelId)?.label ??
+                    (!mediaModelsSettled ? 'Checking image models…' : 'No image model available')}
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0" />
+              </button>
+              <AnchoredComposerMenu
+                anchorRef={imageModelTriggerRef}
+                open={showImageModelMenu}
+                label="Image model"
+                onRequestClose={() => setShowImageModelMenu(false)}
+                align="end"
+                className={MEDIA_MODEL_MENU_CLASS}
+              >
+                {availableImageModels.map((m, index) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-label={m.label}
+                    aria-describedby={`image-model-route-${index}`}
+                    onClick={() => {
+                      setImageModelId(m.id);
+                      if (!isImageAspectRatioSupported(m.id, imageAspectRatio)) {
+                        setImageAspectRatio('auto');
+                      }
+                      setShowImageModelMenu(false);
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                      imageModelId === m.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 text-start">
+                      <span className={MEDIA_MODEL_NAME_CLASS}>{m.label}</span>
+                      <span
+                        id={`image-model-route-${index}`}
+                        className="block text-caption text-muted-foreground"
+                      >
+                        {m.source === 'promotional'
+                          ? `Free · ${promotionalMediaIssuer ?? 'provider'} quota`
+                          : `Paid · ${m.provider}`}
+                      </span>
+                    </span>
+                    {imageModelId === m.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                  </button>
+                ))}
+                {mediaAvailabilityStatus === 'error' && (
+                  <button
+                    type="button"
+                    onClick={retryMediaAvailability}
+                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  >
+                    Retry model availability
+                  </button>
+                )}
+                {promotionalMediaStatus === 'error' && (
+                  <button
+                    type="button"
+                    onClick={retryPromotionalMedia}
+                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  >
+                    Retry free model availability
+                  </button>
+                )}
+                {mediaModelsSettled && availableImageModels.length === 0 && (
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
+                    This deployment is not ready for image generation.
+                  </p>
+                )}
+              </AnchoredComposerMenu>
+            </div>
+          )}
+
+          {/* Video model picker. Mirrors the image picker above and takes the
+            place of the text-model ComposerFooter, which is hidden in video
+            mode. Before this existed, entering video mode left the TEXT
+            selector on screen, so "Describe the video you want" sat beside a
+            text model that had no part in the
+            generation the send button ran, a stale model label. */}
+          {videoMode && (
+            <div className="relative shrink-0">
+              <button
+                ref={videoModelTriggerRef}
+                type="button"
+                onClick={() => setShowVideoModelMenu((p) => !p)}
+                className="flex h-8 items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground transition-all hover:bg-muted/60 hover:text-foreground"
+                aria-label="Select video model"
+              >
+                {/* Same contract as the image label: the catalog is the only
+                  source, so an empty catalog says so instead of naming a
+                  model that cannot run. */}
+                <span className="max-w-[120px] truncate">
+                  {availableVideoModels.find((m) => m.id === videoModelId)?.label ??
+                    (!mediaModelsSettled ? 'Checking video models…' : 'No video model available')}
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0" />
+              </button>
+              <AnchoredComposerMenu
+                anchorRef={videoModelTriggerRef}
+                open={showVideoModelMenu}
+                label="Video model"
+                onRequestClose={() => setShowVideoModelMenu(false)}
+                align="end"
+                className={MEDIA_MODEL_MENU_CLASS}
+              >
+                {availableVideoModels.map((m, index) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-label={m.label}
+                    aria-describedby={`video-model-route-${index}`}
+                    onClick={() => {
+                      setVideoModelId(m.id);
+                      setShowVideoModelMenu(false);
+                    }}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                      videoModelId === m.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 text-start">
+                      <span className={MEDIA_MODEL_NAME_CLASS}>{m.label}</span>
+                      <span
+                        id={`video-model-route-${index}`}
+                        className="block text-caption text-muted-foreground"
+                      >
+                        {m.source === 'promotional'
+                          ? `Free · ${promotionalMediaIssuer ?? 'provider'} quota`
+                          : `Paid · ${m.provider}`}
+                      </span>
+                    </span>
+                    {videoModelId === m.id && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                  </button>
+                ))}
+                {mediaAvailabilityStatus === 'error' && (
+                  <button
+                    type="button"
+                    onClick={retryMediaAvailability}
+                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  >
+                    Retry model availability
+                  </button>
+                )}
+                {promotionalMediaStatus === 'error' && (
+                  <button
+                    type="button"
+                    onClick={retryPromotionalMedia}
+                    className="w-full rounded-lg px-3 py-2 text-start text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  >
+                    Retry free model availability
+                  </button>
+                )}
+                {mediaModelsSettled && availableVideoModels.length === 0 && (
+                  <p className="px-3 py-2 text-xs text-muted-foreground">
+                    This deployment is not ready for video generation.
+                  </p>
+                )}
+              </AnchoredComposerMenu>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Work goal intake. The composed message is the objective;
           these optional inline fields let the user pin down scope + deliverable

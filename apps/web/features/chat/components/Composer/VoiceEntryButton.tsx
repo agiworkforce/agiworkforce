@@ -24,9 +24,9 @@ export function VoiceEntryButton({ onStart, disabled = false, className }: Voice
       title={LABEL}
       aria-label={LABEL}
       className={cn(
-        'relative flex h-8 min-h-0 w-8 shrink-0 touch-manipulation items-center justify-center rounded-full transition-colors sm:h-9 sm:w-9',
+        // D-1: a plain glyph at rest in the footer row; only Send is filled.
+        'relative flex h-9 min-h-0 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
         PHONE_TOUCH_HIT_AREA_CLASS,
-        'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90',
         disabled && 'cursor-not-allowed opacity-50',
         className,
       )}
