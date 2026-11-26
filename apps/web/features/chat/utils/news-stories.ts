@@ -1,6 +1,6 @@
 /**
- * A news question ("top tech news today") answered from web search shows the
- * dated results as a row of story cards above the answer, as ChatGPT does.
+ * A news question ("top tech news today") answered from web search shows its
+ * results as a row of story cards above the answer, as ChatGPT does.
  */
 
 export interface NewsStorySource {
@@ -14,7 +14,8 @@ export interface NewsStory {
   url: string;
   title: string;
   outlet: string;
-  publishedAt: Date;
+  /** Absent when the search provider gave no date; the card then shows no age. */
+  publishedAt?: Date;
   favicon?: string;
 }
 
@@ -43,33 +44,43 @@ function parseDate(value: string | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/**
+ * Recent dated stories first, newest first; undated ones after, in the order the
+ * search ranked them. A story dated more than a week ago is left out. One story
+ * per outlet comes before a second from the same outlet.
+ */
 export function selectNewsStories(
   sources: readonly NewsStorySource[],
   now: Date = new Date(),
 ): NewsStory[] {
   const dated: NewsStory[] = [];
+  const undated: NewsStory[] = [];
   for (const source of sources) {
-    const publishedAt = parseDate(source.publishedDate);
     const title = source.title.trim();
     const outlet = outletOf(source.url);
-    if (!publishedAt || !title || !outlet) continue;
-    const age = now.getTime() - publishedAt.getTime();
-    if (age < -86_400_000 || age > MAX_AGE_MS) continue;
-    dated.push({
+    if (!title || !outlet || title === source.url) continue;
+    const base = {
       url: source.url,
       title,
       outlet,
-      publishedAt,
       ...(source.favicon ? { favicon: source.favicon } : {}),
-    });
+    };
+    const publishedAt = parseDate(source.publishedDate);
+    if (!publishedAt) {
+      undated.push(base);
+      continue;
+    }
+    const age = now.getTime() - publishedAt.getTime();
+    if (age < -86_400_000 || age > MAX_AGE_MS) continue;
+    dated.push({ ...base, publishedAt });
   }
-  dated.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
-  // One story per outlet first, then fill with the rest.
+  dated.sort((a, b) => b.publishedAt!.getTime() - a.publishedAt!.getTime());
+  const ordered = [...dated, ...undated];
   const seen = new Set<string>();
-  const firstPass = dated.filter((story) =>
+  const firstPass = ordered.filter((story) =>
     seen.has(story.outlet) ? false : (seen.add(story.outlet), true),
   );
-  const rest = dated.filter((story) => !firstPass.includes(story));
+  const rest = ordered.filter((story) => !firstPass.includes(story));
   const stories = [...firstPass, ...rest].slice(0, MAX_STORIES);
   return stories.length >= MIN_STORIES ? stories : [];
 }
