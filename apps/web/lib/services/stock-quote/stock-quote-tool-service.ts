@@ -11,7 +11,7 @@ import {
 } from '@agiworkforce/types';
 import { createFmpStockProvider } from './fmp-stock-provider';
 import { createSampleStockProvider } from './sample-stock-provider';
-import type { StockQuoteProvider, StockSnapshot } from './stock-quote-provider';
+import { thinPoints, type StockQuoteProvider, type StockSnapshot } from './stock-quote-provider';
 
 export const STOCK_QUOTE_TOOL_NAME = 'get_stock_quote';
 export const STOCK_QUOTE_CARD_KIND = 'stock-quote.v1';
@@ -124,7 +124,7 @@ export function stockStats(snapshot: StockSnapshot): StockQuoteCardBody['stats']
       : undefined,
   );
   add(
-    '52-week range',
+    '52W range',
     snapshot.yearLow !== undefined && snapshot.yearHigh !== undefined
       ? `${money(snapshot.yearLow, c)} – ${money(snapshot.yearHigh, c)}`
       : undefined,
@@ -190,6 +190,38 @@ export function stockQuoteCardBody(
   };
 }
 
+/**
+ * Saved messages keep about 3,000 characters of cards, and a card trimmed past
+ * that is dropped when the chat is reopened. The card is fitted here instead:
+ * the day chart loses points first, and goes only if that is not enough.
+ */
+export const STOCK_CARD_PERSISTED_MAX_CHARS = 2_100;
+const MIN_FITTED_POINTS = 24;
+
+export function fitStockCardBody(
+  body: StockQuoteCardBody,
+  maxChars = STOCK_CARD_PERSISTED_MAX_CHARS,
+): StockQuoteCardBody {
+  let fitted = body;
+  const size = (value: StockQuoteCardBody) => JSON.stringify(value).length;
+  while (
+    size(fitted) > maxChars &&
+    fitted.chart &&
+    fitted.chart.points.length > MIN_FITTED_POINTS
+  ) {
+    const target = Math.max(MIN_FITTED_POINTS, Math.floor(fitted.chart.points.length * 0.75));
+    fitted = {
+      ...fitted,
+      chart: { ...fitted.chart, points: thinPoints(fitted.chart.points, target) },
+    };
+  }
+  if (size(fitted) > maxChars && fitted.chart) {
+    const { chart: _dropped, ...rest } = fitted;
+    fitted = rest;
+  }
+  return fitted;
+}
+
 function signed(value: number, digits = 2): string {
   return `${value >= 0 ? '+' : ''}${value.toFixed(digits)}`;
 }
@@ -205,7 +237,7 @@ export function stockFallbackText(body: StockQuoteCardBody): string {
         `${money(body.extended.price, body.currency)} (${signed(body.extended.changePercent)}%)`,
     );
   }
-  for (const stat of body.stats) lines.push(`${stat.label}: ${stat.value}`);
+  for (const stat of body.stats.slice(0, 3)) lines.push(`${stat.label}: ${stat.value}`);
   return lines.join('\n');
 }
 
@@ -260,7 +292,7 @@ export async function executeStockQuoteTool(
     };
   }
 
-  const body = stockQuoteCardBody(snapshot, chart, provider);
+  const body = fitStockCardBody(stockQuoteCardBody(snapshot, chart, provider));
   const card = parseInteractiveCardDelta({
     card: {
       schemaVersion: INTERACTIVE_CARD_SCHEMA_VERSION,

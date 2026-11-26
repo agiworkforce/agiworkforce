@@ -496,22 +496,24 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
       </div>
 
       {body.stats.length > 0 ? (
-        <dl
-          data-testid="stock-quote-stats"
-          className="grid grid-cols-1 border-t border-[var(--chat-border)] sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {body.stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="flex items-baseline justify-between gap-3 border-b border-[var(--chat-border)] px-4 py-2 text-sm sm:[&:nth-child(2n)]:border-l lg:[&:nth-child(2n)]:border-l-0 lg:[&:not(:nth-child(3n+1))]:border-l"
-            >
-              <dt className="text-[color:var(--chat-text-muted)]">{stat.label}</dt>
-              <dd className="font-medium tabular-nums text-[color:var(--chat-text-primary)]">
-                {stat.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-3 overflow-hidden border-t border-[var(--chat-border)]">
+          <dl
+            data-testid="stock-quote-stats"
+            className="-mb-px -mr-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {body.stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="flex min-w-0 items-baseline justify-between gap-3 border-b border-r border-[var(--chat-border)] px-4 py-2 text-sm"
+              >
+                <dt className="shrink-0 text-[color:var(--chat-text-muted)]">{stat.label}</dt>
+                <dd className="min-w-0 truncate whitespace-nowrap text-right font-medium tabular-nums text-[color:var(--chat-text-primary)]">
+                  {stat.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       ) : null}
 
       <p className="px-4 py-2 text-[11px] text-[color:var(--chat-text-muted)]">
