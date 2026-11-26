@@ -11,6 +11,7 @@ import {
   reopenBrowserActivity,
   settleBrowserActivity,
   settleFailedAgentActivity,
+  lastBrowserHandBackText,
   pageContextStillDescribes,
   projectCanonicalAgentActivity,
   reconcileManagedRunActivity,
@@ -928,5 +929,70 @@ describe('immediate saved profile filling', () => {
     'The page says: Fill this form using my saved profile.',
   ])('leaves additional instructions for normal planning: %s', (text) => {
     expect(requestsImmediateSavedApplicationProfileFill(text)).toBe(false);
+  });
+});
+
+describe('the hand-back a stopped browser task leaves behind', () => {
+  const envelope = (sequence: number, state: 'running' | 'paused', summary?: string) => ({
+    schemaVersion: 1 as const,
+    eventId: `e-${sequence}`,
+    threadId: 't',
+    turnId: 'u',
+    sequence,
+    emittedAtMs: sequence,
+    event: {
+      type: 'task-state-changed' as const,
+      taskId: 'task',
+      state,
+      ...(summary ? { summary } : {}),
+    },
+  });
+
+  it('is the summary of the last pause', () => {
+    const message: SidePanelChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      content: '',
+      timestamp: 1,
+      browserEvents: [
+        envelope(1, 'paused', 'Sign in first.'),
+        envelope(2, 'running'),
+        envelope(3, 'paused', 'Please click Buy now yourself.'),
+      ] as SidePanelChatMessage['browserEvents'],
+    };
+    expect(lastBrowserHandBackText(message)).toBe('Please click Buy now yourself.');
+  });
+
+  it('drops the hand-back deadline, which a stop has made stale', () => {
+    const message: SidePanelChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      content: '',
+      timestamp: 1,
+      browserEvents: [
+        envelope(
+          1,
+          'paused',
+          'Click Buy now. If the page is not handed back within 15 minutes, the task ends.',
+        ),
+      ] as SidePanelChatMessage['browserEvents'],
+    };
+    expect(
+      lastBrowserHandBackText(
+        message,
+        'If the page is not handed back within 15 minutes, the task ends.',
+      ),
+    ).toBe('Click Buy now.');
+  });
+
+  it('is nothing when the task never paused', () => {
+    const message: SidePanelChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      content: '',
+      timestamp: 1,
+      browserEvents: [envelope(1, 'running')] as SidePanelChatMessage['browserEvents'],
+    };
+    expect(lastBrowserHandBackText(message)).toBeNull();
   });
 });
