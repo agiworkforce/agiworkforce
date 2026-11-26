@@ -75,6 +75,13 @@ describe('UsageWarningBanner', () => {
     expect(screen.queryByLabelText('Dismiss usage warning')).toBeNull();
   });
 
+  it('gives the dismiss button a 44 px target on touch screens', () => {
+    render(<UsageWarningBanner warning={warning} onDismiss={() => {}} />);
+    const dismiss = screen.getByRole('button', { name: 'Dismiss usage warning' });
+    expect(dismiss.className).toContain('pointer-coarse:after:-inset-2.5');
+    expect(dismiss.className).toContain('relative');
+  });
+
   it('dismisses when the host can', () => {
     const onDismiss = vi.fn();
     render(<UsageWarningBanner warning={warning} onDismiss={onDismiss} />);
