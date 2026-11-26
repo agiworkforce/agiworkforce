@@ -251,6 +251,8 @@ import {
 import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
+import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
+import { NewsStoriesCard } from './cards/NewsStoriesCard';
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingSourceList,
@@ -2216,6 +2218,14 @@ const MessageBubbleComponent = function MessageBubble({
     [interactiveCards, inlineToolImages],
   );
   const interactiveCardTextOffsets = message.metadata?.interactiveCardTextOffsets;
+  // A news question shows its dated results as story cards, once the reply settles.
+  const newsStories = useMemo(
+    () =>
+      isUser || message.isStreaming || !hasNewsIntent(priorUserText)
+        ? []
+        : selectNewsStories(searchSources),
+    [isUser, message.isStreaming, priorUserText, searchSources],
+  );
   const leadingInteractiveCards = useMemo(
     () =>
       separateInteractiveCards.filter((card) => cardLeadsProse(card, interactiveCardTextOffsets)),
@@ -2869,6 +2879,8 @@ const MessageBubbleComponent = function MessageBubble({
               trustedImageUrls={trustedImageUrls}
             />
           ) : null}
+
+          {newsStories.length > 0 ? <NewsStoriesCard stories={newsStories} /> : null}
 
           {!isUser && proseIsStreaming && cleanedContent.trim() && !activityTimeline ? (
             <div className="mb-2 flex items-center">
