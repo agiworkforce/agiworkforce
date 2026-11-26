@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hasNewsIntent, selectNewsStories, storyAge } from './news-stories';
 
 const NOW = new Date('2026-11-26T18:00:00Z');
+const T = (s: string) => `${s} and what it means for the industry`;
 
 describe('news stories', () => {
   it('recognizes news questions', () => {
@@ -13,38 +14,64 @@ describe('news stories', () => {
   it('keeps recent dated stories, newest first, one per outlet first', () => {
     const stories = selectNewsStories(
       [
-        { url: 'https://www.reuters.com/a', title: 'A', publishedDate: '2026-11-26T10:00:00Z' },
-        { url: 'https://www.reuters.com/b', title: 'B', publishedDate: '2026-11-26T16:00:00Z' },
-        { url: 'https://apnews.com/c', title: 'C', publishedDate: '2026-11-25' },
-        { url: 'https://old.example/d', title: 'D', publishedDate: '2026-10-01' },
-        { url: 'https://nodate.example/e', title: 'E' },
+        {
+          url: 'https://www.reuters.com/tech/story-a-2026',
+          title: T('A'),
+          publishedDate: '2026-11-26T10:00:00Z',
+        },
+        {
+          url: 'https://www.reuters.com/tech/story-b-2026',
+          title: T('B'),
+          publishedDate: '2026-11-26T16:00:00Z',
+        },
+        {
+          url: 'https://apnews.com/article/story-c-2026',
+          title: T('C'),
+          publishedDate: '2026-11-25',
+        },
+        {
+          url: 'https://old.example/news/story-d-2026',
+          title: T('D'),
+          publishedDate: '2026-10-01',
+        },
+        { url: 'https://nodate.example/news/story-e-2026', title: T('E') },
       ],
       NOW,
     );
-    expect(stories.map((s) => s.title)).toEqual(['B', 'C', 'E', 'A']);
+    expect(stories.map((s) => s.title.slice(0, 1))).toEqual(['B', 'C', 'E', 'A']);
     expect(stories[2]?.publishedAt).toBeUndefined();
-    expect(stories[0]?.outlet).toBe('reuters.com');
+  });
+
+  it('leaves out roundups, index pages and home pages', () => {
+    const stories = selectNewsStories(
+      [
+        { url: 'https://aidr.today/', title: 'AI;DR | ranked AI digest | aidr.today' },
+        {
+          url: 'https://aiweekly.co/news/nov-26',
+          title: 'AI News Today, November 26: Top Stories',
+        },
+        { url: 'https://www.techmeme.com/river', title: 'River' },
+        {
+          url: 'https://www.reuters.com/technology/sap-job-cuts-2026-11-26/',
+          title: 'SAP considers at least 10,000 job cuts in AI restructuring',
+        },
+        {
+          url: 'https://www.cnbc.com/2026/11/26/stocks-tariffs.html',
+          title: 'Stocks climb as traders shrug off latest US tariff threat',
+        },
+      ],
+      NOW,
+    );
+    expect(stories.map((s) => s.outlet)).toEqual(['reuters.com', 'cnbc.com']);
   });
 
   it('shows nothing with fewer than two stories', () => {
     expect(
       selectNewsStories(
-        [{ url: 'https://a.example', title: 'A', publishedDate: '2026-11-26' }],
+        [{ url: 'https://a.example/news/one-story', title: T('A'), publishedDate: '2026-11-26' }],
         NOW,
       ),
     ).toEqual([]);
-  });
-
-  it('uses undated results in search order when the provider gives no dates', () => {
-    const stories = selectNewsStories(
-      [
-        { url: 'https://www.reuters.com/x', title: 'SAP considers job cuts' },
-        { url: 'https://www.cnbc.com/y', title: 'Stocks climb' },
-        { url: 'https://www.reuters.com/z', title: 'Dutch minister on chip curbs' },
-      ],
-      NOW,
-    );
-    expect(stories.map((s) => s.outlet)).toEqual(['reuters.com', 'cnbc.com', 'reuters.com']);
   });
 
   it('describes the age', () => {

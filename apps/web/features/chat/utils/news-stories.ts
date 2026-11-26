@@ -38,6 +38,23 @@ function outletOf(url: string): string {
   }
 }
 
+// Roundup and index pages ("AI News Today: Top Stories", a digest, a site's river)
+// are not stories; the card lists articles.
+const INDEX_TITLE_RE =
+  /\b(?:top\s+stories|top\s+headlines|headlines|digest|roundup|round-up|news\s+today|today'?s\s+news|latest\s+news|river|live\s+updates?|homepage|home\s+page)\b|\|\s*ranked\b/i;
+const MIN_TITLE_CHARS = 24;
+
+function isArticle(url: string, title: string): boolean {
+  if (title.length < MIN_TITLE_CHARS || INDEX_TITLE_RE.test(title)) return false;
+  try {
+    const path = new URL(url).pathname.replace(/\/+$/, '');
+    // A home page or a one-word section page ("/tech") is not an article.
+    return path.split('/').filter(Boolean).join('/').length > 12;
+  } catch {
+    return false;
+  }
+}
+
 function parseDate(value: string | undefined): Date | null {
   if (!value) return null;
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value);
@@ -58,7 +75,7 @@ export function selectNewsStories(
   for (const source of sources) {
     const title = source.title.trim();
     const outlet = outletOf(source.url);
-    if (!title || !outlet || title === source.url) continue;
+    if (!title || !outlet || title === source.url || !isArticle(source.url, title)) continue;
     const base = {
       url: source.url,
       title,
