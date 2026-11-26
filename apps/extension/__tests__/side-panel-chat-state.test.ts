@@ -138,6 +138,10 @@ describe('in-chat browser activity', () => {
       agentActivity: projectCanonicalAgentActivity(agentEvents),
     };
     expect(live.agentActivity?.status).toBe('running');
+    const stopped: SidePanelChatMessage = { ...live, id: 'm4-stopped' };
+    settleFailedAgentActivity(stopped, 50, 'cancelled');
+    expect(stopped.agentActivity?.status).toBe('cancelled');
+
     settleFailedAgentActivity(live, 50);
     expect(live.agentActivity?.status).toBe('failed');
 
