@@ -2667,9 +2667,9 @@ export function ArtifactPreview({
                 }}
                 onDone={() => setRenaming(false)}
               />
-              <div className="flex h-5 min-w-0 flex-wrap items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground">
+              <div className="flex h-5 min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap text-xs leading-5 text-muted-foreground">
                 <TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />
-                <span className="shrink-0">{typeLabel}</span>
+                <span className="min-w-0 truncate">{typeLabel}</span>
                 {showVersionChip && versionTimeline.total > 1 && (
                   <div
                     className="flex shrink-0 items-center gap-0.5 rounded-md border border-border/40 bg-muted/40 px-0.5"
@@ -2730,7 +2730,7 @@ export function ArtifactPreview({
                       dateStyle: 'medium',
                       timeStyle: 'short',
                     })}
-                    className="shrink-0"
+                    className="min-w-0 truncate"
                     data-testid="artifact-last-modified"
                   >
                     <span aria-hidden="true">· </span>
