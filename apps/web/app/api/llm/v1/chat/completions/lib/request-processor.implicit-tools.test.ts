@@ -223,6 +223,9 @@ describe('implicit managed-tool intent', () => {
     'Build a spreadsheet of the regional totals and attach the .xlsx file.',
     'Generate a PDF of the quarterly summary.',
     'Make a CSV of these rows.',
+    'Update the budget.xlsx you made earlier: add a row Utilities 150 above Total.',
+    'Edit the Word document to fix the second heading.',
+    'Add a slide to the presentation about pricing.',
   ])('offers file creation for explicit deliverable intent: %s', (prompt) => {
     const chatRequest = request();
 
