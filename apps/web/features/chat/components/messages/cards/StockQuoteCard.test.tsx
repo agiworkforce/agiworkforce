@@ -76,6 +76,7 @@ describe('StockQuoteCard', () => {
     expect(fetchChart).toHaveBeenCalledWith('NVDA', '1M');
     expect(screen.getByTestId('stock-quote-range-1M').getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByTestId('stock-quote-baseline')).toBeTruthy();
+    expect(screen.queryByText(/Prev close/)).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByTestId('stock-quote-range-1D'));
       fireEvent.click(screen.getByTestId('stock-quote-range-1M'));

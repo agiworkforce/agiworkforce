@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   STOCK_QUOTE_CHART_RANGES,
   type StockQuoteCardBody,
@@ -11,8 +11,7 @@ import { cn } from '@shared/lib/utils';
 
 export const STOCK_CHART_ENDPOINT = '/api/finance/stock-chart';
 
-const W = 640;
-const H = 220;
+const DEFAULT_W = 640;
 const PAD_TOP = 14;
 const PAD_BOTTOM = 26;
 const PAD_RIGHT = 52;
@@ -88,7 +87,12 @@ interface ChartGeometry {
   t1: number;
 }
 
-function geometry(chart: StockQuoteChart, baseline: number | undefined): ChartGeometry {
+function geometry(
+  chart: StockQuoteChart,
+  baseline: number | undefined,
+  W: number,
+  H: number,
+): ChartGeometry {
   const prices = chart.points.map(([, p]) => p);
   let min = Math.min(...prices, baseline ?? Infinity);
   let max = Math.max(...prices, baseline ?? -Infinity);
@@ -112,18 +116,34 @@ function geometry(chart: StockQuoteChart, baseline: number | undefined): ChartGe
 function PriceChart({
   chart,
   baseline,
+  baselineLabel,
   currency,
   up,
 }: {
   chart: StockQuoteChart;
   baseline: number | undefined;
+  baselineLabel: string | undefined;
   currency: string;
   up: boolean;
 }) {
   const gradientId = useId();
+  const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
-  const g = useMemo(() => geometry(chart, baseline), [chart, baseline]);
+  // Drawn at the container's real width, so axis text stays legible on a phone.
+  const [W, setW] = useState(DEFAULT_W);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry?.contentRect.width ?? 0);
+      if (width > 0) setW(width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const H = W < 480 ? 180 : 220;
+  const g = useMemo(() => geometry(chart, baseline, W, H), [chart, baseline, W, H]);
   const color = up ? 'var(--chat-success-text)' : 'var(--chat-destructive-text)';
   const line = chart.points
     .map(([at, p], i) => `${i ? 'L' : 'M'}${g.x(at).toFixed(1)},${g.y(p).toFixed(1)}`)
@@ -131,9 +151,9 @@ function PriceChart({
   const area = `${line}L${g.x(g.t1).toFixed(1)},${H - PAD_BOTTOM}L0,${H - PAD_BOTTOM}Z`;
   const ticks = niceTicks(g.min, g.max);
   const xTicks = useMemo(() => {
-    const count = 5;
+    const count = W < 480 ? 3 : 5;
     return Array.from({ length: count + 1 }, (_, i) => g.t0 + ((g.t1 - g.t0) * i) / count);
-  }, [g]);
+  }, [g, W]);
 
   const onMove = useCallback(
     (event: React.PointerEvent<SVGSVGElement>) => {
@@ -151,7 +171,7 @@ function PriceChart({
       });
       setHover(best);
     },
-    [chart.points, g],
+    [chart.points, g, W],
   );
 
   const hovered = hover === null ? null : chart.points[hover];
@@ -163,7 +183,7 @@ function PriceChart({
     `high ${money(Math.max(...chart.points.map(([, p]) => p)), currency)}.`;
 
   return (
-    <div className="relative">
+    <div ref={wrapRef} className="relative">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -264,12 +284,12 @@ function PriceChart({
           </g>
         ) : null}
       </svg>
-      {baseline !== undefined ? (
+      {baseline !== undefined && baselineLabel ? (
         <span
           className="pointer-events-none absolute right-14 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] px-2 py-0.5 text-[11px] text-[color:var(--chat-text-muted)] tabular-nums"
           style={{ top: `calc(${(g.y(baseline) / H) * 100}% - 22px)` }}
         >
-          Prev close {money(baseline, currency)}
+          {baselineLabel} {money(baseline, currency)}
         </span>
       ) : null}
       {hovered ? (
@@ -486,7 +506,13 @@ export function StockQuoteCard({ body, fetchChart = defaultFetchChart }: StockQu
         </div>
         <div className="mt-2 min-h-[120px]" aria-busy={loading}>
           {chart ? (
-            <PriceChart chart={chart} baseline={baseline} currency={body.currency} up={up} />
+            <PriceChart
+              chart={chart}
+              baseline={baseline}
+              baselineLabel={range === '1D' ? 'Prev close' : undefined}
+              currency={body.currency}
+              up={up}
+            />
           ) : (
             <p className="py-10 text-center text-xs text-[color:var(--chat-text-muted)]">
               {loading ? 'Loading chart…' : 'Chart not available for this range.'}
