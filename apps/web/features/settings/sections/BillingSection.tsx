@@ -804,7 +804,13 @@ export function BillingSection() {
           ) : (
             <span
               role="status"
-              style={{ flexShrink: 0, color: 'var(--text-3)', fontSize: 14, lineHeight: 1.4 }}
+              style={{
+                flexShrink: 1,
+                minWidth: 0,
+                color: 'var(--text-3)',
+                fontSize: 14,
+                lineHeight: 1.4,
+              }}
             >
               {planChangeBlockedCopy}
             </span>
