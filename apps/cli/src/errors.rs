@@ -468,6 +468,9 @@ pub fn result_error_json(error: &anyhow::Error) -> serde_json::Value {
         // The same two facts every other surface shows, where a script reads
         // them instead of parsing them back out of the sentence.
         "retry_after_seconds": failure.as_ref().and_then(|failure| failure.retry_after_seconds),
+        // When a spent allowance comes back, as the server stated it; the hint
+        // says it in words, this is the same fact for a script.
+        "resets_at": failure.as_ref().and_then(|failure| failure.resets_at.clone()),
         "reference": engine_cause(error)
             .and_then(AgiworkforceErr::request_id)
             .or_else(|| failure.as_ref().and_then(|failure| failure.request_id.as_deref())),
@@ -1362,6 +1365,17 @@ mod tests {
             .unwrap()
             .starts_with("No AGI session"));
         assert!(json["hint"].as_str().unwrap().contains("agi login"));
+        let limited = result_error_json(&anyhow::Error::new(CliError::UsageLimit {
+            code: "five_hour_limit".to_string(),
+            message: "Your rolling 5-hour usage limit is reached.".to_string(),
+            recovery_href: None,
+            retry_after: None,
+            resets_in: Some("31m".to_string()),
+            resets_at: Some("2026-11-26T03:00:00Z".to_string()),
+            alternative_model: None,
+        }));
+        assert_eq!(limited["kind"], "usage_limit");
+        assert_eq!(limited["resets_at"], "2026-11-26T03:00:00Z");
         let plain = result_error_json(&anyhow::anyhow!("plain"));
         assert!(plain["kind"].is_null() && plain["hint"].is_null());
     }
