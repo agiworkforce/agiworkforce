@@ -96,6 +96,24 @@ describe('UsageWarningBanner', () => {
     expect(screen.queryByText(/Resets in/)).toBeNull();
   });
 
+  it('shows a note on its own line, wrapping rather than cut off', () => {
+    render(
+      <UsageWarningBanner
+        warning={{
+          bucket: 'session',
+          severity: 'warning',
+          percentRemaining: 0,
+          headline: 'You have used your 50 credits for this 5-hour window',
+          note: 'Now using extra usage · 999.8 credits left',
+          resetLabel: null,
+        }}
+      />,
+    );
+    const note = screen.getByText('Now using extra usage · 999.8 credits left');
+    expect(note.className).toContain('line-clamp-2');
+    expect(note.className).not.toContain('truncate');
+  });
+
   it('truncates a long headline instead of pushing the actions out', () => {
     render(<UsageWarningBanner warning={warning} onUpgrade={() => {}} onDismiss={() => {}} />);
     const headline = screen.getByText("You've used 75% of your weekly limit");
