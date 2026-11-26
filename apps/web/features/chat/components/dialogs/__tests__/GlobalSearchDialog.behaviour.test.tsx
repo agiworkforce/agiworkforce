@@ -52,6 +52,31 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('GlobalSearchDialog', () => {
+  it('counts project sources in the result summary', async () => {
+    service.search.mockResolvedValue({
+      results: [],
+      stats: {
+        totalResults: 11,
+        sessionMatches: 2,
+        messageMatches: 4,
+        projectMatches: 0,
+        fileMatches: 4,
+        documentMatches: 1,
+        scheduleMatches: 0,
+        searchTime: 4,
+      },
+    });
+    const user = userEvent.setup();
+    render(<GlobalSearchDialog open onOpenChange={() => {}} />);
+    await user.type(screen.getAllByRole('textbox')[0]!, 'cubes');
+
+    expect(
+      await screen.findByText(
+        /Found 11 results \(2 conversations, 4 messages, 4 files, 1 project source\)/,
+      ),
+    ).toBeTruthy();
+  });
+
   it('searches Local Code session titles on the device and clears the query before Cloud search', async () => {
     desktop.host = {};
     const session = {
