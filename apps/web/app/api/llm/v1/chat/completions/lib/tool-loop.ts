@@ -468,6 +468,10 @@ import {
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
 import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
+  executeStockQuoteTool,
+  isStockQuoteTool,
+} from '@/lib/services/stock-quote/stock-quote-tool-service';
+import {
   executeMapSearchTool,
   isMapSearchNoPlacesResult,
   isMapSearchTool,
@@ -935,6 +939,7 @@ export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySaf
   return isUrlFetchTool(toolName) ||
     isMapSearchTool(toolName) ||
     isWeatherTool(toolName) ||
+    isStockQuoteTool(toolName) ||
     isPlacesSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
@@ -1004,6 +1009,7 @@ function canonicalToolCategory(
   if (isManagedOfficeFileTool(toolName)) return 'artifact';
   if (isMapSearchTool(toolName)) return 'web-search';
   if (isWeatherTool(toolName)) return 'other';
+  if (isStockQuoteTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
@@ -2653,6 +2659,19 @@ async function runMcpTool(
       : { content: outcome.content, isError: true };
   }
 
+  if (isStockQuoteTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = await executeStockQuoteTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      signal: executionContext?.signal,
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
   if (isWeatherTool(toolCall.qualifiedName)) {
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
@@ -3199,6 +3218,7 @@ export function isToolOffered(
     isWebSearchTool(qualifiedName) ||
     isMapSearchTool(qualifiedName) ||
     isWeatherTool(qualifiedName) ||
+    isStockQuoteTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||

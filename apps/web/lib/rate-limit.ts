@@ -447,6 +447,11 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: false,
   },
+  'stock-chart': {
+    limit: 60,
+    window: '1 m',
+    failClosed: false,
+  },
   'finance-overview': {
     limit: 30,
     window: '1 m',

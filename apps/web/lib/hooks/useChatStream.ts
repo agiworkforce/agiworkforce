@@ -1340,6 +1340,7 @@ export const WEB_INTERACTIVE_CARD_KINDS = [
   'mcp-app.v1',
   'places.v1',
   'product-comparison.v1',
+  'stock-quote.v1',
 ] as const satisfies readonly KnownInteractiveCardKind[];
 
 export type WebInteractiveCardKind = (typeof WEB_INTERACTIVE_CARD_KINDS)[number];

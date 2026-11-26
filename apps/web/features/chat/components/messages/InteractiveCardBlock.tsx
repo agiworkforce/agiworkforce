@@ -30,6 +30,7 @@ import { ImageToolCard } from './cards/ImageToolCard';
 import { ItineraryCardLazy, MapSearchCardLazy, PlacesMapCardLazy } from './cards/LazyMapCards';
 import { McpAppCard } from './cards/McpAppCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
+import { StockQuoteCard } from './cards/StockQuoteCard';
 
 type WebCardRegistry = {
   readonly [K in WebInteractiveCardKind]: NonNullable<InteractiveCardRegistry<React.ReactNode>[K]>;
@@ -50,6 +51,7 @@ const WEB_CARD_REGISTRY: WebCardRegistry = {
     <PlacesMapCardLazy body={body} assistantText={(ctx as WebCardContext).assistantText} />
   ),
   'product-comparison.v1': ({ body }) => <ProductComparisonCard body={body} />,
+  'stock-quote.v1': ({ body }) => <StockQuoteCard body={body} />,
 };
 
 function openMapSearchProviderUrl(value: string): void {

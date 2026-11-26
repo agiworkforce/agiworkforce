@@ -47,6 +47,10 @@ import {
   PRODUCT_COMPARISON_TITLE_MAX_LENGTH,
   isKnownInteractiveCardKind,
   type InteractiveCard,
+  STOCK_QUOTE_CHART_RANGES,
+  STOCK_QUOTE_MAX_CHART_POINTS,
+  STOCK_QUOTE_MAX_STATS,
+  STOCK_QUOTE_SYMBOL_PATTERN,
 } from '@agiworkforce/types';
 
 export { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl };
@@ -578,6 +582,52 @@ export const ProductComparisonCardBodySchema = z
     }
   });
 
+const FiniteNumber = z.number().finite();
+const StockPointSchema = z.tuple([z.number().int().nonnegative(), FiniteNumber]);
+
+export const StockQuoteCardBodySchema = z
+  .object({
+    symbol: z.string().regex(STOCK_QUOTE_SYMBOL_PATTERN),
+    name: z.string().min(1).max(120),
+    exchange: z.string().min(1).max(40).optional(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    logoUrl: HttpsUrlSchema.optional(),
+    price: FiniteNumber,
+    change: FiniteNumber,
+    changePercent: FiniteNumber,
+    asOf: IsoDate,
+    session: z.enum(['regular', 'pre', 'post', 'closed']),
+    extended: z
+      .object({
+        session: z.enum(['pre', 'post']),
+        price: FiniteNumber,
+        change: FiniteNumber,
+        changePercent: FiniteNumber,
+        asOf: IsoDate,
+      })
+      .strict()
+      .optional(),
+    previousClose: FiniteNumber.optional(),
+    chart: z
+      .object({
+        range: z.enum(STOCK_QUOTE_CHART_RANGES),
+        timeZone: z.string().min(1).max(64),
+        points: z.array(StockPointSchema).min(2).max(STOCK_QUOTE_MAX_CHART_POINTS),
+        regularStart: z.number().int().nonnegative().optional(),
+        regularEnd: z.number().int().nonnegative().optional(),
+      })
+      .strict()
+      .optional(),
+    stats: z
+      .array(
+        z.object({ label: z.string().min(1).max(40), value: z.string().min(1).max(60) }).strict(),
+      )
+      .max(STOCK_QUOTE_MAX_STATS),
+    source: z.object({ name: z.string().min(1).max(80), url: HttpsUrlSchema }).strict(),
+    sample: z.literal(true).optional(),
+  })
+  .strict();
+
 export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | null {
   const envelope = InteractiveCardEnvelopeSchema.safeParse(
     (payload as { card?: unknown } | null | undefined)?.card,
@@ -607,7 +657,9 @@ export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | n
                 ? PlacesCardBodySchema.safeParse(rawBody)
                 : kind === 'product-comparison.v1'
                   ? ProductComparisonCardBodySchema.safeParse(rawBody)
-                  : McpAppCardBodySchema.safeParse(rawBody);
+                  : kind === 'stock-quote.v1'
+                    ? StockQuoteCardBodySchema.safeParse(rawBody)
+                    : McpAppCardBodySchema.safeParse(rawBody);
   if (!parsed.success) return { ...common, recognized: false, kind };
 
   return { ...common, recognized: true, kind, body: parsed.data } as InteractiveCard;
