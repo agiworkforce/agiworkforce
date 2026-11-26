@@ -232,15 +232,13 @@ const ROW_CLASS = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm t
 const ROW_HOVER_CLASS = 'hover:bg-muted/60';
 const ROW_DISABLED_CLASS = 'cursor-not-allowed opacity-50';
 const GLYPH_CLASS = 'h-4 w-4 shrink-0';
-const BADGE_BASE_CLASS =
-  'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold uppercase tracking-wide';
+const BADGE_BASE_CLASS = 'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold';
 const BADGE_MUTED_CLASS = 'bg-muted text-muted-foreground';
 const BADGE_UPGRADE_CLASS = 'bg-primary/10 text-primary';
 const DIVIDER_CLASS = 'my-1 border-t border-border/30';
 const TEMPORARY_EXPLANATION_CLASS = 'px-3 pb-1 ps-10 text-caption text-muted-foreground';
 const MEDIA_OFFER_NOTE_CLASS = 'px-3 pb-1 ps-10 text-xs text-muted-foreground';
-const SECTION_HEADING_CLASS =
-  'px-3 pb-1 pt-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION_HEADING_CLASS = 'px-3 pb-1 pt-2 text-caption font-semibold text-muted-foreground';
 const SEARCH_DOCK_CLASS =
   'sticky -bottom-px z-[var(--z-control)] -mx-1.5 mt-1 border-t border-border/30 bg-popover px-1.5 pb-2 pt-1';
 const PALETTE_PANEL_CLASS = 'w-80 px-1.5 pt-1.5';

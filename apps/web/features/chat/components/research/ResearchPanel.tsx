@@ -150,8 +150,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
 }
 
 const MEMORY_SETTINGS_SECTION = 'memory';
-const SECTION_HEADING_CLASS =
-  'px-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION_HEADING_CLASS = 'px-1 text-caption font-semibold text-muted-foreground';
 
 function MemorySources({ memories }: { memories: ManagedMemoryCitations }) {
   const { openSettings } = useSettingsModal();

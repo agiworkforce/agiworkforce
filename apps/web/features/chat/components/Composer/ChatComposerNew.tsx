@@ -5571,7 +5571,7 @@ const ChatComposerNewComponent = ({
           className="w-72"
         >
           <div className="p-1.5" role="listbox" aria-label="Mentions">
-            <div className="mb-1.5 px-3 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1.5 px-3 py-1 text-caption font-medium text-muted-foreground">
               Skills
             </div>
             {skillsLoading ? (
@@ -5613,7 +5613,7 @@ const ChatComposerNewComponent = ({
 
             {projectScopeSelectable && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Projects
                 </div>
                 {filteredMentionProjects.length === 0 ? (
@@ -5647,7 +5647,7 @@ const ChatComposerNewComponent = ({
 
             {filteredMentionConnectors.length > 0 && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Connected apps
                 </div>
                 {filteredMentionConnectors.map((connector, i) => {
@@ -5685,7 +5685,7 @@ const ChatComposerNewComponent = ({
 
             {mentionFolders.length > 0 && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Local folders
                 </div>
                 {mentionFolders.map((folder, i) => {
@@ -5720,7 +5720,7 @@ const ChatComposerNewComponent = ({
 
             {!attachmentsUnavailable && (
               <>
-                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1.5 mt-2 border-t border-border/40 px-3 pt-2 text-caption font-medium text-muted-foreground">
                   Files
                 </div>
                 {mentionFiles.error ? (
