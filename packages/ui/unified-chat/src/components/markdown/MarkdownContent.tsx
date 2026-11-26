@@ -307,15 +307,37 @@ function isCitationLinkElement(
   return citationChipItems(props.href, props.children, citations).length > 0;
 }
 
+// The sources a citation link points at, so two links naming the same sources
+// can be recognised. Empty for anything that is not a citation link.
+function citationLinkKey(node: React.ReactNode, citations: readonly MarkdownCitation[]): string {
+  if (!React.isValidElement(node) || node.type !== MarkdownLink) return '';
+  const props = node.props as { href?: unknown; children?: React.ReactNode };
+  if (typeof props.href !== 'string') return '';
+  return citationChipItems(props.href, props.children, citations)
+    .map((item) => item.citation.url)
+    .join('\n');
+}
+
 function unwrapCitationParens(
   children: React.ReactNode,
   citations: readonly MarkdownCitation[],
 ): React.ReactNode {
   const nodes = React.Children.toArray(children);
   const out: React.ReactNode[] = [];
+  let lastKey = '';
+  let lastAt = -1;
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
     if (isCitationLinkElement(node, citations)) {
+      // A model often cites the same source twice in a row; one chip says it.
+      const key = citationLinkKey(node, citations);
+      const onlySpaceSince = out
+        .slice(lastAt + 1)
+        .every((between) => typeof between === 'string' && between.trim() === '');
+      if (key !== '' && key === lastKey && lastAt >= 0 && onlySpaceSince) {
+        out.length = lastAt + 1;
+        continue;
+      }
       const prev = out[out.length - 1];
       const next = nodes[i + 1];
       if (typeof prev === 'string' && typeof next === 'string') {
@@ -326,7 +348,12 @@ function unwrapCitationParens(
           nodes[i + 1] = next.slice(closeMatch[0].length);
         }
       }
+      lastKey = citationLinkKey(node, citations);
+      lastAt = out.length;
+      out.push(node);
+      continue;
     }
+    if (!(typeof node === 'string' && node.trim() === '')) lastKey = '';
     out.push(node);
   }
   return out;

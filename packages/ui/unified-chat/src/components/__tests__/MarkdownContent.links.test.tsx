@@ -39,6 +39,31 @@ describe('inline citation markers', () => {
     expect(link.textContent).toContain('anthropic.com');
   });
 
+  it('draws one pill when the same source is cited twice in a row', () => {
+    render(<MarkdownContent content="A release landed [1] [1]." citations={sources} />);
+    expect(screen.getAllByRole('link', { name: 'Source 1: Anthropic ships a model' })).toHaveLength(
+      1,
+    );
+  });
+
+  it('draws one pill when the same source link is repeated inline', () => {
+    const url = 'https://www.anthropic.com/news/one';
+    render(
+      <MarkdownContent
+        content={`A release landed. [anthropic.com](${url}) [anthropic.com](${url}) Then more.`}
+        citations={sources}
+      />,
+    );
+    expect(screen.getAllByRole('link', { name: /Anthropic ships a model/ })).toHaveLength(1);
+  });
+
+  it('keeps two pills for the same source cited in separate sentences', () => {
+    render(<MarkdownContent content="One [1]. Two [1]." citations={sources} />);
+    expect(screen.getAllByRole('link', { name: 'Source 1: Anthropic ships a model' })).toHaveLength(
+      2,
+    );
+  });
+
   it('groups adjacent markers into one pill naming the first source plus a count', () => {
     render(
       <MarkdownContent content="Three shipped the same week [1][2][3]." citations={sources} />,
