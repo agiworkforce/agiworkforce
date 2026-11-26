@@ -7,7 +7,7 @@ updated: 2026-11-26
 
 # Frontend audit and fixes
 
-The single tracking record for the frontend audit. Two owner briefs of 26 November 2026 govern it: "Comprehensive Frontend Audit, Redesign, Fix and Verification" and "Production-Grade Frontend Audit, Design Refinement and Implementation". The second adds a neutral colour system with one restrained blue, a 4 px spacing scale, a small type scale, restrained radii, mature component libraries over hand-built primitives, eleven review passes per screen, and realistic edge-case content. Where an approved token already meets it, the token stays (Geist, the `--chat-*` contract). Competitor references that are still needed are in [FRONTEND_REFERENCE_REQUESTS.md](FRONTEND_REFERENCE_REQUESTS.md). The design decisions this audit applies are in [../design-revision-3.md](../design-revision-3.md); the older per-surface defect log stays in [../defects/found-by-testing.csv](../defects/found-by-testing.csv).
+The single tracking record for the frontend audit. Two owner briefs of 26 November 2026 govern it: "Comprehensive Frontend Audit, Redesign, Fix and Verification" and "Production-Grade Frontend Audit, Design Refinement and Implementation". The second adds a neutral colour system with one restrained blue, a 4 px spacing scale, a small type scale, restrained radii, mature component libraries over hand-built primitives, eleven review passes per screen, and realistic edge-case content. Where an approved token already meets it, the token stays (Geist, the `--chat-*` contract). A third brief the same day, "Interface Content, UX Writing, Progressive Disclosure and Information Architecture", governs all interface text: each visible string is classed Keep, Shorten, Rewrite, Remove redundant, Move to tooltip, Move to contextual help, Move to documentation, Move to support, Move to policy, or Essential disclosure, and every Learn more link must reach a real page. Competitor references that are still needed are in [FRONTEND_REFERENCE_REQUESTS.md](FRONTEND_REFERENCE_REQUESTS.md). The design decisions this audit applies are in [../design-revision-3.md](../design-revision-3.md); the older per-surface defect log stays in [../defects/found-by-testing.csv](../defects/found-by-testing.csv).
 
 ## How to use this file
 
@@ -55,16 +55,19 @@ Audit areas from the brief, by surface. "Swept" means looked at in the running a
 | FA-011 | VS Code | Add Memory Fact when account memory is off | UX | P3 | Asked then refused → says so first | `apps/extension-vscode/src/core/commandSetup.ts` | a08005dbaf | Unit tests; not rerun in VS Code | Fixed but unverified |
 | FA-012 | Web | Shared Radix menus hide the page with aria-hidden | A11y | P4 | axe aria-hidden-focus while a modal menu is open | `packages/ui` DropdownMenu default `modal` | none | Reviewed; owner decision | Blocked |
 | FA-013 | Web | Chat / Work toggle | Complexity | P2 | Visible toggle → one conversation (R3-4) | Run lane architecture (Fable review) | none | | Blocked: owner decision on what Pro includes |
-| FA-014 | Web | Inline activity line | Missing | P2 | Activity not under the user message with shimmer → R3-5 | transcript renderer | none | | Issue identified |
+| FA-014 | Web | Inline activity line | Missing | P2 | No sign that a step is live → quiet left-to-right sweep on the running line, plain text when settled or with reduced motion | `packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx`, `packages/ui/design-tokens/src/chat.css` | 8f90b2fade | Running app: live line animated (chat-activity-shimmer) with Stop as the primary action; after completion "Worked for 6s" with no sweep | Fixed and verified |
 | FA-015 | Web | Model selector | Inconsistent | P2 | Large catalog menu → company rows (R3-6 to R3-8) | model selector components | none | | Issue identified |
 | FA-016 | Web | Session panel | Inconsistent | P2 | Panel order and sections → R3-11 | `features/chat/components/work-session` | none | | Issue identified |
 | FA-017 | Web | Artifact viewer header and storage notice | Slop, Unpolished | P2 | Large notice, cramped toolbar → R3-12 | artifact panel components | none | | Issue identified |
 | FA-018 | Web | Composer tests that predate this work | Regression (old) | P3 | density (1) and focusRing (2) fail on the base commit | Composer tests | none | | Issue identified |
 | FA-019 | Web | Composer focus on load | Unpolished, A11y | P3 | The app's own focus drew the 2 px keyboard outline on every page → ring only after Tab | `packages/ui/unified-chat/src/lib/composer-focus.ts` | 74db27efe3 | Running app: outline none after load, solid 2 px after Tab | Fixed and verified |
 | FA-020 | Web | Model control in a narrow composer | Incorrect | P2 | Icon only below 26rem → shortened model name | `ComposerFooter.tsx` | 2a03d62134 | Running app at 390: "GPT-6 Luna" visible, no overlap | Fixed and verified |
-| FA-021 | Web | Approvals label on phones | UX | P3 | Icon only below sm → short name at every width | `ComposerPlusMenu.tsx` | 7ca58137a8 | Tests pass | Fixed but unverified |
-| FA-022 | Web | File card in the transcript | Unpolished | P3 | Name and details truncated on phones → wrap | `features/chat/components/artifacts/ArtifactCard.tsx` | 321d106a5f | 595 artifact tests pass | Fixed but unverified |
+| FA-021 | Web | Approvals label on phones | UX | P3 | Icon only below sm → short name at every width | `ComposerPlusMenu.tsx` | 7ca58137a8 | Running app at 390: "Auto", 83 px wide, no overflow | Fixed and verified |
+| FA-022 | Web | File card in the transcript | Unpolished | P3 | Name and details truncated on phones → wrap | `features/chat/components/artifacts/ArtifactCard.tsx` | 321d106a5f | Running app at 390: "Spreadsheet · XLSX · 2.5 KB · Cloud" in full on two lines | Fixed and verified |
+| FA-023 | Web | Running activity label for files | Incorrect copy | P3 | "Creating Office file" for a CSV → "Creating fruit-prices.csv" | `tool-loop.ts` toolStatusEvent, `tool-status-phrases.ts` | d0a4d8896e | Unit tests; live check pending rebuild | Fixed but unverified |
 
 ## Next action
 
-Verify FA-021 and FA-022 after the rebuild, then stage B (FA-014, inline activity under the user message).
+1. Rebuild and verify FA-023 live with the fruit-prices prompt.
+2. Content pass (third brief) on the composer, approvals menu, model menu and empty states.
+3. Stage C, the model selector (FA-015), then the session panel (FA-016) and artifact viewer (FA-017).
