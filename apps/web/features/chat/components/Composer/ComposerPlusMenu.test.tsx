@@ -183,12 +183,12 @@ describe('ComposerPlusMenu, chat mode', () => {
       /^skills$/i,
       /^deep research$/i,
       /^create image$/i,
-    ].map((name) => screen.getAllByRole('button', { name })[0]);
-    for (let index = 1; index < names.length; index += 1) {
+    ].map((name) => screen.getAllByRole('button', { name })[0]!);
+    names.slice(1).forEach((row, index) => {
       expect(
-        names[index - 1].compareDocumentPosition(names[index]) & Node.DOCUMENT_POSITION_FOLLOWING,
+        names[index]!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-    }
+    });
   });
 
   it('opens the study surface from a Study row placed after Deep Research', () => {
