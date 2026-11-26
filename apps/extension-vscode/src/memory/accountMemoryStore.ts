@@ -110,6 +110,9 @@ export class AccountMemoryStore {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChange = this.changed.event;
   private clearGeneration = 0;
+  // The account's own memory switch as the last pull reported it; undefined
+  // until a pull answers, or when the server does not say.
+  private accountMemoryEnabled: boolean | undefined;
   private adoption: Promise<void> | undefined;
 
   constructor(
@@ -173,6 +176,16 @@ export class AccountMemoryStore {
     this.changed.fire();
   }
 
+  /**
+   * Whether the account refuses new facts because memory is off in its web
+   * settings (or its workspace). Pulls once when the switch is not known yet;
+   * an unknown switch reads as on, so the server stays the one that refuses.
+   */
+  async accountMemoryOff(): Promise<boolean> {
+    if (this.accountMemoryEnabled === undefined) await this.refresh();
+    return this.accountMemoryEnabled === false;
+  }
+
   async signedOut(): Promise<boolean> {
     return (await getAccountAuthState(this.secrets)).status !== 'signed-in';
   }
@@ -198,6 +211,7 @@ export class AccountMemoryStore {
         await this.storage.update(ACCOUNT_MEMORY_CACHE_KEY, []);
         await this.storage.update(ACCOUNT_MEMORY_VERSIONS_KEY, {});
       }
+      if (page.memoryEnabled !== undefined) this.accountMemoryEnabled = page.memoryEnabled;
       await this.applyDeltas(page.memories);
       await this.storage.update(ACCOUNT_MEMORY_UNSCOPED_KEY, false);
       await this.storage.update(ACCOUNT_MEMORY_CURSOR_KEY, selectNextCursor(cursor, page.cursor));
