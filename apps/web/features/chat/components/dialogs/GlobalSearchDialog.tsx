@@ -664,6 +664,9 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                   ({stats.sessionMatches} conversations, {stats.messageMatches} messages
                   {stats.projectMatches > 0 ? `, ${stats.projectMatches} projects` : ''}
                   {stats.fileMatches > 0 ? `, ${stats.fileMatches} files` : ''}
+                  {stats.documentMatches > 0
+                    ? `, ${stats.documentMatches} project ${stats.documentMatches === 1 ? 'source' : 'sources'}`
+                    : ''}
                   {stats.scheduleMatches ? `, ${stats.scheduleMatches} schedules` : ''})
                 </>
               )}
