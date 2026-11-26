@@ -19,7 +19,7 @@ V-6,editor,byok,unrun,,,,,,,,,,
 V-6,editor,cloud-subscribed,unrun,,,,,,,,,,
 V-7,editor,local,unrun,,,,,,,,,,
 V-7,editor,byok,unrun,,,,,,,,,,
-V-7,editor,cloud-subscribed,unrun,,,,,,,,,,
+V-7,editor,cloud-subscribed,pass,"Sent marker QA-MARKER-V7-5521, ran Developer: Reload Window; the panel reopened on the same conversation with the marker visible and answered QA-MARKER-V7-5521 when asked.","qa/web extension-vscode dev in VS Code 1.131, qa/web CLI, Managed, GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-8,editor,local,unrun,,,,,,,,,,
 V-8,editor,byok,unrun,,,,,,,,,,
 V-8,editor,cloud-subscribed,unrun,,,,,,,,,,
