@@ -195,7 +195,7 @@
     "modeAgiWorkTitle": "Work: multi-step tasks with tools, files, and reviewable deliverables",
     "style": "Style",
     "styleCustom": "Custom",
-    "responseStyle": "Response Style",
+    "responseStyle": "Response style",
     "styles": {
       "default": "Default",
       "concise": "Concise",

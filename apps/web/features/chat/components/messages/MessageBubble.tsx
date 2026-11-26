@@ -3686,7 +3686,7 @@ const MessageBubbleComponent = function MessageBubble({
               {!isUser && trustBoundary.privacyMode === 'local' && (
                 <span
                   data-testid="message-local-boundary"
-                  className="me-1 shrink-0 rounded-full bg-muted/60 px-1.5 py-px text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                  className="me-1 shrink-0 rounded-full bg-muted/60 px-1.5 py-px text-xs font-semibold text-muted-foreground"
                   title={LOCAL_BOUNDARY_TITLE}
                 >
                   {LOCAL_BOUNDARY_LABEL}
