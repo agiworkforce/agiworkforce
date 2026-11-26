@@ -1,0 +1,70 @@
+---
+title: Frontend audit and fixes
+status: Current
+owner: Repository maintainers
+updated: 2026-11-26
+---
+
+# Frontend audit and fixes
+
+The single tracking record for the frontend audit. Two owner briefs of 26 November 2026 govern it: "Comprehensive Frontend Audit, Redesign, Fix and Verification" and "Production-Grade Frontend Audit, Design Refinement and Implementation". The second adds a neutral colour system with one restrained blue, a 4 px spacing scale, a small type scale, restrained radii, mature component libraries over hand-built primitives, eleven review passes per screen, and realistic edge-case content. Where an approved token already meets it, the token stays (Geist, the `--chat-*` contract). Competitor references that are still needed are in [FRONTEND_REFERENCE_REQUESTS.md](FRONTEND_REFERENCE_REQUESTS.md). The design decisions this audit applies are in [../design-revision-3.md](../design-revision-3.md); the older per-surface defect log stays in [../defects/found-by-testing.csv](../defects/found-by-testing.csv).
+
+## How to use this file
+
+- One row per issue. Work one surface and one component at a time: open it, capture, use it, fix the cause, rerun the same scenario, record.
+- Severity: P0 critical, P1 high, P2 medium, P3 low, P4 polish.
+- Classification: Missing, Partial, Broken, Incorrect, Inconsistent, Unpolished, UX, A11y, Responsive, Rendering, Performance, State, Architecture, Duplicate, Complexity, Slop, Reference required, Regression.
+- Status: Not reviewed, Under review, Issue identified, Fix in progress, Fixed but unverified, Fixed and verified, Reference required, Blocked, Not applicable. "Fixed and verified" needs the running app, not only tests.
+- Evidence files live under `knowledge-base/70-qa/evidence/` (not committed; gitignored).
+
+## Scope and coverage
+
+Audit areas from the brief, by surface. "Swept" means looked at in the running app at least once; it does not mean done.
+
+| Area (brief section) | Web | Desktop | Mobile | Chrome | VS Code | CLI |
+|---|---|---|---|---|---|---|
+| A to F visual, type, sizing, spacing, colour, icons | Partly swept (axe, 26 Nov) | Not reviewed | Not reviewed | Partly | Partly | n/a (terminal) |
+| G, H UX and navigation | Partly | Not reviewed | Not reviewed | Partly | Partly | Partly |
+| I components | Partly | Not reviewed | Not reviewed | Partly | Not reviewed | n/a |
+| J composer | Under review (Revision 3, stage A) | Not reviewed | Not reviewed | Not reviewed | Not reviewed | n/a |
+| K conversation | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Partly |
+| L activity and tools | Designed (R3-5), not built | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Partly |
+| M rich content | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Not reviewed |
+| N artifacts and panels | Designed (R3-11, R3-12), not built | Not reviewed | Not reviewed | n/a | n/a | n/a |
+| O to Q interaction, states, motion | Partly | Not reviewed | Not reviewed | Partly | Partly | n/a |
+| R responsive | Partly (390 px axe) | Not reviewed | Not reviewed | Not reviewed | Not reviewed | n/a |
+| S accessibility | Swept with axe, light, dark, 390 px | Not reviewed | Not reviewed | Not reviewed | Not reviewed | n/a |
+| T microcopy | Partly | Not reviewed | Not reviewed | Partly | Partly | Partly |
+| U architecture | Partly (Fable review) | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Not reviewed |
+| V performance | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Not reviewed | Not reviewed |
+
+## Issues
+
+| ID | Surface | Screen / component | Class | Sev | Current → expected | Root cause and files | Change | Tests and checks | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| FA-001 | Web | Composer layout | Inconsistent, UX | P2 | + and model in a footer row under the card; Queue label; project in an attached tab in Work only → R3-1 to R3-3 | `features/chat/components/Composer/ChatComposerNew.tsx` | 4e8b7b1c7d, 98d6159759 | Running app 1440 and 390, light and dark: card holds +, model, dictation, voice; footer holds Project, Chat/Work, approvals; reminder only after a message, above the card at 390 | Fixed and verified |
+| FA-002 | Web, mobile, extensions | Approvals control | Incorrect copy | P2 | "Auto" meant read-only, "Skip approvals" → Ask / Ask for changes / Auto; "Run actions without asking" | `packages/contracts/types/src/tool-approval-policy.ts` | 38e9965dc7, 7ca58137a8 | Footer shows "Auto" at 1440; mobile AutoApproveSettings pass; phone label pending rebuild | Fixed and verified (web 1440) |
+| FA-003 | Web | Approval banner above the composer | Slop, UX | P3 | Permanent sentence above the composer → request stays in the thread | `ChatComposerNew.tsx` | 4e8b7b1c7d | No banner in the running app | Fixed and verified |
+| FA-004 | Web | Approvals control on the signed-out page | Broken | P1 | Control threw on an unknown policy once shown in Chat → renders nothing | `ComposerPlusMenu.tsx` | 4e8b7b1c7d | Public page tests pass | Fixed but unverified |
+| FA-005 | Web | Muted text on hover surfaces | A11y | P2 | 4.37:1 → 4.91:1 | `app/globals.css` muted token | a9658d70a3 | axe clean after rebuild | Fixed and verified |
+| FA-006 | Web | Project Sources list | A11y | P2 | li role=button with nested buttons → list item with Preview button | `features/projects/components/SourcesPanel.tsx` | 93a69b8fd1 | axe clean after rebuild | Fixed and verified |
+| FA-007 | Web | Settings > Usage balances | A11y | P3 | Invalid dl nesting → one grid group per row | `features/settings/sections/UsageSection.tsx` | f481c1fd71 | axe clean, layout measured | Fixed and verified |
+| FA-008 | Web, Chrome | Tasks list | Broken, State | P2 | Each Work chat listed twice → once | `lib/services/cloud-agent-run-service.ts` | a7305c7fe2 | Read-only SQL check, both lists after rebuild | Fixed and verified |
+| FA-009 | Chrome | Panel menu links | UX | P3 | Each link opened another settings tab → reuses one | `apps/extension/src/features/side-panel/optionsLinks.ts` | bb16802bf8 | Live check, 749 tests | Fixed and verified |
+| FA-010 | Web, Chrome | Memory sheet when memory is off | UX | P3 | Add allowed then refused → disabled with reason | `app/api/memory/route.ts`, `memorySheet.ts` | b06e06bb8c, f39d227b32, da331c1c0c | Live check in Chrome | Fixed and verified |
+| FA-011 | VS Code | Add Memory Fact when account memory is off | UX | P3 | Asked then refused → says so first | `apps/extension-vscode/src/core/commandSetup.ts` | a08005dbaf | Unit tests; not rerun in VS Code | Fixed but unverified |
+| FA-012 | Web | Shared Radix menus hide the page with aria-hidden | A11y | P4 | axe aria-hidden-focus while a modal menu is open | `packages/ui` DropdownMenu default `modal` | none | Reviewed; owner decision | Blocked |
+| FA-013 | Web | Chat / Work toggle | Complexity | P2 | Visible toggle → one conversation (R3-4) | Run lane architecture (Fable review) | none | | Blocked: owner decision on what Pro includes |
+| FA-014 | Web | Inline activity line | Missing | P2 | Activity not under the user message with shimmer → R3-5 | transcript renderer | none | | Issue identified |
+| FA-015 | Web | Model selector | Inconsistent | P2 | Large catalog menu → company rows (R3-6 to R3-8) | model selector components | none | | Issue identified |
+| FA-016 | Web | Session panel | Inconsistent | P2 | Panel order and sections → R3-11 | `features/chat/components/work-session` | none | | Issue identified |
+| FA-017 | Web | Artifact viewer header and storage notice | Slop, Unpolished | P2 | Large notice, cramped toolbar → R3-12 | artifact panel components | none | | Issue identified |
+| FA-018 | Web | Composer tests that predate this work | Regression (old) | P3 | density (1) and focusRing (2) fail on the base commit | Composer tests | none | | Issue identified |
+| FA-019 | Web | Composer focus on load | Unpolished, A11y | P3 | The app's own focus drew the 2 px keyboard outline on every page → ring only after Tab | `packages/ui/unified-chat/src/lib/composer-focus.ts` | 74db27efe3 | Running app: outline none after load, solid 2 px after Tab | Fixed and verified |
+| FA-020 | Web | Model control in a narrow composer | Incorrect | P2 | Icon only below 26rem → shortened model name | `ComposerFooter.tsx` | 2a03d62134 | Running app at 390: "GPT-6 Luna" visible, no overlap | Fixed and verified |
+| FA-021 | Web | Approvals label on phones | UX | P3 | Icon only below sm → short name at every width | `ComposerPlusMenu.tsx` | 7ca58137a8 | Tests pass | Fixed but unverified |
+| FA-022 | Web | File card in the transcript | Unpolished | P3 | Name and details truncated on phones → wrap | `features/chat/components/artifacts/ArtifactCard.tsx` | 321d106a5f | 595 artifact tests pass | Fixed but unverified |
+
+## Next action
+
+Verify FA-021 and FA-022 after the rebuild, then stage B (FA-014, inline activity under the user message).
