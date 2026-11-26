@@ -5845,6 +5845,7 @@ const ChatComposerNewComponent = ({
               onSend={dictation.send}
               onRetry={dictation.retry}
               usageLimited={dictation.usageLimited}
+              waitingForMicrophone={dictation.waitingForMicrophone}
               onUpgrade={onUpgradeRequest}
             />
           )}
