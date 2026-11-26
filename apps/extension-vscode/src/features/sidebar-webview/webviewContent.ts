@@ -8335,6 +8335,15 @@ export function getWebviewContent(
         followTranscriptEnd();
       }
 
+      else if (msg.type === 'turnChangeCount') {
+        messagesEl.querySelectorAll('.turn-changes').forEach(function(row) {
+          if (row.dataset.turnId !== msg.payload.turnId) return;
+          var summary = row.querySelector('.turn-changes__summary');
+          var count = msg.payload.changedFiles;
+          if (summary) summary.textContent = count === 1 ? '1 file changed' : count + ' files changed';
+        });
+      }
+
       else if (msg.type === 'subagents') {
         renderSubagents(msg.payload.tasks);
       }

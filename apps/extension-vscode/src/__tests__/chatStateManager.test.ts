@@ -3629,6 +3629,65 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   });
 
+  it('updates the changed-file count to the saved checkpoint, which includes files a command changed', async () => {
+    const harness = makeHarness();
+    Object.assign(harness.runtime, {
+      offers: vi.fn(async (capability: string) => capability === 'checkpoints'),
+      listReviewableTurnFiles: vi
+        .fn()
+        .mockResolvedValue(new Map([['turn-1', ['sum.py', '__pycache__/sum.cpython-315.pyc']]])),
+    });
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix the bug' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'edit_file',
+      category: 'filesystem',
+      summary: 'Edit sum.py',
+      input: { path: 'sum.py', old_string: 'a', new_string: 'b' },
+    });
+    harness.emit({
+      type: 'tool_execution_end',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 2,
+      emittedAtMs: 2,
+      toolCallId: 'call-1',
+      name: 'edit_file',
+      output: 'Edited',
+      isError: false,
+    });
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'Done.',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
+
+    expect(harness.posted).toContainEqual({
+      type: 'done',
+      payload: expect.objectContaining({ turnId: 'turn-1', changedFiles: 1 }),
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'turnChangeCount',
+        payload: { turnId: 'turn-1', changedFiles: 2 },
+      }),
+    );
+  });
+
   it('reports no changed files when every edit failed', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({
