@@ -471,6 +471,7 @@ import {
   executeStockQuoteTool,
   isStockQuoteTool,
 } from '@/lib/services/stock-quote/stock-quote-tool-service';
+import { executeQuizTool, isQuizTool } from '@/lib/services/quiz-tool-service';
 import {
   executeMapSearchTool,
   isMapSearchNoPlacesResult,
@@ -940,6 +941,7 @@ export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySaf
     isMapSearchTool(toolName) ||
     isWeatherTool(toolName) ||
     isStockQuoteTool(toolName) ||
+    isQuizTool(toolName) ||
     isPlacesSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
@@ -1010,6 +1012,7 @@ function canonicalToolCategory(
   if (isMapSearchTool(toolName)) return 'web-search';
   if (isWeatherTool(toolName)) return 'other';
   if (isStockQuoteTool(toolName)) return 'other';
+  if (isQuizTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
@@ -2659,6 +2662,16 @@ async function runMcpTool(
       : { content: outcome.content, isError: true };
   }
 
+  if (isQuizTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = executeQuizTool(toolCall.args, { toolCallId: toolCall.id });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
   if (isStockQuoteTool(toolCall.qualifiedName)) {
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
@@ -3219,6 +3232,7 @@ export function isToolOffered(
     isMapSearchTool(qualifiedName) ||
     isWeatherTool(qualifiedName) ||
     isStockQuoteTool(qualifiedName) ||
+    isQuizTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||

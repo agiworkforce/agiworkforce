@@ -22,6 +22,7 @@ export const KNOWN_INTERACTIVE_CARD_KINDS = [
   'mcp-app.v1',
   'places.v1',
   'product-comparison.v1',
+  'quiz.v1',
   'stock-quote.v1',
 ] as const;
 export type KnownInteractiveCardKind = (typeof KNOWN_INTERACTIVE_CARD_KINDS)[number];
@@ -368,6 +369,37 @@ export interface ProductComparisonCardBody {
   checkedAt: string;
 }
 
+export const QUIZ_MAX_QUESTIONS = 15;
+export const QUIZ_MIN_OPTIONS = 2;
+export const QUIZ_MAX_OPTIONS = 6;
+export const QUIZ_TITLE_MAX_LENGTH = 120;
+export const QUIZ_PROMPT_MAX_LENGTH = 500;
+export const QUIZ_OPTION_MAX_LENGTH = 200;
+export const QUIZ_EXPLANATION_MAX_LENGTH = 600;
+export const QUIZ_HINT_MAX_LENGTH = 300;
+
+export interface QuizOption {
+  id: string;
+  text: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  prompt: string;
+  options: QuizOption[];
+  correctOptionId: string;
+  explanation: string;
+  hint?: string;
+}
+
+export interface QuizCardBody {
+  title: string;
+  description?: string;
+  /** Which view opens first; the user can switch. */
+  initialMode: 'quiz' | 'flashcards';
+  questions: QuizQuestion[];
+}
+
 export const STOCK_QUOTE_CHART_RANGES = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y'] as const;
 export type StockQuoteChartRange = (typeof STOCK_QUOTE_CHART_RANGES)[number];
 export const STOCK_QUOTE_MAX_CHART_POINTS = 400;
@@ -470,6 +502,11 @@ export type KnownInteractiveCard =
       recognized: true;
       kind: 'product-comparison.v1';
       body: ProductComparisonCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'quiz.v1';
+      body: QuizCardBody;
     })
   | (InteractiveCardCommon & {
       recognized: true;

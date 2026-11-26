@@ -51,6 +51,14 @@ import {
   STOCK_QUOTE_MAX_CHART_POINTS,
   STOCK_QUOTE_MAX_STATS,
   STOCK_QUOTE_SYMBOL_PATTERN,
+  QUIZ_EXPLANATION_MAX_LENGTH,
+  QUIZ_HINT_MAX_LENGTH,
+  QUIZ_MAX_OPTIONS,
+  QUIZ_MAX_QUESTIONS,
+  QUIZ_MIN_OPTIONS,
+  QUIZ_OPTION_MAX_LENGTH,
+  QUIZ_PROMPT_MAX_LENGTH,
+  QUIZ_TITLE_MAX_LENGTH,
 } from '@agiworkforce/types';
 
 export { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl };
@@ -628,6 +636,66 @@ export const StockQuoteCardBodySchema = z
   })
   .strict();
 
+const QuizIdSchema = z.string().regex(/^[a-z0-9_-]{1,32}$/i);
+
+export const QuizCardBodySchema = z
+  .object({
+    title: z.string().min(1).max(QUIZ_TITLE_MAX_LENGTH),
+    description: z.string().min(1).max(QUIZ_PROMPT_MAX_LENGTH).optional(),
+    initialMode: z.enum(['quiz', 'flashcards']),
+    questions: z
+      .array(
+        z
+          .object({
+            id: QuizIdSchema,
+            prompt: z.string().min(1).max(QUIZ_PROMPT_MAX_LENGTH),
+            options: z
+              .array(
+                z
+                  .object({ id: QuizIdSchema, text: z.string().min(1).max(QUIZ_OPTION_MAX_LENGTH) })
+                  .strict(),
+              )
+              .min(QUIZ_MIN_OPTIONS)
+              .max(QUIZ_MAX_OPTIONS),
+            correctOptionId: QuizIdSchema,
+            explanation: z.string().min(1).max(QUIZ_EXPLANATION_MAX_LENGTH),
+            hint: z.string().min(1).max(QUIZ_HINT_MAX_LENGTH).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(QUIZ_MAX_QUESTIONS),
+  })
+  .strict()
+  .superRefine((body, ctx) => {
+    const questionIds = new Set<string>();
+    body.questions.forEach((question, index) => {
+      if (questionIds.has(question.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', index, 'id'],
+          message: 'duplicate question id',
+        });
+      }
+      questionIds.add(question.id);
+      const optionIds = question.options.map((option) => option.id);
+      if (new Set(optionIds).size !== optionIds.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', index, 'options'],
+          message: 'duplicate option id',
+        });
+      }
+      if (!optionIds.includes(question.correctOptionId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', index, 'correctOptionId'],
+          message: 'the correct option is not one of the options',
+        });
+      }
+    });
+  });
+
 export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | null {
   const envelope = InteractiveCardEnvelopeSchema.safeParse(
     (payload as { card?: unknown } | null | undefined)?.card,
@@ -659,7 +727,9 @@ export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | n
                   ? ProductComparisonCardBodySchema.safeParse(rawBody)
                   : kind === 'stock-quote.v1'
                     ? StockQuoteCardBodySchema.safeParse(rawBody)
-                    : McpAppCardBodySchema.safeParse(rawBody);
+                    : kind === 'quiz.v1'
+                      ? QuizCardBodySchema.safeParse(rawBody)
+                      : McpAppCardBodySchema.safeParse(rawBody);
   if (!parsed.success) return { ...common, recognized: false, kind };
 
   return { ...common, recognized: true, kind, body: parsed.data } as InteractiveCard;
