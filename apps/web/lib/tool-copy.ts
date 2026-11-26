@@ -28,6 +28,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
   },
+  create_quiz: {
+    label: 'Quiz',
+    description:
+      'Shows a multiple-choice quiz you answer one question at a time, with feedback and a score, or as flashcards.',
+  },
   get_stock_quote: {
     label: 'Stock quote',
     description:

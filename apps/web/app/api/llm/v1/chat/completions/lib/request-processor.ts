@@ -511,6 +511,12 @@ import {
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
+  createQuizToolDefinition,
+  hasQuizIntent,
+  QUIZ_CARD_KIND,
+  QUIZ_TOOL_NAME,
+} from '@/lib/services/quiz-tool-service';
+import {
   createStockQuoteToolDefinition,
   hasStockQuoteIntent,
   resolveStockQuoteProvider,
@@ -1406,6 +1412,27 @@ export function applyWeatherToolCapability(
  * Live stock quotes: offered when the turn asks about a stock and a market-data
  * provider is configured. The result renders as a stock card.
  */
+/** An interactive quiz card when the turn asks for a quiz, flashcards or to be tested. */
+export function applyQuizToolCapability(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(QUIZ_CARD_KIND) !== true ||
+    !hasQuizIntent(params.userMessage)
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== QUIZ_TOOL_NAME),
+    createQuizToolDefinition(),
+  ];
+  return { name: QUIZ_TOOL_NAME, fitsTurn: true };
+}
+
 export function applyStockQuoteToolCapability(
   request: ChatCompletionRequest,
   params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
@@ -5646,6 +5673,12 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+  });
+
+  applyQuizToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
   });
 
   applyStockQuoteToolCapability(chatRequest, {
