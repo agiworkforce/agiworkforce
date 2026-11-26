@@ -72,7 +72,7 @@ export function VoiceInputButton({
         }
         aria-pressed={active}
         className={cn(
-          'relative flex h-9 min-h-0 w-9 touch-manipulation items-center justify-center rounded-full text-muted-foreground transition-all duration-quick hover:bg-muted/60 hover:text-foreground',
+          'relative flex h-8 min-h-0 w-8 sm:h-9 sm:w-9 touch-manipulation items-center justify-center rounded-full text-muted-foreground transition-all duration-quick hover:bg-muted/60 hover:text-foreground',
           PHONE_TOUCH_HIT_AREA_CLASS,
           !isSupported && 'cursor-not-allowed opacity-40',
           disabled && 'cursor-not-allowed opacity-50',

@@ -5954,9 +5954,10 @@ const ChatComposerNewComponent = ({
                   }}
                   disabled={composerDisabled}
                   className={cn(
-                    // D-1: a plain + at rest, with a 36 px target; the count
+                    // D-1: a plain + at rest; 32 px on phones beside the mic, 36 px
+                    // above sm. The phone hit area keeps a 44 px target. The count
                     // badge, not a tint, says tools are on.
-                    'relative flex h-9 min-h-0 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
+                    'relative flex h-8 min-h-0 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
                     PHONE_TOUCH_HIT_AREA_CLASS,
                     composerDisabled && 'cursor-not-allowed opacity-50',
                   )}
@@ -6333,7 +6334,7 @@ const ChatComposerNewComponent = ({
           >
             {/* Chat | Work sits on the face at every width and in an
             existing chat, so the "+" menu carries no Mode row. */}
-            {projectPicker && !imageMode && (
+            {projectPicker && !imageMode && !videoMode && (
               <div className="relative -ms-1.5 shrink-0" ref={projectPickerRef}>
                 <div
                   data-testid={workScopeBarVisible ? 'composer-work-bar' : 'composer-project-tab'}

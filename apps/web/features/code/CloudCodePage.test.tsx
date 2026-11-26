@@ -2988,7 +2988,7 @@ describe('CloudCodePage', () => {
       resolvePolicy({ defaultPolicy: 'auto_approve_read_only' });
     });
 
-    await waitFor(() => expect(trigger).toHaveTextContent('Auto'));
+    await waitFor(() => expect(trigger).toHaveTextContent('Ask for changes'));
     expect(trigger).toHaveAttribute('aria-busy', 'false');
   });
 
