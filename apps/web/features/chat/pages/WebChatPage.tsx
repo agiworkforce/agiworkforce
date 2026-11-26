@@ -7441,13 +7441,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       onCopyMarkdown={
                         displayedMessages.length > 0
                           ? () => {
-                              void copyConversationMarkdown(
+                              copyConversationMarkdown(
                                 activeConversationTitle,
                                 displayedMessages.map((message) => ({
                                   role: message.role,
                                   content:
                                     typeof message.content === 'string' ? message.content : '',
                                 })),
+                              ).then(
+                                () => toast.success('Copied to clipboard'),
+                                () => toast.error('Could not copy to clipboard'),
                               );
                             }
                           : undefined

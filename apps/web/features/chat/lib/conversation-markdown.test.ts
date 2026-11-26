@@ -18,4 +18,22 @@ describe('Copy as Markdown on the public window', () => {
     expect(write.mock.calls[0]?.[0]).toContain('## Assistant');
     expect(write.mock.calls[0]?.[0]).toContain('Here is the plan.');
   });
+
+  it('keeps the name of a file the model linked inside its sandbox, not the address', () => {
+    const markdown = conversationAsMarkdown('Budget', [
+      {
+        role: 'assistant',
+        content: 'Created [budget.xlsx](sandbox:/api/files/502365be) with the values.',
+      },
+    ]);
+    expect(markdown).toContain('Created budget.xlsx with the values.');
+    expect(markdown).not.toContain('sandbox:');
+  });
+
+  it('leaves ordinary links alone', () => {
+    const markdown = conversationAsMarkdown('Links', [
+      { role: 'assistant', content: 'See [the docs](https://example.com/docs).' },
+    ]);
+    expect(markdown).toContain('[the docs](https://example.com/docs)');
+  });
 });
