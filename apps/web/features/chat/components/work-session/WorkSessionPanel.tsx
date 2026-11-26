@@ -3,7 +3,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Brain,
-  ChartColumn,
   CheckCircle2,
   ChevronRight,
   Circle,
@@ -55,7 +54,6 @@ import {
 } from '@/features/desktop-host/components/PanelWindow';
 import type { PanelWindowControls } from '@/features/desktop-host/lib/panel-windows';
 import {
-  AGI_WORK_LABEL,
   CHAT_DOCK_FALLBACK_TITLE,
   CHAT_DOCK_PANEL_LABEL,
   TASK_DOCK_ARTIFACTS_LABEL,
@@ -67,7 +65,6 @@ import {
   TASK_DOCK_FALLBACK_TITLE,
   TASK_DOCK_KNOWLEDGE_LABEL,
   TASK_DOCK_LABEL,
-  TASK_DOCK_OUTPUTS_EMPTY,
   TASK_DOCK_OUTPUTS_LABEL,
   TASK_DOCK_PANEL_LABEL,
   TASK_DOCK_PROGRESS_EMPTY,
@@ -1011,11 +1008,7 @@ export function WorkSessionPanel({
     );
 
   const outputsSection = (
-    <DockSection
-      label={TASK_DOCK_OUTPUTS_LABEL}
-      count={summary.outputs.length}
-      {...(agiWork ? { empty: { icon: ChartColumn, caption: TASK_DOCK_OUTPUTS_EMPTY } } : {})}
-    >
+    <DockSection label={TASK_DOCK_OUTPUTS_LABEL} count={summary.outputs.length}>
       <OutputsList outputs={summary.outputs} />
     </DockSection>
   );
@@ -1079,12 +1072,10 @@ export function WorkSessionPanel({
           <SidePanelResizeHandle label={`Resize ${panelLabel}`} />
         )}
         <div className="flex items-center gap-2 border-b border-border/30 px-4 py-3">
-          <PanelRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-h5 text-foreground" title={dockTitle}>
               {dockTitle}
             </h2>
-            {agiWork && <p className="text-caption text-muted-foreground">{AGI_WORK_LABEL}</p>}
           </div>
           {windowControls ? (
             <PanelWindowButton

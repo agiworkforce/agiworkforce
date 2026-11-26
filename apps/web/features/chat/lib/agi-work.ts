@@ -47,7 +47,7 @@ export const CHAT_DOCK_PANEL_LABEL = 'Chat details';
 
 export const CHAT_DOCK_FALLBACK_TITLE = 'This chat';
 
-export const TASK_DOCK_CONTEXT_LABEL = 'Context';
+export const TASK_DOCK_CONTEXT_LABEL = 'Used in this session';
 
 export const TASK_DOCK_STEPS_LABEL = 'session steps';
 
