@@ -60,6 +60,22 @@ describe('sidebar action status', () => {
     vi.restoreAllMocks();
   });
 
+  it('marks an answer the user stopped', () => {
+    boot();
+    post({ type: 'token', payload: { text: 'Lighthouses mark the edge between land and' } });
+    post({ type: 'done', payload: { stopped: true } });
+    const note = document.querySelector('.message.assistant .message-stopped');
+    expect(note?.textContent).toBe('Response stopped.');
+    expect(note?.getAttribute('role')).toBe('status');
+  });
+
+  it('does not mark an answer that finished', () => {
+    boot();
+    post({ type: 'token', payload: { text: 'Done.' } });
+    post({ type: 'done', payload: {} });
+    expect(document.querySelector('.message-stopped')).toBeNull();
+  });
+
   it('leaves no activity group on a plain answer whose only row is the turn status', () => {
     boot();
     post({
