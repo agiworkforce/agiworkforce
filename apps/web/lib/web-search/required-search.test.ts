@@ -108,6 +108,26 @@ describe('resolveWebSearchRequirement', () => {
     });
   });
 
+  it('does not force a search on a Work run that only makes files', () => {
+    expect(
+      resolveWebSearchRequirement({
+        ...base,
+        agiWorkRun: true,
+        userMessage: 'Make squares.csv with n and n squared for n from 1 to 10, plus a line chart.',
+      }).required,
+    ).toBe(false);
+  });
+
+  it('still requires a search on a Work run that asks for a search', () => {
+    expect(
+      resolveWebSearchRequirement({
+        ...base,
+        agiWorkRun: true,
+        userMessage: 'Make a table of the latest Mac Studio prices from the web',
+      }).required,
+    ).toBe(true);
+  });
+
   it('requires a search when the user asked for one in the message text', () => {
     expect(
       resolveWebSearchRequirement({ ...base, userMessage: 'look up the current release' }),

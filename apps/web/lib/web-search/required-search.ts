@@ -183,11 +183,27 @@ function isTransformationRequest(value: string): boolean {
   return TRANSFORMATION_VERB.test(rest);
 }
 
+function isSelfContainedWorkRun(input: WebSearchRequirementInput): boolean {
+  const request = requestText(input.userMessage);
+  return (
+    isTransformationRequest(request) &&
+    !input.researchTask &&
+    explicitWebSearchRequestSignals(request).length === 0 &&
+    !detectFreshnessIntent(request, input.now)
+  );
+}
+
 function classifyWebSearchRequirement(input: WebSearchRequirementInput): WebSearchRequirement {
   if (input.webSearchEnabled === false) return NOT_REQUIRED;
   if (input.searchRequested === true) return { required: true, source: 'explicit_mode' };
   if (hasExplicitWebSearchOptOut(input.userMessage)) return NOT_REQUIRED;
-  if (input.agiWorkRun) return { required: true, source: 'work_mode' };
+  // A Work run is usually research, so it searches by default. A run that only
+  // makes or reshapes something ("Make squares.csv and a chart of it") has
+  // nothing to look up; forcing a search there made the model search anyway
+  // and tell the user "I'll run a web search now, as you asked."
+  if (input.agiWorkRun && !isSelfContainedWorkRun(input)) {
+    return { required: true, source: 'work_mode' };
+  }
   if (isSelfContainedResponseRequest(input.userMessage)) return NOT_REQUIRED;
   const request = requestText(input.userMessage);
   const hintsCount =
