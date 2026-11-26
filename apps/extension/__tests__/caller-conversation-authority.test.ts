@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ManagedCloudAccountWorkspaces } from '@agiworkforce/cloud-contracts';
 import {
+  CALLER_AUTHORITY_PROOF_TTL_MS,
   captureCallerConversationContext,
   assertCallerConversationAuthority,
 } from '../src/features/cloud-bridge/callerConversationAuthority';
@@ -130,6 +131,35 @@ describe('original caller conversation authority', () => {
       { limit: 1, offset: 0 },
       expect.objectContaining({ organizationId: null }),
     );
+  });
+  it('reuses a fresh account proof for repeated checks but still reads the local scope', async () => {
+    const h = fixture();
+    const check = () =>
+      assertCallerConversationAuthority(binding, 'fixture-local', () => true, undefined, h.deps);
+    await check();
+    await check();
+    await check();
+    expect(h.deps.readWorkspace).toHaveBeenCalledTimes(2);
+    expect(h.getConversation).toHaveBeenCalledTimes(1);
+    expect(h.deps.readLocal).toHaveBeenCalledTimes(4);
+    h.entry.projectId = 'moved-in-this-browser';
+    await expect(check()).rejects.toThrow('project or workspace changed');
+  });
+  it('proves the account again once the proof is stale or after a failure', async () => {
+    vi.useFakeTimers();
+    try {
+      const h = fixture();
+      const check = () =>
+        assertCallerConversationAuthority(binding, 'fixture-local', () => true, undefined, h.deps);
+      await check();
+      vi.advanceTimersByTime(CALLER_AUTHORITY_PROOF_TTL_MS + 1);
+      h.deps.readWorkspace.mockResolvedValueOnce(workspace(orgId));
+      await expect(check()).rejects.toThrow();
+      await check();
+      expect(h.deps.readWorkspace).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it.each([undefined, 'another-local'])(
     'refuses a different or missing local conversation %s before reads',

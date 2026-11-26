@@ -791,7 +791,11 @@ export async function executeChromeManagedChat(
   let tools =
     getModelMetadataById(routing.modelKey)?.capabilities.tools === true ? initialTools : [];
   let custodyAdmitted = false;
-  const custodyFailure = (error: unknown): ChromeManagedChatResult => ({
+  const custodyFailure = (error: unknown): ChromeManagedChatResult => {
+    console.warn('[managed-chat] browser task stopped:', error);
+    return custodyFailureResult(error);
+  };
+  const custodyFailureResult = (error: unknown): ChromeManagedChatResult => ({
     status: 'error',
     code: request.signal?.aborted ? 'cancelled' : 'protocol_error',
     message: request.signal?.aborted
