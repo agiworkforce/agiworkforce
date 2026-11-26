@@ -263,7 +263,7 @@ function DocumentChip({
 }) {
   const { Icon, label: kindLabel } = documentKind(preview.file.type);
   const name = preview.file.name;
-  const displayName = name.length > 20 ? name.slice(0, 17) + '...' : name;
+  const displayName = middleTruncateFileName(name, 20);
 
   return (
     <motion.div
@@ -384,3 +384,17 @@ function AttachmentPreviewComponent({
 
 export const AttachmentPreview = memo(AttachmentPreviewComponent);
 AttachmentPreview.displayName = 'AttachmentPreview';
+
+/**
+ * D-6: shorten a file name in the middle so its extension stays readable
+ * ("quarterly-…-final.pdf"); the full name is in the chip's tooltip.
+ */
+export function middleTruncateFileName(name: string, max: number): string {
+  const chars = Array.from(name);
+  if (chars.length <= max) return name;
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 && name.length - dot <= 8 ? name.slice(dot) : '';
+  const tail = Math.max(Array.from(extension).length + 4, Math.floor((max - 1) / 3));
+  const head = Math.max(1, max - 1 - tail);
+  return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - tail).join('')}`;
+}
