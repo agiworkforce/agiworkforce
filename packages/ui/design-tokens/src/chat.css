@@ -570,3 +570,38 @@ h3[data-markdown-heading] {
     outline-color: Highlight;
   }
 }
+
+/* Design revision 3, R3-5: the running activity line sweeps from the muted
+   text colour to the primary one and back, so it stays readable throughout. */
+.chat-activity-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    currentColor 0%,
+    currentColor 40%,
+    var(--chat-text-primary) 50%,
+    currentColor 60%,
+    currentColor 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: chat-activity-shimmer 2.2s linear infinite;
+}
+
+@keyframes chat-activity-shimmer {
+  from {
+    background-position: 110% 0;
+  }
+  to {
+    background-position: -110% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .chat-activity-shimmer {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
