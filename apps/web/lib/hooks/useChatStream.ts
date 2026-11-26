@@ -40,7 +40,7 @@ import {
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import { accountSecurityVerifyPageHref } from '@agiworkforce/cloud-contracts/account-security';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
-import { hasExplicitWebSearchIntent } from '@agiworkforce/search';
+import { webSearchAskedInText } from '@/lib/web-search/asked-in-text';
 import { useSession } from '@/lib/identity/client';
 import {
   useSessionSnapshot,
@@ -4337,7 +4337,7 @@ export function useChatStream(
         metadata: {
           artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
           ...(options.webSearch ? { webSearchRequested: true } : {}),
-          ...(hasExplicitWebSearchIntent(content) ? { webSearchAskedInText: true } : {}),
+          ...(webSearchAskedInText(content) ? { webSearchAskedInText: true } : {}),
           agentActivity: startAgentActivityLocally({
             sessionId: conversationId,
             turnId: assistantMessageId,
