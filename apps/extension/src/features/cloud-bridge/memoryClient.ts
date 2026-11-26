@@ -27,6 +27,8 @@ export type AccountMemory = Pick<
 export interface AccountMemoryPage {
   memories: AccountMemory[];
   hasMore: boolean;
+  /** False when memory is off for this account; absent when the server does not say. */
+  memoryEnabled?: boolean;
 }
 
 export type MemoryCommandStatus = ManagedMemoryCommandStatus | 'failed';
@@ -82,7 +84,11 @@ export function parseAccountMemory(value: unknown): AccountMemory {
 export function parseAccountMemoryPage(value: unknown): AccountMemoryPage {
   const parsed = parseManagedMemoryListResponse(value);
   if (!parsed) throw new Error('Memory response was missing a memory list');
-  return { memories: parsed.memories.map(toAccountMemory), hasMore: parsed.hasMore };
+  return {
+    memories: parsed.memories.map(toAccountMemory),
+    hasMore: parsed.hasMore,
+    ...(parsed.memoryEnabled === undefined ? {} : { memoryEnabled: parsed.memoryEnabled }),
+  };
 }
 
 export function parseAccountMemoryList(value: unknown): AccountMemory[] {
