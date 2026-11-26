@@ -3921,7 +3921,10 @@ export function getWebviewContent(
       sessionIdentitySeparator.hidden = !showProviderIdentity || !activeProviderIdentity;
       sessionIdentity.setAttribute('data-boundary', spec.boundary);
       var title = spec.title;
-      if (activeProviderIdentity && activeRuntimeSource !== 'runtime-unavailable') {
+      // On a Cloud route the provider is the route's own internal id
+      // (managed_cloud), which says nothing the label does not.
+      if (activeProviderIdentity && activeRuntimeSource !== 'runtime-unavailable' &&
+          spec.boundary !== 'cloud') {
         title += ' · Provider: ' + activeProviderIdentity;
       }
       if (activeAccountIdentity &&

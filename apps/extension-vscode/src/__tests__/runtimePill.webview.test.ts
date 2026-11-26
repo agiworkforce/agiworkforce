@@ -205,12 +205,13 @@ describe('header trust-boundary pill', () => {
   it('shows the Managed Cloud plan owner in the stable identity', () => {
     executeWebviewScript();
     postUsageMeter('managed-plan');
-    postSessionBoundary('managed');
+    postSessionBoundary('managed', 'managed_cloud');
     postSignedInAccount();
 
     expect(pill().root?.title).toContain('Account: Ada Lovelace (ada@example.com)');
     expect(pill().root?.title).toContain('Pro plan');
     expect(pill().root?.getAttribute('aria-label')).toContain('Cloud');
+    expect(pill().root?.title).not.toContain('Provider:');
   });
 
   it('identifies the signed-in account in BYOK without claiming it pays the provider', () => {
