@@ -773,8 +773,11 @@ enum Command {
         /// that isn't the configured default.
         #[arg(long)]
         provider: Option<String>,
+        /// Run every tool without asking, commands and file edits included. Use it
+        /// only in a folder the run may change.
         #[arg(long)]
         full_auto: bool,
+        /// Print the result as JSON.
         #[arg(long)]
         json: bool,
     },
