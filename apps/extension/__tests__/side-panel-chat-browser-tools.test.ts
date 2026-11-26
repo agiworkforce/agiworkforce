@@ -276,6 +276,7 @@ function harness(
     parseChatBrowserToolCall,
     browserTaskGoalWithUserRequest,
     armManagedStreamInactivityWatchdog: vi.fn(),
+    localToolHandoffs: new Set<string>(),
     MAX_CHAT_TOOL_RESULT_CHARS,
     handleStreamError: vi.fn(),
   };
