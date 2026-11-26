@@ -26,7 +26,7 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 | R-2 | Skills inventory and Fable consultation (3) | Done | n/a | n/a | Fable 5.2 report recorded below; skills used: orchestrator (routing), unslop/antislop and design-taste for visual work |
 | R-3 | Design package: composer, right panel, model selector, states (4, 5, 9; revision 2) | Designing (revision 2) | Design canvas https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N | | Revision 1 superseded in part by the owner's corrections; decisions D-1 to D-15 in "Design revision 2" |
 | R-4 | Visual direction: plain, compact, concise copy (5 general) | Partial | Partial | Partial | Routine fixes landed on Web (see Done so far); sweep continues per screen |
-| R-5 | Composer redesign (5 composer; revision 2 D-1 to D-6) | S1a implemented | S1a verified 1440 light | S1a verified (queue sent after the reply) | Next: S1b footer row outside the card; evidence `evidence/web/2026-11-25-S1a-composer/` |
+| R-5 | Composer redesign (5 composer; revision 2 D-1 to D-6) | S1a and S1b implemented | S1b verified 1440 light and dark, 390 light, reply and home | S1a verified (queue sent after the reply) | Next: S2 model selector; evidence `evidence/web/2026-11-25-S1a-composer/`, `evidence/web/2026-11-26-S1b/` |
 | R-6 | Artifact panel (5 artifact panel) | Implemented 102969308d | Verified 1440, 390, 360 touch | Verified | Keep; recheck after composer/panel redesign |
 | R-7 | Right panel contextual redesign (5 right panel) | Not started (structural) | | | Known defects: 2/2 ticked before Start work, title repeats prompt, empty Outputs on simple answers |
 | R-8 | Unify Chat and Work (6) | Not started (structural) | | | Needs Fable advice and owner review; migration of existing chats |
@@ -305,7 +305,7 @@ Pending. Each entry needs the source URL and the date verified.
 ## Next action
 
 - **Design:** revision 2 is on the canvas (page "Revision 2"). Decisions D-1 to D-15 are final unless the owner reopens one.
-- **Implementation continuation point:** S1a is done (fea49aedb8). The next stage is S1b: the footer row outside the card in `ChatComposerNew.tsx` and a plain `+`. The tests that pin the old layout must be rewritten: `ChatComposerNew.test.tsx` (the `.chat-composer-row` and `.chat-composer-leading-end` assertions) and `e2e/composer-resting-geometry.spec.ts`. After S1b, continue with S2 to S7 in order.
+- **Implementation continuation point:** S1a (fea49aedb8) and S1b are done: the card holds the draft and the Send, Queue or Stop slot (`.chat-composer-send`); `+`, dictation, voice, Chat/Work and project sit left in `.chat-composer-footer` under the card, and Style, the model and approvals sit right; `+`, dictation and voice are plain glyphs with 36 px targets. Unit tests and `e2e/composer-resting-geometry.spec.ts` follow the new layout (the e2e spec was updated but not run: it needs the Playwright web project and an account with a conversation). Next: S2, the company-row model selector, then S3 to S7 in order. A full `tsc --noEmit` for apps/web runs out of memory on this 16 GB machine even at 6 GB heap; the production build (which type-checks) passed.
 - **Owner instruction (25 Nov, evening):** test the other applications now. Desktop is next, then Mobile, CLI, VS Code and Chrome, with one app under test at a time. The S1b to S7 work resumes when the owner says so or when the app passes leave time.
 
 ## Appendix: owner brief, 25 November 2026 (verbatim)
