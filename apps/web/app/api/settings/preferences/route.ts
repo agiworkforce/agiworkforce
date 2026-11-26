@@ -146,7 +146,7 @@ async function handleGet(request: NextRequest) {
     : undefined;
   const availableSwitches = readsCapabilities ? AVAILABLE_CAPABILITY_SWITCHES : undefined;
 
-  // Whether the account may choose "Skip approvals" is the workspace's answer,
+  // Whether the account may choose "Run actions without asking" is the workspace's answer,
   // not the client's: the settings pane has to render a control it is allowed
   // to offer rather than one the tool gate would silently overrule.
   const autonomousToolApprovalsAllowed =
