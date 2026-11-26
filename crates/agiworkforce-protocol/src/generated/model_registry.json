@@ -34,31 +34,31 @@
       "residencyRegions": ["us", "eu", "ae"],
       "evidenceRefs": []
     },
-    "gpt-6.1-sol": {
+    "gpt-6.2-sol": {
       "identity": {
-        "key": "gpt-6.1-sol",
-        "displayName": "GPT-6.1 Sol",
+        "key": "gpt-6.2-sol",
+        "displayName": "GPT-6.2 Sol",
         "provider": "openai",
         "developer": "openai",
-        "providerModelId": "gpt-6.1-sol",
-        "openRouterSlug": "openai/gpt-6.1-sol",
+        "providerModelId": "gpt-6.2-sol",
+        "openRouterSlug": "openai/gpt-6.2-sol",
         "kind": "reasoning",
         "openWeight": false,
         "license": "proprietary",
-        "aliases": ["openai/gpt-6.1-sol"],
+        "aliases": ["openai/gpt-6.2-sol"],
         "family": "gpt-balanced",
-        "version": "6.1"
+        "version": "6.2"
       },
       "lifecycle": {
         "status": "active",
         "availability": "live",
-        "released": "September 2026",
+        "released": "November 2026",
         "deprecationDate": null,
         "deprecated": false,
         "releasedOn": null,
         "deprecatedOn": null,
         "stage": "promoted",
-        "stagedOn": "2026-10-07",
+        "stagedOn": "2026-11-26",
         "stageSource": "catalog/model-families.json#openai/gpt-balanced",
         "replacedBy": null
       },
@@ -12548,7 +12548,7 @@
   "providerModelKeys": {
     "openai": [
       "gpt-6-astra",
-      "gpt-6.1-sol",
+      "gpt-6.2-sol",
       "gpt-6-luna",
       "gpt-image-2.5-sunburst",
       "gpt-image-2.5-flare",
@@ -13023,10 +13023,10 @@
         "verifiedOn": "2026-09-06"
       }
     },
-    "openai/gpt-6.1-sol": {
-      "modelKey": "gpt-6.1-sol",
+    "openai/gpt-6.2-sol": {
+      "modelKey": "gpt-6.2-sol",
       "provider": "openai",
-      "providerModelId": "gpt-6.1-sol",
+      "providerModelId": "gpt-6.2-sol",
       "harnessId": "openai/responses",
       "trustModes": ["managed_cloud", "byok"],
       "availability": "live",
@@ -23706,7 +23706,7 @@
       "codeExecution": true,
       "promptCaching": true
     },
-    "gpt-6.1-sol": {
+    "gpt-6.2-sol": {
       "textInput": true,
       "imageInput": true,
       "audioInput": false,
@@ -33708,7 +33708,7 @@
         }
       ]
     },
-    "gpt-6.1-sol": {
+    "gpt-6.2-sol": {
       "currency": "USD",
       "unit": "per_million_tokens",
       "inputPerMillion": 2,
@@ -36799,11 +36799,11 @@
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-04-30"
     },
-    "gpt-6.1-sol": {
+    "gpt-6.2-sol": {
       "contextTokens": 1050000,
       "maxInputTokens": 922000,
       "maxOutputTokens": 128000,
-      "knowledgeCutoff": "2026-04-30"
+      "knowledgeCutoff": "2026-06-01"
     },
     "gpt-6-luna": {
       "contextTokens": 1050000,
@@ -37447,7 +37447,7 @@
   },
   "benchmarks": {
     "gpt-6-astra": {},
-    "gpt-6.1-sol": {},
+    "gpt-6.2-sol": {},
     "gpt-6-luna": {},
     "claude-fable-5-1": {},
     "claude-opus-5-5": {},
@@ -38588,6 +38588,13 @@
       "verifiedBy": "owner-direction-2026-11-16",
       "status": "ROSTER",
       "notes": "On the owner's instruction of 2026-11-16 that Free accounts get the fast OpenAI model and Claude Haiku 5.5, the anthropic/claude-haiku family joins tierAllowedModels.economy and claude-haiku-5-5 takes tierPolicy.minTier free. Together those are what admit a model to the Free plan, as they already do for the openai/gpt-fast family, so the Free roster, the web and phone pickers and the server's Free admission all read the same answer. A Free turn on it is metered against the Free usage windows in packages/contracts/types/src/managed-usage-limits.ts like any other Free turn; it does not go through the ended free model promotion. Paid plans already reached the model, because its price put its derived floor at Basic, so no paid plan gains or loses a model. No routing slot, task route or default changes: Auto on Free stays on the free_workhorse slot. The row lists $0.10/$0.50 per million input/output for prompts up to 100,000 tokens, the same as gpt-6-luna. No provider call was made."
+    },
+    {
+      "id": "verification/2026-11-26/97",
+      "date": "2026-11-26",
+      "verifiedBy": "owner-direction-2026-11-26",
+      "status": "ADDITION",
+      "notes": "On the owner's instruction of 2026-11-26 to change GPT-6.1 Sol to GPT-6.2 Sol everywhere, gpt-6.2-sol replaces gpt-6.1-sol in the openai/gpt-balanced slot and gpt-6.1-sol is retired with replacedBy gpt-6.2-sol. Read from developers.openai.com/api/docs/models/gpt-6.2-sol on 2026-11-26: 1,050,000 token context, 922,000 input, 128,000 output, Jun 01 2026 cutoff, text and image input, text output, reasoning tokens. The launch post (openai.com/index/introducing-gpt-6-2-astra-sol, 2026-11-17) says Sol keeps GPT-6.1 Sol’s rates of $2 input, $0.10 cached input and $10 output; cache write $2.50 and the 272K tier are carried from GPT-6.1 Sol. Effort levels low to max with medium the default and none rejected are carried from GPT-6.1 Sol; OpenAI’s model page was not read for them. No live call was made and the eval gate was not run."
     }
   ],
   "retiredModels": {
@@ -39266,6 +39273,39 @@
       "metadataSource": "catalog/models.curation.json#gpt-5.6-terra",
       "metadataPreserved": true
     },
+    "gpt-6.1-sol": {
+      "id": "gpt-6.1-sol",
+      "displayName": "GPT-6.1 Sol",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "contextWindow": 1050000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 2026",
+      "retiredOn": "2026-11-26",
+      "replacedBy": "gpt-6.2-sol",
+      "metadataSource": "catalog/models.curation.json#gpt-6.1-sol",
+      "metadataPreserved": true
+    },
     "gpt-image-2": {
       "id": "gpt-image-2",
       "displayName": "GPT Image 2",
@@ -39895,13 +39935,13 @@
       "canonicalFamily": "gpt-balanced",
       "tier": "balanced",
       "lifecyclePolicy": "stable",
-      "activeModelKey": "gpt-6.1-sol",
-      "activeGeneration": "6.1",
+      "activeModelKey": "gpt-6.2-sol",
+      "activeGeneration": "6.2",
       "activeLifecycle": "stable",
-      "previousModelKey": "gpt-5.6-terra",
+      "previousModelKey": "gpt-6.1-sol",
       "fallbackChain": [],
-      "promotedAt": "2026-10-07",
-      "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+      "promotedAt": "2026-11-26",
+      "promotionReason": "moved on the owner's instruction of 2026-11-26; the eval gate was not run"
     },
     "openai/gpt-fast": {
       "provider": "openai",
@@ -40651,7 +40691,7 @@
           "description": "Shared workhorse general route. Model and provider are selected by the canonical registry."
         },
         "general_balanced": {
-          "modelKey": "gpt-6.1-sol",
+          "modelKey": "gpt-6.2-sol",
           "label": "General Balanced",
           "description": "Shared general balanced route. Model and provider are selected by the canonical registry."
         },
@@ -40801,7 +40841,7 @@
           "description": "Shared voice live route. Model and provider are selected by the canonical registry."
         },
         "voice_live_backend": {
-          "modelKey": "gpt-6.1-sol",
+          "modelKey": "gpt-6.2-sol",
           "label": "Voice Live Backend",
           "description": "Shared voice live backend route. Model and provider are selected by the canonical registry."
         },
@@ -40821,7 +40861,7 @@
           "description": "Shared voice speech route. Model and provider are selected by the canonical registry."
         },
         "general_balanced_pro": {
-          "modelKey": "gpt-6.1-sol",
+          "modelKey": "gpt-6.2-sol",
           "label": "General Balanced Pro",
           "description": "Shared general balanced pro route. Model and provider are selected by the canonical registry."
         },
@@ -40871,7 +40911,7 @@
         "claude-haiku-5-5"
       ],
       "pro_additions": [
-        "gpt-6.1-sol",
+        "gpt-6.2-sol",
         "claude-sonnet-5-5",
         "gemini-4-argon",
         "deepseek-flash",
