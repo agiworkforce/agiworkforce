@@ -21,7 +21,7 @@ const EXPLANATION =
   'From your recent calls. A connector whose recent calls all failed pauses before retrying.';
 const LOADING_COPY = 'Reading connector health';
 const FAILED_COPY = 'Connector health could not be read.';
-const EMPTY_COPY = 'No connector has been called in the last hour, so there is nothing to measure.';
+const EMPTY_COPY = 'No connector calls in the last hour.';
 const RETRY_LABEL = 'Retry';
 const REFRESH_LABEL = 'Refresh';
 

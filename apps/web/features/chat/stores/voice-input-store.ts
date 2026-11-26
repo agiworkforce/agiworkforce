@@ -452,7 +452,7 @@ function buildMediaError(err: unknown): string {
     return 'Microphone permission denied. Please allow access in your browser settings.';
   }
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-    return 'No microphone found. Please connect a microphone and try again.';
+    return 'No microphone found. Connect one and try again.';
   }
   if (name === 'NotReadableError' || name === 'TrackStartError') {
     return 'Your microphone is busy or unavailable. Close other apps using it, then try again.';
