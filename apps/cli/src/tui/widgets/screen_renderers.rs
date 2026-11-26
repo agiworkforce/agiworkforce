@@ -189,7 +189,10 @@ pub fn render_mcp_list(scopes: &[McpScope]) -> String {
     if any_failed {
         body.push("  ※ Run `agi --debug` to see error logs".to_string());
     }
-    body.push("  https://agiworkforce.com/integrations for help".to_string());
+    body.push(format!(
+        "  {} for help",
+        crate::usage_summary::web_link("/integrations")
+    ));
 
     frame(
         "Manage MCP servers".to_string(),
