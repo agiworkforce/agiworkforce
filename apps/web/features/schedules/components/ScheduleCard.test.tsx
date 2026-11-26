@@ -156,6 +156,14 @@ describe('ScheduleCard next-run chips', () => {
     expect(chips.getByText('+2')).toHaveAccessibleName('2 more upcoming runs');
   });
 
+  it('says Paused once in the header of a paused schedule', () => {
+    renderCard({ ...baseSchedule, isEnabled: false, status: 'paused' });
+
+    // The status badge and Next run; no third line under the header.
+    expect(screen.getAllByText(/^paused$/i)).toHaveLength(2);
+    expect(screen.queryByText('Next:')).toBeNull();
+  });
+
   it('shows Paused instead of chips when disabled', () => {
     renderCard({ ...baseSchedule, isEnabled: false });
 

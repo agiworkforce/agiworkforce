@@ -280,7 +280,8 @@ export function ScheduleCard({
                   </ul>
                 </div>
               ) : null
-            ) : schedule.status !== 'completed' ? (
+            ) : schedule.status !== 'completed' && schedule.status !== 'paused' ? (
+              // The status badge already says Paused for a paused schedule.
               <p className="text-sm text-muted-foreground">Paused</p>
             ) : null}
 
