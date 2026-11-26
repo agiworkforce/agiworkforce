@@ -449,16 +449,12 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                 only visible content. */}
             <DialogHeader className="sr-only">
               <DialogTitle>Search unavailable</DialogTitle>
-              <DialogDescription>
-                Something went wrong. Please close and try again.
-              </DialogDescription>
+              <DialogDescription>Close search and try again.</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <Search className="mb-3 h-12 w-12 text-muted-foreground opacity-30" />
               <p className="text-sm font-medium">Search unavailable</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Something went wrong. Please close and try again.
-              </p>
+              <p className="mt-1 text-xs text-muted-foreground">Close search and try again.</p>
             </div>
           </DialogContent>
         </Dialog>

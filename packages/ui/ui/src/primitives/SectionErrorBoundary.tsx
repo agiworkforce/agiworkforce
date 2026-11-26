@@ -139,13 +139,13 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, S
           </div>
 
           <h3 className="mb-2 text-h3 text-foreground">
-            {sectionName ? `${sectionName} Error` : 'Something went wrong'}
+            {sectionName ? `${sectionName} didn't load` : 'Something went wrong'}
           </h3>
 
           <p className="mb-4 max-w-md text-center text-sm text-muted-foreground">
             {sectionName
-              ? `The ${sectionName.toLowerCase()} encountered an unexpected error and could not be displayed.`
-              : 'This section encountered an unexpected error and could not be displayed.'}
+              ? `The ${sectionName.toLowerCase()} section hit an error. Try again.`
+              : 'This section hit an error. Try again.'}
           </p>
 
           {process.env['NODE_ENV'] === 'development' && error && (

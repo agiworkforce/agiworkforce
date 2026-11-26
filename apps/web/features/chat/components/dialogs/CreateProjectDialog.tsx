@@ -83,7 +83,7 @@ function CreateProjectDialogImpl({ open, onOpenChange, onCreated }: CreateProjec
         router.push(`/chat/projects/${project.id}`);
       }
     } catch (err) {
-      setErrorMsg(toUserMessage(err, 'Something went wrong. Please try again.'));
+      setErrorMsg(toUserMessage(err, "Couldn't create the project. Try again."));
       setSubmitState('error');
     }
   }, [
