@@ -408,6 +408,17 @@ function isUnresolvedToolEntry(tool: ToolEntry): boolean {
   );
 }
 
+// Generated files that open in the side panel when a live reply makes them.
+// Images and charts stay inline in the thread.
+const AUTO_OPEN_GENERATED_TYPES: ReadonlySet<ArtifactData['type']> = new Set<ArtifactData['type']>([
+  'document',
+  'spreadsheet',
+  'presentation',
+]);
+// One page session opens each generated file at most once, so closing the panel
+// sticks even though the message re-renders.
+const autoOpenedGeneratedFiles = new Set<string>();
+
 function generatedFileLanguage(file: GeneratedFileMetadataEntry): string {
   const extension = file.fileName.toLowerCase().split('.').pop() ?? '';
   if (file.kind === 'image') return extension || 'image';
@@ -2021,6 +2032,26 @@ const MessageBubbleComponent = function MessageBubble({
       });
     }
   }, [artifacts, isUser, message.id, artifactConversationId, upsertArtifact]);
+
+  // A document, spreadsheet or deck this reply makes opens beside the chat as it
+  // arrives, as a streamed artifact does. Once per file, only in the session that
+  // watched the reply run (reopening an old chat never opens it), and never on a
+  // phone, where the panel would cover the thread.
+  const watchedLiveRef = useRef(false);
+  if (message.isStreaming) watchedLiveRef.current = true;
+  useEffect(() => {
+    if (isUser || !watchedLiveRef.current) return;
+    const fresh = generatedFileArtifacts.filter(
+      (artifact) =>
+        AUTO_OPEN_GENERATED_TYPES.has(artifact.type) && !autoOpenedGeneratedFiles.has(artifact.id),
+    );
+    const newest = fresh[fresh.length - 1];
+    if (!newest) return;
+    for (const artifact of fresh) autoOpenedGeneratedFiles.add(artifact.id);
+    const store = useArtifactsStore.getState();
+    store.selectArtifact(newest.id);
+    store.autoOpenPanel();
+  }, [generatedFileArtifacts, isUser]);
 
   const metadataSearchResults = message.metadata?.searchResults;
   const metadataCitations = message.metadata?.citations;
