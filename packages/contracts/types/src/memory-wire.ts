@@ -35,6 +35,11 @@ export interface ManagedMemoryRecord {
 export interface ManagedMemoryListResponse {
   memories: ManagedMemoryRecord[];
   hasMore: boolean;
+  /**
+   * Whether new memories can be saved: the member's own memory switch and the
+   * workspace policy together. Absent from older servers, so read it as unknown.
+   */
+  memoryEnabled?: boolean;
 }
 
 export interface ManagedMemoryItemResponse {
@@ -272,7 +277,17 @@ function parseRecords(value: unknown): ManagedMemoryRecord[] {
 
 export function parseManagedMemoryListResponse(value: unknown): ManagedMemoryListResponse | null {
   if (!isRecord(value) || !Array.isArray(value['memories'])) return null;
-  return { memories: parseRecords(value['memories']), hasMore: value['hasMore'] === true };
+  return {
+    memories: parseRecords(value['memories']),
+    hasMore: value['hasMore'] === true,
+    ...memoryEnabledField(value),
+  };
+}
+
+function memoryEnabledField(value: Record<string, unknown>): { memoryEnabled?: boolean } {
+  return typeof value['memoryEnabled'] === 'boolean'
+    ? { memoryEnabled: value['memoryEnabled'] }
+    : {};
 }
 
 export function parseManagedMemoryStrictPageResponse(
@@ -291,7 +306,7 @@ export function parseManagedMemoryStrictPageResponse(
     if (!memory) return null;
     memories.push(memory);
   }
-  return { memories, hasMore: value['hasMore'] };
+  return { memories, hasMore: value['hasMore'], ...memoryEnabledField(value) };
 }
 
 export function parseManagedMemoryItemResponse(value: unknown): ManagedMemoryItemResponse | null {
