@@ -58,6 +58,12 @@ export const RUN_GUIDANCE_HEADING = 'More details from me for this task';
 
 export interface AgentLoopOptions {
   maxSteps?: number;
+  /**
+   * Pages already handed to the user for this request, shared by the caller
+   * across browser tasks it starts for the same request. Without it the set
+   * lasts one run.
+   */
+  handedBackPages?: Set<string>;
   /** Marks where a click or typing landed so the user can see it on the page. */
   onActionPoint?: (point: { x: number; y: number }) => void;
   onBeforeAction?: (
@@ -1473,6 +1479,13 @@ const TAKEN_OVER_SKIP =
 const TAKEOVER_UNAVAILABLE =
   'Nobody is watching this run, so the page cannot be handed over. Stop and say what the user must do.';
 
+// Pages already handed to the user in this run. Asking again on the same page
+// after they handed it back only repeats the question.
+const handedBackReasonsByRun = new WeakMap<AgentLoopOptions, Set<string>>();
+
+export const HANDBACK_ALREADY_ASKED =
+  'You already asked the user to do this and they handed the page back. Do not ask again. Read the page: if the step is not done, the user chose not to do it, so finish and say it was left undone.';
+
 async function handToUser(
   tabId: number,
   args: Record<string, unknown>,
@@ -1489,12 +1502,19 @@ async function handToUser(
     typeof args['reason'] === 'string' && args['reason'].trim()
       ? args['reason'].trim().slice(0, 300)
       : 'AGI needs you to use this page.';
+  const asked = options.handedBackPages ?? handedBackReasonsByRun.get(options) ?? new Set<string>();
+  if (!options.handedBackPages) handedBackReasonsByRun.set(options, asked);
+  // Keyed by the page: a sign-in that moves on to another page may need the
+  // user again, but a second hand-back on the same page is the same request.
+  const pageKey = (await runOwnedOperation(options, () => getTabUrl(tabId))) ?? reason;
+  if (asked.has(pageKey)) return { handedBack: false, result: HANDBACK_ALREADY_ASKED };
   await options.requestTakeover(reason);
   await assertRunOwnership(options);
+  asked.add(pageKey);
   return {
     handedBack: true,
     result:
-      'The user handed the page back. It may have changed, for example after signing in.\n\n' +
+      'The user handed the page back. It may have changed, for example after signing in. Check whether the step you asked for is done; if it is not, the user chose not to do it, so do not ask again.\n\n' +
       `${DOM_SUMMARY_HEADING}:\n${await readGuardedPageContent(tabId, options)}`,
   };
 }
