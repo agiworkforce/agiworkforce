@@ -69,7 +69,8 @@ describe('composer unresolved approval presentation', () => {
 
     expect(screen.queryByText(notice)).not.toBeInTheDocument();
     rerender(<ChatComposerNew {...props} awaitingApproval />);
-    expect(screen.getByText(notice)).toBeVisible();
+    // R3-9: the request lives beside the action in the thread, not in a banner here.
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
     expect(sendButton()).toBeEnabled();
     expect(sendButton()).toHaveAttribute('aria-label', 'Send message');
     expect(screen.queryByRole('button', { name: /stop generating/i })).not.toBeInTheDocument();
@@ -90,7 +91,7 @@ describe('composer unresolved approval presentation', () => {
     const { rerender } = render(
       <ChatComposerNew onSend={onSend} conversationId="approval-conversation" awaitingApproval />,
     );
-    expect(screen.getByText(notice)).toBeVisible();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
 
     rerender(
       <ChatComposerNew
@@ -104,7 +105,7 @@ describe('composer unresolved approval presentation', () => {
     rerender(
       <ChatComposerNew onSend={onSend} conversationId="approval-conversation" awaitingApproval />,
     );
-    expect(screen.getByText(notice)).toBeVisible();
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });
 

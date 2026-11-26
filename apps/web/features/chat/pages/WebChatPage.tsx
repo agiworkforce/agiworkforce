@@ -7818,6 +7818,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                         onEnterVoiceMode={voiceManaged ? enterVoiceSession : undefined}
                         conversationId={displayedConversationId}
                         onStop={handleStopGeneration}
+                        showMistakesReminder={displayedMessages.some((m) => m.role === 'user')}
                         onSteerQueuedMessage={handleSteerQueuedMessage}
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
