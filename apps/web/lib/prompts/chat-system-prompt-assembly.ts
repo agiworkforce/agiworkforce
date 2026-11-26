@@ -14,6 +14,7 @@ import { chatSystemPromptSection, type ChatSystemPromptSections } from './chat-s
 export const TOOL_SECTION_PREFIX = 'tool.';
 
 const CAPABILITY_SECTION_PREFIX = 'product_capability.';
+const LIVE_CARD_SECTION_PREFIX = 'live_card.';
 
 const SOURCE_LINK_SECTION_PREFIX = 'source_link.';
 
@@ -56,6 +57,8 @@ export interface ChatTurnState {
   readonly artifactConnectors?: boolean;
   /** Capability ids the plan and surface grant; absent when the caller does not know them. */
   readonly productCapabilities?: readonly string[];
+  /** Live card ids this surface and account can show, for the capability overview. */
+  readonly liveCards?: readonly string[];
   /** The model serving the turn, for versions that state it; null when it is not known. */
   readonly servingModel?: ServingModel | null;
   /** This chat's setup, for versions with a setup block; absent when the caller has none. */
@@ -379,6 +382,22 @@ function productCapabilityBlock(
   ].join('\n\n');
 }
 
+function liveCardBlock(
+  sections: ChatSystemPromptSections,
+  cards: readonly string[] | undefined,
+): string {
+  const lines = (cards ?? [])
+    .map((id) => chatSystemPromptSection(sections, `${LIVE_CARD_SECTION_PREFIX}${id}`))
+    .filter((line) => line.length > 0)
+    .map((line) => `- ${line}`);
+  const heading = chatSystemPromptSection(sections, 'live_cards_heading');
+  if (lines.length === 0 || heading.length === 0) return '';
+  return [
+    [heading, ...lines].join('\n'),
+    chatSystemPromptSection(sections, 'live_cards_rules'),
+  ].join('\n\n');
+}
+
 function describeTool(sections: ChatSystemPromptSections, name: string): string {
   const description = chatSystemPromptSection(sections, `${TOOL_SECTION_PREFIX}${name}`);
   return description ? `- ${name}, ${description}` : `- ${name}`;
@@ -449,6 +468,7 @@ export function assembleChatSystemPrompt(
         ? [...state.productCapabilities, ARTIFACTS_CAPABILITY]
         : state.productCapabilities,
     ),
+    state.productCapabilities ? liveCardBlock(sections, state.liveCards) : '',
   ];
 
   if (toolNames.length > 0) {
@@ -476,6 +496,7 @@ export function assembleChatSystemPrompt(
     blocks.push(section('citations_none'));
   }
   blocks.push(section('reference_sources'));
+  blocks.push(section('personal_data'));
 
   blocks.push(
     turnSetupBlock(section, state.setup),
@@ -508,6 +529,7 @@ export function assembleChatSystemPrompt(
     section('tone'),
     section('mistakes'),
     section('format_and_length'),
+    section('sourcing'),
     section('email_and_writing_blocks'),
   );
   if (state.writingCards) blocks.push(section('email_and_writing_cards'));

@@ -1568,6 +1568,39 @@ export function applyItineraryToolCapability(
   return { name: definition.function.name, fitsTurn: true };
 }
 
+/**
+ * The live cards this surface and account can show, for the capability
+ * overview: the same gates as each card's own offer, without the intent check,
+ * so "what can you do" names a card only when a request for it would get one.
+ * Recipe and news cards are drawn by the web client from the reply itself.
+ */
+export function liveCardFacts(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; placesAvailable: boolean },
+): string[] {
+  if (!CARD_TOOL_SURFACES.has(params.surface) || !params.toolsCapable || request.stream !== true) {
+    return [];
+  }
+  const supported = request.x_interactive_cards?.supported ?? [];
+  const answerUi = params.surface !== 'desktop' && supported.includes(ANSWER_UI_CARD_KIND);
+  const cards: string[] = [];
+  if (answerUi && weatherToolEnabled()) cards.push('weather');
+  if (
+    params.surface !== 'desktop' &&
+    supported.includes(STOCK_QUOTE_CARD_KIND) &&
+    resolveStockQuoteProvider() !== null
+  ) {
+    cards.push('stocks');
+  }
+  if (answerUi && currencyToolEnabled()) cards.push('currency');
+  if (answerUi) cards.push('world_time', 'translation');
+  if (params.surface !== 'desktop' && supported.includes(QUIZ_CARD_KIND)) cards.push('quiz');
+  if (params.placesAvailable && supported.includes(ITINERARY_CARD_KIND)) cards.push('places');
+  if (supported.includes(PRODUCT_COMPARISON_CARD_KIND)) cards.push('product_comparison');
+  if (params.surface === 'web') cards.push('recipe', 'news');
+  return cards;
+}
+
 export function placesToolOffer(params: {
   surface: CloudChatSurface;
   requirement: PlacesRequirement;
@@ -6787,6 +6820,15 @@ async function processAdmittedRequest(
         productCapabilities !== undefined &&
         productArtifactConnectors(subscription.plan_tier, productCapabilities),
       ...(productCapabilities ? { productCapabilities } : {}),
+      ...(productCapabilities
+        ? {
+            liveCards: liveCardFacts(chatRequest, {
+              surface: chatSurface,
+              toolsCapable: toolsSupported && turnToolProhibition?.allTools !== true,
+              placesAvailable,
+            }),
+          }
+        : {}),
       sourceLinks: chatRequest[PAST_CHAT_LINKS_REQUEST_KEY] === true,
       writingCards: surfaceRendersWritingCards(chatSurface),
       artifactApps: surfacePublishesArtifactApps(chatSurface),

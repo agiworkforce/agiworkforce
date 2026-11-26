@@ -367,6 +367,14 @@
         "channel": "internal",
         "effectiveOn": "2026-11-16",
         "reason": "chat.system@16 plus what a turn renders when the account turned the Artifacts or Inline visualizations switch off under Settings, Capabilities: inline block guidance with the artifact sentences or the chart, mermaid and cards fences left out, a version for surfaces without rich inline controls that no longer points at artifacts, and one line per switch that is off telling the model to answer in ordinary code, tables and lists. Artifacts stay on while cloud code execution is on. Every other section renders as chat.system@16, and with both switches on every version renders as before. Deterministic tests verify assembly per switch and immutability; model quality is unmeasured for this version, so it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 42,
+        "artifact": "prompt",
+        "id": "chat.system@18",
+        "channel": "internal",
+        "effectiveOn": "2026-11-26",
+        "reason": "chat.system@17 plus the live cards the surface can show (filled per turn from the same gates as each card offer), an answer to what-can-you-do grouped by what the user wants done and tied to the session, a rule that the user's schedule, mail and files are answered from connected apps and never a web search, and dates, assumptions and a verification line on answers built from lookups. Written against ChatGPT and Claude answers recorded on 2026-11-26. Deterministic tests verify assembly and immutability; model quality is unmeasured for this version, so it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

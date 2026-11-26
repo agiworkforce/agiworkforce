@@ -160,6 +160,8 @@ export interface CapabilityPreambleInput {
   artifactConnectors?: boolean;
   /** Capability ids from the handshake for this plan and surface. */
   productCapabilities?: readonly string[];
+  /** Live card ids this surface and account can show. */
+  liveCards?: readonly string[];
   /** The client links the saved memories, past chats and project files the turn supplies. */
   sourceLinks?: boolean;
   /** The client renders a fenced email or writing block as a card. */
@@ -338,6 +340,7 @@ function buildPublishedCapabilityPreamble(
       ...(input.artifactRuntime === false ? { artifactRuntime: false } : {}),
       ...(input.artifactConnectors ? { artifactConnectors: true } : {}),
       ...(input.productCapabilities ? { productCapabilities: input.productCapabilities } : {}),
+      ...(input.liveCards ? { liveCards: input.liveCards } : {}),
       ...(input.sourceLinks ? { sourceLinks: true } : {}),
       ...(input.writingCards ? { writingCards: true } : {}),
       ...(input.artifactApps ? { artifactApps: true } : {}),
