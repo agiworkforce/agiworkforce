@@ -511,6 +511,11 @@ import {
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
+  createTranslationToolDefinition,
+  hasTranslationIntent,
+  TRANSLATION_TOOL_NAME,
+} from '@/lib/services/translation-tool-service';
+import {
   createTimeToolDefinition,
   hasTimeIntent,
   TIME_TOOL_NAME,
@@ -1423,6 +1428,27 @@ export function applyWeatherToolCapability(
  * Live stock quotes: offered when the turn asks about a stock and a market-data
  * provider is configured. The result renders as a stock card.
  */
+/** A translation card (original, copyable translation, romanization) for a translate request. */
+export function applyTranslationToolCapability(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !hasTranslationIntent(params.userMessage)
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== TRANSLATION_TOOL_NAME),
+    createTranslationToolDefinition(),
+  ];
+  return { name: TRANSLATION_TOOL_NAME, fitsTurn: true };
+}
+
 /** A world-clock card for local-time and time-zone questions. */
 export function applyTimeToolCapability(
   request: ChatCompletionRequest,
@@ -5727,6 +5753,12 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+  });
+
+  applyTranslationToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
   });
 
   applyTimeToolCapability(chatRequest, {
