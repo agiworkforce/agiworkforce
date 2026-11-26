@@ -126,3 +126,40 @@ export function parseAgiWorkPlanReview(payload: unknown): AgiWorkPlanReview | nu
     awaitingApproval: record.awaiting_approval === true,
   };
 }
+
+const STEP_MARKER_LINE = /^[ \t>*_#-]*Step\s+(\d{1,2})\s*[:.)][ \t*_]*(.*)$/gim;
+
+function markerWords(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[\u2018\u2019]/g, "'")
+      .split(/[^\p{L}\p{N}']+/u)
+      .filter((word) => word.length > 2),
+  );
+}
+
+/**
+ * A Work run writes "Step N: <step>" as each plan step starts, so the server
+ * can move the progress panel on. The panel already shows those steps, so the
+ * answer drops a marker line when it names the step of the same number in this
+ * turn's plan. A numbered how-to the answer writes for the user does not match
+ * the plan and stays.
+ */
+export function stripAgiWorkStepMarkers(
+  markdown: string,
+  steps: readonly AgiWorkPlanStep[] | undefined,
+): string {
+  if (!steps?.length || !/Step\s+\d/i.test(markdown)) return markdown;
+  const stripped = markdown.replace(STEP_MARKER_LINE, (line, ordinal: string, rest: string) => {
+    const step = steps[Number(ordinal) - 1];
+    if (!step) return line;
+    const planned = markerWords(step.description);
+    const written = markerWords(rest);
+    if (planned.size === 0 || written.size === 0) return line;
+    let shared = 0;
+    for (const word of written) if (planned.has(word)) shared += 1;
+    return shared / Math.min(planned.size, written.size) >= 0.6 ? '' : line;
+  });
+  return stripped === markdown ? markdown : stripped.replace(/\n{3,}/g, '\n\n').trim();
+}
