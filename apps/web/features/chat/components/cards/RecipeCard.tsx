@@ -19,8 +19,8 @@ export function RecipeCard({ content }: RecipeCardProps) {
   const recipe = useMemo(() => parseRecipe(content), [content]);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
   const baseServings = useMemo(
-    () => recipeBaseServings(recipe.servings, recipe.title),
-    [recipe.servings, recipe.title],
+    () => recipeBaseServings(recipe.servings, `${recipe.title}\n${content}`),
+    [recipe.servings, recipe.title, content],
   );
   const [servings, setServings] = useState<number | null>(null);
   const currentServings = servings ?? baseServings;
