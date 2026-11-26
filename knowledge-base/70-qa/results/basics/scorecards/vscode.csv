@@ -22,4 +22,4 @@ V-7,editor,byok,unrun,,,,,,,,,,
 V-7,editor,cloud-subscribed,pass,"Sent marker QA-MARKER-V7-5521, ran Developer: Reload Window; the panel reopened on the same conversation with the marker visible and answered QA-MARKER-V7-5521 when asked.","qa/web extension-vscode dev in VS Code 1.131, qa/web CLI, Managed, GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-8,editor,local,unrun,,,,,,,,,,
 V-8,editor,byok,unrun,,,,,,,,,,
-V-8,editor,cloud-subscribed,unrun,,,,,,,,,,
+V-8,editor,cloud-subscribed,partial,"Model control lists Auto, Auto Instant/Best/Economy, Ollama and LM Studio (not running, said so), GPT-6 Luna, GPT-6.1 Sol, Claude Haiku 5.5, Claude Sonnet 5.5 with plan tiers. Choosing Claude Haiku 5.5 in an open chat: the reply was attributed Claude Haiku 5.5. Choosing it then New chat: the new chat went back to Auto and GPT-6 Luna answered (newChat follows the default model by design; vscode-new-chat-resets-model). Signed-out start, key entry and sign-in from the editor not run.","qa/web extension-vscode dev in VS Code 1.131, qa/web CLI, Managed, agi-dev-premium",,,,,,,,2026-11-26-vscode-local
