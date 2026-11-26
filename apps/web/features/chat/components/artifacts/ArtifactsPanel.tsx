@@ -30,6 +30,7 @@ import {
 } from './ArtifactPreview';
 import { uploadProjectKnowledgeFile } from '@features/projects/services/project-knowledge-upload';
 import { StreamingArtifactView } from './StreamingArtifactView';
+import { lineageTabs } from './artifact-lineage';
 import { NewArtifactMenu } from './templates/NewArtifactMenu';
 import { downloadAllArtifacts } from '../../utils/downloadArtifacts';
 import { groupGeneratedImageOutputs } from '../../utils/turn-artifacts';
@@ -385,6 +386,8 @@ export function ArtifactsPanel({
         visibleMessageIds.has(artifact.messageId),
     );
 
+  // One tab per file: updates of the same file are versions, reached from the header.
+  const tabs = lineageTabs(artifacts);
   const selectedArtifact = artifacts.find((a) => a.id === selectedArtifactId) ?? artifacts[0];
 
   const selectedMessage = selectedArtifact?.messageId
@@ -774,11 +777,11 @@ export function ArtifactsPanel({
           <>
             <div className="border-b border-border/20 px-3 py-2">
               <div className="flex gap-1 overflow-x-auto scrollbar-none">
-                {artifacts.map((artifact) => (
+                {tabs.map(({ artifact, memberIds }) => (
                   <ArtifactTab
                     key={artifact.id}
                     artifact={artifact}
-                    isSelected={artifact.id === selectedArtifact?.id}
+                    isSelected={selectedArtifact ? memberIds.has(selectedArtifact.id) : false}
                     onSelect={() => selectArtifact(artifact.id)}
                   />
                 ))}
