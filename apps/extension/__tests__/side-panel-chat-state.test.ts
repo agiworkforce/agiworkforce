@@ -829,6 +829,38 @@ describe('side-panel chat state', () => {
     ]);
   });
 
+  it('tells the model which files an earlier reply created', () => {
+    const messages: SidePanelChatMessage[] = [
+      message(1),
+      {
+        ...message(2, 'assistant'),
+        content: 'Created fruit.csv.',
+        generatedFiles: [
+          {
+            id: 'file-1',
+            file_name: 'fruit.csv',
+            mime_type: 'text/csv',
+            uri: '/api/files/file-1',
+            byte_count: 36,
+            kind: 'spreadsheet',
+            surface: 'file',
+            previewable: false,
+          },
+        ],
+      },
+    ];
+
+    expect(selectModelHistory(messages)).toEqual([
+      { role: 'user', content: 'content-1' },
+      { role: 'assistant', content: 'Created fruit.csv.' },
+      {
+        role: 'user',
+        content:
+          'The previous assistant reply created these files: "fruit.csv" (format: spreadsheet, file id: file-1).',
+      },
+    ]);
+  });
+
   it('forces a DOM rebuild after trimming even when retained length is unchanged', () => {
     expect(
       shouldRebuildMessageDom({ forceRebuild: true, renderedCount: 50, messageCount: 50 }),
