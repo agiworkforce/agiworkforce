@@ -606,6 +606,7 @@ describe('cloud agent run service', () => {
         2,
         null,
         null,
+        expect.arrayContaining(['completed']),
       ],
     );
   });
@@ -634,6 +635,7 @@ describe('cloud agent run service', () => {
       2,
       null,
       null,
+      expect.arrayContaining(['completed']),
     ]);
   });
 
