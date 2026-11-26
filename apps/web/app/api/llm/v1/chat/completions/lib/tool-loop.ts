@@ -473,6 +473,7 @@ import {
 } from '@/lib/services/stock-quote/stock-quote-tool-service';
 import { executeQuizTool, isQuizTool } from '@/lib/services/quiz-tool-service';
 import { executeCurrencyTool, isCurrencyTool } from '@/lib/services/currency-tool-service';
+import { executeTimeTool, isTimeTool } from '@/lib/services/time-tool-service';
 import {
   executeMapSearchTool,
   isMapSearchNoPlacesResult,
@@ -944,6 +945,7 @@ export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySaf
     isStockQuoteTool(toolName) ||
     isQuizTool(toolName) ||
     isCurrencyTool(toolName) ||
+    isTimeTool(toolName) ||
     isPlacesSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
@@ -1016,6 +1018,7 @@ function canonicalToolCategory(
   if (isStockQuoteTool(toolName)) return 'other';
   if (isQuizTool(toolName)) return 'other';
   if (isCurrencyTool(toolName)) return 'other';
+  if (isTimeTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
@@ -2665,6 +2668,21 @@ async function runMcpTool(
       : { content: outcome.content, isError: true };
   }
 
+  if (isTimeTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = executeTimeTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      ...(executionContext?.clientTimeZone
+        ? { userTimeZone: executionContext.clientTimeZone }
+        : {}),
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
   if (isCurrencyTool(toolCall.qualifiedName)) {
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
@@ -3250,6 +3268,7 @@ export function isToolOffered(
     isStockQuoteTool(qualifiedName) ||
     isQuizTool(qualifiedName) ||
     isCurrencyTool(qualifiedName) ||
+    isTimeTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||
