@@ -27,7 +27,6 @@ import {
   Telescope,
   ListChecks,
   MessageSquare,
-  LibraryBig,
   Brain,
   Maximize2,
   Minimize2,
@@ -104,7 +103,6 @@ import type { VideoInputImages } from '@features/media/services/media-api-servic
 import {
   ComposerApprovalModeControl,
   ComposerPlusMenu,
-  PluginsGlyph,
   connectorToggleId,
   onLocalFolderAttachRequest,
   type ComposerPlusMenuConnector,
@@ -112,12 +110,10 @@ import {
 import {
   COMPOSER_FILES_ATTACH_FAILED_COPY,
   COMPOSER_FILES_LOADING_LABEL,
-  ComposerFilesMenu,
   libraryFileGlyph,
   libraryItemToFile,
   useLibraryFiles,
 } from './ComposerFilesMenu';
-import { ComposerPluginsMenu } from './ComposerPluginsMenu';
 import { getAcceptAttribute, useAttachments } from '@features/chat/hooks/use-attachments';
 import { chatDraftRefusalNotes } from '@features/chat/lib/attachment-metadata';
 import { preloadTranscriptMarkdown } from '@features/chat/lib/preload-transcript-markdown';
@@ -370,7 +366,6 @@ const WORK_BAR_LABELS = {
   plugins: 'Connectors',
 } as const;
 
-const WORK_BAR_CONNECTOR_MARKS = 3;
 const CONNECTOR_MARK_FALLBACK_BG = 'from-muted to-muted';
 const WORK_BAR_ITEM_CLASS =
   'flex h-7 shrink-0 items-center gap-1 rounded-full px-1.5 text-xs font-medium sm:h-8 sm:px-2 sm:text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50';
@@ -809,7 +804,6 @@ const ChatComposerNewComponent = ({
   onSend,
   conversationId = null,
   isLoading = false,
-  awaitingApproval = false,
   isGenerating = false,
   placeholder = 'Ask anything. Type / for commands',
   disabled = false,
@@ -1216,8 +1210,6 @@ const ChatComposerNewComponent = ({
 
   const [showProjectPicker, setShowProjectPicker] = useState(false);
   const [projectQuery, setProjectQuery] = useState('');
-  const [filesMenuOpen, setFilesMenuOpen] = useState(false);
-  const [pluginsMenuOpen, setPluginsMenuOpen] = useState(false);
 
   // Entering with a preselected project (sidebar "New chat in project" /
   // project-page handoff → ?projectId= → host store) lands eligible accounts in
@@ -6352,8 +6344,6 @@ const ChatComposerNewComponent = ({
                     onClick={() => {
                       setShowProjectPicker((prev) => !prev);
                       setProjectQuery('');
-                      setFilesMenuOpen(false);
-                      setPluginsMenuOpen(false);
                     }}
                     disabled={isTurnActive || composerDisabled}
                     className={cn(
