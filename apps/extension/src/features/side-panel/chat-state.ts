@@ -70,6 +70,8 @@ export interface SidePanelChatMessage {
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
+  /** The user stopped this reply before any text arrived; synced as finishReason 'stopped'. */
+  stoppedByUser?: boolean;
   model?: string;
   provider?: string;
   autoRouteReason?: string;
@@ -112,6 +114,8 @@ export interface StoredSidePanelChatMessage {
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
+  /** The user stopped this reply before any text arrived; synced as finishReason 'stopped'. */
+  stoppedByUser?: boolean;
   model?: string;
   provider?: string;
   autoRouteReason?: string;
@@ -298,6 +302,7 @@ export function hydrateStoredChatMessage(
     ...(message.cloudApprovalError ? { cloudApprovalError: message.cloudApprovalError } : {}),
     ...(message.managedQuickMode ? { managedQuickMode: true } : {}),
     ...(message.agiWorkPlanDeclined ? { agiWorkPlanDeclined: true } : {}),
+    ...(message.stoppedByUser ? { stoppedByUser: true } : {}),
     ...(message.model ? { model: message.model } : {}),
     ...(message.provider ? { provider: message.provider } : {}),
     ...(message.autoRouteReason ? { autoRouteReason: message.autoRouteReason } : {}),
