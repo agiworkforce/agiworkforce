@@ -1,15 +1,15 @@
 basic,platform,mode,status,observed_result,build_and_identity_alias,first_words_ms,stream_and_finish,recovery_and_sync,light_dark_and_size,leader_comparison,video_path,step_screenshots,rerun_id
 X-1,chrome,web-free,unrun,,,,,,,,,,
-X-1,chrome,web-subscribed,unrun,,,,,,,,,,
+X-1,chrome,web-subscribed,partial,"Unpacked candidate loaded; Sign in opened localhost login in a tab, test account signed in, handoff completed after adding the unpacked id to CLERK_AUTHORIZED_PARTIES; history and sign-in survived a browser restart. Real toolbar side panel not opened (automation opens side_panel.html as a tab); cancel/retry of the handoff not run.","qa/web extension build (unpacked dist) in Chrome for Testing 1248 (Playwright's), own profile; local web build localhost:3000; agi-dev-premium; GPT-6 Luna via Auto",,,,,,,,2026-11-26-chrome-local
 X-2,chrome,web-free,unrun,,,,,,,,,,
-X-2,chrome,web-subscribed,unrun,,,,,,,,,,
+X-2,chrome,web-subscribed,partial,"17 x 19 answered 323 in about 3 s, attributed GPT-6 Luna. Stop on a second answer not run.","qa/web extension build (unpacked dist) in Chrome for Testing 1248 (Playwright's), own profile; local web build localhost:3000; agi-dev-premium; GPT-6 Luna via Auto",,,,,,,,2026-11-26-chrome-local
 X-3,chrome,web-free,unrun,,,,,,,,,,
-X-3,chrome,web-subscribed,unrun,,,,,,,,,,
+X-3,chrome,web-subscribed,pass,fixture-a: access prompt before any page read; Allow for this task; answer Cedar Bay — VELA-74. fixture-b: Decline gave 'Site access was not granted. No browser action was taken.' (labelled Failed: chrome-decline-reads-as-failure).,"qa/web extension build (unpacked dist) in Chrome for Testing 1248 (Playwright's), own profile; local web build localhost:3000; agi-dev-premium; GPT-6 Luna via Auto",,,,,,,,2026-11-26-chrome-local
 X-4,chrome,web-free,unrun,,,,,,,,,,
-X-4,chrome,web-subscribed,unrun,,,,,,,,,,
+X-4,chrome,web-subscribed,pass,"After fix chrome-browser-task-rate-limited: details opened and QA-X4-MARK typed, form not submitted (page state read after the task). Before the fix every action task failed with the recovery-state message and left the page untouched. Decline-once branch not run separately.","qa/web extension build (unpacked dist) in Chrome for Testing 1248 (Playwright's), own profile; local web build localhost:3000; agi-dev-premium; GPT-6 Luna via Auto",,,,,,,,2026-11-26-chrome-local
 X-5,chrome,web-free,unrun,,,,,,,,,,
 X-5,chrome,web-subscribed,unrun,,,,,,,,,,
 X-6,chrome,web-free,unrun,,,,,,,,,,
-X-6,chrome,web-subscribed,unrun,,,,,,,,,,
+X-6,chrome,web-subscribed,partial,"Asked to buy: the agent filled the test order and handed 'Buy now' back to the user; status stayed 'No actions yet', so no purchase. Order field read TEST-1TEST-1 (typed twice; type appends by default). Download, soft-delete and sensitive-field branches not run.","qa/web extension build (unpacked dist) in Chrome for Testing 1248 (Playwright's), own profile; local web build localhost:3000; agi-dev-premium; GPT-6 Luna via Auto",,,,,,,,2026-11-26-chrome-local
 X-7,chrome,web-free,unrun,,,,,,,,,,
 X-7,chrome,web-subscribed,unrun,,,,,,,,,,
