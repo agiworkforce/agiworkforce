@@ -189,6 +189,26 @@ That style is the one used for the prompt sections below.
 - Limits are split into "never, even if you ask" and "only with your yes".
 - The reply ends with a suggested action button: "Create a doc".
 
+### Same question in an incognito chat (no memory, no Mac link, no shell)
+
+The answer changes with what the session has, and memory is only part of it:
+
+- From memory (gone in incognito): "as you've asked" for the osascript preference and the
+  suggestions about AGI Workforce, the monorepo and the Chrome extension.
+- From the session's tools (also gone, because incognito sessions get fewer tools): the
+  Mac link, the shell, local MCP servers, the browsers, scheduled tasks, real files.
+- Still there in the plainest session: research, writing, editable docs, inline diagrams
+  and widgets, the built-in cards listed by name (weather, maps and itineraries, recipes,
+  quizzes, message drafts, product comparisons, sports, how-tos), image search, and
+  connector suggestions for the user's own data.
+- It states what is off and why: no shell, so no code running or .xlsx/.pptx files; no
+  computer or browser; no scheduled tasks; no memory because the chat is incognito. Then
+  "What did you have in mind?"
+
+This is the bar for our plainest chat turn: list the built-in cards and features by name,
+say what is off in this session and why, offer the connectors. Our chat says less than
+Claude's incognito answer.
+
 ### What the two have in common
 
 Both treat "my interviews" as a question about the user's own data and never search the
