@@ -8,6 +8,7 @@ export const WEATHER_TOOL_NAME = 'get_weather';
 
 const WEATHER_TIMEOUT_MS = 6000;
 const DEFAULT_DAYS = 7;
+const HOURS_AHEAD = 24;
 const MAX_DAYS = 10;
 
 const WeatherToolInputSchema = z
@@ -142,6 +143,13 @@ const ForecastSchema = z.object({
       wind_speed_10m: z.number().optional(),
     })
     .optional(),
+  hourly: z
+    .object({
+      time: z.array(z.string()),
+      temperature_2m: z.array(z.number().nullable()),
+      precipitation_probability: z.array(z.number().nullable()).optional(),
+    })
+    .optional(),
   daily: z.object({
     time: z.array(z.string()),
     weather_code: z.array(z.number().nullable()),
@@ -236,6 +244,8 @@ async function forecast(
     'daily',
     'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
   );
+  url.searchParams.set('hourly', 'temperature_2m,precipitation_probability');
+  url.searchParams.set('forecast_hours', String(HOURS_AHEAD));
   url.searchParams.set('timezone', 'auto');
   url.searchParams.set('forecast_days', String(days));
   if (units === 'fahrenheit') {
@@ -288,6 +298,15 @@ export interface WeatherReport {
       }
     | undefined;
   days: WeatherDay[];
+  /** The next hours, local time, when the provider sent them. */
+  hours: Array<{ label: string; temperature: number | null; rainChance: number | null }>;
+}
+
+function hourLabel(localIso: string): string {
+  const m = /T(\d{2}):/.exec(localIso);
+  if (!m) return localIso;
+  const h = Number(m[1]);
+  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
 export function buildWeatherReport(
@@ -313,6 +332,11 @@ export function buildWeatherReport(
           wind: round(data.current.wind_speed_10m),
         }
       : undefined,
+    hours: (data.hourly?.time ?? []).slice(0, HOURS_AHEAD).map((time, i) => ({
+      label: hourLabel(time),
+      temperature: round(data.hourly?.temperature_2m[i]),
+      rainChance: round(data.hourly?.precipitation_probability?.[i]),
+    })),
     days: daily.time.map((date, i) => ({
       date,
       label: dayLabel(date, i),
@@ -349,6 +373,22 @@ export function weatherCardBody(report: WeatherReport) {
         },
         ...(now.humidity !== null ? [{ label: 'Humidity', value: `${now.humidity}%` }] : []),
         ...(now.wind !== null ? [{ label: 'Wind', value: `${now.wind} ${speed}` }] : []),
+      ],
+    });
+  }
+  const hourly = report.hours.filter((hour) => hour.temperature !== null);
+  if (hourly.length >= 6) {
+    blocks.push({
+      type: 'chart',
+      id: 'hourly',
+      title: `Next ${hourly.length} hours`,
+      chart: 'line',
+      yLabel: units === 'fahrenheit' ? '°F' : '°C',
+      series: [
+        {
+          name: 'Temperature',
+          points: hourly.map((hour) => ({ x: hour.label, y: hour.temperature! })),
+        },
       ],
     });
   }
