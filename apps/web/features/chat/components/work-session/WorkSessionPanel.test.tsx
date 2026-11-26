@@ -261,6 +261,8 @@ describe('WorkSessionPanel', () => {
     expect(screen.getByText(/Worked for/)).toBeVisible();
     const steps = screen.getByRole('list', { name: 'session steps' });
     expect(steps).toBeVisible();
+    // A finished run folds its older steps behind "N earlier steps".
+    fireEvent.click(screen.getByTestId('task-dock-earlier-steps'));
     expect(screen.getByText('Plan the report')).toBeVisible();
   });
 

@@ -215,6 +215,54 @@ interface StepGroup {
   connectors: string[];
 }
 
+/** Completed steps kept in view above the current one; older ones fold away. */
+const EARLIER_STEPS_KEEP = 2;
+const EARLIER_STEPS_MIN_FOLD = 2;
+
+function earlierStepsLabel(count: number): string {
+  return count === 1 ? '1 earlier step' : `${count} earlier steps`;
+}
+
+interface ProgressItem {
+  key: string;
+  done: boolean;
+  node: React.ReactNode;
+}
+
+function progressItems(groups: readonly StepGroup[]): ProgressItem[] {
+  return groups.flatMap((group): ProgressItem[] => {
+    const groupDone =
+      group.rows.length > 0
+        ? group.rows.every((row) => row.step.status === 'completed')
+        : group.header?.status === 'completed';
+    if (group.header) {
+      return [
+        { key: group.id, done: groupDone, node: <StepGroupItem key={group.id} group={group} /> },
+      ];
+    }
+    return [
+      ...group.rows.map((row) => ({
+        key: row.step.id,
+        done: row.step.status === 'completed',
+        node: <StepRowView key={row.step.id} row={row} />,
+      })),
+      ...(group.connectors.length > 0
+        ? [
+            {
+              key: `${group.id}:connectors`,
+              done: groupDone,
+              node: (
+                <li key={`${group.id}:connectors`}>
+                  <ConnectorsChip names={group.connectors} />
+                </li>
+              ),
+            },
+          ]
+        : []),
+    ];
+  });
+}
+
 interface ActiveTool {
   mode: 'terminal' | 'browser';
   detail: string;
@@ -785,6 +833,13 @@ function TaskDockProgressSection({
 
   const showEmptySteps = summary.steps.length === 0 && agiWork && isRunning;
   const groups = useMemo(() => groupSteps(summary.steps, messages), [summary.steps, messages]);
+  const items = useMemo(() => progressItems(groups), [groups]);
+  const [showEarlier, setShowEarlier] = useState(false);
+  // Fold the leading run of finished steps; the current step and what follows stay in view.
+  const leadingDone = items.findIndex((item) => !item.done);
+  const finishedRun = leadingDone === -1 ? items.length : leadingDone;
+  const foldable = Math.max(0, finishedRun - EARLIER_STEPS_KEEP);
+  const hiddenCount = !showEarlier && foldable >= EARLIER_STEPS_MIN_FOLD ? foldable : 0;
   const knowledge = useMemo(() => collectRecalledKnowledge(messages), [messages]);
   const activeTool = activeToolOf(activity);
 
@@ -814,22 +869,19 @@ function TaskDockProgressSection({
 
       {groups.length > 0 && (
         <ol aria-label={TASK_DOCK_STEPS_LABEL} className="mt-2.5 space-y-2">
-          {groups.flatMap((group) =>
-            group.header ? (
-              <StepGroupItem key={group.id} group={group} />
-            ) : (
-              [
-                ...group.rows.map((row) => <StepRowView key={row.step.id} row={row} />),
-                ...(group.connectors.length > 0
-                  ? [
-                      <li key={`${group.id}:connectors`}>
-                        <ConnectorsChip names={group.connectors} />
-                      </li>,
-                    ]
-                  : []),
-              ]
-            ),
+          {hiddenCount > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setShowEarlier(true)}
+                className="rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                data-testid="task-dock-earlier-steps"
+              >
+                {earlierStepsLabel(hiddenCount)}
+              </button>
+            </li>
           )}
+          {items.slice(hiddenCount).map((item) => item.node)}
         </ol>
       )}
       {showEmptySteps && (
