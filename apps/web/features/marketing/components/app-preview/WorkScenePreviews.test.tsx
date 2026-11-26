@@ -259,8 +259,9 @@ describe('Work run in the thread', () => {
     expect(texts(composer, '.agi-app-seg span[data-on]')).toEqual([AGI_WORK_LABEL]);
     expect(text(composer, '.agi-app-placeholder')).toBe('Follow up');
     expect(composer.querySelector('.agi-app-send.agi-app-stop svg')).not.toBeNull();
-    expect(texts(composer, '.agi-work-bar > span')).toEqual(['Project', 'Files', 'Connectors']);
-    expect(composer.querySelectorAll('.agi-work-bar svg')).toHaveLength(3);
+    // Revision 3: the footer keeps the project picker; files and connectors live under +.
+    expect(texts(composer, '.agi-work-bar > span')).toEqual(['Project']);
+    expect(composer.querySelectorAll('.agi-work-bar svg')).toHaveLength(1);
   });
 
   it('the run spine and the composer still ship what the scene shows', () => {
@@ -309,9 +310,6 @@ describe('Work run in the thread', () => {
       "const agiWorkActive = canUseAgiWork && workMode === 'agiwork';",
       'const workScopeBarVisible = agiWorkActive;',
       '<Folder className={WORK_BAR_GLYPH_CLASS} />',
-      '<LibraryBig className={WORK_BAR_GLYPH_CLASS} />',
-      '<PluginsGlyph className={WORK_BAR_GLYPH_CLASS} />',
-      'rounded-b-2xl border border-t-0 border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)]',
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',

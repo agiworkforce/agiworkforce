@@ -7,8 +7,6 @@ import {
   ChevronRight,
   Clock3,
   Folder,
-  Grid2x2Plus,
-  LibraryBig,
   Mic,
   Palette,
   PauseCircle,
@@ -107,14 +105,6 @@ function WorkComposer() {
         <span>
           <Folder className="agi-app-icon" />
           Project
-        </span>
-        <span>
-          <LibraryBig className="agi-app-icon" />
-          Files
-        </span>
-        <span>
-          <Grid2x2Plus className="agi-app-icon" />
-          Connectors
         </span>
       </div>
     </div>
