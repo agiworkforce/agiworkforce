@@ -86,6 +86,9 @@ open, rename or delete anything you did not create.
 - Office files: you cannot open Word or Excel here. Render a downloaded file to a picture with
   `qlmanage -t -s 1100 -o <evidence> <file>` and Read the picture; also check it is a real file with
   `unzip -l <file>`.
+- Sandbox (code runs and Office files) uses the owner's E2B account. `apps/web/.env.local` needs
+  `AGI_E2B_EXECUTION=1` and `AGI_E2B_CHAT_TEMPLATE=uwk4pwp5a9usuxie4d69` (the office template with LibreOffice,
+  added 2026-11-26); without the template, workbooks with formulas are refused. Production needs the same two.
 - Downloads from the browser land in the folder you run playwright-cli from; run it from your evidence folder.
 - Outside accounts (Google, Slack, GitHub repositories) are not available. Go as far as a person can without
   one, then report `blocked` with what was missing.
