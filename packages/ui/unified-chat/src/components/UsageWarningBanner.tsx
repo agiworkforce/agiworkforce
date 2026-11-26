@@ -51,6 +51,11 @@ export function UsageWarningBanner({
         >
           {warning.headline}
         </p>
+        {warning.note ? (
+          <p className="line-clamp-2 text-caption text-[var(--chat-text-secondary)]">
+            {warning.note}
+          </p>
+        ) : null}
         {warning.resetLabel ? (
           <p className="truncate text-caption text-[var(--chat-text-muted)]">
             {warning.resetLabel}

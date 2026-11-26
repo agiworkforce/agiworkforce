@@ -79,6 +79,32 @@ describe('formatUsageRemaining', () => {
 });
 
 describe('selectUsageWarning', () => {
+  it('says a used-up window now draws on extra usage when extra usage is on', () => {
+    const warning = selectUsageWarning(
+      [{ bucket: 'session', percentRemaining: 0, allowanceCredits: 50, usedCredits: 50 }],
+      Date.now(),
+      { planTier: 'pro', extraUsageCredits: 999.7994 },
+    );
+    expect(warning).toMatchObject({
+      severity: 'warning',
+      headline: 'You have used your 50 credits for this 5-hour window',
+      note: 'Now using extra usage · 999.8 credits left',
+    });
+  });
+
+  it('keeps the limit warning when extra usage has nothing left', () => {
+    const warning = selectUsageWarning(
+      [{ bucket: 'session', percentRemaining: 0, allowanceCredits: 50, usedCredits: 50 }],
+      Date.now(),
+      { planTier: 'pro', extraUsageCredits: 0 },
+    );
+    expect(warning).toMatchObject({
+      severity: 'critical',
+      headline: 'You have used your 50 credits for this 5-hour window',
+    });
+    expect(warning?.note).toBeUndefined();
+  });
+
   const AT = '2026-08-05T12:00:00.000Z';
   const NOW = Date.parse('2026-08-05T09:00:00.000Z');
 

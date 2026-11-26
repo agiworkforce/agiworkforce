@@ -1855,6 +1855,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         ? null
         : selectUsageWarning(readManagedUsageBuckets(managedUsageSummary), Date.now(), {
             planTier: managedUsageSummary?.plan_tier ?? null,
+            extraUsageCredits: managedUsageSummary?.credits?.purchased.overage_enabled
+              ? managedUsageSummary.credits.purchased.remaining
+              : null,
           }),
     [managedUsageSummary, promotedModelActive],
   );

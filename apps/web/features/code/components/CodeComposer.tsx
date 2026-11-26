@@ -1665,6 +1665,9 @@ export function CodeUsageWarning() {
     () =>
       selectUsageWarning(readManagedUsageBuckets(usage), Date.now(), {
         planTier: usage?.plan_tier ?? null,
+        extraUsageCredits: usage?.credits?.purchased.overage_enabled
+          ? usage.credits.purchased.remaining
+          : null,
       }),
     [usage],
   );
