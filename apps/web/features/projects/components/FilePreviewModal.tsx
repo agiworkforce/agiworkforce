@@ -9,6 +9,7 @@ import {
   PptxFilePreview,
   isPptxFile,
 } from '@features/chat/components/artifacts/presentation/PptxFilePreview';
+import { formatFileSize } from '../lib/format-file-size';
 
 interface Props {
   file: ProjectKnowledgeFile | null;
@@ -250,11 +251,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
     !isPptx &&
     (isTextAttachmentMeta(file.fileName, file.mimeType) || ext in EXT_LANG);
 
-  const formatSize = (bytes: number) => {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${bytes} B`;
-  };
+  const formatSize = formatFileSize;
 
   async function handleDownload() {
     try {
