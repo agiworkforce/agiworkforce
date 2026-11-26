@@ -164,7 +164,7 @@ export function RunRow({
       {resultText && (
         <details className="mt-2 rounded-lg bg-muted/40 px-3 py-2">
           <summary className="cursor-pointer text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            View Output
+            View output
           </summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-muted-foreground">
             {resultText}
