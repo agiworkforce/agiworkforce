@@ -202,7 +202,8 @@ describe('managed Office file tool loop', () => {
       (message) => message.role === 'tool' && message.tool_call_id === 'call_office_1',
     );
     expect(String(officeResult?.content)).toContain('do not write a link to it');
-    expect(output).toContain('Creating Office file');
+    // R3-5: the running line names the file the model asked for.
+    expect(output).toContain('Creating release-plan');
     expect(output).toContain('x_generated_files');
     expect(output).toContain('/api/files/asset-office');
     expect(activity(output)).toEqual(
