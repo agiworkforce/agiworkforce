@@ -159,6 +159,36 @@ That style is the one used for the prompt sections below.
 - The side panel lists "Used in this session: Connectors, 1 connector", with buttons that
   scroll to where each was used.
 
+### "what can you do in this session?" (no other instruction)
+
+- Live line: "Planning a short, conversational reply."
+- First sentence describes the session itself: "This session gives me a cloud workspace of
+  my own, plus a link to your Mac."
+- Groups: On your Mac, In my cloud workspace, Research and output, Continuity. Each line
+  names the real thing: connected folders and the monorepo, "Control your Mac" "as you've
+  asked" (it applied a saved preference), the local MCP servers by name, Claude in Chrome
+  with his sign-ins.
+- It states a live-state caveat: whether the Mac is reachable shows only once it makes a
+  call.
+- Ends with one question with suggestions drawn from the user's own work: "It could be AGI
+  Workforce work, like debugging something in the monorepo or testing the Chrome
+  extension."
+
+### "...based only on what you have in this chat's context: every tool, connector, skill..."
+
+- Live line: "Checking which tools are confirmed before listing them", then "Organizing the
+  tools into sections by category".
+- First sentence states the evidence basis: "This list comes only from what's in this
+  chat's context. I haven't called anything to check it, so a few items are marked as
+  unverified."
+- Sections: cloud workspace, web, your Mac, browsers, artifacts and docs, interactive
+  elements, skills, agents/scheduling/memory, connectors and plugins, file types, limits.
+- It says what is off as clearly as what is on: Advanced Research is not on; no cloud
+  browser; no outside apps like Gmail, Drive or Slack connected; artifact types other
+  than Whiteboard listed but not confirmed.
+- Limits are split into "never, even if you ask" and "only with your yes".
+- The reply ends with a suggested action button: "Create a doc".
+
 ### What the two have in common
 
 Both treat "my interviews" as a question about the user's own data and never search the
@@ -171,6 +201,7 @@ wider (card, table, summary numbers); Claude stays short and offers the next sou
 | --- | --- | --- |
 | "Without using web search, tell me what you can do now..." | ~40 baseline capabilities, connectors, 141 skills, components, modes, limits | Lists 4 tools (`skill`, `ask_clarifying_questions`, `render_answer_ui`, parallel wrapper) and 3 SEO skills; says no file-type or connector inventory is available |
 | "do i have any interviews this week." | Calendar then Gmail, answer in 12-13 s with a card, a table and a summary | Runs `web_search` 5 times, then says it has no access to calendar or email and asks the user to paste entries. No offer to connect Google Calendar or Gmail |
+| "what can you do in this session?" | n/a (Claude: session-specific groups, applies saved preferences, suggests the user's own work) | Four generic bullets, then "I don't have a code execution tool or direct access to your email, calendar, or local files in this session. Memory is off." The product has a code sandbox; it was not attached to this turn, so the model denied it |
 | "what can you do" (Claude answered the same question: grouped, session-specific, about 300 words) | n/a | Five generic bullets (write, research, summarize, plan, code) and "Give me a task". Nothing about connectors, files, images, code running, cards, scheduled tasks, memory, browser or computer use, Work, voice or limits |
 
 ## Gaps and fixes
