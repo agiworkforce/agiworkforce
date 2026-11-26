@@ -60,6 +60,57 @@ describe('sidebar action status', () => {
     vi.restoreAllMocks();
   });
 
+  it('leaves no activity group on a plain answer whose only row is the turn status', () => {
+    boot();
+    post({
+      type: 'progressUpdate',
+      payload: {
+        progressId: 'turn-work',
+        summary: 'Working on your request',
+        detail: null,
+        status: 'running',
+      },
+    });
+    expect(activityMeta(activity())).not.toMatch(/\baction/);
+    post({
+      type: 'progressUpdate',
+      payload: {
+        progressId: 'turn-work',
+        summary: 'Work ready for review',
+        detail: 'The agent completed this turn.',
+        status: 'completed',
+      },
+    });
+    post({ type: 'done', payload: {} });
+
+    expect(document.querySelectorAll('.activity-group')).toHaveLength(0);
+  });
+
+  it('counts real actions but not the turn status row', () => {
+    boot();
+    post({
+      type: 'progressUpdate',
+      payload: { progressId: 'turn-work', summary: 'Working on your request', status: 'running' },
+    });
+    post({
+      type: 'toolCallStart',
+      payload: {
+        toolUseId: 'tool-1',
+        name: 'read_file',
+        category: 'filesystem',
+        summary: 'Read src/index.ts',
+        input: { path: 'src/index.ts' },
+      },
+    });
+    post({
+      type: 'toolCallEnd',
+      payload: { toolUseId: 'tool-1', output: 'ok', isError: false, elapsedMs: 20 },
+    });
+    post({ type: 'done', payload: {} });
+
+    expect(activityMeta(activity())).toBe(`1 action · ${toolCallStatusLabel('completed')}`);
+  });
+
   it('shows live action counts while an activity group is working', () => {
     boot();
     post({
