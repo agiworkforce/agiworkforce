@@ -1353,7 +1353,7 @@ export function BillingSection() {
             <p style={{ fontSize: 14, color: 'var(--text-3)', margin: 0 }}>
               {creditHistory.status === 'loading' || creditHistory.status === 'idle'
                 ? 'Loading credit history…'
-                : 'No credit activity yet. Purchases, refunds, bonus grants, adjustments, and per-task usage debits will appear here as they happen.'}
+                : 'No credit activity yet.'}
             </p>
           </div>
         )}

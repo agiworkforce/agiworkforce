@@ -386,7 +386,7 @@ export function WorkspaceModelPolicy() {
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
             {restricted
               ? 'Models are restricted. Auto never reaches a blocked model.'
-              : 'No restriction is in force. Every model in the catalog is available to members.'}
+              : 'No restriction. Members can use every model.'}
           </p>
           <div className="flex items-center gap-3">
             {update.isError ? (
