@@ -1494,7 +1494,7 @@ export function ComposerFooter({
                       size={PICKER_TRIGGER_ICON_SIZE}
                     />
                   )}
-                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:hidden">
+                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:max-w-[6.5rem]">
                     {modelChangePending ? 'Saving…' : triggerLabel}
                   </span>
                   {triggerBadge && (
