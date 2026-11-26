@@ -405,7 +405,7 @@ fn tool_cell_lines(cell: &ToolCell, spinner_char: &str) -> Vec<Line<'static>> {
             for line in output.lines().take(EXPANDED_TOOL_OUTPUT_LINES) {
                 lines.push(Line::from(vec![
                     Span::raw("    "),
-                    Span::styled(line.to_string(), Style::default().fg(ui_muted())),
+                    Span::styled(line.replace('\t', "  "), Style::default().fg(ui_muted())),
                 ]));
             }
             if total > EXPANDED_TOOL_OUTPUT_LINES {
@@ -8099,8 +8099,10 @@ fn compact_tool_output_preview(output: &str) -> Option<String> {
         .find(|line| !line.is_empty())?;
     // Strip before truncating: `truncate_cols` measures display width, which
     // would both mis-count an escape and cut one in half.
+    // A tab inside a span renders with no width, which ran a numbered line
+    // into its text ("1def add"); spaces keep the gap.
     Some(truncate_cols(
-        sanitize_terminal_text(line).as_ref(),
+        &sanitize_terminal_text(line).replace('\t', "  "),
         TOOL_PREVIEW_MAX_COLS,
     ))
 }
@@ -9748,6 +9750,10 @@ mod tests {
             Some("first line")
         );
         assert!(compact_tool_output_preview("\n  \n").is_none());
+        assert_eq!(
+            compact_tool_output_preview("     1\tdef add(first, second):").as_deref(),
+            Some("1  def add(first, second):")
+        );
 
         let long = "x".repeat(TOOL_PREVIEW_MAX_COLS + 50);
         let preview = compact_tool_output_preview(&long).expect("preview");
