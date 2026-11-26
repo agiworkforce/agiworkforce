@@ -6115,6 +6115,7 @@ async function handleMessageAsync(
         memories: listed.memories,
         fromCache: listed.fromCache,
         hasMore: listed.hasMore === true,
+        memoryEnabled: listed.memoryEnabled,
         error: listed.error,
       } as ExtensionResponse;
     }

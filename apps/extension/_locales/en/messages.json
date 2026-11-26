@@ -4666,6 +4666,10 @@
     "message": "Memory deleted.",
     "description": "Memory sheet status after a delete"
   },
+  "spMemoryOff": {
+    "message": "Memory is off. Turn it on in memory settings on the web to add memories.",
+    "description": "Memory sheet status when the account has memory turned off; Add is disabled"
+  },
   "spMemoryEmpty": {
     "message": "AGI has not saved anything about you yet.",
     "description": "Memory sheet empty state"
