@@ -28,6 +28,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
   },
+  get_weather: {
+    label: 'Weather',
+    description:
+      'Gets the live current conditions and forecast for a place and shows them as a weather card. It reads forecast data and changes nothing.',
+  },
   plan_itinerary: {
     label: 'Plan an itinerary',
     description:
