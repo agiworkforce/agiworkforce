@@ -5941,7 +5941,7 @@ const ChatComposerNewComponent = ({
 
             {/* Design revision 2, D-1: the card holds the draft and the Send,
                 Queue or Stop slot; every other control sits in the footer row. */}
-            <div className="chat-composer-send flex shrink-0 flex-row items-end gap-1 self-end">
+            <div className="chat-composer-send ms-auto flex shrink-0 flex-row items-end gap-1 self-end">
               {/* While a turn runs: Stop, plus Queue once there is something to
                   send. Enter queues as before; nothing is sent by typing. */}
               {sendButtonMode === 'stop' && hasContent ? (
