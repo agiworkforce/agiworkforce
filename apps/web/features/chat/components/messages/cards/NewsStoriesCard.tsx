@@ -25,8 +25,12 @@ export function NewsStoriesCard({ stories, now }: { stories: NewsStory[]; now?: 
                     <img src={favicon} alt="" className="size-4 shrink-0 rounded-sm" />
                   ) : null}
                   <span className="truncate">{story.outlet}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="shrink-0">{storyAge(story.publishedAt, now)}</span>
+                  {story.publishedAt ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="shrink-0">{storyAge(story.publishedAt, now)}</span>
+                    </>
+                  ) : null}
                 </span>
                 <span className="line-clamp-3 text-sm font-medium leading-snug text-[color:var(--chat-text-primary)]">
                   {story.title}

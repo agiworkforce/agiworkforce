@@ -21,17 +21,30 @@ describe('news stories', () => {
       ],
       NOW,
     );
-    expect(stories.map((s) => s.title)).toEqual(['B', 'C', 'A']);
+    expect(stories.map((s) => s.title)).toEqual(['B', 'C', 'E', 'A']);
+    expect(stories[2]?.publishedAt).toBeUndefined();
     expect(stories[0]?.outlet).toBe('reuters.com');
   });
 
-  it('shows nothing with fewer than two dated stories', () => {
+  it('shows nothing with fewer than two stories', () => {
     expect(
       selectNewsStories(
         [{ url: 'https://a.example', title: 'A', publishedDate: '2026-11-26' }],
         NOW,
       ),
     ).toEqual([]);
+  });
+
+  it('uses undated results in search order when the provider gives no dates', () => {
+    const stories = selectNewsStories(
+      [
+        { url: 'https://www.reuters.com/x', title: 'SAP considers job cuts' },
+        { url: 'https://www.cnbc.com/y', title: 'Stocks climb' },
+        { url: 'https://www.reuters.com/z', title: 'Dutch minister on chip curbs' },
+      ],
+      NOW,
+    );
+    expect(stories.map((s) => s.outlet)).toEqual(['reuters.com', 'cnbc.com', 'reuters.com']);
   });
 
   it('describes the age', () => {
