@@ -634,3 +634,5 @@ export function parseCalculation(answer: string): ParsedCalculation {
     extraSections,
   };
 }
+
+export { recipeBaseServings, scaleIngredient } from './recipe-scaling';

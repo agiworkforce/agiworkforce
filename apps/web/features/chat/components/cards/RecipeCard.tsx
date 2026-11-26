@@ -1,12 +1,16 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Clock, Users, ChefHat, Printer, Timer, UtensilsCrossed } from 'lucide-react';
+import { Clock, Users, ChefHat, Minus, Plus, Printer, Timer, UtensilsCrossed } from 'lucide-react';
 import { Badge, Card, CardContent, CardHeader, Button } from '@agiworkforce/ui';
 import { Checkbox } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { CardExtraSections } from './CardExtras';
-import { parseRecipe } from '@agiworkforce/unified-chat/message-format-cards';
+import {
+  parseRecipe,
+  recipeBaseServings,
+  scaleIngredient,
+} from '@agiworkforce/unified-chat/message-format-cards';
 interface RecipeCardProps {
   content: string;
 }
@@ -14,6 +18,13 @@ interface RecipeCardProps {
 export function RecipeCard({ content }: RecipeCardProps) {
   const recipe = useMemo(() => parseRecipe(content), [content]);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
+  const baseServings = useMemo(
+    () => recipeBaseServings(recipe.servings, recipe.title),
+    [recipe.servings, recipe.title],
+  );
+  const [servings, setServings] = useState<number | null>(null);
+  const currentServings = servings ?? baseServings;
+  const factor = baseServings && currentServings ? currentServings / baseServings : 1;
 
   const toggleIngredient = (index: number) => {
     setCheckedIngredients((prev) => {
@@ -35,7 +46,7 @@ export function RecipeCard({ content }: RecipeCardProps) {
     { icon: Timer, label: 'Prep', value: recipe.prepTime },
     { icon: Clock, label: 'Cook', value: recipe.cookTime },
     { icon: Clock, label: 'Total', value: recipe.totalTime },
-    { icon: Users, label: 'Servings', value: recipe.servings },
+    { icon: Users, label: 'Servings', value: baseServings ? '' : recipe.servings },
   ].filter((b) => b.value);
 
   return (
@@ -66,6 +77,48 @@ export function RecipeCard({ content }: RecipeCardProps) {
             Print
           </Button>
         </div>
+
+        {baseServings && currentServings ? (
+          <div className="flex items-center gap-2 print:hidden" data-testid="recipe-servings">
+            <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+            <span className="text-xs font-medium text-muted-foreground">Makes</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
+              aria-label="Fewer"
+              disabled={currentServings <= 1}
+              onClick={() => setServings(Math.max(1, currentServings - 1))}
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            <span
+              className="min-w-6 text-center text-sm font-semibold tabular-nums"
+              aria-live="polite"
+            >
+              {currentServings}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
+              aria-label="More"
+              disabled={currentServings >= baseServings * 10}
+              onClick={() => setServings(currentServings + 1)}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+            {currentServings !== baseServings ? (
+              <button
+                type="button"
+                className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                onClick={() => setServings(null)}
+              >
+                Reset to {baseServings}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {metaBadges.length > 0 && (
           <div className="flex flex-wrap gap-2" role="list" aria-label="Recipe details">
@@ -113,7 +166,7 @@ export function RecipeCard({ content }: RecipeCardProps) {
                         isChecked && 'line-through text-muted-foreground',
                       )}
                     >
-                      {ingredient}
+                      {scaleIngredient(ingredient, factor)}
                     </span>
                   </li>
                 );
