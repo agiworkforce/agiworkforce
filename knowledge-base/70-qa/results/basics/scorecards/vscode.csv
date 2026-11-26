@@ -10,7 +10,7 @@ V-3,editor,byok,unrun,,,,,,,,,,
 V-3,editor,cloud-subscribed,pass,"Selected 'return first - second' in sum.py and asked what is wrong without naming the file: sum.py context chip attached, answer 'add subtracts the two inputs instead of adding them'.","qa/web apps/extension-vscode as development extension in VS Code 1.131 (isolated user-data and extensions dirs), agiWorkforce.cliPath=/tmp/agi-qa.sh (qa/web CLI release build, Managed, agi-dev-premium), GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-4,editor,local,unrun,,,,,,,,,,
 V-4,editor,byok,unrun,,,,,,,,,,
-V-4,editor,cloud-subscribed,unrun,,,,,,,,,,
+V-4,editor,cloud-subscribed,partial,"Default mode (Auto, the extension's shipped default) applied the fix with no approval and offered Review changes afterwards. With agiWorkforce.agent.mode=ask: approval card showed the one-line diff; Deny left sum.py unchanged and the agent said so; a second request with Approve once changed only line 2. The review in the editor diff (Review change) was not opened.","qa/web extension-vscode dev in VS Code 1.131, qa/web CLI, Managed, GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-5,editor,local,unrun,,,,,,,,,,
 V-5,editor,byok,unrun,,,,,,,,,,
 V-5,editor,cloud-subscribed,unrun,,,,,,,,,,
