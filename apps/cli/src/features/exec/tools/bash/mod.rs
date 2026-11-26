@@ -712,10 +712,11 @@ async fn approve_command_under_policy(
                         }
 
                         if !std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+                            note_command_needs_terminal();
                             return Ok(Err(ToolResult {
                                 tool_name: tool_name.to_string(),
                                 success: false,
-                                output: "This command did not run because approval requires an interactive terminal. No user decision was received. Skip this command; repeating it cannot obtain approval here. Continue any independently requested work with the available tools. If this was a baseline check for an edit, read and edit the files, then request the relevant test alone after the edit. Each command goes through the normal permission check.".to_string(),
+                                output: "This command did not run because approval requires an interactive terminal. No user decision was received. Skip this command; repeating it cannot obtain approval here. Continue any independently requested work with the available tools. If this was a baseline check for an edit, read and edit the files, then request the relevant test alone after the edit. Each command goes through the normal permission check. If the user wants commands to run in agi exec, tell them to re-run it with --full-auto, which runs every tool without asking.".to_string(),
                             }));
                         }
                         let confirmed = crate::output::confirm(prompt_msg, default);
@@ -852,6 +853,17 @@ pub(super) fn saved_command_decision(
         Some(true) if safety == CommandSafety::Dangerous || perms.asks_before(command) => None,
         decision => decision,
     }
+}
+
+/// Said once per run on stderr, because the model may not pass the reason on:
+/// a script that pipes agi exec otherwise sees only "the command was not approved".
+fn note_command_needs_terminal() {
+    static NOTED: std::sync::Once = std::sync::Once::new();
+    NOTED.call_once(|| {
+        eprintln!(
+            "A command did not run: approving it needs a terminal. Re-run with --full-auto to let this run use commands without asking."
+        );
+    });
 }
 
 #[cfg(test)]
