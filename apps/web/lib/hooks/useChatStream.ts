@@ -4666,8 +4666,10 @@ export function useChatStream(
                 options.workMode === 'agiwork' && options.agiWorkPlan?.length
                   ? { steps: options.agiWorkPlan }
                   : undefined,
-              agi_work_plan_approval:
-                options.workMode === 'agiwork' && !options.agiWorkPlan?.length ? true : undefined,
+              // Work starts on the goal and shows its plan as progress, as ChatGPT Work
+              // does; it no longer stops for the plan to be approved first. Actions
+              // that change things outside the chat still ask through the approvals
+              // policy. API callers can still send agi_work_plan_approval.
               thinking_mode: thinkingPolicy.thinkingEnabled,
               effort: thinkingPolicy.effort,
               speed:
