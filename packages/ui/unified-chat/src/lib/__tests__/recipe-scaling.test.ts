@@ -41,5 +41,8 @@ describe('recipe scaling', () => {
     expect(recipeBaseServings('4 servings')).toBe(4);
     expect(recipeBaseServings('', 'Chocolate Chip Cookies (Makes 12)')).toBe(12);
     expect(recipeBaseServings('', 'Pancakes')).toBeNull();
+    expect(recipeBaseServings('', 'Cookies\n\nMakes 12 cookies with crisp edges.')).toBe(12);
+    expect(recipeBaseServings('', '**Yield:** about 24')).toBe(24);
+    expect(recipeBaseServings('', 'Serves: 4')).toBe(4);
   });
 });

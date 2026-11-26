@@ -86,9 +86,12 @@ export function scaleIngredient(line: string, factor: number): string {
 }
 
 /** The number of servings or pieces a recipe makes, from its servings line or title. */
-export function recipeBaseServings(servings: string, title = ''): number | null {
+export function recipeBaseServings(servings: string, text = ''): number | null {
   const fromServings = /(\d+)/.exec(servings);
   if (fromServings) return Number(fromServings[1]);
-  const fromTitle = /\b(?:makes|serves|for)\s+(\d+)\b/i.exec(title);
-  return fromTitle ? Number(fromTitle[1]) : null;
+  const fromText =
+    /\b(?:makes|yields?|serves|servings?)\b[\s:*_]*(?:about|around|approximately|roughly)?\s*(\d{1,3})\b/i.exec(
+      text,
+    );
+  return fromText ? Number(fromText[1]) : null;
 }
