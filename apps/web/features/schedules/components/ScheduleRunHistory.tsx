@@ -37,8 +37,17 @@ interface ScheduleRunHistoryProps {
   approvalPending: boolean;
 }
 
+const RUN_STATUS_LABELS: Record<ScheduleRun['status'], string> = {
+  running: 'Running',
+  success: 'Done',
+  failed: 'Failed',
+  timeout: 'Timed out',
+  cancelled: 'Cancelled',
+  awaiting_approval: 'Needs approval',
+};
+
 function runStatusLabel(status: ScheduleRun['status']): string {
-  return status === 'awaiting_approval' ? 'needs approval' : status;
+  return RUN_STATUS_LABELS[status] ?? status;
 }
 
 function runStatusIcon(run: ScheduleRun) {
@@ -84,7 +93,7 @@ export function RunRow({
         <Badge
           variant={run.status === 'failed' || run.status === 'timeout' ? 'destructive' : 'outline'}
         >
-          {timing?.skipped ? 'skipped' : runStatusLabel(run.status)}
+          {timing?.skipped ? 'Skipped' : runStatusLabel(run.status)}
         </Badge>
         <span>{formatDateTime(run.startedAt, timezone)}</span>
         <span aria-hidden="true">·</span>
