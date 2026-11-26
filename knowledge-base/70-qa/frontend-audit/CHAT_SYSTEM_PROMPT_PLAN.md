@@ -121,12 +121,57 @@ The prompt-rewrite chats show its house style for instructions:
 
 That style is the one used for the prompt sections below.
 
+## What Claude does (claude.ai, Opus 5.5 Medium, same two questions)
+
+### "what can you do"
+
+- A live line "Listing what Claude can do in this session" while it works.
+- It opens with "Quite a lot in this session. Here's what I can do:", then six short groups
+  named by what the user wants to get done: Work on your Mac, Browse and act on the web,
+  Make things you can keep and share, Code and build, Run things over time, Everyday
+  stuff.
+- Every line is tied to this user's session: the folders he connected and the AGI
+  Workforce monorepo, his real Chrome with his sign-ins, Apple Notes and Excel, scheduled
+  tasks such as "a daily repo health check". There are no generic capability names.
+- It closes with the approval boundary ("sending messages, submitting forms or making
+  purchases" need approval; it never enters passwords or payment details), then one
+  question: "What do you want to start with?"
+- It is about 300 words; ChatGPT's inventory is several thousand. The owner's target is
+  Claude's shape with ChatGPT's coverage behind it: short and grouped by default, the full
+  inventory when the user asks for every detail.
+
+### "do i have any interviews this week."
+
+- The owner has not connected Gmail or Google Calendar to Claude. With no connector, it
+  still did not search the web: it fell back to the best personal source it could reach,
+  the Mac's Calendar app through "Control your Mac". The rule for us: connector first,
+  then a local source the user has granted (desktop app, device), then offer to connect;
+  never the web. The live line shows the tool, a running timer and the device name:
+  "Using Control your Mac: Osascript 21s · Siddhartha's MacBook Air". When it finishes,
+  the line becomes "Used Control your Mac ›".
+- Answer first: "I didn't find any interviews this week."
+- Exactly what it checked: the calendar names and the dates, Monday Nov 23 through Sunday
+  Nov 29.
+- What that check cannot see: a Google calendar not added to the Mac, or an email invite
+  not accepted.
+- One concrete next step: "I can search your Mail app for interview invites or scheduling
+  emails from this week."
+- The side panel lists "Used in this session: Connectors, 1 connector", with buttons that
+  scroll to where each was used.
+
+### What the two have in common
+
+Both treat "my interviews" as a question about the user's own data and never search the
+web. Both state the dates and sources checked and what those sources miss. ChatGPT goes
+wider (card, table, summary numbers); Claude stays short and offers the next source.
+
 ## What our chat does today
 
 | Test | ChatGPT | Our chat (prompt v6) |
 | --- | --- | --- |
 | "Without using web search, tell me what you can do now..." | ~40 baseline capabilities, connectors, 141 skills, components, modes, limits | Lists 4 tools (`skill`, `ask_clarifying_questions`, `render_answer_ui`, parallel wrapper) and 3 SEO skills; says no file-type or connector inventory is available |
 | "do i have any interviews this week." | Calendar then Gmail, answer in 12-13 s with a card, a table and a summary | Runs `web_search` 5 times, then says it has no access to calendar or email and asks the user to paste entries. No offer to connect Google Calendar or Gmail |
+| "what can you do" (Claude answered the same question: grouped, session-specific, about 300 words) | n/a | Five generic bullets (write, research, summarize, plan, code) and "Give me a task". Nothing about connectors, files, images, code running, cards, scheduled tasks, memory, browser or computer use, Work, voice or limits |
 
 ## Gaps and fixes
 
@@ -189,14 +234,19 @@ What this product can do for this user right now:
 Needs a connection the user has not made yet: {capabilities_needs_connection}
 Needs another mode or surface: {capabilities_needs_mode}
 The tools attached to this turn are a subset chosen for this message, not the whole
-product. When asked what you can do, describe the product from this list, grouped the
-same way, and name the limits plainly.
+product. When asked what you can do, answer in short groups named by what the user wants
+to get done, and tie each line to what this user actually has connected. Then say what
+always needs their approval, and ask what they want to start with. Give the full
+inventory, including limits and what needs a connection or another mode, only when the
+user asks for every detail.
 
 personal_data:
 Questions about the user's own calendar, email, files, contacts, tasks or accounts are
 answered from their connected apps, never from web search. If the app is connected, use
 it. If it is not, say in one sentence which app would answer it and offer to connect it
-with request_connection; do not ask the user to paste data as the first option.
+with request_connection; do not ask the user to paste data as the first option. After
+answering, say which sources and dates you checked, what those sources would miss, and
+offer the next source to check.
 
 opening:
 When a request needs tools, start with one sentence that says what you will check, where,
