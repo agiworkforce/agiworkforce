@@ -12005,17 +12005,17 @@ function buildUI(): void {
     {
       id: 'settings',
       label: t('spExtensionSettings'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.permissions),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.permissions),
     },
     {
       id: 'shortcuts',
       label: t('spMoreShortcuts'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
     },
     {
       id: 'help',
       label: t('spMoreHelp'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.help),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.help),
     },
   ];
   const buildExternalMenuRow = (label: string, ...trailing: Node[]): HTMLButtonElement =>
@@ -13187,7 +13187,7 @@ function buildUI(): void {
     )?.content;
     try {
       await stageScheduleDraft(scheduleDraftFromChat(entry.title, firstPrompt ?? entry.title));
-      openOptionsDestination(OPTIONS_DESTINATION.shortcuts);
+      await openOptionsDestination(OPTIONS_DESTINATION.shortcuts);
     } catch (error) {
       console.warn('[SidePanel] schedule draft failed:', error);
       showHistoryStatus(t('spHistoryChangeFailed'));
