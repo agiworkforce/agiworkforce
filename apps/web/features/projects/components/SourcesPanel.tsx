@@ -29,6 +29,7 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { fetchGoogleDrivePickerConfig, pickGoogleDriveFiles } from '../lib/google-drive-picker';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
+import { formatFileSize } from '../lib/format-file-size';
 
 type SortOrder = 'newest' | 'oldest';
 
@@ -748,7 +749,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
                     />
                   </span>
                   <span style={{ fontSize: 12, color: 'var(--agi-ink-2)', flexShrink: 0 }}>
-                    {(file.byteCount / 1024).toFixed(1)} KB
+                    {formatFileSize(file.byteCount)}
                   </span>
                   {!readOnly && refreshable.has(file.id) ? (
                     <button
