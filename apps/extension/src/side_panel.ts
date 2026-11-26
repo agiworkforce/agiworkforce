@@ -6975,8 +6975,14 @@ function beginManagedStream(quickMode: boolean): string {
   return streamId;
 }
 
+// Streams whose browser tools are running here, possibly waiting on the user.
+// Cloud chunks that arrive meanwhile must not restart the inactivity watchdog.
+const localToolHandoffs = new Set<string>();
+
 function armManagedStreamInactivityWatchdog(streamId: string): void {
   if (_ctx.streamTimeoutHandle) clearTimeout(_ctx.streamTimeoutHandle);
+  _ctx.streamTimeoutHandle = null;
+  if (localToolHandoffs.has(streamId)) return;
   _ctx.streamTimeoutHandle = setTimeout(() => {
     if (_ctx.isStreaming && _ctx.currentStreamId === streamId) {
       void requestStreamCancellation(streamId).catch(() => {
@@ -8528,6 +8534,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
   removeThinking();
   ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
   const results: ChatToolResult[] = [];
+  localToolHandoffs.add(streamId);
   const deadline = setTimeout(() => {
     dismissPendingSiteGrants();
     void taskSiteGrants.releaseTask(streamId);
@@ -8590,6 +8597,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
     }
   }
   clearTimeout(deadline);
+  localToolHandoffs.delete(streamId);
   if (!stillCurrent()) return;
   const [browserToolTier, browserHistory] = await Promise.all([
     activeBrowserToolTier(streamId),
@@ -8657,10 +8665,19 @@ chrome.runtime.onMessage.addListener(
         sendResponse(false);
         return;
       }
-      void requestBrowserSiteAccess(request['id'], 'act').then(
-        (access) => sendResponse(access.status === 'granted' && access.tabId === source.tabId),
-        () => sendResponse(false),
-      );
+      const streamId = request['id'];
+      localToolHandoffs.add(streamId);
+      armManagedStreamInactivityWatchdog(streamId);
+      void requestBrowserSiteAccess(streamId, 'act')
+        .then(
+          (access) => sendResponse(access.status === 'granted' && access.tabId === source.tabId),
+          () => sendResponse(false),
+        )
+        .finally(() => {
+          localToolHandoffs.delete(streamId);
+          if (_ctx.isStreaming && _ctx.currentStreamId === streamId)
+            armManagedStreamInactivityWatchdog(streamId);
+        });
       return true;
     }
     if (
@@ -9747,6 +9764,7 @@ function handleStreamError(
 ): void {
   if (_ctx.currentStreamId !== id) return;
   pendingManagedAdmissions.delete(id);
+  dismissPendingSiteGrants();
   void taskSiteGrants.releaseTask(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
   const resetLabel = quota && quotaPresentation?.showResetTime ? quotaResetLabel(quota.code) : null;
