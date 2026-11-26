@@ -142,6 +142,13 @@ function statusVariant(status: ScheduleTask['status']) {
   return 'secondary' as const;
 }
 
+function scheduleDaysOfWeek(schedule: ScheduleTask): number[] | undefined {
+  const days = schedule.metadata?.['daysOfWeek'];
+  return Array.isArray(days)
+    ? days.filter((day): day is number => typeof day === 'number')
+    : undefined;
+}
+
 export function ScheduleCard({
   schedule,
   readOnly,
@@ -227,7 +234,9 @@ export function ScheduleCard({
               <Badge variant={statusVariant(schedule.status)} className="capitalize">
                 {schedule.status}
               </Badge>
-              <Badge variant="outline">{recurrenceLabel(taskRecurrence(schedule))}</Badge>
+              <Badge variant="outline">
+                {recurrenceLabel(taskRecurrence(schedule), scheduleDaysOfWeek(schedule))}
+              </Badge>
               {projectName && (
                 <Badge variant="outline" className="gap-1">
                   <FolderOpen className="h-3 w-3" aria-hidden="true" />

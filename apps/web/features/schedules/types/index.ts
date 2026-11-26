@@ -184,7 +184,24 @@ export function formatDuration(durationMs: number | null): string {
   return `${minutes} m ${seconds} s`;
 }
 
-export function recurrenceLabel(recurrence: ProductRecurrence): string {
+/**
+ * A weekly schedule runs on every chosen day, and the form starts with Monday
+ * to Friday chosen, so 'Weekly' on such a card hid five runs a week.
+ */
+export function recurrenceLabel(
+  recurrence: ProductRecurrence,
+  daysOfWeek?: readonly number[],
+): string {
+  if (recurrence === 'weekly' && daysOfWeek && daysOfWeek.length > 1) {
+    const days = new Set(daysOfWeek);
+    if (days.size === 7) return 'Every day';
+    if (days.size === 5 && [1, 2, 3, 4, 5].every((day) => days.has(day))) return 'Weekdays';
+    return `${days.size} days a week`;
+  }
+  return recurrenceLabelFor(recurrence);
+}
+
+function recurrenceLabelFor(recurrence: ProductRecurrence): string {
   const labels: Record<ProductRecurrence, string> = {
     once: 'One time',
     daily: 'Daily',
@@ -193,7 +210,7 @@ export function recurrenceLabel(recurrence: ProductRecurrence): string {
     custom: 'Custom cron',
     interval: 'Interval',
     rrule: 'Recurrence rule',
-    event: 'On An Event',
+    event: 'On an event',
   };
   return labels[recurrence];
 }
