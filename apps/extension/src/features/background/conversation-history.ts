@@ -94,6 +94,8 @@ export interface HistoryMessage {
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
+  /** The user stopped this reply before any text arrived; synced as finishReason 'stopped'. */
+  stoppedByUser?: boolean;
   model?: string;
   autoRouteReason?: string;
   movedFromModel?: string;
@@ -381,6 +383,7 @@ function normalizeHistoryMessage(
     }
     if (message['managedQuickMode'] === true) normalized.managedQuickMode = true;
     if (message['agiWorkPlanDeclined'] === true) normalized.agiWorkPlanDeclined = true;
+    if (message['stoppedByUser'] === true) normalized.stoppedByUser = true;
     if (message['streaming'] === true) normalized.streaming = true;
     if (isSafeModelReference(message['model'])) {
       const modelMetadata = getModelMetadataById(message['model']);
@@ -2015,6 +2018,7 @@ export function cloudMessageSyncFingerprint(message: HistoryMessage): string {
     generatedFiles: message.generatedFiles,
     interactiveCards: message.interactiveCards,
     ...(message.agiWorkPlanDeclined ? { agiWorkPlanDeclined: true } : {}),
+    ...(message.stoppedByUser ? { stoppedByUser: true } : {}),
     ...(message.error ? { error: true, errorText: message.errorText } : {}),
   });
   let first = 0x811c9dc5;

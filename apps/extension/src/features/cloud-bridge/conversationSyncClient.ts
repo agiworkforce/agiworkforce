@@ -73,6 +73,7 @@ export interface ExtensionCloudMessageMetadataInput {
   error?: boolean;
   errorText?: string;
   agiWorkPlanDeclined?: boolean;
+  stoppedByUser?: boolean;
 }
 
 export function buildExtensionCloudMessageMetadata(
@@ -91,6 +92,7 @@ export function buildExtensionCloudMessageMetadata(
       ? { errorText: input.errorText.slice(0, MAX_HISTORY_ERROR_TEXT_CHARS) }
       : {}),
     ...(input.agiWorkPlanDeclined ? { agiWorkPlanDeclined: true } : {}),
+    ...(input.stoppedByUser ? { finishReason: 'stopped' } : {}),
   };
 
   const appendIfBounded = (

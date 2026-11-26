@@ -1258,6 +1258,7 @@ function serializeMessagesForHistory() {
     ...(message.role === 'assistant' && message.agiWorkPlanDeclined
       ? { agiWorkPlanDeclined: true }
       : {}),
+    ...(message.role === 'assistant' && message.stoppedByUser ? { stoppedByUser: true } : {}),
     ...(message.role === 'assistant' && message.model ? { model: message.model } : {}),
     ...(message.role === 'assistant' && message.provider ? { provider: message.provider } : {}),
     ...(message.role === 'assistant' && message.autoRouteReason
@@ -7687,6 +7688,10 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   const completeStop = (): void => {
     if (!isCurrent()) return;
     if (stopped) stopped.stopping = false;
+    // A stop before any text, such as during a browser task, otherwise leaves
+    // an empty reply that other surfaces read as one that never answered.
+    if (stopped && stopped.role === 'assistant' && !stopped.content.trim())
+      stopped.stoppedByUser = true;
     stoppingStreamId = null;
     clearStoppedStream();
     trackProductEvent('generation_stopped', stopped?.runtime);
