@@ -64,10 +64,9 @@ Audit areas from the brief, by surface. "Swept" means looked at in the running a
 | FA-020 | Web | Model control in a narrow composer | Incorrect | P2 | Icon only below 26rem → shortened model name | `ComposerFooter.tsx` | 2a03d62134 | Running app at 390: "GPT-6 Luna" visible, no overlap | Fixed and verified |
 | FA-021 | Web | Approvals label on phones | UX | P3 | Icon only below sm → short name at every width | `ComposerPlusMenu.tsx` | 7ca58137a8 | Running app at 390: "Auto", 83 px wide, no overflow | Fixed and verified |
 | FA-022 | Web | File card in the transcript | Unpolished | P3 | Name and details truncated on phones → wrap | `features/chat/components/artifacts/ArtifactCard.tsx` | 321d106a5f | Running app at 390: "Spreadsheet · XLSX · 2.5 KB · Cloud" in full on two lines | Fixed and verified |
-| FA-023 | Web | Running activity label for files | Incorrect copy | P3 | "Creating Office file" for a CSV → "Creating fruit-prices.csv" | `tool-loop.ts` toolStatusEvent, `tool-status-phrases.ts` | d0a4d8896e | Unit tests; live check pending rebuild | Fixed but unverified |
+| FA-023 | Web | Running activity label for files | Incorrect copy | P3 | "Creating Office file" for a CSV → "Creating fruit-prices.csv" | `tool-loop.ts` toolStatusEvent and canonicalToolSummary, `tool-status-phrases.ts` | d0a4d8896e, a81974aa44 | Running app: live line "Creating fruit-prices.csv" with the sweep; 593 tool-loop tests | Fixed and verified |
 
 ## Next action
 
-1. Rebuild and verify FA-023 live with the fruit-prices prompt.
-2. Content pass (third brief) on the composer, approvals menu, model menu and empty states.
-3. Stage C, the model selector (FA-015), then the session panel (FA-016) and artifact viewer (FA-017).
+1. Content pass (third brief) on the composer, approvals menu, model menu and empty states.
+2. Stage C, the model selector (FA-015), then the session panel (FA-016) and artifact viewer (FA-017).
