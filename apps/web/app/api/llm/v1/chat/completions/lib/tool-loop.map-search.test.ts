@@ -209,8 +209,10 @@ describe('map search tool loop', () => {
     geocoder.resolve.mockResolvedValue(AUSTIN_VIEW);
   });
 
-  it('emits one validated card and completes without another provider step', async () => {
-    provider.stream.mockResolvedValueOnce(mapToolCallStream());
+  it('emits one validated card, then lets the model finish the rest of the request', async () => {
+    provider.stream
+      .mockResolvedValueOnce(mapToolCallStream())
+      .mockResolvedValueOnce(finalAnswerStream('Here are a few on the map.'));
 
     const output = await collect(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
     const cards = output
@@ -224,7 +226,8 @@ describe('map search tool loop', () => {
         return card ? [card] : [];
       });
 
-    expect(provider.stream).toHaveBeenCalledTimes(1);
+    expect(provider.stream).toHaveBeenCalledTimes(2);
+    expect(output).toContain('Here are a few on the map.');
     expect(cards).toHaveLength(1);
     expect(cards[0]).toMatchObject({
       recognized: true,
@@ -304,8 +307,9 @@ describe('map search tool loop', () => {
     expect(output).toContain('data: [DONE]');
   });
 
-  it('ends the turn on the card when an approved map search finds places', async () => {
+  it('continues after an approved map search finds places', async () => {
     const onApprovalCheckpoint = vi.fn(async () => undefined);
+    provider.stream.mockResolvedValueOnce(finalAnswerStream('Two cafes are open late.'));
 
     const output = await collect(
       runToolLoop(
@@ -323,7 +327,8 @@ describe('map search tool loop', () => {
     );
 
     expect(geocoder.resolve).toHaveBeenCalledTimes(1);
-    expect(provider.stream).not.toHaveBeenCalled();
+    expect(provider.stream).toHaveBeenCalledTimes(1);
+    expect(output).toContain('Two cafes are open late.');
     expect(onApprovalCheckpoint).not.toHaveBeenCalled();
     expect(output).toContain('x_interactive_card');
     expect(output).not.toContain('x_tool_approval_request');

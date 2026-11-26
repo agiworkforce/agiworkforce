@@ -3628,7 +3628,8 @@ async function persistSandboxOutputs(input: {
     }
   }
 
-  const charts = executionChartsToPersist(input.pngResults);
+  const savedImageCount = files.filter((file) => file.mime_type.startsWith('image/')).length;
+  const charts = executionChartsToPersist(input.pngResults, { savedImageCount });
   for (const [index, png] of charts.entries()) {
     try {
       const outcome = await persistGeneratedFileBytes({
@@ -6707,9 +6708,10 @@ export async function* runToolLoop(
         if (
           !options.resume.guidance?.trim() &&
           toRun.length === settledOnResume.length &&
-          ((mapSearchBatchCompleted &&
-            toRun.every((call) => isMapSearchTool(call.qualifiedName))) ||
-            (clarifyTurnCompleted && toRun.every((call) => isClarifyTool(call.qualifiedName))))
+          // A map card answers its part of the request, not the request: the
+          // model gets one more step (without the map tool) to finish the rest.
+          clarifyTurnCompleted &&
+          toRun.every((call) => isClarifyTool(call.qualifiedName))
         ) {
           yield* flushTerminal('end-turn');
           return;
@@ -7700,9 +7702,8 @@ export async function* runToolLoop(
         }
 
         if (
-          (mapSearchBatchCompleted &&
-            callsToSettle.every((call) => isMapSearchTool(call.qualifiedName))) ||
-          (clarifyTurnCompleted && callsToSettle.every((call) => isClarifyTool(call.qualifiedName)))
+          clarifyTurnCompleted &&
+          callsToSettle.every((call) => isClarifyTool(call.qualifiedName))
         ) {
           yield* flushTerminal('end-turn');
           return;

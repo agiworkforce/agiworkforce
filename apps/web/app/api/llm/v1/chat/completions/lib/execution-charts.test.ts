@@ -18,6 +18,18 @@ describe('executionChartsToPersist', () => {
     ]);
   });
 
+  it('keeps no captured figure when the run saved an image file', () => {
+    expect(executionChartsToPersist(['bar-figure', 'line-figure'], { savedImageCount: 1 })).toEqual(
+      [],
+    );
+  });
+
+  it('keeps captured figures when the run saved only other files', () => {
+    expect(executionChartsToPersist(['bar-figure'], { savedImageCount: 0 })).toEqual([
+      'bar-figure',
+    ]);
+  });
+
   it('does not treat empty render results as charts', () => {
     expect(executionChartsToPersist(['', 'bar-figure', ''])).toEqual(['bar-figure']);
   });
