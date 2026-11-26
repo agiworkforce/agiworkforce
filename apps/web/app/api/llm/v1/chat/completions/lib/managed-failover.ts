@@ -80,7 +80,13 @@ import { isGatewayBackedHarness, type FailoverRoute } from './failover-plan';
 import { retargetServingModel, servingModelFor, type ModelSelection } from './capability-preamble';
 import { fitsModelContextWindow } from './context-window';
 import type { ProcessedRequest } from './request-processor';
-import { buildThinkingConfig, fastTierFor, resolveRequestEffort } from './request-processor';
+import {
+  appendWebSearchTool,
+  buildThinkingConfig,
+  fastTierFor,
+  resolveRequestEffort,
+} from './request-processor';
+import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 
 /** Availability classes only, plus direct-provider rate limits. A managed Auto
  *  request should not fail because one upstream project exhausted quota;
@@ -343,6 +349,51 @@ export function retargetMessagesToModel<T extends { role: string; content: unkno
   );
 }
 
+function isFunctionTool(tool: unknown): boolean {
+  return Boolean(tool && typeof tool === 'object' && 'function' in tool);
+}
+
+function isNativeFetchTool(tool: unknown): boolean {
+  const type = tool && typeof tool === 'object' ? (tool as { type?: unknown }).type : undefined;
+  return typeof type === 'string' && type.startsWith('web_fetch');
+}
+
+/**
+ * Provider-native tools (Anthropic's web_search_20260209 and web_fetch, OpenAI's
+ * web_search, Google's google_search) are shapes only their own provider
+ * accepts. A rotation that kept them sent Anthropic's search tool to OpenAI,
+ * the AI Gateway and Google, and every fallback failed with a 400. Function
+ * tools carry over as they are; the native search is rebuilt for the new
+ * provider and a native fetch becomes the platform URL fetch tool.
+ */
+export function retargetToolsToProvider(
+  tools: unknown[] | undefined,
+  fromProvider: string,
+  toProvider: string,
+  model: string,
+): unknown[] | undefined {
+  if (!tools || fromProvider.toLowerCase() === toProvider.toLowerCase()) return tools;
+  if (tools.every(isFunctionTool)) return tools;
+  const hadSearch = tools.some((tool) => nativeSearchToolName(tool) !== '');
+  const hadNativeFetch = tools.some(isNativeFetchTool);
+  let retargeted: unknown[] = tools.filter(isFunctionTool);
+  if (hadSearch) {
+    retargeted =
+      appendWebSearchTool(toProvider.toLowerCase(), retargeted, {
+        search: getModelMetadataById(model)?.capabilities?.search ?? true,
+      }) ?? retargeted;
+  }
+  if (hadNativeFetch) {
+    const fetchTool = urlFetchToolDef();
+    const fetchName = (fetchTool as { function?: { name?: string } }).function?.name;
+    const offered = retargeted.some(
+      (tool) => (tool as { function?: { name?: string } }).function?.name === fetchName,
+    );
+    if (!offered) retargeted = [...retargeted, fetchTool];
+  }
+  return retargeted;
+}
+
 export function buildFailoverAttemptView(
   processed: ProcessedRequest,
   model: string,
@@ -371,6 +422,12 @@ export function buildFailoverAttemptView(
     chatRequest: { ...processed.chatRequest, model },
     llmRequest: {
       ...processed.llmRequest,
+      tools: retargetToolsToProvider(
+        processed.llmRequest.tools,
+        processed.provider,
+        provider,
+        model,
+      ),
       messages: retargetMessagesToModel(processed.llmRequest.messages, processed, model),
       model,
       effort,
