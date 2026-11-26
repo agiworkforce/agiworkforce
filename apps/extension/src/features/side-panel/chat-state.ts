@@ -210,6 +210,28 @@ export function applyBrowserActivityEvent(
   );
 }
 
+/**
+ * The last thing a browser task asked of the user before it paused, such as
+ * finishing a purchase themselves. A reply stopped during that pause has no
+ * other text, and this is what the user last read from the agent.
+ */
+export function lastBrowserHandBackText(
+  message: SidePanelChatMessage,
+  staleSuffix = '',
+): string | null {
+  const events = message.browserEvents ?? [];
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]?.event;
+    if (event?.type !== 'task-state-changed' || event.state !== 'paused') continue;
+    let summary = event.summary?.trim() ?? '';
+    // The hand-back deadline no longer applies once the task is stopped.
+    const suffix = staleSuffix.trim();
+    if (suffix && summary.endsWith(suffix)) summary = summary.slice(0, -suffix.length).trim();
+    if (summary) return summary;
+  }
+  return null;
+}
+
 export function settleBrowserActivity(
   message: SidePanelChatMessage,
   reason: Extract<AgentEventStopReason, 'end-turn' | 'error' | 'cancelled'>,

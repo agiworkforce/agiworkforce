@@ -1,3 +1,4 @@
+import { USER_TAKEOVER_MAX_MINUTES } from './features/computer-use/runOwnership';
 import { parseExplicitMemoryCommand } from '@agiworkforce/agent-core';
 import { trackComposerPointerFocus } from './lib/composer-focus';
 import {
@@ -294,6 +295,7 @@ import {
   reopenBrowserActivity,
   settleBrowserActivity,
   settleFailedAgentActivity,
+  lastBrowserHandBackText,
   requestsCurrentFormFill,
   requestsSavedApplicationProfile,
   requestsImmediateSavedApplicationProfileFill,
@@ -7690,8 +7692,14 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
     if (stopped) stopped.stopping = false;
     // A stop before any text, such as during a browser task, otherwise leaves
     // an empty reply that other surfaces read as one that never answered.
-    if (stopped && stopped.role === 'assistant' && !stopped.content.trim())
+    if (stopped && stopped.role === 'assistant' && !stopped.content.trim()) {
       stopped.stoppedByUser = true;
+      const handBack = lastBrowserHandBackText(
+        stopped,
+        t('cuTakeoverLimit', [USER_TAKEOVER_MAX_MINUTES]),
+      );
+      if (handBack) stopped.content = handBack;
+    }
     stoppingStreamId = null;
     clearStoppedStream();
     trackProductEvent('generation_stopped', stopped?.runtime);
