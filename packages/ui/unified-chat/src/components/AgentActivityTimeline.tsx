@@ -24,6 +24,7 @@ import {
   type AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
 import { cn } from '../lib/utils';
+import { SourceFaviconStack } from './SourceFaviconStack';
 import { ToolCallCard, type ToolCallStatus } from './ToolCallCard';
 import {
   connectRequestFor,
@@ -843,6 +844,9 @@ export function AgentActivityTimeline({
       .filter((entry) => !restatesSummary(entry, rowEntries.length, summary)),
   );
   const expandable = visibleEntries.length > 0 || hiddenEntryCount > 0;
+  const searchedSources = activity.entries.flatMap((entry) =>
+    entry.kind === 'tool' && entry.category === 'web-search' ? (entry.sources ?? []) : [],
+  );
   const canExpand = expandable && !isStreamingCollapsed;
   const completedSearchOnly = settledStatus === 'completed' && isSearchOnlyRun(rowEntries);
   const lastVisibleSearchId = completedSearchOnly
@@ -894,6 +898,7 @@ export function AgentActivityTimeline({
           >
             {failureLead}
           </span>
+          {searchedSources.length > 0 && <SourceFaviconStack sources={searchedSources} />}
           {canExpand && (
             <ChevronRight
               className={cn(
@@ -1001,6 +1006,9 @@ export function AgentActivityTimeline({
                       completionLabel={entry.id === lastVisibleSearchId ? 'Done' : undefined}
                     />
                   )}
+                  {entry.category === 'web-search' && entry.sources && entry.sources.length > 0 ? (
+                    <SourceFaviconStack sources={entry.sources} max={6} className="mt-0.5 ms-7" />
+                  ) : null}
                   {screenAction || screenshot ? (
                     <ComputerUseStepCard
                       action={screenAction}
