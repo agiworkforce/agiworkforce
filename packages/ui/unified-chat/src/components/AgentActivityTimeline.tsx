@@ -884,7 +884,16 @@ export function AgentActivityTimeline({
           className="group flex min-w-0 flex-1 touch-manipulation items-center gap-2 rounded-md py-1.5 text-start text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:text-muted-foreground"
         >
           <RunStatusIcon status={settledStatus} />
-          <span className="min-w-0 flex-1 truncate">{failureLead}</span>
+          <span
+            data-activity-live={settledStatus === 'running' && !waitingForInput ? '' : undefined}
+            className={cn(
+              'min-w-0 flex-1 truncate',
+              // R3-5: a quiet sweep says the step is live; it stops on any settled state.
+              settledStatus === 'running' && !waitingForInput && 'chat-activity-shimmer',
+            )}
+          >
+            {failureLead}
+          </span>
           {canExpand && (
             <ChevronRight
               className={cn(
