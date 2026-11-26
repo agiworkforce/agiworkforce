@@ -1062,6 +1062,7 @@ export function canonicalToolSummary(
   const phrase =
     (category === 'skill' ? skillLoadActivitySummary(args, 'running') : undefined) ??
     (isUrlFetchTool(toolName) ? urlFetchDomainPhrase(args) : undefined) ??
+    fileCreationPhrase(toolName, args) ??
     toolStatusPhrase(toolName);
   return phrase ?? `Running ${humanizeIdentifier(toolName)}`;
 }
@@ -1173,22 +1174,28 @@ function urlHostOf(args: Record<string, unknown> | undefined): string | undefine
   }
 }
 
-const FILE_CREATION_TOOLS = new Set([MANAGED_OFFICE_FILE_TOOL_NAME, 'write_file', 'create_file']);
+const FILE_CREATION_TOOL_PATTERN = /\b(?:create_office_file|write_file|create_file)\b/i;
 const STATUS_FILENAME_MAX = 60;
 
 /**
  * Design revision 3, R3-5: the running line names the file being made
- * ("Creating fruit-prices.csv"), not the tool. Only the base name is shown.
+ * ("Creating fruit-prices.csv"), not the tool. Only the base name is shown,
+ * with the requested format added when the name has no extension. Tool names
+ * can arrive qualified, so they are matched like the status phrases.
  */
 export function fileCreationPhrase(
   toolName: string,
   args: Record<string, unknown> | undefined,
 ): string | undefined {
-  if (!FILE_CREATION_TOOLS.has(toolName)) return undefined;
+  if (!FILE_CREATION_TOOL_PATTERN.test(toolName)) return undefined;
   const raw = args?.['filename'] ?? args?.['path'];
   if (typeof raw !== 'string') return undefined;
-  const name = raw.trim().split(/[\\/]/).pop()?.trim();
+  let name = raw.trim().split(/[\\/]/).pop()?.trim();
   if (!name) return undefined;
+  const format = args?.['format'];
+  if (!name.includes('.') && typeof format === 'string' && /^[a-z0-9]{1,5}$/i.test(format)) {
+    name = `${name}.${format.toLowerCase()}`;
+  }
   const shown =
     name.length > STATUS_FILENAME_MAX ? `${name.slice(0, STATUS_FILENAME_MAX - 1)}…` : name;
   return `Creating ${shown}`;
