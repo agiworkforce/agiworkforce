@@ -8997,11 +8997,13 @@ export function getWebviewContent(
 
     function updateActivitySummary(latestSummary, terminal) {
       if (!toolCallStack || !activityMeta || !activityIcon || !toolCallList) return;
-      var total = toolCallList.querySelectorAll('.tool-call').length;
-      var running = toolCallList.querySelectorAll('.tool-call--pending').length;
-      var errors = toolCallList.querySelectorAll('.tool-call--error').length;
+      // The turn's own "Working on your request" row is status, not an action.
+      var ACTION_ROW = ':not([data-id="turn-work"])';
+      var total = toolCallList.querySelectorAll('.tool-call' + ACTION_ROW).length;
+      var running = toolCallList.querySelectorAll('.tool-call--pending' + ACTION_ROW).length;
+      var errors = toolCallList.querySelectorAll('.tool-call--error' + ACTION_ROW).length;
       var completed = Math.max(0, total - running - errors);
-      var parts = [pluralText(L10N.actions, total)];
+      var parts = total > 0 || terminal ? [pluralText(L10N.actions, total)] : [];
       if (terminal) {
         parts.push(
           errors > 0
@@ -9016,7 +9018,7 @@ export function getWebviewContent(
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
       }
       if (latestSummary) parts.push(latestSummary);
-      activityMeta.textContent = parts.join(' · ');
+      activityMeta.textContent = parts.length ? parts.join(' · ') : L10N.starting;
       var status = terminal ? (errors > 0 || toolCallStackHasError ? 'error' : 'done') : 'working';
       toolCallStack.dataset.status = status;
       activityIcon.className = 'activity-group__icon codicon codicon-' +
@@ -9291,6 +9293,23 @@ export function getWebviewContent(
 
     function finalizeToolCallStack() {
       if (!toolCallStack) return;
+      // A plain answer ran no actions; its only row is the turn's own status,
+      // and "1 action · Completed" would claim work that did not happen.
+      if (
+        toolCallList &&
+        !toolCallStackHasError &&
+        toolCallList.querySelectorAll('.tool-call:not([data-id="turn-work"])').length === 0 &&
+        toolCallList.querySelectorAll('.tool-call--error').length === 0
+      ) {
+        toolCallStack.remove();
+        toolCallStack = null;
+        toolCallList = null;
+        activityIcon = null;
+        activityMeta = null;
+        toolCallMap = {};
+        progressMap = {};
+        return;
+      }
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;
