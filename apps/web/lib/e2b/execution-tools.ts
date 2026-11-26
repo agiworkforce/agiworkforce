@@ -12,6 +12,12 @@ import { codeExecutionUnavailableMessage, type E2BUnavailableCause } from './una
 import { MAX_EXECUTION_OUTPUT_BYTES, MAX_KEPT_TOOL_OUTPUT_CHARS } from './types';
 
 export const EXECUTE_CODE_TOOL = 'execute_code';
+
+// New files in the workspace are harvested and attached when the turn ends, so
+// a model that did not know re-made them with create_office_file and the reply
+// carried two copies of the same file.
+const SANDBOX_FILES_ATTACHED_NOTE =
+  'Files saved in the workspace are attached to your reply automatically; do not re-create them with another tool.';
 export const WRITE_FILE_TOOL = 'write_file';
 export const CREATE_FOLDER_TOOL = 'create_folder';
 export const READ_FILE_TOOL = 'read_file';
@@ -72,7 +78,8 @@ export function e2bExecutionToolDefs(options: { officeRendering?: boolean } = {}
         description:
           'Execute code in a secure, persistent notebook-style sandbox. Use for ' +
           'computation, data processing, and running scripts. Returns cell output ' +
-          'or an exception traceback; notebook cells do not have process exit codes.' +
+          'or an exception traceback; notebook cells do not have process exit codes. ' +
+          SANDBOX_FILES_ATTACHED_NOTE +
           (options.officeRendering ? OFFICE_RENDERING_NOTE : ''),
         parameters: {
           type: 'object',
@@ -88,7 +95,7 @@ export function e2bExecutionToolDefs(options: { officeRendering?: boolean } = {}
       type: 'function',
       function: {
         name: WRITE_FILE_TOOL,
-        description: 'Write a file in the sandbox workspace.',
+        description: `Write a file in the sandbox workspace. ${SANDBOX_FILES_ATTACHED_NOTE}`,
         parameters: {
           type: 'object',
           properties: {
