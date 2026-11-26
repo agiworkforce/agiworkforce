@@ -21,8 +21,10 @@ import {
   isAutoPickerModelId,
 } from '../features/model-picker/modelConstants';
 import {
+  CLI_NOT_FOUND_MARKER,
   LocalRuntimeClient,
   LocalRuntimeProtocolError,
+  cliAcquisitionHint,
   type LocalRuntimeEvent,
 } from '../integrations/localRuntimeClient';
 import { LocalRuntimePool } from '../integrations/localRuntimePool';
@@ -3576,6 +3578,30 @@ describe('ChatStateManager local turn lifecycle', () => {
         action: { kind: 'sign-in-account', label: 'Sign in to AGI' },
       },
     });
+  });
+
+  it('says the CLI is missing, not to sign in, when no CLI could start', async () => {
+    const harness = makeHarness({
+      localModelError: new Error(
+        `${CLI_NOT_FOUND_MARKER}: The AGI CLI could not be started. "agi" was not found on PATH. ${cliAcquisitionHint()}`,
+      ),
+    });
+    await harness.manager.handleMessage({ type: 'ready' });
+    await harness.context.globalState.update('tierStatus.cachedTier', 'local');
+    const lockedModel = buildGroupedQuickPickItems('local').find(
+      (item) => item.modelId !== undefined && item.disabled === true,
+    );
+    harness.posted.length = 0;
+
+    await harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain this function', model: lockedModel!.modelId! },
+    });
+
+    const errors = harness.posted.filter((message) => message.type === 'error');
+    expect(errors).toHaveLength(1);
+    expect(JSON.stringify(errors[0])).toContain('Install AGI CLI');
+    expect(JSON.stringify(errors[0])).not.toContain('Sign in to AGI to run');
   });
 
   it('continues a web chat in this workspace when the CLI can import it, else opens it on the web', async () => {

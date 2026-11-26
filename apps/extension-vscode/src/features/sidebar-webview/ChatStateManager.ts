@@ -1100,6 +1100,8 @@ export class ChatStateManager {
   private readonly _localModelProviders = new Map<string, LocalModelSummary['provider']>();
   private _localServers: NonNullable<LocalModelListResponse['localServers']> = [];
   private _runtimeReady = false;
+  /** Why the CLI could not start, kept so a refusal can say so before a plan check. */
+  private _cliMissingMessage: string | undefined;
   private readonly _cliCapabilities: CliCapabilityAdapter;
   private _slashEntries: ReadonlyMap<string, SlashMenuEntry> | undefined;
   private _latestPlan: { threadId: string; plan: PlanVisualization } | undefined;
@@ -3378,6 +3380,12 @@ export class ChatStateManager {
    * session. Without an account the remedy is signing in, never an upgrade.
    */
   private async _refuseModelOffPlan(): Promise<void> {
+    // Without the CLI no model runs at all, so signing in or changing plan
+    // would not help; say what would.
+    if (this._cliMissingMessage !== undefined) {
+      this._postError(this._cliMissingMessage, RUNTIME_REFUSAL);
+      return;
+    }
     if ((await getAccountToken(this._secrets)) === undefined) {
       this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL);
       return;
@@ -4514,6 +4522,7 @@ export class ChatStateManager {
       this._localServers = response.localServers ?? [];
       const wasReady = this._runtimeReady;
       this._runtimeReady = true;
+      this._cliMissingMessage = undefined;
       this._post({ type: 'runtimeStatus', payload: { status: 'ready' } });
       if (!wasReady && (await getAccountAuthState(this._secrets)).status !== 'signed-in') {
         forgetSharedCredentialRefusal();
@@ -4526,14 +4535,16 @@ export class ChatStateManager {
         return [];
       }
       this._runtimeReady = false;
+      const setupMessage = this._describeLocalRuntimeSetupError(error);
+      const cliMissing =
+        error instanceof Error && error.message.startsWith(`${CLI_NOT_FOUND_MARKER}: `);
+      this._cliMissingMessage = cliMissing ? setupMessage : undefined;
       this._post({
         type: 'runtimeStatus',
         payload: {
           status: 'unavailable',
-          message: this._describeLocalRuntimeSetupError(error),
-          ...(error instanceof Error && error.message.startsWith(`${CLI_NOT_FOUND_MARKER}: `)
-            ? { cliMissing: true }
-            : {}),
+          message: setupMessage,
+          ...(cliMissing ? { cliMissing: true } : {}),
         },
       });
       return [];
