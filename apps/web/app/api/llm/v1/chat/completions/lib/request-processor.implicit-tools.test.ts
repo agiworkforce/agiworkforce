@@ -226,6 +226,9 @@ describe('implicit managed-tool intent', () => {
     'Update the budget.xlsx you made earlier: add a row Utilities 150 above Total.',
     'Edit the Word document to fix the second heading.',
     'Add a slide to the presentation about pricing.',
+    'Find the current prices of the three cheapest Mac Studio configurations and put them in a spreadsheet with a total.',
+    'Plan a 3-day trip to Tokyo and give me a Word document itinerary.',
+    'Summarise the meeting notes as a PDF.',
   ])('offers file creation for explicit deliverable intent: %s', (prompt) => {
     const chatRequest = request();
 
@@ -237,6 +240,19 @@ describe('implicit managed-tool intent', () => {
 
     expect(chatRequest.office_creation).toBe(true);
   });
+
+  it.each(['What is a spreadsheet?', 'How do pivot tables in Excel work?'])(
+    'does not offer an Office tool for a question about files: %s',
+    (prompt) => {
+      const chatRequest = request();
+      applyImplicitManagedToolIntent()(chatRequest, {
+        prompt,
+        taskType: 'general',
+        planTier: 'free',
+      });
+      expect(chatRequest.office_creation).toBeUndefined();
+    },
+  );
 
   it('does not offer an Office tool for ordinary prose drafting', () => {
     const chatRequest = request();

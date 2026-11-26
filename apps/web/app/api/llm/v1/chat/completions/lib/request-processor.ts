@@ -914,9 +914,14 @@ const RE_DATA_EXECUTION_SUBJECT = /\b(data|dataset|csv|spreadsheet|table|statist
 // Editing a file made earlier in the chat needs the same tool: without it the
 // model answers that it cannot edit the workbook it just made.
 const RE_OFFICE_CREATION_ACTION =
-  /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat)\b/i;
+  /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat|put|save|write|give|turn|compile|organi[sz]e|draft|fill|format|send)\b/i;
 const RE_OFFICE_CREATION_ARTIFACT =
   /\.(docx|pptx|xlsx|pdf|csv)\b|\b(word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
+// A file named as where the answer goes ("put them in a spreadsheet", "as a
+// Word document") asks for the file whatever the verb. Without the tool the
+// model can only say it cannot attach one.
+const RE_OFFICE_CREATION_DELIVERY =
+  /\b(?:in\s+(?:an?|the)\s+|(?:into|as|to)\s+(?:an?\s+|the\s+)?)(?:\.?(?:docx|pptx|xlsx|pdf|csv)|word doc(?:ument)?|powerpoint|slide deck|presentation|excel(?: file| sheet| workbook)?|spreadsheet|workbook|pdf|csv)\b/i;
 
 export type ImplicitManagedToolIntentContext = {
   prompt: string;
@@ -994,8 +999,9 @@ export function applyImplicitManagedToolIntent(
 
   if (
     request.office_creation === undefined &&
-    RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
-    RE_OFFICE_CREATION_ARTIFACT.test(context.prompt)
+    ((RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
+      RE_OFFICE_CREATION_ARTIFACT.test(context.prompt)) ||
+      RE_OFFICE_CREATION_DELIVERY.test(context.prompt))
   ) {
     request.office_creation = true;
   }
