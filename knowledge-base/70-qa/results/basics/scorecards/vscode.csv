@@ -4,10 +4,10 @@ V-1,editor,byok,unrun,,,,,,,,,,
 V-1,editor,cloud-subscribed,unrun,,,,,,,,,,
 V-2,editor,local,unrun,,,,,,,,,,
 V-2,editor,byok,unrun,,,,,,,,,,
-V-2,editor,cloud-subscribed,unrun,,,,,,,,,,
+V-2,editor,cloud-subscribed,partial,"Asked 17 x 19 in the panel: 323, attributed GPT-6 Luna, after 33 s for a one-line answer (CLI direct: about 3 s); first turn includes app-server start. Stop on a second answer not run.","qa/web apps/extension-vscode as development extension in VS Code 1.131 (isolated user-data and extensions dirs), agiWorkforce.cliPath=/tmp/agi-qa.sh (qa/web CLI release build, Managed, agi-dev-premium), GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-3,editor,local,unrun,,,,,,,,,,
 V-3,editor,byok,unrun,,,,,,,,,,
-V-3,editor,cloud-subscribed,unrun,,,,,,,,,,
+V-3,editor,cloud-subscribed,pass,"Selected 'return first - second' in sum.py and asked what is wrong without naming the file: sum.py context chip attached, answer 'add subtracts the two inputs instead of adding them'.","qa/web apps/extension-vscode as development extension in VS Code 1.131 (isolated user-data and extensions dirs), agiWorkforce.cliPath=/tmp/agi-qa.sh (qa/web CLI release build, Managed, agi-dev-premium), GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-4,editor,local,unrun,,,,,,,,,,
 V-4,editor,byok,unrun,,,,,,,,,,
 V-4,editor,cloud-subscribed,unrun,,,,,,,,,,
