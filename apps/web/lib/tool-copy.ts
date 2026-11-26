@@ -28,6 +28,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
   },
+  show_translation: {
+    label: 'Translation',
+    description:
+      'Shows a translation next to the original, with a copy button and a romanization for other scripts.',
+  },
   world_time: {
     label: 'World clock',
     description:
