@@ -105,9 +105,9 @@ describe('SendButton · stop mode', () => {
 });
 
 describe('SendButton · queue mode', () => {
-  it('renders with queue aria-label', () => {
+  it('is labelled Send update (R3-2)', () => {
     renderButton({ mode: 'queue', onClick: vi.fn() });
-    expect(screen.getByRole('button', { name: 'Add message to queue' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send update' })).toBeInTheDocument();
   });
 
   it('is enabled when not externally disabled', () => {
@@ -144,13 +144,10 @@ describe('SendButton · queue mode', () => {
     expect(btn?.className).not.toContain('text-white/70');
   });
 
-  it('has the queue title', () => {
+  it('says when the update is delivered', () => {
     renderButton({ mode: 'queue', onClick: vi.fn() });
     const btn = screen.getByRole('button');
-    expect(btn).toHaveAttribute(
-      'title',
-      'Queue message · will send after current response finishes',
-    );
+    expect(btn).toHaveAttribute('title', 'Delivered when the current reply finishes');
   });
 });
 
@@ -164,7 +161,12 @@ describe('SendButton · button type', () => {
     },
   );
 
-  it.each(['send', 'stop', 'queue'] as const)(
+  it('gives the Send update control a 44px coarse-pointer height', () => {
+    renderButton({ mode: 'queue', hasContent: true, onClick: vi.fn() });
+    expect(screen.getByRole('button')).toHaveClass('pointer-coarse:h-11');
+  });
+
+  it.each(['send', 'stop'] as const)(
     'expands the %s control to a 44px coarse-pointer target',
     (mode) => {
       renderButton({ mode, hasContent: true, onClick: vi.fn() });

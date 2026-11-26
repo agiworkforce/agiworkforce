@@ -355,7 +355,7 @@ describe('ChatComposerNew', () => {
     }
   });
 
-  it('keeps the draft and Send in the card and every other control in the footer row (D-1)', () => {
+  it('keeps the draft, +, the model, dictation and Send in the card; the footer holds the rest (R3-1)', () => {
     const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
     const card = container.querySelector('#chat-composer') as HTMLElement;
     const row = container.querySelector('.chat-composer-row') as HTMLElement;
@@ -366,15 +366,17 @@ describe('ChatComposerNew', () => {
     const send = screen.getByRole('button', { name: /send message/i });
     const textarea = screen.getByRole('textbox', { name: /message input/i });
     const dictation = screen.getByRole('button', { name: /voice input/i });
-    // Design revision 2, D-1: the card holds the draft and the Send slot; +,
-    // voice and the settings sit in one row under the card, outside it.
+    // Design revision 3, R3-1: the card holds the draft and a control row with
+    // +, the model, dictation and the primary action; the footer is outside it.
+    const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
     expect(row.contains(textarea)).toBe(true);
-    expect(row.contains(send)).toBe(true);
-    expect(row.contains(plus)).toBe(false);
+    expect(card.contains(controls)).toBe(true);
+    expect(controls.contains(plus)).toBe(true);
+    expect(controls.contains(dictation)).toBe(true);
+    expect(controls.contains(send)).toBe(true);
     expect(card.contains(footer)).toBe(false);
-    expect(footer.contains(plus)).toBe(true);
-    expect(footer.contains(dictation)).toBe(true);
-    expect(container.querySelector('.chat-composer-leading-end')).toHaveClass('me-auto');
+    expect(footer.contains(plus)).toBe(false);
+    expect(footer.contains(dictation)).toBe(false);
   });
 
   it('gives a draft that wraps the full width while the footer row stays put', () => {
@@ -385,24 +387,52 @@ describe('ChatComposerNew', () => {
       const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
       const textarea = screen.getByRole('textbox', { name: /message input/i });
       const field = container.querySelector('.chat-composer-field') as HTMLElement;
-      const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+      const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
       const plus = screen.getByRole('button', { name: /add attachments and tools/i });
 
       fireEvent.change(textarea, {
         target: { value: 'a draft long enough to wrap onto a second line' },
       });
       expect(field).toHaveClass('basis-full');
-      expect(footer.contains(plus)).toBe(true);
-      // D-1: when the draft takes the full width, Send stays at the bottom-right.
-      expect(container.querySelector('.chat-composer-send')).toHaveClass('ms-auto');
+      expect(controls.contains(plus)).toBe(true);
+      // R3-1: the primary action stays last in the card's control row.
+      expect(controls.lastElementChild).toBe(container.querySelector('.chat-composer-send'));
 
       scrollHeight.mockReturnValue(36);
       fireEvent.change(textarea, { target: { value: '' } });
       expect(field).toHaveClass('basis-0');
-      expect(footer.contains(plus)).toBe(true);
+      expect(controls.contains(plus)).toBe(true);
     } finally {
       scrollHeight.mockRestore();
     }
+  });
+
+  it('shows "AGI can make mistakes" only once a message has been sent (R3-3)', () => {
+    const { rerender } = render(<ChatComposerNew onSend={vi.fn()} />);
+    expect(screen.queryByText('AGI can make mistakes')).not.toBeInTheDocument();
+    rerender(<ChatComposerNew onSend={vi.fn()} showMistakesReminder />);
+    // One copy sits in the footer, the other above the card; a container query
+    // shows exactly one of them for the composer's width.
+    expect(screen.getByTestId('composer-mistakes-reminder')).toHaveTextContent(
+      'AGI can make mistakes',
+    );
+    expect(screen.getByTestId('composer-mistakes-reminder')).toHaveClass(
+      'hidden',
+      '@[420px]/composer:block',
+    );
+    expect(screen.getByTestId('composer-mistakes-reminder-above')).toHaveClass(
+      '@[420px]/composer:hidden',
+    );
+  });
+
+  it('makes voice conversation the primary action until there is something to send (R3-2)', async () => {
+    render(<ChatComposerNew onSend={vi.fn()} onEnterVoiceMode={vi.fn()} />);
+    const controls = document.querySelector('.chat-composer-send') as HTMLElement;
+    expect(within(controls).getByTestId('voice-entry-button')).toBeInTheDocument();
+    expect(within(controls).queryByRole('button', { name: /send message/i })).toBeNull();
+    await userEvent.type(screen.getByRole('textbox', { name: /message input/i }), 'hi');
+    expect(within(controls).queryByTestId('voice-entry-button')).toBeNull();
+    expect(within(controls).getByRole('button', { name: /send message/i })).toBeInTheDocument();
   });
 
   it('calls onSend with typed message on Cmd+Enter', async () => {
@@ -1560,7 +1590,7 @@ describe('ChatComposerNew', () => {
     );
   });
 
-  it('shows no project tab under the composer when no project is selected', () => {
+  it('shows the project control in the footer even with no project selected (R3-3)', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -1574,8 +1604,8 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(screen.queryByTestId('composer-project-tab')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Project' })).not.toBeInTheDocument();
+    const footer = document.querySelector('.chat-composer-footer') as HTMLElement;
+    expect(footer.contains(screen.getByTestId('composer-project-tab'))).toBe(true);
   });
 
   it('keeps the draft when a free project is cleared from the tab', async () => {
@@ -1607,7 +1637,7 @@ describe('ChatComposerNew', () => {
     fireEvent.click(within(tab).getByRole('button', { name: 'Clear project or folder selection' }));
 
     expect(onSelectProject).toHaveBeenCalledWith(null);
-    expect(screen.queryByTestId('composer-project-tab')).not.toBeInTheDocument();
+    expect(screen.getByTestId('composer-project-tab')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Clear project or folder selection' }),
     ).not.toBeInTheDocument();
@@ -2184,12 +2214,15 @@ describe('ChatComposerNew', () => {
     expect(field?.contains(screen.getByRole('textbox', { name: /message input/i }))).toBe(true);
 
     const plusButton = screen.getByRole('button', { name: /add attachments and tools/i });
-    const leading = plusButton.closest('.chat-composer-leading-end');
-    expect(leading).not.toBeNull();
-    expect(leading?.contains(screen.getByTestId('composer-work-mode'))).toBe(true);
-    expect(field).not.toBeNull();
+    const controls = plusButton.closest('.chat-composer-card-controls');
+    expect(controls).not.toBeNull();
     expect(
-      field!.compareDocumentPosition(leading!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      document
+        .querySelector('.chat-composer-leading-end')
+        ?.contains(screen.getByTestId('composer-work-mode')),
+    ).toBe(true);
+    expect(
+      field!.compareDocumentPosition(controls!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -2213,13 +2246,12 @@ describe('ChatComposerNew', () => {
     expect(controls).toHaveClass('flex-nowrap');
     expect(controls).not.toHaveClass('flex-wrap');
     expect(controls).toHaveClass('flex-row');
+    const cardControls = document.querySelector('.chat-composer-card-controls');
     expect(
-      controls?.contains(screen.getByRole('button', { name: /add attachments and tools/i })),
+      cardControls?.contains(screen.getByRole('button', { name: /add attachments and tools/i })),
     ).toBe(true);
-    expect(controls?.contains(screen.getByRole('button', { name: /voice input/i }))).toBe(true);
-
-    const row = document.querySelector('.chat-composer-row');
-    expect(row?.children).toHaveLength(2);
+    expect(cardControls?.contains(screen.getByRole('button', { name: /voice input/i }))).toBe(true);
+    expect(cardControls?.lastElementChild).toBe(document.querySelector('.chat-composer-send'));
   });
 
   it('opens the AGI Work scope panel from the "+" menu rather than a pill under the card', () => {
@@ -2268,7 +2300,7 @@ describe('ChatComposerNew', () => {
     );
   });
 
-  it('replaces the scope pill with the attached bar once AGI Work is selected', () => {
+  it('keeps one plain project control in the footer in Chat and Work, with no attached bar', () => {
     render(
       <ChatComposerNew
         onSend={vi.fn()}
@@ -2282,55 +2314,15 @@ describe('ChatComposerNew', () => {
       />,
     );
 
-    expect(screen.queryByTestId('composer-work-bar')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('composer-project-tab')).not.toBeInTheDocument();
+    const footer = document.querySelector('.chat-composer-footer') as HTMLElement;
+    expect(footer.contains(screen.getByRole('button', { name: /project or folder/i }))).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
 
-    const bar = screen.getByTestId('composer-work-bar');
-    expect(within(bar).getByRole('button', { name: /project or folder/i })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Files' })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Connectors' })).toBeInTheDocument();
-    expect(within(bar).queryByRole('button', { name: 'Open desktop app' })).not.toBeInTheDocument();
-    expect(within(bar).queryByRole('button', { name: /add scope/i })).not.toBeInTheDocument();
-  });
-
-  it('closes the project menu when the library file search opens, and the reverse', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ items: [] }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-      ),
-    );
-    render(
-      <ChatComposerNew
-        onSend={vi.fn()}
-        emptyState
-        projectPicker={{
-          projects: [{ id: 'proj-1', name: 'Website Redesign' }],
-          activeProjectId: null,
-          onSelectProject: vi.fn(),
-          onCreateProject: vi.fn(),
-        }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
-    fireEvent.click(screen.getByRole('button', { name: /project or folder/i }));
-    expect(screen.getByLabelText('Search projects')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Files' }));
-    expect(screen.queryByLabelText('Search projects')).not.toBeInTheDocument();
-    expect(await screen.findByLabelText('Search library files')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /project or folder/i }));
-    expect(screen.queryByLabelText('Search library files')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Search projects')).toBeInTheDocument();
-    vi.unstubAllGlobals();
+    // R3-3: files and connectors come from +; no permanent row beside Project.
+    expect(footer.contains(screen.getByRole('button', { name: /project or folder/i }))).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Files' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connectors' })).not.toBeInTheDocument();
   });
 
   it('keeps a project conversation in Chat when it was sent as Chat', () => {
@@ -2612,9 +2604,9 @@ describe('ChatComposerNew', () => {
       expect(screen.queryByRole('button', { name: 'Project or folder' })).not.toBeInTheDocument();
     });
 
-    it('is hidden in Chat mode and appears below the composer in AGI Work mode', () => {
+    it('is in the footer in Chat mode and stays there in AGI Work mode', () => {
       render(<ChatComposerNew onSend={vi.fn()} emptyState projectPicker={makePicker()} />);
-      expect(screen.queryByRole('button', { name: 'Project or folder' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Project or folder' })).toBeInTheDocument();
       enterAgiWork();
       expect(screen.getByRole('button', { name: 'Project or folder' })).toBeInTheDocument();
     });

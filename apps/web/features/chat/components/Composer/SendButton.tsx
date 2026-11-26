@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, Clock, Square } from '@agiworkforce/icons';
+import { ArrowUp, Square } from '@agiworkforce/icons';
 import { Spinner } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { useId } from 'react';
@@ -55,22 +55,24 @@ function SendControl({
   }
 
   if (mode === 'queue') {
+    // Design revision 3, R3-2: while a turn runs, a typed update is sent with
+    // this button; it is delivered when the current reply finishes.
     return (
       <button
         type="button"
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          'flex h-8 min-h-0 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-quick sm:h-9 sm:w-9 pointer-coarse:h-11 pointer-coarse:w-11',
+          'flex h-8 min-h-0 shrink-0 items-center justify-center gap-1.5 rounded-full ps-2.5 pe-3.5 text-sm font-medium transition-all duration-quick sm:h-9 pointer-coarse:h-11',
           disabled
             ? 'bg-muted text-muted-foreground cursor-not-allowed'
             : 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-80',
           className,
         )}
-        title="Queue message · will send after current response finishes"
-        aria-label="Add message to queue"
+        title="Delivered when the current reply finishes"
       >
-        <Clock className="h-5 w-5" aria-hidden="true" />
+        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+        Send update
       </button>
     );
   }

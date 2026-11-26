@@ -1947,7 +1947,9 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
     [state],
   );
 
-  if (loadFailed) return null;
+  // The control now sits in the footer in Chat too (R3-9); a policy it cannot
+  // read, as for a signed-out visitor, shows no control rather than throwing.
+  if (loadFailed || (state && !isToolApprovalPolicy(state.policy))) return null;
 
   const appliedPolicy =
     state && (state.policy !== AUTONOMOUS_APPROVAL_POLICY || state.autonomyAllowed)

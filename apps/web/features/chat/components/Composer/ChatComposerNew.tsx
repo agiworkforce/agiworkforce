@@ -376,6 +376,7 @@ const WORK_BAR_ITEM_CLASS =
   'flex h-7 shrink-0 items-center gap-1 rounded-full px-1.5 text-xs font-medium sm:h-8 sm:px-2 sm:text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50';
 const WORK_BAR_ITEM_ACTIVE_CLASS = 'text-foreground';
 const WORK_BAR_GLYPH_CLASS = 'h-4 w-4 shrink-0';
+const MISTAKES_REMINDER = 'AGI can make mistakes';
 const MEDIA_MODEL_MENU_CLASS = `${MODEL_MENU_WIDTH_CLASS} p-1`;
 const MEDIA_MODEL_NAME_CLASS = 'block break-words';
 
@@ -490,6 +491,8 @@ interface ChatComposerProps {
   clearSignal?: number;
   /** Larger, centered composer presentation used on the empty new-chat state. */
   emptyState?: boolean;
+  /** Shows "AGI can make mistakes" once the conversation has a sent message. */
+  showMistakesReminder?: boolean;
   /**
    * Per-file privacy label rendered as a chip on each attachment thumbnail
    * (e.g. "Local", "BYOK", "Managed"). Sourced from the host's SendPreview
@@ -826,6 +829,7 @@ const ChatComposerNewComponent = ({
   onEnterVoiceMode,
   clearSignal,
   emptyState = false,
+  showMistakesReminder = false,
   onUpgradeRequest,
   fastModeDisabledByWorkspace = false,
   onModelChange,
@@ -4887,16 +4891,18 @@ const ChatComposerNewComponent = ({
   return (
     <div
       data-testid="chat-composer"
-      className="chat-composer-container relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] backdrop-blur-sm md:static md:bg-transparent md:backdrop-blur-none"
+      className="chat-composer-container @container/composer relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] backdrop-blur-sm md:static md:bg-transparent md:backdrop-blur-none"
       style={
         softKeyboardInset > 0 ? { transform: `translateY(-${softKeyboardInset}px)` } : undefined
       }
       data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}
     >
-      {awaitingApproval && (
-        <p role="status" className="mb-2 text-center text-xs text-muted-foreground">
-          This response has an unresolved approval request. Review it in the conversation or
-          Approvals menu.
+      {showMistakesReminder && (
+        <p
+          data-testid="composer-mistakes-reminder-above"
+          className="mb-1.5 text-center text-caption text-[var(--chat-text-muted)] @[420px]/composer:hidden"
+        >
+          {MISTAKES_REMINDER}
         </p>
       )}
       <DragDropOverlay onDrop={handleFileDrop} maxFiles={attachmentsPerMessage} />
@@ -5939,10 +5945,278 @@ const ChatComposerNewComponent = ({
                 </p>
               )}
             </div>
+          </div>
 
-            {/* Design revision 2, D-1: the card holds the draft and the Send,
-                Queue or Stop slot; every other control sits in the footer row. */}
-            <div className="chat-composer-send ms-auto flex shrink-0 flex-row items-end gap-1 self-end">
+          {/* Design revision 3, R3-1: the card's control row: + at the start;
+              the model, dictation and one primary action at the end. */}
+          <div className="chat-composer-card-controls flex min-w-0 items-center gap-1">
+            <div className="-ms-1.5 flex shrink-0 items-center">
+              {/* + Overflow Menu Button */}
+              <div className="relative shrink-0" ref={overflowRef}>
+                <button
+                  ref={overflowTriggerRef}
+                  onClick={() => {
+                    const next = !showOverflowMenu;
+                    setShowOverflowMenu(next);
+                  }}
+                  disabled={composerDisabled}
+                  className={cn(
+                    // D-1: a plain + at rest, with a 36 px target; the count
+                    // badge, not a tint, says tools are on.
+                    'relative flex h-9 min-h-0 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
+                    PHONE_TOUCH_HIT_AREA_CLASS,
+                    composerDisabled && 'cursor-not-allowed opacity-50',
+                  )}
+                  aria-label={
+                    hasOverflowActive
+                      ? tChat('composer.addAttachmentsAndToolsActive', {
+                          count: overflowActiveCount,
+                          defaultValue: `Add attachments and tools: ${overflowActiveCount} active`,
+                        })
+                      : tChat('composer.addAttachmentsAndTools', {
+                          defaultValue: 'Add attachments and tools',
+                        })
+                  }
+                  aria-pressed={hasOverflowActive}
+                  aria-expanded={showOverflowMenu}
+                >
+                  <Plus className="h-5 w-5" />
+                  {/* WCAG 1.4.1: the count badge carries the active state as
+              shape and text, not colour alone. */}
+                  {hasOverflowActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground"
+                    >
+                      {overflowActiveCount}
+                    </span>
+                  )}
+                </button>
+
+                {/* + Menu Popover.
+
+            Portaled and viewport-clamped (see AnchoredComposerMenu): as an
+            `absolute bottom-full` child it was clipped by the chat shell's
+            overflow-hidden column, and at ordinary laptop viewport heights
+            the clip removed its FIRST row, "Add photos & files", leaving
+            the product with no reachable way to attach a file. */}
+                <ComposerPlusMenu
+                  anchorRef={overflowTriggerRef}
+                  contentRef={overflowMenuRef}
+                  open={showOverflowMenu}
+                  onRequestClose={() => setShowOverflowMenu(false)}
+                  closeMenu={closeMenu}
+                  workPalette={workScopeBarVisible}
+                  onAddFiles={() => {
+                    fileInputRef.current?.click();
+                    closeMenu();
+                  }}
+                  onAttachLibraryFile={(file) =>
+                    handleFileDrop([file]).then((taken) => taken.length > 0)
+                  }
+                  showLocalFolderRow={desktopHost !== null}
+                  onAttachFromLocalFolder={() => {
+                    setLocalFolderPickerOpen(true);
+                    closeMenu();
+                  }}
+                  showDesktopActionRows={desktopHost !== null}
+                  isReadingClipboard={readingClipboard}
+                  onAttachClipboard={() => {
+                    void handleAttachClipboard();
+                    closeMenu();
+                  }}
+                  onRunLocalCommand={() => {
+                    setLocalCommandOpen(true);
+                    closeMenu();
+                  }}
+                  onUseBrowser={() => {
+                    setBrowserToolsOpen(true);
+                    closeMenu();
+                  }}
+                  deviceStepsEnabled={deviceStepsEnabled !== false}
+                  onToggleDeviceSteps={() =>
+                    setComposerToggles({ deviceStepsEnabled: deviceStepsEnabled === false })
+                  }
+                  mediaModeActive={mediaModeActive}
+                  attachmentsUnavailable={attachmentsUnavailable}
+                  attachmentUnavailableTitle={
+                    restrictedFreeChat && !promotionalVisionChat
+                      ? 'This free model accepts text only. Choose Free Auto to attach files.'
+                      : undefined
+                  }
+                  attachLimitNote={attachLimitNote}
+                  mediaModeNoun={mediaModeNoun}
+                  billingPolicyReady={billingPolicyReady}
+                  billingPolicyError={Boolean(billingPolicyError)}
+                  mediaAvailabilityStatus={
+                    mediaModelsReady ? 'ready' : mediaModelsSettled ? 'error' : 'loading'
+                  }
+                  hostCanGenerateImage={hostCanGenerateImage}
+                  imageModelsAvailable={availableImageModels.length > 0}
+                  canUseImageGeneration={canUseImageGeneration}
+                  imageAccess={imageAccess}
+                  imageOfferNote={
+                    limitedMedia.image ? freeMediaOfferNote(limitedMedia.image) : null
+                  }
+                  freeMediaOfferChecking={freeMediaOfferChecking}
+                  imageMode={imageMode}
+                  onCreateImage={handleCreateImageFromMenu}
+                  hostCanGenerateVideo={hostCanGenerateVideo}
+                  videoModelsAvailable={availableVideoModels.length > 0}
+                  canUseVideoGeneration={canUseVideoGeneration}
+                  videoAccess={videoAccess}
+                  videoOfferNote={
+                    limitedMedia.video ? freeMediaOfferNote(limitedMedia.video) : null
+                  }
+                  videoMode={videoMode}
+                  onCreateVideo={handleCreateVideoFromMenu}
+                  showWorkingFolderRow={!projectPicker && canUseWorkingDirectory}
+                  canPickFolder={canPickFolder}
+                  folderName={folderName}
+                  onPickFolder={() => {
+                    pickFolder();
+                    closeMenu();
+                  }}
+                  onClearFolder={clearFolder}
+                  selectedSkillName={selectedSkillName}
+                  onOpenSettings={openSettings}
+                  connectorsSubmenuOpen={connectorsSubmenuOpen}
+                  onToggleConnectorsSubmenu={() => setConnectorsSubmenuOpen((open) => !open)}
+                  connectorsLoading={connectorsLoading}
+                  connectors={connectedConnectorOptions}
+                  disabledConnectorIds={disabledConnectorIds}
+                  onSetConnectorEnabled={setConnectorEnabled}
+                  webSearchEnabled={webSearchEnabled}
+                  showScopeRow={workScopeBarVisible && !mediaModeActive}
+                  scopeOpen={agiWorkFieldsOpen}
+                  scopeDisabled={isTurnActive || composerDisabled}
+                  onToggleScope={() => {
+                    setAgiWorkFieldsOpen((open) => !open);
+                    closeMenu();
+                  }}
+                  researchEnabled={researchEnabled}
+                  researchDisabled={disabled || !researchAllowed || !researchAvailableForModel}
+                  researchTitle={
+                    researchNeedsUpgrade
+                      ? 'Upgrade to use Deep Research'
+                      : !billingPolicyReady
+                        ? 'Checking your plan…'
+                        : researchDenialTitle
+                          ? researchDenialTitle
+                          : !researchAvailableForModel
+                            ? "Deep Research isn't available for this model. Choose Auto or a model that supports Deep Research."
+                            : undefined
+                  }
+                  onToggleResearch={() => {
+                    handleResearchToggle();
+                    closeMenu();
+                  }}
+                  codeExecutionEnabled={codeExecutionEnabled}
+                  codeExecutionDisabled={disabled || !modelSupportsCodeExecution}
+                  codeExecutionTitle={
+                    !modelSupportsCodeExecution
+                      ? "Run code isn't available for this model on this deployment. Choose Auto or a model that can run code."
+                      : undefined
+                  }
+                  onToggleCodeExecution={() => {
+                    handleCodeExecutionToggle();
+                    closeMenu();
+                  }}
+                  officeOutputFormat={officeCreationEnabled ? officeOutputFormat : null}
+                  officeCreationDisabled={disabled || !modelSupportsOfficeCreation}
+                  officeCreationTitle={
+                    !modelSupportsOfficeCreation
+                      ? "Office file creation isn't available for this model."
+                      : undefined
+                  }
+                  onSelectOfficeOutput={(format) => {
+                    handleSelectOfficeOutput(format);
+                    closeMenu();
+                  }}
+                  memoryEnabled={memoryCapabilityEnabled && memoryEnabledForChat && !isIncognito}
+                  memoryDisabled={disabled || !memoryCapabilityEnabled || isIncognito}
+                  memoryTitle={
+                    isIncognito
+                      ? 'Temporary chats never read or save memory.'
+                      : !memoryCapabilityEnabled
+                        ? 'Turn on Memory in Settings > Personalization to use it here.'
+                        : undefined
+                  }
+                  onToggleMemory={() => {
+                    handleMemoryToggle();
+                    closeMenu();
+                  }}
+                  showTemporaryChat={
+                    temporaryChatAvailable && (!activeConversationId || Boolean(onSetTemporaryChat))
+                  }
+                  temporaryChatSaving={isSavingIncognito}
+                  isIncognito={isIncognito}
+                  canToggleIncognito={canToggleIncognito}
+                  onToggleIncognito={() => {
+                    void handleIncognitoToggle();
+                    closeMenu();
+                  }}
+                  canEndTemporaryChat={canEndTemporaryChat}
+                  onEndTemporaryChat={() => {
+                    handleEndTemporaryChat();
+                    closeMenu();
+                  }}
+                  skills={availableSkills}
+                  onSelectSkill={handleSkillSelect}
+                  folders={projectPicker?.projects ?? EMPTY_PALETTE_FOLDERS}
+                  onSelectFolder={handlePickProject}
+                />
+              </div>
+            </div>
+            <span className="min-w-0 flex-1" />
+            {/* Design revision 3, R3-1: the model selector sits in the card,
+            before dictation and the primary action; in image mode the image-model
+            picker takes its place. The textbox above carries the row's
+            `flex-1`, so these right-cluster controls need no `ms-auto` of
+            their own to reach the right edge.
+
+            Video mode is excluded for the same reason as image mode, and it used
+            not to be: the video pill above documents that video resolves its model
+            from the catalog's `video_generation` slot rather
+            than from this picker, but the picker still rendered, so entering video
+            mode left an unrelated text-model label displayed beside
+            "Describe the video you want". That label named a model which had no part
+            in the generation the send button would actually run, which is exactly the
+            stale-model-label class the capability-honesty rule forbids. Showing no
+            model here is strictly better than showing the wrong one; surfacing the
+            resolved video model as a read-only label is the follow-up. */}
+            {!imageMode && !videoMode && (
+              <ComposerFooter
+                conversationId={conversationId}
+                inline
+                className="min-w-0 shrink"
+                showModelSelector
+                lockModelSelector={false}
+                pendingAttachmentCount={attachments.length}
+                onUpgradeRequest={onUpgradeRequest}
+                onModelChange={onModelChange}
+                fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
+              />
+            )}
+            {/* Voice input is part of free chat and remains capability-neutral. */}
+            <div className="relative shrink-0">
+              {/* Dictation follows the textarea, which stays enabled during
+                  streaming so a queued follow-up can be dictated. */}
+              <VoiceInputButton
+                onStart={startDictation}
+                active={dictation.isActive}
+                disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
+                disabledReason={
+                  dictationSwitchedOff ??
+                  (!dictationEnabled ? DICTATION_DISABLED_IN_SETTINGS : undefined)
+                }
+              />
+            </div>
+
+            {/* Design revision 3, R3-2: one primary action. Idle with nothing to
+                send it starts a voice conversation; a draft makes it Send; a
+                running turn makes it Stop, or Send update once an update is typed. */}
+            <div className="chat-composer-send flex shrink-0 flex-row items-center gap-1">
               {/* While a turn runs: Stop, plus Queue once there is something to
                   send. Enter queues as before; nothing is sent by typing. */}
               {sendButtonMode === 'stop' && hasContent ? (
@@ -5955,34 +6229,38 @@ const ChatComposerNewComponent = ({
                   className="shrink-0"
                 />
               ) : null}
-              <SendButton
-                mode={sendButtonMode}
-                isSending={isSendPending}
-                hasContent={hasContent}
-                queuedCount={sendButtonMode === 'stop' && hasContent ? 0 : queuedFollowUps.length}
-                disabled={
-                  composerDisabled ||
-                  (sendButtonMode !== 'stop' &&
-                    (online === false ||
-                      hasAttachmentConflict ||
-                      Boolean(promotionalToolConflict) ||
-                      searchAllowanceBlocksSend ||
-                      mediaAttachmentConflict ||
-                      imageEditConflict ||
-                      localAttachmentConflict ||
-                      localProjectConflict ||
-                      selectedMediaModelUnavailable))
-                }
-                disabledReason={sendDisabledReason}
-                onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
-                className={cn(
-                  'shrink-0',
-                  // Beside Queue, Stop is the quieter control so the two are told apart.
-                  sendButtonMode === 'stop' &&
-                    hasContent &&
-                    'border border-[var(--chat-border-strong)] bg-transparent text-foreground hover:bg-muted/60',
-                )}
-              />
+              {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' && !hasContent ? (
+                <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} primary />
+              ) : (
+                <SendButton
+                  mode={sendButtonMode}
+                  isSending={isSendPending}
+                  hasContent={hasContent}
+                  queuedCount={sendButtonMode === 'stop' && hasContent ? 0 : queuedFollowUps.length}
+                  disabled={
+                    composerDisabled ||
+                    (sendButtonMode !== 'stop' &&
+                      (online === false ||
+                        hasAttachmentConflict ||
+                        Boolean(promotionalToolConflict) ||
+                        searchAllowanceBlocksSend ||
+                        mediaAttachmentConflict ||
+                        imageEditConflict ||
+                        localAttachmentConflict ||
+                        localProjectConflict ||
+                        selectedMediaModelUnavailable))
+                  }
+                  disabledReason={sendDisabledReason}
+                  onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
+                  className={cn(
+                    'shrink-0',
+                    // Beside Queue, Stop is the quieter control so the two are told apart.
+                    sendButtonMode === 'stop' &&
+                      hasContent &&
+                      'border border-[var(--chat-border-strong)] bg-transparent text-foreground hover:bg-muted/60',
+                  )}
+                />
+              )}
             </div>
           </div>
 
@@ -6045,213 +6323,8 @@ const ChatComposerNewComponent = ({
         />
       </div>
 
-      {projectPicker &&
-        !imageMode &&
-        (workMode === 'agiwork' || (!canUseAgiWork && pickerHasSelection)) && (
-          <div className="relative" ref={projectPickerRef}>
-            <div
-              data-testid={workScopeBarVisible ? 'composer-work-bar' : 'composer-project-tab'}
-              className="-mt-3 ms-6 flex w-fit max-w-[calc(100%-3rem)] flex-wrap items-center gap-0.5 rounded-b-2xl border border-t-0 border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)] px-1 pb-1.5 pt-4"
-            >
-              <button
-                ref={projectPickerTriggerRef}
-                type="button"
-                onClick={() => {
-                  setShowProjectPicker((prev) => !prev);
-                  setProjectQuery('');
-                  setFilesMenuOpen(false);
-                  setPluginsMenuOpen(false);
-                }}
-                disabled={isTurnActive || composerDisabled}
-                className={cn(
-                  WORK_BAR_ITEM_CLASS,
-                  pickerHasSelection && WORK_BAR_ITEM_ACTIVE_CLASS,
-                )}
-                aria-label={
-                  pickerHasSelection ? `${pickerPlaceholder}: ${pickerLabel}` : pickerLabel
-                }
-                aria-expanded={showProjectPicker}
-                title={pickerHasSelection ? pickerLabel : undefined}
-              >
-                {pickerFolderName ? (
-                  <FolderOpen className={WORK_BAR_GLYPH_CLASS} />
-                ) : (
-                  <Folder className={WORK_BAR_GLYPH_CLASS} />
-                )}
-                <span className="max-w-[180px] truncate">
-                  {pickerHasSelection ? pickerLabel : WORK_BAR_LABELS.project}
-                </span>
-              </button>
-
-              {pickerHasSelection && (
-                <button
-                  type="button"
-                  onClick={handleClearPickerSelection}
-                  className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-                  aria-label="Clear project or folder selection"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-
-              {workScopeBarVisible && (
-                <>
-                  <ComposerFilesMenu
-                    disabled={isTurnActive || composerDisabled}
-                    open={filesMenuOpen}
-                    onOpenChange={(next) => {
-                      setFilesMenuOpen(next);
-                      if (next) {
-                        closeProjectPicker();
-                        setPluginsMenuOpen(false);
-                      }
-                    }}
-                    onAttach={(file) => handleFileDrop([file])}
-                    onUploadFromDevice={() => fileInputRef.current?.click()}
-                  >
-                    <button
-                      type="button"
-                      disabled={isTurnActive || composerDisabled}
-                      className={WORK_BAR_ITEM_CLASS}
-                    >
-                      <LibraryBig className={WORK_BAR_GLYPH_CLASS} />
-                      {WORK_BAR_LABELS.files}
-                    </button>
-                  </ComposerFilesMenu>
-
-                  <ComposerPluginsMenu
-                    connectors={connectedConnectorOptions}
-                    loading={connectorsLoading}
-                    disabledConnectorIds={disabledConnectorIds}
-                    onSetConnectorEnabled={setConnectorEnabled}
-                    open={pluginsMenuOpen}
-                    onOpenChange={(next) => {
-                      setPluginsMenuOpen(next);
-                      if (next) {
-                        closeProjectPicker();
-                        setFilesMenuOpen(false);
-                      }
-                    }}
-                  >
-                    <button type="button" className={WORK_BAR_ITEM_CLASS}>
-                      {connectedConnectorOptions.length > 0 && (
-                        <span className="flex shrink-0 items-center" aria-hidden="true">
-                          {connectedConnectorOptions
-                            .slice(0, WORK_BAR_CONNECTOR_MARKS)
-                            .map((connector, index) => (
-                              <OfficialConnectorLogo
-                                key={connector.id}
-                                connector={connector}
-                                className={cn(
-                                  'h-4 w-4 rounded-full border-[var(--chat-input-bg)] shadow-none',
-                                  index > 0 && '-ms-1.5',
-                                )}
-                              />
-                            ))}
-                        </span>
-                      )}
-                      {!connectedConnectorOptions.length && (
-                        <PluginsGlyph className={WORK_BAR_GLYPH_CLASS} />
-                      )}
-                      {WORK_BAR_LABELS.plugins}
-                    </button>
-                  </ComposerPluginsMenu>
-                </>
-              )}
-            </div>
-
-            <AnchoredComposerMenu
-              anchorRef={projectPickerTriggerRef}
-              open={showProjectPicker}
-              label="Project or folder"
-              onRequestClose={() => setShowProjectPicker(false)}
-              contentRef={projectPickerMenuRef}
-              className="w-72 p-1.5"
-            >
-              <input
-                type="text"
-                value={projectQuery}
-                onChange={(e) => setProjectQuery(e.target.value)}
-                placeholder="Search projects..."
-                aria-label="Search projects"
-                autoFocus
-                className="mb-1.5 w-full rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--chat-accent-primary)]/40"
-              />
-              <div className="max-h-56 overflow-y-auto">
-                {filteredPickerProjects.length === 0 && (
-                  <div className="px-3 py-2 text-sm text-muted-foreground">
-                    {projectPicker.projects.length === 0 ? 'No projects yet' : 'No projects found'}
-                  </div>
-                )}
-                {filteredPickerProjects.map((project) => (
-                  <button
-                    key={project.id}
-                    type="button"
-                    onClick={() => handlePickProject(project.id)}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-start">{project.name}</span>
-                    {projectPicker.activeProjectId === project.id && (
-                      <Check className="h-4 w-4 shrink-0 text-foreground" />
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              <div className="my-1 border-t border-border/30" />
-
-              {/* Local folder, working-directory surfaces (desktop) only.
-                Render-gated by the capability matrix so web never shows a
-                folder option; canPickFolder only disables when the desktop
-                browser shell lacks the File System Access API. */}
-              {canUseAgiWork && canUseWorkingDirectory && (
-                <button
-                  type="button"
-                  disabled={!canPickFolder}
-                  onClick={handlePickFolderFromPicker}
-                  title={
-                    canPickFolder ? undefined : 'Folder access is not supported in this browser'
-                  }
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60',
-                    !canPickFolder && 'cursor-not-allowed opacity-50',
-                  )}
-                >
-                  <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="flex-1 text-start">Choose a different folder</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeProjectPicker();
-                  projectPicker.onCreateProject();
-                }}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
-              >
-                <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="flex-1 text-start">Create new project</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  closeProjectPicker();
-                  router.push('/chat/projects');
-                }}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
-              >
-                <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="flex-1 text-start">View all projects</span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </button>
-            </AnchoredComposerMenu>
-          </div>
-        )}
-
-      {/* Design revision 2, D-1: the footer row under the card, on the page
-          background: +, voice, project and the model and approvals controls. */}
+      {/* Design revision 3, R3-3: the footer on the page background: Project,
+          the reminder, and the approvals control. */}
       <div className="chat-composer-footer @container mt-1.5 flex min-w-0 px-1">
         <div
           className={cn(
@@ -6262,247 +6335,150 @@ const ChatComposerNewComponent = ({
           <div
             className={cn(
               'chat-composer-leading-end flex shrink-0 flex-row items-center gap-1 sm:gap-2',
-              'me-auto',
               mediaControlsWrap && 'max-sm:me-0',
             )}
           >
-            {/* + Overflow Menu Button */}
-            <div className="relative shrink-0" ref={overflowRef}>
-              <button
-                ref={overflowTriggerRef}
-                onClick={() => {
-                  const next = !showOverflowMenu;
-                  setShowOverflowMenu(next);
-                }}
-                disabled={composerDisabled}
-                className={cn(
-                  // D-1: a plain + at rest, with a 36 px target; the count
-                  // badge, not a tint, says tools are on.
-                  'relative flex h-9 min-h-0 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground',
-                  PHONE_TOUCH_HIT_AREA_CLASS,
-                  composerDisabled && 'cursor-not-allowed opacity-50',
-                )}
-                aria-label={
-                  hasOverflowActive
-                    ? tChat('composer.addAttachmentsAndToolsActive', {
-                        count: overflowActiveCount,
-                        defaultValue: `Add attachments and tools: ${overflowActiveCount} active`,
-                      })
-                    : tChat('composer.addAttachmentsAndTools', {
-                        defaultValue: 'Add attachments and tools',
-                      })
-                }
-                aria-pressed={hasOverflowActive}
-                aria-expanded={showOverflowMenu}
-              >
-                <Plus className="h-5 w-5" />
-                {/* WCAG 1.4.1: the count badge carries the active state as
-              shape and text, not colour alone. */}
-                {hasOverflowActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground"
-                  >
-                    {overflowActiveCount}
-                  </span>
-                )}
-              </button>
-
-              {/* + Menu Popover.
-
-            Portaled and viewport-clamped (see AnchoredComposerMenu): as an
-            `absolute bottom-full` child it was clipped by the chat shell's
-            overflow-hidden column, and at ordinary laptop viewport heights
-            the clip removed its FIRST row, "Add photos & files", leaving
-            the product with no reachable way to attach a file. */}
-              <ComposerPlusMenu
-                anchorRef={overflowTriggerRef}
-                contentRef={overflowMenuRef}
-                open={showOverflowMenu}
-                onRequestClose={() => setShowOverflowMenu(false)}
-                closeMenu={closeMenu}
-                workPalette={workScopeBarVisible}
-                onAddFiles={() => {
-                  fileInputRef.current?.click();
-                  closeMenu();
-                }}
-                onAttachLibraryFile={(file) =>
-                  handleFileDrop([file]).then((taken) => taken.length > 0)
-                }
-                showLocalFolderRow={desktopHost !== null}
-                onAttachFromLocalFolder={() => {
-                  setLocalFolderPickerOpen(true);
-                  closeMenu();
-                }}
-                showDesktopActionRows={desktopHost !== null}
-                isReadingClipboard={readingClipboard}
-                onAttachClipboard={() => {
-                  void handleAttachClipboard();
-                  closeMenu();
-                }}
-                onRunLocalCommand={() => {
-                  setLocalCommandOpen(true);
-                  closeMenu();
-                }}
-                onUseBrowser={() => {
-                  setBrowserToolsOpen(true);
-                  closeMenu();
-                }}
-                deviceStepsEnabled={deviceStepsEnabled !== false}
-                onToggleDeviceSteps={() =>
-                  setComposerToggles({ deviceStepsEnabled: deviceStepsEnabled === false })
-                }
-                mediaModeActive={mediaModeActive}
-                attachmentsUnavailable={attachmentsUnavailable}
-                attachmentUnavailableTitle={
-                  restrictedFreeChat && !promotionalVisionChat
-                    ? 'This free model accepts text only. Choose Free Auto to attach files.'
-                    : undefined
-                }
-                attachLimitNote={attachLimitNote}
-                mediaModeNoun={mediaModeNoun}
-                billingPolicyReady={billingPolicyReady}
-                billingPolicyError={Boolean(billingPolicyError)}
-                mediaAvailabilityStatus={
-                  mediaModelsReady ? 'ready' : mediaModelsSettled ? 'error' : 'loading'
-                }
-                hostCanGenerateImage={hostCanGenerateImage}
-                imageModelsAvailable={availableImageModels.length > 0}
-                canUseImageGeneration={canUseImageGeneration}
-                imageAccess={imageAccess}
-                imageOfferNote={limitedMedia.image ? freeMediaOfferNote(limitedMedia.image) : null}
-                freeMediaOfferChecking={freeMediaOfferChecking}
-                imageMode={imageMode}
-                onCreateImage={handleCreateImageFromMenu}
-                hostCanGenerateVideo={hostCanGenerateVideo}
-                videoModelsAvailable={availableVideoModels.length > 0}
-                canUseVideoGeneration={canUseVideoGeneration}
-                videoAccess={videoAccess}
-                videoOfferNote={limitedMedia.video ? freeMediaOfferNote(limitedMedia.video) : null}
-                videoMode={videoMode}
-                onCreateVideo={handleCreateVideoFromMenu}
-                showWorkingFolderRow={!projectPicker && canUseWorkingDirectory}
-                canPickFolder={canPickFolder}
-                folderName={folderName}
-                onPickFolder={() => {
-                  pickFolder();
-                  closeMenu();
-                }}
-                onClearFolder={clearFolder}
-                selectedSkillName={selectedSkillName}
-                onOpenSettings={openSettings}
-                connectorsSubmenuOpen={connectorsSubmenuOpen}
-                onToggleConnectorsSubmenu={() => setConnectorsSubmenuOpen((open) => !open)}
-                connectorsLoading={connectorsLoading}
-                connectors={connectedConnectorOptions}
-                disabledConnectorIds={disabledConnectorIds}
-                onSetConnectorEnabled={setConnectorEnabled}
-                webSearchEnabled={webSearchEnabled}
-                showScopeRow={workScopeBarVisible && !mediaModeActive}
-                scopeOpen={agiWorkFieldsOpen}
-                scopeDisabled={isTurnActive || composerDisabled}
-                onToggleScope={() => {
-                  setAgiWorkFieldsOpen((open) => !open);
-                  closeMenu();
-                }}
-                researchEnabled={researchEnabled}
-                researchDisabled={disabled || !researchAllowed || !researchAvailableForModel}
-                researchTitle={
-                  researchNeedsUpgrade
-                    ? 'Upgrade to use Deep Research'
-                    : !billingPolicyReady
-                      ? 'Checking your plan…'
-                      : researchDenialTitle
-                        ? researchDenialTitle
-                        : !researchAvailableForModel
-                          ? "Deep Research isn't available for this model. Choose Auto or a model that supports Deep Research."
-                          : undefined
-                }
-                onToggleResearch={() => {
-                  handleResearchToggle();
-                  closeMenu();
-                }}
-                codeExecutionEnabled={codeExecutionEnabled}
-                codeExecutionDisabled={disabled || !modelSupportsCodeExecution}
-                codeExecutionTitle={
-                  !modelSupportsCodeExecution
-                    ? "Run code isn't available for this model on this deployment. Choose Auto or a model that can run code."
-                    : undefined
-                }
-                onToggleCodeExecution={() => {
-                  handleCodeExecutionToggle();
-                  closeMenu();
-                }}
-                officeOutputFormat={officeCreationEnabled ? officeOutputFormat : null}
-                officeCreationDisabled={disabled || !modelSupportsOfficeCreation}
-                officeCreationTitle={
-                  !modelSupportsOfficeCreation
-                    ? "Office file creation isn't available for this model."
-                    : undefined
-                }
-                onSelectOfficeOutput={(format) => {
-                  handleSelectOfficeOutput(format);
-                  closeMenu();
-                }}
-                memoryEnabled={memoryCapabilityEnabled && memoryEnabledForChat && !isIncognito}
-                memoryDisabled={disabled || !memoryCapabilityEnabled || isIncognito}
-                memoryTitle={
-                  isIncognito
-                    ? 'Temporary chats never read or save memory.'
-                    : !memoryCapabilityEnabled
-                      ? 'Turn on Memory in Settings > Personalization to use it here.'
-                      : undefined
-                }
-                onToggleMemory={() => {
-                  handleMemoryToggle();
-                  closeMenu();
-                }}
-                showTemporaryChat={
-                  temporaryChatAvailable && (!activeConversationId || Boolean(onSetTemporaryChat))
-                }
-                temporaryChatSaving={isSavingIncognito}
-                isIncognito={isIncognito}
-                canToggleIncognito={canToggleIncognito}
-                onToggleIncognito={() => {
-                  void handleIncognitoToggle();
-                  closeMenu();
-                }}
-                canEndTemporaryChat={canEndTemporaryChat}
-                onEndTemporaryChat={() => {
-                  handleEndTemporaryChat();
-                  closeMenu();
-                }}
-                skills={availableSkills}
-                onSelectSkill={handleSkillSelect}
-                folders={projectPicker?.projects ?? EMPTY_PALETTE_FOLDERS}
-                onSelectFolder={handlePickProject}
-              />
-            </div>
-
             {/* Chat | Work sits on the face at every width and in an
             existing chat, so the "+" menu carries no Mode row. */}
-            {/* Voice input is part of free chat and remains capability-neutral. */}
-            <div className="relative shrink-0">
-              {/* Dictation follows the textarea, which stays enabled during
-                  streaming so a queued follow-up can be dictated. */}
-              <VoiceInputButton
-                onStart={startDictation}
-                active={dictation.isActive}
-                disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
-                disabledReason={
-                  dictationSwitchedOff ??
-                  (!dictationEnabled ? DICTATION_DISABLED_IN_SETTINGS : undefined)
-                }
-              />
-            </div>
+            {projectPicker && !imageMode && (
+              <div className="relative -ms-1.5 shrink-0" ref={projectPickerRef}>
+                <div
+                  data-testid={workScopeBarVisible ? 'composer-work-bar' : 'composer-project-tab'}
+                  className="flex w-fit max-w-full items-center gap-0.5"
+                >
+                  <button
+                    ref={projectPickerTriggerRef}
+                    type="button"
+                    onClick={() => {
+                      setShowProjectPicker((prev) => !prev);
+                      setProjectQuery('');
+                      setFilesMenuOpen(false);
+                      setPluginsMenuOpen(false);
+                    }}
+                    disabled={isTurnActive || composerDisabled}
+                    className={cn(
+                      WORK_BAR_ITEM_CLASS,
+                      pickerHasSelection && WORK_BAR_ITEM_ACTIVE_CLASS,
+                    )}
+                    aria-label={
+                      pickerHasSelection ? `${pickerPlaceholder}: ${pickerLabel}` : pickerLabel
+                    }
+                    aria-expanded={showProjectPicker}
+                    title={pickerHasSelection ? pickerLabel : undefined}
+                  >
+                    {pickerFolderName ? (
+                      <FolderOpen className={WORK_BAR_GLYPH_CLASS} />
+                    ) : (
+                      <Folder className={WORK_BAR_GLYPH_CLASS} />
+                    )}
+                    <span className="max-w-[180px] truncate">
+                      {pickerHasSelection ? pickerLabel : WORK_BAR_LABELS.project}
+                    </span>
+                  </button>
 
-            {/* Voice conversation sits beside dictation as its own control, so
-                the trailing slot is only ever Send, Queue or Stop (design
-                revision 2, D-3 and D-4): an empty field never shows a dark,
-                send-like button. */}
-            {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' ? (
-              <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} />
-            ) : null}
+                  {pickerHasSelection && (
+                    <button
+                      type="button"
+                      onClick={handleClearPickerSelection}
+                      className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                      aria-label="Clear project or folder selection"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                <AnchoredComposerMenu
+                  anchorRef={projectPickerTriggerRef}
+                  open={showProjectPicker}
+                  label="Project or folder"
+                  onRequestClose={() => setShowProjectPicker(false)}
+                  contentRef={projectPickerMenuRef}
+                  className="w-72 p-1.5"
+                >
+                  <input
+                    type="text"
+                    value={projectQuery}
+                    onChange={(e) => setProjectQuery(e.target.value)}
+                    placeholder="Search projects..."
+                    aria-label="Search projects"
+                    autoFocus
+                    className="mb-1.5 w-full rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--chat-accent-primary)]/40"
+                  />
+                  <div className="max-h-56 overflow-y-auto">
+                    {filteredPickerProjects.length === 0 && (
+                      <div className="px-3 py-2 text-sm text-muted-foreground">
+                        {projectPicker.projects.length === 0
+                          ? 'No projects yet'
+                          : 'No projects found'}
+                      </div>
+                    )}
+                    {filteredPickerProjects.map((project) => (
+                      <button
+                        key={project.id}
+                        type="button"
+                        onClick={() => handlePickProject(project.id)}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-start">{project.name}</span>
+                        {projectPicker.activeProjectId === project.id && (
+                          <Check className="h-4 w-4 shrink-0 text-foreground" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="my-1 border-t border-border/30" />
+
+                  {/* Local folder, working-directory surfaces (desktop) only.
+                      Render-gated by the capability matrix so web never shows a
+                      folder option; canPickFolder only disables when the desktop
+                      browser shell lacks the File System Access API. */}
+                  {canUseAgiWork && canUseWorkingDirectory && (
+                    <button
+                      type="button"
+                      disabled={!canPickFolder}
+                      onClick={handlePickFolderFromPicker}
+                      title={
+                        canPickFolder ? undefined : 'Folder access is not supported in this browser'
+                      }
+                      className={cn(
+                        'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60',
+                        !canPickFolder && 'cursor-not-allowed opacity-50',
+                      )}
+                    >
+                      <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="flex-1 text-start">Choose a different folder</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeProjectPicker();
+                      projectPicker.onCreateProject();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+                  >
+                    <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="flex-1 text-start">Create new project</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeProjectPicker();
+                      router.push('/chat/projects');
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-muted/60"
+                  >
+                    <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="flex-1 text-start">View all projects</span>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                </AnchoredComposerMenu>
+              </div>
+            )}
 
             {(projectPicker || projectId) && canUseAgiWork && !imageMode && !videoMode && (
               <div
@@ -6544,10 +6520,20 @@ const ChatComposerNewComponent = ({
                 })}
               </div>
             )}
-            {canUseAgiWork && workMode === 'agiwork' && !imageMode && !videoMode && (
-              <ComposerApprovalModeControl disabled={composerDisabled} />
-            )}
           </div>
+
+          {/* Design revision 3, R3-3: the reminder sits between Project and the
+              approvals control once a message has been sent; a narrow composer
+              shows it above the card instead (see the container query). */}
+          <span
+            data-testid="composer-mistakes-reminder"
+            className="hidden min-w-0 flex-1 truncate text-center text-caption text-[var(--chat-text-muted)] @[420px]/composer:block"
+          >
+            {showMistakesReminder ? MISTAKES_REMINDER : null}
+          </span>
+          <span className="min-w-0 flex-1 @[420px]/composer:hidden" />
+
+          {!imageMode && !videoMode && <ComposerApprovalModeControl disabled={composerDisabled} />}
 
           {/* Per-chat Memory-off marker: visible without opening the menu,
             silent when memory is on (the common case). */}
@@ -7045,36 +7031,6 @@ const ChatComposerNewComponent = ({
             </div>
           )}
 
-          {/* Style and model selectors. In normal mode the full ComposerFooter
-          sits inline beside the send button; in image mode the image-model
-          picker takes its place. The textbox above carries the row's
-          `flex-1`, so these right-cluster controls need no `ms-auto` of
-          their own to reach the right edge.
-
-          Video mode is excluded for the same reason as image mode, and it used
-          not to be: the video pill above documents that video resolves its model
-          from the catalog's `video_generation` slot rather
-          than from this picker, but the picker still rendered, so entering video
-          mode left an unrelated text-model label displayed beside
-          "Describe the video you want". That label named a model which had no part
-          in the generation the send button would actually run, which is exactly the
-          stale-model-label class the capability-honesty rule forbids. Showing no
-          model here is strictly better than showing the wrong one; surfacing the
-          resolved video model as a read-only label is the follow-up. */}
-          {!imageMode && !videoMode && (
-            <ComposerFooter
-              conversationId={conversationId}
-              inline
-              className="min-w-0 shrink"
-              showModelSelector
-              lockModelSelector={false}
-              pendingAttachmentCount={attachments.length}
-              onUpgradeRequest={onUpgradeRequest}
-              onModelChange={onModelChange}
-              fastModeDisabledByWorkspace={fastModeDisabledByWorkspace}
-            />
-          )}
-
           {imageMode && (
             <span
               aria-hidden="true"
@@ -7370,6 +7326,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.onEnterVoiceMode === next.onEnterVoiceMode &&
     prev.clearSignal === next.clearSignal &&
     prev.emptyState === next.emptyState &&
+    prev.showMistakesReminder === next.showMistakesReminder &&
     prev.sendPreviewPresentation === next.sendPreviewPresentation &&
     prev.onUpgradeRequest === next.onUpgradeRequest &&
     prev.fastModeDisabledByWorkspace === next.fastModeDisabledByWorkspace &&
