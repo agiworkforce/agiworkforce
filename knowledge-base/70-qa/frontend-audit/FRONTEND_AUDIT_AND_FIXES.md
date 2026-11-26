@@ -65,8 +65,10 @@ Audit areas from the brief, by surface. "Swept" means looked at in the running a
 | FA-021 | Web | Approvals label on phones | UX | P3 | Icon only below sm → short name at every width | `ComposerPlusMenu.tsx` | 7ca58137a8 | Running app at 390: "Auto", 83 px wide, no overflow | Fixed and verified |
 | FA-022 | Web | File card in the transcript | Unpolished | P3 | Name and details truncated on phones → wrap | `features/chat/components/artifacts/ArtifactCard.tsx` | 321d106a5f | Running app at 390: "Spreadsheet · XLSX · 2.5 KB · Cloud" in full on two lines | Fixed and verified |
 | FA-023 | Web | Running activity label for files | Incorrect copy | P3 | "Creating Office file" for a CSV → "Creating fruit-prices.csv" | `tool-loop.ts` toolStatusEvent and canonicalToolSummary, `tool-status-phrases.ts` | d0a4d8896e, a81974aa44 | Running app: live line "Creating fruit-prices.csv" with the sweep; 593 tool-loop tests | Fixed and verified |
+| FA-024 | Web | Approvals menu text | Content | P3 | Long label plus hint per row, menu opened from the left → short name and one short sentence; opens from the right | `ComposerPlusMenu.tsx`, `tool-approval-policy.ts` | 75001a3de3 | Approval menu tests; live check pending | Fixed but unverified |
+| FA-025 | Web | Model menu order and text | UX, Content | P2 | Four automatic rows with two-line descriptions led the menu → models first, then Automatic with three to six words each (first step of FA-015) | `ComposerFooter.tsx`, `routing-profile-choice.ts` | b6f6a59a55 | Running app 1440: Recommended models first, Automatic group after | Fixed and verified |
 
 ## Next action
 
-1. Content pass (third brief) on the composer, approvals menu, model menu and empty states.
+1. Content pass (third brief): empty states, settings rows and error messages next; composer, approvals menu and model menu done.
 2. Stage C, the model selector (FA-015), then the session panel (FA-016) and artifact viewer (FA-017).
