@@ -9,6 +9,7 @@ import {
 import { logger } from '@/lib/logger';
 import type { NotificationSeverity } from '@/features/notifications/lib/notification-target';
 import { recordNotification } from './notification-service';
+import { toolApprovalLabel } from '@/lib/tool-copy';
 import { sendPushToUser } from './push-notification-service';
 import { trackProductAnalyticsEvent } from '@/lib/server/product-analytics';
 
@@ -98,13 +99,17 @@ export interface AgentRunNotice {
 }
 
 function describeAgentRunEvent(notice: AgentRunNotice): { title: string; body: string } {
-  const tool = notice.toolName ? shortLabel(notice.toolName) : null;
+  // The notice carries the tool's id (execute_code); the person knows the
+  // label the approval card shows (Run code).
+  const tool = notice.toolName
+    ? shortLabel(toolApprovalLabel(notice.toolName) ?? notice.toolName)
+    : null;
   switch (notice.event) {
     case 'approval_required':
       return {
         title: 'Approval needed',
         body: tool
-          ? `Your agent needs approval to run “${tool}”.`
+          ? `Your agent is waiting for you to approve: ${tool}.`
           : 'Your agent is waiting for your approval.',
       };
     case 'input_required':
