@@ -393,6 +393,8 @@ describe('ChatComposerNew', () => {
       });
       expect(field).toHaveClass('basis-full');
       expect(footer.contains(plus)).toBe(true);
+      // D-1: when the draft takes the full width, Send stays at the bottom-right.
+      expect(container.querySelector('.chat-composer-send')).toHaveClass('ms-auto');
 
       scrollHeight.mockReturnValue(36);
       fireEvent.change(textarea, { target: { value: '' } });
