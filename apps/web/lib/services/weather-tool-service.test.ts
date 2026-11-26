@@ -38,6 +38,14 @@ function forecastJson() {
       weather_code: 2,
       wind_speed_10m: 9.6,
     },
+    hourly: {
+      time: Array.from(
+        { length: 24 },
+        (_, i) => `2026-11-${i < 9 ? 26 : 27}T${String((i + 15) % 24).padStart(2, '0')}:00`,
+      ),
+      temperature_2m: Array.from({ length: 24 }, (_, i) => 14 - i * 0.3),
+      precipitation_probability: Array.from({ length: 24 }, () => 10),
+    },
     daily: {
       time: ['2026-11-26', '2026-11-27', '2026-11-28'],
       weather_code: [2, 61, 0],
@@ -76,6 +84,9 @@ describe('get_weather', () => {
       'Clear',
     ]);
     expect(outcome.report.days[1]?.rainChance).toBe(80);
+    expect(outcome.report.hours).toHaveLength(24);
+    expect(outcome.report.hours[0]).toMatchObject({ label: '3 PM', temperature: 14 });
+    expect(JSON.stringify(outcome.card)).toContain('Next 24 hours');
     expect(outcome.content).toContain('Do not repeat the table');
   });
 
