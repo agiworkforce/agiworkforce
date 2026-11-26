@@ -911,7 +911,10 @@ const RE_CODE_EXECUTION_SUBJECT =
 const RE_DATA_EXECUTION_ACTION = /\b(analyze|calculate|compute|process|plot|chart)\b/i;
 const RE_DATA_EXECUTION_SUBJECT = /\b(data|dataset|csv|spreadsheet|table|statistics?)\b/i;
 
-const RE_OFFICE_CREATION_ACTION = /\b(create|generate|make|prepare|produce|export|build)\b/i;
+// Editing a file made earlier in the chat needs the same tool: without it the
+// model answers that it cannot edit the workbook it just made.
+const RE_OFFICE_CREATION_ACTION =
+  /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat)\b/i;
 const RE_OFFICE_CREATION_ARTIFACT =
   /\.(docx|pptx|xlsx|pdf|csv)\b|\b(word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
 
