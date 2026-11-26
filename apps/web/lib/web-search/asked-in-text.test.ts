@@ -18,4 +18,9 @@ describe('webSearchAskedInText', () => {
       webSearchAskedInText('Write a short note to my team about what we shipped this week'),
     ).toBe(false);
   });
+
+  it("does not count a time word in a question about the user's own calendar", () => {
+    expect(webSearchAskedInText('do i have any interviews this week.')).toBe(false);
+    expect(webSearchAskedInText("what's on my calendar today")).toBe(false);
+  });
 });

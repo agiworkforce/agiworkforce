@@ -253,6 +253,7 @@ import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
+import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingSourceList,
@@ -770,6 +771,8 @@ interface MessageBubbleProps {
    * total of one, nothing is rendered.
    */
   variantInfo?: VariantInfo;
+  /** Connectors that would answer the question this reply answers, offered when not connected. */
+  connectorSuggestions?: readonly string[];
   /**
    * Page to another sibling. The page owns which leaf that implies, so this only
    * has to name the sibling the reader asked for.
@@ -822,6 +825,7 @@ const MessageBubbleComponent = function MessageBubble({
   regenerateModelOptions,
   hasBranches,
   variantInfo,
+  connectorSuggestions,
   onSelectVariant,
   isConversationStreaming = false,
   animationIndex = 0,
@@ -3027,6 +3031,13 @@ const MessageBubbleComponent = function MessageBubble({
             />
           ) : null}
 
+          {!isUser &&
+          !message.isStreaming &&
+          connectorSuggestions &&
+          connectorSuggestions.length > 0 ? (
+            <ConnectorSuggestionCard connectorIds={connectorSuggestions} />
+          ) : null}
+
           {!isUser && !streamingBlock && createdArtifacts.length > 0 && (
             <ArtifactCreatedRow artifacts={createdArtifacts} />
           )}
@@ -4402,6 +4413,7 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   // update to it. Regenerating turns a 1/1 into a 2/2 without touching the
   // message, so the pager would keep reporting the count it first rendered.
   if (prev.variantInfo !== next.variantInfo) return false;
+  if (prev.connectorSuggestions !== next.connectorSuggestions) return false;
   if (prev.isConversationStreaming !== next.isConversationStreaming) return false;
   if (prev.isReadingAloud !== next.isReadingAloud) return false;
   if (prev.isReadAloudSupported !== next.isReadAloudSupported) return false;

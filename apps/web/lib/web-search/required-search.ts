@@ -20,6 +20,7 @@ import {
 } from '@/lib/required-tool-call';
 
 import { WEB_SEARCH_TOOL, webSearchToolDef } from './web-search-tool';
+import { isPersonalDataQuestion } from './personal-data-intent';
 
 export type RequiredSearchSource =
   'explicit_mode' | 'work_mode' | 'explicit_intent' | 'freshness' | 'research_task';
@@ -197,6 +198,14 @@ function classifyWebSearchRequirement(input: WebSearchRequirementInput): WebSear
   if (input.webSearchEnabled === false) return NOT_REQUIRED;
   if (input.searchRequested === true) return { required: true, source: 'explicit_mode' };
   if (hasExplicitWebSearchOptOut(input.userMessage)) return NOT_REQUIRED;
+  // The user's own calendar, mail and files are not on the web. An explicit
+  // ask to search still searches.
+  if (
+    isPersonalDataQuestion(requestText(input.userMessage)) &&
+    !explicitWebSearchRequestSignals(requestText(input.userMessage)).includes('search_verb')
+  ) {
+    return NOT_REQUIRED;
+  }
   // A Work run is usually research, so it searches by default. A run that only
   // makes or reshapes something ("Make squares.csv and a chart of it") has
   // nothing to look up; forcing a search there made the model search anyway
@@ -272,6 +281,7 @@ export function shouldOfferWebSearchForTurn(input: {
   return (
     input.webSearchEnabled === true &&
     input.userOptOut !== true &&
+    (input.requirement.required || !isPersonalDataQuestion(input.userMessage ?? '')) &&
     (input.requirement.required || !isSelfContainedResponseRequest(input.userMessage ?? '')) &&
     (input.surface !== 'web' || input.modelPolicy !== 'required_only' || input.requirement.required)
   );
