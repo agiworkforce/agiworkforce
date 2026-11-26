@@ -250,10 +250,7 @@ function ProjectSettingsSession({
             <fieldset disabled={isSaving} className="min-w-0 space-y-5 border-0 p-0">
               {/* Project name with emoji affordance */}
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="ps-project-name"
-                  className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-                >
+                <Label htmlFor="ps-project-name" className="text-sm font-medium text-foreground">
                   Project name
                 </Label>
                 <div className="relative">
@@ -284,10 +281,7 @@ function ProjectSettingsSession({
               </div>
 
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="ps-description"
-                  className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-                >
+                <Label htmlFor="ps-description" className="text-sm font-medium text-foreground">
                   Description
                 </Label>
                 <Textarea
@@ -308,10 +302,7 @@ function ProjectSettingsSession({
 
               {/* Instructions */}
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="ps-instructions"
-                  className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-                >
+                <Label htmlFor="ps-instructions" className="text-sm font-medium text-foreground">
                   Instructions
                 </Label>
                 <p id="ps-instructions-hint" className="text-xs text-muted-foreground">
@@ -338,9 +329,7 @@ function ProjectSettingsSession({
               <ProjectChatDefaultsField value={chatDefaults} onChange={setChatDefaults} />
 
               <div className="space-y-1.5">
-                <p className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                  Personalization
-                </p>
+                <p className="text-sm font-medium text-foreground">Personalization</p>
                 <label className="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -378,9 +367,7 @@ function ProjectSettingsSession({
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                  Memory
-                </p>
+                <p className="text-sm font-medium text-foreground">Memory</p>
                 <label className="flex items-start gap-3">
                   <input
                     type="checkbox"
@@ -405,9 +392,7 @@ function ProjectSettingsSession({
 
             {/* Knowledge Files */}
             <div className="space-y-2">
-              <p className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                Files
-              </p>
+              <p className="text-sm font-medium text-foreground">Files</p>
               <p className="text-xs text-muted-foreground">
                 Context for every chat in this project.
               </p>
