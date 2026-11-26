@@ -312,6 +312,7 @@ function makeFindToolCallSseStream(): ReadableStream<Uint8Array> {
 
 import {
   ALREADY_DECLINED_ACTION,
+  HANDBACK_ALREADY_ASKED,
   InjectionDetectedError,
   runAgentLoop,
   USER_DECLINED_ACTION,
@@ -956,6 +957,70 @@ describe('computer-use agent loop, one round-trip', () => {
 
     expect(onBeforeAction).toHaveBeenCalledTimes(1);
     expect((document.querySelector('input') as HTMLInputElement).value).toBe('');
+  });
+
+  it('does not hand the same page to the user twice in one task', async () => {
+    document.body.innerHTML = '<button>Buy now</button>';
+    stubDomResponses([{ summary: CLEAN_DOM_SUMMARY }]);
+    fetchMock.mockReset();
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        step(makeNamedToolCallSseStream('ask_user_to_take_over', { reason: 'Click Buy now.' })),
+      )
+      .mockResolvedValueOnce(
+        step(
+          makeNamedToolCallSseStream('ask_user_to_take_over', {
+            reason: 'Please click Buy now yourself.',
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(step(makeFinalSseStream()));
+    const requestTakeover = vi.fn().mockResolvedValue(undefined);
+
+    await runAgentLoop('Buy the test order', 42, { maxSteps: 10, requestTakeover });
+
+    expect(requestTakeover).toHaveBeenCalledTimes(1);
+    const lastRequest = JSON.parse(
+      (fetchMock.mock.calls[2] as [string, RequestInit])[1].body as string,
+    ) as { messages: Array<{ role: string; content: unknown }> };
+    const toolResults = lastRequest.messages
+      .filter((m) => m.role === 'tool')
+      .map((m) => String(m.content));
+    expect(toolResults.at(-1)).toBe(HANDBACK_ALREADY_ASKED);
+  });
+
+  it('shares handed-back pages across the browser tasks of one request', async () => {
+    document.body.innerHTML = '<button>Buy now</button>';
+    stubDomResponses([{ summary: CLEAN_DOM_SUMMARY }]);
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    const handedBackPages = new Set<string>();
+    const requestTakeover = vi.fn().mockResolvedValue(undefined);
+    for (const reason of ['Click Buy now.', 'Please click Buy now yourself.']) {
+      fetchMock.mockReset();
+      fetchMock
+        .mockResolvedValueOnce(
+          step(makeNamedToolCallSseStream('ask_user_to_take_over', { reason })),
+        )
+        .mockResolvedValueOnce(step(makeFinalSseStream()));
+      await runAgentLoop('Buy the test order', 42, {
+        maxSteps: 10,
+        requestTakeover,
+        handedBackPages,
+      });
+    }
+
+    expect(requestTakeover).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a file input outright when the org withholds uploads on the site', async () => {
