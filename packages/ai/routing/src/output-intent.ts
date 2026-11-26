@@ -34,6 +34,11 @@ const CALCULATION_EXPRESSION =
   /^(?:(?:what(?:'s|\s+is)|how\s+much\s+is)\s+)?(?:-?\d+(?:\.\d+)?\s*(?:[+*/×÷^=-]|plus|minus|times|divided\s+by|percent\s+of)\s*)+-?\d+(?:\.\d+)?\s*\??$/iu;
 const EXTERNAL_FACTS =
   /\b(?:(?:latest|current|recent|live|real[- ]time|up[- ]to[- ]date|today'?s?)\s+(?:(?:\w+)\s+){0,2}(?:news|events?|prices?|rates?|weather|forecast|versions?|releases?|results?|scores?|standings|market\s+data)|(?:who\s+(?:is|are)|current|incumbent|sitting)\s+(?:the\s+)?(?:president|prime\s+minister|governor|mayor|ceo|cfo|cto)|what\s+happened\s+(?:today|yesterday)|research\s+(?:report|paper))\b/iu;
+// A chart or table of real-world series needs the data first: market prices,
+// economic indicators, or anything bounded by a recent window of time. Such a
+// request is not self-contained, so the turn is offered search; nothing forces it.
+const EXTERNAL_SERIES =
+  /\b(?:(?:stock|share|equity|crypto(?:currency)?|bitcoin|ether(?:eum)?|commodity|oil|gold|bond|treasury|exchange)\s+(?:prices?|quotes?|performance|returns?|yields?|rates?|valuations?)|(?:unemployment|inflation|interest|mortgage|exchange)\s+rates?|\b(?:gdp|cpi)\b|(?:over|for|in|during|across)\s+the\s+(?:last|past|previous)\s+(?:\d+\s+|few\s+|several\s+|(?:two|three|four|five|six|twelve)\s+)?(?:days?|weeks?|months?|quarters?|years?|decades?)|(?:year|quarter|month)[- ]to[- ]date|\bytd\b)\b/iu;
 const DRAW_SUBJECT = /^(?:draw|paint)\s+(?!up\b)/iu;
 const DATA_RENDERING_REQUEST =
   /^(?:render|show|display|visuali[sz]e|present|demonstrate|build|create|make|generate|design)\b[^.!?\n]*\b(?:data|charts?|graphs?|plots?|diagrams?|ui|interfaces?|components?|artifacts?|forms?|cards?|carousels?|galler(?:y|ies)|tables?|checklists?|calculators?|equations?|formulas?|theorems?|matri(?:x|ces)|integrals?|summations?|math)\b/iu;
@@ -131,7 +136,8 @@ export function isSelfContainedResponseRequest(message: string): boolean {
     classifyResponseOutputIntent(message) !== 'unknown' &&
     !signals.includes('search_verb') &&
     !signals.includes('sources') &&
-    (TEXT_TRANSFORMATION.test(request) || !EXTERNAL_FACTS.test(request))
+    (TEXT_TRANSFORMATION.test(request) ||
+      (!EXTERNAL_FACTS.test(request) && !EXTERNAL_SERIES.test(request)))
   );
 }
 
