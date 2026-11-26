@@ -28,6 +28,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
   },
+  world_time: {
+    label: 'World clock',
+    description:
+      'Shows the local time in other places, or converts a time between time zones, next to your own time.',
+  },
   convert_currency: {
     label: 'Currency converter',
     description:

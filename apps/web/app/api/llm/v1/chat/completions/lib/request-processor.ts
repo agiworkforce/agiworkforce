@@ -511,6 +511,11 @@ import {
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
+  createTimeToolDefinition,
+  hasTimeIntent,
+  TIME_TOOL_NAME,
+} from '@/lib/services/time-tool-service';
+import {
   createCurrencyToolDefinition,
   CURRENCY_TOOL_NAME,
   currencyToolEnabled,
@@ -1418,6 +1423,27 @@ export function applyWeatherToolCapability(
  * Live stock quotes: offered when the turn asks about a stock and a market-data
  * provider is configured. The result renders as a stock card.
  */
+/** A world-clock card for local-time and time-zone questions. */
+export function applyTimeToolCapability(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !hasTimeIntent(params.userMessage)
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== TIME_TOOL_NAME),
+    createTimeToolDefinition(),
+  ];
+  return { name: TIME_TOOL_NAME, fitsTurn: true };
+}
+
 /** A currency converter card, with live reference rates, for an exchange-rate question. */
 export function applyCurrencyToolCapability(
   request: ChatCompletionRequest,
@@ -5701,6 +5727,12 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+  });
+
+  applyTimeToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
   });
 
   applyCurrencyToolCapability(chatRequest, {
