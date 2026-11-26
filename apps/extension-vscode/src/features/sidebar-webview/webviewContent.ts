@@ -1986,6 +1986,7 @@ export function getWebviewContent(
     }
     .tool-call__open-diff:hover { background: var(--hover); }
 
+    .message-stopped { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); }
     .turn-changes {
       display: flex;
       flex-wrap: wrap;
@@ -7885,6 +7886,14 @@ export function getWebviewContent(
           if (msg.payload && msg.payload.turnId && msg.payload.changedFiles > 0) {
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles);
           }
+        }
+        // A stopped answer otherwise ends mid-sentence and reads as complete.
+        if (currentAssistantEl && msg.payload && msg.payload.stopped) {
+          var stoppedNote = document.createElement('p');
+          stoppedNote.className = 'message-stopped';
+          stoppedNote.setAttribute('role', 'status');
+          stoppedNote.textContent = 'Response stopped.';
+          currentAssistantEl.appendChild(stoppedNote);
         }
         turnSources = [];
         finalizeToolCallStack();

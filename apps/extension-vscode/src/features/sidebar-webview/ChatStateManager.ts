@@ -1081,6 +1081,11 @@ export class ChatStateManager {
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
   private readonly _writtenFilesByTurn = new Map<string, Set<string>>();
+  /**
+   * Turns the user stopped. The CLI can still flush text it had in flight; shown
+   * after the stopped reply it would start a new answer with no header.
+   */
+  private readonly _interruptedTurns = new Set<string>();
   private readonly _pendingWritesByToolCall = new Map<
     string,
     { turnId: string; filePath: string }
@@ -6628,6 +6633,7 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'output_delta') {
+      if (this._interruptedTurns.has(event.turnId)) return;
       this._post({ type: 'token', payload: { text: event.delta } });
       return;
     }
@@ -6895,6 +6901,11 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'turn_interrupted') {
+      this._interruptedTurns.add(event.turnId);
+      if (this._interruptedTurns.size > 64) {
+        const oldest = this._interruptedTurns.values().next().value;
+        if (oldest !== undefined) this._interruptedTurns.delete(oldest);
+      }
       this._expirePendingApprovals(event.turnId);
       this._servedModelByTurn.delete(event.turnId);
       this._clearTurnWrites(event.turnId);
@@ -6944,7 +6955,9 @@ export class ChatStateManager {
     this._expirePendingApprovals(active.turnId);
     try {
       await active.runtime.interruptTurn({ threadId: active.threadId, turnId: active.turnId });
-      if (ownsView()) this._post({ type: 'done' });
+      // This can reach the view before the CLI's turn_interrupted event, so it
+      // carries the stop too; whichever arrives first marks the reply.
+      if (ownsView()) this._post({ type: 'done', payload: { stopped: true } });
     } catch (error) {
       if (ownsView()) {
         this._postError(

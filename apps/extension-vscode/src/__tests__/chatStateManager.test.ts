@@ -2143,6 +2143,45 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(afterClear.some((message) => message.type === 'toolCallStart')).toBe(false);
   });
 
+  it('marks the reply stopped when Stop finishes before the CLI reports it', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write an essay' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({ type: 'output_delta', threadId: 'thread-1', turnId: 'turn-1', delta: 'Light' });
+    await harness.manager.handleMessage({ type: 'cancel' });
+    await send;
+
+    const dones = harness.posted.filter((message) => message.type === 'done');
+    expect(dones.length).toBeGreaterThan(0);
+    expect(dones[0]).toEqual({ type: 'done', payload: { stopped: true } });
+  });
+
+  it('drops text the CLI flushes after the user stopped the turn', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write an essay' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({ type: 'output_delta', threadId: 'thread-1', turnId: 'turn-1', delta: 'Light' });
+    harness.emit({
+      type: 'turn_interrupted',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+    } as LocalRuntimeEvent);
+    harness.emit({ type: 'output_delta', threadId: 'thread-1', turnId: 'turn-1', delta: ' late' });
+    await send;
+
+    const tokens = harness.posted
+      .filter((message) => message.type === 'token')
+      .map((message) => (message as { payload: { text: string } }).payload.text);
+    expect(tokens).toEqual(['Light']);
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { stopped: true } });
+  });
+
   it('fails closed when a Local session is aimed at catalog or Auto routing', async () => {
     const harness = makeHarness({
       localModels: [{ id: SYNTHETIC_LOCAL_MODEL_ID, provider: 'ollama' }],
@@ -4126,7 +4165,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() => expect(settled).toBe(true));
 
     expect(harness.runtime.interruptTurn).toHaveBeenCalledOnce();
-    expect(harness.posted).toContainEqual({ type: 'done' });
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { stopped: true } });
     await send;
   });
 
