@@ -2155,6 +2155,20 @@ fn answer_details(
             crate::output::format_tokens(turn.output_tokens)
         ),
     ];
+    // Prompt caching is billed too, so a short turn with a large cache write
+    // otherwise shows a price its in and out counts do not explain.
+    if turn.cache_creation_tokens > 0 {
+        parts.push(format!(
+            "{} cache write",
+            crate::output::format_tokens(turn.cache_creation_tokens)
+        ));
+    }
+    if turn.cache_read_tokens > 0 {
+        parts.push(format!(
+            "{} cache read",
+            crate::output::format_tokens(turn.cache_read_tokens)
+        ));
+    }
     // A Managed Cloud turn is followed by the amount the account was actually
     // billed ("This turn: … credits billed"). The catalog estimate here read
     // as a second, different charge for the same turn, so it is shown only for
@@ -8865,6 +8879,18 @@ mod tests {
             std::time::Duration::from_secs(2),
         );
         assert!(own_key.contains("credit"), "{own_key}");
+    }
+
+    #[test]
+    fn a_turn_line_names_prompt_cache_tokens_it_was_billed_for() {
+        let mut turn = turn_costing(0.0, vec!["req_1".to_string()]);
+        let plain = answer_details("fixture-model", &turn, std::time::Duration::from_secs(1));
+        assert!(!plain.contains("cache"), "{plain}");
+        turn.cache_creation_tokens = 11_369;
+        turn.cache_read_tokens = 2_000;
+        let cached = answer_details("fixture-model", &turn, std::time::Duration::from_secs(1));
+        assert!(cached.contains("cache write"), "{cached}");
+        assert!(cached.contains("cache read"), "{cached}");
     }
     use super::*;
     use crate::command_registry::builtin_slash_registry_commands;
