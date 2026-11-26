@@ -1987,7 +1987,7 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-80">
+      <DropdownMenuContent align="end" side="top" className="w-72">
         <DropdownMenuLabel>{APPROVAL_MODE_MENU_LABEL}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={appliedPolicy}
@@ -1999,7 +1999,7 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           {options.map((option) => (
             <DropdownMenuRadioItem key={option.policy} value={option.policy} disabled={saving}>
               <span className="flex min-w-0 flex-col">
-                <span className="text-sm text-foreground">{option.label}</span>
+                <span className="text-sm text-foreground">{option.shortLabel}</span>
                 <span className="text-xs text-muted-foreground">{option.hint}</span>
               </span>
             </DropdownMenuRadioItem>
