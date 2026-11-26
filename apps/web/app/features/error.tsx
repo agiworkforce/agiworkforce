@@ -24,7 +24,7 @@ export default function FeaturesError({
       <Section id="features-error" size="lg">
         <Stack gap="loose">
           <h1 className="agi-ds-h2">Unable to load this page.</h1>
-          <Prose>An unexpected error occurred while loading this page. Try again.</Prose>
+          <Prose>This page didn't load. Try again.</Prose>
           {error.digest ? <Prose size="sm">Error ID: {error.digest}</Prose> : null}
           <ButtonRow>
             <button type="button" onClick={reset} className="agi-ds-btn" data-variant="primary">

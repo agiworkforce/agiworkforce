@@ -262,9 +262,9 @@
   "chatFailure": {
     "offlineTitle": "You are offline",
     "title": "Chat could not be displayed",
-    "offlineDescription": "This conversation cannot load while your connection is down. Your messages are saved, reconnect and try again.",
-    "networkDescription": "{{network}} Your messages are saved, try again, or open a different conversation.",
-    "description": "Something went wrong while rendering this conversation. Your messages are saved, try again, or open a different conversation.",
+    "offlineDescription": "This conversation can't load while you're offline. Your messages are saved. Reconnect and try again.",
+    "networkDescription": "{{network}} Your messages are saved. Try again or open a different conversation.",
+    "description": "This conversation didn't display. Your messages are saved. Try again or open a different conversation.",
     "backToChat": "Back to chat"
   },
   "toast": {

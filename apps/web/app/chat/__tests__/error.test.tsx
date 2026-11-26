@@ -26,8 +26,8 @@ describe('chat error boundary', () => {
     render(<ChatError error={new Error('Failed to fetch')} reset={vi.fn()} />);
 
     expect(screen.getByText('You are offline')).toBeInTheDocument();
-    expect(screen.getByRole('alert').textContent).toContain('connection is down');
-    expect(screen.getByRole('alert').textContent).not.toContain('rendering this conversation');
+    expect(screen.getByRole('alert').textContent).toContain("you're offline");
+    expect(screen.getByRole('alert').textContent).not.toContain("didn't display");
   });
 
   it('names the server when the request failed while online', () => {
@@ -44,7 +44,7 @@ describe('chat error boundary', () => {
     render(<ChatError error={new Error('Cannot read properties of undefined')} reset={vi.fn()} />);
 
     expect(screen.getByText('Chat could not be displayed')).toBeInTheDocument();
-    expect(screen.getByRole('alert').textContent).toContain('rendering this conversation');
+    expect(screen.getByRole('alert').textContent).toContain("didn't display");
   });
 
   it('offers a retry and a route back to chat in every case', () => {

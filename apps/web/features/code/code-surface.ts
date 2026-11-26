@@ -215,7 +215,7 @@ export const CODE_COPY = {
   upgradeBody: 'Give tasks to an agent that works in its own cloud environment.',
   upgradeFromPlan: 'It is included from the {plan} plan.',
   upgradeAction: 'Upgrade',
-  loadFailed: 'Something went wrong. Please retry.',
+  loadFailed: 'Something went wrong. Try again.',
   sessionNotFound: 'That session is not available. It may have been deleted.',
 
   collapseRail: 'Collapse the session list',
