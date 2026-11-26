@@ -55,8 +55,8 @@ describe('ComposerApprovalModeControl', () => {
     expect(button).toHaveTextContent(option('ask_every_time').shortLabel);
     await user.click(button);
 
-    expect(await screen.findByText(option('auto_approve_read_only').label)).toBeVisible();
-    expect(screen.queryByText(option('autonomous').label)).toBeNull();
+    expect(await screen.findByText(option('auto_approve_read_only').shortLabel)).toBeVisible();
+    expect(screen.queryByText(option('autonomous').shortLabel)).toBeNull();
   });
 
   it('saves the chosen policy to the account', async () => {
@@ -65,7 +65,7 @@ describe('ComposerApprovalModeControl', () => {
     render(<ComposerApprovalModeControl />);
 
     await user.click(await trigger());
-    await user.click(await screen.findByText(option('auto_approve_read_only').label));
+    await user.click(await screen.findByText(option('auto_approve_read_only').shortLabel));
 
     expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith('tool-approvals', {
       defaultPolicy: 'auto_approve_read_only',
@@ -84,7 +84,7 @@ describe('ComposerApprovalModeControl', () => {
     render(<ComposerApprovalModeControl />);
 
     await user.click(await trigger());
-    await user.click(await screen.findByText(option('autonomous').label));
+    await user.click(await screen.findByText(option('autonomous').shortLabel));
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(screen.getByTestId('composer-approval-mode')).toHaveTextContent(
