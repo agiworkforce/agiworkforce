@@ -23,6 +23,7 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 3. [start-here/controlling-apps-on-macos.md](start-here/controlling-apps-on-macos.md): what screen control can and cannot do with each app.
 4. [start-here/where-things-stand.md](start-here/where-things-stand.md): what is known today.
    - Design and improvement work: [product-improvement-plan.md](product-improvement-plan.md), current design revision [design-revision-3.md](design-revision-3.md).
+   - Frontend audit: [frontend-audit/FRONTEND_AUDIT_AND_FIXES.md](frontend-audit/FRONTEND_AUDIT_AND_FIXES.md) and the competitor screenshots still needed, [frontend-audit/FRONTEND_REFERENCE_REQUESTS.md](frontend-audit/FRONTEND_REFERENCE_REQUESTS.md).
 5. [setup/](setup/): how to start each app locally, and the test accounts.
 6. [test-plans/](test-plans/README.md): what to test.
 
