@@ -61,6 +61,24 @@ describe('response output intent', () => {
     ).toBe(false);
   });
 
+  it.each([
+    'Make a chart of Nvidia, Apple and Microsoft share prices over the last 6 months',
+    'Chart Tesla stock price over the past year',
+    'Plot the US unemployment rate for the last 12 months',
+    'Make a table of bitcoin prices year to date',
+    'Create a chart of US CPI since 2020',
+  ])('offers search for a chart of real-world data: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(false);
+  });
+
+  it.each([
+    'Make a chart of this data: 1, 2, 3',
+    'Create a bar chart of the planets by diameter',
+    'Make a chart from the attached CSV',
+  ])('keeps a chart of given or fixed data self-contained: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(true);
+  });
+
   it.each([...NON_IMAGE_REQUESTS, ...QA_RENDERING_REQUESTS])(
     'keeps %s out of image generation and external search',
     (message) => {
