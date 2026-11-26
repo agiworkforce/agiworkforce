@@ -188,7 +188,7 @@ function EnhancedExportDialogImpl({
                   key={format.id}
                   onClick={() => setSelectedFormat(format.id)}
                   className={cn(
-                    'flex items-start gap-3 rounded-lg border-2 p-4 text-start transition-all hover:bg-accent',
+                    'group flex items-start gap-3 rounded-lg border-2 p-4 text-start transition-all hover:bg-accent',
                     selectedFormat === format.id
                       ? 'border-primary bg-primary/5'
                       : 'border-transparent',
@@ -200,7 +200,10 @@ function EnhancedExportDialogImpl({
                       <p className="text-sm font-semibold">{format.name}</p>
                       {selectedFormat === format.id && <Check className="h-4 w-4 text-primary" />}
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">{format.description}</p>
+                    {/* Muted text on the hover background is 4.37:1, under AA's 4.5:1. */}
+                    <p className="mt-1 text-xs text-muted-foreground group-hover:text-foreground">
+                      {format.description}
+                    </p>
                     <Badge variant="secondary" className="mt-2 text-xs">
                       {format.extension}
                     </Badge>
