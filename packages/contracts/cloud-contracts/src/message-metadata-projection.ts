@@ -20,7 +20,10 @@
  * message-metadata-projection.test.ts` proves it against adversarial inputs.
  */
 
-import { parseProjectFileCitations } from '@agiworkforce/types';
+import {
+  INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
+  parseProjectFileCitations,
+} from '@agiworkforce/types';
 
 import {
   MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
@@ -476,7 +479,9 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   thinkingSteps: 800,
   codeExecutionResult: 2_000,
   agentActivity: 4_000,
-  interactiveCards: 3_000,
+  // One whole card fits. A card trimmed below its own size no longer parses and
+  // vanished when the chat was reopened; trailing cards are dropped whole instead.
+  interactiveCards: INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   generatedFiles: 2_000,
   research: 2_500,
   agiWorkPlan: 1_500,
