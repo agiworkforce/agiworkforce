@@ -9825,6 +9825,7 @@ function handleStreamError(
         'cancelled',
         'invalid_request',
         'protocol_error',
+        'declined',
       ].includes(errorCode))
       ? 'switch-model'
       : undefined;
@@ -9866,7 +9867,8 @@ function handleStreamError(
     if (!canRetryPause) {
       // The stream of a turn the user is stopping ends with a cancellation
       // error before the stop completes; that is a stop, not a failure.
-      const userStopped = errorCode === 'cancelled' && stoppingStreamId === id;
+      const userStopped =
+        (errorCode === 'cancelled' && stoppingStreamId === id) || errorCode === 'declined';
       settleChatToolActivity(failedTurn, userStopped ? 'cancelled' : 'error');
       settleFailedAgentActivity(failedTurn, Date.now(), userStopped ? 'cancelled' : 'failed');
     }
