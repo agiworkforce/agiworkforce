@@ -2601,6 +2601,9 @@ async function runMcpTool(
           mime_type: persisted.file.mime_type,
           byte_count: persisted.file.byte_count,
         },
+        // Models trained on hosted interpreters write such files as sandbox:
+        // links, which the chat drops and leaves "Download the file" as bare text.
+        note: 'The file is already attached to your reply as a download card. Refer to it by name; do not write a link to it.',
       }),
       isError: false,
       generatedFiles: [persisted.file],
