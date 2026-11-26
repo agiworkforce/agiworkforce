@@ -687,7 +687,7 @@ export function EditorAppPreview({ className }: { className?: string }) {
             </div>
           </div>
           <div className="agi-app-view-composer">
-            <span className="agi-app-view-placeholder">Ask AGI to do anything…</span>
+            <span className="agi-app-view-placeholder">Describe a task…</span>
             <div className="agi-app-view-bar">
               <Plus className="agi-app-icon" />
               <Slash className="agi-app-icon" />

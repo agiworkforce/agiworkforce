@@ -136,8 +136,8 @@ describe('Web and Desktop share the real app shell', () => {
 
   it('the web chat renders the chat strings the preview composer shows', () => {
     const page = readSource('apps/web/features/chat/pages/WebChatPage.tsx');
-    expect(page).toContain("placeholder={t('chat:placeholder')}");
-    expect(page).toContain("placeholder={t('chat:placeholderEmpty')}");
+    expect(page).toContain("placeholder={studyPlaceholder ?? t('chat:placeholder')}");
+    expect(page).toContain("placeholder={studyPlaceholder ?? t('chat:placeholderEmpty')}");
     expect(page).toMatch(/<GreetingBanner\s+showWorkspace\s+agiWork=/u);
   });
 
@@ -296,7 +296,7 @@ describe('VS Code view', () => {
       TOOL_APPROVAL_ACTION_LABELS.deny,
     ]);
     expect(container.querySelector('.agi-app-view-placeholder')?.textContent).toBe(
-      'Ask AGI to do anything…',
+      'Describe a task…',
     );
     expect(container.querySelectorAll('.agi-app-code-row[data-change="add"]')).toHaveLength(2);
     expect(container.querySelectorAll('.agi-app-code-row[data-change="remove"]')).toHaveLength(1);
@@ -315,7 +315,7 @@ describe('VS Code view', () => {
       "label: APPROVE_VERB + ' for session'",
       'label: DENY_VERB',
       'JSON.stringify(TOOL_APPROVAL_ACTION_LABELS.approve)',
-      'Ask AGI to do anything…',
+      'Describe a task…',
     ])
       expect(webview).toContain(text);
   });

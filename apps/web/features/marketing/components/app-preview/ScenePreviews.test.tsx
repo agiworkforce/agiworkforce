@@ -341,7 +341,7 @@ describe('artifact beside a chat', () => {
       'aria-label="Source"',
       '<Code className="h-3.5 w-3.5" aria-hidden="true" />',
       '<TypeIcon type={artifact.type} className="h-3 w-3 shrink-0" />',
-      '<span className="truncate">{typeLabel}</span>',
+      '<span className="min-w-0 truncate">{typeLabel}</span>',
       'v{versionTimeline.position}/{versionTimeline.total}',
       '<ChevronLeft',
       '<ChevronRight',
@@ -1155,7 +1155,7 @@ describe('artifact example follows the canonical derivation', () => {
       'aria-label="Preview"',
       'aria-label="Source"',
       'data-testid="artifact-version-chip"',
-      'title="Copy"',
+      'title="Copy contents"',
       'title="Publish"',
       "title={isFullscreen ? 'Exit fullscreen' : 'Expand'}",
       '<ArtifactMoreMenu items={moreMenuItems} />',
@@ -2563,8 +2563,8 @@ describe('the /web close-up and research steps are scaled pictures of the produc
 
   it('the web chat still sets the placeholders and greeting the previews show', () => {
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
-      "placeholder={t('chat:placeholderEmpty')}",
-      "placeholder={t('chat:placeholder')}",
+      "placeholder={studyPlaceholder ?? t('chat:placeholderEmpty')}",
+      "placeholder={studyPlaceholder ?? t('chat:placeholder')}",
     ]);
     expectSource('apps/web/features/chat/pages/WebChatPage.tsx', [
       '<GreetingBanner\n                      showWorkspace\n                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}',
