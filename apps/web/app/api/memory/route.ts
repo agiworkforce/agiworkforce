@@ -23,6 +23,7 @@ import {
   DELETED_MEMORY_ASSIGNMENTS,
   MemoryIneligibleError,
   activeMemoryPredicate,
+  loadManagedMemoryPolicy,
   parseMemoryExpiry,
   workspaceMemoryPredicate,
   writeConsolidatedMemory,
@@ -82,9 +83,12 @@ async function handleGetMemories(request: NextRequest) {
     throw createError.internal('Failed to fetch memories');
   }
   const data = rows.slice(0, limit);
+  // Lets a client say memory is off before someone types a memory it will refuse.
+  const policy = await loadManagedMemoryPolicy(db, { userId, organizationId });
 
   return NextResponse.json({
     hasMore: rows.length > limit,
+    memoryEnabled: policy.enabled,
     memories: data.map((m) => ({
       id: m.id,
       content: m.content,

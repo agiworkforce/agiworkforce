@@ -86,6 +86,15 @@ describe('managed memory wire records', () => {
     });
     expect(parseManagedMemoryListResponse({ memories: {} })).toBeNull();
     expect(parseManagedMemoryItemResponse({ memory: record })).toEqual({ memory: record });
+  });
+
+  it('passes memoryEnabled through only when the server sends a boolean', () => {
+    expect(
+      parseManagedMemoryListResponse({ memories: [], hasMore: false, memoryEnabled: false }),
+    ).toEqual({ memories: [], hasMore: false, memoryEnabled: false });
+    expect(
+      parseManagedMemoryListResponse({ memories: [], hasMore: false, memoryEnabled: 'no' }),
+    ).toEqual({ memories: [], hasMore: false });
     expect(parseManagedMemoryItemResponse({ memory: {} })).toBeNull();
     expect(parseManagedMemoryItemResponse(null)).toBeNull();
   });
