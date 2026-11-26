@@ -249,6 +249,7 @@ import {
   type ResearchPlanOptions,
 } from '../research/ResearchActivity';
 import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
+import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import {
   reconcileCitationMarkersFromSourceList,
@@ -2115,7 +2116,12 @@ const MessageBubbleComponent = function MessageBubble({
     const withoutStepMarkers = isUser
       ? withoutCitationTail
       : stripAgiWorkStepMarkers(withoutCitationTail, message.metadata?.agiWorkPlan);
-    const closed = closeUnterminatedFence(withoutStepMarkers);
+    // Settled replies only, so the layout does not switch while the text streams.
+    const withEmailCard =
+      isUser || message.isStreaming
+        ? withoutStepMarkers
+        : promoteProseEmailDraft(withoutStepMarkers);
+    const closed = closeUnterminatedFence(withEmailCard);
     const slotAt = closed.indexOf(ARTIFACT_PROSE_SLOT);
     if (slotAt === -1) {
       return {
@@ -2145,6 +2151,7 @@ const MessageBubbleComponent = function MessageBubble({
     searchSources.length,
     citationsByMarker,
     message.metadata?.agiWorkPlan,
+    message.isStreaming,
   ]);
   const handleFenceEdit = useMemo(
     () =>
