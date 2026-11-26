@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AttachmentPreview } from './AttachmentPreview';
+import { AttachmentPreview, middleTruncateFileName } from './AttachmentPreview';
 import type { AttachmentPreview as AttachmentPreviewData } from '@features/chat/hooks/use-attachments';
 
 const DUPLICATE_KEY_WARNING = 'same key';
@@ -268,5 +268,17 @@ describe('AttachmentPreview · many documents', () => {
     expect(screen.getByRole('button', { name: 'Remove lecture-6.pdf' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Upload failed');
     expect(screen.queryByRole('button', { name: 'Show all attachments' })).toBeNull();
+  });
+});
+
+describe('middleTruncateFileName', () => {
+  it('keeps the extension readable when a file name is shortened (D-6)', () => {
+    const short = middleTruncateFileName('quarterly-route-report-final-draft.pdf', 20);
+    expect(Array.from(short)).toHaveLength(20);
+    expect(short.endsWith('.pdf')).toBe(true);
+    expect(short.startsWith('quarterly')).toBe(true);
+    expect(short).toContain('…');
+    expect(middleTruncateFileName('route.pdf', 20)).toBe('route.pdf');
+    expect(middleTruncateFileName('a-very-long-name-without-an-extension', 20)).toHaveLength(20);
   });
 });

@@ -174,6 +174,23 @@ describe('ComposerPlusMenu, chat mode', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('lists the rows in the design revision 2 order (D-5)', () => {
+    renderMenu();
+    const names = [
+      /add photos/i,
+      /add from library/i,
+      /^connectors$/i,
+      /^skills$/i,
+      /^deep research$/i,
+      /^create image$/i,
+    ].map((name) => screen.getAllByRole('button', { name })[0]);
+    for (let index = 1; index < names.length; index += 1) {
+      expect(
+        names[index - 1].compareDocumentPosition(names[index]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it('opens the study surface from a Study row placed after Deep Research', () => {
     const { props } = renderMenu();
 

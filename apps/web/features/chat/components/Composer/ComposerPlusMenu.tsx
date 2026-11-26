@@ -1297,88 +1297,8 @@ function ChatMenu(props: MenuProps) {
         />
       )}
 
-      {props.hostCanGenerateImage && <ImageRow props={props} />}
-      {props.hostCanGenerateVideo && <VideoRow props={props} />}
-
-      {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
-
-      <MenuToggleRow
-        icon={Telescope}
-        label={ROW_LABEL_RESEARCH}
-        checked={props.researchEnabled}
-        onToggle={props.onToggleResearch}
-        disabled={props.researchDisabled}
-        title={props.researchTitle}
-      />
-
-      <StudyRow props={props} />
-
-      <OutputRows props={props} />
-
-      <MenuToggleRow
-        icon={Brain}
-        label={ROW_LABEL_MEMORY}
-        checked={props.memoryEnabled}
-        onToggle={props.onToggleMemory}
-        disabled={props.memoryDisabled}
-        title={props.memoryTitle}
-      />
-
-      <div className={DIVIDER_CLASS} />
-
-      <button
-        type="button"
-        onClick={() => setSkillsOpen((open) => !open)}
-        aria-expanded={skillsOpen}
-        className={cn(ROW_CLASS, ROW_HOVER_CLASS, props.selectedSkillName && 'text-primary')}
-      >
-        <Sparkles
-          className={cn(
-            GLYPH_CLASS,
-            props.selectedSkillName ? 'text-primary' : 'text-muted-foreground',
-          )}
-        />
-        <span className="flex-1 text-start">{props.selectedSkillName ?? ROW_LABEL_SKILLS}</span>
-        <ChevronRight
-          className={cn(
-            'h-4 w-4 text-muted-foreground transition-transform',
-            skillsOpen && 'rotate-90',
-          )}
-        />
-      </button>
-      {skillsOpen && (
-        <div role="group" aria-label={ROW_LABEL_SKILLS} className="space-y-0.5 pb-1">
-          {ownSkills.length === 0 ? (
-            <p className={SUBMENU_EMPTY_CLASS}>{SKILLS_EMPTY_COPY}</p>
-          ) : (
-            ownSkills.map((skill) => (
-              <button
-                key={skill.name}
-                type="button"
-                role="menuitem"
-                title={skill.description}
-                onClick={() => selectSkill(skill.name)}
-                className={cn(
-                  SUBMENU_ROW_CLASS,
-                  props.selectedSkillName === skill.name && 'text-primary',
-                )}
-              >
-                <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
-                <span className="flex-1 truncate">{skill.name}</span>
-              </button>
-            ))
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => openDirectorySettings(props, SETTINGS_SECTION_SKILLS)}
-            className={SUBMENU_MANAGE_CLASS}
-          >
-            {ROW_LABEL_MANAGE_SKILLS}
-          </button>
-        </div>
-      )}
-
+      {/* Design revision 2, D-5: attach, library, connectors, skills, Deep
+          Research and create image first; the remaining tools follow. */}
       {hasReleasedConnectors() ? (
         <button
           type="button"
@@ -1460,6 +1380,87 @@ function ChatMenu(props: MenuProps) {
           ) : null}
         </div>
       )}
+      <button
+        type="button"
+        onClick={() => setSkillsOpen((open) => !open)}
+        aria-expanded={skillsOpen}
+        className={cn(ROW_CLASS, ROW_HOVER_CLASS, props.selectedSkillName && 'text-primary')}
+      >
+        <Sparkles
+          className={cn(
+            GLYPH_CLASS,
+            props.selectedSkillName ? 'text-primary' : 'text-muted-foreground',
+          )}
+        />
+        <span className="flex-1 text-start">{props.selectedSkillName ?? ROW_LABEL_SKILLS}</span>
+        <ChevronRight
+          className={cn(
+            'h-4 w-4 text-muted-foreground transition-transform',
+            skillsOpen && 'rotate-90',
+          )}
+        />
+      </button>
+      {skillsOpen && (
+        <div role="group" aria-label={ROW_LABEL_SKILLS} className="space-y-0.5 pb-1">
+          {ownSkills.length === 0 ? (
+            <p className={SUBMENU_EMPTY_CLASS}>{SKILLS_EMPTY_COPY}</p>
+          ) : (
+            ownSkills.map((skill) => (
+              <button
+                key={skill.name}
+                type="button"
+                role="menuitem"
+                title={skill.description}
+                onClick={() => selectSkill(skill.name)}
+                className={cn(
+                  SUBMENU_ROW_CLASS,
+                  props.selectedSkillName === skill.name && 'text-primary',
+                )}
+              >
+                <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                <span className="flex-1 truncate">{skill.name}</span>
+              </button>
+            ))
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => openDirectorySettings(props, SETTINGS_SECTION_SKILLS)}
+            className={SUBMENU_MANAGE_CLASS}
+          >
+            {ROW_LABEL_MANAGE_SKILLS}
+          </button>
+        </div>
+      )}
+
+      <MenuToggleRow
+        icon={Telescope}
+        label={ROW_LABEL_RESEARCH}
+        checked={props.researchEnabled}
+        onToggle={props.onToggleResearch}
+        disabled={props.researchDisabled}
+        title={props.researchTitle}
+      />
+
+      {props.hostCanGenerateImage && <ImageRow props={props} />}
+      {props.hostCanGenerateVideo && <VideoRow props={props} />}
+
+      {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
+
+      <div className={DIVIDER_CLASS} />
+
+      <StudyRow props={props} />
+
+      <OutputRows props={props} />
+
+      <MenuToggleRow
+        icon={Brain}
+        label={ROW_LABEL_MEMORY}
+        checked={props.memoryEnabled}
+        onToggle={props.onToggleMemory}
+        disabled={props.memoryDisabled}
+        title={props.memoryTitle}
+      />
 
       <button
         type="button"
