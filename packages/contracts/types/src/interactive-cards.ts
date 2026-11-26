@@ -22,6 +22,7 @@ export const KNOWN_INTERACTIVE_CARD_KINDS = [
   'mcp-app.v1',
   'places.v1',
   'product-comparison.v1',
+  'stock-quote.v1',
 ] as const;
 export type KnownInteractiveCardKind = (typeof KNOWN_INTERACTIVE_CARD_KINDS)[number];
 
@@ -41,6 +42,7 @@ export const LEADING_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[]
   'itinerary.v1',
   'places.v1',
   'product-comparison.v1',
+  'stock-quote.v1',
 ];
 
 export function interactiveCardRendersBeforeProse(kind: string): boolean {
@@ -366,6 +368,57 @@ export interface ProductComparisonCardBody {
   checkedAt: string;
 }
 
+export const STOCK_QUOTE_CHART_RANGES = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y'] as const;
+export type StockQuoteChartRange = (typeof STOCK_QUOTE_CHART_RANGES)[number];
+export const STOCK_QUOTE_MAX_CHART_POINTS = 400;
+export const STOCK_QUOTE_MAX_STATS = 12;
+export const STOCK_QUOTE_SYMBOL_PATTERN = /^[A-Z0-9^][A-Z0-9.^=-]{0,14}$/;
+
+/** A price at a moment: [unix seconds, price]. */
+export type StockQuotePricePoint = [number, number];
+
+export type StockQuoteSession = 'regular' | 'pre' | 'post' | 'closed';
+
+export interface StockQuoteChart {
+  range: StockQuoteChartRange;
+  /** IANA zone of the listing exchange, for axis labels. */
+  timeZone: string;
+  points: StockQuotePricePoint[];
+  /** Regular-session bounds in unix seconds; points outside are extended hours. */
+  regularStart?: number;
+  regularEnd?: number;
+}
+
+export interface StockQuoteExtendedPrice {
+  session: 'pre' | 'post';
+  price: number;
+  change: number;
+  changePercent: number;
+  asOf: string;
+}
+
+export interface StockQuoteCardBody {
+  symbol: string;
+  name: string;
+  exchange?: string;
+  currency: string;
+  logoUrl?: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  /** When the main price was set: the close, or the last regular-session trade. */
+  asOf: string;
+  session: StockQuoteSession;
+  extended?: StockQuoteExtendedPrice;
+  previousClose?: number;
+  chart?: StockQuoteChart;
+  /** Preformatted label and value pairs, in display order. */
+  stats: Array<{ label: string; value: string }>;
+  source: { name: string; url: string };
+  /** Set by the development sample provider; the card says so. */
+  sample?: boolean;
+}
+
 export interface ItineraryToolInputStop {
   startTimeLabel: string;
   note: string;
@@ -417,6 +470,11 @@ export type KnownInteractiveCard =
       recognized: true;
       kind: 'product-comparison.v1';
       body: ProductComparisonCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'stock-quote.v1';
+      body: StockQuoteCardBody;
     });
 
 export interface UnrecognizedInteractiveCard extends InteractiveCardCommon {

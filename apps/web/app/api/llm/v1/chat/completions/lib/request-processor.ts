@@ -511,6 +511,13 @@ import {
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
+  createStockQuoteToolDefinition,
+  hasStockQuoteIntent,
+  resolveStockQuoteProvider,
+  STOCK_QUOTE_CARD_KIND,
+  STOCK_QUOTE_TOOL_NAME,
+} from '@/lib/services/stock-quote/stock-quote-tool-service';
+import {
   createWeatherToolDefinition,
   hasWeatherIntent,
   WEATHER_TOOL_NAME,
@@ -1393,6 +1400,31 @@ export function applyWeatherToolCapability(
     createWeatherToolDefinition(),
   ];
   return { name: WEATHER_TOOL_NAME, fitsTurn: true };
+}
+
+/**
+ * Live stock quotes: offered when the turn asks about a stock and a market-data
+ * provider is configured. The result renders as a stock card.
+ */
+export function applyStockQuoteToolCapability(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(STOCK_QUOTE_CARD_KIND) !== true ||
+    !hasStockQuoteIntent(params.userMessage) ||
+    resolveStockQuoteProvider() === null
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== STOCK_QUOTE_TOOL_NAME),
+    createStockQuoteToolDefinition(),
+  ];
+  return { name: STOCK_QUOTE_TOOL_NAME, fitsTurn: true };
 }
 
 const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
@@ -5614,6 +5646,12 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+  });
+
+  applyStockQuoteToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
   });
 
   applyWeatherToolCapability(chatRequest, {

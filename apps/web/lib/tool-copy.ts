@@ -28,6 +28,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
   },
+  get_stock_quote: {
+    label: 'Stock quote',
+    description:
+      'Gets the live price, chart and key stats for a stock or fund and shows them as a stock card. It reads market data and trades nothing.',
+  },
   get_weather: {
     label: 'Weather',
     description:
