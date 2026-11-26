@@ -466,6 +466,7 @@ import {
   SAVE_MEMORY_TOOL_NAME,
 } from '@/lib/server/tools/memory-tools';
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
+import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
   executeMapSearchTool,
   isMapSearchNoPlacesResult,
@@ -933,6 +934,7 @@ export function toolSpanStatus(result: ToolLoopToolResult): string {
 export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySafety {
   return isUrlFetchTool(toolName) ||
     isMapSearchTool(toolName) ||
+    isWeatherTool(toolName) ||
     isPlacesSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
@@ -1001,6 +1003,7 @@ function canonicalToolCategory(
   if (isUrlFetchTool(toolName)) return 'web-fetch';
   if (isManagedOfficeFileTool(toolName)) return 'artifact';
   if (isMapSearchTool(toolName)) return 'web-search';
+  if (isWeatherTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
@@ -2650,6 +2653,19 @@ async function runMcpTool(
       : { content: outcome.content, isError: true };
   }
 
+  if (isWeatherTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = await executeWeatherTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      signal: executionContext?.signal,
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
   if (isPlacesSearchTool(toolCall.qualifiedName)) {
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
@@ -3182,6 +3198,7 @@ export function isToolOffered(
     isUrlFetchTool(qualifiedName) ||
     isWebSearchTool(qualifiedName) ||
     isMapSearchTool(qualifiedName) ||
+    isWeatherTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||

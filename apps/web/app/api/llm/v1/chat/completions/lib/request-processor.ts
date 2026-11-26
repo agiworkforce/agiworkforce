@@ -511,6 +511,12 @@ import {
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
+  createWeatherToolDefinition,
+  hasWeatherIntent,
+  WEATHER_TOOL_NAME,
+  weatherToolEnabled,
+} from '@/lib/services/weather-tool-service';
+import {
   createMapSearchToolDefinition,
   hasMapSearchIntent,
   MAP_SEARCH_TOOL_NAME,
@@ -1361,6 +1367,32 @@ export function applyMapSearchCardCapability(
     };
   }
   return { name: MAP_SEARCH_TOOL_NAME, fitsTurn: true };
+}
+
+/**
+ * Live weather: offered, not forced, when the turn talks about the weather, so a
+ * forecast or a weather-dependent plan uses real figures instead of a web search
+ * or a guess. The result renders as an answer card.
+ */
+export function applyWeatherToolCapability(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !weatherToolEnabled() ||
+    !hasWeatherIntent(params.userMessage)
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== WEATHER_TOOL_NAME),
+    createWeatherToolDefinition(),
+  ];
+  return { name: WEATHER_TOOL_NAME, fitsTurn: true };
 }
 
 const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
@@ -5582,6 +5614,12 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+  });
+
+  applyWeatherToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
   });
 
   applyMemoryToolCapability(chatRequest, {
