@@ -1256,8 +1256,8 @@ export async function getCloudAgentRun(
   return { run: mapRun(runRow), events };
 }
 
-const RUN_TEXT_MATCH_PREDICATE = `and (conversations.title ilike $9 escape '\\'
-          or first_prompt.content ilike $9 escape '\\')`;
+const RUN_TEXT_MATCH_PREDICATE = `and (conversations.title ilike $10 escape '\\'
+          or first_prompt.content ilike $10 escape '\\')`;
 
 function likeContainsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
@@ -1298,6 +1298,12 @@ export async function listCloudAgentRuns(
   const projectId = input.projectId ? z.string().uuid().parse(input.projectId) : null;
   const text =
     input.text === undefined ? null : ManagedCloudAgentRunSearchTextSchema.parse(input.text);
+  // A task listing shows one row per conversation. Work writes a run for the
+  // planning turn and another when the plan is started, and each follow-up
+  // turn adds one more, so a finished run is left out once a later run in
+  // the same mode exists for its conversation. A run that is still active is
+  // kept so it can still be stopped or answered. A request id lookup names
+  // one run and is never collapsed.
   // The conversation title is the only human name a run has: the runs table
   // stores none, so a list of them is otherwise headed by its work mode and
   // every agiwork row reads identically. Left-joined because a run may have no
@@ -1320,6 +1326,19 @@ export async function listCloudAgentRuns(
         and ($4::timestamptz is null or (runs.updated_at, runs.id) < ($4::timestamptz, $5::uuid))
         and ($7::text[] is null or runs.work_mode = any($7::text[]))
         and ($8::text is null or conversations.project_id = $8::text)
+        and (
+          $3::text is not null
+          or $7::text[] is null
+          or runs.conversation_id is null
+          or runs.state <> all($9::text[])
+          or not exists (
+            select 1 from public.cloud_agent_runs later_run
+             where later_run.user_id = runs.user_id
+               and later_run.conversation_id = runs.conversation_id
+               and later_run.work_mode = any($7::text[])
+               and (later_run.created_at, later_run.id) > (runs.created_at, runs.id)
+          )
+        )
         ${text === null ? '' : RUN_TEXT_MATCH_PREDICATE}
         and coalesce(conversations.is_temporary, false) = false
         and not exists (
@@ -1339,6 +1358,7 @@ export async function listCloudAgentRuns(
       limit + 1,
       workModes,
       projectId,
+      TERMINAL_STATE_VALUES,
       ...(text === null ? [] : [likeContainsPattern(text)]),
     ],
   );
