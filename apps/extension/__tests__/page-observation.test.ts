@@ -63,6 +63,20 @@ describe('live page observation', () => {
     expect(captured.text).not.toContain('"type":"file"');
   });
 
+  it('says a password field is there without reading it', () => {
+    document.body.innerHTML = `<label>Synthetic password<input type="password" placeholder="HIDDEN_HINT" value="HIDDEN_PASSWORD"></label>
+      <label>Marker<input value="Boston"></label>`;
+    const captured = capturePageObservation(location.href);
+    expect(captured.success).toBe(true);
+    const state = JSON.parse(
+      captured.text!.split('Current form state:\n')[1]!.split('\n\nPage text:')[0]!,
+    ) as Array<Record<string, unknown>>;
+    const password = state.find((control) => control['protected'] === true);
+    expect(password).toEqual({ role: 'textbox', kind: 'secret', protected: true });
+    expect(state.find((control) => control['value'] === 'Boston')).toBeDefined();
+    expect(captured.text).not.toContain('HIDDEN_');
+  });
+
   it('omits protected values identified through form labels and ARIA references', () => {
     document.body.innerHTML = `
       <label for="record">Social Security number</label><input id="record" value="PRIVATE_FIXTURE_A">
