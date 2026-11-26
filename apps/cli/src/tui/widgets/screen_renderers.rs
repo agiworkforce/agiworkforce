@@ -789,7 +789,10 @@ pub fn render_usage(usage: &UsageSummary) -> String {
     );
     body.extend([
         String::new(),
-        "  Tip: see https://agiworkforce.com/pricing for plan details.".to_string(),
+        format!(
+            "  Tip: see {} for plan details.",
+            crate::usage_summary::web_link(crate::usage_summary::PRICING_PATH)
+        ),
     ]);
     frame("Usage".to_string(), &body, "Esc to close")
 }
