@@ -190,6 +190,26 @@ describe('tool loop · tools the caller declared', () => {
     },
   );
 
+  it('reports prompt cache tokens in the usage frame so a client can explain the price', async () => {
+    provider.stream.mockResolvedValueOnce(
+      toolCallStream('write_file', { path: 'hello.txt', content: 'hello' }),
+    );
+    const usage = createObservedProviderUsage();
+    usage.providerCalls = 1;
+    usage.inputTokens = 143;
+    usage.outputTokens = 4;
+    usage.cacheReadTokens = 2_000;
+    usage.cacheWriteTokens = 11_369;
+
+    const output = await collect(
+      runToolLoop(makeProcessed([CALLER_WRITE_FILE]), { approvalMode: 'manual', usage }),
+    );
+
+    expect(output).toContain(
+      '"prompt_tokens_details":{"cached_tokens":2000,"cache_write_tokens":11369}',
+    );
+  });
+
   it('returns the call in OpenAI form with a tool_calls finish instead of gating it', async () => {
     provider.stream.mockResolvedValueOnce(
       toolCallStream('write_file', { path: 'hello.txt', content: 'hello' }),

@@ -5297,6 +5297,16 @@ export async function* runToolLoop(
             prompt_tokens: observedUsage.inputTokens,
             completion_tokens: observedUsage.outputTokens,
             total_tokens: observedUsage.inputTokens + observedUsage.outputTokens,
+            // Prompt caching is billed too; without these a client cannot
+            // explain a short turn's price.
+            ...(observedUsage.cacheReadTokens > 0 || observedUsage.cacheWriteTokens > 0
+              ? {
+                  prompt_tokens_details: {
+                    cached_tokens: observedUsage.cacheReadTokens,
+                    cache_write_tokens: observedUsage.cacheWriteTokens,
+                  },
+                }
+              : {}),
           },
           model: responseModel,
         }),
