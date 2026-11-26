@@ -1983,7 +1983,7 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           ) : (
             <ModeGlyph className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
-          {applied && <span className="hidden sm:inline">{applied.shortLabel}</span>}
+          {applied && <span className="whitespace-nowrap">{applied.shortLabel}</span>}
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
