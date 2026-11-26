@@ -8474,7 +8474,12 @@ async function assertOwnedCallerBrowserAction(
     });
     assertCurrent();
     if (granted !== true)
-      throw new CallerToolCustodyError('Site access was not granted. No browser action was taken.');
+      throw new CallerToolCustodyError(
+        'Site access was not granted. No browser action was taken.',
+        {
+          declinedByUser: true,
+        },
+      );
     await readCallerBrowserContext(browserContext, assertCurrent);
     authorized = await authorizeBrowserToolTab(browserContext.tabId);
   }

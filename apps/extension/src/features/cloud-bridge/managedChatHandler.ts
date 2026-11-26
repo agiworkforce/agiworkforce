@@ -797,7 +797,11 @@ export async function executeChromeManagedChat(
   };
   const custodyFailureResult = (error: unknown): ChromeManagedChatResult => ({
     status: 'error',
-    code: request.signal?.aborted ? 'cancelled' : 'protocol_error',
+    code: request.signal?.aborted
+      ? 'cancelled'
+      : error instanceof CallerToolCustodyError && error.declinedByUser
+        ? 'declined'
+        : 'protocol_error',
     message: request.signal?.aborted
       ? 'Cancelled.'
       : error instanceof CallerToolCustodyError
