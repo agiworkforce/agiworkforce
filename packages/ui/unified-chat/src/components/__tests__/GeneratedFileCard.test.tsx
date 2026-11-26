@@ -49,8 +49,11 @@ describe('GeneratedFileCard', () => {
     expect(screen.getByText('PDF document')).toBeDefined();
     const card = screen.getByTestId('generated-file-card');
     expect(card.textContent).toContain('128 KB');
-    expect(card.textContent).toContain('abcdef012345');
-    expect(screen.getByText('Completed')).toBeDefined();
+    // The checksum stays available on hover, not in the visible line.
+    expect(card.textContent).not.toContain('abcdef012345');
+    expect(card.querySelector('[title*="abcdef012345"]')).not.toBeNull();
+    // A finished file is announced without a visible badge.
+    expect(screen.getByText('Completed').className).toContain('sr-only');
   });
 
   it('shows the Loader spinner badge text when running', () => {
@@ -209,10 +212,26 @@ describe('GeneratedFileCard', () => {
     expect(onOpenSourceSession).toHaveBeenCalledTimes(1);
   });
 
-  it('renders privacy, provider, and source-surface chips when present', () => {
+  it('shows where the file is kept in the details line and the rest on hover', () => {
     render(<GeneratedFileCard presentation={basePresentation()} />);
-    expect(screen.getByText('Local')).toBeDefined();
-    expect(screen.getByText('Local model')).toBeDefined();
-    expect(screen.getByText('Desktop')).toBeDefined();
+    const card = screen.getByTestId('generated-file-card');
+    expect(card.textContent).toContain('Local');
+    expect(card.textContent).not.toContain('Local model');
+    const details = card.querySelector('[title*="Local model"]');
+    expect(details?.getAttribute('title')).toContain('Desktop');
+  });
+
+  it('shows no badge for a status the runtime could not read', () => {
+    render(
+      <GeneratedFileCard
+        presentation={basePresentation({
+          statusLabel: 'Unknown',
+          isRunning: false,
+          isComplete: false,
+          isFailed: false,
+        })}
+      />,
+    );
+    expect(screen.queryByText('Unknown')).toBeNull();
   });
 });

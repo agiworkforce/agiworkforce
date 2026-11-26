@@ -31,7 +31,6 @@ import {
   Play,
   Presentation,
   Share2,
-  ShieldCheck,
   Video,
 } from 'lucide-react';
 import type { GeneratedFileKind, GeneratedFilePresentation } from '@agiworkforce/types';
@@ -116,7 +115,7 @@ function StatusBadge({ presentation }: { presentation: GeneratedFilePresentation
       <span
         role="status"
         aria-live="polite"
-        className="inline-flex items-center gap-1 rounded-full bg-warning-fill/10 px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-warning-text"
+        className="inline-flex items-center gap-1 rounded-full bg-warning-fill/10 px-2 py-0.5 text-caption font-medium text-warning-text"
       >
         <AgiMark spinning className="h-3 w-3" aria-hidden />
         {presentation.statusLabel}
@@ -128,30 +127,28 @@ function StatusBadge({ presentation }: { presentation: GeneratedFilePresentation
       <span
         role="status"
         aria-live="polite"
-        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-danger"
+        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-caption font-medium text-danger"
       >
         <AlertTriangle className="h-3 w-3" aria-hidden />
         {presentation.statusLabel}
       </span>
     );
   }
+  // A finished file needs no badge; the change is still announced. A status the
+  // runtime could not read ("Unknown") tells the person nothing, so it is omitted.
   if (presentation.isComplete) {
     return (
-      <span
-        role="status"
-        aria-live="polite"
-        className="inline-flex items-center gap-1 rounded-full bg-success-fill/10 px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-success-text"
-      >
-        <ShieldCheck className="h-3 w-3" aria-hidden />
+      <span role="status" aria-live="polite" className="sr-only">
         {presentation.statusLabel}
       </span>
     );
   }
+  if (presentation.statusLabel.trim().toLowerCase() === 'unknown') return null;
   return (
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-[var(--chat-text-secondary)]"
+      className="inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <Clock className="h-3 w-3" aria-hidden />
       {presentation.statusLabel}
@@ -221,37 +218,31 @@ export function GeneratedFileCard({
             </span>
             <StatusBadge presentation={presentation} />
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-caption text-[var(--chat-text-muted)]">
+          {/* One plain line: kind, size, where it is kept, retention. Checksum,
+              provider and source stay available in the line's tooltip. */}
+          <div
+            className="flex flex-wrap items-center gap-x-1 text-caption text-[var(--chat-text-muted)]"
+            title={
+              [
+                presentation.checksumShort ? `SHA-256 ${presentation.checksumShort}` : null,
+                presentation.providerLabel,
+                presentation.sourceSurfaceLabel,
+              ]
+                .filter(Boolean)
+                .join(' · ') || undefined
+            }
+          >
             <span>{presentation.kindLabel}</span>
             {previewFailed ? <span>· Preview unavailable</span> : null}
             {presentation.byteCountLabel ? <span>· {presentation.byteCountLabel}</span> : null}
-            {presentation.checksumShort ? (
-              <span title="SHA-256 (first 12 hex chars)">· {presentation.checksumShort}</span>
+            {presentation.privacyShortLabel ? (
+              <span className="inline-flex items-center gap-1">
+                · <Lock className="h-3 w-3" aria-hidden />
+                {presentation.privacyShortLabel}
+              </span>
             ) : null}
             {presentation.retentionLabel ? <span>· {presentation.retentionLabel}</span> : null}
           </div>
-          {(presentation.privacyShortLabel ||
-            presentation.providerLabel ||
-            presentation.sourceSurfaceLabel) && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              {presentation.privacyShortLabel ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]">
-                  <Lock className="h-3 w-3" aria-hidden />
-                  {presentation.privacyShortLabel}
-                </span>
-              ) : null}
-              {presentation.providerLabel ? (
-                <span className="inline-flex items-center rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]">
-                  {presentation.providerLabel}
-                </span>
-              ) : null}
-              {presentation.sourceSurfaceLabel ? (
-                <span className="inline-flex items-center rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]">
-                  {presentation.sourceSurfaceLabel}
-                </span>
-              ) : null}
-            </div>
-          )}
         </div>
       </div>
 

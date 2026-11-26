@@ -91,7 +91,7 @@ import {
   spreadsheetSafeExport,
 } from '@agiworkforce/unified-chat';
 import { appendFilenameExtension } from '@agiworkforce/unified-chat/filename';
-import { TypeIcon } from './ArtifactLabels';
+import { TypeIcon, artifactTypeDisplayLabel } from './ArtifactLabels';
 import { ArtifactMoreMenu, type ArtifactMenuItem } from './ArtifactMoreMenu';
 import { ArtifactEditRequestLayer } from './ArtifactEditRequestLayer';
 import { ArtifactTitleField, RENAME_ARTIFACT_LABEL } from './ArtifactTitleField';
@@ -2259,12 +2259,8 @@ export function ArtifactPreview({
     // Whether to show the preview content (vs source code)
     const showPreview = !showChanges && activeTab === 'preview' && hasPreviewSurface;
     // Human-readable type label for the toolbar, e.g. "· HTML", "· MD".
-    // For code/document artifacts the type alone is generic ("CODE"/"DOCUMENT");
-    // prefer the language field which carries the actual format (ts, md, pdf...).
-    const typeLabel =
-      artifact.type === 'code' || artifact.type === 'document'
-        ? (artifact.language ?? artifact.type).toUpperCase()
-        : artifact.type.toUpperCase();
+    // For code/document artifacts the language carries the actual format.
+    const typeLabel = artifactTypeDisplayLabel(artifact);
 
     const canShareArtifact = Boolean(onShare) || hasGeneratedFileManifest;
     const isBinaryDownload = isPdf || isDocx || isImage;
