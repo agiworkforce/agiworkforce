@@ -23,14 +23,14 @@ owner chooses.
 | Research | Video search and previews | Yes | No | None | Provider |
 | Research | Domain and date filtered search | Yes | Partial | Search filters | Code |
 | Cards | Weather: current, daily, multi-day | Yes | Yes | `get_weather` | Has |
-| Cards | Hourly weather | Yes | No | None | Gap |
+| Cards | Hourly weather | Yes | No | Next 24 hours chart (FA-053) | Has |
 | Cards | Stock, ETF, index chart with stats | Yes | No | `get_stock_quote` | Has (sample data); live needs key |
 | Cards | Crypto chart | Yes | No | `get_stock_quote` once keyed | Provider |
-| Cards | Currency converter with live rates | Yes | No | None | Gap |
-| Cards | World clocks and time-zone converter | Yes | Partial | None | Gap |
+| Cards | Currency converter with live rates | Yes | No | `convert_currency` (FA-050) | Has |
+| Cards | World clocks and time-zone converter | Yes | Partial | `world_time` (FA-051) | Has |
 | Cards | Unit converter, calculator, date maths | Yes | Partial | Answer UI can build one | Partial |
 | Cards | Sports scores, standings, box scores | Yes | Yes | None | Provider |
-| Cards | News stories | Yes | Partial | Top stories card | Code (FA-048) |
+| Cards | News stories | Yes | Partial | Top stories card (FA-049) | Has |
 | Cards | Shopping product card, comparison, carousel | Yes | Yes | `compare_products` | Partial: no product photos |
 | Cards | Restaurant reservation times | Yes | No | None | Provider |
 | Cards | Job listings | Yes | No | None | Provider |
@@ -39,7 +39,7 @@ owner chooses.
 | Maps | Routes and day-by-day itinerary | Yes | Yes | `plan_itinerary` | Code; needs places key |
 | Writing | Email and message drafts with copy and open | Yes | Yes | Email card (FA-046) | Has |
 | Writing | Several draft variants side by side | Yes | Yes | One block per draft | Partial |
-| Writing | Translation card | No | Yes | None | Gap |
+| Writing | Translation card | No | Yes | `show_translation` (FA-052) | Has |
 | Writing | Step-by-step how-to card | Yes | Yes | "View as steps" format card | Code |
 | Visuals | Native charts: line, bar, scatter, pie and more | Yes | Yes | Answer UI charts | Has |
 | Visuals | Diagrams: flowchart, sequence, Gantt, mind map | Yes | Yes | Mermaid, artifacts | Code |
@@ -60,7 +60,7 @@ owner chooses.
 | Study | Flashcards | Yes | Yes | Quiz card flashcards | Has |
 | Study | Saved decks, self-rating, spaced review | Yes | No | Study artifacts | Partial |
 | Study | Study mode (Socratic tutoring) | Yes | No | Study section | Code |
-| Cooking | Recipe card with servings scaling | Yes | Yes | Recipe card (FA-049) | Code |
+| Cooking | Recipe card with servings scaling | Yes | Yes | Recipe card (FA-048) | Has |
 | Memory | Memory across chats with controls | Yes | Yes | `save_memory`, settings | Code |
 | Memory | Past-chat search | Yes | Yes | Retrieved per turn | Code |
 | Memory | Temporary chat | Yes | Yes | Temporary chats | Code |
@@ -77,9 +77,15 @@ owner chooses.
 
 ## Work order for gaps that need no new provider
 
-1. Currency converter card with live rates (ECB reference rates).
-2. World clocks and time-zone converter card.
-3. Translation card.
-4. Hourly weather in the weather card.
-5. Several draft variants shown side by side.
-6. Verify every **Code** row in the running app, fixing what fails.
+Done on 2026-11-26: currency converter, world clock, translation card, hourly weather,
+news card, recipe scaling (FA-048 to FA-054). Next:
+
+1. Several draft variants shown side by side.
+2. Verify every **Code** row in the running app, fixing what fails.
+
+## Waiting on the owner
+
+- Market data key (`FMP_API_KEY`) for live stock, ETF, index and crypto cards.
+- An image search provider for pictures in answers.
+- A sports data provider.
+- A places key for place lists and itineraries.
