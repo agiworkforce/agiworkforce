@@ -2891,6 +2891,23 @@ export function autoModelMove(
   return { movedFromModel: priorModelKey, movedReason: routeDecision.reason ?? null };
 }
 
+/** A model the caller named that only a higher plan includes. */
+function modelNotOnPlanResponse(model: string): NextResponse {
+  const requiredTierKey = getMinimumRequiredTier(model) ?? 'pro';
+  const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
+  return NextResponse.json(
+    {
+      error: {
+        message: `Model ${model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
+        type: 'invalid_request_error',
+        code: 'model_not_available',
+        requiredTier: requiredTierKey,
+      },
+    },
+    { status: 403 },
+  );
+}
+
 function checkModelTierAccess(model: string, subscriptionTier: string): boolean {
   const allowed = canAccessModel(model, subscriptionTier);
   if (!allowed && !isFreeBillingPlanTier(subscriptionTier.toLowerCase())) {
@@ -4951,6 +4968,17 @@ async function processAdmittedRequest(
         ),
       };
     }
+    // Routing refuses a named model the plan does not include before the plan
+    // check below runs, so name the plan here rather than a generic refusal.
+    if (
+      routeDecision.code === 'explicit_model_ineligible' &&
+      !ownership.selectedRouteId &&
+      !freeTrialEnabled &&
+      !isAutoModeModelId(requestedModel) &&
+      !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
+    ) {
+      return { ok: false, response: modelNotOnPlanResponse(chatRequest.model) };
+    }
     logger.warn(
       {
         userId,
@@ -5333,21 +5361,9 @@ async function processAdmittedRequest(
     !isAutoModeModelId(requestedModel) &&
     !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
   ) {
-    const requiredTierKey = getMinimumRequiredTier(chatRequest.model) ?? 'pro';
-    const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
     return {
       ok: false,
-      response: NextResponse.json(
-        {
-          error: {
-            message: `Model ${chatRequest.model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
-            type: 'invalid_request_error',
-            code: 'model_not_available',
-            requiredTier: requiredTierKey,
-          },
-        },
-        { status: 403 },
-      ),
+      response: modelNotOnPlanResponse(chatRequest.model),
     };
   }
 
