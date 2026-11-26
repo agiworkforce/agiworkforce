@@ -1058,10 +1058,13 @@ function transcriptRowPropsEqual(
   return groupContentEqual(prev.groups[next.index - 1], next.groups[next.index - 1]);
 }
 
+// react-window marks each row as a listitem with its position, for a List whose
+// container is role=list. This one is role=log, where listitem has no list
+// parent (axe aria-required-parent, critical), and the count would include the
+// spacer and footer rows, so the rows stay plain.
 const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
   index,
   style,
-  ariaAttributes,
   groups,
   groupProps,
   topSpacerHeight,
@@ -1070,7 +1073,6 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
   if (index === 0) {
     return (
       <div
-        {...ariaAttributes}
         role="presentation"
         style={{ ...style, height: topSpacerHeight }}
         data-testid="transcript-top-spacer"
@@ -1083,14 +1085,14 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
 
   if (!group) {
     return (
-      <div {...ariaAttributes} style={style} className="min-w-0 pb-24" data-testid="transcript-end">
+      <div style={style} className="min-w-0 pb-24" data-testid="transcript-end">
         {footer}
       </div>
     );
   }
 
   return (
-    <div {...ariaAttributes} style={style} className="min-w-0">
+    <div style={style} className="min-w-0">
       <MessageGroupRow
         group={group}
         isLastGroup={groupIndex === groups.length - 1}
