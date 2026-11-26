@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export const STREAM_ANNOUNCE_INTERVAL_MS = 2000;
+// Once the last words have been read, the live region is emptied. Left in place,
+// its hidden copy of the closing sentence is found a second time by find in page
+// and rides along when the reply is selected and copied.
+export const STREAM_ANNOUNCE_CLEAR_MS = 5000;
 
 // A token is not a word. Announcing up to the last whitespace keeps a screen
 // reader from reading half a word and then the same word again a moment later.
@@ -68,6 +72,8 @@ export function useStreamAnnouncement(
     const tail = latestRef.current.slice(consumedRef.current).trim();
     consumedRef.current = latestRef.current.length;
     if (tail) setAnnouncement(announcementPlainText(tail));
+    const clearId = setTimeout(() => setAnnouncement(''), STREAM_ANNOUNCE_CLEAR_MS);
+    return () => clearTimeout(clearId);
   }, [isStreaming]);
 
   return announcement;
@@ -96,7 +102,7 @@ export function StreamAnnouncer({
       {hasStreamed && (
         <span
           data-testid="stream-announcer"
-          className="sr-only"
+          className="sr-only select-none"
           role="status"
           aria-live="polite"
           aria-atomic="true"
