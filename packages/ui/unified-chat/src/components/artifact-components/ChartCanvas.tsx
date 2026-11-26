@@ -16,6 +16,7 @@ import {
   YAxis,
   type PieLabelRenderProps,
 } from 'recharts';
+import { lineChartDomain } from './chart-domain';
 import {
   chartHoverText,
   formatChartShare,
@@ -84,6 +85,13 @@ export interface ChartCanvasProps {
 
 export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCanvasProps) {
   const { kind, rows, xKey, series, showLegend } = spec;
+  const lineDomain =
+    kind === 'line'
+      ? lineChartDomain(
+          rows as ReadonlyArray<Record<string, unknown>>,
+          series.map((entry) => entry.dataKey),
+        )
+      : null;
   const colorAt = (index: number, override?: string) =>
     override ?? palette[index % palette.length]!;
 
@@ -180,8 +188,8 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
           tick={axisTick}
           stroke={chrome.grid}
           label={yLabel}
-          domain={[0, yDomain]}
-          allowDecimals={false}
+          domain={lineDomain?.domain ?? [0, yDomain]}
+          allowDecimals={lineDomain?.allowDecimals ?? false}
         />
         <Tooltip {...tooltipStyles} content={<ChartHover chrome={chrome} />} />
         {showLegend && <Legend wrapperStyle={legendStyle} />}
