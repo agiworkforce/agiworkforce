@@ -182,8 +182,13 @@ enum TurnSettlementOutcome {
     Unavailable,
 }
 
-fn web_link(path: &str) -> String {
-    format!("{}{path}", tier_cache::default_api_base())
+/// A page on the deployment this CLI talks to: a local or staging
+/// `AGIWORKFORCE_API_BASE` gets its own pricing and billing pages, never
+/// production's.
+pub(crate) fn web_link(path: &str) -> String {
+    let base = crate::app_server::account::managed_api_base()
+        .unwrap_or_else(|| tier_cache::default_api_base().to_string());
+    format!("{}{path}", base.trim_end_matches('/'))
 }
 
 pub fn recovery_link(href: &str) -> String {
