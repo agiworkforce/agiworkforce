@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { fileCreationPhrase } from './tool-loop';
+import { canonicalToolSummary, fileCreationPhrase } from './tool-loop';
 
 // Design revision 3, R3-5: name the file being made, not the tool.
 describe('fileCreationPhrase', () => {
@@ -15,6 +15,12 @@ describe('fileCreationPhrase', () => {
     );
   });
 
+  it('adds the format when the name has none', () => {
+    expect(
+      fileCreationPhrase('create_office_file', { filename: 'fruit-prices', format: 'csv' }),
+    ).toBe('Creating fruit-prices.csv');
+  });
+
   it('says nothing for other tools or a missing name, so the generic phrase applies', () => {
     expect(fileCreationPhrase('web_search', { filename: 'x.csv' })).toBeUndefined();
     expect(fileCreationPhrase('create_office_file', {})).toBeUndefined();
@@ -25,5 +31,14 @@ describe('fileCreationPhrase', () => {
     const phrase = fileCreationPhrase('create_office_file', { filename: `${'a'.repeat(90)}.csv` });
     expect(phrase?.length).toBeLessThanOrEqual('Creating '.length + 60);
     expect(phrase?.endsWith('…')).toBe(true);
+  });
+
+  it('is what the activity journal shows for a running file step', () => {
+    expect(
+      canonicalToolSummary('create_office_file', 'file' as never, {
+        filename: 'fruit-prices.csv',
+        format: 'csv',
+      }),
+    ).toBe('Creating fruit-prices.csv');
   });
 });
