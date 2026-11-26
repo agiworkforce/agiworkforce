@@ -2,11 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import {
+  projectPersistedMessageMetadata,
+  readPersistedInteractiveCards,
+} from '@agiworkforce/cloud-contracts';
 import { createFmpStockProvider } from './fmp-stock-provider';
 import { createSampleStockProvider } from './sample-stock-provider';
 import { thinPoints, usSessionFor, zonedWallTimeToUnix } from './stock-quote-provider';
 import {
   executeStockQuoteTool,
+  fitStockCardBody,
   hasStockQuoteIntent,
   resolveStockQuoteProvider,
 } from './stock-quote-tool-service';
@@ -90,7 +95,7 @@ describe('get_stock_quote with Financial Modeling Prep', () => {
       'EPS',
       'Open',
       'Day range',
-      '52-week range',
+      '52W range',
       'Volume',
       'Dividend yield',
       'Previous close',
@@ -144,6 +149,48 @@ describe('get_stock_quote with Financial Modeling Prep', () => {
       { toolCallId: 'c', provider: createSampleStockProvider() },
     );
     expect(outcome.ok).toBe(false);
+  });
+});
+
+describe('saved chats', () => {
+  it('keeps the card, chart included, through the saved-message projection', async () => {
+    const outcome = await executeStockQuoteTool(
+      { symbol: 'NVDA' },
+      { toolCallId: 'call_saved', provider: createSampleStockProvider() },
+    );
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    const projected = projectPersistedMessageMetadata({ interactiveCards: [outcome.card] });
+    const [card] = readPersistedInteractiveCards(projected);
+    expect(card?.recognized).toBe(true);
+    expect(card?.kind).toBe('stock-quote.v1');
+    if (card?.recognized && card.kind === 'stock-quote.v1') {
+      expect(card.body.chart?.points.length).toBeGreaterThanOrEqual(24);
+      expect(card.body.chart?.points.at(-1)).toEqual(outcome.body.chart?.points.at(-1));
+    }
+  });
+
+  it('drops the chart before anything else when the card is still too long', () => {
+    const points = Array.from({ length: 300 }, (_, i): [number, number] => [
+      1795600800 + i * 300,
+      100 + i,
+    ]);
+    const body = {
+      symbol: 'NVDA',
+      name: 'NVIDIA Corporation',
+      currency: 'USD',
+      price: 1,
+      change: 0,
+      changePercent: 0,
+      asOf: '2026-11-25T21:00:00.000Z',
+      session: 'closed' as const,
+      chart: { range: '1D' as const, timeZone: 'America/New_York', points },
+      stats: [{ label: 'Market cap', value: '$3.6T' }],
+      source: { name: 'x', url: 'https://x.test' },
+    };
+    expect(fitStockCardBody(body, 2_600).chart!.points.length).toBeLessThan(300);
+    expect(fitStockCardBody(body, 300).chart).toBeUndefined();
+    expect(fitStockCardBody(body, 300).stats).toHaveLength(1);
   });
 });
 
