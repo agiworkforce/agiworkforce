@@ -224,11 +224,27 @@ function translateSystem(
   return text ? [{ type: 'text', text }] : undefined;
 }
 
+const TOP_LEVEL_COMBINATORS = ['oneOf', 'anyOf', 'allOf'] as const;
+
+/**
+ * Anthropic refuses a tool whose input schema has oneOf, anyOf or allOf at the
+ * top level ("input_schema does not support oneOf, allOf, or anyOf at the top
+ * level"), and the whole request fails with it. Other providers accept such
+ * schemas, so clients send them; the combinators only narrow which properties
+ * are required, and the tool's own handler validates its arguments.
+ */
+export function anthropicInputSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  if (!TOP_LEVEL_COMBINATORS.some((key) => key in schema)) return schema;
+  const rest = { ...schema };
+  for (const key of TOP_LEVEL_COMBINATORS) delete rest[key];
+  return rest;
+}
+
 function translateTool(tool: ToolDef): AnthropicToolParam {
   return {
     name: tool.name,
     description: tool.description,
-    input_schema: tool.inputSchema,
+    input_schema: anthropicInputSchema(tool.inputSchema),
   };
 }
 
