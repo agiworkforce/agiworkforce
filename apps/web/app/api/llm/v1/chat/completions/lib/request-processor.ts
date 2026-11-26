@@ -2651,6 +2651,24 @@ export function resolveWebFetchTools({
  * production, so the tool is never offered as a promise the server can't back
  * up).
  */
+/**
+ * A chat turn searches through the configured backend's function tool rather
+ * than the provider-hosted search. Hosted search runs one query at a time inside
+ * the model's reasoning (two searches took about 8.5 s before the first word,
+ * measured 2026-11-26), while the function tool lets one step issue several
+ * queries at once and each returns in about a second. Deep research keeps the
+ * hosted search and its larger budget. AGI_WEB_SEARCH_PREFER_NATIVE=1 restores
+ * hosted search for every turn.
+ */
+export function preferFunctionWebSearch(input: {
+  researchMode: boolean;
+  stream: boolean | undefined;
+  backendConfigured: boolean;
+}): boolean {
+  if (process.env['AGI_WEB_SEARCH_PREFER_NATIVE'] === '1') return false;
+  return !input.researchMode && input.stream === true && input.backendConfigured;
+}
+
 export function shouldOfferGenericWebSearchTool({
   providerLower,
   toolsCapable,
@@ -6318,6 +6336,14 @@ async function processAdmittedRequest(
         resolvedTools,
         chatRequest.stream === true && webSearchBackendConfigured(),
       );
+    } else if (
+      preferFunctionWebSearch({
+        researchMode,
+        stream: chatRequest.stream,
+        backendConfigured: webSearchBackendConfigured(),
+      })
+    ) {
+      resolvedTools = replaceNativeWebSearchTool(resolvedTools, true);
     }
   }
 
