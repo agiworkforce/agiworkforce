@@ -248,4 +248,13 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     expect(useArtifactsStore.getState().selectedArtifactId).toBe('artifact-3');
     expect(screen.getByRole('button', { name: 'Download all' })).toBeVisible();
   });
+
+  it('keeps Download all outside the list, which may hold only list items', () => {
+    const { container } = render(<InlineArtifactCards artifacts={[CALCULATOR, BRIEF]} />);
+    const list = container.querySelector('[role="list"]');
+    expect(list).not.toBeNull();
+    expect(
+      [...(list?.children ?? [])].every((child) => child.getAttribute('role') === 'listitem'),
+    ).toBe(true);
+  });
 });

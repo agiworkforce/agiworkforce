@@ -41,32 +41,35 @@ export function InlineArtifactCards({ artifacts, onOpen, className }: InlineArti
   const firstHidden = artifacts[MAX_VISIBLE];
 
   return (
-    <div className={cn('mt-3 flex flex-col gap-2', className)} role="list" aria-label="Artifacts">
-      {visible.map((artifact) => (
-        <div key={artifact.id} role="listitem">
-          <ArtifactCard
-            artifact={artifact}
-            shownInPanel={panelOpen && selectedArtifactId === artifact.id}
-            onToggle={() =>
-              panelOpen && selectedArtifactId === artifact.id
-                ? setPanelOpen(false)
-                : openArtifact(artifact.id)
-            }
-          />
-        </div>
-      ))}
-      {overflow > 0 && firstHidden && (
-        <div role="listitem">
-          <button
-            type="button"
-            onClick={() => openArtifact(firstHidden.id)}
-            className="flex w-full items-center justify-center rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label={`View ${overflow} more artifacts`}
-          >
-            +{overflow} more
-          </button>
-        </div>
-      )}
+    <div className={cn('mt-3 flex flex-col gap-2', className)}>
+      {/* Download all sits after the list: a list may hold only list items. */}
+      <div className="flex flex-col gap-2" role="list" aria-label="Artifacts">
+        {visible.map((artifact) => (
+          <div key={artifact.id} role="listitem">
+            <ArtifactCard
+              artifact={artifact}
+              shownInPanel={panelOpen && selectedArtifactId === artifact.id}
+              onToggle={() =>
+                panelOpen && selectedArtifactId === artifact.id
+                  ? setPanelOpen(false)
+                  : openArtifact(artifact.id)
+              }
+            />
+          </div>
+        ))}
+        {overflow > 0 && firstHidden && (
+          <div role="listitem">
+            <button
+              type="button"
+              onClick={() => openArtifact(firstHidden.id)}
+              className="flex w-full items-center justify-center rounded-xl border border-[var(--chat-border)] py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`View ${overflow} more artifacts`}
+            >
+              +{overflow} more
+            </button>
+          </div>
+        )}
+      </div>
       {artifacts.length > 1 && (
         <button
           type="button"
