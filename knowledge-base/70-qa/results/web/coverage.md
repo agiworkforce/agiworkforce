@@ -29,7 +29,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 14 | Artifact panel | 1440 (400 px panel), 390, touch 360, light and dark | open, preview/source, long title, rename, More, notice dismiss, download and reopen file | kind label 349b643e3e; header and notice 102969308d; touch targets 4af83eb847 | Verified | 2026-11-25-W-8-subscribed, -artifact-panel, -touch-rule |
 | 15 | Sidebar New chat | 1440 | label, opens new chat | label case; cf03f4fc40 | Verified | 2026-11-25-W-8-subscribed |
 | 16 | Office files (Word, PowerPoint) | Premium | create, download, open | duplicate Word title; 71b8706d91 | Verified | 2026-11-25-W-9-subscribed |
-| 17 | Office files (Excel) | Premium | create | refused at the five-hour limit in the same turn | Blocked (retest after the usage reset) | 2026-11-25-W-9-subscribed |
+| 17 | Office files (Excel) | Premium, retested 26 Nov on Max 20x | create | values-only workbook created and read back (1200, 400.5, 1600.5). A SUM formula is refused because the local sandbox has no LibreOffice template (xlsx-formula-local) | Blocked (formulas: owner's office template) | 2026-11-25-W-9-subscribed |
 | 18 | Usage limit reached | Premium 1440 | banner, reset time, send disabled | none | Verified | 2026-11-25-W-19-subscribed |
 | 19 | Upgrade dialog and Get Max | Premium 1440 | plan cards, no checkout | for a plan granted by hand, Get Max shows a toast ('…Contact support to change it.') and opens Billing, which carries the same sentence and a Contact support link. That is the designed end (useUpgradePlanFlow, manual source); no defect | Verified | 2026-11-25-W-19-subscribed |
 | 20 | Settings > Appearance | 1280 | theme switch persists | none | Verified | 2026-11-24-W-1-free |
