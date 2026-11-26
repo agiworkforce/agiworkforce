@@ -28,6 +28,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up a place or a route and renders a map card in the conversation. A search, not a verified place identity and not turn-by-turn navigation.',
   },
+  convert_currency: {
+    label: 'Currency converter',
+    description:
+      'Converts between currencies at the latest central-bank reference rate and shows a converter with a 30-day trend. It reads rates and moves no money.',
+  },
   create_quiz: {
     label: 'Quiz',
     description:
