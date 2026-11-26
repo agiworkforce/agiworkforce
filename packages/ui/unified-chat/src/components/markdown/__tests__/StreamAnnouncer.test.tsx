@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   StreamAnnouncer,
+  STREAM_ANNOUNCE_CLEAR_MS,
   STREAM_ANNOUNCE_INTERVAL_MS,
   announcementPlainText,
 } from '../StreamAnnouncer';
@@ -110,6 +111,25 @@ describe('StreamAnnouncer announcements', () => {
     expect(announcer().textContent).toBe('eleven months.');
   });
 
+  it('empties the region once the closing words have been read', () => {
+    const { rerender } = render(
+      <StreamAnnouncer text="The runway is " isStreaming>
+        <p>body</p>
+      </StreamAnnouncer>,
+    );
+    advance(STREAM_ANNOUNCE_INTERVAL_MS);
+    rerender(
+      <StreamAnnouncer text="The runway is eleven months." isStreaming={false}>
+        <p>body</p>
+      </StreamAnnouncer>,
+    );
+    expect(announcer().textContent).toBe('eleven months.');
+
+    advance(STREAM_ANNOUNCE_CLEAR_MS);
+
+    expect(announcer().textContent).toBe('');
+  });
+
   it('says nothing at all for a message that was already finished when it mounted', () => {
     render(
       <StreamAnnouncer text="The runway is eleven months." isStreaming={false}>
@@ -134,7 +154,7 @@ describe('StreamAnnouncer announcements', () => {
     );
     advance(STREAM_ANNOUNCE_INTERVAL_MS * 4);
 
-    expect(announcer().textContent).toBe('one two');
+    expect(announcer().textContent).toBe('');
     expect(vi.getTimerCount()).toBe(0);
   });
 
