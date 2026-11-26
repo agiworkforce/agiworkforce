@@ -13,7 +13,7 @@ V-4,editor,byok,unrun,,,,,,,,,,
 V-4,editor,cloud-subscribed,partial,"Default mode (Auto, the extension's shipped default) applied the fix with no approval and offered Review changes afterwards. With agiWorkforce.agent.mode=ask: approval card showed the one-line diff; Deny left sum.py unchanged and the agent said so; a second request with Approve once changed only line 2. The review in the editor diff (Review change) was not opened.","qa/web extension-vscode dev in VS Code 1.131, qa/web CLI, Managed, GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-5,editor,local,unrun,,,,,,,,,,
 V-5,editor,byok,unrun,,,,,,,,,,
-V-5,editor,cloud-subscribed,unrun,,,,,,,,,,
+V-5,editor,cloud-subscribed,pass,"Ask mode, workspace at its real path. 'Run the unit tests': approval card showed python3 -m unittest -v in the workspace; Deny ran nothing and the agent said the result is unknown; second request, Approve once ran it and reported the real failure (add(17, 19) returned -2 instead of 36). Card labels a read-only test run 'Cannot be undone' and 'effect not known' (see vscode-default-auto-edits).","qa/web extension-vscode dev in VS Code 1.131, qa/web CLI, Managed, GPT-6 Luna via Auto",,,,,,,,2026-11-26-vscode-local
 V-6,editor,local,unrun,,,,,,,,,,
 V-6,editor,byok,unrun,,,,,,,,,,
 V-6,editor,cloud-subscribed,unrun,,,,,,,,,,
