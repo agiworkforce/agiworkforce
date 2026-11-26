@@ -472,6 +472,7 @@ import {
   isStockQuoteTool,
 } from '@/lib/services/stock-quote/stock-quote-tool-service';
 import { executeQuizTool, isQuizTool } from '@/lib/services/quiz-tool-service';
+import { executeCurrencyTool, isCurrencyTool } from '@/lib/services/currency-tool-service';
 import {
   executeMapSearchTool,
   isMapSearchNoPlacesResult,
@@ -942,6 +943,7 @@ export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySaf
     isWeatherTool(toolName) ||
     isStockQuoteTool(toolName) ||
     isQuizTool(toolName) ||
+    isCurrencyTool(toolName) ||
     isPlacesSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
@@ -1013,6 +1015,7 @@ function canonicalToolCategory(
   if (isWeatherTool(toolName)) return 'other';
   if (isStockQuoteTool(toolName)) return 'other';
   if (isQuizTool(toolName)) return 'other';
+  if (isCurrencyTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
@@ -2662,6 +2665,19 @@ async function runMcpTool(
       : { content: outcome.content, isError: true };
   }
 
+  if (isCurrencyTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = await executeCurrencyTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      signal: executionContext?.signal,
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
   if (isQuizTool(toolCall.qualifiedName)) {
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
@@ -3233,6 +3249,7 @@ export function isToolOffered(
     isWeatherTool(qualifiedName) ||
     isStockQuoteTool(qualifiedName) ||
     isQuizTool(qualifiedName) ||
+    isCurrencyTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||

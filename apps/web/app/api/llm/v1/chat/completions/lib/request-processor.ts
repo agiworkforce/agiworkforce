@@ -511,6 +511,12 @@ import {
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import {
+  createCurrencyToolDefinition,
+  CURRENCY_TOOL_NAME,
+  currencyToolEnabled,
+  hasCurrencyIntent,
+} from '@/lib/services/currency-tool-service';
+import {
   createQuizToolDefinition,
   hasQuizIntent,
   QUIZ_CARD_KIND,
@@ -1412,6 +1418,28 @@ export function applyWeatherToolCapability(
  * Live stock quotes: offered when the turn asks about a stock and a market-data
  * provider is configured. The result renders as a stock card.
  */
+/** A currency converter card, with live reference rates, for an exchange-rate question. */
+export function applyCurrencyToolCapability(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; userMessage: string },
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !currencyToolEnabled() ||
+    !hasCurrencyIntent(params.userMessage)
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== CURRENCY_TOOL_NAME),
+    createCurrencyToolDefinition(),
+  ];
+  return { name: CURRENCY_TOOL_NAME, fitsTurn: true };
+}
+
 /** An interactive quiz card when the turn asks for a quiz, flashcards or to be tested. */
 export function applyQuizToolCapability(
   request: ChatCompletionRequest,
@@ -5673,6 +5701,12 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+  });
+
+  applyCurrencyToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
   });
 
   applyQuizToolCapability(chatRequest, {
