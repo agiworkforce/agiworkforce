@@ -22,6 +22,7 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 2. [start-here/how-to-test-like-a-human.md](start-here/how-to-test-like-a-human.md): how to run a check and record the result.
 3. [start-here/controlling-apps-on-macos.md](start-here/controlling-apps-on-macos.md): what screen control can and cannot do with each app.
 4. [start-here/where-things-stand.md](start-here/where-things-stand.md): what is known today.
+   - Design and improvement work: [product-improvement-plan.md](product-improvement-plan.md), current design revision [design-revision-3.md](design-revision-3.md).
 5. [setup/](setup/): how to start each app locally, and the test accounts.
 6. [test-plans/](test-plans/README.md): what to test.
 
