@@ -46,4 +46,16 @@ describe('GET /api/memory memoryEnabled', () => {
     expect(body.memoryEnabled).toBe(expected);
     expect(body.memories).toEqual([]);
   });
+
+  it('still lists memories and leaves the field out when the switch cannot be read', async () => {
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("settings -> 'capabilities'")) throw new Error('settings read failed');
+      return [];
+    });
+    const res = await GET(new NextRequest('http://localhost:3000/api/memory'));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('memoryEnabled');
+    expect(body['memories']).toEqual([]);
+  });
 });

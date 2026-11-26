@@ -84,11 +84,18 @@ async function handleGetMemories(request: NextRequest) {
   }
   const data = rows.slice(0, limit);
   // Lets a client say memory is off before someone types a memory it will refuse.
-  const policy = await loadManagedMemoryPolicy(db, { userId, organizationId });
+  // A failed read leaves the field out, so the list still loads and a client
+  // treats the switch as unknown rather than off.
+  const memoryEnabled = await loadManagedMemoryPolicy(db, { userId, organizationId })
+    .then((policy) => policy.enabled)
+    .catch((error: unknown) => {
+      logger.warn({ error, userId }, 'Memory list could not read the memory switch');
+      return undefined;
+    });
 
   return NextResponse.json({
     hasMore: rows.length > limit,
-    memoryEnabled: policy.enabled,
+    ...(memoryEnabled === undefined ? {} : { memoryEnabled }),
     memories: data.map((m) => ({
       id: m.id,
       content: m.content,
