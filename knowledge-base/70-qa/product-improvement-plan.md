@@ -1316,3 +1316,5 @@ The broader requirements for unified Chat/Work, accurate capability awareness, r
 Prepare a concrete revised design for any unresolved material choices. Use the preferences already stated without repeatedly asking me to approve them again.
 
 Once the relevant design and architecture are finalized, implement in bounded stages and follow the existing screenshot → fix → verify process. Preserve recent changes and document the exact continuation point for another agent.
+
+- 2026-11-26 owner decision needed: which models count toward the weekly flagship cap. Today no model does (managed-flagship-cap-unmetered): the flagship check looks for two slot names no model uses, and Claude Fable 5.1 and Grok 4.7 have no slot.
