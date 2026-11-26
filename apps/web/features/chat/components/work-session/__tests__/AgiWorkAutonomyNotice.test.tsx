@@ -36,14 +36,14 @@ describe('AGI Work autonomy disclosure', () => {
     expect(screen.getByText(NOTICE).textContent).toContain('workspace rules still apply');
   });
 
-  it('discloses the website Skip approvals default', async () => {
+  it('discloses the website Run actions without asking default', async () => {
     fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);
 
     expect(await screen.findByText(NOTICE)).toBeInTheDocument();
   });
 
-  it('does not claim automatic approval when the workspace blocks Skip approvals', async () => {
+  it('does not claim automatic approval when the workspace blocks Run actions without asking', async () => {
     fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
     readAutonomousToolApprovalsAllowed.mockResolvedValue(false);
     render(<AgiWorkAutonomyNotice active onReviewApprovals={vi.fn()} />);

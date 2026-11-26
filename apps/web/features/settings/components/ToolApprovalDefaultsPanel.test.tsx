@@ -13,7 +13,7 @@ vi.mock('@/app/settings/_lib/preferences-client', () => preferences);
 import { ToolApprovalDefaultsPanel } from './ToolApprovalDefaultsPanel';
 import { WEB_SETTINGS_NAV_FIELDS } from '@/features/settings/components/web-settings-navigation';
 
-const SKIP_APPROVALS = /Skip approvals/i;
+const SKIP_APPROVALS = /Run actions without asking/i;
 
 describe('ToolApprovalDefaultsPanel', () => {
   beforeEach(() => {
@@ -24,7 +24,7 @@ describe('ToolApprovalDefaultsPanel', () => {
     preferences.readAutonomousToolApprovalsAllowed.mockResolvedValue(true);
   });
 
-  it('shows Skip approvals for an unconfigured website account', async () => {
+  it('shows Run actions without asking for an unconfigured website account', async () => {
     preferences.fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
 
     render(<ToolApprovalDefaultsPanel />);
@@ -103,13 +103,13 @@ describe('ToolApprovalDefaultsPanel', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: SKIP_APPROVALS })).toBeDisabled());
   });
 
-  it('marks Skip approvals as the website default in the list', async () => {
+  it('marks Run actions without asking as the website default in the list', async () => {
     preferences.fetchPreferenceNamespace.mockResolvedValue({ defaultPolicy: 'autonomous' });
 
     render(<ToolApprovalDefaultsPanel />);
 
     expect(
-      await screen.findByRole('radio', { name: /Skip approvals\s*Default/i }),
+      await screen.findByRole('radio', { name: /Run actions without asking\s*Default/i }),
     ).toBeInTheDocument();
   });
 

@@ -31,7 +31,7 @@ export const metadata = buildMetadata({
 });
 
 const SECTIONS = [
-  { label: 'Website default: Skip approvals', id: 'default-authority' },
+  { label: 'Website default: Run actions without asking', id: 'default-authority' },
   { label: 'These always ask', id: 'always-ask' },
   { label: 'What the injection escalation does not catch', id: 'honest-limits' },
   { label: 'A block is enforced on the server', id: 'blocking' },
@@ -121,11 +121,11 @@ export default function AgentPermissionsPage() {
                     <Prose>
                       One account-wide setting decides what may run without asking, and it governs
                       our own built-in tools as well as connectors. A new website account uses
-                      &ldquo;Skip approvals&rdquo; unless you save another setting. Eligible reads,
-                      searches, sandboxed code, and reversible actions can run without a prompt.
-                      Destructive or unknown actions, saved per-tool choices, and workspace
-                      restrictions still apply. If the account policy cannot be read, the server
-                      falls back to asking.
+                      &ldquo;Run actions without asking&rdquo; unless you save another setting.
+                      Eligible reads, searches, sandboxed code, and reversible actions can run
+                      without a prompt. Destructive or unknown actions, saved per-tool choices, and
+                      workspace restrictions still apply. If the account policy cannot be read, the
+                      server falls back to asking.
                     </Prose>
                   </div>
                   <Ledger
@@ -147,9 +147,9 @@ export default function AgentPermissionsPage() {
                     You can override the account default one tool at a time, in both directions: set
                     a tool to &ldquo;Always allow&rdquo; and it stops asking, set it to &ldquo;Needs
                     approval&rdquo; or &ldquo;Blocked&rdquo; and it asks or is refused whatever the
-                    default says. &ldquo;Skip approvals&rdquo; is also a workspace decision: where a
-                    workspace withholds it, the account falls back to asking before every action
-                    rather than to the middle setting nobody chose.
+                    default says. &ldquo;Run actions without asking&rdquo; is also a workspace
+                    decision: where a workspace withholds it, the account falls back to asking
+                    before every action rather than to the middle setting nobody chose.
                   </Prose>
                 </Stack>
               </Section>

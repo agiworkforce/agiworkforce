@@ -59,7 +59,7 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
   },
   {
     policy: 'auto_approve_read_only',
-    shortLabel: 'Auto',
+    shortLabel: 'Ask for changes',
     label: 'Run read-only actions without asking',
     hint: 'Reads, searches, page fetches and sandboxed code run on their own; writes still ask.',
     description:
@@ -67,8 +67,8 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
   },
   {
     policy: 'autonomous',
-    shortLabel: 'Skip',
-    label: 'Skip approvals',
+    shortLabel: 'Auto',
+    label: 'Run actions without asking',
     hint: 'Tools run on their own. Destructive and unknown actions still ask.',
     description:
       'Tools run without waiting. Destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data still ask. Workspace blocks and your Deny choices win.',
