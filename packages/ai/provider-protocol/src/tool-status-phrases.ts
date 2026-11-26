@@ -26,7 +26,7 @@ const TOOL_STATUS_PHRASES: [pattern: RegExp, phrase: string][] = [
   [/\bgit_/i, 'Running git'],
   [/\bdb_query|sql_query|database/i, 'Querying database'],
   [/\bskill/i, 'Reading skill'],
-  [/\bcreate_office_file\b/i, 'Creating Office file'],
+  [/\bcreate_office_file\b/i, 'Creating file'],
   [/\bsearch_maps\b/i, 'Preparing map'],
   [/\bmemory|relevant_chat/i, 'Retrieving project context'],
 ];
