@@ -311,8 +311,10 @@ function makeFindToolCallSseStream(): ReadableStream<Uint8Array> {
 }
 
 import {
+  ALREADY_DECLINED_ACTION,
   InjectionDetectedError,
   runAgentLoop,
+  USER_DECLINED_ACTION,
   type AgentLoopStep,
 } from '../src/features/computer-use/agentLoop';
 import {
@@ -869,6 +871,91 @@ describe('computer-use agent loop, one round-trip', () => {
       alwaysAsk: true,
       reason: 'upload',
     });
+  });
+
+  it('asks once for an action the user declined, then refuses repeats without asking', async () => {
+    document.body.innerHTML = '<input type="file" name="resume" aria-label="Upload resume">';
+    const indexed = {
+      raw: true,
+      summary: JSON.stringify({
+        summary: CLEAN_DOM_SUMMARY,
+        indexMap: {
+          '1': {
+            selector: 'html > body > input',
+            signature: createDomElementReader().signatureFor(
+              document.querySelector('input')!,
+              ELEMENT_LABEL_MAX_CHARS,
+            ),
+          },
+        },
+      }),
+    };
+    stubDomResponses([indexed, indexed, indexed]);
+    fetchMock.mockReset();
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    fetchMock
+      .mockResolvedValueOnce(step(makeNamedToolCallSseStream('click', { index: 1 })))
+      .mockResolvedValueOnce(step(makeNamedToolCallSseStream('click', { index: 1 })))
+      .mockResolvedValueOnce(step(makeFinalSseStream()));
+    const onBeforeAction = vi.fn().mockResolvedValue(false);
+
+    await runAgentLoop('Attach my resume', 42, { maxSteps: 10, onBeforeAction });
+
+    expect(onBeforeAction).toHaveBeenCalledTimes(1);
+    const toolResults = fetchMock.mock.calls.slice(1).map((call) => {
+      const body = JSON.parse((call as [string, RequestInit])[1].body as string) as {
+        messages: Array<{ role: string; content: unknown }>;
+      };
+      return body.messages.filter((m) => m.role === 'tool').map((m) => m.content as string);
+    });
+    expect(toolResults[0]).toContain(USER_DECLINED_ACTION);
+    expect(toolResults[1]).toContain(ALREADY_DECLINED_ACTION);
+  });
+
+  it('does not ask again to type text the user declined, whichever element is targeted', async () => {
+    document.body.innerHTML = '<input type="password" aria-label="Synthetic password">';
+    const indexed = {
+      raw: true,
+      summary: JSON.stringify({
+        summary: CLEAN_DOM_SUMMARY,
+        indexMap: {
+          '1': {
+            selector: 'html > body > input',
+            signature: createDomElementReader().signatureFor(
+              document.querySelector('input')!,
+              ELEMENT_LABEL_MAX_CHARS,
+            ),
+          },
+        },
+      }),
+    };
+    stubDomResponses([indexed, indexed, indexed]);
+    fetchMock.mockReset();
+    const step = (body: ReadableStream<Uint8Array>) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body,
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        step(makeNamedToolCallSseStream('type', { index: 1, text: 'synthetic-pass-42' })),
+      )
+      .mockResolvedValueOnce(
+        step(makeNamedToolCallSseStream('type', { text: 'synthetic-pass-42' })),
+      )
+      .mockResolvedValueOnce(step(makeFinalSseStream()));
+    const onBeforeAction = vi.fn().mockResolvedValue(false);
+
+    await runAgentLoop('Type the test password', 42, { maxSteps: 10, onBeforeAction });
+
+    expect(onBeforeAction).toHaveBeenCalledTimes(1);
+    expect((document.querySelector('input') as HTMLInputElement).value).toBe('');
   });
 
   it('refuses a file input outright when the org withholds uploads on the site', async () => {

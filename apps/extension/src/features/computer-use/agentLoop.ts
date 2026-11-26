@@ -1499,6 +1499,34 @@ async function handToUser(
   };
 }
 
+// Actions the user declined in this run, keyed by tool and exact target. A
+// declined action is refused again without a second prompt, so one Skip ends it.
+const declinedActionsByRun = new WeakMap<AgentLoopOptions, Set<string>>();
+
+export const USER_DECLINED_ACTION =
+  'Action skipped: the user declined it or did not answer. Do not try it again or reach the same result another way in this task. Continue with steps that do not need it, or finish and say what was left undone.';
+export const ALREADY_DECLINED_ACTION =
+  'Action skipped: the user already declined it in this task, so it was not asked again and nothing was done. Do not retry it; continue with other steps or finish and say what was left undone.';
+
+function declinedActionKey(
+  toolName: string,
+  args: Record<string, unknown>,
+  targets: ActionTargetSignatures,
+): string {
+  // Declining to type something means not typing that text on this page, whichever
+  // element the next attempt points at.
+  if (toolName === 'type' && typeof args['text'] === 'string')
+    return JSON.stringify([toolName, targets.documentUrl ?? null, args['text']]);
+  const target = [
+    targets.documentUrl,
+    targets.targetSignature,
+    targets.sourceSignature,
+    targets.destinationSignature,
+    targets.navigationUrl,
+  ];
+  return JSON.stringify([toolName, target.some(Boolean) ? target : args]);
+}
+
 async function dispatchToolCall(
   tabId: number,
   toolCall: ToolCall,
@@ -1656,6 +1684,29 @@ async function dispatchToolCall(
   }
 
   if (options.onBeforeAction) {
+    const declined = declinedActionsByRun.get(options) ?? new Set<string>();
+    declinedActionsByRun.set(options, declined);
+    const declinedKey = declinedActionKey(toolName, args, approvedTargets);
+    if (!options.unattended && declined.has(declinedKey)) {
+      const actionOutcome = await settle(
+        { claim: 'refused', reason: ALREADY_DECLINED_ACTION },
+        null,
+      );
+      await assertRunOwnership(options);
+      options.onProgress?.({
+        kind: 'tool_result',
+        stepNumber,
+        toolName,
+        toolResult: ALREADY_DECLINED_ACTION,
+        actionOutcome,
+      });
+      return {
+        role: 'tool',
+        content: ALREADY_DECLINED_ACTION,
+        tool_call_id: toolCall.id,
+        name: toolName,
+      };
+    }
     let allowed: boolean;
     try {
       allowed = await new Promise<boolean>((resolve, reject) => {
@@ -1712,9 +1763,10 @@ async function dispatchToolCall(
       allowed = false;
     }
     if (!allowed) {
+      if (!options.unattended) declined.add(declinedKey);
       const skippedResult = options.unattended
         ? 'This step requires approval or site access. It was not executed in unattended mode. Report it and continue independent work.'
-        : 'Action skipped, no approval received (timeout or user denied).';
+        : USER_DECLINED_ACTION;
       const actionOutcome = await settle({ claim: 'refused', reason: skippedResult }, null);
       await assertRunOwnership(options);
       options.onProgress?.({
