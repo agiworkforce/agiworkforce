@@ -70,12 +70,12 @@ export function createSampleStockProvider(): StockQuoteProvider {
     const step = range === '5D' ? 1800 : 86_400;
     const count = range === '5D' ? 70 : Math.min(days, 390);
     const endAt = zonedWallTimeToUnix(`${SAMPLE_DAY} 16:00`, US_MARKET_TIME_ZONE)!;
-    const prices = walk(
-      `${symbol}${range}`,
-      base(symbol) * 0.8,
-      count,
-      range === '5D' ? 0.008 : 0.03,
-    );
+    const raw = walk(`${symbol}${range}`, base(symbol) * 0.8, count, range === '5D' ? 0.008 : 0.03);
+    // End every range at the quoted close, so the sample card agrees with itself.
+    const day = await chart(symbol, '1D');
+    const close = day.points.filter(([at]) => at <= day.regularEnd!).at(-1)![1];
+    const scale = close / raw.at(-1)!;
+    const prices = raw.map((p) => Math.round(p * scale * 100) / 100);
     const spacing = range === '5Y' ? Math.round((days / count) * step) : step;
     return {
       range,
