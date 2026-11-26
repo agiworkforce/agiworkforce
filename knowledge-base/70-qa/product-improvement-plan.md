@@ -109,6 +109,8 @@ Migration: six flagged stages, each reversible except the last (dropping client 
 
 ## Design package
 
+**Current: revision 3 (26 November 2026).** Decisions, superseded items, status, capability inventory, screenshots needed, next action and the owner brief: [design-revision-3.md](design-revision-3.md). Architecture review: [fable-r3-review.md](fable-r3-review.md). Revision 2 below is kept for history; where they differ, revision 3 wins.
+
 Revision 1 (superseded in part) and revision 2 artboards are on the design canvas: https://claude.ai/artifact/L23BVhshB3T4oBQd8xcz1N. Decisions are in "Design revision 2" below.
 
 ## Design revision 2: owner corrections, 25 November 2026
@@ -304,6 +306,7 @@ Pending. Each entry needs the source URL and the date verified.
 
 ## Next action
 
+- **Design revision 3 (26 Nov):** on the canvas page "Revision 3"; awaiting owner review. Next action and blocked items: [design-revision-3.md](design-revision-3.md#next-action). Stages S1b to S7 below are re-scoped by it.
 - **Design:** revision 2 is on the canvas (page "Revision 2"). Decisions D-1 to D-15 are final unless the owner reopens one.
 - **Implementation continuation point:** S1a (fea49aedb8) and S1b are done: the card holds the draft and the Send, Queue or Stop slot (`.chat-composer-send`); `+`, dictation, voice, Chat/Work and project sit left in `.chat-composer-footer` under the card, and Style, the model and approvals sit right; `+`, dictation and voice are plain glyphs with 36 px targets. Unit tests and `e2e/composer-resting-geometry.spec.ts` follow the new layout (the e2e spec was updated and run against the local build on 26 Nov: both cases stopped at the harness's own preconditions, its 'primary' account has no conversation and did not reach the composer, so the spec still needs that account seeded; the same geometry was verified by hand: card 50 px, footer 36 px one row, 6 px below the card). S2 is done: the `+` menu follows D-5's order for the rows it names (attach, library, connectors, skills, Deep Research, create image), with video, Study, Output, Memory, Plugins and incognito after them (keeping or removing those is the owner's call); file chips shorten names in the middle so the extension stays; Send stays bottom-right when the draft wraps; upload failure with Retry and Remove, and the `/` list of commands plus skills, already met D-5 and D-6. Next: S3, the company-row model selector with D-8 persistence, then S4 to S7. A full `tsc --noEmit` for apps/web runs out of memory on this 16 GB machine even at 6 GB heap; the production build (which type-checks) passed.
 - **App passes, 26 Nov (night):** CLI basics on Managed Cloud done (C-2 to C-12 pass; C-1 not rerun); Chrome extension X-1 to X-7 pass on the local stack (real toolbar side panel not exercised, download and soft-delete branches of X-6 not run); VS Code V-3, V-5, V-6, V-7 pass, V-1, V-2, V-4, V-8 partial; Mobile blocked (no tap input without the idb client or the owner at the Mac); Desktop waits for the owner's A/B/C choice. Scorecards: `results/basics/scorecards/{cli,chrome,vscode,mobile}.csv`; defects in `defects/found-by-testing.csv` (rows dated 2026-11-26).
