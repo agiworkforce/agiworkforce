@@ -7399,6 +7399,14 @@ function respondToBrowserApproval(
     .catch(() => undefined);
 }
 
+// Approvals the user skipped, per chat turn. The agent can start a new browser
+// task for the same request; it must not put the same question to the user again.
+const skippedBrowserApprovalsByTurn = new Map<string, Set<string>>();
+
+function skippedBrowserApprovalKey(toolName: string, tabId: number, description: string): string {
+  return JSON.stringify([toolName, tabId, description]);
+}
+
 function showInlineBrowserApproval(
   run: ComposerBrowserRun,
   message: Record<string, unknown>,
@@ -7426,6 +7434,20 @@ function showInlineBrowserApproval(
     });
   if (!ownsComposerBrowserConversation(run)) {
     deny();
+    return;
+  }
+  const skippedKey =
+    toolName === 'upload_file' ? null : skippedBrowserApprovalKey(toolName, tabId, description);
+  if (skippedKey && skippedBrowserApprovalsByTurn.get(run.messageId)?.has(skippedKey)) {
+    deny();
+    recordBrowserActivity(run.messageId, [
+      {
+        type: 'progress-update',
+        progressId: `approval-skipped:${requestId}`,
+        summary: 'Skipped again: you declined this earlier in this request.',
+        status: 'completed',
+      },
+    ]);
     return;
   }
   run.runGeneration = runGeneration;
@@ -7488,6 +7510,11 @@ function showInlineBrowserApproval(
     },
     resolve: (decision, upload) => {
       const allowed = decision !== 'skip' && composerBrowserRun === run;
+      if (decision === 'skip' && skippedKey) {
+        const skipped = skippedBrowserApprovalsByTurn.get(run.messageId) ?? new Set<string>();
+        skipped.add(skippedKey);
+        skippedBrowserApprovalsByTurn.set(run.messageId, skipped);
+      }
       respondToBrowserApproval(run, {
         type: 'AGI_CU_APPROVE_RESPONSE',
         requestId,
