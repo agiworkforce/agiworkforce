@@ -357,12 +357,20 @@ function usageDetail(
 
 function BalanceRow({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-      <div style={ROW}>
-        <dt style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>{label}</dt>
-        <dd style={{ fontSize: 14, color: 'var(--text-1)', margin: 0 }}>{value}</dd>
-      </div>
-      <dd style={{ ...DETAIL, margin: 0 }}>{detail}</dd>
+    // A dl group may be one div whose children are dt and dd only, so the label and
+    // value share the first grid row and the detail spans the second.
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr auto',
+        alignItems: 'baseline',
+        columnGap: 'var(--space-3)',
+        rowGap: 'var(--space-1)',
+      }}
+    >
+      <dt style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>{label}</dt>
+      <dd style={{ fontSize: 14, color: 'var(--text-1)', margin: 0, textAlign: 'end' }}>{value}</dd>
+      <dd style={{ ...DETAIL, margin: 0, gridColumn: '1 / -1' }}>{detail}</dd>
     </div>
   );
 }
