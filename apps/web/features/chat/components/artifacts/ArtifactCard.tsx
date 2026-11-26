@@ -131,10 +131,10 @@ export function ArtifactCard({
         <TypeIcon type={artifact.type} className="h-5 w-5 text-muted-foreground" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium leading-5 text-foreground" title={title}>
+        <span className="text-sm font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
           {title}
         </span>
-        <span id={subtitleId} className="truncate text-xs leading-4 text-muted-foreground">
+        <span id={subtitleId} className="text-xs leading-4 text-muted-foreground">
           {subtitle}
         </span>
       </span>
