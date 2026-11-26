@@ -60,7 +60,7 @@ const EXPORT_FORMATS: Array<{
   },
   {
     id: 'docx',
-    name: 'Word Document',
+    name: 'Word document',
     description: 'Microsoft Word format',
     icon: <FileText className="h-5 w-5" />,
     extension: '.docx',
