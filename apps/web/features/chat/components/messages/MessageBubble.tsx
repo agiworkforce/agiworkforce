@@ -249,6 +249,7 @@ import {
   type ResearchPlanOptions,
 } from '../research/ResearchActivity';
 import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
+import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingSourceList,
@@ -2111,7 +2112,10 @@ const MessageBubbleComponent = function MessageBubble({
     const withoutCitationTail = isUser
       ? withoutDuplicateSources
       : stripTrailingCitationOnlyBlock(withoutDuplicateSources);
-    const closed = closeUnterminatedFence(withoutCitationTail);
+    const withoutStepMarkers = isUser
+      ? withoutCitationTail
+      : stripAgiWorkStepMarkers(withoutCitationTail, message.metadata?.agiWorkPlan);
+    const closed = closeUnterminatedFence(withoutStepMarkers);
     const slotAt = closed.indexOf(ARTIFACT_PROSE_SLOT);
     if (slotAt === -1) {
       return {
@@ -2140,6 +2144,7 @@ const MessageBubbleComponent = function MessageBubble({
     isUser,
     searchSources.length,
     citationsByMarker,
+    message.metadata?.agiWorkPlan,
   ]);
   const handleFenceEdit = useMemo(
     () =>
