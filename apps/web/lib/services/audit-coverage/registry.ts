@@ -88,7 +88,6 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'projects/[id]/knowledge-files/google-drive/route.ts', reason: 'own_content' },
   { route: 'projects/[id]/knowledge-files/route.ts', reason: 'own_content' },
   { route: 'referrals/code/route.ts', reason: 'own_content' },
-  { route: 'search/route.ts', reason: 'own_content' },
   { route: 'settings/organization/active/route.ts', reason: 'no_governed_state' },
   { route: 'settings/preferences/route.ts', reason: 'own_content' },
   { route: 'settings/sync/route.ts', reason: 'no_governed_state' },
