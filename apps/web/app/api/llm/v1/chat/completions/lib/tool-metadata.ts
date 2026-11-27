@@ -264,6 +264,13 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     createsEgressPath: false,
     declared: true,
   },
+  render_pages: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: true,
+    createsEgressPath: false,
+    declared: true,
+  },
   read_file: {
     actionClass: 'read',
     reversible: true,
@@ -761,6 +768,15 @@ const GMAIL_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Object.freez
     retrySafety: 'at_most_once',
   },
   send_draft: {
+    actionClass: 'external_send',
+    reversible: false,
+    acceptsUntrustedContent: false,
+    createsEgressPath: true,
+    declared: true,
+    externalDelivery: 'send',
+    retrySafety: 'at_most_once',
+  },
+  send_composed_email: {
     actionClass: 'external_send',
     reversible: false,
     acceptsUntrustedContent: false,

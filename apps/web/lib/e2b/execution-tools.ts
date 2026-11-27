@@ -8,21 +8,38 @@
  */
 import type { E2BExecutor, ExecutionResult } from './types';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from '@agiworkforce/provider-protocol';
+import {
+  createRenderPageBudget,
+  RENDER_PAGES_TOOL,
+  renderPagesToolDef,
+  renderWorkspacePages,
+  type RenderPageBudget,
+} from './page-render';
 import { codeExecutionUnavailableMessage, type E2BUnavailableCause } from './unavailability';
-import { MAX_EXECUTION_OUTPUT_BYTES, MAX_KEPT_TOOL_OUTPUT_CHARS } from './types';
+import {
+  CREATE_FOLDER_TOOL,
+  EDIT_FILE_TOOL,
+  EXECUTE_CODE_TOOL,
+  LIST_FILES_TOOL,
+  READ_FILE_TOOL,
+  WRITE_FILE_TOOL,
+} from './execution-tool-names';
 
-export const EXECUTE_CODE_TOOL = 'execute_code';
+export {
+  CREATE_FOLDER_TOOL,
+  EDIT_FILE_TOOL,
+  EXECUTE_CODE_TOOL,
+  LIST_FILES_TOOL,
+  READ_FILE_TOOL,
+  WRITE_FILE_TOOL,
+};
+import { MAX_EXECUTION_OUTPUT_BYTES, MAX_KEPT_TOOL_OUTPUT_CHARS } from './types';
 
 // New files in the workspace are harvested and attached when the turn ends, so
 // a model that did not know re-made them with create_office_file and the reply
 // carried two copies of the same file.
 const SANDBOX_FILES_ATTACHED_NOTE =
   'Files saved in the workspace are attached to your reply automatically; do not re-create them with another tool.';
-export const WRITE_FILE_TOOL = 'write_file';
-export const CREATE_FOLDER_TOOL = 'create_folder';
-export const READ_FILE_TOOL = 'read_file';
-export const LIST_FILES_TOOL = 'list_files';
-export const EDIT_FILE_TOOL = 'edit_file';
 
 const EXECUTION_TOOLS = new Set<string>([
   EXECUTE_CODE_TOOL,
@@ -31,9 +48,13 @@ const EXECUTION_TOOLS = new Set<string>([
   READ_FILE_TOOL,
   LIST_FILES_TOOL,
   EDIT_FILE_TOOL,
+  RENDER_PAGES_TOOL,
 ]);
 
 const MAX_READ_FILE_BYTES = 200_000;
+const RUN_DESCRIPTION_HINT =
+  'A short phrase, in the person\'s terms, for what this run does, such as "Build and check the deck". Shown to the person as the step label.';
+
 const OFFICE_RENDERING_NOTE =
   ' LibreOffice is installed: `soffice --headless --convert-to pdf <file>` renders a Word, ' +
   'Excel or PowerPoint file to PDF with its layout, one page per slide for a deck.';
@@ -44,6 +65,7 @@ const PATH_TOOLS = new Set<string>([
   READ_FILE_TOOL,
   LIST_FILES_TOOL,
   EDIT_FILE_TOOL,
+  RENDER_PAGES_TOOL,
 ]);
 
 /**
@@ -66,7 +88,9 @@ export function isExecutionTool(name: string): boolean {
   return EXECUTION_TOOLS.has(name);
 }
 
-export function e2bExecutionToolDefs(options: { officeRendering?: boolean } = {}): Array<{
+export function e2bExecutionToolDefs(
+  options: { officeRendering?: boolean; pageRendering?: boolean; describeRuns?: boolean } = {},
+): Array<{
   type: 'function';
   function: { name: string; description: string; parameters: Record<string, unknown> };
 }> {
@@ -86,8 +110,14 @@ export function e2bExecutionToolDefs(options: { officeRendering?: boolean } = {}
           properties: {
             language: { type: 'string', description: 'Language, e.g. "python" or "node".' },
             code: { type: 'string', description: 'The source code to execute.' },
+            description: {
+              type: 'string',
+              description: RUN_DESCRIPTION_HINT,
+            },
           },
-          required: ['language', 'code'],
+          required: options.describeRuns
+            ? ['language', 'code', 'description']
+            : ['language', 'code'],
         },
       },
     },
@@ -174,11 +204,15 @@ export function e2bExecutionToolDefs(options: { officeRendering?: boolean } = {}
         },
       },
     },
+    ...(options.officeRendering && options.pageRendering ? [renderPagesToolDef()] : []),
   ];
 }
 
 const EXECUTION_TOOL_SCHEMAS = new Map(
-  e2bExecutionToolDefs().map((tool) => [tool.function.name, tool.function.parameters]),
+  e2bExecutionToolDefs({ officeRendering: true, pageRendering: true }).map((tool) => [
+    tool.function.name,
+    tool.function.parameters,
+  ]),
 );
 
 export function executionToolArgumentProblem(
@@ -248,6 +282,7 @@ export interface TurnCodeExecutionInput {
   toolsCapable: boolean;
   codeExecutionCapable: boolean;
   officeRendering?: boolean;
+  pageRendering?: boolean;
 }
 
 export interface TurnCodeExecution {
@@ -266,7 +301,11 @@ export function resolveTurnCodeExecutionTools(input: TurnCodeExecutionInput): Tu
   const provider = input.provider.toLowerCase();
   if (input.e2bEnabled && providerRoutesToE2B(provider) && input.stream === true) {
     const tools: unknown[] = input.toolsCapable
-      ? e2bExecutionToolDefs({ officeRendering: input.officeRendering === true })
+      ? e2bExecutionToolDefs({
+          officeRendering: input.officeRendering === true,
+          pageRendering: input.pageRendering === true,
+          describeRuns: input.pageRendering === true,
+        })
       : [];
     return { tools, unavailable: tools.length === 0 };
   }
@@ -303,6 +342,7 @@ export async function routeExecutionTool(
   workspaceRoot?: string,
   unavailableCause?: E2BUnavailableCause | null,
   signal?: AbortSignal,
+  renderBudget: RenderPageBudget = createRenderPageBudget(),
 ): Promise<ExecutionResult> {
   if (!executor) {
     return {
@@ -371,6 +411,9 @@ export async function routeExecutionTool(
         };
         break;
       }
+      case RENDER_PAGES_TOOL:
+        result = await renderWorkspacePages(executor, args, renderBudget, signal);
+        break;
       case READ_FILE_TOOL: {
         const path = requiredStringArgument(args, 'path');
         const read = await readWorkspaceText(executor, path);

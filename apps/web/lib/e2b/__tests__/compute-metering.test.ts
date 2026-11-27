@@ -474,7 +474,20 @@ describe('reserveSandboxComputeInterval', () => {
     expect(held['provider']).toBe('e2b');
     expect(held['model']).toBe('tpl-1');
     expect(held['quotaFeature']).toBe('sandbox_compute');
+    expect(held).not.toHaveProperty('parentIdempotencyKey');
     expect(finalizeManagedUsageRequest).not.toHaveBeenCalled();
+  });
+
+  it('names the chat turn a sandbox runs inside, so its own hold does not refuse the sandbox', async () => {
+    const mod = await loadModule();
+
+    await mod.reserveSandboxComputeInterval({
+      ...reserveInput,
+      parentIdempotencyKey: 'agi.chat.web.send.turn-1',
+    });
+
+    const held = reserveManagedUsageRequest.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(held['parentIdempotencyKey']).toBe('agi.chat.web.send.turn-1');
   });
 
   it('refuses an account that is over its quota, so no sandbox is provisioned', async () => {

@@ -934,6 +934,7 @@ export const getE2BExecutor = tracedCodeAction(
         microusdPerSecond: provisioningRate,
         ttlMs: plannedTimeoutMs,
         freeTurnHold: scope.freeTurnHold,
+        parentIdempotencyKey: scope.parentManagedUsageKey,
       });
       if (reserved.outcome === 'refused') {
         logger.warn(
