@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineChartDomain } from '../chart-domain';
+import { barValueAxis, lineChartDomain } from '../chart-domain';
 
 const rows = (values: number[]) => values.map((v, i) => ({ x: i, value: v }));
 
@@ -42,5 +42,59 @@ describe('lineChartDomain', () => {
     expect(result.domain[0]).toBeLessThanOrEqual(33);
     expect(result.domain[1]).toBeGreaterThanOrEqual(45);
     expect(lineChartDomain([{ x: 'a' }], ['value'])).toBeNull();
+  });
+});
+
+describe('barValueAxis', () => {
+  const populations = [
+    { name: 'India', value: 1463.9 },
+    { name: 'China', value: 1416.1 },
+    { name: 'United States', value: 347.3 },
+    { name: 'Indonesia', value: 285.7 },
+    { name: 'Pakistan', value: 255.2 },
+  ];
+
+  it('ends on a round tick instead of the data maximum plus padding', () => {
+    expect(barValueAxis(populations, ['value'])).toEqual({
+      domain: [0, 1600],
+      ticks: [0, 400, 800, 1200, 1600],
+    });
+  });
+
+  it.each([
+    [[95], [0, 25, 50, 75, 100]],
+    [[9], [0, 4, 8, 12]],
+    [[1], [0, 1]],
+    [[0.9], [0, 0.25, 0.5, 0.75, 1]],
+    [
+      [0, 0],
+      [0, 1],
+    ],
+  ])('picks round steps for %j', (values, ticks) => {
+    const axis = barValueAxis(
+      values.map((value, i) => ({ x: i, value })),
+      ['value'],
+    )!;
+    expect(axis.ticks).toEqual(ticks);
+    expect(axis.domain).toEqual([ticks[0], ticks[ticks.length - 1]]);
+  });
+
+  it('reaches below zero for negative bars and reads every series', () => {
+    const axis = barValueAxis(
+      [
+        { x: 'a', gain: 30, loss: -12 },
+        { x: 'b', gain: 18, loss: -4 },
+      ],
+      ['gain', 'loss'],
+    )!;
+    expect(axis.domain[0]).toBeLessThanOrEqual(-12);
+    expect(axis.domain[1]).toBeGreaterThanOrEqual(30);
+    expect(axis.ticks).toContain(0);
+    expect(barValueAxis([{ x: 'a' }], ['value'])).toBeNull();
+  });
+
+  it('gives up instead of looping when the nice end overflows', () => {
+    expect(barValueAxis([{ x: 'a', value: Number.MAX_VALUE }], ['value'])).toBeNull();
+    expect(barValueAxis([{ x: 'a', value: -Number.MAX_VALUE }], ['value'])).toBeNull();
   });
 });
