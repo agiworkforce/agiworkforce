@@ -8,12 +8,14 @@ import type {
   ToolDef,
   ToolChoice,
 } from '@agiworkforce/types';
-import { getModelReasoning } from '@agiworkforce/types';
+import { buildPromptCachePlan, getModelMetadataById, getModelReasoning } from '@agiworkforce/types';
 import type { OpenAICompletionsCompatDefaults } from '@agiworkforce/provider-protocol';
 import {
+  isTurnContextText,
   normalizeOpenAIStrictToolParameters,
   resolveOpenAIReasoningEffortForModel,
   resolveOpenAIToolStrictness,
+  splitSystemPromptCacheBoundary,
   stripSystemPromptCacheBoundary,
 } from '@agiworkforce/provider-protocol';
 
@@ -23,6 +25,7 @@ import type {
   ResponsesInputContent,
   ResponsesInputItem,
   ResponsesInputMessage,
+  ResponsesPromptCacheBreakpoint,
   ResponsesReasoningConfig,
   ResponsesNativeTool,
   ResponsesTool,
@@ -74,12 +77,57 @@ function collapseTextOnly(blocks: ContentBlock[]): string | undefined {
   return hasNonText ? undefined : texts.join('\n\n');
 }
 
-function translateMessage(msg: ProviderMessage): ResponsesInputItem[] {
+const EXPLICIT_PROMPT_CACHE_BREAKPOINT: ResponsesPromptCacheBreakpoint = { mode: 'explicit' };
+
+/**
+ * The turn context rides on the latest user message and is absent from that
+ * message on the next turn, so the implicit breakpoint at the message's end
+ * writes an entry no later turn can read. The explicit breakpoint marks the
+ * part before it, the prefix the next turn repeats, and user messages keep
+ * their parts uncollapsed so that prefix serializes alike with and without the
+ * turn context.
+ */
+function userContentWithTurnBreakpoint(blocks: ContentBlock[]): ResponsesInputContent[] {
+  const parts = blocksToInputContent(blocks);
+  let turnContextIndex = -1;
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index]!;
+    if (part.type === 'input_text' && isTurnContextText(part.text)) {
+      turnContextIndex = index;
+      break;
+    }
+  }
+  if (turnContextIndex <= 0) return parts;
+  return parts.map((part, index) =>
+    index === turnContextIndex - 1
+      ? { ...part, prompt_cache_breakpoint: EXPLICIT_PROMPT_CACHE_BREAKPOINT }
+      : part,
+  );
+}
+
+function carriesTurnContext(msg: ProviderMessage): boolean {
+  return (
+    msg.role === 'user' &&
+    Array.isArray(msg.content) &&
+    msg.content.some((block) => block.type === 'text' && isTurnContextText(block.text))
+  );
+}
+
+function translateMessage(msg: ProviderMessage, cacheBreakpoints: boolean): ResponsesInputItem[] {
   if (msg.role === 'system') return [];
 
   const items: ResponsesInputItem[] = [];
+  const keepUserParts = cacheBreakpoints && msg.role === 'user';
 
   if (typeof msg.content === 'string') {
+    if (keepUserParts && msg.content.length > 0) {
+      items.push({
+        type: 'message',
+        role: msg.role,
+        content: [{ type: 'input_text', text: msg.content }],
+      });
+      return items;
+    }
     const message: ResponsesInputMessage = {
       type: 'message',
       role: msg.role,
@@ -114,8 +162,9 @@ function translateMessage(msg: ProviderMessage): ResponsesInputItem[] {
   }
 
   if (messageContent.length > 0) {
-    const collapsed = collapseTextOnly(messageContent);
-    const content = collapsed ?? blocksToInputContent(messageContent);
+    const content = keepUserParts
+      ? userContentWithTurnBreakpoint(messageContent)
+      : (collapseTextOnly(messageContent) ?? blocksToInputContent(messageContent));
     if (typeof content === 'string' ? content.length > 0 : content.length > 0) {
       items.push({ type: 'message', role: msg.role, content });
     }
@@ -124,18 +173,18 @@ function translateMessage(msg: ProviderMessage): ResponsesInputItem[] {
   return items;
 }
 
-function extractInstructions(
+function joinedSystemText(
   messages: ProviderMessage[],
   explicit?: ChatRequest['system'],
 ): string | undefined {
   if (explicit !== undefined) {
-    const joined =
-      typeof explicit === 'string' ? explicit : explicit.map((b: TextBlock) => b.text).join('\n\n');
-    return stripSystemPromptCacheBoundary(joined);
+    return typeof explicit === 'string'
+      ? explicit
+      : explicit.map((b: TextBlock) => b.text).join('\n\n');
   }
   const systems = messages.filter((m) => m.role === 'system');
   if (systems.length === 0) return undefined;
-  const joined = systems
+  return systems
     .map((m) => {
       if (typeof m.content === 'string') return m.content;
       return m.content
@@ -144,7 +193,43 @@ function extractInstructions(
         .join('\n\n');
     })
     .join('\n\n');
-  return stripSystemPromptCacheBoundary(joined);
+}
+
+function holdsTurnContext(msg: ProviderMessage): boolean {
+  return (
+    carriesTurnContext(msg) ||
+    (msg.role === 'user' && typeof msg.content === 'string' && isTurnContextText(msg.content))
+  );
+}
+
+/**
+ * The system text after the cache boundary holds for this turn only. Kept in
+ * `instructions` it would sit ahead of the whole history and rewrite it on
+ * every turn that carries it, so it travels as a developer message right after
+ * the turn's own message, where the turn context already sits, with the same
+ * authority as `instructions`. Without a turn context there is no turn to pin
+ * it to, and it stays in `instructions`.
+ */
+function placeSystemText(
+  systemText: string | undefined,
+  inputItems: ResponsesInputItem[],
+  turnItemsEnd: number,
+  supportsDeveloperRole: boolean,
+): string | undefined {
+  if (systemText === undefined) return undefined;
+  if (!supportsDeveloperRole || turnItemsEnd === -1) {
+    return stripSystemPromptCacheBoundary(systemText);
+  }
+  const split = splitSystemPromptCacheBoundary(systemText);
+  if (!split) return systemText.trimEnd();
+  if (split.dynamicSuffix) {
+    inputItems.splice(turnItemsEnd, 0, {
+      type: 'message',
+      role: 'developer',
+      content: [{ type: 'input_text', text: stripSystemPromptCacheBoundary(split.dynamicSuffix) }],
+    });
+  }
+  return split.stablePrefix;
 }
 
 function translateTool(tool: ToolDef, supportsStrictMode: boolean): ResponsesFunctionTool {
@@ -255,6 +340,7 @@ export interface TranslateResponsesOptions {
   previousResponseId?: string;
   store?: boolean;
   serviceTier?: 'auto' | 'default' | 'flex';
+  promptCacheBreakpoints?: boolean;
 }
 
 export function translateChatRequestToResponses(
@@ -263,12 +349,24 @@ export function translateChatRequestToResponses(
 ): ResponsesCreateParams {
   const { compat } = options;
 
+  const cacheBreakpoints =
+    options.promptCacheBreakpoints === true &&
+    getModelMetadataById(req.model)?.cachePolicy?.explicitBreakpoints === true &&
+    req.messages.some(carriesTurnContext) &&
+    buildPromptCachePlan(req).cacheable;
   const inputItems: ResponsesInputItem[] = [];
+  let turnItemsEnd = -1;
   for (const msg of req.messages) {
-    inputItems.push(...translateMessage(msg));
+    inputItems.push(...translateMessage(msg, cacheBreakpoints));
+    if (holdsTurnContext(msg)) turnItemsEnd = inputItems.length;
   }
 
-  const instructions = extractInstructions(req.messages, req.system);
+  const instructions = placeSystemText(
+    joinedSystemText(req.messages, req.system),
+    inputItems,
+    turnItemsEnd,
+    compat.supportsDeveloperRole,
+  );
 
   const tools: ResponsesTool[] = [
     ...(req.tools?.map((t) => translateTool(t, compat.supportsStrictMode)) ?? []),

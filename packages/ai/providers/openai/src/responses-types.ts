@@ -1,18 +1,25 @@
+export interface ResponsesPromptCacheBreakpoint {
+  mode: 'explicit';
+}
+
 export interface ResponsesInputTextContent {
   type: 'input_text';
   text: string;
+  prompt_cache_breakpoint?: ResponsesPromptCacheBreakpoint;
 }
 
 export interface ResponsesInputImageContent {
   type: 'input_image';
   image_url: string;
   detail?: 'auto' | 'low' | 'high' | 'original';
+  prompt_cache_breakpoint?: ResponsesPromptCacheBreakpoint;
 }
 
 export interface ResponsesInputFileContent {
   type: 'input_file';
   filename: string;
   file_data: string;
+  prompt_cache_breakpoint?: ResponsesPromptCacheBreakpoint;
 }
 
 export type ResponsesInputContent =
