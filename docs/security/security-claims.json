@@ -112,7 +112,7 @@
       "id": "website-default-skips-eligible-approvals",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "**Website account default:** every unconfigured website account with readable settings and a workspace that permits Skip approvals resolves to `autonomous` (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in `apps/web/shared/types/toolApprovalPolicy.ts`).",
+      "sentence": "**Website account default:** every unconfigured website account with readable settings and a workspace that permits Run actions without asking resolves to `autonomous` (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in `apps/web/shared/types/toolApprovalPolicy.ts`).",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
