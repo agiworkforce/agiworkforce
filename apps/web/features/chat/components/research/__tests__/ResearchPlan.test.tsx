@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ResearchGap, ResearchStep } from '@agiworkforce/types';
 
@@ -15,29 +15,18 @@ const PLAN: ResearchStep[] = [
 ];
 
 describe('ResearchPlan', () => {
-  it("asks the plan's clarifying questions and starts with the answers given", async () => {
-    const onStart = vi.fn();
+  it('shows the plan as prose steps and keeps editing behind Edit', async () => {
     const user = userEvent.setup();
+    render(<ResearchPlan steps={PLAN} title="Electric cars" editable onStart={vi.fn()} />);
 
-    render(
-      <ResearchPlan
-        steps={PLAN}
-        questions={['Which country are you buying in?', 'New or used?']}
-        editable
-        onStart={onStart}
-      />,
-    );
+    expect(screen.getByRole('heading', { name: 'Electric cars' })).toBeInTheDocument();
+    expect(screen.getByText('battery degradation rates')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Research step 1')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Deliverable' })).toBeNull();
 
-    expect(screen.getByRole('group', { name: 'Before I search' })).toBeVisible();
-    await user.type(screen.getByLabelText('Which country are you buying in?'), 'Norway');
-    await user.click(screen.getByRole('button', { name: 'Start research' }));
-
-    expect(onStart.mock.calls[0]?.[0].answers).toEqual(['Norway', '']);
-  });
-
-  it('shows no question block when the plan asked none', () => {
-    render(<ResearchPlan steps={PLAN} editable onStart={vi.fn()} />);
-    expect(screen.queryByRole('group', { name: 'Before I search' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Research step 1')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Deliverable' })).toBeInTheDocument();
   });
 
   it('starts the run with the edited step, not the one the model proposed', async () => {
@@ -45,6 +34,7 @@ describe('ResearchPlan', () => {
     const user = userEvent.setup();
 
     render(<ResearchPlan steps={PLAN} editable onStart={onStart} />);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
 
     const first = screen.getByLabelText('Research step 1');
     await user.clear(first);
@@ -64,6 +54,7 @@ describe('ResearchPlan', () => {
     const user = userEvent.setup();
 
     render(<ResearchPlan steps={PLAN} editable onStart={onStart} />);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
 
     await user.click(screen.getByRole('button', { name: /Remove this step: battery/ }));
     await user.click(screen.getByRole('button', { name: 'Add a step' }));
@@ -81,6 +72,7 @@ describe('ResearchPlan', () => {
     const user = userEvent.setup();
 
     render(<ResearchPlan steps={PLAN} editable onStart={onStart} />);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
 
     await user.click(screen.getByRole('radio', { name: 'Executive summary' }));
     await user.selectOptions(screen.getByRole('combobox', { name: /Format/ }), 'prose-with-tables');
@@ -92,6 +84,84 @@ describe('ResearchPlan', () => {
       format: 'prose-with-tables',
       saveToLibrary: true,
     });
+  });
+
+  it('starts by itself when the countdown runs out', () => {
+    vi.useFakeTimers();
+    try {
+      const onStart = vi.fn();
+      render(
+        <ResearchPlan steps={PLAN} editable onStart={onStart} autoStart autoStartSeconds={3} />,
+      );
+      expect(screen.getByTestId('research-plan-countdown')).toHaveTextContent('3');
+      act(() => {
+        vi.advanceTimersByTime(3_000);
+      });
+      expect(onStart).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops counting down once the plan is opened for editing', () => {
+    vi.useFakeTimers();
+    try {
+      const onStart = vi.fn();
+      render(
+        <ResearchPlan steps={PLAN} editable onStart={onStart} autoStart autoStartSeconds={3} />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      act(() => {
+        vi.advanceTimersByTime(5_000);
+      });
+      expect(onStart).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('research-plan-countdown')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops counting down when the person types in the composer', () => {
+    vi.useFakeTimers();
+    try {
+      const onStart = vi.fn();
+      render(
+        <>
+          <textarea aria-label="Message input" />
+          <ResearchPlan steps={PLAN} editable onStart={onStart} autoStart autoStartSeconds={3} />
+        </>,
+      );
+      fireEvent.input(screen.getByLabelText('Message input'), { target: { value: 'wait' } });
+      act(() => {
+        vi.advanceTimersByTime(5_000);
+      });
+      expect(onStart).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not count down while the page is hidden', () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      const onStart = vi.fn();
+      render(
+        <ResearchPlan steps={PLAN} editable onStart={onStart} autoStart autoStartSeconds={2} />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(5_000);
+      });
+      expect(onStart).not.toHaveBeenCalled();
+    } finally {
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('never counts down when it may not start by itself', () => {
+    render(<ResearchPlan steps={PLAN} editable onStart={vi.fn()} autoStartSeconds={3} />);
+    expect(screen.queryByTestId('research-plan-countdown')).toBeNull();
   });
 
   it('refuses to start an empty plan', async () => {
