@@ -9,7 +9,7 @@ revision: "deb9293924"
 
 Screens and states of the Web app, checked by hand on the compiled local build (`qa/web` worktree, isolated database `agi_qa_web_1125`). Status: Not inspected, In progress, Fixing, Verified, Blocked. Evidence paths are under `knowledge-base/70-qa/evidence/web/`. Item results are in `results.csv`; defects in `../../defects/found-by-testing.csv`.
 
-**Count:** 43 of 49 Verified, 1 In progress, 5 Blocked, 0 Not inspected.
+**Count:** 44 of 50 Verified, 1 In progress, 5 Blocked, 0 Not inspected.
 
 | # | Screen or state | Conditions | Checked | Defect and fix | Status | Evidence |
 |---|---|---|---|---|---|---|
@@ -62,6 +62,7 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 | 47 | Fast input into an empty project composer | 1440 | 75 and 140-character bursts after reload | a character was lost when the draft first wrapped: the wrap measurement ran as a passive effect and caused a concurrent re-render (fixed with layout effects) | Verified | 2026-11-25-W-11 |
 | 48 | Automated accessibility (axe, WCAG 2.1 AA) | 1440 light and dark, 390 phone, Max 20x | every main page, all Settings panes, Share, Export, model picker, search, attachments, project Sources, mobile drawer and panels | export and share muted text contrast a9658d70a3; project sources list 93a69b8fd1; usage balance dl f481c1fd71; artifact list 2f0e54266f; transcript rows 914d41c476. Reviewed, unchanged: modal Radix menus hide the page with aria-hidden (owner decision) | Verified | 2026-11-26-W-axe |
 | 49 | Side-by-side pass against the two leaders on the same models | 1440 Max 20x | flowchart and mind map, spreadsheet panel (styles, frozen rows and columns), search sources and favicons, effort popover, composer drafts, a long Excel turn, skill loading for a diagram | flowchart restyled; mind map fits the column and loads no skill; sheet draws the workbook styles, and a frozen column keeps its letter when scrolled; one source count with favicons; a draft restored on load no longer overwrites typing and empty drafts no longer pile up; a turn cut by the 210 s run budget gets one fresh run and its own notice. Open: raise the run budget or build background mode, and prompt 19 against its gate (owner decisions); leader tabs signed out, so later rounds paused | Verified | 2026-11-26-parity-sol |
+| 50 | Second side-by-side pass against ChatGPT on the same model and effort | 1440 Max 20x | translation, Word document (page open and page left mid-turn), search with sources, code, bar chart, comparison table | translations now one call and compact rows; a file made after the person leaves is kept with a working link; citation chips open the source the model cited; charts drawn without a card with round ticks and a title; code shows -> as typed and names the language; closing menus no longer take clicks; a Word document takes 100 s (was 128 s). Open: Word still slower than ChatGPT's 26 s, a turn finished while away keeps no steps or sources, sources not listed in text when asked to cite (prompt), code Run button (owner) | Verified | 2026-11-26-parity-sol |
 
 ## Handoff
 
