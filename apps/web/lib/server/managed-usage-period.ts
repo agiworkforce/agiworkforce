@@ -24,6 +24,30 @@ function addCalendarMonths(anchor: Date, months: number): Date {
   );
 }
 
+export function resolveGrantedPlanPeriod(input: {
+  periodStart: Date | null;
+  referenceAt?: Date;
+}): ManagedUsagePeriod {
+  const reference = input.referenceAt ?? new Date();
+  const anchor =
+    input.periodStart && Number.isFinite(input.periodStart.getTime())
+      ? input.periodStart
+      : new Date(Date.UTC(reference.getUTCFullYear(), reference.getUTCMonth(), 1));
+  let offset = Math.max(
+    0,
+    (reference.getUTCFullYear() - anchor.getUTCFullYear()) * 12 +
+      reference.getUTCMonth() -
+      anchor.getUTCMonth(),
+  );
+  if (offset > 0 && addCalendarMonths(anchor, offset).getTime() > reference.getTime()) {
+    offset -= 1;
+  }
+  return {
+    periodStart: addCalendarMonths(anchor, offset),
+    periodEnd: addCalendarMonths(anchor, offset + 1),
+  };
+}
+
 export function resolveManagedUsagePeriod(input: {
   subscriptionPeriodStart: Date;
   subscriptionPeriodEnd: Date;

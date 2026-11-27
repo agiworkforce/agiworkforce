@@ -85,8 +85,12 @@ export async function getManagedUsageSummary(
     ? await getAccountOverageMicrousd(db, userId, balance.account_id)
     : 0;
   const planUsed = Math.max(0, (balance?.credits_used_microusd ?? 0) - overageUsed);
-  const periodStart = balance?.period_start ?? subscription?.current_period_start ?? null;
-  const periodEnd = balance?.period_end ?? subscription?.current_period_end ?? null;
+  const periodStart = balance?.account_id
+    ? balance.period_start
+    : (subscription?.current_period_start ?? null);
+  const periodEnd = balance?.account_id
+    ? balance.period_end
+    : (subscription?.current_period_end ?? null);
 
   const isFreePlan = isFreeBillingPlanTier(planTier.toLowerCase());
   const freeUsage = isFreePlan ? await getFreeTrialPublicUsage(db, userId) : null;

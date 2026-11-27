@@ -15,10 +15,16 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   getNeonDb: () => ({ query: mocks.query, execute: vi.fn() }),
 }));
-vi.mock('@/lib/services/subscription-service', async (importOriginal) => ({
-  ...(await importOriginal<ScanModule1>()),
-  SubscriptionService: { allocateCreditsForPeriod: mocks.allocateCreditsForPeriod },
-}));
+vi.mock('@/lib/services/subscription-service', async (importOriginal) => {
+  const original = await importOriginal<ScanModule1>();
+  return {
+    ...original,
+    SubscriptionService: {
+      resolvePeriod: original.SubscriptionService.resolvePeriod,
+      allocateCreditsForPeriod: mocks.allocateCreditsForPeriod,
+    },
+  };
+});
 vi.mock('@/lib/services/effective-subscription-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   provisionSeatMemberCreditAccounts: mocks.provisionSeatMemberCreditAccounts,
@@ -45,6 +51,20 @@ function subscription(index: number, planTier: string | null = 'pro') {
     current_period_end: '2026-10-27T00:00:00.000Z',
     status: 'active',
     plan_catalog_version: 1,
+    cancel_at_period_end: false,
+    stripe_customer_id: `cus_${index}`,
+    stripe_subscription_id: `sub_${index}`,
+    apple_original_transaction_id: null,
+    google_purchase_token: null,
+  };
+}
+
+function grantedSubscription(index: number) {
+  return {
+    ...subscription(index),
+    stripe_customer_id: null,
+    stripe_subscription_id: null,
+    stripe_price_id: null,
   };
 }
 
@@ -93,6 +113,27 @@ describe('GET /api/cron/reset-credits', () => {
       expect.anything(),
       expect.objectContaining({ ownerUserId: 'user_2', subscriptionId: subscription(2).id }),
     );
+  });
+
+  it('allocates the current month for a plan granted by hand whose stored period has ended', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T09:00:00.000Z'));
+    try {
+      mocks.query.mockResolvedValueOnce([grantedSubscription(1), subscription(2)]);
+
+      await GET(cron());
+
+      expect(mocks.allocateCreditsForPeriod.mock.calls[0]?.slice(3, 5)).toEqual([
+        new Date('2026-10-27T00:00:00.000Z'),
+        new Date('2026-11-27T00:00:00.000Z'),
+      ]);
+      expect(mocks.allocateCreditsForPeriod.mock.calls[1]?.slice(3, 5)).toEqual([
+        new Date('2026-09-27T00:00:00.000Z'),
+        new Date('2026-10-27T00:00:00.000Z'),
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('allocates a subscription with no stored plan as Free', async () => {

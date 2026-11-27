@@ -228,9 +228,10 @@ describe('GET /api/usage', () => {
     expect(data.period_end).toBe(new Date(MOCK_BALANCE.period_end).toISOString());
   });
 
-  it('should fall back to subscription period when balance has no period dates', async () => {
+  it('should fall back to subscription period when no credit account covers now', async () => {
     mockGetBalance.mockResolvedValueOnce({
       ...MOCK_BALANCE,
+      account_id: '',
       period_start: null,
       period_end: null,
     });
