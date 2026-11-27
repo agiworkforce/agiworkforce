@@ -78,6 +78,11 @@ export interface AppNavDestination {
    * without it has no way back to the product's main surface.
    */
   hideable?: boolean;
+  /**
+   * Listed under the rail's More row instead of directly. A destination the
+   * person is on, or pinned, is lifted out of More by the sidebar.
+   */
+  more?: boolean;
   feature?: WorkspaceFeature;
   requiresHealthSpace?: boolean;
 }
@@ -128,6 +133,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/sites',
     isActive: (pathname) => isUnder(pathname, '/chat/sites'),
     hideable: true,
+    more: true,
   },
   {
     id: 'health',
@@ -138,6 +144,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     isActive: (pathname) => isUnder(pathname, '/chat/health'),
     hideable: true,
     requiresHealthSpace: true,
+    more: true,
   },
   {
     id: 'study',
@@ -147,6 +154,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/study',
     isActive: (pathname) => isUnder(pathname, '/chat/study'),
     hideable: true,
+    more: true,
   },
   {
     id: 'schedules',
@@ -157,6 +165,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     isActive: (pathname) => isUnder(pathname, '/chat/schedules'),
     hideable: true,
     feature: 'schedules',
+    more: true,
   },
   {
     id: 'live-artifacts',
@@ -166,6 +175,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/live-artifacts',
     isActive: (pathname) => isUnder(pathname, '/chat/live-artifacts'),
     hideable: true,
+    more: true,
   },
   {
     id: 'agents',
@@ -175,6 +185,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     href: '/chat/agents',
     isActive: (pathname) => isUnder(pathname, '/chat/agents'),
     hideable: true,
+    more: true,
   },
   // Admin, directory sync is the org-scoped page an admin or owner can
   // actually use. The console at `/admin` itself is platform-operator only
@@ -189,6 +200,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     isActive: (pathname) => isUnder(pathname, '/admin'),
     hideable: true,
     adminOnly: true,
+    more: true,
   },
 ];
 
@@ -235,6 +247,7 @@ export function buildAppNavItems(options: {
         icon: destination.icon,
         onClick: () => navigate(href),
         isActive: destination.isActive(pathname),
+        ...(destination.more ? { group: 'more' as const } : {}),
       };
     });
 }

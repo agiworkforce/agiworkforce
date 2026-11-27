@@ -50,6 +50,7 @@ import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { buildAppNavItems } from '@shared/components/layout/app-nav-items';
+import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import {
   conversationDeleteConfirm,
@@ -93,7 +94,7 @@ import {
   KEYBOARD_SHORTCUT_DOCS,
   useKeyboardShortcuts,
 } from '@/features/chat/hooks/use-keyboard-shortcuts';
-import { onAppCommand } from '@shared/lib/app-commands';
+import { onAppCommand, upgradeDialogArgsFrom } from '@shared/lib/app-commands';
 import { resolveAccountIdentity, type AccountIdentity } from './account-identity';
 import { AccountFooter, AccountFooterProvider } from './AccountFooter';
 
@@ -239,7 +240,11 @@ export function WebAppShell({
       stopFeedback();
     };
   }, [openAfterMobileNavClose]);
-  useEffect(() => onAppCommand('open-upgrade', () => openUpgradeDialog()), [openUpgradeDialog]);
+  useEffect(
+    () =>
+      onAppCommand('open-upgrade', (detail) => openUpgradeDialog(...upgradeDialogArgsFrom(detail))),
+    [openUpgradeDialog],
+  );
 
   // ---- Conversations (recents). useConversations auto-fetches, auth-gated. ----
   const {
@@ -464,6 +469,7 @@ export function WebAppShell({
   });
 
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds) ?? EMPTY_NAV_IDS;
+  const navOverflow = useNavOverflow();
   const healthSpaceAvailable = useHealthSpaceAvailable();
   const { t } = useTranslation('common');
 
@@ -576,6 +582,7 @@ export function WebAppShell({
     mode: 'cloud' as const,
     headerSlot: <SidebarBrandRow />,
     navItems: sidebarNavItems,
+    ...navOverflow,
     footerSlot,
     collapsedFooterSlot,
     getSessionHref: (session: SidebarSession) => conversationHref(session.id),

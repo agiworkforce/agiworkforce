@@ -54,6 +54,7 @@ export interface SidebarNavItem {
   onClick: () => void;
   isActive?: boolean;
   badge?: string | number;
+  group?: 'more';
 }
 
 export type SidebarIconComponent = (props: {

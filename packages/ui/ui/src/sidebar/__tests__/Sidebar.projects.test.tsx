@@ -88,6 +88,13 @@ describe('Sidebar projects section (hover pattern)', () => {
     expect(onProjectCreate).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the project expand control a 44 px target on coarse pointers', () => {
+    renderSidebar();
+
+    const expand = screen.getByRole('button', { name: 'Expand project Website Redesign' });
+    expect(expand.className).toContain('pointer-coarse:min-h-11');
+  });
+
   it('expands a project inline on click: indented chats + Show more, collapses on second click', () => {
     renderSidebar();
 

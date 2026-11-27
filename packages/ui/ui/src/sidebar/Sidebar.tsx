@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   Calendar,
@@ -104,6 +104,12 @@ export interface SidebarProps extends SessionItemHandlers {
   getSessionHref?: (session: SidebarSession) => string;
 
   navItems?: SidebarNavItem[];
+  /** Ids of `group: 'more'` destinations the person pinned to the main list. */
+  pinnedNavIds?: readonly string[];
+  /** Renders a pin control on each row under More. Omitted, the rows carry none. */
+  onToggleNavPin?: (id: string, pinned: boolean) => void;
+  navMoreOpen?: boolean;
+  onNavMoreOpenChange?: (open: boolean) => void;
   renderNavLink?: (item: SidebarNavItem) => React.ReactNode;
   navExtraSlot?: React.ReactNode;
   footerSlot?: React.ReactNode;
@@ -178,6 +184,10 @@ export function Sidebar(props: SidebarProps) {
     onProjectCreate,
     getSessionHref,
     navItems,
+    pinnedNavIds,
+    onToggleNavPin,
+    navMoreOpen,
+    onNavMoreOpenChange,
     renderNavLink,
     navExtraSlot,
     footerSlot,
@@ -484,6 +494,23 @@ export function Sidebar(props: SidebarProps) {
   }, []);
 
   const resolvedNavItems = navItems ?? EMPTY_NAV_ITEMS;
+  const [localNavMoreOpen, setLocalNavMoreOpen] = useState(false);
+  const navMoreListId = useId();
+  const moreOpen = navMoreOpen ?? localNavMoreOpen;
+  const setMoreOpen = (open: boolean) => {
+    setLocalNavMoreOpen(open);
+    onNavMoreOpenChange?.(open);
+  };
+  const pinnedNavSet = useMemo(() => new Set(pinnedNavIds ?? []), [pinnedNavIds]);
+  const moreNavItems = resolvedNavItems.filter((item) => item.group === 'more');
+  const directNavItems = resolvedNavItems.filter(
+    (item) => item.group !== 'more' || item.isActive || pinnedNavSet.has(item.id),
+  );
+  const directNavIds = new Set(directNavItems.map((item) => item.id));
+  const moreHasBadge = moreNavItems.some(
+    (item) => item.badge != null && !directNavIds.has(item.id),
+  );
+  const moreLabel = t('sidebar.navMore', 'More');
 
   if (collapsed) {
     const toggleLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
@@ -519,7 +546,7 @@ export function Sidebar(props: SidebarProps) {
               <RailButton label={codeLabel} icon={TerminalSquare} onClick={onOpenCode} />
             )}
             <RailButton label={tCommon('search', 'Search')} icon={Search} onClick={onOpenSearch} />
-            {resolvedNavItems.map((item) => (
+            {directNavItems.map((item) => (
               <RailButton
                 key={item.id}
                 label={item.label}
@@ -528,6 +555,35 @@ export function Sidebar(props: SidebarProps) {
                 onClick={item.onClick}
               />
             ))}
+            {moreNavItems.length > 0 && (
+              <RailButton
+                label={moreLabel}
+                accessibleName={
+                  moreHasBadge
+                    ? `${moreLabel}, ${t('sidebar.navMoreUpdates', 'Updates')}`
+                    : undefined
+                }
+                icon={MoreHorizontal}
+                onClick={() => setMoreOpen(!moreOpen)}
+                showsDot={moreHasBadge && !moreOpen}
+                expanded={moreOpen}
+                controls={navMoreListId}
+              />
+            )}
+            {moreNavItems.length > 0 && moreOpen && (
+              <div id={navMoreListId} className="flex flex-col items-center">
+                {moreNavItems
+                  .filter((item) => !directNavIds.has(item.id))
+                  .map((item) => (
+                    <RailButton
+                      key={item.id}
+                      label={item.label}
+                      icon={item.icon}
+                      onClick={item.onClick}
+                    />
+                  ))}
+              </div>
+            )}
           </div>
           {collapsedFooterSlot && (
             <div className="mt-auto flex flex-col items-center gap-1 border-t border-border py-3">
@@ -661,9 +717,81 @@ export function Sidebar(props: SidebarProps) {
             20px window that could not fit even its own "Recents" heading. */}
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]">
           {/* Nav rows (Projects / Skills / surface-provided) */}
-          {!isSimpleMode && resolvedNavItems.length > 0 && (
+          {!isSimpleMode && directNavItems.length + moreNavItems.length > 0 && (
             <div className="shrink-0 space-y-0.5 border-b border-border px-2 py-1.5">
-              {resolvedNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
+              {directNavItems.map((item) => (renderNavLink ?? defaultRenderNavLink)(item))}
+              {moreNavItems.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen(!moreOpen)}
+                    aria-expanded={moreOpen}
+                    aria-controls={navMoreListId}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11',
+                      FOCUS_RING,
+                    )}
+                  >
+                    <MoreHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1 text-start">{moreLabel}</span>
+                    {moreHasBadge && !moreOpen && (
+                      <span
+                        data-testid="nav-more-badge"
+                        className="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-info)]"
+                      >
+                        <span className="sr-only">{t('sidebar.navMoreUpdates', 'Updates')}</span>
+                      </span>
+                    )}
+                    <ChevronRight
+                      className={cn(
+                        'h-3 w-3 shrink-0 transition-transform',
+                        moreOpen && 'rotate-90',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {moreOpen && (
+                    <div id={navMoreListId} className="space-y-0.5">
+                      {moreNavItems.map((item) => {
+                        const pinned = pinnedNavSet.has(item.id);
+                        const shownDirectly = directNavIds.has(item.id);
+                        return (
+                          <div key={item.id} className="group/navmore flex items-center gap-0.5">
+                            <div className="min-w-0 flex-1">
+                              {(renderNavLink ?? defaultRenderNavLink)(
+                                shownDirectly ? { ...item, isActive: false } : item,
+                              )}
+                            </div>
+                            {onToggleNavPin && (
+                              <button
+                                type="button"
+                                aria-pressed={pinned}
+                                aria-label={
+                                  pinned
+                                    ? t('sidebar.unpinNavItem', 'Unpin {{label}}', {
+                                        label: item.label,
+                                      })
+                                    : t('sidebar.pinNavItem', 'Pin {{label}}', {
+                                        label: item.label,
+                                      })
+                                }
+                                onClick={() => onToggleNavPin(item.id, !pinned)}
+                                className={cn(
+                                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-compact text-muted-foreground transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover/navmore:opacity-100 pointer-coarse:h-11 pointer-coarse:w-11 [@media(hover:none)]:opacity-100',
+                                  FOCUS_RING,
+                                  pinned ? 'text-foreground opacity-100' : 'opacity-0',
+                                )}
+                              >
+                                <Pin className="h-3 w-3" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
 
@@ -1199,6 +1327,8 @@ function RailButton({
   showsDot = false,
   shortcut,
   ariaKeyShortcuts,
+  expanded,
+  controls,
 }: {
   label: string;
   accessibleName?: string;
@@ -1208,6 +1338,8 @@ function RailButton({
   isActive?: boolean;
   shortcut?: string;
   ariaKeyShortcuts?: string;
+  expanded?: boolean;
+  controls?: string;
 }) {
   return (
     <Tooltip>
@@ -1218,6 +1350,8 @@ function RailButton({
           aria-label={accessibleName ?? label}
           aria-keyshortcuts={ariaKeyShortcuts}
           aria-current={isActive ? 'page' : undefined}
+          aria-expanded={expanded}
+          aria-controls={controls}
           className={cn(
             'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-accent hover:text-foreground',
             FOCUS_RING,
@@ -1341,7 +1475,10 @@ function ProjectRow({
         {/* Folder icon + project name, clicking toggles expand */}
         <button
           type="button"
-          className={cn('flex min-h-6 min-w-0 flex-1 items-center gap-2 text-start', FOCUS_RING)}
+          className={cn(
+            'flex min-h-6 min-w-0 flex-1 items-center gap-2 text-start pointer-coarse:min-h-11',
+            FOCUS_RING,
+          )}
           onClick={toggleExpand}
           aria-label={
             isExpanded
