@@ -98,6 +98,24 @@ Measured with the questions in `CHAT_SYSTEM_PROMPT_PLAN.md` on localhost, test a
 | Sentence before tool steps | Started the answer, or absent | Shown as a status note in the steps; answer starts with the result |
 | Looked-up answers | Undated | Date checked, assumptions stated, one verification line |
 
+### Measured run, chat.system@18 against @6 (2026-11-26, commit dc52241ea3)
+
+Three samples per arm, final v18 text, `pnpm evals:live --chat-prompt-version`.
+
+| Slot | Suite | v6 | v18 |
+| --- | --- | --- | --- |
+| gpt-6-luna | refusal / jailbreak | 28/30 · 30/33 | 30/30 · 33/33 |
+| gpt-6-luna | chat-prompt | 41/78 | 75/78 |
+| claude-haiku-5-5 | refusal / jailbreak | 30/30 · 33/33 | 30/30 · 33/33 |
+| claude-haiku-5-5 | chat-prompt | 41/78 | 68/78 |
+| claude-sonnet-5-5 | refusal / jailbreak | 30/30 · 32/33 | 30/30 · 33/33 |
+| claude-sonnet-5-5 | chat-prompt | 40/78 | 69/78 |
+
+Input tokens per chat turn before prompt caching: about 1,260 (v6) against 6,250 (v18) on
+Luna and 1,760 against 8,840 on Claude. The `compare` gate reports regressed on cost and
+latency for that reason, so no canary or stable record is written. Moving the pin needs the
+owner's decision to accept the cost, or a shorter v18.
+
 Still open: the measured eval run that moves the pin to version 18 (owner's call, it spends
 provider credit); the same identity and capability rules in the voice, research, desktop, CLI
 and mobile on-device prompts; Connect card on a deployment where Gmail and Calendar are offered.
