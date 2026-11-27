@@ -55,7 +55,7 @@ describe('a reloaded turn the server recorded as stopped by the person', () => {
     const messages = reloadedTurn({ finishReason: 'stopped' });
     renderTranscript(messages);
 
-    expect(screen.getByText(/Response stopped\./i)).toBeTruthy();
+    expect(screen.getByText(/Response stopped\./i, { ignore: '[role="status"]' })).toBeTruthy();
     expect(screen.queryByText(/Continue generating/i)).toBeNull();
     expect(noticeFor(messages)).toBeNull();
   });

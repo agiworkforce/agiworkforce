@@ -9,7 +9,7 @@ import {
   MODEL_FAMILY_REGISTRY,
   normalizeBillingPlanTier,
   type BillingPlanTier,
-  type CloudWorkMode,
+  type CloudWorkModeRequest,
 } from '@agiworkforce/types';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -20,7 +20,7 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 
 type SendMessageOptions = {
   model?: string;
-  workMode?: CloudWorkMode;
+  workMode?: CloudWorkModeRequest;
   onTurnCommitted?: () => void;
 };
 
@@ -330,7 +330,7 @@ function arriveFromProjectPage(input: Parameters<typeof saveProjectChatHandoff>[
   return handoffId;
 }
 
-function sendFromProjectPage(workMode: CloudWorkMode, modelId?: string) {
+function sendFromProjectPage(workMode: CloudWorkModeRequest, modelId?: string) {
   arriveFromProjectPage({
     content: PROJECT_DRAFT,
     projectId: PROJECT_ID,
@@ -350,7 +350,7 @@ function planRequestNeverAnswers() {
   });
 }
 
-async function modeOfTheProjectTurn(): Promise<CloudWorkMode | undefined> {
+async function modeOfTheProjectTurn(): Promise<CloudWorkModeRequest | undefined> {
   render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
   await waitFor(() => expect(mocks.sendMessage).toHaveBeenCalledTimes(1));
   const [content, options] = mocks.sendMessage.mock.calls[0]!;
@@ -413,6 +413,15 @@ describe('the first message sent from a project page', () => {
 
     expect(await modeOfTheProjectTurn()).toBe('agiwork');
     expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+
+  it('lets the server decide a plain project message for an eligible account, never forcing Work', async () => {
+    signInOnPlan(WORK_TIER);
+    sendFromProjectPage('auto');
+
+    expect(await modeOfTheProjectTurn()).toBe('auto');
+    expect(useChatStore.getState().getComposerToggles(null).workMode).toBe('chat');
+    expect(useChatStore.getState().workModeByConversation).toEqual({});
   });
 
   it('stays ordinary chat for an eligible account that left the composer in Chat', async () => {

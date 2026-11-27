@@ -22,8 +22,12 @@ import {
 } from 'react-window';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
 import type { AssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence';
-import { settledActivityStatus } from '@agiworkforce/unified-chat';
-import { hasUnavailableWebSearch, type AgentActivityState } from '@agiworkforce/client-runtime';
+import { hasUnavailableWebSearch } from '@agiworkforce/client-runtime';
+import {
+  buildStreamAnnouncement,
+  readAgentActivityStatus,
+  RESPONSE_STOPPED_MESSAGE,
+} from './stream-announcement';
 import {
   formatUsageResetIn,
   getPlanMaxScheduledTasks,
@@ -36,6 +40,7 @@ import {
   type ScheduleFromTurn,
 } from '@/features/schedules/components/schedule-from-turn';
 import { isAccountWideUsageBlock } from '@features/chat/stores/account-usage-block';
+import { useChatStore } from '@shared/stores/web-chat-store';
 import type { MessageMetadata, MessageToolEntry } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import type { VariantInfo, VariantInfoByMessageId } from '@/features/chat/lib/messageThread';
@@ -118,6 +123,7 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   interrupted: 'the response stopped part way through; the part that arrived is kept above.',
   sharedFreeAllowance:
     'the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.',
+  timeBudget: 'this answer needed more time than one run allows and stopped before it was written.',
   emptyResponse: 'no response was returned.',
 };
 
@@ -1167,41 +1173,6 @@ const TRANSCRIPT_SCROLL_KEYS = new Set([
   ' ',
 ]);
 
-function readAgentActivityStatus(message: ChatMessage | undefined | null): unknown {
-  const activity = message?.metadata?.['agentActivity'];
-  if (!activity || typeof activity !== 'object' || !('status' in activity)) return undefined;
-  const state = activity as Pick<AgentActivityState, 'entries' | 'status'>;
-  return Array.isArray(state.entries) ? settledActivityStatus(state) : state.status;
-}
-
-export function buildStreamAnnouncement(message: ChatMessage | undefined): string {
-  // Reached when a turn ends without ever producing an assistant message - a
-  // rate limit, a rejected request, a dropped connection. Announcing the
-  // default here told a screen-reader user the response was complete when
-  // nothing had been written at all.
-  if (!message || message.role !== 'assistant') return 'No response was generated';
-  const activityStatus = readAgentActivityStatus(message);
-  if (activityStatus === 'awaiting-approval') {
-    return 'Response paused, waiting for your approval';
-  }
-  if (activityStatus === 'paused') return 'Response paused';
-  if (activityStatus === 'cancelled') {
-    return message.content.trim()
-      ? 'Response cancelled. Partial response saved.'
-      : 'Response cancelled';
-  }
-  if (activityStatus === 'failed' || message.error) {
-    return 'Response failed';
-  }
-  if (activityStatus === 'partial') {
-    return 'Response finished with errors';
-  }
-  if (message.metadata?.['finishReason'] === 'stopped') {
-    return 'Response cancelled. Partial response saved.';
-  }
-  return 'Response complete';
-}
-
 function subscribeToPrintScope(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
   observer.observe(document.documentElement, {
@@ -1307,7 +1278,27 @@ const ChatMessageListComponent = ({
   // Only a different transcript invalidates every measurement. A re-order
   // inside one transcript invalidates the rows it rewrote, and those alone: see
   // firstChangedGroupIndex and the effect that seeds them below.
-  const virtualizationKey = conversationId ?? groups[0]?.firstId ?? 'empty-transcript';
+  const firstGroupId = groups[0]?.firstId;
+  const transcriptIdentityRef = useRef({
+    conversationId,
+    firstGroupId,
+    key: conversationId ?? firstGroupId ?? 'empty-transcript',
+  });
+  if (
+    transcriptIdentityRef.current.conversationId !== conversationId ||
+    transcriptIdentityRef.current.firstGroupId !== firstGroupId
+  ) {
+    const renamedTranscript =
+      firstGroupId !== undefined && transcriptIdentityRef.current.firstGroupId === firstGroupId;
+    transcriptIdentityRef.current = {
+      conversationId,
+      firstGroupId,
+      key: renamedTranscript
+        ? transcriptIdentityRef.current.key
+        : (conversationId ?? firstGroupId ?? 'empty-transcript'),
+    };
+  }
+  const virtualizationKey = transcriptIdentityRef.current.key;
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: DEFAULT_TRANSCRIPT_ROW_HEIGHT,
     key: virtualizationKey,
@@ -1526,10 +1517,16 @@ const ChatMessageListComponent = ({
       : undefined;
   }, [lastMessage]);
 
-  const { suggestions: generatedFollowUps, pending: followUpsPending } = useGeneratedFollowUps({
+  const {
+    suggestions: generatedFollowUps,
+    pending: followUpsPending,
+    revealed: followUpsRevealed,
+  } = useGeneratedFollowUps({
     conversationId,
     messageId: lastMessage?.id,
-    enabled: showFollowUps && !temporaryChat,
+    enabled: showFollowUps,
+    generate: !temporaryChat,
+    typing: isUserTyping,
     cached: cachedFollowUps,
   });
   const searchUnavailable = useMemo(() => {
@@ -1798,7 +1795,9 @@ const ChatMessageListComponent = ({
     announcedPhaseRef.current = phase;
     setStreamAnnouncement(
       phase === 'settled'
-        ? buildStreamAnnouncement(lastMessage)
+        ? useChatStore.getState().accountUsageBlock
+          ? ''
+          : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
           ? 'Response paused, waiting for your approval'
           : 'Generating response',
@@ -2002,7 +2001,7 @@ const ChatMessageListComponent = ({
             <TranscriptNotice
               tone="neutral"
               icon={Square}
-              message="Response stopped."
+              message={RESPONSE_STOPPED_MESSAGE}
               action={{
                 label: 'Try again',
                 icon: RefreshCw,
@@ -2058,7 +2057,7 @@ const ChatMessageListComponent = ({
           )}
         </AnimatePresence>
 
-        {showFollowUps && lastMessage && !followUpsPending && (
+        {showFollowUps && followUpsRevealed && lastMessage && !followUpsPending && (
           <div
             className="mx-auto w-full max-w-3xl px-gutter-compact"
             data-testid="follow-up-suggestions-shell"
@@ -2095,6 +2094,7 @@ const ChatMessageListComponent = ({
       messages.length,
       generatedFollowUps,
       followUpsPending,
+      followUpsRevealed,
       searchUnavailable,
     ],
   );

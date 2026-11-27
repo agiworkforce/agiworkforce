@@ -6,6 +6,7 @@ import type { ChatMessage } from '@agiworkforce/unified-chat';
 import { getSelectableModels } from '@agiworkforce/types';
 import { LOCAL_MODEL_SERVERS, localModelId } from '@agiworkforce/local-runtime-contract';
 import { pickStandardModel } from '@/features/chat/lib/eligible-model';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '@/features/chat/lib/follow-up-timing';
 
 const ttsMock = vi.hoisted(() => {
   const state = { isSpeaking: false };
@@ -51,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true });
   Object.defineProperty(window, 'innerHeight', {
     value: DEFAULT_INNER_HEIGHT,
@@ -274,6 +276,12 @@ describe('groupMessages()', () => {
   });
 });
 
+async function passFollowUpIdleDelay() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+  });
+}
+
 describe('ChatMessageList rendering', () => {
   const messages = [
     makeMessage({ id: 'm1', role: 'user', content: 'Hello' }),
@@ -307,7 +315,8 @@ describe('ChatMessageList rendering', () => {
     expect(screen.getByTestId('transcript-end')).toHaveClass('pb-24');
   });
 
-  it('aligns follow-up suggestions to the composer content column when enabled', () => {
+  it('aligns follow-up suggestions to the composer content column when enabled', async () => {
+    vi.useFakeTimers();
     const messagesWithSuggestions = [
       messages[0]!,
       makeMessage({
@@ -325,7 +334,14 @@ describe('ChatMessageList rendering', () => {
       />,
     );
 
-    expect(screen.getByTestId('follow-up-suggestions-shell')).toHaveClass(
+    expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS - 1);
+    });
+    expect(screen.queryByTestId('follow-up-suggestions-shell')).toBeNull();
+    await passFollowUpIdleDelay();
+    vi.useRealTimers();
+    expect(await screen.findByTestId('follow-up-suggestions-shell')).toHaveClass(
       'mx-auto',
       'w-full',
       'max-w-3xl',
@@ -333,7 +349,8 @@ describe('ChatMessageList rendering', () => {
     );
   });
 
-  it('does not suggest another web search after the last turn could not search', () => {
+  it('does not suggest another web search after the last turn could not search', async () => {
+    vi.useFakeTimers();
     render(
       <ChatMessageList
         messages={[
@@ -376,8 +393,10 @@ describe('ChatMessageList rendering', () => {
       />,
     );
 
+    await passFollowUpIdleDelay();
+    vi.useRealTimers();
     expect(screen.queryByText('Search the web to verify')).not.toBeInTheDocument();
-    expect(screen.getByText('Explain the existing context')).toBeInTheDocument();
+    expect(await screen.findByText('Explain the existing context')).toBeInTheDocument();
   });
 
   it('marks only the last assistant message as the latest turn', () => {
@@ -596,7 +615,7 @@ describe('ChatMessageList rendering', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Response cancelled');
+      expect(screen.getByRole('status')).toHaveTextContent('Response stopped.');
       expect(screen.getByRole('status')).not.toHaveTextContent('Response complete');
     });
   });
@@ -1479,7 +1498,9 @@ describe('ChatMessageList Continue Generation', () => {
       />,
     );
     expect(continueButton()).not.toBeInTheDocument();
-    expect(screen.getByText('Response stopped.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Response stopped.', { ignore: '[role="status"]' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
