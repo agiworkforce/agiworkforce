@@ -7,6 +7,10 @@ import {
   type GeneratedFileWire,
 } from '@/lib/server/generated-file-persist';
 import { isGeneratedMediaStorageConfigured } from '@/lib/server/media-storage';
+import { FILE_PAGE_PREVIEW_MIME_TYPES } from '@agiworkforce/cloud-contracts';
+import { PAGE_PREVIEW_LIMITS } from '@/lib/server/page-preview-limits';
+import { buildPagePreviews, type BuiltPagePreviews } from '@/lib/server/page-previews';
+import { renderDeliveryPages } from './page-render';
 import type { E2BExecutor, SandboxFileEntry } from './types';
 
 export type { GeneratedFileWire };
@@ -86,6 +90,56 @@ export async function snapshotSandboxFiles(executor: E2BExecutor): Promise<Sandb
   return snapshot;
 }
 
+interface PreviewBudget {
+  files: number;
+  deadline: number;
+}
+
+async function pagePreviewsFor(
+  executor: E2BExecutor,
+  file: SandboxFileEntry,
+  bytes: Uint8Array,
+  budget: PreviewBudget,
+): Promise<BuiltPagePreviews | undefined> {
+  if (!FILE_PAGE_PREVIEW_MIME_TYPES.includes(mimeFor(file.name))) return undefined;
+  const remainingMs = budget.deadline - Date.now();
+  if (budget.files < 1 || remainingMs < 1) return undefined;
+  budget.files -= 1;
+  const started = Date.now();
+  try {
+    const delivery = await renderDeliveryPages(
+      executor,
+      file.path,
+      bytes,
+      AbortSignal.timeout(remainingMs),
+    );
+    if (!delivery) return undefined;
+    const built = await buildPagePreviews({
+      pages: delivery.pages,
+      totalPages: delivery.totalPages,
+      sourceSha256: delivery.sha256,
+    });
+    logger.info(
+      {
+        path: file.path,
+        pages: delivery.pages.length,
+        totalPages: delivery.totalPages,
+        reused: delivery.reused,
+        stored: built !== null,
+        durationMs: Date.now() - started,
+      },
+      '[e2b] page previews prepared for a generated file',
+    );
+    return built ?? undefined;
+  } catch (err) {
+    logger.warn(
+      { err, path: file.path, durationMs: Date.now() - started },
+      '[e2b] page previews failed; the file is delivered without them',
+    );
+    return undefined;
+  }
+}
+
 export interface HarvestResult {
   files: GeneratedFileWire[];
   failedCount: number;
@@ -134,6 +188,10 @@ export async function harvestGeneratedFiles(params: {
 
   const out: GeneratedFileWire[] = [];
   let failedCount = 0;
+  const previewBudget: PreviewBudget = {
+    files: PAGE_PREVIEW_LIMITS.filesPerTurn,
+    deadline: Date.now() + PAGE_PREVIEW_LIMITS.turnDeadlineMs,
+  };
   for (const f of changed.slice(0, MAX_FILES_PER_TURN)) {
     if (f.byteSize > MAX_GENERATED_FILE_BYTES) {
       logger.warn({ path: f.path, size: f.byteSize }, '[e2b] harvest skipped: file too large');
@@ -146,6 +204,7 @@ export async function harvestGeneratedFiles(params: {
         failedCount += 1;
         continue;
       }
+      const pagePreviews = await pagePreviewsFor(executor, f, bytes, previewBudget);
       const outcome = await persistGeneratedFileBytes({
         userId,
         organizationId,
@@ -158,6 +217,7 @@ export async function harvestGeneratedFiles(params: {
         prompt,
         ...(conversationId ? { conversationId } : {}),
         extraMetadata: { sandboxPath: f.path },
+        ...(pagePreviews ? { pagePreviews } : {}),
       });
       if (outcome.ok) {
         out.push(outcome.file);
