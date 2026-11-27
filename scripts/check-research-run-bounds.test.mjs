@@ -77,7 +77,7 @@ test('fails when a bound stops coming from configuration', () => {
 test('fails when a terminal path stops writing a report', () => {
   withRepo(
     (loop, contract) => [
-      loop.replaceAll("persistRun('interrupted'", "noPersist('interrupted'"),
+      loop.replaceAll(/persistRun\(\s*'interrupted'/g, "noPersist('interrupted'"),
       contract,
     ],
     (root) => {
