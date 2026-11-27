@@ -36,6 +36,15 @@ describe('incompleteTurnNoticeMessage', () => {
     expect(incompleteTurnNoticeMessage(message)).toMatch(/took too long to respond/i);
   });
 
+  it('names a turn that ran out of time distinctly from a provider timeout', () => {
+    const message = assistantMessage({ metadata: { errorCode: 'agent_time_budget_reached' } });
+    const text = incompleteTurnNoticeMessage(message);
+    expect(text).toMatch(/needed more time than one run allows/i);
+    expect(text).toMatch(/retry to start it again/i);
+    expect(text).not.toBe(INCOMPLETE_TURN_DEFAULT_MESSAGE);
+    expect(text).not.toMatch(/took too long to respond/i);
+  });
+
   it('names a capability or model restriction distinctly', () => {
     const message = assistantMessage({ metadata: { errorCode: 'provider_rejected_request' } });
     expect(incompleteTurnNoticeMessage(message)).toMatch(/could not complete this request/i);
