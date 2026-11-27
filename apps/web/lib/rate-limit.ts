@@ -284,6 +284,11 @@ export const rateLimitConfigs = {
     window: '1 m', // 60 conversation operations per minute
     failClosed: false,
   },
+  'connector-mail-send': {
+    limit: 10,
+    window: '1 m', // Each one sends an email the person cannot recall.
+    failClosed: true,
+  },
   'memory-summary': {
     limit: 10,
     window: '1 h',

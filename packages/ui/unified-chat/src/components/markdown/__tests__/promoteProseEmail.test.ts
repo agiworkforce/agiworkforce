@@ -44,3 +44,99 @@ describe('promoteProseEmailDraft', () => {
     expect(promoteProseEmailDraft(fenced)).toBe(fenced);
   });
 });
+
+const TWO_PROSE_DRAFTS = [
+  '**Formal**',
+  '**Subject: Request for a 12-Month Lease Renewal**',
+  '',
+  "Dear [Landlord's Name],",
+  '',
+  'I would like to renew my lease for another 12 months.',
+  '',
+  'Thank you,',
+  '[Your Name]',
+  '**Friendly**',
+  '**Subject: Can I renew my lease for another year?**',
+  '',
+  "Hi [Landlord's Name],",
+  '',
+  "I've enjoyed living here and would love to stay.",
+  '',
+  'Thanks!',
+  '[Your Name]',
+].join('\n');
+
+function emailFences(markdown: string): string[] {
+  return [...markdown.matchAll(/```email\n([\s\S]*?)\n```/g)].map((match) => match[1]!);
+}
+
+describe('promoteProseEmailDraft with several drafts', () => {
+  it('promotes every prose draft and keeps each label above its card', () => {
+    const out = promoteProseEmailDraft(TWO_PROSE_DRAFTS);
+    const fences = emailFences(out);
+    expect(fences).toHaveLength(2);
+    expect(parseEmailBlock(fences[0]!)?.draft.body.endsWith('Thank you,\n[Your Name]')).toBe(true);
+    expect(parseEmailBlock(fences[1]!)?.draft.subject).toBe(
+      'Can I renew my lease for another year?',
+    );
+    expect(out.startsWith('**Formal**\n```email')).toBe(true);
+    expect(out).toContain('```\n**Friendly**\n```email');
+  });
+
+  it('promotes a prose draft that follows a draft the model already fenced', () => {
+    const fenced = [
+      '### Formal',
+      '```email',
+      'Subject: Lease renewal',
+      '',
+      'Dear Ms Lee,',
+      '',
+      'Please renew my lease.',
+      '',
+      'Regards,',
+      'Sam',
+      '```',
+      '',
+      '### Friendly',
+      'Subject: Staying another year',
+      '',
+      'Hi Jo,',
+      '',
+      'Could we renew?',
+      '',
+      'Cheers,',
+      'Sam',
+    ].join('\n');
+    const out = promoteProseEmailDraft(fenced);
+    expect(emailFences(out)).toHaveLength(2);
+    expect(out).toContain('### Friendly\n```email\nTo:\nSubject: Staying another year');
+    expect(out.startsWith(fenced.split('\n### Friendly')[0]!)).toBe(true);
+  });
+
+  it('never takes a plain label right before the next draft as the signature', () => {
+    const out = promoteProseEmailDraft(
+      [
+        'Subject: Lease renewal',
+        'Dear Ms Lee,',
+        'Please renew my lease.',
+        'Thanks,',
+        'Sam',
+        'Friendly version',
+        'Subject: Staying on',
+        'Hi Jo,',
+        'Can we renew?',
+        'Cheers,',
+        'Sam',
+      ].join('\n'),
+    );
+    const fences = emailFences(out);
+    expect(fences).toHaveLength(2);
+    expect(parseEmailBlock(fences[0]!)?.draft.body.endsWith('Thanks,\nSam')).toBe(true);
+    expect(out).toContain('```\nFriendly version\n```email');
+  });
+
+  it('leaves a Subject line inside a code fence alone', () => {
+    const code = '```text\nSubject: Hi\n\nHi Sam,\n\nOk.\n\nThanks,\nA\n```';
+    expect(promoteProseEmailDraft(code)).toBe(code);
+  });
+});

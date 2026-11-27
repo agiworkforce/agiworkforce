@@ -225,6 +225,10 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
     eventTypes: ['tool_executed'],
   },
   {
+    route: 'chat/conversations/[id]/mail/route.ts',
+    eventTypes: ['tool_approval_decided', 'tool_executed'],
+  },
+  {
     route: 'chat/conversations/[id]/tool-grants/[grantId]/route.ts',
     eventTypes: ['connector_setting_changed'],
   },
