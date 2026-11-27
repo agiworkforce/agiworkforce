@@ -53,64 +53,98 @@ describe('RenderedPages', () => {
       );
     }
 
-    it('shows the selected slide large and every slide in the strip beneath, each a real page', async () => {
+    function slideFrames() {
+      return within(screen.getByTestId('rendered-slides')).getAllByRole('listitem');
+    }
+
+    const SLIDE_HEIGHT = 155;
+    const SLIDE_GAP = 12;
+    const PANEL_HEIGHT = 650;
+
+    function narrowPanel() {
+      const scroller = screen.getByTestId('rendered-deck-scroller');
+      const frames = slideFrames();
+      const contentHeight = frames.length * (SLIDE_HEIGHT + SLIDE_GAP);
+      const range = Math.max(contentHeight - PANEL_HEIGHT, 0);
+      let offset = 0;
+      Object.defineProperty(scroller, 'clientHeight', { value: PANEL_HEIGHT, configurable: true });
+      Object.defineProperty(scroller, 'scrollHeight', { value: contentHeight, configurable: true });
+      Object.defineProperty(scroller, 'scrollTop', {
+        configurable: true,
+        get: () => offset,
+        set: (next: number) => {
+          offset = Math.min(Math.max(next, 0), range);
+        },
+      });
+      scroller.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+      frames.forEach((item, index) => {
+        item.getBoundingClientRect = () =>
+          ({ top: 100 + index * (SLIDE_HEIGHT + SLIDE_GAP) - offset }) as DOMRect;
+      });
+      const scrollTo = (next: number) => {
+        scroller.scrollTop = next;
+        act(() => {
+          fireEvent.scroll(scroller);
+        });
+      };
+      return { scroller, range, scrollTo };
+    }
+
+    function openPresent() {
+      fireEvent.click(screen.getByRole('button', { name: 'Present' }));
+      return screen.getByRole('dialog', { name: 'Presenting Quarterly plan' });
+    }
+
+    it('shows every slide in one scroll, each as wide as the panel at its own shape, with no strip', async () => {
       renderDeck(3);
 
-      const strip = screen.getByTestId('rendered-thumbnails');
-      expect(within(strip).getAllByRole('button')).toHaveLength(3);
+      const list = screen.getByTestId('rendered-slides');
+      expect(list.style.width).toBe('100%');
+      expect(slideFrames()).toHaveLength(3);
+      for (const frame of slideFrames()) {
+        const picture = frame.firstElementChild as HTMLElement;
+        expect(picture.style.aspectRatio).toBe('1400 / 788');
+        expect(picture).toHaveClass('w-full');
+      }
+      expect(screen.queryByTestId('rendered-thumbnails')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Next slide' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Previous slide' })).toBeNull();
       expect(screen.getByTestId('rendered-page-indicator')).toHaveTextContent('Slide 1 / 3');
       await waitFor(() =>
-        expect(screen.getByRole('img', { name: 'Quarterly plan, slide 1' })).toBeInTheDocument(),
+        expect(screen.getByRole('img', { name: 'Quarterly plan, slide 2' })).toBeInTheDocument(),
       );
-      const requested = fetchMock.mock.calls.map((call) => call[0]);
-      expect(requested).toContain(`/api/files/${FILE_ID}/pages/1`);
-      expect(requested).toContain(`/api/files/${FILE_ID}/pages/2`);
+      expect(screen.getByRole('img', { name: 'Quarterly plan, slide 1' })).toBeInTheDocument();
       expect(fetchMock).toHaveBeenCalledWith(`/api/files/${FILE_ID}/pages/1`, {
         credentials: 'same-origin',
       });
     });
 
-    it('asks for each page once although the large view and the strip both show it', async () => {
-      renderDeck(3);
-      await waitFor(() => screen.getByRole('img', { name: 'Quarterly plan, slide 1' }));
+    it('moves the slide counter with the scroll, from the first slide to the last, in a narrow panel', () => {
+      renderDeck(5);
+      const indicator = () => screen.getByTestId('rendered-page-indicator');
+      const { range, scrollTo } = narrowPanel();
 
-      const firstPage = fetchMock.mock.calls.filter(
-        (call) => call[0] === `/api/files/${FILE_ID}/pages/1`,
-      );
-      expect(firstPage).toHaveLength(1);
+      scrollTo(1);
+      expect(indicator()).toHaveTextContent('Slide 1 / 5');
+      scrollTo(60);
+      expect(indicator()).toHaveTextContent('Slide 2 / 5');
+      scrollTo(range);
+      expect(indicator()).toHaveTextContent('Slide 5 / 5');
+      scrollTo(0);
+      expect(indicator()).toHaveTextContent('Slide 1 / 5');
     });
 
-    it('moves to the slide that is picked, by strip, by buttons and by arrow keys', async () => {
-      renderDeck(3);
-      const strip = screen.getByTestId('rendered-thumbnails');
-
-      fireEvent.click(within(strip).getByRole('button', { name: 'Slide 2' }));
-      expect(screen.getByTestId('rendered-page-indicator')).toHaveTextContent('Slide 2 / 3');
-      await waitFor(() => screen.getByRole('img', { name: 'Quarterly plan, slide 2' }));
-
-      fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
-      expect(screen.getByTestId('rendered-page-indicator')).toHaveTextContent('Slide 3 / 3');
-      expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
-
-      fireEvent.keyDown(screen.getByTestId('rendered-deck'), { key: 'ArrowLeft' });
-      expect(screen.getByTestId('rendered-page-indicator')).toHaveTextContent('Slide 2 / 3');
-      fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
-      expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
-    });
-
-    it('zooms the large slide in and out within its steps', () => {
+    it('offers Fit and a few zoom levels, Fit being the panel width', async () => {
       renderDeck(2);
-      const frame = () =>
-        screen.getByTestId('rendered-deck').querySelector('.mx-auto') as HTMLElement;
+      const trigger = screen.getByRole('button', { name: 'Zoom: Fit' });
 
-      expect(frame().style.width).toBe('100%');
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-      expect(frame().style.width).toBe('125%');
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-      expect(frame().style.width).toBe('50%');
-      expect(screen.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+      const options = await screen.findAllByRole('menuitemradio');
+      expect(options.map((option) => option.textContent)).toEqual(['Fit', '125%', '150%', '200%']);
+
+      fireEvent.click(screen.getByRole('menuitemradio', { name: '150%' }));
+      expect(screen.getByTestId('rendered-slides').style.width).toBe('150%');
+      expect(screen.getByRole('button', { name: 'Zoom: 150%' })).toBeInTheDocument();
     });
 
     it('says when it shows only the first slides of a longer file', () => {
@@ -122,13 +156,10 @@ describe('RenderedPages', () => {
     it('says so, in place of the slide, when one page cannot be loaded', async () => {
       renderDeck(3);
 
-      fireEvent.click(
-        within(screen.getByTestId('rendered-thumbnails')).getByRole('button', { name: 'Slide 3' }),
-      );
-
       await waitFor(() =>
-        expect(screen.getAllByText('This page could not be loaded.').length).toBeGreaterThan(0),
+        expect(within(slideFrames()[2]!).getByText('This page could not be loaded.')).toBeVisible(),
       );
+      expect(within(slideFrames()[0]!).queryByText('This page could not be loaded.')).toBeNull();
     });
 
     it('frees the page pictures it made when it closes', async () => {
@@ -138,6 +169,88 @@ describe('RenderedPages', () => {
       unmount();
 
       expect(revoke).toHaveBeenCalled();
+    });
+
+    describe('Present', () => {
+      it('opens a full-screen slideshow of one slide, focused, without fetching a page twice', async () => {
+        renderDeck(3);
+        await waitFor(() => screen.getByRole('img', { name: 'Quarterly plan, slide 1' }));
+        const fetchedBefore = fetchMock.mock.calls.length;
+
+        const show = openPresent();
+
+        expect(show).toHaveClass('inset-0', 'h-dvh', 'w-full', 'max-w-none', 'rounded-none');
+        expect(show).toHaveAttribute('aria-modal', 'true');
+        expect(document.activeElement).toBe(show);
+        expect(screen.getByTestId('rendered-deck-presenting-indicator')).toHaveTextContent('1 / 3');
+        expect(within(show).getAllByRole('img')).toHaveLength(1);
+        expect(within(show).getByRole('img', { name: 'Quarterly plan, slide 1' })).toBeVisible();
+        expect(fetchMock.mock.calls.length).toBe(fetchedBefore);
+      });
+
+      it('moves with the arrow keys and Space, and stops at the first and last slide', () => {
+        renderDeck(3);
+        const show = openPresent();
+        const indicator = () => screen.getByTestId('rendered-deck-presenting-indicator');
+
+        fireEvent.keyDown(show, { key: 'ArrowRight' });
+        expect(indicator()).toHaveTextContent('2 / 3');
+        fireEvent.keyDown(show, { key: ' ' });
+        expect(indicator()).toHaveTextContent('3 / 3');
+        fireEvent.keyDown(show, { key: 'ArrowRight' });
+        expect(indicator()).toHaveTextContent('3 / 3');
+        expect(within(show).getByRole('button', { name: 'Next slide' })).toBeDisabled();
+        fireEvent.keyDown(show, { key: 'ArrowLeft' });
+        expect(indicator()).toHaveTextContent('2 / 3');
+        fireEvent.keyDown(show, { key: 'Home' });
+        expect(indicator()).toHaveTextContent('1 / 3');
+        expect(within(show).getByRole('button', { name: 'Previous slide' })).toBeDisabled();
+        fireEvent.click(within(show).getByRole('button', { name: 'Next slide' }));
+        expect(indicator()).toHaveTextContent('2 / 3');
+        expect(screen.getByRole('dialog', { name: 'Presenting Quarterly plan' })).toBe(show);
+      });
+
+      it('starts on the slide the panel shows and leaves the panel on the slide it ended on', async () => {
+        renderDeck(5);
+        const { scroller, range, scrollTo } = narrowPanel();
+        scrollTo(range);
+        expect(screen.getByTestId('rendered-page-indicator')).toHaveTextContent('Slide 5 / 5');
+
+        const show = openPresent();
+        expect(screen.getByTestId('rendered-deck-presenting-indicator')).toHaveTextContent('5 / 5');
+        fireEvent.keyDown(show, { key: 'ArrowLeft' });
+        fireEvent.keyDown(show, { key: 'ArrowLeft' });
+        fireEvent.keyDown(show, { key: 'PageUp' });
+        fireEvent.click(within(show).getByRole('button', { name: 'Stop presenting' }));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        expect(screen.getByTestId('rendered-page-indicator')).toHaveTextContent('Slide 2 / 5');
+        expect(scroller.scrollTop).toBe(SLIDE_HEIGHT + SLIDE_GAP);
+      });
+
+      it('keeps focus inside while open, closes on Escape and gives focus back to Present', async () => {
+        const escapes: boolean[] = [];
+        const onKeyDown = (event: KeyboardEvent) => {
+          if (event.key === 'Escape') escapes.push(event.defaultPrevented);
+        };
+        document.addEventListener('keydown', onKeyDown);
+        renderDeck(3);
+        const present = screen.getByRole('button', { name: 'Present' });
+        present.focus();
+        const show = openPresent();
+
+        act(() => {
+          present.focus();
+        });
+        expect(show.contains(document.activeElement)).toBe(true);
+
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(present));
+        expect(escapes).toEqual([true]);
+        document.removeEventListener('keydown', onKeyDown);
+      });
     });
   });
 

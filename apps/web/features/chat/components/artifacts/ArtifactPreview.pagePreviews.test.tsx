@@ -123,7 +123,9 @@ describe('ArtifactPreview · rendered pages of a generated file', () => {
 
     expect(await screen.findByTestId('rendered-deck')).toBeInTheDocument();
     expect(screen.queryByTestId('presentation-workspace')).toBeNull();
-    expect(screen.getByTestId('rendered-thumbnails').querySelectorAll('button')).toHaveLength(2);
+    expect(screen.getByTestId('rendered-slides').querySelectorAll('li')).toHaveLength(2);
+    expect(screen.queryByTestId('rendered-thumbnails')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Present' })).toBeInTheDocument();
   });
 
   it('shows the real pages of a Word document stacked, in place of the converted text', async () => {
