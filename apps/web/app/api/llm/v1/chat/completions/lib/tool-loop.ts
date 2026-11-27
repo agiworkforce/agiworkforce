@@ -6430,22 +6430,6 @@ export async function* runToolLoop(
         serverSearchWithoutSources =
           canonicalSources.length === 0 && !requiredSearchNoResults && !serverSearchUnavailable;
       }
-      if (canonicalSources.length > 0) {
-        const queryValue = isWebSearchTool(tc.qualifiedName)
-          ? tc.args['query']
-          : isUrlFetchTool(tc.qualifiedName)
-            ? tc.args['url']
-            : undefined;
-        yield encoder.encode(
-          eventStream.emit({
-            type: 'source-list',
-            toolCallId: tc.id,
-            ...(typeof queryValue === 'string' ? { query: queryValue } : {}),
-            sources: canonicalSources,
-          }),
-        );
-      }
-
       // Searched before fetched, and the two events below go out in that same
       // order, because the browser lists sources in the order they arrive. A
       // ledger position the model was handed has to be the position the reader
@@ -6466,6 +6450,28 @@ export async function* runToolLoop(
           fetchedSources.push(source);
           sourcesAdded = true;
         }
+      }
+
+      // The journal keeps only this event, so a page carries its ledger number
+      // here too: a turn rebuilt from the journal has no other record of which
+      // page each `[n]` names. Read only, never allocated: numbering is above.
+      if (canonicalSources.length > 0) {
+        const queryValue = isWebSearchTool(tc.qualifiedName)
+          ? tc.args['query']
+          : isUrlFetchTool(tc.qualifiedName)
+            ? tc.args['url']
+            : undefined;
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'source-list',
+            toolCallId: tc.id,
+            ...(typeof queryValue === 'string' ? { query: queryValue } : {}),
+            sources: canonicalSources.map((canonical) => {
+              const position = sourcePositions.get(normalizeSourceUrlKey(canonical.url));
+              return position === undefined ? canonical : { ...canonical, position };
+            }),
+          }),
+        );
       }
 
       messages.push({

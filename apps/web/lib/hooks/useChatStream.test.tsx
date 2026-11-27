@@ -15,9 +15,12 @@ import {
   getProviderOfferings,
   getDefaultModelFor,
   AGENT_EVENT_SCHEMA_VERSION,
+  type AgentEventEnvelope,
 } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { savedMessageId } from '@/features/chat/lib/pending-message-saves';
+import { foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
+import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
 import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { useChatStream, saveMessageToDb } from './useChatStream';
 import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
@@ -1380,6 +1383,122 @@ describe('useChatStream', () => {
           status: 'completed',
           stopReason: 'end-turn',
         },
+      );
+    });
+
+    it('saves the numbered sources and steps a search turn streams, as the detached settle folds them', async () => {
+      const conversation = { ...TEMP_CONVERSATION, id: 'conv-turn-evidence', isTemporary: false };
+      useChatStore.setState({
+        conversations: [conversation],
+        activeConversationId: conversation.id,
+      });
+
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: conversation.id,
+        turnId: 'turn-search-evidence',
+      };
+      const sources = [
+        { url: 'https://news.example/a', title: 'A', snippet: 'first', position: 1 },
+        { url: 'https://news.example/b', title: 'B', snippet: 'second', position: 2 },
+        { url: 'https://news.example/c', title: 'C', snippet: 'third', position: 3 },
+      ];
+      const answer = 'C says so. [3] A agrees. [1]';
+      const envelopes = [
+        { type: 'lifecycle', phase: 'started' },
+        {
+          type: 'tool-execution-start',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          category: 'web-search',
+          summary: 'Searching the web',
+          input: { query: 'news' },
+        },
+        {
+          type: 'tool-execution-end',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          output: 'results',
+          isError: false,
+          elapsedMs: 300,
+        },
+        { type: 'source-list', toolCallId: 'call-1', query: 'news', sources },
+        { type: 'text-delta', delta: answer },
+        { type: 'stop', reason: 'end-turn' },
+      ].map((event, sequence) => ({ ...base, sequence, emittedAtMs: 1_000 + sequence, event }));
+      const frames: unknown[] = envelopes.map((envelope) => ({
+        choices: [
+          {
+            delta: {
+              ...(envelope.event.type === 'text-delta' ? { content: answer } : {}),
+              x_agent_event: envelope,
+            },
+          },
+        ],
+      }));
+      frames.splice(4, 0, {
+        choices: [
+          {
+            delta: {
+              x_search_results: {
+                content: sources.map((source) => ({
+                  type: 'web_search_result',
+                  url: source.url,
+                  title: source.title,
+                  encrypted_content: source.snippet,
+                  position: source.position,
+                })),
+              },
+            },
+          },
+        ],
+      });
+      const streamBody =
+        frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join('') + 'data: [DONE]\n\n';
+
+      const saveBodies: Array<Record<string, unknown>> = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.includes('/api/llm/')) {
+          const encoder = new TextEncoder();
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(streamBody));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: new Headers() },
+          );
+        }
+        if (url.includes('/messages')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          saveBodies.push(body);
+          return new Response(JSON.stringify({ message: { id: body['id'] ?? 'saved-message' } }), {
+            status: 200,
+          });
+        }
+        return new Response('{}', { status: 200 });
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('what does the news say', {
+          conversationId: conversation.id,
+        });
+      });
+
+      await vi.waitFor(() =>
+        expect(saveBodies.some((body) => body['role'] === 'assistant')).toBe(true),
+      );
+      const metadata = saveBodies.find((body) => body['role'] === 'assistant')?.[
+        'metadata'
+      ] as Record<string, unknown>;
+      const folded = foldTurnEvidence(envelopes as AgentEventEnvelope[]);
+      expect(metadata['searchResults']).toEqual(citedSourcesFirst(answer, folded.searchResults));
+      expect(metadata['searchResults']).toEqual([sources[0], sources[2], sources[1]]);
+      expect((metadata['agentActivity'] as { entries: unknown[] }).entries).toEqual(
+        folded.agentActivity?.entries,
       );
     });
   });

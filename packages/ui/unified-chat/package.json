@@ -48,6 +48,7 @@
     "./streaming-table-hold": "./src/components/markdown/streamingTableHold.ts",
     "./place-facts": "./src/lib/place-facts.ts",
     "./message-sources": "./src/lib/message-sources.ts",
+    "./turn-evidence": "./src/lib/turn-evidence.ts",
     "./text-direction": "./src/components/markdown/textDirection.ts",
     "./answer-document": "./src/lib/answer-document.ts",
     "./highlight-languages": "./src/components/markdown/highlightLanguages.ts",

@@ -253,11 +253,8 @@ import {
   CONTINUE_GENERATION_INSTRUCTION,
   isMessageContinuable,
 } from '@/features/chat/lib/continue-generation';
-import {
-  collapseDuplicateAgentActivityErrors,
-  humanizeAgentEventEnvelope,
-  isTerminalAgentEventEnvelope,
-} from '@/features/chat/lib/agent-activity-notice';
+import { isTerminalAgentEventEnvelope } from '@/features/chat/lib/agent-activity-notice';
+import { applyTurnEvidenceEvent } from '@agiworkforce/unified-chat/turn-evidence';
 import {
   hasCanonicalToolActivity,
   insertCitationMarkers,
@@ -2230,15 +2227,18 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     patchMessageMeta({ citations: [...citationsInModelMarkerOrder] });
   };
 
-  const applySourceListEvent = (event: AgentEventEnvelope['event']) => {
-    if (event.type !== 'source-list' || event.sources.length === 0) return;
-    mergeSearchResults(
-      event.sources.map((source) => ({
-        url: source.url,
-        title: source.title || source.url,
-        snippet: displaySourceSnippet(source.snippet),
-      })),
+  const applyTurnEvidence = (envelope: AgentEventEnvelope): AgentActivityState => {
+    const existing = existingSearchResults();
+    const next = applyTurnEvidenceEvent<SearchResult>(
+      { agentActivity: currentAgentActivity, searchResults: existing },
+      envelope,
     );
+    if (next.searchResults !== existing) {
+      currentSearchResults = [...next.searchResults];
+      setSearchResults(assistantMessageId, currentSearchResults, conversationId);
+    }
+    currentAgentActivity = next.agentActivity;
+    return next.agentActivity;
   };
 
   // A turn that gets the structured `x_agent_event` stream (the managed cloud
@@ -3213,10 +3213,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             }
           }
           sawRealAgentEvent = true;
-          applySourceListEvent(envelope.event);
-          currentAgentActivity = collapseDuplicateAgentActivityErrors(
-            applyAgentActivityEvent(currentAgentActivity, humanizeAgentEventEnvelope(envelope)),
-          );
+          applyTurnEvidence(envelope);
           patchMessageMeta({ agentActivity: currentAgentActivity });
           reconcileNativeWebSearchEntry();
           publishCloudRunReference({ lastSequence: envelope.sequence });
@@ -3361,17 +3358,11 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 agentEnvelope.event.delta,
               ).pending;
             }
-            applySourceListEvent(agentEnvelope.event);
             const previousAgentActivity = currentAgentActivity;
-            currentAgentActivity = collapseDuplicateAgentActivityErrors(
-              applyAgentActivityEvent(
-                currentAgentActivity,
-                humanizeAgentEventEnvelope(agentEnvelope),
-              ),
-            );
+            const nextAgentActivity = applyTurnEvidence(agentEnvelope);
             if (
-              currentAgentActivity.entries !== previousAgentActivity?.entries ||
-              currentAgentActivity.status !== previousAgentActivity?.status
+              nextAgentActivity.entries !== previousAgentActivity?.entries ||
+              nextAgentActivity.status !== previousAgentActivity?.status
             ) {
               patchMessageMeta({ agentActivity: currentAgentActivity });
             }

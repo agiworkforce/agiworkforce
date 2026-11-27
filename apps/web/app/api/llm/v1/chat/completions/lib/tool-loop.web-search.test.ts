@@ -282,6 +282,7 @@ describe('tool-loop web_search integration', () => {
             url: 'https://news.example/today',
             title: 'Today in the news',
             snippet: 'A summary of the top stories.',
+            position: 1,
           },
         ],
       });
@@ -490,6 +491,69 @@ describe('tool-loop web_search integration', () => {
         query: 'today news',
         max_results: 5,
       });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('journals each source under the number the model was shown, across the searches of a turn', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(toolCallStream('web_search', { query: 'first' }, 'call_numbered_1'))
+      .mockResolvedValueOnce(toolCallStream('web_search', { query: 'second' }, 'call_numbered_2'))
+      .mockResolvedValueOnce(finalAnswerStream('Both agree. [1] [3]'));
+
+    const batches = [
+      ['https://news.example/a', 'https://news.example/b'],
+      ['https://news.example/b', 'https://news.example/c'],
+    ];
+    let batch = 0;
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            results: (batches[batch++] ?? []).map((url) => ({
+              title: `Page ${url.slice(-1)}`,
+              url,
+              snippet: 's',
+            })),
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const output = await collect(
+        runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
+      );
+
+      const journalled = agentEvents(output).flatMap((entry) =>
+        entry.event.type === 'source-list'
+          ? entry.event.sources.map((source) => [source.url, source.position] as const)
+          : [],
+      );
+      expect(journalled).toEqual([
+        ['https://news.example/a', 1],
+        ['https://news.example/b', 2],
+        ['https://news.example/b', 2],
+        ['https://news.example/c', 3],
+      ]);
+
+      const wire = new Map<string, number>();
+      for (const line of output.split('\n')) {
+        if (!line.startsWith('data: {') || !line.includes('x_search_results')) continue;
+        const payload = JSON.parse(line.slice('data: '.length)) as {
+          choices: Array<{
+            delta: { x_search_results?: { content?: Array<{ url: string; position: number }> } };
+          }>;
+        };
+        for (const result of payload.choices[0]?.delta.x_search_results?.content ?? []) {
+          wire.set(result.url, result.position);
+        }
+      }
+      expect(Object.fromEntries(journalled)).toEqual(Object.fromEntries(wire));
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
