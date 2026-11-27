@@ -55,21 +55,22 @@ describe('an assistant turn whose metadata was not saved', () => {
     );
     expect(screen.getByRole('alert')).toHaveTextContent(ASSISTANT_CONTENT_CHANGED_MESSAGE);
     expect(screen.getByRole('button', { name: 'Reopen saved chat' })).toBeInTheDocument();
-    expect(screen.queryByText(/answer and its sources will still be here/i)).toBeNull();
+    expect(screen.queryByText(/won't survive a reload/i)).toBeNull();
     expect(screen.queryByText(/response saved/i)).toBeNull();
   });
 
   it('says what will not survive a reload', () => {
     render(<MessageBubble message={assistantMessage({ metadataNotSaved: true })} />);
 
-    expect(screen.getByText(/were not saved/i)).toBeInTheDocument();
-    expect(screen.getByText(/after a reload/i)).toBeInTheDocument();
+    expect(
+      screen.getByText("Steps and reasoning here won't survive a reload."),
+    ).toBeInTheDocument();
   });
 
   it('says nothing on an ordinary turn', () => {
     render(<MessageBubble message={assistantMessage()} />);
 
-    expect(screen.queryByText(/were not saved/i)).toBeNull();
+    expect(screen.queryByText(/won't survive a reload/i)).toBeNull();
   });
 
   it('says nothing on a user message, which has no metadata of its own to lose', () => {
@@ -79,6 +80,6 @@ describe('an assistant turn whose metadata was not saved', () => {
       />,
     );
 
-    expect(screen.queryByText(/were not saved/i)).toBeNull();
+    expect(screen.queryByText(/won't survive a reload/i)).toBeNull();
   });
 });

@@ -712,8 +712,7 @@ interface Message {
   };
 }
 
-const INTERRUPTED_ARTIFACT_NOTICE =
-  'This artifact was saved from a partial response. It may not include later output.';
+const INTERRUPTED_ARTIFACT_NOTICE = 'This was saved from a partial response and may be incomplete.';
 const ARTIFACT_PROSE_SLOT = '\u2063agi-artifact-slot\u2063';
 const INTERRUPTED_ARTIFACT_ACTION = 'Regenerate';
 
@@ -3532,7 +3531,7 @@ const MessageBubbleComponent = function MessageBubble({
             >
               <span className="min-w-0 text-xs">
                 {awaitingApproval
-                  ? 'This saved artifact is partial. The response awaits approval, and this copy may not include later output.'
+                  ? 'This partial copy may be incomplete while the response awaits approval.'
                   : INTERRUPTED_ARTIFACT_NOTICE}
               </span>
               {onRegenerate && !awaitingApproval && (
@@ -3929,7 +3928,7 @@ const MessageBubbleComponent = function MessageBubble({
                 <TranscriptNotice
                   tone="neutral"
                   icon={CircleAlert}
-                  message="The tool steps and reasoning shown here were not saved. The answer and its sources will still be here after a reload; the rest of this turn will not."
+                  message="Steps and reasoning here won't survive a reload."
                 />
               </div>
             )}
@@ -3941,10 +3940,10 @@ const MessageBubbleComponent = function MessageBubble({
                 icon={CircleAlert}
                 message={
                   searchNotice === 'no-results'
-                    ? "Web search didn't return results for this turn, so the answer relies on the model's own knowledge."
+                    ? 'Web search found no results.'
                     : searchNotice === 'memory-grounded'
-                      ? 'This answer came from your saved memories, not the web. Ask to search the web for current sources.'
-                      : "The answer used the model's own knowledge. Ask to search the web for current sources."
+                      ? 'Answered from your memories.'
+                      : 'Answered without a web search.'
                 }
                 action={
                   onRegenerate

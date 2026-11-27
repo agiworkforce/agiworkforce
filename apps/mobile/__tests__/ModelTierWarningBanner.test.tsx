@@ -24,11 +24,7 @@ describe('the notice for a model the account cannot use', () => {
     const onChooseModel = jest.fn();
     render(<ModelTierWarningBanner onChooseModel={onChooseModel} />);
 
-    expect(
-      screen.getByText(
-        'Fixture Cloud Model is not included in your plan. Choose an available model.',
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Fixture Cloud Model is not included in your plan.')).toBeOnTheScreen();
     const choose = screen.getByRole('button', { name: 'Choose a model' });
     expect(choose).toHaveStyle({ minHeight: 44 });
     fireEvent.press(choose);

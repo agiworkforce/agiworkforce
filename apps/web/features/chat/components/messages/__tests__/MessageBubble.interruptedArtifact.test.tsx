@@ -63,7 +63,7 @@ describe('WEB-USE-STREAMING-ARTIFACT-INTERRUPTING-01 · transcript card', () => 
     render(<MessageBubble message={assistantMessage()} onRegenerate={onRegenerate} />);
 
     expect(screen.getByTestId(NOTICE)).toHaveTextContent('saved from a partial response');
-    expect(screen.getByTestId(NOTICE)).toHaveTextContent('may not include later output');
+    expect(screen.getByTestId(NOTICE)).toHaveTextContent('may be incomplete');
 
     await userEvent.click(screen.getByRole('button', { name: 'Regenerate' }));
 
@@ -125,9 +125,9 @@ describe('partial artifact approval presentation', () => {
     );
     const notice = screen.getByTestId(NOTICE);
     expect(notice).toHaveTextContent(
-      'This saved artifact is partial. The response awaits approval',
+      'This partial copy may be incomplete while the response awaits approval.',
     );
-    expect(notice).toHaveTextContent('may not include later output');
+    expect(notice).toHaveTextContent('may be incomplete');
     expect(notice).not.toHaveTextContent(/stopped|regenerate/i);
     expect(within(notice).queryByRole('button')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();

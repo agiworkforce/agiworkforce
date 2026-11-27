@@ -49,7 +49,7 @@ export function ModelTierWarningBanner({ onChooseModel }: { onChooseModel?: () =
           }}
           numberOfLines={2}
         >
-          {model.name} is not included in your plan. Choose an available model.
+          {model.name} is not included in your plan.
         </Text>
         {onChooseModel ? (
           <PressableBox
