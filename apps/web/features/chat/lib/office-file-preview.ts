@@ -170,6 +170,57 @@ async function slideImages(
   return out;
 }
 
+const FOOTER_BAND_START = 0.88;
+const MAX_FOOTER_CHARS = 80;
+const FOOTER_PLACEHOLDERS = new Set(['dt', 'sldNum', 'ftr']);
+const CONTENT_PLACEHOLDERS = new Set(['body', 'obj']);
+const PAGE_NUMBER_ANYWHERE = /^(?:slide|page)\s+\d{1,3}(?:\s*(?:\/|of)\s*\d{1,3})?$/i;
+
+function slideHeight(presentationXml: string | null | undefined): number | null {
+  if (!presentationXml) return null;
+  const size = elementsByLocalName(parseXml(presentationXml), 'sldSz')[0];
+  const height = Number(size?.getAttribute('cy'));
+  return Number.isFinite(height) && height > 0 ? height : null;
+}
+
+function shapeCenterRatio(shape: Element, height: number | null): number | null {
+  if (height === null) return null;
+  const transform = elementsByLocalName(shape, 'xfrm')[0];
+  const offset = transform ? elementsByLocalName(transform, 'off')[0] : undefined;
+  const extent = transform ? elementsByLocalName(transform, 'ext')[0] : undefined;
+  const top = Number(offset?.getAttribute('y'));
+  const size = Number(extent?.getAttribute('cy'));
+  if (!Number.isFinite(top) || !Number.isFinite(size)) return null;
+  return (top + size / 2) / height;
+}
+
+function probeShapeText(shape: Element): { text: string; paragraphs: number } | null {
+  const lines: string[] = [];
+  let length = 0;
+  for (const paragraph of shape.getElementsByTagNameNS('*', 'p')) {
+    const parts: string[] = [];
+    for (const part of paragraphParts(paragraph)) {
+      length += part.length;
+      if (length > MAX_FOOTER_CHARS * 2) return null;
+      parts.push(part);
+    }
+    const line = parts.join('').replace(/\s+/g, ' ').trim();
+    if (line) lines.push(line);
+  }
+  return { text: lines.join(' '), paragraphs: lines.length };
+}
+
+function isFooterShape(shape: Element, placeholder: string | null, height: number | null): boolean {
+  if (placeholder !== null && FOOTER_PLACEHOLDERS.has(placeholder)) return true;
+  if (placeholder !== null && placeholder !== 'body') return false;
+  const probe = probeShapeText(shape);
+  if (!probe || !probe.text) return false;
+  if (PAGE_NUMBER_ANYWHERE.test(probe.text)) return true;
+  const ratio = shapeCenterRatio(shape, height);
+  if (ratio === null || ratio < FOOTER_BAND_START) return false;
+  return probe.text.length <= MAX_FOOTER_CHARS && probe.paragraphs <= 2;
+}
+
 export async function pptxToSlidesMarkdown(data: ArrayBuffer): Promise<string> {
   const archive = await openOfficeArchive(data);
   const { zip } = archive;
@@ -177,46 +228,46 @@ export async function pptxToSlidesMarkdown(data: ArrayBuffer): Promise<string> {
     .map((path) => ({ path, match: SLIDE_PATH.exec(path) }))
     .filter((entry): entry is { path: string; match: RegExpExecArray } => entry.match !== null)
     .sort((a, b) => Number(a.match[1]) - Number(b.match[1]));
+  const height = slideHeight(await officeMemberText(archive, 'ppt/presentation.xml'));
 
   const rendered: string[] = [];
   const budget = new PresentationTextBudget();
   for (const slide of slides) {
     const xml = await officeMemberText(archive, slide.path);
     if (!xml) continue;
-    budget.spend(2 + (rendered.length > 0 ? 7 : 0));
+    budget.spend(rendered.length > 0 ? 7 : 0);
     const titles: string[] = [];
     const body: string[] = [];
-    const footers: string[] = [];
+    const placeholders = new Set<string>();
     const document = parseXml(xml);
     for (const shape of elementsByLocalName(document, 'sp')) {
       const placeholder = elementsByLocalName(shape, 'ph')[0]?.getAttribute('type') ?? null;
-      if (placeholder === 'dt' || placeholder === 'sldNum') continue;
-      const target =
-        placeholder === 'title' || placeholder === 'ctrTitle'
-          ? titles
-          : placeholder === 'ftr'
-            ? footers
-            : body;
+      if (placeholder !== null) placeholders.add(placeholder);
+      if (isFooterShape(shape, placeholder, height)) continue;
+      const target = placeholder === 'title' || placeholder === 'ctrTitle' ? titles : body;
       for (const paragraph of shape.getElementsByTagNameNS('*', 'p')) {
         const text = boundedText(paragraphParts(paragraph), budget);
         if (text) target.push(text);
       }
     }
+    const titleSlide =
+      placeholders.has('ctrTitle') ||
+      (rendered.length === 0 && ![...placeholders].some((type) => CONTENT_PLACEHOLDERS.has(type)));
+    budget.spend(titleSlide ? 2 : 3);
     const [firstBody, ...restBody] = body;
     budget.spend(Math.max(0, titles.length - 1));
     const title = (titles.length > 0 ? titles.join(' ') : firstBody) ?? `Slide ${slide.match[1]}`;
     if (titles.length === 0 && firstBody === undefined) budget.spend(title.length);
-    const bullets = titles.length > 0 ? body : restBody;
-    budget.spend(3 * (bullets.length + footers.length));
+    const lines = titles.length > 0 ? body : restBody;
+    budget.spend(3 * lines.length);
     const tables = elementsByLocalName(document, 'tbl')
       .map((table) => tableMarkdown(table, budget))
       .filter(Boolean);
     const images = await slideImages(archive, slide.path, document, budget);
     rendered.push(
       [
-        `# ${title}`,
-        ...bullets.map((line) => `- ${line}`),
-        ...footers.map((line) => `_${line}_`),
+        `${titleSlide ? '#' : '##'} ${title}`,
+        ...(titleSlide ? lines.flatMap((line) => ['', line]) : lines.map((line) => `- ${line}`)),
         ...tables.map((table) => `\n${table}`),
         ...images.map((image) => `\n${image}`),
       ].join('\n'),

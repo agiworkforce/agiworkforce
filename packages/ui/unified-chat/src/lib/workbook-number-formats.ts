@@ -5,10 +5,19 @@ export interface DateTimeFormat {
   seconds: boolean;
 }
 
+export interface DecimalAffixes {
+  prefix: string;
+  suffix: string;
+}
+
 export interface DecimalFormat {
   kind: 'number';
   prefix: string;
   suffix: string;
+  /** The text around a negative number when the code has its own negative section. */
+  negative: DecimalAffixes | null;
+  /** The text a zero shows when the code has a zero section. */
+  zero: string | null;
   minIntegerDigits: number;
   decimals: number;
   point: boolean;
@@ -208,6 +217,8 @@ function decimalFormat(tokens: readonly FormatToken[]): DecimalFormat | null {
     kind: 'number',
     prefix,
     suffix,
+    negative: null,
+    zero: null,
     minIntegerDigits,
     decimals: fraction.length,
     point: point !== -1,
@@ -216,10 +227,53 @@ function decimalFormat(tokens: readonly FormatToken[]): DecimalFormat | null {
   };
 }
 
+function sameDigits(first: DecimalFormat, other: DecimalFormat): boolean {
+  return (
+    first.minIntegerDigits === other.minIntegerDigits &&
+    first.decimals === other.decimals &&
+    first.point === other.point &&
+    first.grouped === other.grouped &&
+    first.percent === other.percent
+  );
+}
+
+function literalText(tokens: readonly FormatToken[]): string | null {
+  let text = '';
+  for (const token of tokens) {
+    if (token.kind !== 'literal') return null;
+    text += token.text;
+  }
+  return text;
+}
+
+function withSections(numeric: readonly FormatToken[][]): DecimalFormat | null {
+  const first = decimalFormat(numeric[0]!);
+  if (!first || numeric.length === 1) return first;
+  const negative = decimalFormat(numeric[1]!);
+  if (!negative || !sameDigits(first, negative)) return null;
+  let zero: string | null = null;
+  if (numeric.length === 3) {
+    const zeroSection = decimalFormat(numeric[2]!);
+    if (zeroSection) {
+      if (!sameDigits(first, zeroSection)) return null;
+      zero = `${zeroSection.prefix}${showMagnitude(0, zeroSection).digits}${zeroSection.suffix}`;
+    } else {
+      zero = literalText(numeric[2]!);
+      if (zero === null) return null;
+    }
+  }
+  return {
+    ...first,
+    negative: { prefix: negative.prefix, suffix: negative.suffix },
+    zero,
+  };
+}
+
 /**
  * Reads a spreadsheet number format code. Returns null for anything this module cannot
- * show faithfully: several numeric sections, colours, conditions, fractions, scientific,
- * fill and padding characters, elapsed time, sub-second time and unknown letters.
+ * show faithfully: colours, conditions, fractions, scientific, fill and padding characters,
+ * elapsed time, sub-second time, unknown letters, and positive, negative and zero sections
+ * that differ in more than the text around their digits.
  */
 export function parseNumberFormat(code: string): NumberFormat | null {
   if (code.length === 0 || code.length > MAX_FORMAT_CODE_CHARS) return null;
@@ -227,12 +281,12 @@ export function parseNumberFormat(code: string): NumberFormat | null {
   if (!sections) return null;
   const textSection = sections.length > 1 && sections[sections.length - 1]!.some(isText);
   const numeric = textSection ? sections.slice(0, -1) : sections;
-  if (numeric.length !== 1) return null;
+  if (numeric.length < 1 || numeric.length > 3) return null;
+  if (numeric.some((tokens) => tokens.some(isText))) return null;
   const tokens = numeric[0]!;
-  if (tokens.some(isText)) return null;
-  return tokens.some((token) => token.kind === 'part' || token.kind === 'meridiem')
-    ? dateTimeFormat(tokens)
-    : decimalFormat(tokens);
+  const timed = tokens.some((token) => token.kind === 'part' || token.kind === 'meridiem');
+  if (timed) return numeric.length === 1 ? dateTimeFormat(tokens) : null;
+  return withSections(numeric);
 }
 
 function isText(token: FormatToken): boolean {
@@ -287,16 +341,29 @@ function groupThousands(digits: string): string {
   return groups.join(',');
 }
 
-function showDecimal(value: number, format: DecimalFormat): string | null {
+function showMagnitude(value: number, format: DecimalFormat): { digits: string; zero: boolean } {
   const { whole, fraction } = roundToPlaces(
     Math.abs(value),
     format.percent ? 2 : 0,
     format.decimals,
   );
-  if (value < 0 && !/[1-9]/.test(whole) && !/[1-9]/.test(fraction)) return null;
   const padded = whole.padStart(format.minIntegerDigits, '0');
   const integer = format.grouped ? groupThousands(padded) : padded;
-  return `${value < 0 ? '-' : ''}${format.prefix}${integer}${format.point ? `.${fraction}` : ''}${format.suffix}`;
+  return {
+    digits: `${integer}${format.point ? `.${fraction}` : ''}`,
+    zero: !/[1-9]/.test(whole) && !/[1-9]/.test(fraction),
+  };
+}
+
+function showDecimal(value: number, format: DecimalFormat): string | null {
+  if (value === 0 && format.zero !== null) return format.zero;
+  const { digits, zero } = showMagnitude(value, format);
+  if (value < 0) {
+    if (format.negative) return `${format.negative.prefix}${digits}${format.negative.suffix}`;
+    if (zero) return null;
+    return `-${format.prefix}${digits}${format.suffix}`;
+  }
+  return `${format.prefix}${digits}${format.suffix}`;
 }
 
 function pad(value: number, width: number): string {

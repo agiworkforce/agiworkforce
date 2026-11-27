@@ -1,7 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Code2, X, FileCode, PanelRightOpen, FolderDown } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { Code2, X, FileCode, PanelRightOpen, FolderDown, ShieldCheck } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { Button, EmptyState } from '@agiworkforce/ui';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
@@ -53,6 +61,12 @@ import { useUIStore } from '@shared/stores/layout-store';
 import { TASK_DOCK_ARTIFACTS_LABEL, TASK_DOCK_LABEL } from '../../lib/agi-work';
 import { useOverlayDialog } from '../../hooks/use-overlay-dialog';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
+import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
+import { ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL } from '@/features/onboarding/lib/artifact-storage-notice-copy';
+import type { ArtifactMenuItem } from './ArtifactMoreMenu';
+import { takeArtifactOpener } from './artifact-panel-focus';
+
+const PANEL_FOCUSABLE = 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 const ARTIFACT_CONFLICT_NOTICE =
   'Someone else changed this artifact first, so their version is shown. Your edit is kept as the latest version.';
@@ -182,6 +196,8 @@ function ArtifactViewer({
   onRequestEdits,
   liveRuntime,
   awaitingApproval,
+  panelMenuItems,
+  headerAccessory,
 }: {
   artifact: Artifact;
   versionHistory: SharedArtifact[];
@@ -195,6 +211,8 @@ function ArtifactViewer({
   onRequestEdits?: (prompt: string) => boolean;
   liveRuntime: boolean;
   awaitingApproval: boolean;
+  panelMenuItems: readonly ArtifactMenuItem[];
+  headerAccessory: ReactNode;
 }) {
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -213,6 +231,8 @@ function ArtifactViewer({
         {...(onRequestEdits ? { onRequestEdits } : {})}
         liveRuntime={liveRuntime}
         awaitingApproval={awaitingApproval}
+        panelMenuItems={panelMenuItems}
+        headerAccessory={headerAccessory}
       />
     </div>
   );
@@ -664,7 +684,58 @@ export function ArtifactsPanel({
     [onRequestEdits, isModalOverlay, setPanelOpen],
   );
 
+  const { openSettings } = useSettingsModal();
+  const openerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (panelOpen) {
+      const opener = takeArtifactOpener();
+      if (!opener) return;
+      openerRef.current = opener;
+      const frame = requestAnimationFrame(() => {
+        panelRef.current?.querySelector<HTMLElement>(PANEL_FOCUSABLE)?.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener?.isConnected) opener.focus();
+    return undefined;
+  }, [panelOpen]);
+
+  const downloadAll = useCallback(() => {
+    toast.promise(downloadAllArtifacts(artifacts), {
+      loading: 'Preparing artifact download…',
+      success: 'Artifact download ready',
+      error: (error) => toUserMessage(error, 'Could not download artifacts'),
+    });
+  }, [artifacts]);
+
+  const panelMenuItems: ArtifactMenuItem[] = [
+    ...(artifacts.length > 1
+      ? [
+          {
+            id: 'download-all',
+            label: 'Download all',
+            ariaLabel: 'Download all artifacts as zip',
+            icon: FolderDown,
+            onSelect: downloadAll,
+          },
+        ]
+      : []),
+    {
+      id: 'privacy-settings',
+      label: ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL,
+      icon: ShieldCheck,
+      testId: 'artifact-privacy-settings',
+      onSelect: () => openSettings('privacy'),
+    },
+  ];
+
   if (!panelOpen) return null;
+
+  const viewingArtifact = Boolean(selectedArtifact) && !showStreamingView;
+  const tabCount = tabs.length + (streamingArtifact ? 1 : 0);
+  const saveProblem = persistenceDegraded || cloudSyncStatus === 'error';
 
   return (
     <>
@@ -694,66 +765,58 @@ export function ArtifactsPanel({
         {/* @container: this strip lives inside the split pane, which can be
             dragged down to MIN_SIDE_PANEL_WIDTH while the window stays wide, so
             viewport breakpoints would reveal labels at a width it never has. */}
-        <div className="@container flex items-center justify-between border-b border-border/30 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <PanelRightOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <h2 className="shrink-0 text-h5 text-foreground">Artifacts</h2>
-            {artifacts.length > 0 && (
-              <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-caption font-medium text-primary">
-                {artifacts.length}
-              </span>
-            )}
-            {persistenceDegraded && (
-              <span
-                className="shrink-0 whitespace-nowrap text-caption text-danger"
-                title="Browser storage is full, so artifacts are not being saved. They will disappear when this tab is closed."
-              >
-                Not saved
-              </span>
-            )}
-            {cloudSyncStatus !== 'idle' && (
-              <span
-                className={cn(
-                  'shrink-0 whitespace-nowrap text-caption',
-                  cloudSyncStatus === 'error' ? 'text-danger' : 'text-muted-foreground',
-                )}
-                title={cloudSyncStatus === 'error' ? (cloudSyncError ?? undefined) : undefined}
-              >
-                {cloudSyncStatus === 'syncing'
-                  ? 'Saving…'
-                  : cloudSyncStatus === 'error'
-                    ? 'Couldn’t save · retrying'
-                    : 'Saved'}
-              </span>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <NewArtifactMenu
-              conversationId={activeConversationId ?? null}
-              {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
-            />
-            {artifacts.length > 1 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  toast.promise(downloadAllArtifacts(artifacts), {
-                    loading: 'Preparing artifact download…',
-                    success: 'Artifact download ready',
-                    error: (error) => toUserMessage(error, 'Could not download artifacts'),
-                  });
-                }}
-                className="h-7 px-2 text-xs"
-                title="Download all artifacts as zip"
-                aria-label="Download all artifacts as zip"
-              >
-                <FolderDown className="h-3.5 w-3.5" />
-                <span className="ms-1 hidden @[26rem]:inline">Download all</span>
-              </Button>
-            )}
-            {/* A selected artifact's preview toolbar carries Close, so this one
-                appears only when nothing is selected. */}
-            {!selectedArtifact && (
+        {!viewingArtifact && (
+          <div className="@container flex items-center justify-between border-b border-border/30 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+              <PanelRightOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <h2 className="shrink-0 text-h5 text-foreground">Artifacts</h2>
+              {artifacts.length > 0 && (
+                <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-caption font-medium text-primary">
+                  {artifacts.length}
+                </span>
+              )}
+              {persistenceDegraded && (
+                <span
+                  className="shrink-0 whitespace-nowrap text-caption text-danger"
+                  title="Browser storage is full, so artifacts are not being saved. They will disappear when this tab is closed."
+                >
+                  Not saved
+                </span>
+              )}
+              {cloudSyncStatus !== 'idle' && (
+                <span
+                  className={cn(
+                    'shrink-0 whitespace-nowrap text-caption',
+                    cloudSyncStatus === 'error' ? 'text-danger' : 'text-muted-foreground',
+                  )}
+                  title={cloudSyncStatus === 'error' ? (cloudSyncError ?? undefined) : undefined}
+                >
+                  {cloudSyncStatus === 'syncing'
+                    ? 'Saving…'
+                    : cloudSyncStatus === 'error'
+                      ? 'Couldn’t save · retrying'
+                      : 'Saved'}
+                </span>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <NewArtifactMenu
+                conversationId={activeConversationId ?? null}
+                {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
+              />
+              {artifacts.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={downloadAll}
+                  className="h-7 px-2 text-xs"
+                  title="Download all artifacts as zip"
+                  aria-label="Download all artifacts as zip"
+                >
+                  <FolderDown className="h-3.5 w-3.5" />
+                  <span className="ms-1 hidden @[26rem]:inline">Download all</span>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -763,48 +826,63 @@ export function ArtifactsPanel({
               >
                 <X className="h-4 w-4" />
               </Button>
-            )}
+            </div>
           </div>
-        </div>
+        )}
 
         {taskDockOpen && <SlotTabs onShowTaskDock={() => setPanelOpen(false)} />}
 
-        <ArtifactPrivacyNotice />
+        {viewingArtifact && saveProblem && (
+          <p
+            role="status"
+            className="shrink-0 border-b border-border/30 px-4 py-1.5 text-caption text-danger"
+            title={
+              persistenceDegraded
+                ? 'Browser storage is full, so artifacts are not being saved. They will disappear when this tab is closed.'
+                : (cloudSyncError ?? undefined)
+            }
+            data-testid="artifact-save-problem"
+          >
+            {persistenceDegraded ? 'Not saved' : 'Couldn’t save · retrying'}
+          </p>
+        )}
 
         {artifacts.length === 0 && !streamingArtifact ? (
           <ArtifactsEmptyState />
         ) : (
           <>
-            <div className="border-b border-border/20 px-3 py-2">
-              <div className="flex gap-1 overflow-x-auto scrollbar-none">
-                {tabs.map(({ artifact, memberIds }) => (
-                  <ArtifactTab
-                    key={artifact.id}
-                    artifact={artifact}
-                    isSelected={selectedArtifact ? memberIds.has(selectedArtifact.id) : false}
-                    onSelect={() => selectArtifact(artifact.id)}
-                  />
-                ))}
-                {streamingArtifact && (
-                  <button
-                    onClick={() => selectArtifact(streamingArtifact.artifactId)}
-                    className={cn(
-                      'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
-                      showStreamingView
-                        ? 'bg-primary/15 text-primary'
-                        : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                    )}
-                    title={streamingArtifact.title}
-                  >
-                    <span
-                      className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary"
-                      aria-hidden="true"
+            {(!viewingArtifact || tabCount > 1) && (
+              <div className="border-b border-border/20 px-3 py-2">
+                <div className="flex gap-1 overflow-x-auto scrollbar-none">
+                  {tabs.map(({ artifact, memberIds }) => (
+                    <ArtifactTab
+                      key={artifact.id}
+                      artifact={artifact}
+                      isSelected={selectedArtifact ? memberIds.has(selectedArtifact.id) : false}
+                      onSelect={() => selectArtifact(artifact.id)}
                     />
-                    <span className="max-w-[120px] truncate">{streamingArtifact.title}</span>
-                  </button>
-                )}
+                  ))}
+                  {streamingArtifact && (
+                    <button
+                      onClick={() => selectArtifact(streamingArtifact.artifactId)}
+                      className={cn(
+                        'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+                        showStreamingView
+                          ? 'bg-primary/15 text-primary'
+                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                      )}
+                      title={streamingArtifact.title}
+                    >
+                      <span
+                        className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-primary"
+                        aria-hidden="true"
+                      />
+                      <span className="max-w-[120px] truncate">{streamingArtifact.title}</span>
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {selectedConflict && (
               <div
@@ -836,7 +914,7 @@ export function ArtifactsPanel({
               </div>
             )}
 
-            <div className="flex flex-1 flex-col overflow-hidden bg-background">
+            <div className="relative flex flex-1 flex-col overflow-hidden bg-background">
               {showStreamingView && streamingArtifact ? (
                 <StreamingArtifactView artifact={streamingArtifact} />
               ) : selectedArtifact ? (
@@ -853,6 +931,13 @@ export function ArtifactsPanel({
                   projectSave={projectSave}
                   {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
                   liveRuntime={selectedArtifactKey === selectedArtifact.id}
+                  panelMenuItems={panelMenuItems}
+                  headerAccessory={
+                    <NewArtifactMenu
+                      conversationId={activeConversationId ?? null}
+                      {...(onRequestEdits ? { onRequestEdits: requestEdits } : {})}
+                    />
+                  }
                 />
               ) : (
                 <ArtifactsEmptyState />
@@ -860,6 +945,7 @@ export function ArtifactsPanel({
             </div>
           </>
         )}
+        <ArtifactPrivacyNotice className="absolute inset-x-3 bottom-3 z-[var(--z-content-raised)] shadow-e2" />
       </div>
     </>
   );

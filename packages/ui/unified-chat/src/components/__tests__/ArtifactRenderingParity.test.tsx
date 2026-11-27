@@ -143,7 +143,7 @@ describe('parseTabular', () => {
 describe('SpreadsheetArtifact interactions', () => {
   const csv = 'name,score\nCharlie,5\nAlice,30\nBob,7';
 
-  it('renders CSV content (the real produced format) as a table', () => {
+  it('renders CSV content (the real produced format) as a sheet', () => {
     render(
       <SpreadsheetArtifact
         artifact={makeArtifact({ id: 't1', type: 'spreadsheet', content: csv })}
@@ -151,33 +151,23 @@ describe('SpreadsheetArtifact interactions', () => {
     );
     expect(screen.getByTestId('spreadsheet-table')).toBeDefined();
     expect(screen.getByText('Alice')).toBeDefined();
-    expect(screen.getByText(/3 rows · 2 columns/)).toBeDefined();
+    expect(screen.getAllByRole('rowheader')).toHaveLength(4);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(2);
   });
 
-  it('sorts numerically on header click and cycles asc → desc → original', () => {
+  it('keeps the rows in file order, since a read-only sheet does not reorder them', () => {
     render(
       <SpreadsheetArtifact
         artifact={makeArtifact({ id: 't2', type: 'spreadsheet', content: csv })}
       />,
     );
-    const table = screen.getByTestId('spreadsheet-table');
-    const firstColumnValues = () =>
-      within(table)
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => row.querySelectorAll('td')[1]!.textContent);
+    const firstColumnValues = within(screen.getByTestId('spreadsheet-table'))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.querySelectorAll('td')[0]!.textContent);
 
-    expect(firstColumnValues()).toEqual(['Charlie', 'Alice', 'Bob']);
-
-    const scoreHeader = screen.getByTitle('Sort by score');
-    fireEvent.click(scoreHeader);
-    expect(firstColumnValues()).toEqual(['Charlie', 'Bob', 'Alice']);
-
-    fireEvent.click(scoreHeader);
-    expect(firstColumnValues()).toEqual(['Alice', 'Bob', 'Charlie']);
-
-    fireEvent.click(scoreHeader);
-    expect(firstColumnValues()).toEqual(['Charlie', 'Alice', 'Bob']);
+    expect(firstColumnValues).toEqual(['name', 'Charlie', 'Alice', 'Bob']);
+    expect(screen.queryByTitle('Sort by score')).toBeNull();
   });
 
   it('selects a cell and copies it with Ctrl+C', async () => {
@@ -190,7 +180,7 @@ describe('SpreadsheetArtifact interactions', () => {
       />,
     );
     fireEvent.click(screen.getByText('Alice'));
-    const grid = screen.getByRole('group');
+    const grid = screen.getByRole('grid');
     await act(async () => {
       fireEvent.keyDown(grid, { key: 'c', ctrlKey: true });
     });
@@ -207,7 +197,7 @@ describe('SpreadsheetArtifact interactions', () => {
     );
     const note = screen.getByTestId('spreadsheet-truncation-note');
     expect(note.textContent).toContain(
-      `Showing first ${SPREADSHEET_ROW_CAP} of ${SPREADSHEET_ROW_CAP + 20} rows`,
+      `Showing first ${SPREADSHEET_ROW_CAP} of ${SPREADSHEET_ROW_CAP + 21} rows`,
     );
     expect(screen.queryByText(`r${SPREADSHEET_ROW_CAP + 5}`)).toBeNull();
   });
