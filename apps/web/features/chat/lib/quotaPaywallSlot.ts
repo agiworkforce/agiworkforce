@@ -19,6 +19,13 @@ const SERVER_RECOVERY_ACTIONS = new Set<RenderableRecoveryAction>([
   'top_up',
   'upgrade',
   'view_usage',
+  'manage_billing',
+  'contact_support',
+]);
+
+const OUT_OF_CHAT_RECOVERY_ACTIONS: ReadonlySet<RenderableRecoveryAction> = new Set([
+  'manage_billing',
+  'contact_support',
 ]);
 
 /**
@@ -87,7 +94,9 @@ export function resolveQuotaPaywallSlot(input: {
     requiredTier: nextTier ?? 'basic',
     reason: input.message || block.reason,
     recoveryAction,
-    showUpgradeCta: block.showUpgradeCta && (nextTier !== null || recoveryAction === 'top_up'),
+    showUpgradeCta:
+      OUT_OF_CHAT_RECOVERY_ACTIONS.has(recoveryAction) ||
+      (block.showUpgradeCta && (nextTier !== null || recoveryAction === 'top_up')),
     showResetTime: block.showResetTime,
     suggestStandardModel: block.suggestStandardModel,
     ...(input.resetAt ? { resetAt: input.resetAt } : {}),

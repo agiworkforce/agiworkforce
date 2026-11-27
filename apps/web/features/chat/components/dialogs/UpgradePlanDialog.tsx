@@ -64,6 +64,9 @@ import {
 
 export type UpgradeTarget = SelectablePaidPlan;
 export type UpgradeAction = 'checkout' | 'join-waitlist' | 'open-waitlist';
+export interface UpgradeContext {
+  reason?: string;
+}
 type UpgradeAccess = 'checking' | 'checkout' | 'waitlist';
 
 interface UpgradePlanDialogProps {
@@ -71,6 +74,7 @@ interface UpgradePlanDialogProps {
   onOpenChange: (open: boolean) => void;
   currentTier?: string;
   targetTier?: UpgradeTarget | null;
+  reason?: string | null;
   waitlistApplies?: boolean;
   onUpgrade: (plan: UpgradeTarget, action: UpgradeAction) => void;
 }
@@ -367,6 +371,7 @@ export function UpgradePlanDialog({
   // "the user is on Free", or a paid subscriber is shown Free as their plan.
   currentTier: reportedTier,
   targetTier = null,
+  reason = null,
   waitlistApplies = false,
   onUpgrade,
 }: UpgradePlanDialogProps) {
@@ -465,7 +470,10 @@ export function UpgradePlanDialog({
               this row. Without the reserved gutter the × lands on top of the
               heading. Same reservation DialogHeader makes. */}
           <div className="mb-6 flex items-start justify-between pe-10">
-            <h2 className="text-h2 text-foreground">{title}</h2>
+            <div>
+              <h2 className="text-h2 text-foreground">{title}</h2>
+              {reason ? <p className="mt-2 text-sm text-muted-foreground">{reason}</p> : null}
+            </div>
           </div>
 
           {showAll ? (
