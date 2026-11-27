@@ -2,16 +2,24 @@ import 'server-only';
 
 import { z } from 'zod';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
-import { INTERACTIVE_CARD_SCHEMA_VERSION, type InteractiveCard } from '@agiworkforce/types';
+import {
+  INTERACTIVE_CARD_SCHEMA_VERSION,
+  WEATHER_TOOL_NAME,
+  weatherAnswerUiBody,
+  weatherConditionLabel,
+  type InteractiveCard,
+  type WeatherCardContent,
+} from '@agiworkforce/types';
 
-export const WEATHER_TOOL_NAME = 'get_weather';
+export { WEATHER_TOOL_NAME };
 
 const WEATHER_TIMEOUT_MS = 6000;
 const DEFAULT_DAYS = 7;
-const HOURS_AHEAD = 24;
+const HOURS_REPORTED = 24;
+const STRIP_POINTS = 5;
+const STRIP_STEP_HOURS = 3;
+const STRIP_FIRST_HOUR = 9;
 const MAX_DAYS = 10;
-const MAX_DAY_TILES = 4;
-const DEFAULT_DAY_TILES = 3;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const WeatherToolInputSchema = z
@@ -102,40 +110,8 @@ export function createWeatherToolDefinition() {
   };
 }
 
-// WMO weather interpretation codes, as Open-Meteo reports them.
-const WMO_CONDITIONS: Record<number, string> = {
-  0: 'Clear',
-  1: 'Mostly clear',
-  2: 'Partly cloudy',
-  3: 'Overcast',
-  45: 'Fog',
-  48: 'Freezing fog',
-  51: 'Light drizzle',
-  53: 'Drizzle',
-  55: 'Heavy drizzle',
-  56: 'Freezing drizzle',
-  57: 'Freezing drizzle',
-  61: 'Light rain',
-  63: 'Rain',
-  65: 'Heavy rain',
-  66: 'Freezing rain',
-  67: 'Freezing rain',
-  71: 'Light snow',
-  73: 'Snow',
-  75: 'Heavy snow',
-  77: 'Snow grains',
-  80: 'Light showers',
-  81: 'Showers',
-  82: 'Heavy showers',
-  85: 'Snow showers',
-  86: 'Heavy snow showers',
-  95: 'Thunderstorm',
-  96: 'Thunderstorm with hail',
-  99: 'Thunderstorm with hail',
-};
-
 export function weatherCondition(code: unknown): string {
-  return typeof code === 'number' ? (WMO_CONDITIONS[code] ?? 'Mixed') : 'Unknown';
+  return weatherConditionLabel(code);
 }
 
 const GeocodeResultSchema = z.object({
@@ -148,6 +124,9 @@ const GeocodeResultSchema = z.object({
   timezone: z.string().optional(),
 });
 type GeocodeResult = z.infer<typeof GeocodeResultSchema>;
+
+const NumberSeries = z.array(z.number().nullable());
+const TextSeries = z.array(z.string().nullable());
 
 const ForecastSchema = z.object({
   timezone: z.string().optional(),
@@ -164,16 +143,21 @@ const ForecastSchema = z.object({
   hourly: z
     .object({
       time: z.array(z.string()),
-      temperature_2m: z.array(z.number().nullable()),
-      precipitation_probability: z.array(z.number().nullable()).optional(),
+      temperature_2m: NumberSeries,
+      precipitation_probability: NumberSeries.optional(),
+      weather_code: NumberSeries.optional(),
     })
     .optional(),
   daily: z.object({
     time: z.array(z.string()),
-    weather_code: z.array(z.number().nullable()),
-    temperature_2m_max: z.array(z.number().nullable()),
-    temperature_2m_min: z.array(z.number().nullable()),
-    precipitation_probability_max: z.array(z.number().nullable()).optional(),
+    weather_code: NumberSeries,
+    temperature_2m_max: NumberSeries,
+    temperature_2m_min: NumberSeries,
+    precipitation_probability_max: NumberSeries.optional(),
+    sunrise: TextSeries.optional(),
+    sunset: TextSeries.optional(),
+    wind_speed_10m_max: NumberSeries.optional(),
+    wind_direction_10m_dominant: NumberSeries.optional(),
   }),
 });
 type Forecast = z.infer<typeof ForecastSchema>;
@@ -260,10 +244,10 @@ async function forecast(
   );
   url.searchParams.set(
     'daily',
-    'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,' +
+      'sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant',
   );
-  url.searchParams.set('hourly', 'temperature_2m,precipitation_probability');
-  url.searchParams.set('forecast_hours', String(HOURS_AHEAD));
+  url.searchParams.set('hourly', 'temperature_2m,precipitation_probability,weather_code');
   url.searchParams.set('timezone', 'auto');
   url.searchParams.set('forecast_days', String(days));
   if (units === 'fahrenheit') {
@@ -276,10 +260,55 @@ async function forecast(
   return parsed.data;
 }
 
+type Units = 'celsius' | 'fahrenheit';
+
+function round(value: number | null | undefined): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null;
+}
+
+function inOtherUnit(value: number | null | undefined, units: Units): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return Math.round(units === 'fahrenheit' ? ((value - 32) * 5) / 9 : (value * 9) / 5 + 32);
+}
+
+function otherUnits(units: Units): Units {
+  return units === 'fahrenheit' ? 'celsius' : 'fahrenheit';
+}
+
+const LOCAL_TIME_RE = /T(\d{2}):(\d{2})/;
+
+/** A provider's local ISO time ("2026-11-27T16:21") as a clock reading ("4:21 PM"). */
+export function localClock(localIso: string, withMinutes = true): string | null {
+  const match = LOCAL_TIME_RE.exec(localIso);
+  if (!match) return null;
+  const h = Number(match[1]);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  const suffix = h < 12 ? 'AM' : 'PM';
+  return withMinutes ? `${hour}:${match[2]} ${suffix}` : `${hour} ${suffix}`;
+}
+
+function localHour(localIso: string): number | null {
+  const match = LOCAL_TIME_RE.exec(localIso);
+  return match ? Number(match[1]) : null;
+}
+
+const COMPASS_POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+export function compassPoint(degrees: number | null | undefined): string | null {
+  if (typeof degrees !== 'number' || !Number.isFinite(degrees)) return null;
+  const normalized = ((degrees % 360) + 360) % 360;
+  return COMPASS_POINTS[Math.round(normalized / 45) % COMPASS_POINTS.length] ?? null;
+}
+
+function noonUtc(isoDate: string): Date | null {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function dayLabel(isoDate: string, index: number): string {
   if (index === 0) return 'Today';
-  const date = new Date(`${isoDate}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return isoDate;
+  const date = noonUtc(isoDate);
+  if (!date) return isoDate;
   return date.toLocaleDateString('en-US', {
     weekday: 'short',
     day: 'numeric',
@@ -288,8 +317,37 @@ function dayLabel(isoDate: string, index: number): string {
   });
 }
 
-function round(value: number | null | undefined): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null;
+function relativeDay(isoDate: string, index: number): string {
+  if (index === 0) return 'Today';
+  if (index === 1) return 'Tomorrow';
+  return (
+    noonUtc(isoDate)?.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) ?? isoDate
+  );
+}
+
+function longDate(isoDate: string): string {
+  return (
+    noonUtc(isoDate)?.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }) ?? isoDate
+  );
+}
+
+function highest(values: Array<number | null>): number | null {
+  const known = values.filter((value): value is number => value !== null);
+  return known.length > 0 ? Math.max(...known) : null;
+}
+
+export interface WeatherHour {
+  /** Local time at the place, as the provider sends it. */
+  time: string;
+  label: string;
+  conditions: string;
+  temperature: number | null;
+  rainChance: number | null;
 }
 
 export interface WeatherDay {
@@ -298,13 +356,22 @@ export interface WeatherDay {
   conditions: string;
   high: number | null;
   low: number | null;
+  /** The high and low in the other unit. */
+  highOtherUnit: number | null;
+  lowOtherUnit: number | null;
   rainChance: number | null;
+  daytimeRainChance: number | null;
+  overnightRainChance: number | null;
+  sunrise: string | null;
+  sunset: string | null;
+  windSpeedMax: number | null;
+  windDirection: string | null;
 }
 
 export interface WeatherReport {
   place: string;
   timezone: string | undefined;
-  units: 'celsius' | 'fahrenheit';
+  units: Units;
   current:
     | {
         time: string;
@@ -315,168 +382,213 @@ export interface WeatherReport {
         wind: number | null;
       }
     | undefined;
+  /** The first asked day the forecast covers, or null when none was asked or covered. */
+  focusDate: string | null;
   days: WeatherDay[];
-  /** The next hours, local time, when the provider sent them. */
-  hours: Array<{ label: string; temperature: number | null; rainChance: number | null }>;
-}
-
-function hourLabel(localIso: string): string {
-  const m = /T(\d{2}):/.exec(localIso);
-  if (!m) return localIso;
-  const h = Number(m[1]);
-  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
+  /** Up to a day of hours, local time: from now for today, from midnight for a later day. */
+  hours: WeatherHour[];
 }
 
 export function buildWeatherReport(
   place: GeocodeResult,
   data: Forecast,
-  units: 'celsius' | 'fahrenheit',
+  units: Units,
+  focusDates: readonly string[] = [],
 ): WeatherReport {
   const name = [place.name, place.admin1, place.country]
     .filter((part, i, all): part is string => Boolean(part) && all.indexOf(part) === i)
     .join(', ');
   const daily = data.daily;
+  const hourly = data.hourly;
+  const allHours: WeatherHour[] = (hourly?.time ?? []).map((time, i) => ({
+    time,
+    label: localClock(time, false) ?? time,
+    conditions: weatherConditionLabel(hourly?.weather_code?.[i] ?? undefined),
+    temperature: round(hourly?.temperature_2m[i]),
+    rainChance: round(hourly?.precipitation_probability?.[i]),
+  }));
+
+  const days: WeatherDay[] = daily.time.map((date, i) => {
+    const sunrise = daily.sunrise?.[i] ?? null;
+    const sunset = daily.sunset?.[i] ?? null;
+    const nextSunrise = daily.sunrise?.[i + 1] ?? null;
+    const daytime =
+      sunrise && sunset
+        ? allHours.filter((hour) => hour.time >= sunrise && hour.time < sunset)
+        : [];
+    const overnight = sunset
+      ? allHours.filter(
+          (hour) =>
+            hour.time >= sunset &&
+            (nextSunrise ? hour.time < nextSunrise : hour.time.startsWith(date)),
+        )
+      : [];
+    return {
+      date,
+      label: dayLabel(date, i),
+      conditions: weatherConditionLabel(daily.weather_code[i] ?? undefined),
+      high: round(daily.temperature_2m_max[i]),
+      low: round(daily.temperature_2m_min[i]),
+      highOtherUnit: inOtherUnit(daily.temperature_2m_max[i], units),
+      lowOtherUnit: inOtherUnit(daily.temperature_2m_min[i], units),
+      rainChance: round(daily.precipitation_probability_max?.[i]),
+      daytimeRainChance: highest(daytime.map((hour) => hour.rainChance)),
+      overnightRainChance: highest(overnight.map((hour) => hour.rainChance)),
+      sunrise: sunrise ? localClock(sunrise) : null,
+      sunset: sunset ? localClock(sunset) : null,
+      windSpeedMax: round(daily.wind_speed_10m_max?.[i]),
+      windDirection: compassPoint(daily.wind_direction_10m_dominant?.[i]),
+    };
+  });
+
+  const focusDate = days.find((day) => focusDates.includes(day.date))?.date ?? null;
+  const heroDate = focusDate ?? days[0]?.date;
+  const current = data.current;
+  const start =
+    !focusDate || focusDate === days[0]?.date
+      ? current
+        ? allHours.findIndex((hour) => hour.time > current.time)
+        : allHours.findIndex((hour) => heroDate !== undefined && hour.time.startsWith(heroDate))
+      : allHours.findIndex((hour) => hour.time.startsWith(focusDate));
+
   return {
     place: name,
     timezone: data.timezone ?? place.timezone,
     units,
-    current: data.current
+    current: current
       ? {
-          time: data.current.time,
-          conditions: weatherCondition(data.current.weather_code),
-          temperature: round(data.current.temperature_2m),
-          feelsLike: round(data.current.apparent_temperature),
-          humidity: round(data.current.relative_humidity_2m),
-          wind: round(data.current.wind_speed_10m),
+          time: current.time,
+          conditions: weatherConditionLabel(current.weather_code),
+          temperature: round(current.temperature_2m),
+          feelsLike: round(current.apparent_temperature),
+          humidity: round(current.relative_humidity_2m),
+          wind: round(current.wind_speed_10m),
         }
       : undefined,
-    hours: (data.hourly?.time ?? []).slice(0, HOURS_AHEAD).map((time, i) => ({
-      label: hourLabel(time),
-      temperature: round(data.hourly?.temperature_2m[i]),
-      rainChance: round(data.hourly?.precipitation_probability?.[i]),
-    })),
-    days: daily.time.map((date, i) => ({
-      date,
-      label: dayLabel(date, i),
-      conditions: weatherCondition(daily.weather_code[i]),
-      high: round(daily.temperature_2m_max[i]),
-      low: round(daily.temperature_2m_min[i]),
-      rainChance: round(daily.precipitation_probability_max?.[i]),
-    })),
+    focusDate,
+    days,
+    hours: start === -1 ? [] : allHours.slice(start, start + HOURS_REPORTED),
   };
 }
 
-function deg(value: number | null, units: 'celsius' | 'fahrenheit'): string {
+function deg(value: number | null, units: Units): string {
   return value === null ? '–' : `${value}°${units === 'fahrenheit' ? 'F' : 'C'}`;
 }
 
-function focusedDays(report: WeatherReport, focusDates: readonly string[]): WeatherDay[] {
-  const asked = report.days.filter((day) => focusDates.includes(day.date));
-  return (asked.length > 0 ? asked : report.days.slice(0, DEFAULT_DAY_TILES)).slice(
-    0,
-    MAX_DAY_TILES,
-  );
+function percent(value: number | null): string | null {
+  return value === null ? null : `${value}%`;
 }
 
-function dayTile(day: WeatherDay, units: 'celsius' | 'fahrenheit') {
-  const temperatures =
-    day.high === null && day.low === null
-      ? []
-      : [`**${deg(day.high, units)}** / ${deg(day.low, units)}`];
-  const rain = day.rainChance === null ? [] : [`${day.rainChance}% chance of rain`];
-  const id = `day_${day.date.replace(/-/g, '')}`;
-  return {
-    type: 'card',
-    id,
-    title: day.label,
-    subtitle: day.conditions,
-    blocks: [
-      { type: 'text', id: `${id}_text`, markdown: [...temperatures, ...rain].join('  \n') || '–' },
-    ],
-  };
+function speedUnit(units: Units): string {
+  return units === 'fahrenheit' ? 'mph' : 'km/h';
 }
 
-function nowLine(report: WeatherReport): string | null {
+function windText(day: WeatherDay, units: Units): string | null {
+  if (day.windSpeedMax === null) return null;
+  const speed = `${day.windSpeedMax} ${speedUnit(units)}`;
+  return day.windDirection ? `${day.windDirection}, up to ${speed}` : `Up to ${speed}`;
+}
+
+function nowText(report: WeatherReport): string | null {
   const now = report.current;
   if (!now) return null;
-  const speed = report.units === 'fahrenheit' ? 'mph' : 'km/h';
-  const parts = [
-    `**Now** ${deg(now.temperature, report.units)}, ${now.conditions.toLowerCase()}`,
+  return [
+    `${deg(now.temperature, report.units)}, ${now.conditions.toLowerCase()}`,
     now.feelsLike !== null && now.feelsLike !== now.temperature
       ? `feels like ${deg(now.feelsLike, report.units)}`
       : null,
-    now.humidity !== null ? `humidity ${now.humidity}%` : null,
-    now.wind !== null ? `wind ${now.wind} ${speed}` : null,
-  ].filter((part): part is string => part !== null);
-  return parts.join(' · ');
+  ]
+    .filter((part): part is string => part !== null)
+    .join(', ');
 }
 
-export function weatherCardBody(report: WeatherReport, focusDates: readonly string[] = []) {
-  const { units } = report;
-  const now = report.current;
-  const blocks: unknown[] = [];
-  const tiles = focusedDays(report, focusDates).map((day) => dayTile(day, units));
-  if (tiles.length === 1) blocks.push(tiles[0]);
-  else if (tiles.length > 1) blocks.push({ type: 'columns', id: 'asked_days', blocks: tiles });
-  const current = nowLine(report);
-  if (current) blocks.push({ type: 'text', id: 'now', markdown: current });
+function stripHours(report: WeatherReport, heroIsToday: boolean): WeatherHour[] {
+  const first =
+    heroIsToday && report.current
+      ? 0
+      : Math.max(
+          0,
+          report.hours.findIndex((hour) => localHour(hour.time) === STRIP_FIRST_HOUR),
+        );
+  const strip: WeatherHour[] = [];
+  for (
+    let i = first;
+    i < report.hours.length && strip.length < STRIP_POINTS;
+    i += STRIP_STEP_HOURS
+  ) {
+    const hour = report.hours[i];
+    if (hour && hour.temperature !== null) strip.push(hour);
+  }
+  return strip;
+}
 
-  const detail: unknown[] = [];
-  const hourly = report.hours.filter((hour) => hour.temperature !== null);
-  if (hourly.length >= 6) {
-    detail.push({
-      type: 'chart',
-      id: 'hourly',
-      title: `Next ${hourly.length} hours`,
-      chart: 'line',
-      yLabel: units === 'fahrenheit' ? '°F' : '°C',
-      series: [
-        {
-          name: 'Temperature',
-          points: hourly.map((hour) => ({ x: hour.label, y: hour.temperature! })),
-        },
-      ],
-    });
-  }
-  const charted = report.days.filter((day) => day.high !== null && day.low !== null);
-  if (charted.length >= 2) {
-    detail.push({
-      type: 'chart',
-      id: 'temps',
-      title: 'Daily high and low',
-      chart: 'line',
-      yLabel: units === 'fahrenheit' ? '°F' : '°C',
-      series: [
-        { name: 'High', points: charted.map((day) => ({ x: day.label, y: day.high! })) },
-        { name: 'Low', points: charted.map((day) => ({ x: day.label, y: day.low! })) },
-      ],
-    });
-  }
-  detail.push({
-    type: 'table',
-    id: 'days',
-    columns: ['Day', 'Conditions', 'High', 'Low', 'Rain chance'],
-    rows: report.days.map((day) => [
-      day.label,
-      day.conditions,
-      deg(day.high, units),
-      deg(day.low, units),
-      day.rainChance === null ? '–' : `${day.rainChance}%`,
-    ]),
-  });
-  blocks.push({
-    type: 'disclosure',
-    id: 'forecast',
-    summary: `Hourly and ${report.days.length}-day forecast`,
-    open: false,
-    blocks: detail,
-  });
-  blocks.push({
-    type: 'text',
-    id: 'source',
-    markdown: `Forecast from Open-Meteo${now ? `, as of ${now.time.replace('T', ' ')} local time` : ''}.`,
-  });
-  return { title: `Weather in ${report.place}`, blocks };
+export function weatherSourceLine(report: Pick<WeatherReport, 'current'>): string {
+  const updated = report.current ? localClock(report.current.time) : null;
+  return updated ? `Forecast from Open-Meteo, updated ${updated}.` : 'Forecast from Open-Meteo.';
+}
+
+export interface WeatherCardOptions {
+  /** The place's own name, such as "Chicago". */
+  name: string;
+  /** Its state, region or country, such as "Illinois". */
+  region?: string;
+  /** Other days to list under the asked day. */
+  listDates: readonly string[];
+}
+
+export function weatherCardContent(
+  report: WeatherReport,
+  options: WeatherCardOptions,
+): WeatherCardContent | null {
+  const heroIndex = Math.max(
+    0,
+    report.days.findIndex((day) => day.date === report.focusDate),
+  );
+  const hero = report.days[heroIndex];
+  if (!hero) return null;
+  const { units } = report;
+  const other = otherUnits(units);
+  const heroIsToday = heroIndex === 0;
+  const place = [options.name, options.region]
+    .filter((part, i, all): part is string => Boolean(part) && all.indexOf(part) === i)
+    .join(', ');
+  const temperature = (value: number | null, otherValue: number | null) =>
+    value === null
+      ? null
+      : otherValue === null
+        ? { primary: deg(value, units) }
+        : { primary: deg(value, units), secondary: deg(otherValue, other) };
+  const splitRain = hero.daytimeRainChance !== null || hero.overnightRainChance !== null;
+
+  return {
+    title: `${options.name} weather for ${longDate(hero.date)}`,
+    placeLine: `${place} · ${relativeDay(hero.date, heroIndex)}`,
+    conditions: hero.conditions,
+    high: temperature(hero.high, hero.highOtherUnit),
+    low: temperature(hero.low, hero.lowOtherUnit),
+    now: heroIsToday ? nowText(report) : null,
+    dayRain: percent(hero.daytimeRainChance),
+    nightRain: percent(hero.overnightRainChance),
+    rain: splitRain ? null : percent(hero.rainChance),
+    wind: windText(hero, units),
+    sunrise: hero.sunrise,
+    sunset: hero.sunset,
+    hours: stripHours(report, heroIsToday).map((hour) => ({
+      time: hour.label,
+      conditions: hour.conditions,
+      temperature: deg(hour.temperature, units),
+    })),
+    days: report.days
+      .filter((day) => day.date !== hero.date && options.listDates.includes(day.date))
+      .map((day) => ({
+        label: day.label,
+        conditions: day.conditions,
+        high: deg(day.high, units),
+        low: deg(day.low, units),
+        rainChance: percent(day.rainChance) ?? '–',
+      })),
+    source: weatherSourceLine(report),
+  };
 }
 
 function fallbackText(report: WeatherReport): string {
@@ -491,6 +603,15 @@ function fallbackText(report: WeatherReport): string {
       : []),
     ...lines,
   ].join('\n');
+}
+
+function listedDates(report: WeatherReport, focusDates: readonly string[]): string[] {
+  const asked = report.days.filter((day) => focusDates.includes(day.date));
+  return (asked.length > 0 ? asked : report.days).map((day) => day.date);
+}
+
+function modelReport(report: WeatherReport): string {
+  return JSON.stringify(report, (key, value: unknown) => (key === 'label' ? undefined : value));
 }
 
 export type WeatherToolOutcome =
@@ -516,6 +637,7 @@ export async function executeWeatherTool(
   const signal = requestSignal(context.signal);
   const { location } = input.data;
   const days = input.data.days ?? DEFAULT_DAYS;
+  const focusDates = input.data.focus_dates ?? [];
 
   let place: GeocodeResult | null;
   try {
@@ -542,6 +664,7 @@ export async function executeWeatherTool(
       place,
       await forecast(place, days, units, signal, env, fetchImpl),
       units,
+      focusDates,
     );
   } catch {
     return {
@@ -552,14 +675,27 @@ export async function executeWeatherTool(
     };
   }
 
-  const body = weatherCardBody(report, input.data.focus_dates ?? []);
+  const content = weatherCardContent(report, {
+    name: place.name,
+    ...(place.admin1 || place.country ? { region: place.admin1 ?? place.country } : {}),
+    listDates: listedDates(report, focusDates),
+  });
+  if (!content) {
+    return {
+      ok: false,
+      content:
+        'The weather service returned no forecast for that place. Say plainly that you could not ' +
+        'get a live forecast and do not give weather figures from memory.',
+    };
+  }
+  const body = weatherAnswerUiBody(content);
   const card = parseInteractiveCardDelta({
     card: {
       schemaVersion: INTERACTIVE_CARD_SCHEMA_VERSION,
       cardId: context.toolCallId,
       kind: 'answer-ui.v1',
       createdAt: (context.now ?? (() => new Date()))().toISOString(),
-      fallback: { headline: body.title, text: fallbackText(report) },
+      fallback: { headline: content.title, text: fallbackText(report) },
       producedBy: { toolCallId: context.toolCallId, toolName: WEATHER_TOOL_NAME },
       body,
     },
@@ -571,10 +707,11 @@ export async function executeWeatherTool(
   return {
     ok: true,
     content:
-      JSON.stringify(report) +
-      '\n\nThe user can already see this forecast as a weather card: the asked days, the current ' +
-      'conditions, and an hourly and daily forecast behind a toggle. Do not repeat the card as a ' +
-      'table or list. Give the one or two facts that matter for the request, ' +
+      modelReport(report) +
+      '\n\nThe user can already see this forecast as a weather card: the asked day (today when ' +
+      'none was asked) with its high and low, conditions, rain chance, wind and sunset, an ' +
+      'hourly strip, and the other asked days (the coming days when no day was asked). Do not ' +
+      'repeat the card as a table or list. Give the one or two facts that matter for the request, ' +
       'use these figures (not memory) for any plan, and finish any other part of the request.',
     card,
     report,

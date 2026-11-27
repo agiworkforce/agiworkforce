@@ -2,9 +2,16 @@ import 'server-only';
 
 import { z } from 'zod';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
-import { INTERACTIVE_CARD_SCHEMA_VERSION, type InteractiveCard } from '@agiworkforce/types';
+import {
+  CURRENCY_RATE_DATE_LABEL,
+  CURRENCY_TOOL_NAME,
+  INTERACTIVE_CARD_SCHEMA_VERSION,
+  currencyRateDateText,
+  currencyRateText,
+  type InteractiveCard,
+} from '@agiworkforce/types';
 
-export const CURRENCY_TOOL_NAME = 'convert_currency';
+export { CURRENCY_TOOL_NAME };
 const FRANKFURTER = 'https://api.frankfurter.dev/v1/';
 const TIMEOUT_MS = 6000;
 const TREND_DAYS = 30;
@@ -85,10 +92,6 @@ async function getJson(
   if (!response.ok)
     throw Object.assign(new Error(`rates ${response.status}`), { status: response.status });
   return response.json();
-}
-
-function rateText(value: number): string {
-  return value >= 100 ? value.toFixed(2) : value >= 1 ? value.toFixed(4) : value.toPrecision(4);
 }
 
 function amountText(value: number): string {
@@ -184,8 +187,8 @@ export async function executeCurrencyTool(
       type: 'keyvalue',
       id: 'rate',
       items: [
-        { label: `1 ${from}`, value: `${rateText(rate)} ${to}` },
-        { label: `1 ${to}`, value: `${rateText(1 / rate)} ${from}` },
+        { label: `1 ${from}`, value: `${currencyRateText(rate)} ${to}` },
+        { label: `1 ${to}`, value: `${currencyRateText(1 / rate)} ${from}` },
         ...(change !== null
           ? [
               {
@@ -194,7 +197,7 @@ export async function executeCurrencyTool(
               },
             ]
           : []),
-        { label: 'Rate date', value: date },
+        { label: CURRENCY_RATE_DATE_LABEL, value: currencyRateDateText(date) },
       ],
     },
   ];
@@ -230,7 +233,7 @@ export async function executeCurrencyTool(
       createdAt: now.toISOString(),
       fallback: {
         headline: body.title,
-        text: `${amountText(amount)} ${from} = ${amountText(amount * rate)} ${to} (rate ${rateText(rate)}, ${date})`,
+        text: `${amountText(amount)} ${from} = ${amountText(amount * rate)} ${to} (rate ${currencyRateText(rate)}, ${currencyRateDateText(date)})`,
       },
       producedBy: { toolCallId: context.toolCallId, toolName: CURRENCY_TOOL_NAME },
       body,

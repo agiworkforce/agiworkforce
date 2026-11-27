@@ -46,6 +46,10 @@ describe('convert_currency', () => {
         outcome.card.body.blocks.map((b) => b.type),
     ).toEqual(['columns', 'keyvalue', 'disclosure', 'text']);
     expect(outcome.content).toContain('"converted":230');
+    expect(json).toContain('{"label":"Rate date","value":"Nov 25, 2026"}');
+    expect(json).not.toContain('2026-11-25');
+    expect(outcome.card.fallback.text).toBe('250 USD = 230 EUR (rate 0.9200, Nov 25, 2026)');
+    expect(outcome.content).toContain('"date":"2026-11-25"');
     const urls = vi.mocked(fetchImpl).mock.calls.map((c) => String(c[0]));
     expect(urls[0]).toBe('https://api.frankfurter.dev/v1/latest?from=USD&to=EUR');
     expect(urls[1]).toBe('https://api.frankfurter.dev/v1/2026-10-27..?from=USD&to=EUR');

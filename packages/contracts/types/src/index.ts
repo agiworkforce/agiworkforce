@@ -124,6 +124,8 @@ export * from './paywall-vocabulary';
 export * from './interactive-cards';
 export * from './answer-ui';
 export * from './translation-card';
+export * from './currency-card';
+export * from './weather-card';
 export * from './places-search';
 export * from './project-file-citations';
 export * from './past-chat-citations';
