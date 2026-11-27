@@ -83,6 +83,25 @@ news card, recipe scaling (FA-048 to FA-054). Next:
 1. Several draft variants shown side by side.
 2. Verify every **Code** row in the running app, fixing what fails.
 
+## Chat behaviour against ChatGPT and Claude (2026-11-26)
+
+Measured with the questions in `CHAT_SYSTEM_PROMPT_PLAN.md` on localhost, test account served
+`chat.system@18` through the staff flag. Customers are still served `chat.system@6`.
+
+| Behaviour | Before | Now |
+| --- | --- | --- |
+| "who are you", "what model are you" | "I'm AGI Workforce" with no maker or model | AGI, built by AGI Automation LLC, running on the named model and developer |
+| "what can you do in this session?" | Four generic bullets; denied code running | Grouped by goal, names the live cards, says what is off and how to turn it on, ends with a question |
+| "do i have any interviews this week" | Five web searches, then "paste your calendar" | No search, dates resolved, names Google Calendar and Gmail, Connect card under the reply when those connectors are offered |
+| Own-knowledge notice on personal questions | Shown | Not shown |
+| Web search steps | Text only | Site favicons on the summary line and each step |
+| Sentence before tool steps | Started the answer, or absent | Shown as a status note in the steps; answer starts with the result |
+| Looked-up answers | Undated | Date checked, assumptions stated, one verification line |
+
+Still open: the measured eval run that moves the pin to version 18 (owner's call, it spends
+provider credit); the same identity and capability rules in the voice, research, desktop, CLI
+and mobile on-device prompts; Connect card on a deployment where Gmail and Calendar are offered.
+
 ## Waiting on the owner
 
 - Market data key (`FMP_API_KEY`) for live stock, ETF, index and crypto cards.
