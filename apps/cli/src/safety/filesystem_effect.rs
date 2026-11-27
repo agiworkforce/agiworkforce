@@ -103,8 +103,21 @@ const DELETES: &[&str] = &["rm", "rmdir", "shred", "srm", "unlink"];
 /// writes to the working tree or to `.git` (`add` and `commit` update the index
 /// and the object store), so none of them is reported as a read.
 const GIT_READS: &[&str] = &[
-    "blame", "cat-file", "describe", "diff", "grep", "help", "log", "ls-files", "ls-tree",
-    "reflog", "rev-parse", "shortlog", "show", "status", "version",
+    "blame",
+    "cat-file",
+    "describe",
+    "diff",
+    "grep",
+    "help",
+    "log",
+    "ls-files",
+    "ls-tree",
+    "reflog",
+    "rev-parse",
+    "shortlog",
+    "show",
+    "status",
+    "version",
 ];
 
 fn git_effect(subcommand: Option<&str>) -> FilesystemEffect {
@@ -247,7 +260,10 @@ mod tests {
             ("git diff -- wordcount.py", FilesystemEffect::Read),
             ("git log -1", FilesystemEffect::Read),
             ("git add -- wordcount.py", FilesystemEffect::Write),
-            ("git commit -m \"Fix word counting\"", FilesystemEffect::Write),
+            (
+                "git commit -m \"Fix word counting\"",
+                FilesystemEffect::Write,
+            ),
             ("git mv a b", FilesystemEffect::Write),
             ("git tag v1", FilesystemEffect::Write),
             ("git rm notes.txt", FilesystemEffect::Delete),

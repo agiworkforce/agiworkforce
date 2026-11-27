@@ -1081,7 +1081,8 @@ mod trust_prompt_tests {
 #[cfg(test)]
 mod local_first_run_tests {
     use super::{
-        already_signed_in_to_agi, auth_choice_for_index, other_provider_choice_for_index, AuthChoice,
+        already_signed_in_to_agi, auth_choice_for_index, other_provider_choice_for_index,
+        AuthChoice,
     };
 
     #[test]
@@ -1096,7 +1097,10 @@ mod local_first_run_tests {
             last_used: None,
         };
         assert!(already_signed_in_to_agi(&[entry("agiworkforce", "active")]));
-        assert!(!already_signed_in_to_agi(&[entry("agiworkforce", "expired")]));
+        assert!(!already_signed_in_to_agi(&[entry(
+            "agiworkforce",
+            "expired"
+        )]));
         assert!(!already_signed_in_to_agi(&[entry("anthropic", "active")]));
         assert!(!already_signed_in_to_agi(&[]));
     }
