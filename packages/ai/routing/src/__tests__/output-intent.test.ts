@@ -198,6 +198,38 @@ describe('image tool admission', () => {
     expect(imageToolIntentAllows(intent, 'edit', true)).toBe(true);
   });
 
+  it.each([
+    'make the wall green',
+    'remove the background',
+    'Change the sky to sunset.',
+    'Add a red scarf to the bicycle',
+    'swap the blue wall for brick',
+  ])('treats %s as an edit only when the conversation holds an image', (message) => {
+    expect(classifyImageToolIntent(message, { conversationHasImage: true })).toBe('edit');
+  });
+
+  it.each(['make the wall green', 'Change the sky to sunset.', 'Add a red scarf to the bicycle'])(
+    'does not widen %s without an image in the conversation',
+    (message) => {
+      expect(classifyImageToolIntent(message)).toBeNull();
+      expect(classifyImageToolIntent(message, { conversationHasImage: false })).toBeNull();
+    },
+  );
+
+  it.each([
+    'thanks',
+    'thank you, that looks great',
+    'what colour is it?',
+    'what colour is the bicycle?',
+    'add a paragraph about bikes',
+    'write a poem about the bicycle',
+    'explain how you made it',
+    'Please craft a concise formal notification of leave.',
+    'Could you arrange the supplied content into a polished comparison?',
+  ])('never treats %s as an edit, even with an image in the conversation', (message) => {
+    expect(classifyImageToolIntent(message, { conversationHasImage: true })).toBeNull();
+  });
+
   it('requires actual source context for shorthand continuation', () => {
     const intent = classifyImageToolIntent('another one');
     expect(intent).toBe('continuation');
