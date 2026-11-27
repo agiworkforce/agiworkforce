@@ -321,10 +321,6 @@ export function AppComposer({
       <div className="agi-app-composer-row">
         <div className="agi-app-composer-modes">
           <Plus className="agi-app-icon agi-app-icon--lg" />
-          <span className="agi-app-seg">
-            <span data-on="true">Chat</span>
-            <span>Work</span>
-          </span>
           {children}
         </div>
         <div className="agi-app-composer-controls">
