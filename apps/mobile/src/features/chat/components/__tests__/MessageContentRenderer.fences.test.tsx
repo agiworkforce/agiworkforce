@@ -57,15 +57,15 @@ describe('fenced code follows CommonMark', () => {
     ];
     for (const part of parts) {
       const screen = renderMarkdown(part, { highlightCode: false });
-      expect(screen.getAllByText('markdown')).toHaveLength(1);
-      expect(screen.queryByText('js')).toBeNull();
+      expect(screen.getAllByText('Markdown')).toHaveLength(1);
+      expect(screen.queryByText('JavaScript')).toBeNull();
     }
   });
 
   it('renders a tilde fence as a code card, not as Markdown', async () => {
     const source = '~~~python\nprint(1)\n# not a heading\n~~~';
     const screen = renderMarkdown(source);
-    expect(screen.getByText('python')).toBeTruthy();
+    expect(screen.getByText('Python')).toBeTruthy();
     expect(screen.queryByRole('header')).toBeNull();
     expect(screen.getByLabelText('Download code.py')).toBeTruthy();
     expect(await copiedCode(source)).toEqual(['print(1)\n# not a heading']);
@@ -75,7 +75,7 @@ describe('fenced code follows CommonMark', () => {
     const source = 'Type ``` to start a fence.\n\n```js\nlet a = 1\n```';
     const screen = renderMarkdown(source);
     expect(screen.queryByText('to')).toBeNull();
-    expect(screen.getAllByText('js')).toHaveLength(1);
+    expect(screen.getAllByText('JavaScript')).toHaveLength(1);
     expect(await copiedCode(source)).toEqual(['let a = 1']);
   });
 
@@ -84,7 +84,7 @@ describe('fenced code follows CommonMark', () => {
     const screen = renderMarkdown(source);
     const item = screen.getByTestId('markdown-list-item-blocks');
     expect(within(item).getByText('Step')).toBeTruthy();
-    expect(within(item).getByText('bash')).toBeTruthy();
+    expect(within(item).getByText('Bash')).toBeTruthy();
     expect(await copiedCode(source)).toEqual(['npm install\nnpm test']);
   });
 
@@ -98,7 +98,7 @@ describe('fenced code follows CommonMark', () => {
   it('renders a quoted fence inside the quote bar with no quote markers', async () => {
     const source = '> Note:\n> ```js\n> const a = 1;\n> ```';
     const screen = renderMarkdown(source);
-    expect(within(screen.getByTestId('markdown-blockquote')).getByText('js')).toBeTruthy();
+    expect(within(screen.getByTestId('markdown-blockquote')).getByText('JavaScript')).toBeTruthy();
     expect(await copiedCode(source)).toEqual(['const a = 1;']);
   });
 

@@ -70,7 +70,7 @@ describe('CodeBlock header', () => {
     );
 
     const label = view.container.querySelector('.code-block-lang-label');
-    expect(label?.textContent).toBe('python');
+    expect(label?.textContent).toBe('Python');
     expect(label?.classList.contains('code-block-lang-label')).toBe(true);
     expect(label?.parentElement?.classList.contains('code-block-lang')).toBe(true);
     expect(label?.parentElement?.querySelector('svg')).not.toBeNull();

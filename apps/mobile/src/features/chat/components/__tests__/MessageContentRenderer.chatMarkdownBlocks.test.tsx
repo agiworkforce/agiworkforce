@@ -102,8 +102,8 @@ describe('lazy continuation of a block quote', () => {
     const fence = renderMarkdown('> a\n```js\nconst x = 1;\n```');
     const fenceQuote = fence.getByTestId('markdown-blockquote');
     expect(within(fenceQuote).getByText('a')).toBeTruthy();
-    expect(within(fenceQuote).queryByLabelText('js code block')).toBeNull();
-    expect(fence.getByLabelText('js code block')).toBeTruthy();
+    expect(within(fenceQuote).queryByLabelText('JavaScript code block')).toBeNull();
+    expect(fence.getByLabelText('JavaScript code block')).toBeTruthy();
     fence.unmount();
 
     const rule = renderMarkdown('> a\n---');

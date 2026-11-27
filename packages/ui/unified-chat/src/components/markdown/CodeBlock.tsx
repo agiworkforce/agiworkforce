@@ -12,7 +12,7 @@ import { reportClientFailure } from '../../lib/client-failures';
 import { spreadsheetSafeExport } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
 import { useCodeBlockEditor } from './codeBlockEditor';
-import { codeFileFor } from './codeFileName';
+import { codeFileFor, codeLanguageLabel } from './codeFileName';
 import { downloadTextFile } from './downloadTextFile';
 import { ChartArtifact } from '../artifact-components/ChartArtifact';
 import { InlineChart } from './AnswerSurface';
@@ -130,7 +130,10 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
   const expandLabel = t('markdown.expand', 'Expand code');
   const editLabel = t('markdown.editLabel', 'Edit this code beside the chat');
   const closeLabel = t('markdown.close', 'Close expanded code');
-  const blockLabel = t('markdown.codeBlockLabel', '{{language}} code block', { language });
+  const languageLabel = codeLanguageLabel(language);
+  const blockLabel = t('markdown.codeBlockLabel', '{{language}} code block', {
+    language: languageLabel,
+  });
 
   const copyButton = (
     <Button
@@ -179,7 +182,7 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
       <div className="code-block-header-bar">
         <span className="code-block-lang">
           <CodeXml className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="code-block-lang-label">{language}</span>
+          <span className="code-block-lang-label">{languageLabel}</span>
         </span>
         <div className="flex items-center gap-0.5">
           <div className={SECONDARY_ACTIONS_CLASS}>
@@ -242,7 +245,7 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
         >
           <div className="code-block-header-bar">
             <DialogTitle className="font-mono text-xs font-normal text-[var(--chat-code-lang-label)]">
-              {t('markdown.codeTitle', '{{language}} code', { language })}
+              {t('markdown.codeTitle', '{{language}} code', { language: languageLabel })}
             </DialogTitle>
             <div className="flex items-center gap-0.5">
               {copyButton}
@@ -294,7 +297,7 @@ export const CodeBlock = ({
         artifact={{
           id: `inline-chart-${code.length}`,
           type: 'chart',
-          title: chart.title ?? 'Chart',
+          title: chart.title ?? '',
           content: code,
         }}
       />
