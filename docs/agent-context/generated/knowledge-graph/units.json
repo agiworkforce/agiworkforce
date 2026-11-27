@@ -782,10 +782,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 14,
+      "files": 15,
       "roles": {
         "doc": 4,
-        "source": 8,
+        "source": 9,
         "test": 2
       }
     },
@@ -1456,10 +1456,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 16,
+      "files": 17,
       "roles": {
         "doc": 3,
-        "source": 7,
+        "source": 8,
         "test": 6
       }
     },
@@ -1555,10 +1555,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 14,
+      "files": 15,
       "roles": {
         "doc": 5,
-        "source": 7,
+        "source": 8,
         "test": 2
       }
     },
@@ -1989,10 +1989,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 13,
+      "files": 14,
       "roles": {
         "doc": 3,
-        "source": 10
+        "source": 11
       }
     },
     {
@@ -2558,16 +2558,16 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2491,
+      "files": 2494,
       "roles": {
         "asset": 4,
         "config": 14,
         "doc": 4,
         "generated": 1,
         "other": 49,
-        "source": 1233,
+        "source": 1234,
         "style": 1,
-        "test": 1185
+        "test": 1187
       }
     },
     {
@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8830,
+      "files": 8836,
       "roles": {
         "asset": 51,
         "config": 104,
@@ -2630,9 +2630,9 @@
         "generated": 2,
         "migration": 756,
         "other": 36,
-        "source": 3686,
+        "source": 3688,
         "style": 37,
-        "test": 4107
+        "test": 4111
       }
     },
     {
@@ -4299,12 +4299,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1003,
+      "files": 1005,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 177,
-        "test": 141
+        "source": 178,
+        "test": 142
       }
     },
     {
@@ -4954,13 +4954,13 @@
         "packages/ui/unified-chat"
       ],
       "lanes": [],
-      "files": 192,
+      "files": 194,
       "roles": {
         "asset": 1,
         "config": 3,
         "source": 107,
         "style": 1,
-        "test": 80
+        "test": 82
       }
     },
     {
@@ -5078,13 +5078,13 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 565,
+      "files": 568,
       "roles": {
         "config": 3,
         "other": 1,
-        "source": 260,
+        "source": 261,
         "style": 3,
-        "test": 298
+        "test": 300
       }
     },
     {
