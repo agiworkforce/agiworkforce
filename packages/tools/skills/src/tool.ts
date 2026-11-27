@@ -295,6 +295,18 @@ function fenceSkillBody(skill: Skill, files: readonly SkillFileInventoryEntry[] 
   ].join('\n');
 }
 
+/**
+ * The body of a skill loaded for the turn before the model's first call, such
+ * as the pptx skill on a turn that creates a deck. It is fenced exactly like a
+ * skill tool result, so the model reads it as the same untrusted guidance.
+ */
+export function formatAutoLoadedSkill(skill: Skill, reason: string): string {
+  return [
+    `The ${oneLine(skill.name)} skill is already loaded for this turn because ${oneLine(reason)}. Follow it; do not call the skill tool to load it again.`,
+    fenceSkillBody(skill),
+  ].join('\n');
+}
+
 const ARGUMENT_KEYS = new Set(['action', 'name', 'path']);
 const LOAD_ACTION = 'load';
 const LIST_ACTION = 'list';

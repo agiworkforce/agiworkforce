@@ -479,11 +479,16 @@ import {
 import type { PastChatCitation } from '@agiworkforce/types';
 import {
   createSkillToolDefinition,
+  formatAutoLoadedSkill,
   formatSkillsForToolPrompt,
   SKILL_TOOL_NAME,
   type Skill,
 } from '@agiworkforce/skills';
-import { selectOfferedSkills } from './skill-offer';
+import {
+  officeFormatsForTurn,
+  selectAutoLoadedFormatSkills,
+  selectOfferedSkills,
+} from './skill-offer';
 import {
   loadSelectableSkillCatalog,
   memoizeAsync,
@@ -1141,15 +1146,37 @@ export async function applyImplicitManagedSkillOffer(
     throw error;
   }
 
-  const relevant = selectOfferedSkills(catalog, context.prompt);
-  if (relevant.length === 0) return [];
+  // A turn that creates a file loads the skill for that format before the
+  // first call, instead of listing it and hoping the model asks for it.
+  const autoLoaded =
+    request.office_creation === true
+      ? selectAutoLoadedFormatSkills(
+          catalog,
+          officeFormatsForTurn(context.prompt, request.office_format),
+        )
+      : [];
+  const autoLoadedSkills = new Set(autoLoaded.map((entry) => entry.skill));
+  const relevant = selectOfferedSkills(
+    catalog.filter((skill) => !autoLoadedSkills.has(skill)),
+    context.prompt,
+  );
+  if (relevant.length === 0 && autoLoaded.length === 0) return [];
 
-  request.messages.unshift({ role: 'system', content: formatSkillsForToolPrompt(relevant) });
+  // One message, so the caller labels all of it as the developer layer.
+  const content = [
+    ...autoLoaded.map(({ skill, format }) =>
+      formatAutoLoadedSkill(skill, `this turn creates a .${format} file`),
+    ),
+    formatSkillsForToolPrompt(relevant),
+  ]
+    .filter((part) => part.length > 0)
+    .join('\n\n');
+  request.messages.unshift({ role: 'system', content });
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== SKILL_TOOL_NAME),
     createSkillToolDefinition(),
   ];
-  return relevant.map((skill) => skill.name);
+  return [...autoLoaded.map((entry) => entry.skill.name), ...relevant.map((skill) => skill.name)];
 }
 
 const AMBIENT_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([

@@ -51,6 +51,7 @@ export {
   describeSkillUnavailability,
   executeSkillTool,
   executeSkillToolWithFiles,
+  formatAutoLoadedSkill,
   formatSkillsForToolPrompt,
   skillCatalogEntryLength,
   DEFAULT_SKILL_TOOL_MAX_OUTPUT_BYTES,

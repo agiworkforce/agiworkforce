@@ -1,7 +1,8 @@
 ---
 name: pdf-creation
 description: Create text PDF documents such as reports, summaries, handouts and letters with clear headings and lists.
-version: 1.0.0
+version: 1.1.0
+formats: [pdf]
 requires:
   tools: [create_office_file]
 ---

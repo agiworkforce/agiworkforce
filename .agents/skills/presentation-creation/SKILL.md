@@ -1,7 +1,8 @@
 ---
 name: presentation-creation
-description: Create clear PowerPoint presentations with a coherent narrative and concise slides.
-version: 1.0.0
+description: Create clear PowerPoint (.pptx) presentations with a coherent narrative and concise slides.
+version: 1.1.0
+formats: [pptx]
 requires:
   tools: [create_office_file]
 ---
