@@ -26152,11 +26152,11 @@
             "where": "Settings > Capabilities > Tool approvals (radio group 'Default approval for tool actions')",
             "steps": [
               "Open Settings and go to Tool approvals in the Capabilities section.",
-              "Choose one of the three options: 'Ask before every action', 'Run read-only actions without asking', or 'Skip approvals'.",
+              "Choose one of the three options: 'Ask before every action', 'Run read-only actions without asking', or 'Run actions without asking'.",
               "Run a read action and a write action in a chat.",
               "Check that each one behaves as the chosen mode says, and compare with Expected."
             ],
-            "needs": "a signed-in account; 'Skip approvals' may be disabled when the workspace requires asking every action",
+            "needs": "a signed-in account; 'Run actions without asking' may be disabled when the workspace requires asking every action",
             "labels": [
               {
                 "text": "Ask before every action",
@@ -26167,7 +26167,7 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
@@ -28332,7 +28332,7 @@
           {
             "id": "S66.25",
             "reachable": "yes",
-            "where": "Code > new session or open session > composer \"Mode\" control (the approval control, labelled \"Approval mode\") > choose one of \"Ask before every action\", \"Run read-only actions without asking\", \"Skip approvals\" or \"Plan\"",
+            "where": "Code > new session or open session > composer \"Mode\" control (the approval control, labelled \"Approval mode\") > choose one of \"Ask before every action\", \"Run read-only actions without asking\", \"Run actions without asking\" or \"Plan\"",
             "steps": [
               "Open Code and look at the composer below the message box.",
               "Click the approval/mode control (accessible name \"Approval mode\"; it shows \"Plan\" or the short label Ask, Auto or Skip).",
@@ -28350,7 +28350,7 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
@@ -28359,11 +28359,11 @@
           {
             "id": "S66.26",
             "reachable": "yes",
-            "where": "Code > composer \"Approval mode\" control > \"Ask before every action\" / \"Run read-only actions without asking\" / \"Skip approvals\"; network choice \"Isolated\", \"Trusted hosts\", \"Full internet\" in the environment settings",
+            "where": "Code > composer \"Approval mode\" control > \"Ask before every action\" / \"Run read-only actions without asking\" / \"Run actions without asking\"; network choice \"Isolated\", \"Trusted hosts\", \"Full internet\" in the environment settings",
             "steps": [
               "Open the composer approval control and pick one option, for example \"Ask before every action\".",
               "Start a task that needs a tool or a write, and see whether the agent waits for an approval card.",
-              "Change the option to \"Skip approvals\" and start another task.",
+              "Change the option to \"Run actions without asking\" and start another task.",
               "Compare what the agent does with Expected (the chosen mode is honoured while the session runs)."
             ],
             "needs": "a running cloud or local session; a task that uses tools",
@@ -34703,11 +34703,11 @@
             "where": "Settings > Capabilities > Default approval for tool actions",
             "steps": [
               "Open Settings and click Capabilities.",
-              "Find Default approval for tool actions and pick Ask before every action, Run read-only actions without asking, or Skip approvals.",
+              "Find Default approval for tool actions and pick Ask before every action, Run read-only actions without asking, or Run actions without asking.",
               "Read the Saved and Synced to your account status after each change.",
               "Start a chat that runs a tool and check whether it asks. Compare with Expected."
             ],
-            "needs": "a signed-in account (Skip approvals is blocked when the workspace does not allow it)",
+            "needs": "a signed-in account (Run actions without asking is blocked when the workspace does not allow it)",
             "labels": [
               {
                 "text": "Default approval for tool actions",
@@ -34718,11 +34718,11 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
-            "note": "The option labels are Ask before every action, Run read-only actions without asking and Skip approvals, not the names in Expected; enforcement is in apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts."
+            "note": "The option labels are Ask before every action, Run read-only actions without asking and Run actions without asking, not the names in Expected; enforcement is in apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts."
           },
           {
             "id": "S86.26",

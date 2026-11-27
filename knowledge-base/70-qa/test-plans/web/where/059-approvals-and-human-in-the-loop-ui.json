@@ -125,15 +125,15 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
-  "needs": "a signed-in account; 'Skip approvals' may be disabled when the workspace requires asking every action",
+  "needs": "a signed-in account; 'Run actions without asking' may be disabled when the workspace requires asking every action",
   "note": "",
   "reachable": "yes",
   "steps": [
    "Open Settings and go to Tool approvals in the Capabilities section.",
-   "Choose one of the three options: 'Ask before every action', 'Run read-only actions without asking', or 'Skip approvals'.",
+   "Choose one of the three options: 'Ask before every action', 'Run read-only actions without asking', or 'Run actions without asking'.",
    "Run a read action and a write action in a chat.",
    "Check that each one behaves as the chosen mode says, and compare with Expected."
   ],

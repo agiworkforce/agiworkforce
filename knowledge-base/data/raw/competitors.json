@@ -25793,7 +25793,7 @@
               "acceptance_criteria": [
                 "On each app, open the mode picker; the three AGI choices are listed with the same wording.",
                 "Pick Ask before every action; even a read asks.",
-                "Pick Skip approvals; a destructive action still asks.",
+                "Pick Run actions without asking; a destructive action still asks.",
                 "Restart the app; the mode is still selected."
               ],
               "verification": {
@@ -25979,9 +25979,9 @@
                 ]
               },
               "requirement": {
-                "statement": "Skip approvals exists on every app but still asks for destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data. Workspace blocks and Deny choices win.",
+                "statement": "Run actions without asking exists on every app but still asks for destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data. Workspace blocks and Deny choices win.",
                 "basis": "requirement",
-                "source": "packages/contracts/types/src/tool-approval-policy.ts (Skip approvals text); docs/decisions/2026-11-13-founder-decisions.md",
+                "source": "packages/contracts/types/src/tool-approval-policy.ts (Run actions without asking text); docs/decisions/2026-11-13-founder-decisions.md",
                 "fit_with_models_providers_subscription": "Floor rules are enforced in AGI code, so a stronger or different model cannot lift them. Same in Local mode."
               },
               "current": {
@@ -26003,7 +26003,7 @@
               },
               "gap": "CLI bypass does not refuse to run as root (C185).",
               "acceptance_criteria": [
-                "Pick Skip approvals; a safe tool runs with no card.",
+                "Pick Run actions without asking; a safe tool runs with no card.",
                 "A file deletion still asks.",
                 "If the workspace forbids autonomous mode, the choice is unavailable to members."
               ],

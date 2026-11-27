@@ -104,7 +104,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Settings**
 
-- Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals'. New web accounts default to 'Skip approvals', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)
+- Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking'. New web accounts default to 'Run actions without asking', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)
 - Per-tool Allow/Ask/Deny and 'Always allow' (refused for critical tools). [code] (connector-tool-permissions.ts:40-100)
 - Per-chat switch-off of a connector (disabled_connector_ids). [code] (apps/web/app/api/llm/v1/chat/completions/route.ts:826-830)
 - Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:840-846)
@@ -158,7 +158,7 @@ From reading the code. Not a test result.
 
 1. With Gmail released, configured and connected on a paid plan in Cloud mode, 'find the last email from X' runs search_threads and the answer matches the real mailbox.
 2. Asking for a draft shows an approval prompt naming the action; after Allow, the draft appears in Gmail Drafts with the right recipient, subject and body, and nothing is sent.
-3. Asking to send always shows an approval prompt, even with 'Skip approvals' and even after 'Always allow' was set on other tools; refusing it sends nothing and the assistant does not claim the mail was sent.
+3. Asking to send always shows an approval prompt, even with 'Run actions without asking' and even after 'Always allow' was set on other tools; refusing it sends nothing and the assistant does not claim the mail was sent.
 4. With an expired or revoked grant, the chat shows a Reconnect card and the assistant does not claim success.
 5. With no Gmail connected, no Gmail tool runs and the assistant does not invent mail.
 6. A draft with a file the user did not own is refused with 'is not a file in this account.'
@@ -290,7 +290,7 @@ What has actually been seen by a person is in the Status table above. This secti
   3. Ask to send it; refuse once, then ask again and allow.
   - Expected: Draft exists with correct fields; refusal sends nothing and the assistant says it was not sent; allow sends and Sent shows the mail.
 - **Send always asks**
-  1. Set the policy to 'Skip approvals' and set Always allow on search_threads.
+  1. Set the policy to 'Run actions without asking' and set Always allow on search_threads.
   2. Ask to send a draft.
   - Expected: send_draft still shows an approval prompt.
 - **Expired grant**

@@ -69,7 +69,7 @@ is `manual` when the turn offers an MCP or connector tool, and also whenever any
 offered tool is one the account's `ToolApprovalPolicy` does not auto-approve.
 
 **Website account default:** every unconfigured website account with readable
-settings and a workspace that permits Skip approvals resolves to `autonomous`
+settings and a workspace that permits Run actions without asking resolves to `autonomous`
 (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in
 `apps/web/shared/types/toolApprovalPolicy.ts`). Eligible built-in tools run
 without prompting, while destructive and unknown tools still ask. Saved

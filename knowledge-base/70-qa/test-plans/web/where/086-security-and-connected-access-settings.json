@@ -374,15 +374,15 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
-  "needs": "a signed-in account (Skip approvals is blocked when the workspace does not allow it)",
-  "note": "The option labels are Ask before every action, Run read-only actions without asking and Skip approvals, not the names in Expected; enforcement is in apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts.",
+  "needs": "a signed-in account (Run actions without asking is blocked when the workspace does not allow it)",
+  "note": "The option labels are Ask before every action, Run read-only actions without asking and Run actions without asking, not the names in Expected; enforcement is in apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts.",
   "reachable": "yes",
   "steps": [
    "Open Settings and click Capabilities.",
-   "Find Default approval for tool actions and pick Ask before every action, Run read-only actions without asking, or Skip approvals.",
+   "Find Default approval for tool actions and pick Ask before every action, Run read-only actions without asking, or Run actions without asking.",
    "Read the Saved and Synced to your account status after each change.",
    "Start a chat that runs a tool and check whether it asks. Compare with Expected."
   ],

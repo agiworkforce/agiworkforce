@@ -72,7 +72,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Permission choices (policy and per-tool rules) persist across sessions and devices until changed.
 - **Code:** done. Evidence present: apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:151; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48; apps/web/app/api/connectors/permissions/route.ts:61
-- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Skip approvals is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
+- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Run actions without asking is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
 - **Where to find it:** Settings > Capabilities > Tool approvals (radio group 'Default approval for tool actions') (labels found in the code)
 - **Needs:** a signed-in account and a second device for the cross-device check
 - **Steps:**
@@ -85,12 +85,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pick a permission mode (ask every time / auto for low risk / skip approvals) that governs how every tool runs.
 - **Code:** done. Evidence moved: apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:5309; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4573 (quoted code not found in the file now); apps/web/lib/voice/live-voice-tools.ts:315; apps/web/lib/services/scheduled-agent-executor.ts:305
-- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Skip approvals is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested. | E056 [UI_ONLY; mode choices]: Isolated, Trusted hosts and Full internet choices visible. Kept Isolated; no security setting changed and no network isolation enforcement claim.
+- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Run actions without asking is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested. | E056 [UI_ONLY; mode choices]: Isolated, Trusted hosts and Full internet choices visible. Kept Isolated; no security setting changed and no network isolation enforcement claim.
 - **Where to find it:** Settings > Capabilities > Tool approvals (radio group 'Default approval for tool actions') (labels found in the code)
-- **Needs:** a signed-in account; 'Skip approvals' may be disabled when the workspace requires asking every action
+- **Needs:** a signed-in account; 'Run actions without asking' may be disabled when the workspace requires asking every action
 - **Steps:**
   1. Open Settings and go to Tool approvals in the Capabilities section.
-  2. Choose one of the three options: 'Ask before every action', 'Run read-only actions without asking', or 'Skip approvals'.
+  2. Choose one of the three options: 'Ask before every action', 'Run read-only actions without asking', or 'Run actions without asking'.
   3. Run a read action and a write action in a chat.
   4. Check that each one behaves as the chosen mode says, and compare with Expected.
 
@@ -98,7 +98,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can switch the agent into a read-only mode in which write, send and execute tools are refused.
 - **Code:** done. Evidence present: apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:82; apps/web/app/api/connectors/permissions/route.ts:80; apps/web/features/connectors/components/ToolPermissionsPanel.tsx:179; apps/web/public/openapi.json:5618
-- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Skip approvals is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
+- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Run actions without asking is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
 - **Where to find it:** not found in the code. No read-only mode that refuses write, send and execute tools was found in the UI. The closest option, 'Run read-only actions without asking', still asks before writes. Searched the settings panels and tool-approval-policy.ts for a read-only refusal option.
 - **Needs:** a Free account or a paid account
 
@@ -106,7 +106,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A mode lets reads run automatically but stops and asks before any write, send or execute action.
 - **Code:** done. Evidence present: apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:151; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083; packages/contracts/types/src/tool-approval-policy.ts:61
-- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Skip approvals is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
+- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Run actions without asking is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
 - **Where to find it:** Settings > Capabilities > Tool approvals > 'Run read-only actions without asking' (labels found in the code)
 - **Needs:** a signed-in account that can use tools
 - **Steps:**
@@ -119,7 +119,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A mode auto-approves low-risk actions (reads, searches) while riskier actions still ask.
 - **Code:** done. Evidence present: apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:151; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083
-- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Skip approvals is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
+- **Earlier check in the running app:** UI_ONLY: E024 [UI_ONLY; settings controls]: Code execution, approval radios, and lockdown switch visible. Run actions without asking is selected but disabled; text says workspace enforcement asks every action. No permissions changed or enforcement tested.
 - **Where to find it:** Settings > Capabilities > Tool approvals > 'Run read-only actions without asking' (labels found in the code)
 - **Needs:** a signed-in account that can use tools
 - **Steps:**

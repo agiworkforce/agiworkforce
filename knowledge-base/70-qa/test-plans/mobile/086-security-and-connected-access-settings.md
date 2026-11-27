@@ -184,7 +184,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Steps:**
   1. Open Settings and tap "Capabilities".
   2. Tap "Action approvals".
-  3. Read the three choices: "Ask before every action", "Run read-only actions without asking" and "Skip approvals".
+  3. Read the three choices: "Ask before every action", "Run read-only actions without asking" and "Run actions without asking".
   4. Tap one choice and check that it is marked as selected.
   5. Ask chat to run a connector action and compare what AGI asks before doing it with Expected.
 

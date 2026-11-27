@@ -97,7 +97,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Skip approvals'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)
+- Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Run actions without asking'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)
 - Scope ceiling admits contacts.readonly and directory.readonly; the contacts write scope is not admitted. [code] (connector-scopes.ts:50-53)
 
 **Incomplete**

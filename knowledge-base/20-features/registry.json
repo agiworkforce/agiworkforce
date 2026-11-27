@@ -47827,7 +47827,7 @@
    ],
    "how_it_should_work": [
     "Ask before every action (ask_every_time) is the default. Reads, searches, page fetches and sandboxed code run on their own under the read-only mode; writes, sends, purchases and unknown tools still ask.",
-    "Skip approvals (autonomous) runs tools without waiting, but destructive actions, unknown connector tools and some sends still ask. It is only used when the workspace allows it.",
+    "Run actions without asking (autonomous) runs tools without waiting, but destructive actions, unknown connector tools and some sends still ask. It is only used when the workspace allows it.",
     "Read-only mode should refuse write, send and execute tools. The code I opened only sets saved levels per tool in the connector panel; it does not refuse them globally (not verified)."
    ],
    "on_each_app": "Modes (08): all six apps done. Read-only (09): web, desktop, CLI, VS Code and Chrome done; mobile not listed. Ask-before-writing (10) and low-risk auto (11): all six done.",
@@ -67839,14 +67839,14 @@
    ],
    "use": "Sets how much the agent asks before acting (the default), keeps per-tool choices, and lets the person review and remove saved approvals.",
    "how_people_use_it": [
-    "Web: Tool approvals panel with three radio options: Ask before every action, Run read-only actions without asking, Skip approvals (ToolApprovalDefaultsPanel.tsx:125-160). Choices save at once.",
+    "Web: Tool approvals panel with three radio options: Ask before every action, Run read-only actions without asking, Run actions without asking (ToolApprovalDefaultsPanel.tsx:125-160). Choices save at once.",
     "Web: Connectors, Tool permissions. Each tool gets Always allow, Needs approval or Blocked (wire values allow, ask, deny; connectors/permissions/route.ts:30-34).",
     "Saved approvals: review and remove the ones remembered."
    ],
    "how_it_should_work": [
     "Default saved in account settings and read on each turn and on resume (tool-approval-policy.ts:48-70).",
     "If the default cannot be read, the agent falls back to Ask before every action (tool-approval-policy.ts:63-68).",
-    "Skip approvals is offered only where the workspace allows it. Members cannot skip approvals by switching workspace (tool-approval-policy.ts:34-44; panel copy at ToolApprovalDefaultsPanel.tsx:20).",
+    "Run actions without asking is offered only where the workspace allows it. Members cannot skip approvals by switching workspace (tool-approval-policy.ts:34-44; panel copy at ToolApprovalDefaultsPanel.tsx:20).",
     "A critical tool cannot get a standing allow; the server answers 422 critical_tool_always_asks (connectors/permissions/route.ts:103-109; connector-tool-permissions.ts:45-80).",
     "Removing a per-tool rule advances a generation and revokes that connector's session grants in the same transaction (connectors/permissions/route.ts:131-163).",
     "Single action to withdraw every optional grant (S86.25): not applicable; the code offers only per-tool removal."
