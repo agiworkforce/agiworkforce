@@ -572,7 +572,9 @@ export async function buildAdapterStreamResponse(
         ...(lastWireFinishReason !== null || !stoppedByReader
           ? { finishReason: lastWireFinishReason }
           : {}),
-        ...(sourceCollector.snapshot() ? { sources: sourceCollector.snapshot() } : {}),
+        ...(sourceCollector.snapshot()
+          ? { sources: sourceCollector.snapshot(assembler.canonicalText()) }
+          : {}),
         ...(sourceCollector.citationSnapshot()
           ? { citations: sourceCollector.citationSnapshot() }
           : {}),

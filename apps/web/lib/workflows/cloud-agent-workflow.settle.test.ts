@@ -86,7 +86,10 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
 
 import { settleWorkflowInvocation } from './steps/settle-workflow-invocation';
 import type { CloudAgentWorkflowInput } from './cloud-agent-workflow-input';
-import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
+import {
+  AGENT_EVENT_SCHEMA_VERSION,
+  parseInteractiveCardDelta,
+} from '@agiworkforce/cloud-contracts';
 
 const RUN_ID = '0190a000-0000-7000-8000-000000000001';
 const CONVERSATION_ID = '0190a000-0000-7000-8000-000000000003';
@@ -248,6 +251,111 @@ describe('durable cloud agent workflow settlement', () => {
       state: 'ready_for_review',
     });
     expect(turn?.metadata['truncated']).toBe(false);
+  });
+
+  describe('generated files', () => {
+    const FILE_ID = '0190a000-0000-7000-8000-0000000000f1';
+    const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const CHECKSUM = 'f27ac13f3ddcc037b5f81a4c5ddebb68ac6d7e19d61d096448481fbab492ebf0';
+
+    function artifactReceipt(sequence: number, overrides: Record<string, unknown> = {}) {
+      return {
+        envelope: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: CONVERSATION_ID,
+          turnId: 'agi.chat.web.send.turn-1',
+          sequence,
+          emittedAtMs: 1_795_793_318_032,
+          event: {
+            type: 'artifact-produced',
+            artifactId: FILE_ID,
+            name: 'Picnic_Grocery_List.docx',
+            mimeType: DOCX_MIME,
+            uri: `/api/files/${FILE_ID}`,
+            sizeBytes: 37_201,
+            ...overrides,
+          },
+        },
+        byte_size: 37_201,
+        asset_metadata: {
+          origin: 'e2b-execution',
+          surface: 'file',
+          filename: 'Picnic_Grocery_List.docx',
+          previewable: true,
+          sandboxPath: '/home/user/Picnic_Grocery_List.docx',
+          checksumSha256: CHECKSUM,
+        },
+      };
+    }
+
+    function journalReceipts(rows: unknown[]) {
+      const reads: unknown[][] = [];
+      mocks.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+        if (String(sql).includes("'artifact-produced'")) {
+          reads.push(params);
+          return rows;
+        }
+        if (String(sql).includes('cloud_agent_events')) return [{ reason: 'end-turn' }];
+        return [{ active_leaf_message_id: null }];
+      });
+      return reads;
+    }
+
+    it('persists the file a detached turn generated from the run journal', async () => {
+      const reads = journalReceipts([artifactReceipt(125)]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(reads).toEqual([[RUN_ID, 'user-1']]);
+      expect(persistedTurn()?.metadata['generatedFiles']).toEqual([
+        {
+          id: FILE_ID,
+          fileName: 'Picnic_Grocery_List.docx',
+          mimeType: DOCX_MIME,
+          uri: `/api/files/${FILE_ID}`,
+          byteCount: 37_201,
+          kind: 'docx',
+          checksumSha256: CHECKSUM,
+          surface: 'file',
+          previewable: true,
+        },
+      ]);
+      expect(persistedTurn()?.metadata['toolInvocations']).toMatchObject({
+        evidenced: ['generatedFiles'],
+      });
+    });
+
+    it('keeps one entry per file when a later leg replays its receipt', async () => {
+      journalReceipts([artifactReceipt(125), artifactReceipt(131)]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.metadata['generatedFiles']).toHaveLength(1);
+    });
+
+    it('drops a receipt the journal cannot vouch for and saves no file key without one', async () => {
+      journalReceipts([
+        { ...artifactReceipt(125), envelope: { event: { type: 'artifact-produced' } } },
+        artifactReceipt(126, { uri: '' }),
+      ]);
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('The audit is clean.');
+      expect(persistedTurn()?.metadata).not.toHaveProperty('generatedFiles');
+    });
+
+    it('saves the turn without files when the receipt read fails', async () => {
+      mocks.query.mockImplementation(async (sql: string) => {
+        if (String(sql).includes("'artifact-produced'")) throw new Error('journal unavailable');
+        return [{ active_leaf_message_id: null }];
+      });
+
+      await settleWorkflowInvocation(makeInput(), 'completed');
+
+      expect(persistedTurn()?.content).toBe('The audit is clean.');
+      expect(persistedTurn()?.metadata).not.toHaveProperty('generatedFiles');
+    });
   });
 
   describe('finish reason', () => {

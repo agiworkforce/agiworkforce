@@ -88,6 +88,38 @@ describe('MessageBubble link rendering', () => {
     expect(html).toMatch(/target="_blank"/);
   });
 
+  it('links a sandbox path to the file the message generated', () => {
+    const message: ChatMessage = {
+      id: 'm1',
+      role: 'assistant',
+      content: '[**Download the list**](sandbox:/home/user/Picnic_Grocery_List.docx)',
+      createdAt: '2026-05-06T12:00:00.000Z',
+      generatedFiles: [
+        {
+          id: 'file-1',
+          fileName: 'Picnic_Grocery_List.docx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          uri: '/api/files/file-1',
+          byteCount: 37_201,
+          kind: 'docx',
+        },
+      ],
+    };
+    const html = renderToStaticMarkup(<MessageBubble message={message} isLast={false} />);
+    expect(html).toMatch(
+      /<a\s[^>]*href="\/api\/files\/file-1"[^>]*download="Picnic_Grocery_List\.docx"[^>]*><strong>Download the list<\/strong><\/a>/,
+    );
+  });
+
+  it('renders a sandbox path with no generated file as plain text', () => {
+    const html = renderMessage(
+      '[**Download the list**](sandbox:/home/user/Picnic_Grocery_List.docx)',
+    );
+    expect(html).not.toMatch(/<a\b[^>]*>(?:<strong>)?Download the list/);
+    expect(html).not.toContain('sandbox:');
+    expect(html).toContain('<strong>Download the list</strong>');
+  });
+
   it('renders [a](data:text/html,<script>) as plain text, not an anchor', () => {
     const html = renderMessage('[a](data:text/html,<script>)');
     expect(html).not.toMatch(/href=["']?data:/i);
