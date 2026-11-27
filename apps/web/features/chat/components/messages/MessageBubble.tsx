@@ -251,6 +251,7 @@ import {
 import { AgiWorkPlanReview, type AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
 import { promoteProseEmailDraft } from '@agiworkforce/unified-chat/rich-blocks';
 import { stripAgiWorkStepMarkers } from '../../utils/agiwork-plan';
+import { splitToolStepNotes } from '../../utils/tool-step-notes';
 import { hasNewsIntent, selectNewsStories } from '../../utils/news-stories';
 import { NewsStoriesCard } from './cards/NewsStoriesCard';
 import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
@@ -678,6 +679,7 @@ interface Message {
      */
     interactiveCards?: InteractiveCard[];
     interactiveCardTextOffsets?: Record<string, number>;
+    toolTextOffsets?: number[];
     /** Deep Research run state (activity header + persistence). */
     research?: MessageResearchState;
     /** Work plan steps with their status, and the goal and approval state they belong to. */
@@ -2084,6 +2086,14 @@ const MessageBubbleComponent = function MessageBubble({
 
   const media = mediaTurn(message);
   const proseContent = mediaTurnProse(message);
+  const toolTextOffsets = message.metadata?.toolTextOffsets;
+  const toolStepSplit = useMemo(
+    () =>
+      isUser
+        ? { notes: [] as readonly string[], answer: proseContent }
+        : splitToolStepNotes(proseContent, toolTextOffsets),
+    [isUser, proseContent, toolTextOffsets],
+  );
   const videoFrame =
     media?.category === 'video' && hasKnownMediaFrame(media.aspectRatio)
       ? mediaFrameStyle(media.frame, media.aspectRatio)
@@ -2098,7 +2108,7 @@ const MessageBubbleComponent = function MessageBubble({
     // artifact is kept apart so it renders under the artifact, where it was.
     const base = streamingBlock
       ? message.content.slice(0, streamingBlock.startIndex).trimEnd()
-      : proseContent;
+      : toolStepSplit.answer;
     const split =
       artifacts.length === 0 || streamingBlock || inlineArtifacts.length === 0
         ? null
@@ -2148,6 +2158,7 @@ const MessageBubbleComponent = function MessageBubble({
   }, [
     message.content,
     proseContent,
+    toolStepSplit,
     artifacts,
     inlineArtifacts.length,
     streamingBlock,
@@ -2727,6 +2738,7 @@ const MessageBubbleComponent = function MessageBubble({
               // failed-tool row start open instead of needing a click.
               key={showNoSearchResultsNotice ? `${message.id}-no-sources` : message.id}
               activity={activityTimeline}
+              {...(toolStepSplit.notes.length > 0 ? { notes: toolStepSplit.notes } : {})}
               {...(isAgiWorkTurn ? { workMode: AGI_WORK_MODE } : {})}
               {...(!message.isStreaming && searchSources.length > 0
                 ? { sourceCount: searchSources.length }

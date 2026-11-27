@@ -58,6 +58,7 @@ const RUN_TICK_INTERVAL_MS = 1_000;
 const AGI_WORK_MODE: CloudWorkMode = 'agiwork';
 const AGI_WORK_RUNNING_PREFIX = 'Working for';
 const AGI_WORK_COMPLETED_PREFIX = 'Worked for';
+const NO_NOTES: readonly string[] = [];
 const INPUT_WAIT_LABEL = 'Waiting for your input';
 const THINKING_LABEL = 'Thinking';
 
@@ -106,6 +107,12 @@ export interface AgentActivityTimelineProps {
    * that returns nothing keeps the letter badge.
    */
   renderConnectorMark?: (serverId: string) => ReactNode;
+  /**
+   * What the model said about the work before its tool steps, such as "I'll
+   * check your calendar and Gmail for November 23-29". The latest shows under
+   * the live status while the run works; all of them head the expanded steps.
+   */
+  notes?: readonly string[];
 }
 
 export function hasCanonicalToolActivity(
@@ -696,6 +703,7 @@ export function AgentActivityTimeline({
   renderApprovalRequest,
   renderConnectorMark,
   sourceCount,
+  notes = NO_NOTES,
 }: AgentActivityTimelineProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [userForcedClosed, setUserForcedClosed] = useState(false);
@@ -843,7 +851,8 @@ export function AgentActivityTimeline({
       .slice(hiddenEntryCount)
       .filter((entry) => !restatesSummary(entry, rowEntries.length, summary)),
   );
-  const expandable = visibleEntries.length > 0 || hiddenEntryCount > 0;
+  const expandable = visibleEntries.length > 0 || hiddenEntryCount > 0 || notes.length > 0;
+  const liveNote = settledStatus === 'running' ? notes[notes.length - 1] : undefined;
   const searchedSources = activity.entries.flatMap((entry) =>
     entry.kind === 'tool' && entry.category === 'web-search' ? (entry.sources ?? []) : [],
   );
@@ -912,6 +921,12 @@ export function AgentActivityTimeline({
         {failureActions && <div className="flex shrink-0 items-center">{failureActions}</div>}
       </div>
 
+      {liveNote && !isOpen && (
+        <p data-testid="activity-live-note" className="mb-1 ms-6 text-sm text-muted-foreground">
+          {liveNote}
+        </p>
+      )}
+
       {planSentence && (
         <p data-testid="agi-work-plan-sentence" className="mb-1 ms-2 text-sm text-foreground">
           {planSentence}
@@ -925,6 +940,15 @@ export function AgentActivityTimeline({
           style={reservedRowsHeight > 0 ? { minHeight: reservedRowsHeight } : undefined}
           className="relative ms-2 mt-1 space-y-0.5 border-s border-border/70 ps-4"
         >
+          {notes.map((note, index) => (
+            <p
+              key={`note-${index}`}
+              data-testid="activity-note"
+              className="py-1 ps-1 text-sm text-muted-foreground"
+            >
+              {note}
+            </p>
+          ))}
           {hiddenEntryCount > 0 && (
             <button
               type="button"

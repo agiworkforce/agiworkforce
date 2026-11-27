@@ -367,6 +367,8 @@ export interface MessageMetadata {
    */
   interactiveCards?: InteractiveCard[];
   interactiveCardTextOffsets?: Record<string, number>;
+  /** Reply text length when each tool step started; text before a step is a status note. */
+  toolTextOffsets?: number[];
   interactiveCardsResumed?: boolean;
   interactiveCardSubmissionErrors?: Record<string, string>;
   /**
