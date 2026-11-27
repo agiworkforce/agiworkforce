@@ -519,7 +519,7 @@ describe('GET /api/me, large chat file limits', () => {
       }
       if (/as in_flight/.test(sql)) return [{ in_flight: 0 }];
       if (/as declared/.test(sql)) return [{ declared: '0' }];
-      if (/sum\(m\.byte_size\)/.test(sql)) return [{ total: String(STORED_BYTES) }];
+      if (/sum\(m\.byte_size\b/.test(sql)) return [{ total: String(STORED_BYTES) }];
       return [{ routing_preferences: { us_only: false } }];
     });
   });

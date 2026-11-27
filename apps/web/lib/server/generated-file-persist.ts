@@ -7,7 +7,11 @@ import {
   deleteStoredMedia,
   isGeneratedMediaStorageConfigured,
   storeMedia,
+  storePagePreviewObject,
 } from '@/lib/server/media-storage';
+import { PAGE_PREVIEW_METADATA_KEY } from '@/lib/server/page-preview-limits';
+import type { BuiltPagePreviews, PagePreviewRecord } from '@/lib/server/page-previews';
+import { recordGeneratedArtifactBytes } from '@/lib/services/infrastructure-cost';
 import { insertMediaAsset, type MediaKind } from '@/lib/server/media-assets';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
@@ -214,6 +218,23 @@ function mediaKindFor(mime: string): MediaKind {
   return 'file';
 }
 
+async function storePagePreviews(
+  pathname: string,
+  previews: BuiltPagePreviews,
+  filename: string,
+): Promise<PagePreviewRecord | null> {
+  try {
+    const stored = await storePagePreviewObject({ pathname, data: previews.data });
+    return stored ? previews.record : null;
+  } catch (err) {
+    logger.warn(
+      { err: err instanceof Error ? err.message : String(err), filename },
+      'Page previews could not be stored; the file is kept without them',
+    );
+    return null;
+  }
+}
+
 export async function persistGeneratedFileBytes(
   params: {
     userId: string;
@@ -228,6 +249,7 @@ export async function persistGeneratedFileBytes(
     conversationId?: string;
     extraMetadata?: Record<string, unknown>;
     provenance?: GeneratedFileProvenance;
+    pagePreviews?: BuiltPagePreviews;
   },
   callerDb?: MediaAssetDb,
 ): Promise<PersistGeneratedFileOutcome> {
@@ -256,6 +278,9 @@ export async function persistGeneratedFileBytes(
       provider === 'e2b' && mimeType === 'image/png' ? readPngRenderIdentity(data) : undefined;
     const stored = await storeMedia({ userId, kind, data, contentType: mimeType });
     storedPathname = stored.pathname;
+    const storedPreviews = params.pagePreviews
+      ? await storePagePreviews(stored.pathname, params.pagePreviews, filename)
+      : null;
     const assetId = await insertMediaAsset(
       {
         userId,
@@ -277,6 +302,7 @@ export async function persistGeneratedFileBytes(
           ...(renderIdentity ? { renderIdentity } : {}),
           surface: classification.presentation,
           previewable: classification.previewable,
+          ...(storedPreviews ? { [PAGE_PREVIEW_METADATA_KEY]: storedPreviews } : {}),
           ...(params.extraMetadata ?? {}),
         },
       },
@@ -290,6 +316,17 @@ export async function persistGeneratedFileBytes(
         'Generated file catalog was unavailable; removed uncataloged private bytes',
       );
       return { ok: false, reason: 'storage_error' };
+    }
+
+    if (storedPreviews) {
+      recordGeneratedArtifactBytes({
+        userId,
+        organizationId,
+        bytes: storedPreviews.byteSize,
+        kind,
+        provider,
+        surface: 'web',
+      });
     }
 
     const provenance = params.provenance ?? {};

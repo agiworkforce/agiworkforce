@@ -8,6 +8,7 @@ const insertMediaAsset = vi.fn();
 vi.mock('@/lib/server/media-storage', () => ({
   isGeneratedMediaStorageConfigured: () => true,
   storeMedia: (...args: unknown[]) => storeMedia(...args),
+  storePagePreviewObject: vi.fn(),
   deleteStoredMedia: vi.fn(),
 }));
 vi.mock('@/lib/server/media-assets', () => ({

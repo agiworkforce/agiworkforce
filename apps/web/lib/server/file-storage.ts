@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { BillingPlanTier } from '@agiworkforce/types';
 import { MAX_CHAT_ATTACHMENT_BYTES } from '@/lib/chat-attachment-policy';
 import { createError } from '@/lib/errors';
+import { pagePreviewBytesSql } from '@/lib/server/page-preview-limits';
 import { logger } from '@/lib/logger';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import {
@@ -30,7 +31,7 @@ export interface FileStorageMeter {
 export async function sumFileStorageBytes(scope: FileStorageScope): Promise<number> {
   const [row] = await scope.db.query<{ total: string | number | null }>(
     `select
-       (select coalesce(sum(m.byte_size), 0)
+       (select coalesce(sum(m.byte_size + ${pagePreviewBytesSql('m')}), 0)
           from public.media_assets m
          where m.user_id = $1
            and m.organization_id is not distinct from $2::uuid
