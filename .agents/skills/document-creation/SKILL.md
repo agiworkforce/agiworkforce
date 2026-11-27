@@ -1,7 +1,8 @@
 ---
 name: document-creation
-description: Create polished Word documents from verified content and an audience-aware structure.
-version: 1.0.0
+description: Create polished Word (.docx) documents from verified content and an audience-aware structure.
+version: 1.1.0
+formats: [docx]
 requires:
   tools: [create_office_file]
 ---

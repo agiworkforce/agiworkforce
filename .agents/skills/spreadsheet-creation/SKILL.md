@@ -1,7 +1,8 @@
 ---
 name: spreadsheet-creation
-description: Create Excel workbooks with named sheets, working formulas and simple charts from verified data.
-version: 1.0.0
+description: Create Excel (.xlsx) workbooks and CSV files with named sheets, working formulas and simple charts from verified data.
+version: 1.1.0
+formats: [xlsx, csv]
 requires:
   tools: [create_office_file]
 ---

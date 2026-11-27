@@ -416,6 +416,78 @@ describe('selected skill requirements', () => {
   });
 });
 
+describe('format skills load before the first call', () => {
+  const formatCatalog = [
+    ...CATALOG.filter((skill) => skill.name !== 'document-creation'),
+    {
+      ...catalogSkill('document-creation', 'Draft a formatted document.'),
+      body: 'DOCX SKILL BODY',
+      metadata: { formats: ['docx'], requires: { tools: [OFFICE_TOOL_NAME] } },
+    },
+    {
+      ...catalogSkill('presentation-creation', 'Build a deck.'),
+      body: 'PPTX SKILL BODY',
+      metadata: { formats: ['pptx'], requires: { tools: [OFFICE_TOOL_NAME] } },
+    },
+  ];
+
+  const systemText = (messages: readonly { role: string; content?: unknown }[]) =>
+    messages
+      .filter((message) => message.role === 'system')
+      .map((message) => String(message.content))
+      .join('\n');
+
+  it('loads the pptx skill into a turn that creates a deck, without a skill tool call', async () => {
+    mocks.managedSkillCatalog.mockResolvedValue(formatCatalog);
+    const result = await processRequest(
+      chatRequestFor('format-skill-1', 'Make a 6-slide deck on our launch plan.', {
+        office_creation: true,
+        office_format: 'pptx',
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const system = systemText(result.chatRequest.messages);
+    expect(system).toContain('The presentation-creation skill is already loaded for this turn');
+    expect(system).toContain('PPTX SKILL BODY');
+    expect(system).not.toContain('DOCX SKILL BODY');
+    expect(system).not.toContain('<name>presentation-creation</name>');
+    expect(result.chatRequest.tools?.map((tool) => tool.function.name)).toContain(SKILL_TOOL_NAME);
+  });
+
+  it('reads the format from the prompt when the client did not set one', async () => {
+    mocks.managedSkillCatalog.mockResolvedValue(formatCatalog);
+    const result = await processRequest(
+      chatRequestFor('format-skill-2', 'Put the offer letter in a Word document.', {
+        office_creation: true,
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const system = systemText(result.chatRequest.messages);
+    expect(system).toContain('DOCX SKILL BODY');
+    expect(system).not.toContain('PPTX SKILL BODY');
+  });
+
+  it('loads no skill body on a turn that creates no file', async () => {
+    mocks.managedSkillCatalog.mockResolvedValue(formatCatalog);
+    const result = await processRequest(
+      chatRequestFor('format-skill-3', 'Give me tips for presenting my slides.', {
+        office_creation: false,
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(JSON.stringify(result.chatRequest.messages)).not.toContain('SKILL BODY');
+  });
+});
+
 describe('directory skills on the implicit offer path', () => {
   it('keeps the network-backed directory lookup off a turn that selects no skill', async () => {
     await processRequest(

@@ -28,6 +28,10 @@ export function readSkillMetadata(frontmatter: Record<string, unknown>): SkillMe
   if (homepage !== undefined) meta.homepage = homepage;
   const os = asStringArray(frontmatter['os']);
   if (os !== undefined) meta.os = os;
+  const formats = asStringArray(frontmatter['formats'])
+    ?.map((format) => format.trim().toLowerCase().replace(/^\./u, ''))
+    .filter((format) => /^[a-z0-9]{1,10}$/u.test(format));
+  if (formats !== undefined && formats.length > 0) meta.formats = formats;
   const requires = frontmatter['requires'];
   if (requires && typeof requires === 'object' && !Array.isArray(requires)) {
     const r = requires as Record<string, unknown>;
