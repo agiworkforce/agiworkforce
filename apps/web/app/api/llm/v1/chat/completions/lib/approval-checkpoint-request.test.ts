@@ -174,6 +174,71 @@ describe('the refusal a checkpoint keeps (PC-F04)', () => {
   });
 });
 
+describe('the user message a paused turn already wrote', () => {
+  const userMessage = {
+    id: '00000000-0000-4000-8000-000000000002',
+    metadata: {},
+    parent_id: null,
+  };
+  const turn = {
+    messages: [{ role: 'user', content: 'Plan the route' }],
+    model: 'fixture-model',
+    stream: true,
+    conversation_id: '00000000-0000-4000-8000-000000000001',
+    assistant_message_id: '00000000-0000-4000-8000-000000000003',
+    assistant_parent_id: userMessage.id,
+    user_message: userMessage,
+  } as unknown as ChatCompletionRequest;
+
+  it('is not saved, while the ids the answer is saved under are', () => {
+    const request = buildApprovalCheckpointRequest(turn);
+
+    expect(request).not.toHaveProperty('user_message');
+    expect(request).toMatchObject({
+      conversation_id: turn.conversation_id,
+      assistant_message_id: turn.assistant_message_id,
+      assistant_parent_id: userMessage.id,
+    });
+  });
+
+  it.each([true, false])('is not replayed by a resume (free tier: %s)', (freeTier) => {
+    const replayed = checkpointRequestForResume(buildApprovalCheckpointRequest(turn), freeTier);
+
+    expect(replayed).not.toHaveProperty('user_message');
+    expect(replayed).toMatchObject({
+      conversation_id: turn.conversation_id,
+      assistant_message_id: turn.assistant_message_id,
+      assistant_parent_id: userMessage.id,
+    });
+  });
+
+  it.each([true, false])(
+    'is stripped from a checkpoint stored before the fix (free tier: %s)',
+    (freeTier) => {
+      const stored = JSON.parse(
+        JSON.stringify({
+          web_search: true,
+          stream: true,
+          conversation_id: turn.conversation_id,
+          assistant_message_id: turn.assistant_message_id,
+          user_message: userMessage,
+        }),
+      ) as Record<string, unknown>;
+
+      const replayed = checkpointRequestForResume(stored, freeTier);
+
+      expect(replayed).not.toHaveProperty('user_message');
+      expect(replayed).toEqual({
+        web_search: true,
+        stream: true,
+        conversation_id: turn.conversation_id,
+        assistant_message_id: turn.assistant_message_id,
+      });
+      expect(stored).toHaveProperty('user_message');
+    },
+  );
+});
+
 describe('checkpointRequestForResume', () => {
   it('drops legacy server-injected tool fields for a Free checkpoint', () => {
     const request = {

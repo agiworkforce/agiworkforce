@@ -12,6 +12,8 @@ const BLOCKED_FINISH_REASONS: ReadonlySet<string> = new Set(['refusal', 'content
 const CANCELLED_FINISH_REASONS: ReadonlySet<string> = new Set(['cancelled', 'cancel']);
 const MAX_OUTPUT_FINISH_REASONS: ReadonlySet<string> = new Set(['length', 'max_tokens']);
 
+export const REASONING_BUDGET_EXHAUSTED_CODE = 'reasoning_budget_exhausted';
+
 export function isBlockedFinishReason(finishReason: string | null): boolean {
   return finishReason !== null && BLOCKED_FINISH_REASONS.has(finishReason);
 }
@@ -113,14 +115,21 @@ export function classifyEmptyTurn(input: EmptyTurnClassificationInput): Classifi
     return classifyReportedFailure(input.providerError);
   }
   if (isMaxOutputFinishReason(input.finishReason)) {
+    if (input.reasoningReceived) {
+      return {
+        category: 'max_output',
+        code: REASONING_BUDGET_EXHAUSTED_CODE,
+        retryable: true,
+        fallbackable: true,
+        message: 'The model spent its whole output budget reasoning and never wrote an answer.',
+      };
+    }
     return {
       category: 'max_output',
       code: 'max_output_tokens_exceeded',
       retryable: false,
       fallbackable: true,
-      message: input.reasoningReceived
-        ? 'The model spent its whole output budget reasoning and never wrote an answer.'
-        : 'The model reached its output limit before writing an answer.',
+      message: 'The model reached its output limit before writing an answer.',
     };
   }
   if (input.finishReason === null || input.finishReason === 'error') {

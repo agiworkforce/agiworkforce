@@ -169,6 +169,7 @@ const RECOVERY_LABELS: Readonly<Record<ManagedQuotaRecovery['action'], string>> 
   upgrade: 'Upgrade',
   view_usage: 'View usage',
   contact_support: 'Contact support',
+  manage_billing: 'Manage billing',
 };
 
 function refused(code: string, message: string, link?: SlackRecoveryLink): SlackTurnOutcome {

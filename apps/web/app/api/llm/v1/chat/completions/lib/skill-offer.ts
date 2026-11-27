@@ -1,13 +1,8 @@
-import { matchSkillsForPrompt, skillCatalogEntryLength, type Skill } from '@agiworkforce/skills';
+import { formatSkillIndex, type Skill } from '@agiworkforce/skills';
+import type { ModelCapabilities } from '@agiworkforce/types';
 
 import { isPluginOwnedSkill } from '@/lib/services/skill-catalog-service';
-
-/**
- * Characters of catalog entries the always-listed skills may spend on a turn,
- * about 2,000 tokens. A skill past it is not dropped; it competes in the
- * relevance match with the built-in catalog instead.
- */
-export const ALWAYS_LISTED_SKILL_CHARACTER_BUDGET = 8_000;
+import { classifyToolLoopInputs } from './tool-loop-routing';
 
 const PERSONAL_SKILL_SOURCE = 'personal' satisfies Skill['source'];
 
@@ -17,26 +12,44 @@ function alwaysListedRank(skill: Skill): number | null {
   return null;
 }
 
-export function selectOfferedSkills(catalog: readonly Skill[], prompt: string): Skill[] {
-  const candidates = catalog
-    .map((skill, index) => ({ skill, index, rank: alwaysListedRank(skill) }))
-    .filter((entry): entry is { skill: Skill; index: number; rank: number } => entry.rank !== null)
-    .sort((left, right) => left.rank - right.rank || left.index - right.index);
+function codePointOrder(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
 
-  const listed = new Set<Skill>();
-  let remaining = ALWAYS_LISTED_SKILL_CHARACTER_BUDGET;
-  for (const { skill } of candidates) {
-    const cost = skillCatalogEntryLength(skill);
-    if (cost > remaining) continue;
-    listed.add(skill);
-    remaining -= cost;
-  }
+/**
+ * Every skill the person can load, in an order that depends only on the
+ * catalog: their own skills, then plugin skills, then built-in ones, each by
+ * name in code-point order. The prompt plays no part, so two turns of one
+ * conversation get the same bytes and the index stays in the cached prefix.
+ * When the budget runs out, the later skills are left to action=list.
+ */
+export function selectSkillIndex(catalog: readonly Skill[]): { text: string; listed: Skill[] } {
+  const ordered = [...catalog].sort(
+    (left, right) =>
+      formatSkillRank(left) - formatSkillRank(right) || codePointOrder(left.name, right.name),
+  );
+  return formatSkillIndex(ordered);
+}
 
-  const matched = matchSkillsForPrompt(
-    catalog.filter((skill) => !listed.has(skill)),
-    prompt,
-  ).map((match) => match.skill);
-  return [...listed, ...matched];
+/**
+ * Whether this turn offers the skill index and the skill tool. An ordinary
+ * turn is answered inline, without the tool loop, so the skills ride only on a
+ * turn whose other tools already start the loop. Flip this one predicate when
+ * the inline path can run a skill load.
+ */
+export function skillIndexRidesOnTurn(turnTools: readonly unknown[] | undefined): boolean {
+  return classifyToolLoopInputs([], turnTools ? [...turnTools] : undefined).shouldRun;
+}
+
+/**
+ * The model can be offered tools but is not trusted to chain them, so a turn
+ * that creates a file puts the format skill's body in front of it instead of
+ * waiting for a skill tool call that may not come.
+ */
+export function modelNeedsPreloadedFormatSkill(
+  capabilities: Pick<ModelCapabilities, 'tools' | 'agentic'> | undefined,
+): boolean {
+  return capabilities?.tools === true && capabilities.agentic === false;
 }
 
 /** File formats a skill can declare in its `formats` frontmatter. */

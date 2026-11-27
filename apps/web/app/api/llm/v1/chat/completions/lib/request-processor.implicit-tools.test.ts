@@ -25,6 +25,7 @@ import { webSearchToolDef } from '@/lib/web-search/web-search-tool';
 
 const EXECUTION_PLAN_TIER = 'pro';
 
+import { parseChatRequest } from './__fixtures__/chat-request';
 import * as requestProcessor from './request-processor';
 import type { ChatCompletionRequest } from './request-processor';
 
@@ -69,7 +70,7 @@ function resolveToolAwareTaskType(): ResolveToolAwareTaskType {
 }
 
 function request(overrides: Partial<ChatCompletionRequest> = {}): ChatCompletionRequest {
-  return requestProcessor.ChatCompletionRequestSchema.parse({
+  return parseChatRequest({
     model: getRoutingSlotModel('coding_fast'),
     messages: [{ role: 'user', content: 'Hello' }],
     stream: true,
@@ -484,7 +485,24 @@ describe('forced tool choice compatibility', () => {
     ).toEqual({ mode: 'nudge', attachedTool: 'generic-function' });
   });
 
-  it('still forces the call for a model that accepts a forced tool choice', () => {
+  it('still forces a required code run on a model that accepts a forced tool choice', () => {
+    const compatible = getModels().find(
+      (model) =>
+        model.providerCompatibility?.forcedToolChoice !== false && model.capabilities?.tools,
+    );
+    expect(
+      resolveRequiredExecutionEnforcement({
+        required: true,
+        requestedToolChoice: undefined,
+        stream: true,
+        model: compatible?.id,
+        tools: e2bExecutionToolDefs(),
+        planTier: EXECUTION_PLAN_TIER,
+      }).mode,
+    ).toBe('tool-choice');
+  });
+
+  it('leaves a required search to the model on every provider', () => {
     const compatible = getModels().find(
       (model) =>
         model.providerCompatibility?.forcedToolChoice !== false && model.capabilities?.tools,
@@ -496,8 +514,8 @@ describe('forced tool choice compatibility', () => {
         stream: true,
         model: compatible?.id,
         tools: [webSearchToolDef()],
-      }).mode,
-    ).toBe('tool-choice');
+      }),
+    ).toEqual({ mode: 'nudge', attachedTool: 'generic-function' });
   });
 });
 
@@ -538,7 +556,7 @@ describe('managed code tool choice', () => {
 });
 
 describe('managed web-search tool choice', () => {
-  it('forces the search tool when the turn requires a search and one is attached', () => {
+  it('steers a required search with the prompt line, not a forced choice', () => {
     expect(
       resolveRequiredSearchEnforcement({
         required: true,
@@ -546,8 +564,8 @@ describe('managed web-search tool choice', () => {
         stream: true,
         model: undefined,
         tools: [webSearchToolDef()],
-      }).toolChoice,
-    ).toEqual({ type: 'function', function: { name: 'web_search' } });
+      }),
+    ).toEqual({ mode: 'nudge', attachedTool: 'generic-function' });
   });
 
   it('preserves caller choice and does not force unavailable search', () => {

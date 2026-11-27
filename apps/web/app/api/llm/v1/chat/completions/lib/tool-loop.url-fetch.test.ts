@@ -290,4 +290,64 @@ describe('tool-loop url_fetch integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('reads as many pages as the turn web allowance grants', async () => {
+    const pageFetches = URL_FETCH_MAX_CALLS_PER_TURN + 7;
+    const fetchesPerStep = 2;
+    for (let step = 0; step < (pageFetches + 2) / fetchesPerStep; step++) {
+      factoryMocks.streamRequest.mockResolvedValueOnce(
+        sseStream([
+          {
+            choices: [
+              {
+                delta: {
+                  tool_calls: Array.from({ length: fetchesPerStep }, (_, index) => ({
+                    index,
+                    id: `call_url_fetch_allowance_${step}_${index}`,
+                    type: 'function',
+                    function: {
+                      name: 'url_fetch',
+                      arguments: JSON.stringify({ url: `https://page${step}-${index}.example/` }),
+                    },
+                  })),
+                },
+                index: 0,
+              },
+            ],
+            model: 'test-model',
+          },
+          { choices: [{ delta: {}, finish_reason: 'tool_calls', index: 0 }], model: 'test-model' },
+        ]),
+      );
+    }
+    factoryMocks.streamRequest.mockResolvedValueOnce(
+      finalAnswerStream('Answering from what I read.'),
+    );
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(PAGE_HTML, {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const processed = makeProcessed();
+      processed.webAllowance = {
+        nativeSearches: 8,
+        functionSearches: 8,
+        pageFetches,
+        hostedSearchContext: 'medium',
+        searchPath: 'function',
+        resultsPerSearch: 5,
+      };
+      const output = await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+
+      expect(fetchMock).toHaveBeenCalledTimes(pageFetches);
+      expect(output).toContain('Fetch budget reached');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -6,6 +6,12 @@ import { e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
 import { createMapSearchToolDefinition } from '@/lib/services/map-search-tool-service';
 import { answerUiToolDefinition } from '@/lib/services/answer-ui-tool-service';
+import { createCurrencyToolDefinition } from '@/lib/services/currency-tool-service';
+import { createQuizToolDefinition } from '@/lib/services/quiz-tool-service';
+import { createStockQuoteToolDefinition } from '@/lib/services/stock-quote/stock-quote-tool-service';
+import { createTimeToolDefinition } from '@/lib/services/time-tool-service';
+import { createTranslationToolDefinition } from '@/lib/services/translation-tool-service';
+import { createWeatherToolDefinition } from '@/lib/services/weather-tool-service';
 import { fileSearchToolDefinitions } from '@/lib/server/tools/file-search-tool';
 import { memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import { pluginDraftToolDefinition } from '@/lib/server/tools/plugin-draft-tool';
@@ -49,6 +55,7 @@ describe('classifyToolLoopInputs', () => {
       hasPlaceTools: false,
       hasProductComparisonTools: false,
       hasAnswerUiTools: false,
+      hasCardTools: false,
       hasDeviceStepTools: false,
       hasFileSearchTools: false,
       hasScheduleTools: false,
@@ -87,6 +94,19 @@ describe('classifyToolLoopInputs', () => {
     expect(
       classifyToolLoopInputs([], [answerUiToolDefinition()], AUTO_APPROVE_READ_ONLY).approvalMode,
     ).toBe('auto');
+  });
+
+  it.each([
+    ['weather', createWeatherToolDefinition],
+    ['world time', createTimeToolDefinition],
+    ['translation', createTranslationToolDefinition],
+    ['currency', createCurrencyToolDefinition],
+    ['quiz', createQuizToolDefinition],
+    ['stock quote', createStockQuoteToolDefinition],
+  ])('starts the loop for the %s card tool, which only the loop runs', (_label, definition) => {
+    const result = classifyToolLoopInputs([], [definition()], 'autonomous');
+    expect(result.hasCardTools).toBe(true);
+    expect(result.shouldRun).toBe(true);
   });
 
   it('drops the answer UI tool from a turn that stays off the loop and keeps every other tool', () => {

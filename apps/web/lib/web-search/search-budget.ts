@@ -227,6 +227,7 @@ export async function reserveSearchCharge(
       planTier: normalizeBillingPlanTier(input.planTier),
       isFlagship: false,
       quotaFeature: SEARCH_QUOTA_FEATURE,
+      parentIdempotencyKey: input.requestId,
       ...(input.attribution ? { attribution: input.attribution } : {}),
     });
     return {
