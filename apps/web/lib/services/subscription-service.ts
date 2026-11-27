@@ -1,7 +1,12 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import type { RevenueContext } from '@agiworkforce/types';
+import {
+  isContractPricedPlan,
+  isFreeBillingPlanTier,
+  normalizeBillingPlanTier,
+  type RevenueContext,
+} from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { CreditService } from './credit-service';
 import type { SubscriptionRow } from '@/lib/server/neon-types';
@@ -10,8 +15,14 @@ import {
   isPlanUsageUncapped,
   type VersionedPlanTier,
 } from '@/lib/server/managed-usage-policy';
-import { resolveManagedUsagePeriod } from '@/lib/server/managed-usage-period';
-import { resolveEffectiveSubscriptionBillingStatus } from '@/lib/server/subscription-billing-owner';
+import {
+  resolveGrantedPlanPeriod,
+  resolveManagedUsagePeriod,
+} from '@/lib/server/managed-usage-period';
+import {
+  resolveEffectiveSubscriptionBillingStatus,
+  resolveSubscriptionBillingSource,
+} from '@/lib/server/subscription-billing-owner';
 import { resolveOwnerSeatPlanTier } from '@/lib/services/team-seat-entitlement';
 import {
   revenueContextOfSubscription,
@@ -37,6 +48,39 @@ export interface SubscriptionInfo {
    * member holding the seat.
    */
   seat_source?: { organizationId: string; ownerUserId: string };
+}
+
+export interface SubscriptionPeriodRow {
+  plan_tier: string | null;
+  status: string | null;
+  current_period_start: string | Date | null;
+  current_period_end: string | Date | null;
+  cancel_at_period_end?: boolean | null;
+  stripe_customer_id?: string | null;
+  stripe_subscription_id?: string | null;
+  apple_original_transaction_id?: string | null;
+  google_purchase_token?: string | null;
+}
+
+function validDate(value: string | Date | null): Date | null {
+  if (value === null) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+function holdsRollingGrant(row: SubscriptionPeriodRow): boolean {
+  const tier = normalizeBillingPlanTier(row.plan_tier);
+  return (
+    row.status?.trim().toLowerCase() === 'active' &&
+    row.cancel_at_period_end !== true &&
+    !isFreeBillingPlanTier(tier) &&
+    !isContractPricedPlan(tier) &&
+    resolveSubscriptionBillingSource({
+      ...row,
+      plan_tier: row.plan_tier ?? '',
+      status: 'active',
+    }) === 'manual'
+  );
 }
 
 interface CreditAllocationOptions {
@@ -88,6 +132,34 @@ async function resolveAllowance(
 
 export class SubscriptionService {
   /**
+   * The period a subscription is in at `now`. A plan granted by hand has no
+   * payment provider to renew it, so while it stays active it rolls forward a
+   * month at a time from its start date. Every other row keeps the dates it
+   * was stored with, so a lapsed Stripe or store plan still reads as lapsed.
+   */
+  static resolvePeriod(
+    row: SubscriptionPeriodRow,
+    now: Date = new Date(),
+  ): { start: Date; end: Date } {
+    const storedStart = validDate(row.current_period_start);
+    const storedEnd = validDate(row.current_period_end);
+    if (holdsRollingGrant(row)) {
+      const live =
+        storedStart !== null &&
+        storedEnd !== null &&
+        storedEnd.getTime() > storedStart.getTime() &&
+        storedEnd.getTime() > now.getTime();
+      if (live) return { start: storedStart, end: storedEnd };
+      const period = resolveGrantedPlanPeriod({ periodStart: storedStart, referenceAt: now });
+      return { start: period.periodStart, end: period.periodEnd };
+    }
+    return {
+      start: new Date(row.current_period_start as string | Date),
+      end: new Date(row.current_period_end as string | Date),
+    };
+  }
+
+  /**
    * The catalog version and revenue context of the open credit period. The period
    * points at the subscription that funds it, which for a seat member is the
    * organization owner's row, so this answers for members as well as owners.
@@ -120,7 +192,7 @@ export class SubscriptionService {
     try {
       const rows = await db.query<SubscriptionRow>(
         `SELECT id, user_id, plan_tier, status, current_period_start, current_period_end,
-                cancel_at_period_end,
+                cancel_at_period_end, stripe_customer_id,
                 stripe_subscription_id, stripe_price_id,
                 apple_original_transaction_id, google_purchase_token, plan_catalog_version
          FROM subscriptions
@@ -134,14 +206,15 @@ export class SubscriptionService {
       }
 
       const data = rows[0]!;
+      const period = SubscriptionService.resolvePeriod(data);
 
       return {
         id: data.id,
         user_id: data.user_id,
         plan_tier: data.plan_tier || 'free',
         status: resolveEffectiveSubscriptionBillingStatus(data),
-        current_period_start: new Date(data.current_period_start),
-        current_period_end: new Date(data.current_period_end),
+        current_period_start: period.start,
+        current_period_end: period.end,
         cancel_at_period_end: data.cancel_at_period_end ?? false,
         stripe_subscription_id: data.stripe_subscription_id,
         stripe_price_id: data.stripe_price_id,
