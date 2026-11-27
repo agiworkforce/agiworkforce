@@ -322,7 +322,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:76d0c969908aedcd66e37ad45d1b57b6c2468404b59c8728faa6f736d7f50d62"
+      "computedHash": "sha256-tree-v1:241c6d14a7567d49f4fe7e81c33da3c1cdecc77bbea656dabef3f0d8443a5c80"
     },
     "draft-response": {
       "path": ".agents/skills/draft-response",
@@ -594,7 +594,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "2.0.0",
-      "computedHash": "sha256-tree-v1:0806abcda2982391cde34dc41346e53145b1141d415068f4dd23acb5bc77a881"
+      "computedHash": "sha256-tree-v1:5cb997b0976715e57870ca7a4868b659d6228cdc3ff013802023caf73cd01c90"
     },
     "performance-optimization": {
       "path": ".agents/skills/performance-optimization",
@@ -634,7 +634,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:fa3aaf2ae2cc7a7ec71bb701d36da22e827f0807b70ce831118162f30cb0d653"
+      "computedHash": "sha256-tree-v1:89ef62ce436c6c27c5977662ab6ab53bd8bef62348d252c795d11be7e5086b46"
     },
     "pricing": {
       "path": ".agents/skills/pricing",
@@ -810,7 +810,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:c0d1af3b669ecf240c4e87763bf1f6dcc48e801d2cd1fa3cb0723f434dc863fc"
+      "computedHash": "sha256-tree-v1:8a545bb2a6a0a924cdb8ab257ed5e1ddc91dc4590a81be7dee91a6ba02ea3f53"
     },
     "supabase-postgres-best-practices": {
       "path": ".agents/skills/supabase-postgres-best-practices",
