@@ -5315,7 +5315,9 @@ fn handle_theme_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
 /// be found again.
 fn left_conversation_notice(done: &str, left: Option<&str>) -> String {
     match left {
-        Some(id) => format!("{done} The previous conversation is saved; agi resume {id} reopens it."),
+        Some(id) => {
+            format!("{done} The previous conversation is saved; agi resume {id} reopens it.")
+        }
         None => done.to_string(),
     }
 }

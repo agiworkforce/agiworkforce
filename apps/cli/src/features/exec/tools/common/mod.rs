@@ -445,8 +445,16 @@ pub(crate) fn edit_change_lines(old: &str, new: &str) -> Vec<String> {
     old[..head]
         .iter()
         .map(context)
-        .chain(old[head..old.len() - tail].iter().map(|line| format!("- {line}")))
-        .chain(new[head..new.len() - tail].iter().map(|line| format!("+ {line}")))
+        .chain(
+            old[head..old.len() - tail]
+                .iter()
+                .map(|line| format!("- {line}")),
+        )
+        .chain(
+            new[head..new.len() - tail]
+                .iter()
+                .map(|line| format!("+ {line}")),
+        )
         .chain(old[old.len() - tail..].iter().map(context))
         .collect()
 }
