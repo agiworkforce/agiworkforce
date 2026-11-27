@@ -7,7 +7,7 @@ revision: "qa/web 6e86917682"
 ---
 # AGI Workforce architecture assessment (brief sections 6 to 11)
 
-Model used: Fable 5.2 (`claude-fable-5-2`). 25 November 2026. No code changed.
+Model used: Fable 5.2 (`(model name)-2`). 25 November 2026. No code changed.
 
 Abbreviations, all under `/mnt/user-data/uploads/qa-web/`: CR `.qa-stage/completions-route.ts`; RP `.qa-stage/request-processor.ts`; ADM `.qa-stage/conversation-turn-admission.ts`; RUN and EXE `apps/web/lib/services/cloud-agent-run-service.ts` and `cloud-agent-execution-service.ts`; PROMPT and MANIFEST `apps/web/lib/prompts/chat-system-prompt.ts` and `prompt-manifest.ts`; SKILL `apps/web/lib/services/skill-catalog-service.ts`; STORE `apps/web/shared/stores/web-chat-store.ts`; PAGE `apps/web/features/chat/pages/WebChatPage.tsx`; COMP `.../Composer/ChatComposerNew.tsx`; DOCK `.../work-session/taskDockSummary.ts`; AUTO, POLICY, PRICING `packages/ai/routing/src/auto.ts`, `model-policy.ts`, `pricing.ts`; CAT `packages/ai/model-registry/catalog/`; USAGE `apps/web/lib/services/managed-usage-request-service.ts`; E2B `apps/web/lib/e2b/runtime.ts`.
 
@@ -61,7 +61,7 @@ Problems: product and developer skills are separated by a filter, not by locatio
 - Creators: `developers.json` (CAT/developers.json:4). Models: `models.curation.json`, where `provider` means the first-party vendor and prices sit on the model. Routes: `additionalRoutes` with provider, harness, upstream id and per-million prices (CAT/model-routes.json:5-18). The access policy separates vendor from transport (POLICY:22-40).
 - Price has no currency, unit, effective date or source field, only free-text notes (CAT/model-routes.json:17). Seven additional routes have no `pricing` object (counted by script).
 - Unknown price becomes zero: `entry.inputCost ?? 0` (PRICING:62-63) and `route.pricing.inputPerMillion ?? 0` (AUTO:988-989), and the ranker sorts on it (AUTO:1144-1157). A model with no entry is correctly infinite (AUTO:1623-1632).
-- Retired ids are remapped across creators, for example `mistral-large-3` to the Claude Sonnet family (CAT/models.curation.json:598-603).
+- Retired ids are remapped across creators, for example `(model name)` to the (model name) family (CAT/models.curation.json:598-603).
 - The client holds one global persisted model (STORE:710, STORE:1017, STORE:2144) and a second model store (PAGE:1262-1288). The server treats what arrives as "picked" (RP:3532-3537) after a workspace default (RP:3531). Conversations carry `model` and `selected_route_id` (STORE:619-620, RP:3811).
 - On a credit shortfall the server substitutes a cheaper model unless a route is pinned (RP:6053-6111), explicit choice or not.
 
@@ -169,7 +169,7 @@ Fallback: the same model on another allowed route; another model only when the s
 
 ### 2.5 Sarvam AI Token Factory
 
-Read from https://docs.sarvam.ai/api/token-factory.md on 25 November 2026, to re-verify at implementation: one OpenAI-compatible API at `https://api.sarvam.ai/v2` with `POST /v2/chat/completions`; the curl example uses an `api-subscription-key` header; listed ids include `sarvam-105b`, `sarvam-105b-conversations`, `glm5.3`, `glm5.3-flash`, `gemma4`, `deepseekv4.1-flash-1017`; prices are in rupees per million tokens, some introductory to the end of 2026. That page did not state streaming, tool calling, usage fields, rate limits or hosting region.
+Read from https://docs.sarvam.ai/api/token-factory.md on 25 November 2026, to re-verify at implementation: one OpenAI-compatible API at `https://api.sarvam.ai/v2` with `POST /v2/chat/completions`; the curl example uses an `api-subscription-key` header; listed ids include `sarvam-105b`, `sarvam-105b-conversations`, `glm5.3`, `glm5.3-flash`, `(model name)`, `deepseekv4.1-flash-1017`; prices are in rupees per million tokens, some introductory to the end of 2026. That page did not state streaming, tool calling, usage fields, rate limits or hosting region.
 
 - One provider id with a harness in the existing OpenAI-compatible family, an adapter table entry, and a key in the existing secret store.
 - Add creator `sarvam`. Its own models get a first-party route; other creators' models are routes under their real creators.

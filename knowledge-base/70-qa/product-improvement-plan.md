@@ -30,7 +30,7 @@ Status values: Not started, Investigating, Designing, Awaiting owner review, Imp
 | R-6 | Artifact panel (5 artifact panel) | Implemented 102969308d | Verified 1440, 390, 360 touch | Verified | Keep; recheck after composer/panel redesign |
 | R-7 | Right panel contextual redesign (5 right panel) | Not started (structural) | | | Known defects: 2/2 ticked before Start work, title repeats prompt, empty Outputs on simple answers |
 | R-8 | Unify Chat and Work (6) | Not started (structural) | | | Needs Fable advice and owner review; migration of existing chats |
-| R-9 | Product identity and live capability awareness (7) | Investigating | n/a | Fails | Asked "Who made you, and what model are you running on?" (Auto, which chose GPT-6 Luna): "I'm AGI Workforce, an AI assistant. I can't see the exact model name or version running this chat." Cause: the chat route serves `chat.system` v6 (`CHAT_SYSTEM_PROMPT_PINNED_VERSION = 6`, apps/web/lib/prompts/chat-system-prompt.ts:1168), which has only "You are AGI Workforce, an AI assistant."; operator (AGI Automation LLC), identity rules and the serving-model line exist from v8 and in v16/v17. No prompt rollout is wired (prompt-registry.ts resolvePrompt gets no rollouts). Decision for owner: promote to v17 through the prompt release process (evals), not as a one-line fix. Capability answer also fails: "What can you do in this session?" listed only answering, writing, web search, page fetch and interactive UI, leaving out file creation, images, code execution, memory, schedules and projects this Premium account has; it describes the turn's tool subset, not the session. Title generator still put a guessed answer in a title ("OpenAI and model identity inquiry") after c248b71d37, so the title prompt needs more than a wording change. Evidence: evidence/web/2026-11-25-identity/01-claude.png, 02-capabilities.png |
+| R-9 | Product identity and live capability awareness (7) | Investigating | n/a | Fails | Asked "Who made you, and what model are you running on?" (Auto, which chose (model name)): "I'm AGI Workforce, an AI assistant. I can't see the exact model name or version running this chat." Cause: the chat route serves `chat.system` v6 (`CHAT_SYSTEM_PROMPT_PINNED_VERSION = 6`, apps/web/lib/prompts/chat-system-prompt.ts:1168), which has only "You are AGI Workforce, an AI assistant."; operator (AGI Automation LLC), identity rules and the serving-model line exist from v8 and in v16/v17. No prompt rollout is wired (prompt-registry.ts resolvePrompt gets no rollouts). Decision for owner: promote to v17 through the prompt release process (evals), not as a one-line fix. Capability answer also fails: "What can you do in this session?" listed only answering, writing, web search, page fetch and interactive UI, leaving out file creation, images, code execution, memory, schedules and projects this Premium account has; it describes the turn's tool subset, not the session. Title generator still put a guessed answer in a title ("OpenAI and model identity inquiry") after c248b71d37, so the title prompt needs more than a wording change. Evidence: evidence/web/2026-11-25-identity/01-claude.png, 02-capabilities.png |
 | R-10 | Runtime skills on demand (8) | Investigating | | | Inventory existing runtime skill architecture; separate from developer skills |
 | R-11 | Capability checklist and integrations inventory (8) | Investigating | | | Web results so far: research, documents, CSV, image, artifacts, memory, scheduling work; connectors show Coming soon locally |
 | R-12 | Model catalog and selector redesign (9) | Not started (structural) | | | Creator logo, creator, model, provider hierarchy; precedence policy |
@@ -71,7 +71,7 @@ Bounded question, with repository evidence gathered by the coordinator: current 
 
 ## Fable consultation
 
-Done 25 November 2026. Model: Fable 5.2 (`claude-fable-5-2`), orchestrator `orch-assessor` route, high effort, run as a background agent with copies of the real source files (list in the assignment above). Full report with file and line citations: [fable-architecture-2026-11-25.md](fable-architecture-2026-11-25.md). Files it did not have (capability preamble builder, prompt resolver, adapter table, tool loop, compute metering, artifacts store, schema) are marked as inferences there.
+Done 25 November 2026. Model: Fable 5.2 (`(model name)-2`), orchestrator `orch-assessor` route, high effort, run as a background agent with copies of the real source files (list in the assignment above). Full report with file and line citations: [fable-architecture-2026-11-25.md](fable-architecture-2026-11-25.md). Files it did not have (capability preamble builder, prompt resolver, adapter table, tool loop, compute metering, artifacts store, schema) are marked as inferences there.
 
 Coordinator checks: verified in source that unknown prices default to zero (`packages/ai/routing/src/pricing.ts` inputCost `?? 0`; `auto.ts` routeExpectedCents `?? 0`), that a credit shortfall swaps to a cheaper model unless a route is pinned, explicit choice or not (request-processor `findCheaperFallbackModel`), and that the pinned chat prompt is v6. These agree with the report.
 
@@ -191,7 +191,7 @@ The owner's correction brief (Appendix B, verbatim) revises the first design pac
   - Other rows show the remembered model in muted text.
   - Clicking a row, or its model portion, opens that company's model list. Opening or browsing changes nothing.
   - "Automatic" sits at the top as its own choice.
-- **Company model list:** the latest supported version of each family the product offers (for example Opus 5.5, Sonnet 5.5 and Haiku 5.5; GPT-6 Astra, GPT-6.1 Sol and GPT-6 Luna). There are no superseded duplicates. Each row shows one line of facts plus the price.
+- **Company model list:** the latest supported version of each family the product offers (for example Opus 5.5, Sonnet 5.5 and Haiku 5.5; (model name), (model name) Sol and (model name)). There are no superseded duplicates. Each row shows one line of facts plus the price.
 - **Choosing a model** does four things:
   - makes it active for this chat;
   - updates the row immediately;
@@ -219,9 +219,9 @@ The owner's correction brief (Appendix B, verbatim) revises the first design pac
 - The Effort menu lists the selected route's supported values from the catalog (`reasoning.supportedEfforts`). Examples:
   - Sonnet 5.5: Off, Low, Medium, High, Extra high, Max (Off because `canDisableThinking`)
   - Opus 5.5: Low to Max
-  - Gemini 3.8 Flash: Low, Medium, High
-  - GPT-6 Luna: None to Max
-- When switching models, a supported effort carries over. An unsupported one moves to the nearest supported value, and a one-line note says so, for example "Effort set to High. Gemini 3.8 Flash has no Max."
+  - (model name): Low, Medium, High
+  - (model name): None to Max
+- When switching models, a supported effort carries over. An unsupported one moves to the nearest supported value, and a one-line note says so, for example "Effort set to High. (model name) has no Max."
 
 **D-11 Price, region, errors.**
 - Prices are list prices per 1M tokens, input / output, in the provider's billing currency. They come from the catalog with its as-of date.
@@ -1320,4 +1320,4 @@ Prepare a concrete revised design for any unresolved material choices. Use the p
 
 Once the relevant design and architecture are finalized, implement in bounded stages and follow the existing screenshot → fix → verify process. Preserve recent changes and document the exact continuation point for another agent.
 
-- 2026-11-26 owner decision needed: which models count toward the weekly flagship cap. Today no model does (managed-flagship-cap-unmetered): the flagship check looks for two slot names no model uses, and Claude Fable 5.1 and Grok 4.7 have no slot.
+- 2026-11-26 owner decision needed: which models count toward the weekly flagship cap. Today no model does (managed-flagship-cap-unmetered): the flagship check looks for two slot names no model uses, and (model name) and (model name) have no slot.

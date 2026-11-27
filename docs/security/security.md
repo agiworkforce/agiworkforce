@@ -86,6 +86,12 @@ Every declared platform tool, and what each policy does with it. The rows are
 | ------------------------------ | ---------------------- | ------------------------------ | -------------------------------------------------------------------------------- |
 | `web_search`                   | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
 | `search_maps`                  | asks                   | runs                           | read, reversible                                                                 |
+| `show_translation`             | asks                   | runs                           | read, reversible                                                                 |
+| `world_time`                   | asks                   | runs                           | read, reversible                                                                 |
+| `convert_currency`             | asks                   | runs                           | read, reversible                                                                 |
+| `create_quiz`                  | asks                   | runs                           | read, reversible                                                                 |
+| `get_stock_quote`              | asks                   | runs                           | read, reversible                                                                 |
+| `get_weather`                  | asks                   | runs                           | read, reversible                                                                 |
 | `search_places`                | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
 | `ask_clarifying_questions`     | asks                   | runs                           | read, reversible                                                                 |
 | `plan_itinerary`               | asks                   | runs                           | read, reversible                                                                 |
@@ -97,6 +103,7 @@ Every declared platform tool, and what each policy does with it. The rows are
 | `write_file`                   | asks                   | asks                           | write, not reversible                                                            |
 | `create_folder`                | asks                   | asks                           | write, reversible                                                                |
 | `list_files`                   | asks                   | runs                           | read, reversible                                                                 |
+| `render_pages`                 | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
 | `read_file`                    | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
 | `edit_file`                    | asks                   | asks                           | write, not reversible                                                            |
 | `delete_file`                  | asks                   | asks                           | delete, not reversible                                                           |
@@ -227,6 +234,22 @@ client, or a hand-rolled POST, cannot execute a blocked tool.
 code filters the catalog by verdict; enforcement is at execution. Verified
 2026-08-05: no caller of `isDenied` / `levelForConnectorTool` exists in the
 catalog-assembly path.
+
+#### 1.1c Person-initiated email send
+
+The chat's email card sends through `/api/chat/conversations/[id]/mail`
+(`apps/web/lib/connectors/mail-send.ts`). Its send runs through
+`makeUserConnectorExecutor`, the executor a model tool call uses, so the
+connector health gate, the release check and `connector_write` outbound
+inspection apply, and the tool-call gate is resolved with `approvalMode: 'manual'`.
+The route refuses a Local, BYOK, temporary or unknown-origin chat at the trust boundary, whatever the client sends.
+It offers and sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked.
+The person's confirm in the card is the approval and is recorded as `tool_approval_decided` with source `mail_card`; a workspace redaction refuses the send rather than sending text the person did not confirm.
+A retry with the same Idempotency-Key inside the tool idempotency window (`AGI_TOOL_IDEMPOTENCY_WINDOW_MS`, 15 minutes by default) never sends twice, and the route refuses to send without a key-value store to hold that key.
+A provider timeout after the provider accepted the message is still reported
+as a failure, and neither Gmail nor Outlook takes an idempotency key, so a
+person who presses Send again after that failure can send a second copy. Bodies
+are plain text; the request schema has no HTML field.
 
 ---
 
@@ -390,6 +413,18 @@ the account rows and tokens they had stored.
   unless the caller supplies their own credential. `sessions/[sessionId]/provider-proxy/[...path]/route.ts`
   gates and meters every proxied inference call the same way the other
   platform-funded compute entry points under `api/code` do.
+
+#### 1.6a Artifact preview frame
+
+The web preview frame on the renderer origin (`SandboxedIframe.tsx`) carries
+`sandbox="allow-scripts allow-same-origin allow-forms"`. `allow-forms` exists so
+an artifact's own `submit` handler runs: browsers drop a sandboxed submission
+before the event fires. The renderer's response header
+(`infrastructure/sandbox/vercel.json`, served the same by `dev.mjs`) and its own
+policy both set `form-action 'none'`, and the artifact's `about:srcdoc` document
+inherits them, so a submission never leaves the page. The frame grants no popups and
+no top navigation. The srcDoc fallback inherits the app's policy instead and
+keeps `allow-scripts allow-modals`, without forms.
 
 ---
 

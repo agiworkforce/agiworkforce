@@ -176,7 +176,7 @@ If the button is missing, follow knowledge-base/70-qa/defects/root-causes/LIMIT-
 ## 9. Slow first words on Auto with reasoning (SLOW-FIRST-WORDS)
 
 ```text
-On the default GPT-6 Luna (Direct), first words arrive in about a second (checked 2026-11-26).
+On the default (model name) (Direct), first words arrive in about a second (checked 2026-11-26).
 
 The open case is Auto with reasoning on Premium: earlier the reasoning label and the answer arrived together after 4 to 8 s. The cause is that the reasoning summary is held until the first answer word. Design: knowledge-base/70-qa/defects/root-causes/SLOW-FIRST-WORDS.md, section 3.
 

@@ -105,7 +105,7 @@ From reading the code. Not a test result.
 
 - Web copy: navigator.clipboard.writeText(code) with 2000 ms and 4000 ms resets; failure reports class code_copy detail permission_denied (CodeBlock.tsx:33-34,93-104).
 - Web download: codeFileFor(language) then spreadsheetSafeExport then downloadTextFile (CodeBlock.tsx:108-112; codeFileName.ts:113-125; downloadTextFile.ts:3-12). Docker and makefile blocks become Dockerfile and Makefile (codeFileName.ts:56-59,116-117); unknown languages give code.txt (codeFileName.ts:123-124).
-- Web: shell blocks (bash, sh, shell, zsh) show 'These commands are examples only; they have not been executed.' (CodeBlock.tsx:31,229-239; test AnswerSurfaces.test.tsx:297).
+- Web: shell blocks (bash, sh, shell, zsh) show no execution caption (CodeBlock.tsx; test AnswerSurfaces.test.tsx asserts the absence).
 - Mobile: download uses the same codeFileFor and spreadsheetSafeExport from the shared package, writes the file with exportSourceFile and opens shareFile (CodeCard.tsx:141-163; test MessageContentRenderer.codeCard.test.tsx:25-62). Mobile shows the same shell note (CodeCard.tsx:578).
 - CLI: /copy code copies the last fenced block of the last assistant reply; /copy diff copies the last diff (claude_parity.rs:1149-1155; test claude_parity.rs:4525).
 - VS Code: copy writes code text to the clipboard and shows 'Copied!' or a failure label for 1500 ms (webviewContent.ts:5498-5510; test codeBlockActions.webview.test.ts:106).
@@ -131,7 +131,7 @@ From reading the code. Not a test result.
 
 - Each code block has a copy control that copies exactly its code. (source: S21.03 brief)
 - A code block can be downloaded as a source file with a sensible extension. (source: S21.04 brief)
-- Shell code is labelled as not executed. (source: CodeBlock.tsx:229-239)
+- Shell code carries no executed or not-executed label. (source: CodeBlock.tsx)
 - Spreadsheet content is exported through a safe helper. (source: CodeBlock.tsx:110)
 
 **Acceptance criteria**
