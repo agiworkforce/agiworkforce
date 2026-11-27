@@ -1,5 +1,7 @@
 'use client';
 
+import { isSelfServePaidPlanTier, type SelfServePaidPlanTier } from '@agiworkforce/types';
+
 /**
  * Commands one part of the app asks another to carry out.
  *
@@ -48,19 +50,59 @@ function eventName(command: AppCommand): string {
   return `agi:${command}`;
 }
 
+export const UPGRADE_REASON_MAX_LENGTH = 300;
+
+export interface UpgradeCommandDetail {
+  reason?: string;
+  targetTier?: SelfServePaidPlanTier;
+}
+
+/**
+ * The detail crosses a window event, so a receiver trusts nothing in it: only a
+ * non-empty string reason of bounded length and a known plan tier survive.
+ */
+export function upgradeCommandDetailFrom(detail: unknown): UpgradeCommandDetail | undefined {
+  if (typeof detail !== 'object' || detail === null) return undefined;
+  const { reason, targetTier } = detail as { reason?: unknown; targetTier?: unknown };
+  const trimmed = typeof reason === 'string' ? reason.trim() : '';
+  const validReason = trimmed.length > 0 && trimmed.length <= UPGRADE_REASON_MAX_LENGTH;
+  const tier =
+    typeof targetTier === 'string' && isSelfServePaidPlanTier(targetTier) ? targetTier : undefined;
+  if (!validReason && tier === undefined) return undefined;
+  return {
+    ...(validReason ? { reason: trimmed } : {}),
+    ...(tier !== undefined ? { targetTier: tier } : {}),
+  };
+}
+
+export function upgradeDialogArgsFrom(
+  detail: unknown,
+): [targetTier: SelfServePaidPlanTier | null, context: { reason: string } | undefined] {
+  const validated = upgradeCommandDetailFrom(detail);
+  return [
+    validated?.targetTier ?? null,
+    validated?.reason === undefined ? undefined : { reason: validated.reason },
+  ];
+}
+
 /** Whether a mounted surface carried the command out. */
-export function emitAppCommand(command: AppCommand): boolean {
+export function emitAppCommand(command: AppCommand, detail?: UpgradeCommandDetail): boolean {
   if (typeof window === 'undefined') return false;
-  const event = new Event(eventName(command), { cancelable: true });
+  const event =
+    detail === undefined || Object.keys(detail).length === 0
+      ? new Event(eventName(command), { cancelable: true })
+      : new CustomEvent(eventName(command), { cancelable: true, detail });
   window.dispatchEvent(event);
   return event.defaultPrevented;
 }
 
-export function onAppCommand(command: AppCommand, handler: () => void): () => void {
+export function onAppCommand(command: AppCommand, handler: (detail?: unknown) => void): () => void {
   if (typeof window === 'undefined') return () => undefined;
   const listener = (event: Event) => {
     event.preventDefault();
-    handler();
+    const detail = event instanceof CustomEvent ? (event.detail as unknown) : undefined;
+    if (detail === undefined || detail === null) handler();
+    else handler(detail);
   };
   window.addEventListener(eventName(command), listener);
   return () => window.removeEventListener(eventName(command), listener);
@@ -73,6 +115,6 @@ export const PLANS_PAGE_PATH = '/pricing';
  * where none does. In the desktop shell /pricing leaves for the system browser,
  * which may not be signed in.
  */
-export function openUpgrade(navigate: (href: string) => void): void {
-  if (!emitAppCommand('open-upgrade')) navigate(PLANS_PAGE_PATH);
+export function openUpgrade(navigate: (href: string) => void, detail?: UpgradeCommandDetail): void {
+  if (!emitAppCommand('open-upgrade', detail)) navigate(PLANS_PAGE_PATH);
 }

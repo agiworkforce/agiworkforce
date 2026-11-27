@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BILLING_PERIOD_NOT_RENEWED_CODE,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getDefaultModelFor,
   getModelMetadataById,
@@ -7,6 +8,7 @@ import {
   normalizeBillingPlanTier,
 } from '@agiworkforce/types';
 import { isAccountWideUsageBlock } from '@/features/chat/stores/account-usage-block';
+import { blockRecoversOutsideChat } from '@/features/chat/stores/account-usage-block';
 import { resolveQuotaPaywallSlot } from './quotaPaywallSlot';
 
 const base = {
@@ -302,4 +304,26 @@ describe('resolveQuotaPaywallSlot · a reached daily free limit', () => {
     expect(slot?.freeLimit?.reason).toBe('daily_limit_reached');
     expect(slot?.requiredTier).toBe(SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER[0]);
   });
+
+  it.each([
+    ['manage_billing', '/settings/billing'],
+    ['contact_support', '/support'],
+  ] as const)(
+    'turns a lapsed plan with a %s recovery into a composer block with one button, even on the top tier',
+    (action, href) => {
+      const slot = resolveQuotaPaywallSlot({
+        ...base,
+        code: BILLING_PERIOD_NOT_RENEWED_CODE,
+        message: "Your plan's billing period ended and has not renewed yet.",
+        planTier: 'max_20x',
+        recovery: [{ action, href }],
+      });
+
+      expect(slot?.recoveryAction).toBe(action);
+      expect(slot?.showUpgradeCta).toBe(true);
+      expect(slot?.showResetTime).toBe(false);
+      expect(slot && isAccountWideUsageBlock(slot)).toBe(true);
+      expect(slot && blockRecoversOutsideChat(slot)).toBe(true);
+    },
+  );
 });
