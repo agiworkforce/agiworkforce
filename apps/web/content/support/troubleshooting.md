@@ -52,7 +52,7 @@ files. Convert, split, or paste the contents as text.
 
 {{AVAILABILITY.connectors}} The connector steps below need a connected connector.
 
-Under the website's Skip approvals default, eligible tools run automatically.
+Under the website's Run actions without asking default, eligible tools run automatically.
 A session may still wait for a destructive or unknown action, a saved Ask choice,
 or a workspace restriction. Check the approval prompt, the connector's
 **Recent calls** log, and its per-tool permissions: a tool set to

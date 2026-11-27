@@ -209,7 +209,7 @@
       "doc": "tool-approvals",
       "section": "The account-wide default",
       "kind": "prose",
-      "sentence": "**Skip approvals.** This is the website default for an unconfigured account.",
+      "sentence": "**Run actions without asking.** This is the website default for an unconfigured account.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY"
       ],
@@ -217,7 +217,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         }
       ]
     },
@@ -3180,7 +3180,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/ChatFailureNotice.tsx",
-          "text": "Your messages are saved, try again, or open a different conversation."
+          "text": "Your messages are saved. Try again or open a different conversation."
         }
       ]
     },
@@ -3229,7 +3229,7 @@
       "doc": "troubleshooting",
       "section": "A tool or connector did nothing",
       "kind": "prose",
-      "sentence": "Under the website's Skip approvals default, eligible tools run automatically.",
+      "sentence": "Under the website's Run actions without asking default, eligible tools run automatically.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY"
       ],
@@ -4218,7 +4218,7 @@
       "doc": "glossary",
       "section": "Tools and connectors",
       "kind": "prose",
-      "sentence": "On the website, an account that has never chosen one defaults to **Skip approvals**, which runs eligible tools without asking; destructive and unknown actions still ask.",
+      "sentence": "On the website, an account that has never chosen one defaults to **Run actions without asking**, which runs eligible tools without asking; destructive and unknown actions still ask.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
@@ -4227,7 +4227,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         },
         {
           "kind": "test",
@@ -7607,7 +7607,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx",
-          "name": "shows Skip approvals for an unconfigured website account"
+          "name": "shows Run actions without asking for an unconfigured website account"
         },
         {
           "kind": "test",
