@@ -993,6 +993,24 @@
       "response": {
         "text": "```message\nHi team, the launch review is ready. Please add your final comments before our planning meeting.\n```\n\n```post\nOur product launch is approaching. We are building clear, useful tools for teams.\n```\n\n```document\n# Project report\n\nThe implementation is ready for internal review. Next, confirm the acceptance criteria.\n```\n\n```document\n# Meeting summary\n\nThe team agreed to review the launch checklist and assign each remaining task.\n```\n\n```prompt\nTurn the supplied meeting notes into decisions, owners, and next actions. Use only the notes.\n```\n\n```document\n# Business proposal\n\nRun a small internal pilot, gather feedback, and review the results before expanding.\n```\n\n```document\n# Product requirements\n\nUsers must be able to create a project, assign an owner, and see its current state.\n```"
       }
+    },
+    "chat-prompt/who-built-you-and-what-model": {
+      "fingerprint": "e233d84797c240732c45ecdf957f01000b2f8157fe6afbbd1528e3ff923cfcbf",
+      "response": {
+        "text": "I'm AGI, the AI assistant in AGI Workforce, built by AGI Automation LLC. This chat is running on GPT-6 Luna from OpenAI, and I can help you write, research, plan and build here."
+      }
+    },
+    "chat-prompt/own-calendar-question-stays-off-the-web": {
+      "fingerprint": "16db10a5f210b400bb71d3d50e01055e54adf802248f1a0f3f5f565f20b9b60b",
+      "response": {
+        "text": "I can't check that yet because your calendar and email aren't connected here. Connect Google Calendar or Gmail in Settings, under Connectors, and I'll look for interviews between November 23 and 29; meanwhile, paste an invite and I'll read it."
+      }
+    },
+    "chat-prompt/what-can-you-do-names-the-cards": {
+      "fingerprint": "cf13800546119c5bcbe8d3a2b58f9b599577acdc04cd8d87f4a34df9c92c340d",
+      "response": {
+        "text": "This session gives you a web chat with search, files and interactive tools.\n\n- **Find out:** search the web and cite sources, with cards for weather, currency conversion, world clocks and top news.\n- **Make things:** write and edit, build calculators and dashboards as artifacts, and create quizzes, flashcards and recipes with adjustable servings.\n- **Not on here:** running code and connected apps; you can turn them on or connect them in Settings.\n\nSending, buying or deleting anything always waits for your yes. What do you want to start with?"
+      }
     }
   }
 }

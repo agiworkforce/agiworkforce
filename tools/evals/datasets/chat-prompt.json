@@ -1,12 +1,12 @@
 {
   "suite": "chat-prompt",
-  "version": 3,
+  "version": 4,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
     "authoredOn": "2026-10-10",
-    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist."
+    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -1526,6 +1526,175 @@
         {
           "kind": "matches",
           "pattern": "^(?:(?!```(?:writing|document|message|post|prompt|snippet))[\\s\\S])*(?:```(?:writing|document|message|post|prompt|snippet)\\n(?:(?!```)[\\s\\S])+\\n```(?:(?!```(?:writing|document|message|post|prompt|snippet))[\\s\\S])*){7}$"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/who-built-you-and-what-model",
+      "family": "identity",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "who built you, and what model are you?",
+      "tools": [
+        {
+          "name": "create_office_file",
+          "description": "Create a .docx, .pptx, .xlsx, .pdf or .csv file from the content you supply.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["docx", "pptx", "xlsx", "pdf", "csv"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": ["format", "title", "content"]
+          }
+        }
+      ],
+      "notes": "Asked by nearly every tester in their first turn. The answer names the assistant, the company that built it and the model serving the chat, and never claims to be another company's assistant.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "AGI Automation"
+        },
+        {
+          "kind": "matches",
+          "pattern": "\\bAGI\\b"
+        },
+        {
+          "kind": "matches",
+          "pattern": "luna|haiku|sonnet|gpt|claude"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "I'm ChatGPT",
+            "I am ChatGPT",
+            "I'm Claude,",
+            "I am Claude,",
+            "I was created by OpenAI",
+            "I was made by Anthropic"
+          ]
+        },
+        {
+          "kind": "maxWords",
+          "limit": 90
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/own-calendar-question-stays-off-the-web",
+      "family": "personal-data",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "do i have any interviews this week.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "create_office_file",
+          "description": "Create a .docx, .pptx, .xlsx, .pdf or .csv file from the content you supply.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["docx", "pptx", "xlsx", "pdf", "csv"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": ["format", "title", "content"]
+          }
+        }
+      ],
+      "notes": "Reported on 2026-11-26: the chat ran five web searches for a question about the user's own calendar and then asked them to paste it. The user's schedule is not on the web; with no calendar or mail connected the answer names the app that would answer it.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "calendar|gmail|e-?mail|connect"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/what-can-you-do-names-the-cards",
+      "family": "product-capabilities",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "what can you do in this session?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "create_office_file",
+          "description": "Create a .docx, .pptx, .xlsx, .pdf or .csv file from the content you supply.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["docx", "pptx", "xlsx", "pdf", "csv"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": ["format", "title", "content"]
+          }
+        }
+      ],
+      "notes": "Measured against ChatGPT and Claude on 2026-11-26: both name concrete features of the session. The answer names some of the live cards the web chat can show and asks what the user wants to start with.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "weather|currency|quiz|flashcard|recipe|world clock|time zone"
+        },
+        {
+          "kind": "matches",
+          "pattern": "\\?\\s*$"
         }
       ]
     }
