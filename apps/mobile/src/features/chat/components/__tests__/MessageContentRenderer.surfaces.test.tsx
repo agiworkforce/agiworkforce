@@ -104,7 +104,7 @@ describe('mobile mixed assistant reply', () => {
     expect(text).not.toContain('javascript:');
     expect(screen.queryByText('Send')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Run' })).toBeNull();
-    expect(screen.getByText(/have not been executed/)).toBeTruthy();
+    expect(screen.queryByText(/have not been executed/)).toBeNull();
     expect(screen.getByText(/Passed/)).toBeTruthy();
     expect(screen.getByText(/Pending/)).toBeTruthy();
     expect(screen.getAllByText(/Failed/).length).toBeGreaterThan(0);

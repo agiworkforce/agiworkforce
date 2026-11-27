@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, Maximize2, SquarePen, X } from 'lucide-react';
+import { Check, CodeXml, Copy, Download, Maximize2, SquarePen, X } from 'lucide-react';
 import {
   Button,
   Dialog,
@@ -28,7 +28,6 @@ import './codeBlock.css';
 type CopyState = 'idle' | 'copied' | 'failed';
 
 const LANGUAGE_CLASS_PATTERN = /language-([\w+#.-]+)/;
-const SHELL_LANGUAGES = new Set(['bash', 'sh', 'shell', 'zsh']);
 const TRAILING_NEWLINE_PATTERN = /\n$/;
 const COPIED_RESET_MS = 2000;
 const COPY_FAILED_RESET_MS = 4000;
@@ -60,14 +59,16 @@ function DiffLines({ code }: { code: string }) {
 
 const HEADER_BUTTON_CLASS =
   'text-[var(--chat-code-lang-label)] hover:bg-[var(--chat-code-copy-hover-bg)] hover:text-[var(--chat-code-copy-hover-fg)]';
-const COPY_BUTTON_CLASS = cn(
-  HEADER_BUTTON_CLASS,
-  'h-8 gap-1.5 px-2.5 text-xs [@media(pointer:coarse)]:h-11',
-);
 const ICON_BUTTON_CLASS = cn(
   HEADER_BUTTON_CLASS,
   'h-8 w-8 p-0 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11',
 );
+const COPY_BUTTON_CLASS = cn(
+  HEADER_BUTTON_CLASS,
+  'h-8 min-w-8 gap-1.5 px-2 text-xs [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11',
+);
+const SECONDARY_ACTIONS_CLASS =
+  'flex items-center gap-0.5 opacity-0 transition-opacity duration-quick group-hover/code:opacity-100 group-focus-within/code:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100';
 
 interface FencedCodeBlockProps {
   className?: string;
@@ -116,7 +117,7 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
       ? t('markdown.copyFailed', 'Copy failed')
       : copyState === 'copied'
         ? t('markdown.copied', 'Copied')
-        : t('markdown.copy', 'Copy');
+        : null;
   const copyLabel =
     copyState === 'failed'
       ? t('markdown.copyFailedLabel', 'Copying code failed')
@@ -139,6 +140,7 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
       onClick={handleCopy}
       className={COPY_BUTTON_CLASS}
       aria-label={copyLabel}
+      title={copyText ? undefined : copyLabel}
     >
       {copyState === 'copied' ? (
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -173,36 +175,41 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
   );
 
   return (
-    <div className="code-block-container group relative my-4">
+    <div className="code-block-container group/code relative my-4">
       <div className="code-block-header-bar">
-        <span className="code-block-lang-label">{language}</span>
+        <span className="code-block-lang">
+          <CodeXml className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="code-block-lang-label">{language}</span>
+        </span>
         <div className="flex items-center gap-0.5">
-          {copyButton}
-          {openInEditor && !isStreamTail ? (
+          <div className={SECONDARY_ACTIONS_CLASS}>
+            {openInEditor && !isStreamTail ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => openInEditor(code)}
+                className={ICON_BUTTON_CLASS}
+                aria-label={editLabel}
+                title={editLabel}
+              >
+                <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            ) : null}
+            {downloadButton}
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => openInEditor(code)}
-              className={COPY_BUTTON_CLASS}
-              aria-label={editLabel}
+              onClick={() => setExpanded(true)}
+              className={ICON_BUTTON_CLASS}
+              aria-label={expandLabel}
+              title={expandLabel}
             >
-              <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('markdown.edit', 'Edit')}
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
-          ) : null}
-          {downloadButton}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setExpanded(true)}
-            className={ICON_BUTTON_CLASS}
-            aria-label={expandLabel}
-            title={expandLabel}
-          >
-            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
+          </div>
+          {copyButton}
         </div>
       </div>
       {language === 'html' ? (
@@ -226,17 +233,6 @@ function FencedCodeBlock({ className, language, code, isStreamTail }: FencedCode
           {language === 'diff' ? <span className="sr-only">{highlighted}</span> : highlighted}
         </pre>
       </div>
-      {SHELL_LANGUAGES.has(language) ? (
-        <p
-          data-command-notice=""
-          className="border-t border-[var(--chat-code-border)] px-3 py-2 text-xs text-[var(--chat-text-secondary)]"
-        >
-          {t(
-            'markdown.commandsNotRun',
-            'These commands are examples only; they have not been executed.',
-          )}
-        </p>
-      ) : null}
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent
           hideCloseButton

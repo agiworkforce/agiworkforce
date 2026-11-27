@@ -37,7 +37,9 @@ const PYTHON_SOURCE = 'print("hello")\n';
 const PYTHON_LANGUAGE_CLASS = 'language-python';
 
 function findCopyButton(container: HTMLDivElement): HTMLButtonElement {
-  const button = container.querySelector('button');
+  const button = container.querySelector<HTMLButtonElement>(
+    '.code-block-header-bar > div > button:last-child',
+  );
   if (!button) throw new Error('copy button not found');
   return button;
 }
@@ -62,7 +64,7 @@ describe('CodeBlock header', () => {
     view.unmount();
   });
 
-  it('shows the fence language as the label text, lowercased by the header stylesheet', () => {
+  it('shows the fence language as the label text beside a code icon', () => {
     const view = mountClient(
       <CodeBlock className={PYTHON_LANGUAGE_CLASS}>{PYTHON_SOURCE}</CodeBlock>,
     );
@@ -70,21 +72,25 @@ describe('CodeBlock header', () => {
     const label = view.container.querySelector('.code-block-lang-label');
     expect(label?.textContent).toBe('python');
     expect(label?.classList.contains('code-block-lang-label')).toBe(true);
+    expect(label?.parentElement?.classList.contains('code-block-lang')).toBe(true);
+    expect(label?.parentElement?.querySelector('svg')).not.toBeNull();
 
     view.unmount();
   });
 });
 
 describe('CodeBlock copy control', () => {
-  it('starts as a labeled 32px-tall control', () => {
+  it('starts as one always-visible 32px icon control at the end of the header', () => {
     const view = mountClient(
       <CodeBlock className={PYTHON_LANGUAGE_CLASS}>{PYTHON_SOURCE}</CodeBlock>,
     );
 
     const button = findCopyButton(view.container);
-    expect(button.textContent).toBe('Copy');
+    expect(button.textContent).toBe('');
     expect(button.getAttribute('aria-label')).toBe('Copy code');
-    expect(button.className.split(/\s+/)).toContain('h-8');
+    expect(button.getAttribute('title')).toBe('Copy code');
+    expect(button.className.split(/\s+/)).toEqual(expect.arrayContaining(['h-8', 'min-w-8']));
+    expect(button.closest('[class*="opacity-0"]')).toBeNull();
 
     view.unmount();
   });
@@ -146,6 +152,31 @@ describe('CodeBlock copy control', () => {
     });
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(source);
+    view.unmount();
+  });
+});
+
+describe('CodeBlock secondary controls', () => {
+  it('keeps Download and Expand in the header, revealed on hover, focus and touch', () => {
+    const view = mountClient(
+      <CodeBlock className={PYTHON_LANGUAGE_CLASS}>{PYTHON_SOURCE}</CodeBlock>,
+    );
+
+    const header = view.container.querySelector('.code-block-header-bar');
+    const download = header?.querySelector('button[aria-label^="Download"]');
+    const expand = header?.querySelector('button[aria-label="Expand code"]');
+    expect(download).not.toBeNull();
+    expect(expand).not.toBeNull();
+    const group = expand?.parentElement?.className.split(/\s+/) ?? [];
+    expect(group).toEqual(
+      expect.arrayContaining([
+        'opacity-0',
+        'group-hover/code:opacity-100',
+        'group-focus-within/code:opacity-100',
+        '[@media(hover:none)]:opacity-100',
+      ]),
+    );
+
     view.unmount();
   });
 });

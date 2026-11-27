@@ -187,12 +187,13 @@ describe('answer surfaces', () => {
     expect(named.container.textContent).toContain('Chicago');
   });
 
-  it('copies a prompt, marks commands as not executed, and separates console from errors', async () => {
+  it('copies a prompt, adds no not-executed caption to shell blocks, and separates console from errors', async () => {
     render(
       <MarkdownContent
         content={[
           fence('prompt', 'Inspect the application.'),
           fence('commands', 'pnpm test'),
+          fence('bash', 'pnpm lint'),
           fence('console', 'Total: $100'),
           fence('error', 'TypeError: Cannot read properties of undefined'),
         ].join('\n\n')}
@@ -201,7 +202,8 @@ describe('answer surfaces', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy full prompt' }));
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Inspect the application.');
-    expect(screen.getByText(/have not been executed/)).toBeTruthy();
+    expect(screen.queryByText(/have not been executed/)).toBeNull();
+    expect(document.querySelector('[data-command-notice]')).toBeNull();
     expect(screen.getByText('Total: $100')).toBeTruthy();
     expect(screen.getByText(/TypeError/)).toBeTruthy();
     expect(document.querySelector('[data-output-kind="console"]')).not.toBeNull();
@@ -294,7 +296,7 @@ describe('answer surfaces', () => {
     );
   });
 
-  it('previews html, colors a diff, and marks a shell block as not executed', () => {
+  it('previews html, colors a diff, and adds no not-executed caption to a shell block', () => {
     const { container } = render(
       <MarkdownContent
         content={[
@@ -315,9 +317,8 @@ describe('answer surfaces', () => {
     expect(container.querySelector('[data-diff-kind="add"]')?.textContent).toContain(
       'price * quantity',
     );
-    expect(container.querySelector('[data-command-notice]')?.textContent).toMatch(
-      /not been executed/,
-    );
+    expect(container.querySelector('[data-command-notice]')).toBeNull();
+    expect(container.textContent).not.toMatch(/not been executed/);
     expect(container.querySelector('.katex')).not.toBeNull();
   });
 });
