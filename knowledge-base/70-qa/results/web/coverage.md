@@ -65,3 +65,24 @@ Screens and states of the Web app, checked by hand on the compiled local build (
 ## Handoff
 
 Current app: Web. Rows 1 to 48 are done; the last pass was the accessibility sweep (row 48, d4e67c5d31). Row 17 is verified locally with the office template set; production needs AGI_E2B_CHAT_TEMPLATE and AGI_E2B_EXECUTION=1 (owner). Next: the other surfaces. Pre-existing failure in the base commit: ChatComposerNew.focusRing.test.tsx (2 tests), not from this lane. Kit scripts now default to the checkout they live in; never run them against ~/Desktop/agiworkforce. Account state: Premium reset 2026-11-25 01:54; Free accounts agi-qa-web-free1125, agi-qa-web-free1125b. Run kit: `~/.cache/agi-audit/qa-web/` (signin.sh, send.sh, shot.sh, probe scripts, rec.py, scorecard.py).
+
+## Final pass, 2026-11-26 (evening)
+
+Rebuilt from `qa/web` at 743a53a914 and checked in the running app (evidence `2026-11-26-final`).
+
+| Check | Result |
+|---|---|
+| Format skills load per file type | Pass: deck, Word, workbook with a total formula, PDF all made; the matching skill loads first on each turn |
+| Reload mid-answer | Failed, fixed (2fcd8875f2), verified: the full answer returns without a second reload and the false "no response" banner is gone |
+| Stop during an artifact | Raw HTML showed after Stop and reload; fixed (0288a2a4d9), verified. Still open: the card is not marked partial |
+| Free asks for an image | "Could not be checked, please retry" dead end; fixed (7c92d7335c), verified: the Upgrade dialog opens |
+| Lapsed paid plan notice | Client mapping added (743a53a914), unit-tested; not seen in the app |
+| Stop during web search | Pass: no amber Partial rows, "Response stopped." |
+| Work task (row 27) | Pass: no plan gate, meter unchanged at 13%, CSV made. Open: panel title repeats the prompt |
+| Schedules page (row 28) | Hydration error #418 not reproduced |
+| Browser use | Pass: opened example.com and read its heading |
+| Free: Work access | Open: no Work switch and no upgrade message |
+| Voice with microphone denied | Open: nothing happens at all |
+| After Stop, screen reader text | Open: says "Response cancelled" while the screen says "Response stopped", and repeats the answer |
+
+Prompts for every open item: `../../frontend-audit/CLAUDE_CODE_PROMPTS.md`.
