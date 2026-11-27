@@ -5,8 +5,7 @@
       "description": "Quick questions and conversation.",
       "selector": {
         "file": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
-        "marker": "WORK_MODE_LABELS",
-        "label": "Chat"
+        "marker": "CLOUD_WORK_MODE_AUTO"
       },
       "request": {
         "kind": "chat-completions",
@@ -47,7 +46,7 @@
       "description": "Multi-step tasks with tools, files and reviewable deliverables.",
       "selector": {
         "file": "apps/web/features/chat/components/Composer/ChatComposerNew.tsx",
-        "marker": "WORK_MODE_LABELS",
+        "marker": "handleToggleRunAsTask",
         "label": "Work"
       },
       "request": {

@@ -159,13 +159,13 @@ describe('the persisted draft record', () => {
     expect(readPersistedDraft('conv-1')).toBe(DRAFT);
   });
 
-  it('stores an emptied draft as a tombstone that cannot resurrect older text', () => {
+  it('removes an emptied draft rather than keeping an empty record', () => {
     writePersistedDraft('conv-1', DRAFT);
 
     writePersistedDraft('conv-1', '   ');
 
     expect(readPersistedDraft('conv-1')).toBe('');
-    expect(draftStorageKeys()).toHaveLength(1);
+    expect(draftStorageKeys()).toHaveLength(0);
   });
 
   it('keeps each conversation to its own key', () => {

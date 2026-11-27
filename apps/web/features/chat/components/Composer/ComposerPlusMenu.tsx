@@ -65,8 +65,10 @@ import {
   connectorReleased,
   connectorsReleased,
   hasReleasedConnectors,
+  PRODUCT_NAMES,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
+import { AGIWORK_DESCRIPTION, agiWorkUpgradeReason } from '@/features/chat/lib/agiwork-access';
 import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
 import { ConnectorsComingSoonMenuItem } from '@/features/connectors/components/ConnectorsComingSoonMenuItem';
 import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
@@ -185,6 +187,8 @@ const ROW_LABEL_CONNECTORS = 'Connectors';
 
 const ROW_LABEL_PLUGINS = 'Plugins';
 const ROW_LABEL_RESEARCH = 'Deep Research';
+const ROW_LABEL_RUN_AS_TASK = PRODUCT_NAMES.work;
+const RUN_AS_TASK_TITLE = `Run this message as a task: ${AGIWORK_DESCRIPTION}`;
 const ROW_LABEL_STUDY = 'Study';
 const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
@@ -404,6 +408,22 @@ function ConnectorsGlyph({ className }: { className?: string }) {
 }
 
 /** Toggle row used in the + menu for connected send options. */
+function RunAsTaskRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+  if (!props.runAsTask) return null;
+  const { checked, locked, disabled } = props.runAsTask;
+  return (
+    <MenuToggleRow
+      icon={locked ? Lock : ListChecks}
+      label={ROW_LABEL_RUN_AS_TASK}
+      checked={checked && !locked}
+      onToggle={props.onToggleRunAsTask}
+      disabled={disabled}
+      title={locked ? agiWorkUpgradeReason() : RUN_AS_TASK_TITLE}
+      {...(role ? { role } : {})}
+    />
+  );
+}
+
 function MenuToggleRow({
   icon: Icon,
   label,
@@ -673,6 +693,10 @@ export interface ComposerPlusMenuProps {
   scopeOpen: boolean;
   scopeDisabled: boolean;
   onToggleScope: () => void;
+
+  /** The one explicit way to run a message as a task; null hides the row. */
+  runAsTask: { checked: boolean; locked: boolean; disabled: boolean } | null;
+  onToggleRunAsTask: () => void;
 
   researchEnabled: boolean;
   researchDisabled: boolean;
@@ -1440,6 +1464,8 @@ function ChatMenu(props: MenuProps) {
         title={props.researchTitle}
       />
 
+      {props.runAsTask && <RunAsTaskRow props={props} />}
+
       {props.hostCanGenerateImage && <ImageRow props={props} />}
       {props.hostCanGenerateVideo && <VideoRow props={props} />}
 
@@ -1727,6 +1753,9 @@ function WorkPalette(props: MenuProps) {
         disabled={props.researchDisabled}
         title={props.researchTitle}
       />
+    ),
+    props.runAsTask && matches(ROW_LABEL_RUN_AS_TASK) && (
+      <RunAsTaskRow key="run-as-task" props={props} role="menuitem" />
     ),
     matches(
       ROW_LABEL_OUTPUT,

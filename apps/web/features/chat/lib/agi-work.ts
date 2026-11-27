@@ -25,6 +25,26 @@ export const TASK_DOCK_PANEL_LABEL = `${AGI_WORK_LABEL} session dock`;
 
 export const TASK_DOCK_FALLBACK_TITLE = `${AGI_WORK_LABEL} session`;
 
+const UNTITLED_CONVERSATION_TITLE = 'new chat';
+
+const TASK_DOCK_TITLE_MAX_CHARS = 60;
+
+export function workDockTitle(
+  conversationTitle: string | null | undefined,
+  goal: string | null | undefined,
+): string {
+  const named = conversationTitle?.trim();
+  if (named && named.toLowerCase() !== UNTITLED_CONVERSATION_TITLE) return named;
+  const firstLine = goal
+    ?.split('\n')
+    .find((line) => line.trim())
+    ?.trim();
+  if (!firstLine) return TASK_DOCK_FALLBACK_TITLE;
+  return firstLine.length > TASK_DOCK_TITLE_MAX_CHARS
+    ? `${firstLine.slice(0, TASK_DOCK_TITLE_MAX_CHARS - 1).trimEnd()}…`
+    : firstLine;
+}
+
 export const TASK_DOCK_SOURCES_LABEL = 'Sources';
 
 export const TASK_DOCK_OUTPUTS_LABEL = 'Outputs';

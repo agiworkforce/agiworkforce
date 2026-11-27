@@ -103,7 +103,7 @@ vi.mock('@/features/projects/services/managed-cloud-projects', () => ({
 
 import ProjectDetailPage from './page';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
-import { onAppCommand, PLANS_PAGE_PATH } from '@shared/lib/app-commands';
+import { onAppCommand, PLANS_PAGE_PATH, upgradeCommandDetailFrom } from '@shared/lib/app-commands';
 
 beforeEach(() => {
   projectsSession.accountId = 'user-1';
@@ -216,6 +216,39 @@ describe('project detail composer upgrade entry', () => {
 
     expect(openDialog).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('carries the reason a project surface gives to the plan dialog', () => {
+    const openDialog = vi.fn();
+    const stopListening = onAppCommand('open-upgrade', openDialog);
+    try {
+      render(<ProjectDetailPage />);
+      (latestUpgradeRequest() as (tier: 'pro' | null, context: { reason: string }) => void)('pro', {
+        reason: 'Work handles long tasks.',
+      });
+    } finally {
+      stopListening();
+    }
+
+    expect(openDialog).toHaveBeenCalledTimes(1);
+    expect(upgradeCommandDetailFrom(openDialog.mock.calls[0]?.[0])).toEqual({
+      reason: 'Work handles long tasks.',
+      targetTier: 'pro',
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('opens with no reason from a bare request', () => {
+    const openDialog = vi.fn();
+    const stopListening = onAppCommand('open-upgrade', openDialog);
+    try {
+      render(<ProjectDetailPage />);
+      latestUpgradeRequest()();
+    } finally {
+      stopListening();
+    }
+
+    expect(openDialog).toHaveBeenCalledWith();
   });
 
   it('falls back to the plans page where no plan dialog is listening', () => {

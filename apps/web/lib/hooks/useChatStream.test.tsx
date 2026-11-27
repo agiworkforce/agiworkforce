@@ -1106,6 +1106,61 @@ describe('useChatStream', () => {
       });
     });
 
+    it('keeps no "Writing response" entry on the activity of a turn the reader stopped', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-activity-stopped',
+      };
+      const frame = (sequence: number, event: Record<string, unknown>, content?: string) =>
+        `data: ${JSON.stringify({
+          choices: [
+            {
+              delta: {
+                ...(content ? { content } : {}),
+                x_agent_event: { ...base, sequence, emittedAtMs: 1_000 + sequence, event },
+              },
+            },
+          ],
+        })}\n\n`;
+      const encoder = new TextEncoder();
+      let pulls = 0;
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              pulls += 1;
+              if (pulls === 1) {
+                controller.enqueue(
+                  encoder.encode(
+                    frame(0, { type: 'lifecycle', phase: 'started' }) +
+                      frame(1, { type: 'text-delta', delta: 'Half a page' }, 'Half a page'),
+                  ),
+                );
+                return;
+              }
+              controller.error(new DOMException('The user aborted a request.', 'AbortError'));
+            },
+          }),
+          { status: 200, headers: new Headers() },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('make a page', { conversationId: TEMP_CONVERSATION.id });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.metadata?.finishReason).toBe('stopped');
+      expect(assistant?.metadata?.agentActivity?.status).toBe('cancelled');
+      expect(
+        assistant?.metadata?.agentActivity?.entries.some(
+          (entry) => entry.kind === 'progress' && entry.summary === 'Writing response',
+        ),
+      ).toBe(false);
+    });
+
     it('validates, reduces, and keeps canonical activity on the assistant message', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,

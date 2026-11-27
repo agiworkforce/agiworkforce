@@ -19,7 +19,6 @@ const WEB_DEFAULTS: AppearanceSettings = {
   codeBlockWrap: false,
   codeTheme: 'github',
   sendWithEnter: true,
-  defaultWorkMode: 'chat',
   followUpSuggestionsEnabled: true,
   followUpBehavior: 'queue',
   dictationEnabled: true,
@@ -76,7 +75,6 @@ describe('the appearance namespace web and mobile share', () => {
       codeBlockWrap: true,
       codeTheme: 'catppuccin',
       sendWithEnter: false,
-      defaultWorkMode: 'agiwork',
       followUpSuggestionsEnabled: false,
       followUpBehavior: 'steer',
       dictationEnabled: false,
@@ -85,6 +83,11 @@ describe('the appearance namespace web and mobile share', () => {
     };
 
     expect(fromAppearanceNamespace(toAppearanceNamespace(settings))).toEqual(settings);
+  });
+
+  it('no longer carries a default chat or Work mode either way', () => {
+    expect(toAppearanceNamespace(WEB_DEFAULTS)).not.toHaveProperty('defaultWorkMode');
+    expect(fromAppearanceNamespace({ defaultWorkMode: 'agiwork' })).toEqual({});
   });
 
   it('ignores stored values outside each control’s options', () => {

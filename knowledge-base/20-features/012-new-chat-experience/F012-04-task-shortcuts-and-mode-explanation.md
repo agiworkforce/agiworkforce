@@ -16,7 +16,7 @@ revision: "f51d16e747"
 ---
 # F012-04 Task shortcuts and mode explanation
 
-One-step ways to set up the next message and explanations of the modes. Web and Desktop have the Chat | Work switch with hover explanations and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet.
+One-step ways to set up the next message and explanations of the modes. Web and Desktop have no Chat | Work switch (the server decides chat or work per turn), a Work toggle in the + menu, and a slash menu with descriptions and examples. CLI explains each permission mode. Chrome has page action chips. Mobile has no task chips file; modes sit in the Add to chat sheet.
 
 Area: [12. New-chat experience](README.md). Requirement items: [S12.05](../../10-requirements/capabilities/012-new-chat-experience.md#s1205), [S12.21](../../10-requirements/capabilities/012-new-chat-experience.md#s1221).
 
@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Web and Desktop (Electron): segmented control 'Chat' | 'Work' on the composer; slash menu by typing / (ChatComposerNew.tsx:6169-6200; SlashCommandMenu.tsx).
+- Web and Desktop (Electron): no mode switch on the composer; a Work toggle in the + menu; slash menu by typing / (ChatComposerNew.tsx; SlashCommandMenu.tsx).
 - Mobile: Add to chat sheet rows (Create image, Create video, Web search, Deep research, Study and learn) and the Work switch (AddToChatSheet.tsx:927-1260; chat.tsx:941).
 - CLI: key hint 'to change how much AGI does alone' and /plan; mode text shown on change (tui_app.rs:2721-2723,5429).
 - VS Code: Action sheet item 'Mode: <label>' with description 'Set agent operating mode' (core/commandSetup.ts, openActionSheet).
@@ -103,7 +103,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web Chat | Work switch with titles and placeholder (ChatComposerNew.tsx:326-342,6169-6200).
+- Web Work toggle in the + menu (ChatComposerNew.tsx handleToggleRunAsTask; ComposerPlusMenu.tsx).
 - Web slash commands with descriptions and examples (slashCommands.ts:30-80; SlashCommandMenu.tsx:194-206).
 - CLI mode descriptions (tui_app.rs:5429-5441) and start-screen hint (tui_app.rs:2714-2735).
 - Chrome page-aware chips run a prompt with the page text (panel.ts:536-546).
@@ -154,10 +154,9 @@ From reading the code. Not a test result.
 
 | Kind | Name | Path | Role |
 |---|---|---|---|
-| component | ChatComposerNew mode switch | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | Chat / Work segmented control, titles, placeholders. |
+| component | ChatComposerNew run-as-task toggle | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | The composer has no Chat / Work switch; the server decides chat or work per turn, and the + menu carries a Work toggle. |
 | config | BUILT_IN_SLASH_COMMANDS | `packages/ui/unified-chat/src/lib/slashCommands.ts` | Slash command definitions with description and example. |
 | component | SlashCommandMenu | `apps/web/features/chat/components/Composer/SlashCommandMenu.tsx` | Renders command rows. |
-| component | AgiWorkIntroDialog | `apps/web/features/chat/components/AgiWorkIntroDialog.tsx` | Intro dialog shown in Work mode on the empty chat. |
 | hook | useNewChatEntry | `apps/web/features/chat/hooks/use-new-chat.ts` | Applies deep-link mode and draft once. |
 | service | new-chat-entry | `apps/web/features/chat/lib/new-chat-entry.ts` | Builds and parses /chat?q=&from=&mode= links. |
 | component | Mobile AddToChatSheet | `apps/mobile/src/features/chat/components/AddToChatSheet.tsx` | Mode rows and toggles. |

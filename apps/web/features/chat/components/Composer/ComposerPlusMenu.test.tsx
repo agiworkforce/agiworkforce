@@ -94,6 +94,8 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     scopeOpen: false,
     scopeDisabled: false,
     onToggleScope: vi.fn(),
+    runAsTask: null,
+    onToggleRunAsTask: vi.fn(),
     researchEnabled: false,
     researchDisabled: false,
     onToggleResearch: vi.fn(),
