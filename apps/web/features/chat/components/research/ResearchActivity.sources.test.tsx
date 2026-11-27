@@ -48,6 +48,7 @@ function renderPlan(onPlanDecision = vi.fn(), connectorOptions = CONNECTORS) {
       connectorOptions={connectorOptions}
     />,
   );
+  fireEvent.click(screen.getByTestId('research-plan-edit'));
   return onPlanDecision;
 }
 
@@ -106,6 +107,8 @@ describe('choosing what a research run may read', () => {
         onPlanDecision={vi.fn()}
       />,
     );
+    expect(screen.queryByTestId('research-plan-sources')).toBeNull();
+    fireEvent.click(screen.getByTestId('research-plan-edit'));
     expect(screen.getByTestId('research-plan-sources')).toBeInTheDocument();
 
     rerender(

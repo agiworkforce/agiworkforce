@@ -1,7 +1,7 @@
 'use client';
 
 import { formatCredits } from '@agiworkforce/types';
-import { estimateResearchCredits } from '@/lib/billing/credit-estimates';
+import { estimateResearchCredits, roundedCredits } from '@/lib/billing/credit-estimates';
 import { spendableCreditsNow, useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
 import { cn } from '@shared/lib/utils';
 
@@ -12,47 +12,63 @@ export interface ResearchCostEstimateProps {
   className?: string;
 }
 
-function credits(value: number): string {
-  return formatCredits(value, { maximumFractionDigits: value < 10 ? 1 : 0 });
+export interface ResearchCostOutlook {
+  typical: number | null;
+  ceiling: number | null;
+  available: number | null;
+  affordable: boolean;
 }
 
-export function ResearchCostEstimate({
+function credits(value: number): string {
+  return formatCredits(value, { maximumFractionDigits: 0 });
+}
+
+export function useResearchCostOutlook({
   modelId,
   rounds,
   searches,
-  className,
-}: ResearchCostEstimateProps) {
+}: Omit<ResearchCostEstimateProps, 'className'>): ResearchCostOutlook {
   const { usage } = useManagedUsageSummary();
   const estimate =
     modelId && rounds && searches !== undefined
       ? estimateResearchCredits({ modelId, rounds, searches })
       : null;
   const available = spendableCreditsNow(usage);
+  const typical = estimate ? roundedCredits(estimate.typical) : null;
+  return {
+    typical,
+    ceiling: estimate ? roundedCredits(estimate.total) : null,
+    available,
+    affordable: available === null || typical === null || typical <= available,
+  };
+}
 
-  if (!estimate) {
+export function ResearchCostEstimate({ className, ...input }: ResearchCostEstimateProps) {
+  const { typical, ceiling, available, affordable } = useResearchCostOutlook(input);
+
+  if (typical === null || ceiling === null) {
     return (
       <p
-        className={cn('text-xs text-muted-foreground', className)}
+        className={cn('text-sm text-[var(--chat-text-secondary)]', className)}
         data-testid="research-cost-estimate"
       >
-        A cost estimate is not available for this model. The run is metered as it goes.
+        The cost is metered as the research runs.
       </p>
     );
   }
 
-  const exceeds = available !== null && estimate.total > available;
   return (
-    <div className={cn('space-y-0.5 text-xs', className)} data-testid="research-cost-estimate">
-      <p className="text-muted-foreground">
-        {`Estimated cost: up to about ${credits(estimate.total)} for up to ${rounds} model rounds and ${searches} searches.`}
-      </p>
-      {available !== null ? (
-        <p className={exceeds ? 'text-warning-text' : 'text-muted-foreground'}>
-          {exceeds
-            ? `You have ${credits(available)} available right now, so the run may stop before it finishes.`
-            : `You have ${credits(available)} available right now.`}
-        </p>
-      ) : null}
-    </div>
+    <p
+      className={cn(
+        'text-sm',
+        affordable ? 'text-[var(--chat-text-secondary)]' : 'text-warning-text',
+        className,
+      )}
+      data-testid="research-cost-estimate"
+    >
+      {affordable
+        ? `Usually about ${credits(typical)}, at most ${credits(ceiling)}.`
+        : `Usually about ${credits(typical)}, and you have ${credits(available ?? 0)} left.`}
+    </p>
   );
 }

@@ -17,6 +17,8 @@ export type ResearchRunActionHandler = (
 export interface ResearchRunControls {
   act: ResearchRunActionHandler;
   connectorOptions: readonly ResearchConnectorOption[];
+  latestMessageId?: string | null;
+  runOffered?: (messageId: string) => Promise<boolean>;
 }
 
 const ResearchRunControlsContext = createContext<ResearchRunControls | null>(null);
