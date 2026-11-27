@@ -32,7 +32,7 @@ describe('a failing panel does not take down the shell', () => {
 
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
     expect(screen.getByText('account')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Usage Error');
+    expect(screen.getByRole('alert')).toHaveTextContent("Usage didn't load");
   });
 
   it('announces the failure rather than leaving the region empty', () => {
