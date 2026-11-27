@@ -10,6 +10,28 @@ import { DURABLE_STREAM_SILENCE_DEADLINE_MS } from '@/lib/deadline-policy';
 export const IN_FLIGHT_TURN_RECHECK_MS = 5_000;
 
 /**
+ * Fired on window when the recovery check finds that a turn this page could not
+ * watch has ended on the server, for example after a reload mid-answer. The
+ * page loaded the conversation before the answer was saved, so whoever shows
+ * the conversation must read it again; without that the answer stays missing
+ * until a second manual reload and the empty turn reads as "no response".
+ */
+export const IN_FLIGHT_TURN_SETTLED_EVENT = 'agi:in-flight-turn-settled';
+
+export interface InFlightTurnSettledDetail {
+  conversationId: string;
+}
+
+export function announceInFlightTurnSettled(conversationId: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<InFlightTurnSettledDetail>(IN_FLIGHT_TURN_SETTLED_EVENT, {
+      detail: { conversationId },
+    }),
+  );
+}
+
+/**
  * How long an active run row may sit untouched before the client stops
  * believing it. The durable transport bounds its own silence at this deadline,
  * so a row quieter than that has no executor left to move it: the function

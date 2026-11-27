@@ -156,6 +156,7 @@ import {
 } from '@/lib/chat-fallback-reason';
 import {
   IN_FLIGHT_TURN_RECHECK_MS,
+  announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   shouldAskWhetherTurnIsRunning,
   type InFlightTurnRecovery,
@@ -4091,6 +4092,7 @@ export function useChatStream(
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let announcedSettled = false;
 
     const ask = async (): Promise<void> => {
       if (stopped || !authority.isCurrent()) return;
@@ -4154,6 +4156,13 @@ export function useChatStream(
       if (verdict === 'running') {
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
         return;
+      }
+      // The conversation looked unfinished when we asked, and nothing on this
+      // page is streaming it, so the server may have saved an answer after the
+      // page loaded the conversation. Ask once for it to be read again.
+      if (verdict === 'idle' && recovery.verified && !announcedSettled) {
+        announcedSettled = true;
+        announceInFlightTurnSettled(conversationId as string);
       }
       // A stalled row would otherwise keep showing "Generating response" with a
       // Stop button until the reaper ends it, at best at the next quarter hour.
