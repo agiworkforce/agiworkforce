@@ -933,6 +933,84 @@ describe('WebAppShell responsive navigation', () => {
     expect(screen.getByTestId('keyboard-shortcuts-dialog')).toBeInTheDocument();
   });
 
+  it('opens the upgrade flow with the reason an open-upgrade command carries', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      emitAppCommand('open-upgrade', { reason: 'Work handles long tasks.' });
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, {
+      reason: 'Work handles long tasks.',
+    });
+  });
+
+  it('opens the upgrade flow on the plan an open-upgrade command targets', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      emitAppCommand('open-upgrade', { reason: 'Work handles long tasks.', targetTier: 'pro' });
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith('pro', {
+      reason: 'Work handles long tasks.',
+    });
+  });
+
+  it('ignores a target tier that is not a known paid plan', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('agi:open-upgrade', { cancelable: true, detail: { targetTier: 'free' } }),
+      );
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, undefined);
+  });
+
+  it('opens the upgrade flow with no reason for a bare open-upgrade command', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      emitAppCommand('open-upgrade');
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, undefined);
+  });
+
+  it('ignores a reason that is not a bounded string', () => {
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('agi:open-upgrade', { cancelable: true, detail: { reason: 12 } }),
+      );
+    });
+
+    expect(upgradeFlowState.openUpgradeDialog).toHaveBeenCalledWith(null, undefined);
+  });
+
   it('narrow: closes navigation before opening the upgrade flow', () => {
     setNarrowViewport(true);
     render(

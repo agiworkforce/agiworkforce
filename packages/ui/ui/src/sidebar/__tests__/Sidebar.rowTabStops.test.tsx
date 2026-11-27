@@ -19,6 +19,7 @@ describe('Sidebar chat list tab stops', () => {
         projects={[]}
         navItems={[]}
         onNewChat={vi.fn()}
+        onOpenSearch={vi.fn()}
         onToggleCollapse={vi.fn()}
         onSelect={vi.fn()}
         onRename={vi.fn()}
