@@ -13,7 +13,7 @@ Use the sandbox path below only when this turn offers both `execute_code` and `r
 
 The working directory is `/home/user`; a file saved there comes back as a file card, so do not also call `create_office_file` for it. SKILL_DIR is `/home/user/.skills/presentation-creation` (read-only; run `python3 -B SKILL_DIR/scripts/<script>`, no file is executable; from Python use `subprocess`). Keep scripts and drafts in `/home/user/.work/deck`: hidden folders are not attached.
 
-First cell, alone: `import shutil; print([n for n in ("soffice", "pdftoppm") if not shutil.which(n)])`. If anything is missing, use `create_office_file` and say what was missing.
+When this skill loads on a turn with the sandbox, `scripts/preflight.py` has already run there: its output follows as `<skill_preflight>`, with the tools found and every `deckkit` signature. Do not check tools or print signatures yourself; your first code cell builds the deck. If it says `MISSING`, use `create_office_file` (now offered) and say what was missing. If no `<skill_preflight>` follows, run `python3 -B SKILL_DIR/scripts/preflight.py` first.
 
 ## Design first
 

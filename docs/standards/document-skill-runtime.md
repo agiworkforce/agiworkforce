@@ -7,7 +7,8 @@ Last updated: 2026-11-27
 What a web chat turn gives a product skill that builds files (`document-creation`,
 `presentation-creation`, `spreadsheet-creation`, `pdf-creation`), and what such a
 skill must do with it. The code is the authority: `skill-offer.ts`,
-`apps/web/lib/e2b/skill-staging.ts`, `apps/web/lib/e2b/page-render.ts`.
+`apps/web/lib/e2b/skill-staging.ts`, `apps/web/lib/e2b/skill-preflight.ts`,
+`apps/web/lib/e2b/page-render.ts`.
 
 ## The contract
 
@@ -42,14 +43,21 @@ skill must do with it. The code is the authority: `skill-offer.ts`,
    `{"errors":[{"sheet","cell","value"}],"formulas":n}`. Deliver only at zero errors.
 8. **Two paths.** `create_office_file` stays the fast path for plain files. Take the
    sandbox path only when the turn offers `execute_code` and `render_pages`; if it
-   does not, use the fast path and do not mention the sandbox. When both are
-   offered, the harness refuses `create_office_file` until code has run once (the
-   preflight), and after any run that saves a .docx, .pptx, .xlsx or .pdf in
-   `/home/user` it tells the model to call `render_pages` on it before answering.
+   does not, use the fast path and do not mention the sandbox. When both are offered
+   with the skill tool, `create_office_file` is not shown to the model; it stays
+   granted, so `requires.tools` is met, and a call to it is refused. The harness
+   shows it again from the next step when the preflight reports something missing or
+   the sandbox cannot start. After any run that saves a .docx, .pptx, .xlsx or .pdf
+   in `/home/user` it tells the model to call `render_pages` on it before answering.
    Every `execute_code` call carries `description`, a short phrase shown as the step.
-9. **Preflight.** The first code cell checks what the skill needs
-   (`shutil.which('soffice')`, `pdftoppm`, each import) and falls back to the fast
-   path, saying what was missing, instead of failing late.
+9. **Preflight.** Each skill ships `scripts/preflight.py`, which prints `READY ...` or
+   `MISSING ...` (a tool or an import), then the signatures of the kit the build
+   calls, and writes nothing. When a bundled skill that declares `formats:` loads on
+   a turn with the sandbox, the harness copies its folder, runs that script through
+   the `execute_code` path (the same cutover and account checks, in the turn's one
+   metered sandbox) and appends the output to the load result as
+   `<skill_preflight>`, so the model's first code cell builds the file. Without that
+   block, as when the body was put in the prompt, the build checks its tools itself.
 10. **Frontmatter.** Keep `formats:` and `requires.tools: [create_office_file]`, so
     the skill loads only on turns that create files. Fallback: on a model that does
     not chain tool calls the body is put in the prompt before the first call, and a

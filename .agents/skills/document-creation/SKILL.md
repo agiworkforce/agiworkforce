@@ -13,6 +13,8 @@ Use the sandbox path below only when this turn offers both `execute_code` and `r
 
 The working directory is `/home/user`; a file saved there comes back as a file card, so do not also call `create_office_file` for it. SCRIPTS is `/home/user/.skills/document-creation/scripts` (read-only). Only the finished file goes in `/home/user`, named like `Weekly_Team_Sync_Agenda.docx`; work files stay in `/home/user/.work/docx`.
 
+When this skill loads on a turn with the sandbox, `scripts/preflight.py` has already run there: its output follows as `<skill_preflight>`, with the tools found and every `docxdocs` and `docx_helpers` signature. Do not check tools or print signatures yourself; your first `execute_code` cell builds the file. If it says `MISSING`, use `create_office_file` (now offered) and say what was missing.
+
 ## Design first
 
 Before any code, decide in one line each: the document type, its length, the palette, and which facts you will fill in and which stay blank.

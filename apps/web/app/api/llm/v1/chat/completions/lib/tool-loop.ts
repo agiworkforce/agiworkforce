@@ -454,6 +454,7 @@ import {
   getManagedSkillCatalog,
   managedSkillTitle,
   skillFolderMayEnterSandbox,
+  skillRequiredTools,
   type SkillInstallOverrides,
 } from '@/lib/services/skill-catalog-service';
 import { executionRunDescription } from '@/lib/e2b/run-description';
@@ -470,7 +471,15 @@ import {
   type SandboxSeedFile,
   type SandboxSeedQueue,
 } from '@/lib/e2b/skill-staging';
+import {
+  asksForOfficeFileTool,
+  preflightOfferedOfficeFileTool,
+  preflightReportsMissing,
+  type SkillPreflightOutcome,
+  type SkillPreflightRunner,
+} from '@/lib/e2b/skill-preflight';
 import { functionToolName } from './tool-loop-routing';
+import { modelNeedsPreloadedFormatSkill } from './skill-offer';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from './tool-argument-validation';
 import {
   generateManagedOfficeFile,
@@ -2396,6 +2405,7 @@ async function withSkillSandboxNote(
   loaded: SkillWithFileAccess | null,
   availableTools: ReadonlySet<string>,
   queueSandboxFiles: SandboxSeedQueue | undefined,
+  runPreflight: SkillPreflightRunner,
 ): Promise<ToolLoopToolResult> {
   const note =
     loaded && result.code === 'skill_loaded'
@@ -2404,6 +2414,7 @@ async function withSkillSandboxNote(
           pageRenderingOffered: availableTools.has(RENDER_PAGES_TOOL),
           queue: queueSandboxFiles,
           mayEnterSandbox: await skillFolderMayEnterSandbox(loaded.skill),
+          runPreflight,
         })
       : null;
   return { content: note ? `${result.content}\n${note}` : result.content, isError: result.isError };
@@ -2562,6 +2573,8 @@ async function runMcpTool(
     renderPageBudget?: RenderPageBudget;
     documentTurn?: DocumentTurnState;
     servingModel?: string;
+    officeFileToolHidden?: () => boolean;
+    offerOfficeFileTool?: () => void;
   },
 ): Promise<ToolLoopToolResult> {
   executionContext?.signal?.throwIfAborted();
@@ -2577,6 +2590,48 @@ async function runMcpTool(
     const userId = executionContext?.userId;
     const queueSandboxFiles = executionContext?.queueSandboxFiles;
     const requestedSkillName = skillRequestedName(toolCall.args);
+    let preflightReady = false;
+    // The preflight goes through the execute_code branch below, so it passes
+    // the same cutover and account gates and runs in the turn's one metered sandbox.
+    const runPreflight: SkillPreflightRunner = async (cell) => {
+      const run = await runMcpTool(
+        {
+          id: `${toolCall.id}:preflight`,
+          qualifiedName: EXECUTE_CODE_TOOL,
+          args: { language: 'python', code: cell },
+        },
+        e2bExecutor,
+        availableTools,
+        undefined,
+        executionContext,
+      );
+      const outcome: SkillPreflightOutcome = run.isError
+        ? { ran: false, reason: run.content }
+        : { ran: true, output: run.content, missing: preflightReportsMissing(run.content) };
+      preflightReady = outcome.ran && !outcome.missing;
+      return outcome;
+    };
+    const loadedWithSandboxNote = async (
+      loadResult: SkillToolResult,
+      loaded: SkillWithFileAccess | null,
+    ): Promise<ToolLoopToolResult> => {
+      const noted = await withSkillSandboxNote(
+        loadResult,
+        loaded,
+        availableTools,
+        queueSandboxFiles,
+        runPreflight,
+      );
+      if (
+        loaded &&
+        loadResult.code === 'skill_loaded' &&
+        !preflightReady &&
+        skillRequiredTools(loaded.skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME)
+      ) {
+        executionContext?.offerOfficeFileTool?.();
+      }
+      return noted;
+    };
     const enabledPluginIds = userId
       ? await listPermittedPluginIds(callerScopedDb(executionContext, userId), userId)
       : null;
@@ -2592,11 +2647,9 @@ async function runMcpTool(
           ...(allowSkill ? { allowSkill } : {}),
         });
     if (result.code === 'skill_loaded' && requestedSkillName) {
-      return withSkillSandboxNote(
+      return loadedWithSandboxNote(
         result,
         await findManagedSkillWithFiles(requestedSkillName, enabledPluginIds),
-        availableTools,
-        queueSandboxFiles,
       );
     }
     if (
@@ -2613,7 +2666,7 @@ async function runMcpTool(
         pluginsAllowed &&
         (await findInstalledDirectorySkillWithFiles(getNeonDb(), userId, requestedSkillName));
       if (directorySkill) {
-        return withSkillSandboxNote(
+        return loadedWithSandboxNote(
           await executeSkillToolWithFiles(
             [directorySkill.skill],
             toolCall.args,
@@ -2621,13 +2674,11 @@ async function runMcpTool(
             directorySkill.access,
           ),
           directorySkill,
-          availableTools,
-          queueSandboxFiles,
         );
       }
       const userSkill = await findUserSkillWithFiles(getNeonDb(), userId, requestedSkillName);
       if (userSkill) {
-        return withSkillSandboxNote(
+        return loadedWithSandboxNote(
           await executeSkillToolWithFiles(
             [userSkill.skill],
             toolCall.args,
@@ -2635,8 +2686,6 @@ async function runMcpTool(
             userSkill.access,
           ),
           userSkill,
-          availableTools,
-          queueSandboxFiles,
         );
       }
     }
@@ -2727,11 +2776,7 @@ async function runMcpTool(
     if (!availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME)) {
       return { content: `Unknown tool: ${MANAGED_OFFICE_FILE_TOOL_NAME}`, isError: true };
     }
-    if (
-      availableTools.has(EXECUTE_CODE_TOOL) &&
-      availableTools.has(RENDER_PAGES_TOOL) &&
-      executionContext?.documentTurn?.codeRan === false
-    ) {
+    if (executionContext?.officeFileToolHidden?.() === true) {
       return { content: SANDBOX_FILE_TOOL_HELD_MESSAGE, isError: false };
     }
     if (!executionContext?.userId) {
@@ -2986,8 +3031,12 @@ async function runMcpTool(
     if (!outcome.ok) {
       return { content: `Fetch failed (${outcome.errorCode}): ${outcome.error}`, isError: true };
     }
+    // A fetched page takes its number from the same ledger as a search result,
+    // and the model is told it, or it can only guess which [n] names the page.
+    const position = executionContext?.sourcePositionFor?.(outcome.url);
+    const fenced = fenceFetchedPage(outcome.url, outcome.title, outcome.content);
     return {
-      content: fenceFetchedPage(outcome.url, outcome.title, outcome.content),
+      content: position === undefined ? fenced : `Source [${position}]\n${fenced}`,
       isError: false,
       source: {
         url: outcome.url,
@@ -3105,7 +3154,6 @@ async function runMcpTool(
     let documentReminder: string | null = null;
     if (documentTurn && executor && !result.unavailable) {
       if (runsCode) {
-        documentTurn.codeRan = true;
         await noteSavedDocuments(executor, documentTurn);
         documentReminder = unrenderedDocumentsReminder(documentTurn);
       } else if (
@@ -4371,6 +4419,20 @@ export async function* runToolLoop(
 
   const messages: ProcessedRequest['llmRequest']['messages'] = [...llmRequest.messages];
   const declinedTools = toolNamesWithResult(messages, (content) => content === TOOL_DENIED_MESSAGE);
+  // Hidden from the model, not removed from availableTools: the document
+  // skills declare create_office_file as a requirement and load only while it is granted.
+  let officeFileToolHidden =
+    availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME) &&
+    availableTools.has(EXECUTE_CODE_TOOL) &&
+    availableTools.has(RENDER_PAGES_TOOL) &&
+    availableTools.has(SKILL_TOOL_NAME) &&
+    !modelNeedsPreloadedFormatSkill(getModelMetadataById(llmRequest.model)?.capabilities) &&
+    !messages.some(
+      (message) =>
+        message.role === 'tool' &&
+        typeof message.content === 'string' &&
+        preflightOfferedOfficeFileTool(message.content),
+    );
   const toolsDeclinedThisTurn = new Set([
     ...declinedTools,
     ...toolNamesWithResult(messages, (content) => content === TOOL_DENIED_WITH_GUIDANCE_MESSAGE),
@@ -5071,6 +5133,7 @@ export async function* runToolLoop(
   );
   const turnSourceBudget = webSearchCallBudget * WEB_SEARCH_MAX_RESULTS + urlFetchCallBudget;
   const sourcePositions = new Map<string, number>();
+  let nextSourcePosition = 1;
   const deliveredSourceKeys = new Set<string>();
   /**
    * Numbering a source IS admitting it: a result the turn's source budget will
@@ -5083,14 +5146,21 @@ export async function* runToolLoop(
     const known = sourcePositions.get(key);
     if (known !== undefined) return known;
     if (sourcePositions.size >= turnSourceBudget) return undefined;
-    const next = sourcePositions.size + 1;
+    const next = nextSourcePosition;
+    nextSourcePosition += 1;
     sourcePositions.set(key, next);
     return next;
   };
-  for (const url of turnHistory.deliveredUrls) {
-    sourcePositionFor(url);
-    deliveredSourceKeys.add(normalizeSourceUrlKey(url));
+  // A resumed request keeps the numbers the model was already shown; only a
+  // transcript that printed none is numbered again, after them.
+  for (const { url, position } of turnHistory.deliveredSources) {
+    const key = normalizeSourceUrlKey(url);
+    deliveredSourceKeys.add(key);
+    if (position === undefined || sourcePositions.has(key)) continue;
+    sourcePositions.set(key, position);
+    nextSourcePosition = Math.max(nextSourcePosition, position + 1);
   }
+  for (const { url } of turnHistory.deliveredSources) sourcePositionFor(url);
   const isRetrievedSource = (url: string): boolean => {
     const key = normalizeSourceUrlKey(url);
     return deliveredSourceKeys.has(key) || nativeSourceKeys.has(key);
@@ -6063,6 +6133,10 @@ export async function* runToolLoop(
               renderPageBudget: turnRenderPageBudget,
               documentTurn: turnDocumentState,
               servingModel: servingProcessed.llmRequest.model,
+              officeFileToolHidden: () => officeFileToolHidden,
+              offerOfficeFileTool: () => {
+                officeFileToolHidden = false;
+              },
               ...(processed.chatRequest?.client_timezone
                 ? { clientTimeZone: processed.chatRequest.client_timezone }
                 : {}),
@@ -6199,9 +6273,13 @@ export async function* runToolLoop(
     // A tool that could not run is not a tool the model should try again: it
     // leaves the offered set here so the remaining steps go to the answer.
     for (const r of results) {
+      if (r.tc.qualifiedName === EXECUTE_CODE_TOOL && asksForOfficeFileTool(r.content)) {
+        officeFileToolHidden = false;
+      }
       if (!r.unavailable) continue;
       toolGovernor.withdraw(r.tc.qualifiedName, 'unavailable');
       if (r.unavailableFamily !== 'execution') continue;
+      officeFileToolHidden = false;
       for (const tool of llmRequest.tools ?? []) {
         const name = functionToolName(tool);
         if (name && isExecutionTool(name)) toolGovernor.withdraw(name, 'unavailable');
@@ -7267,6 +7345,7 @@ export async function* runToolLoop(
       const stepTools = turnTools?.filter(
         (tool) =>
           !declinedTools.has(offeredToolName(tool)) &&
+          !(officeFileToolHidden && offeredToolName(tool) === MANAGED_OFFICE_FILE_TOOL_NAME) &&
           !(mapSearchFoundNoPlaces && isMapSearchTool(offeredToolName(tool))) &&
           (!nativeSearchToolName(tool) || !toolGovernor.isWithdrawn(offeredToolName(tool))),
       );

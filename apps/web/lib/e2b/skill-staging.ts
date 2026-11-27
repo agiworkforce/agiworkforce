@@ -3,6 +3,12 @@ import type { SkillFileInventoryEntry, SkillWithFileAccess } from '@agiworkforce
 import { logger } from '@/lib/logger';
 import { containsSecrets } from '@/lib/security/secrets-audit';
 import { SANDBOX_WORKSPACE_ROOT } from './attachment-staging';
+import {
+  hasSkillPreflight,
+  skillPreflightCell,
+  skillPreflightNote,
+  type SkillPreflightRunner,
+} from './skill-preflight';
 import type { E2BExecutor } from './types';
 
 export const SKILL_SANDBOX_DIRECTORY = '.skills';
@@ -29,6 +35,7 @@ export interface SkillFolderStagingOptions {
   pageRenderingOffered?: boolean;
   queue: SandboxSeedQueue | undefined;
   mayEnterSandbox: boolean;
+  runPreflight?: SkillPreflightRunner;
 }
 
 type CollectedSkillFolder =
@@ -114,7 +121,7 @@ export async function collectSkillFolder(
 }
 
 const SANDBOX_PATH_OFFERED_NOTE =
-  " This turn offers both execute_code and render_pages: take the skill's sandbox path, starting with its preflight cell, and use create_office_file only if that preflight reports a missing tool.";
+  " This turn offers both execute_code and render_pages: take the skill's sandbox path.";
 
 function stagedFolderNote(
   directory: string,
@@ -154,11 +161,20 @@ export async function stageSkillFolder(
     return refusedFolderNote(collected.reason);
   }
   await options.queue(collected.files);
-  return stagedFolderNote(
+  const note = stagedFolderNote(
     collected.directory,
     collected.heldBack,
     options.pageRenderingOffered === true,
   );
+  if (
+    options.pageRenderingOffered !== true ||
+    !options.runPreflight ||
+    !hasSkillPreflight(loaded, listed)
+  ) {
+    return note;
+  }
+  const outcome = await options.runPreflight(skillPreflightCell(collected.directory));
+  return `${note}\n${skillPreflightNote(loaded.skill.name, outcome)}`;
 }
 
 export async function writeSandboxSeedFiles(

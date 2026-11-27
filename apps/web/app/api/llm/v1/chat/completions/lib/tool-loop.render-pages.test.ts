@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSkillToolDefinition } from '@agiworkforce/skills';
 import { listCanonicalModels } from '@agiworkforce/types';
 
 type ClaimedUserScopeDbModule = typeof import('@/lib/server/claimed-user-scope-db');
@@ -274,13 +275,17 @@ describe('the sandbox path on a deck turn', () => {
     vi.unstubAllEnvs();
   });
 
-  it('holds the file tool until code ran, labels the run, and asks for a look at the saved deck', async () => {
+  it('keeps the file tool from the model, labels the run, and asks for a look at the saved deck', async () => {
     const officeTool = {
       type: 'function',
       function: { name: 'create_office_file', parameters: { type: 'object' } },
     };
     const turn = processed(VISION_MODEL, VISION_MODEL);
-    turn.llmRequest.tools = [...(turn.llmRequest.tools ?? []), officeTool];
+    turn.llmRequest.tools = [
+      ...(turn.llmRequest.tools ?? []),
+      officeTool,
+      createSkillToolDefinition(),
+    ];
     const requests: ProcessedRequest['llmRequest'][] = [];
     const steps = [
       call(VISION_MODEL, 'call_office_1', 'create_office_file', { format: 'pptx' }),
@@ -308,7 +313,10 @@ describe('the sandbox path on a deck turn', () => {
       requests[index]!.messages.find(
         (message) => message.role === 'tool' && message.tool_call_id === id,
       )?.content;
-    expect(toolResult(1, 'call_office_1')).toContain('this turn has the code sandbox');
+    for (const request of requests) {
+      expect(JSON.stringify(request.tools)).not.toContain('create_office_file');
+    }
+    expect(toolResult(1, 'call_office_1')).toContain('create_office_file is not offered');
     expect(toolResult(2, 'call_code_1')).toContain(
       'Composting.pptx was saved and not yet looked at',
     );

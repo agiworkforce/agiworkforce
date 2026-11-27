@@ -13,7 +13,7 @@ Use the sandbox path below only when this turn offers both `execute_code` and `r
 
 The working directory is `/home/user`; a file saved there comes back as a file card, so do not also call `create_office_file` for it. SKILL is `/home/user/.skills/spreadsheet-creation` (read-only; run `python3 -B SKILL/scripts/<script>`, no file is executable). Keep every work file in `/home/user/.work/xlsx`: hidden folders are not attached. Only the finished file goes in `/home/user`.
 
-The first code cell checks what it needs in the same run as the build: `ledger` does it itself, and a helper build starts with `import shutil; assert shutil.which("soffice"), "MISSING soffice"`. If anything is missing (an import error counts), use `create_office_file` and say what was missing.
+When this skill loads on a turn with the sandbox, `scripts/preflight.py` has already run there: its output follows as `<skill_preflight>`, with the tools found and every `sheetkit` and `xlsx_helpers` signature. Do not check tools or print signatures yourself; your first code cell builds the file. If it says `MISSING` (a missing import counts), use `create_office_file` (now offered) and say what was missing. If no `<skill_preflight>` follows, `ledger` checks its tools itself and a helper build starts with `import shutil; assert shutil.which("soffice"), "MISSING soffice"`.
 
 A CSV, or a table with nothing derived and no formatting asked: CSV section. Anything else: build with code.
 
@@ -86,7 +86,7 @@ This look is mandatory before delivering. Call `render_pages` with the path rela
 
 ## CSV
 
-Exact text as asked: pass every value whose form matters as a string (`"1.20"`, `"007"`), never a number. Plain rows: `create_office_file` format csv with string cells. Data built in code: `write_csv`, which reads the file back and fails on any difference. Both write comma, UTF-8, CRLF, header row first, no formulas; say that in the reply.
+Exact text as asked: pass every value whose form matters as a string (`"1.20"`, `"007"`), never a number. Plain rows: `write_csv` on a turn with the sandbox, otherwise `create_office_file` format csv with string cells. Data built in code: `write_csv`, which reads the file back and fails on any difference. Both write comma, UTF-8, CRLF, header row first, no formulas; say that in the reply.
 
 ```python
 from xlsx_helpers import write_csv, fixed

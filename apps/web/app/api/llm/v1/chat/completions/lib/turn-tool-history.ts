@@ -23,13 +23,19 @@ export interface TurnMessage {
   tool_call_id?: string;
 }
 
+export interface DeliveredSource {
+  url: string;
+  /** The number the model was shown it under, when the result printed one. */
+  position?: number;
+}
+
 export interface TurnToolHistory {
   /** Web search calls whose result is already in the transcript. */
   searchCalls: number;
   /** URL fetches whose result is already in the transcript. */
   fetchCalls: number;
-  /** Every source URL already delivered, in the order it was delivered. */
-  deliveredUrls: string[];
+  /** Every source already delivered, in the order its result is in the transcript. */
+  deliveredSources: DeliveredSource[];
 }
 
 /**
@@ -40,6 +46,34 @@ export interface TurnToolHistory {
 const SEARCH_RESULT_URL_LINE = /^[ \t]+(https?:\/\/\S+)[ \t]*$/gm;
 /** A fetched page announces itself once, before the page's own content. */
 const FETCHED_PAGE_URL = /(?:^|\n)Fetched (https?:\/\/\S+)/;
+/**
+ * The numbers a result printed. Calls run side by side and claim numbers as
+ * they finish, so the transcript's order is not the numbering order: a resumed
+ * request has to read the numbers back rather than count them again.
+ */
+const SEARCH_RESULT_NUMBER_LINE = /^(\d+)\. /;
+const FETCHED_PAGE_NUMBER = /^Source \[(\d+)\]\n/;
+
+function printedNumber(match: RegExpExecArray | null): number | undefined {
+  const value = Number(match?.[1]);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+function searchResultSources(content: string): DeliveredSource[] {
+  return [...content.matchAll(SEARCH_RESULT_URL_LINE)].map((match) => {
+    const lineStart = content.lastIndexOf('\n', (match.index ?? 0) - 1);
+    const titleLine = content.slice(content.lastIndexOf('\n', lineStart - 1) + 1, lineStart);
+    const position = printedNumber(SEARCH_RESULT_NUMBER_LINE.exec(titleLine));
+    return { url: match[1] as string, ...(position !== undefined ? { position } : {}) };
+  });
+}
+
+function fetchedPageSources(content: string): DeliveredSource[] {
+  const url = FETCHED_PAGE_URL.exec(content)?.[1];
+  if (url === undefined) return [];
+  const position = printedNumber(FETCHED_PAGE_NUMBER.exec(content));
+  return [{ url, ...(position !== undefined ? { position } : {}) }];
+}
 
 function toolCallNames(messages: readonly TurnMessage[]): Map<string, string> {
   const names = new Map<string, string>();
@@ -71,7 +105,7 @@ export function readTurnToolHistory(
 ): TurnToolHistory {
   const turn = currentTurn(messages);
   const names = toolCallNames(turn);
-  const history: TurnToolHistory = { searchCalls: 0, fetchCalls: 0, deliveredUrls: [] };
+  const history: TurnToolHistory = { searchCalls: 0, fetchCalls: 0, deliveredSources: [] };
   const seen = new Set<string>();
 
   for (const message of turn) {
@@ -83,16 +117,14 @@ export function readTurnToolHistory(
     if (!search && !fetch) continue;
     if (search) history.searchCalls += 1;
     else history.fetchCalls += 1;
-    const urls = search
-      ? [...message.content.matchAll(SEARCH_RESULT_URL_LINE)].map(([, url]) => url as string)
-      : [FETCHED_PAGE_URL.exec(message.content)?.[1]].filter(
-          (url): url is string => url !== undefined,
-        );
-    for (const url of urls) {
-      const key = normalizeSourceUrlKey(url);
+    const sources = search
+      ? searchResultSources(message.content)
+      : fetchedPageSources(message.content);
+    for (const source of sources) {
+      const key = normalizeSourceUrlKey(source.url);
       if (seen.has(key)) continue;
       seen.add(key);
-      history.deliveredUrls.push(url);
+      history.deliveredSources.push(source);
     }
   }
 

@@ -2,6 +2,7 @@ import type { Skill } from '@agiworkforce/skills';
 import { describe, expect, it } from 'vitest';
 
 import { stageSkillFolder, type SandboxSeedFile } from '@/lib/e2b/skill-staging';
+import { hasSkillPreflight } from '@/lib/e2b/skill-preflight';
 
 import { findManagedSkillWithFiles, skillFolderMayEnterSandbox } from './skill-catalog-service';
 
@@ -49,6 +50,15 @@ describe('skillFolderMayEnterSandbox, against the real lock file', () => {
     expect(queued.every((file) => file.readOnlyRoot === root)).toBe(true);
     expect(queued.some((file) => file.path.endsWith('/SKILL.md'))).toBe(false);
   });
+
+  it.each(['document-creation', 'pdf-creation', 'presentation-creation', 'spreadsheet-creation'])(
+    'gives the %s skill a preflight the harness runs when it loads',
+    async (name) => {
+      const loaded = await findManagedSkillWithFiles(name, null);
+      expect(loaded).not.toBeNull();
+      expect(hasSkillPreflight(loaded!, await loaded!.access.listFiles(loaded!.skill))).toBe(true);
+    },
+  );
 
   it('lets the person’s own skill in, since it is not repository content', async () => {
     expect(await skillFolderMayEnterSandbox(bundled('vitest', 'personal'))).toBe(true);

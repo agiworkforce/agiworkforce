@@ -283,18 +283,16 @@ const DELIVERABLE_EXTENSION = /\.(?:docx|pptx|xlsx|pdf)$/i;
 
 /**
  * What one turn has done with deliverable files in the workspace, so the loop
- * can hold the file tool back until the skill's sandbox path has run and can
- * remind the model to look at a file it saved before it answers.
+ * can remind the model to look at a file it saved before it answers.
  */
 export interface DocumentTurnState {
-  codeRan: boolean;
   baseline: Map<string, string> | null;
   lastSeen: Map<string, string>;
   unrendered: Set<string>;
 }
 
 export function createDocumentTurnState(): DocumentTurnState {
-  return { codeRan: false, baseline: null, lastSeen: new Map(), unrendered: new Set() };
+  return { baseline: null, lastSeen: new Map(), unrendered: new Set() };
 }
 
 function workspaceRelative(path: string): string {
@@ -346,7 +344,7 @@ export function unrenderedDocumentsReminder(state: DocumentTurnState): string | 
 }
 
 export const SANDBOX_FILE_TOOL_HELD_MESSAGE =
-  'Not run: this turn has the code sandbox. Load the skill for this file type if it is not loaded, run its first preflight cell with execute_code, and build the file there as the skill says. Call create_office_file only if that preflight reports a missing tool.';
+  'Not run: create_office_file is not offered on this turn, which has the code sandbox. Load the skill for this file type if it is not loaded, and build the file with execute_code as the skill says.';
 
 interface StashedRender {
   sha256: string;
