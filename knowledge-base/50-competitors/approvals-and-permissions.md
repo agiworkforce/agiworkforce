@@ -143,7 +143,7 @@ A setting that decides how often the agent asks: ask every time, accept edits, p
 
 1. On each app, open the mode picker; the three AGI choices are listed with the same wording.
 2. Pick Ask before every action; even a read asks.
-3. Pick Skip approvals; a destructive action still asks.
+3. Pick Run actions without asking; a destructive action still asks.
 4. Restart the app; the mode is still selected.
 
 **Verification: code inspected only.** Ledger S59.08; scorecard W-15 shows approvals in use but not the picker.
@@ -227,7 +227,7 @@ A mode with no prompts, behind a warning, where a few actions still ask or are b
   - [https://learn.chatgpt.com/docs/agent-approvals-security.md](https://learn.chatgpt.com/docs/agent-approvals-security.md): Full access flag (--yolo / dangerously-bypass) runs without approval prompts. Apps: cli, desktop, ide.
   - [https://learn.chatgpt.com/docs/enterprise/security-cookbook.md](https://learn.chatgpt.com/docs/enterprise/security-cookbook.md): Admins can restrict permission profiles and block Full Access/--yolo. Apps: cli, desktop, ide.
 
-**AGI requirement** (stated requirement; source: packages/contracts/types/src/tool-approval-policy.ts (Skip approvals text); docs/decisions/2026-11-13-founder-decisions.md). Skip approvals exists on every app but still asks for destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data. Workspace blocks and Deny choices win.
+**AGI requirement** (stated requirement; source: packages/contracts/types/src/tool-approval-policy.ts (Run actions without asking text); docs/decisions/2026-11-13-founder-decisions.md). Run actions without asking exists on every app but still asks for destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data. Workspace blocks and Deny choices win.
 
 **With different models, providers and the one subscription.** Floor rules are enforced in AGI code, so a stronger or different model cannot lift them. Same in Local mode.
 
@@ -241,7 +241,7 @@ A mode with no prompts, behind a warning, where a few actions still ask or are b
 
 **Acceptance criteria**
 
-1. Pick Skip approvals; a safe tool runs with no card.
+1. Pick Run actions without asking; a safe tool runs with no card.
 2. A file deletion still asks.
 3. If the workspace forbids autonomous mode, the choice is unavailable to members.
 

@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web chat: a tool card in the activity list shows buttons 'Allow', 'Allow for this chat' (not for high-risk) and 'Deny' (packages/ui/unified-chat/src/components/ToolCallCard.tsx:409-440; labels from packages/contracts/types/src/tool-approval-policy.ts:20-31).
-- Web Settings, Capabilities: 'Tool approvals' with options 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:98-125; tool-approval-policy.ts:50-78).
+- Web Settings, Capabilities: 'Tool approvals' with options 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:98-125; tool-approval-policy.ts:50-78).
 - Web Connectors: 'Tool Permissions' panel with per-tool Allow, Ask, Deny and a 'Recent calls' log (apps/web/features/connectors/components/ToolPermissionsPanel.tsx:46,377).
 - Mobile: Cloud tool approval controls with Allow and Deny wording and approval history (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:309; apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx).
 - Chrome extension: calls the hosted approval resume (apps/extension/src/features/cloud-bridge/managedChatHandler.ts:198-255).
@@ -73,7 +73,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Signed-in account; a turn that offers a tool needing approval.
-- For 'Skip approvals' the workspace must allow autonomous approvals (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:29-41).
+- For 'Run actions without asking' the workspace must allow autonomous approvals (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:29-41).
 
 **Screens and controls**
 

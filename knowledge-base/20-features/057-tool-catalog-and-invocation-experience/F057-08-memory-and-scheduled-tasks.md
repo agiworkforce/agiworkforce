@@ -75,7 +75,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - Approval card with 'Allow', 'Allow once', 'Always allow', 'Allow for this chat', 'Deny' labels for gated calls (packages/contracts/types/src/tool-approval-policy.ts:23-31).
-- Settings 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (tool-approval-policy.ts:51-72).
+- Settings 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (tool-approval-policy.ts:51-72).
 - CLI approval overlay titled 'Tool Approval' (apps/cli/src/tui/widgets/approval_overlay.rs:568).
 
 **Journey**
