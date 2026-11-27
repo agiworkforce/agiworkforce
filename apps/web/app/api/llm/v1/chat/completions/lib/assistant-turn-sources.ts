@@ -26,7 +26,7 @@
  * second copy of that derivation would drift from the one that renders.
  */
 
-import { parseGeneratedFilesDelta } from '@agiworkforce/cloud-contracts';
+import { parseGeneratedFilesDelta, type GeneratedFileWire } from '@agiworkforce/cloud-contracts';
 import {
   createSearchSource,
   isSourceDelivery,
@@ -35,7 +35,10 @@ import {
   type SourceDelivery,
 } from '@agiworkforce/types';
 
-import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
+import {
+  citedSourcesFirst,
+  displaySourceSnippet,
+} from '@agiworkforce/unified-chat/message-sources';
 
 export interface PersistedTurnSource {
   /** Stable across turns and providers, so the same page is one citation. */
@@ -46,6 +49,8 @@ export interface PersistedTurnSource {
   /** Moves when the cited text changes, so a re-verified source is comparable. */
   contentVersion: string;
   provenance: SearchSourceProvenance;
+  /** The number the model was shown this page under, which its `[n]` names. */
+  position?: number;
 }
 
 /**
@@ -111,6 +116,11 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 function readString(record: Record<string, unknown>, key: string): string {
   const value = record[key];
   return typeof value === 'string' ? value : '';
+}
+
+function readPosition(record: Record<string, unknown>): number | undefined {
+  const value = record['position'];
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
 function readOptionalString(record: Record<string, unknown>, key: string): string | null {
@@ -185,7 +195,8 @@ function readDeltaBlocks(event: unknown, key: string): Record<string, unknown>[]
  *
  * Deduplicated by URL because a provider can ground several times over the same
  * page within a turn, and a citation list that repeats a source reads as
- * padding.
+ * padding. A page keeps the number the turn's ledger gave it on the wire, which
+ * is the number the model cited it by; the order frames arrive in is not.
  */
 export class AssistantTurnSourceCollector {
   private readonly byId = new Map<string, PersistedTurnSource>();
@@ -214,14 +225,22 @@ export class AssistantTurnSourceCollector {
     this.ingestCitation(event);
     this.ingestCodeExecution(event);
     this.ingestGeneratedFiles(event);
-    if (this.byId.size >= MAX_PERSISTED_TURN_SOURCES) return;
     for (const result of readSearchResultContent(event)) {
-      if (this.byId.size >= MAX_PERSISTED_TURN_SOURCES) return;
       if (result['type'] !== WEB_SEARCH_RESULT_TYPE) continue;
       const url = readString(result, 'url');
       if (!url) continue;
       const id = searchCitationId({ url });
-      if (this.byId.has(id)) continue;
+      const position = readPosition(result);
+      const known = this.byId.get(id);
+      if (known) {
+        if (known.position === undefined && position !== undefined) {
+          this.byId.set(id, { ...known, position });
+        }
+        continue;
+      }
+      // Numbered sources are bounded by the server's own ledger; only a
+      // provider's unnumbered list needs this floor.
+      if (position === undefined && this.byId.size >= MAX_PERSISTED_TURN_SOURCES) continue;
       const source = {
         url,
         title: readString(result, 'title') || url,
@@ -230,6 +249,7 @@ export class AssistantTurnSourceCollector {
       this.byId.set(id, {
         ...source,
         ...readIdentity(result, source, this.now().toISOString()),
+        ...(position !== undefined ? { position } : {}),
       });
     }
   }
@@ -295,32 +315,44 @@ export class AssistantTurnSourceCollector {
    */
   private ingestGeneratedFiles(event: unknown): void {
     for (const block of readDeltaBlocks(event, GENERATED_FILES_DELTA_KEY)) {
-      for (const file of parseGeneratedFilesDelta(block)) {
-        if (
-          !this.filesById.has(file.id) &&
-          this.filesById.size >= MAX_PERSISTED_TURN_GENERATED_FILES
-        ) {
-          continue;
-        }
-        this.filesById.set(file.id, {
-          id: file.id,
-          fileName: file.file_name,
-          mimeType: file.mime_type,
-          uri: file.uri,
-          byteCount: file.byte_count,
-          kind: file.kind,
-          ...(file.checksum_sha256 ? { checksumSha256: file.checksum_sha256 } : {}),
-          ...(file.render_identity ? { renderIdentity: file.render_identity } : {}),
-          surface: file.surface,
-          previewable: file.previewable,
-        });
-      }
+      this.ingestGeneratedFileWires(parseGeneratedFilesDelta(block));
     }
   }
 
-  /** The collected sources, or undefined when the turn cited none. */
-  snapshot(): readonly PersistedTurnSource[] | undefined {
-    return this.byId.size > 0 ? [...this.byId.values()] : undefined;
+  ingestGeneratedFileWires(files: readonly GeneratedFileWire[]): void {
+    for (const file of files) {
+      if (
+        !this.filesById.has(file.id) &&
+        this.filesById.size >= MAX_PERSISTED_TURN_GENERATED_FILES
+      ) {
+        continue;
+      }
+      this.filesById.set(file.id, {
+        id: file.id,
+        fileName: file.file_name,
+        mimeType: file.mime_type,
+        uri: file.uri,
+        byteCount: file.byte_count,
+        kind: file.kind,
+        ...(file.checksum_sha256 ? { checksumSha256: file.checksum_sha256 } : {}),
+        ...(file.render_identity ? { renderIdentity: file.render_identity } : {}),
+        surface: file.surface,
+        previewable: file.previewable,
+      });
+    }
+  }
+
+  /**
+   * The collected sources, or undefined when the turn cited none. Given the
+   * answer, the sources it cites come first, so the stored bound cuts the
+   * uncited ones; without it they are kept in number order.
+   */
+  snapshot(answerText = ''): readonly PersistedTurnSource[] | undefined {
+    if (this.byId.size === 0) return undefined;
+    return citedSourcesFirst(answerText, [...this.byId.values()]).slice(
+      0,
+      MAX_PERSISTED_TURN_SOURCES,
+    );
   }
 
   /** The cited pages in marker order, or undefined when the turn cited none. */

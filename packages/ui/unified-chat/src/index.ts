@@ -199,6 +199,10 @@ export {
   StreamingMarkdownContent,
   type StreamingMarkdownContentProps,
 } from './components/markdown/StreamingMarkdownContent';
+export {
+  GeneratedFileLinksContext,
+  type GeneratedFileLink,
+} from './components/markdown/generatedFileLinks';
 export { StreamAnnouncer } from './components/markdown/StreamAnnouncer';
 export { MARKDOWN_SANITIZE_SCHEMA } from './components/markdown/markdownSanitizeSchema';
 export {

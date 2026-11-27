@@ -140,6 +140,7 @@ import {
   CodeBlockEditorContext,
   AnswerImageRendererContext,
   type AnswerImageRenderer,
+  GeneratedFileLinksContext,
   getManagedModelPresentationLabel,
   hasCanonicalToolActivity,
   hasOpenApprovalDecision,
@@ -3157,7 +3158,9 @@ const MessageBubbleComponent = function MessageBubble({
                   );
                   const richMarkdown = (
                     <AnswerImageRendererContext.Provider value={renderInlineToolImage}>
-                      {markdown}
+                      <GeneratedFileLinksContext.Provider value={generatedFiles}>
+                        {markdown}
+                      </GeneratedFileLinksContext.Provider>
                     </AnswerImageRendererContext.Provider>
                   );
                   return (
@@ -3482,31 +3485,33 @@ const MessageBubbleComponent = function MessageBubble({
               className="prose dark:prose-invert message-text mt-3 max-w-none wrap-anywhere text-start"
             >
               <AnswerImageRendererContext.Provider value={renderInlineToolImage}>
-                {proseIsStreaming ? (
-                  <StreamingMarkdownContent
-                    content={trailingProse}
-                    isStreaming
-                    citations={citationsByMarker}
-                    trustedImageUrls={trustedImageUrls}
-                    announce={false}
-                    onFollowUp={onFollowUp}
-                    footnoteScope={`${message.id}tail`}
-                  />
-                ) : (
-                  <CodeBlockEditorContext.Provider value={openCodeBlockInEditor}>
-                    <MarkdownContent
+                <GeneratedFileLinksContext.Provider value={generatedFiles}>
+                  {proseIsStreaming ? (
+                    <StreamingMarkdownContent
                       content={trailingProse}
-                      citations={canLinkNumericCitations ? citationsByMarker : searchSources}
+                      isStreaming
+                      citations={citationsByMarker}
                       trustedImageUrls={trustedImageUrls}
-                      linkifyNumericCitations={canLinkNumericCitations}
+                      announce={false}
                       onFollowUp={onFollowUp}
                       footnoteScope={`${message.id}tail`}
-                      onFenceEdit={handleFenceEdit}
-                      fenceIndexOffset={trailingFenceIndexOffset}
-                      finishedAnswer={finishedAnswer}
                     />
-                  </CodeBlockEditorContext.Provider>
-                )}
+                  ) : (
+                    <CodeBlockEditorContext.Provider value={openCodeBlockInEditor}>
+                      <MarkdownContent
+                        content={trailingProse}
+                        citations={canLinkNumericCitations ? citationsByMarker : searchSources}
+                        trustedImageUrls={trustedImageUrls}
+                        linkifyNumericCitations={canLinkNumericCitations}
+                        onFollowUp={onFollowUp}
+                        footnoteScope={`${message.id}tail`}
+                        onFenceEdit={handleFenceEdit}
+                        fenceIndexOffset={trailingFenceIndexOffset}
+                        finishedAnswer={finishedAnswer}
+                      />
+                    </CodeBlockEditorContext.Provider>
+                  )}
+                </GeneratedFileLinksContext.Provider>
               </AnswerImageRendererContext.Provider>
             </div>
           )}

@@ -57,12 +57,19 @@ import {
   stripTrackingParams,
 } from './citationMarkers';
 import { CitationChip, CitationsContext, useMarkdownCitations } from './CitationChip';
+import { citationForMarker } from '../../lib/message-sources';
 import type { CitationItem, MarkdownCitation } from './CitationChip';
 import type { Components } from 'react-markdown';
 import { ArrowUpRight, Check, Image as ImageIcon, ImageOff } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import './math-layout.css';
 import { approvedImageKeys, NO_TRUSTED_IMAGES, TrustedImagesContext } from './ImageTrust';
+import { useHostBridge } from '../../lib/hostBridge';
+import {
+  remarkGeneratedFileLinks,
+  useGeneratedFileLinks,
+  type GeneratedFileLink,
+} from './generatedFileLinks';
 
 const IMAGE_LOADING_PLACEHOLDER_CLASS = 'aspect-[4/3] w-full max-w-sm';
 const IMAGE_NOTICE_CLASS =
@@ -274,7 +281,7 @@ function citationItemsForIndices(
 ): CitationItem[] {
   const items: CitationItem[] = [];
   for (const index of indices) {
-    const citation = citations[index - 1];
+    const citation = citationForMarker(citations, index);
     if (citation) items.push({ index, citation });
   }
   return items;
@@ -293,14 +300,14 @@ function citationChipItems(
   const citationMatch = CITATION_HREF_PATTERN.exec(href);
   if (citationMatch) {
     const index = Number(citationMatch[1]);
-    const citation = citations[index - 1];
+    const citation = citationForMarker(citations, index);
     return citation ? [{ index, citation }] : [];
   }
   if (!isCitationOnlyLinkText(reactNodeText(children), href)) return [];
   const inlineIndex = findCitationIndexForUrl(href, citations);
   if (inlineIndex === undefined) return [];
   const citation = citations[inlineIndex - 1];
-  return citation ? [{ index: inlineIndex, citation }] : [];
+  return citation ? [{ index: citation.citationIndex ?? inlineIndex, citation }] : [];
 }
 
 function isCitationLinkElement(
@@ -410,6 +417,60 @@ function sanitizedFragmentHref(href: string): string {
   return `${FRAGMENT_PREFIX}${SANITIZED_ID_PREFIX}${fragment}`;
 }
 
+const LINK_CLASS =
+  'wrap-anywhere text-primary underline decoration-dotted decoration-[color-mix(in_srgb,currentColor_50%,transparent)] underline-offset-4 hover:decoration-solid hover:decoration-current';
+
+function saveBlob(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(objectUrl);
+}
+
+// A host whose page is not on the API origin reads the file through its own
+// bridge, as the file card does; elsewhere the browser downloads it directly.
+const GeneratedFileMarkdownLink = ({
+  file,
+  children,
+}: {
+  file: GeneratedFileLink;
+  children?: React.ReactNode;
+}) => {
+  const { t } = useUiTranslation('chat');
+  const fetchCloudFile = useHostBridge()?.fetchCloudFile;
+  const [failed, setFailed] = useState(false);
+  const saveThroughHost = fetchCloudFile
+    ? (event: React.MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+        setFailed(false);
+        fetchCloudFile(file.uri).then(
+          (blob) => saveBlob(blob, file.fileName),
+          () => setFailed(true),
+        );
+      }
+    : undefined;
+  return (
+    <>
+      <a
+        href={file.uri}
+        download={file.fileName}
+        className={LINK_CLASS}
+        data-generated-file-id={file.id}
+        {...(saveThroughHost ? { onClick: saveThroughHost } : {})}
+      >
+        <LinkContentContext.Provider value={true}>{children}</LinkContentContext.Provider>
+      </a>
+      {failed ? (
+        <span role="alert" className="ms-2 text-caption text-[var(--chat-destructive-text)]">
+          {t('bubble.downloadFailed', 'Download failed. Try again.')}
+        </span>
+      ) : null}
+    </>
+  );
+};
+
 const MarkdownLink = ({
   href,
   id,
@@ -424,11 +485,16 @@ const MarkdownLink = ({
   'data-footnote-backref'?: unknown;
 }) => {
   const citations = useMarkdownCitations();
+  const generatedFiles = useGeneratedFileLinks();
   // The sanitizer strips an href it refuses (javascript:, data:) but leaves
   // the anchor behind, and a protocol-relative href passes it untouched while
   // resolving to another origin. Neither may reach the reader as a link.
   if (typeof href !== 'string' || href.startsWith(PROTOCOL_RELATIVE_PREFIX)) {
     return <>{children}</>;
+  }
+  const generatedFile = generatedFiles.find((file) => file.uri === href);
+  if (generatedFile) {
+    return <GeneratedFileMarkdownLink file={generatedFile}>{children}</GeneratedFileMarkdownLink>;
   }
   const chipItems = citationChipItems(href, children, citations);
   if (chipItems.length > 0) return <CitationChip items={chipItems} />;
@@ -442,7 +508,7 @@ const MarkdownLink = ({
     <a
       href={samePage && footnoteLink ? sanitizedFragmentHref(cleanHref) : cleanHref}
       id={id}
-      className="wrap-anywhere text-primary underline decoration-dotted decoration-[color-mix(in_srgb,currentColor_50%,transparent)] underline-offset-4 hover:decoration-solid hover:decoration-current"
+      className={LINK_CLASS}
       {...(samePage ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
     >
       <LinkContentContext.Provider value={true}>{children}</LinkContentContext.Provider>
@@ -964,6 +1030,13 @@ function MarkdownContentImpl({
   finishedAnswer,
   revealChunks,
 }: MarkdownContentProps) {
+  const generatedFiles = useGeneratedFileLinks();
+  const remarkPlugins = useMemo<React.ComponentProps<typeof ReactMarkdown>['remarkPlugins']>(() => {
+    const base = literalHtml ? LITERAL_HTML_REMARK_PLUGINS : REMARK_PLUGINS;
+    return generatedFiles.length > 0
+      ? [...base, [remarkGeneratedFileLinks, { files: generatedFiles }]]
+      : base;
+  }, [literalHtml, generatedFiles]);
   const rehypePlugins = useMemo<React.ComponentProps<typeof ReactMarkdown>['rehypePlugins']>(
     () =>
       revealChunks?.length
@@ -998,7 +1071,10 @@ function MarkdownContentImpl({
   const processedContent = useMemo(
     () =>
       !isStreaming && linkifyNumericCitations && citations && citations.length > 0
-        ? linkifyCitationMarkers(svgSlides.markdown, citations.length)
+        ? linkifyCitationMarkers(
+            svgSlides.markdown,
+            (marker) => citationForMarker(citations, marker) !== undefined,
+          )
         : svgSlides.markdown,
     [svgSlides.markdown, isStreaming, citations, linkifyNumericCitations],
   );
@@ -1026,7 +1102,7 @@ function MarkdownContentImpl({
                 ) : null}
                 <RichBlockEditContext.Provider value={editHandler}>
                   <ReactMarkdown
-                    remarkPlugins={literalHtml ? LITERAL_HTML_REMARK_PLUGINS : REMARK_PLUGINS}
+                    remarkPlugins={remarkPlugins}
                     remarkRehypeOptions={remarkRehypeOptions}
                     rehypePlugins={rehypePlugins}
                     urlTransform={markdownUrlTransform}
