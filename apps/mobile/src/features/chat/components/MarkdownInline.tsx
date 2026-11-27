@@ -4,6 +4,10 @@ import {
   findCitationIndexForUrl,
   isCitationOnlyLinkText,
 } from '@agiworkforce/unified-chat/citation-markers';
+import {
+  citationForMarker,
+  highestCitationMarker,
+} from '@agiworkforce/unified-chat/message-sources';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { MathBlock } from './MathBlock';
@@ -207,7 +211,7 @@ function citedSources(
 ): CitedSource[] {
   const cited: CitedSource[] = [];
   for (const number of numbers) {
-    const source = citations[number - 1];
+    const source = citationForMarker(citations, number);
     if (!source || !canPreviewCitation(source)) continue;
     if (!cited.some((entry) => entry.number === number)) cited.push({ number, source });
   }
@@ -222,7 +226,8 @@ function sourcesOfNode(node: InlineNode, citations: readonly CitationSource[]): 
     node.href,
     citations.map((citation) => ({ url: citation.url ?? '' })),
   );
-  return index === undefined ? [] : citedSources([index], citations);
+  if (index === undefined) return [];
+  return citedSources([citations[index - 1]?.citationIndex ?? index], citations);
 }
 
 function publisherOf(source: CitationSource): string {
@@ -487,7 +492,7 @@ function renderMarkdownNodes(
   options: InlineRenderOptions,
 ): React.ReactNode[] {
   const nodes = parseInlineMarkdown(source, {
-    citationCount: options.linkifyNumericCitations === false ? 0 : citations.length,
+    citationCount: options.linkifyNumericCitations === false ? 0 : highestCitationMarker(citations),
     ...(options.linkDefinitions ? { linkDefinitions: options.linkDefinitions } : {}),
   });
   return renderNodes(nodes, keyBase, {

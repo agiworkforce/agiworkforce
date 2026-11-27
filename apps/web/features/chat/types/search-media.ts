@@ -7,6 +7,8 @@ export interface SearchResult {
   retrievedAt?: string;
   provenance?: { retrievedAt?: string };
   favicon?: string;
+  /** The number the turn's server ledger showed the model this source under. */
+  position?: number;
 }
 
 export interface SearchResponse {

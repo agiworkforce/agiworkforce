@@ -6,6 +6,8 @@ export interface MessageResearchSource extends AgentEventSource {
   publishedDate?: string;
   retrievedAt?: string;
   citationIndex?: number;
+  /** The number the server showed the model this source under, when it stored one. */
+  position?: number;
 }
 
 export interface MessageSearchResult {
@@ -16,6 +18,7 @@ export interface MessageSearchResult {
   retrievedAt?: string;
   provenance?: { retrievedAt?: string };
   favicon?: string;
+  position?: number;
 }
 
 export interface MessageSearchResponse {
@@ -77,6 +80,79 @@ function splitInlineCode(segment: string): string[] {
   return segment.split(/(`+[^`]*`+)/);
 }
 
+function storedPosition(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+/**
+ * The source a `[n]` marker names. In a list whose sources carry numbers, only
+ * the source numbered `n` answers, wherever it sits; a list with no numbers at
+ * all (a provider's own citations, a host's plain list) is read by position. An
+ * `n` that matches nothing names nothing, so the reader sees no chip rather
+ * than someone else's page.
+ */
+export function citationForMarker<T extends object>(
+  citations: readonly T[],
+  marker: number,
+): T | undefined {
+  if (citations.some((citation) => citationNumber(citation) !== undefined)) {
+    return citations.find((citation) => citationNumber(citation) === marker);
+  }
+  return citations[marker - 1];
+}
+
+function citationNumber(citation: object): number | undefined {
+  const value = (citation as { citationIndex?: unknown }).citationIndex;
+  return typeof value === 'number' ? value : undefined;
+}
+
+/** The highest `[n]` a list can answer: its top stored number, or its length. */
+export function highestCitationMarker(citations: readonly object[]): number {
+  let highest = 0;
+  for (const citation of citations) {
+    highest = Math.max(highest, citationNumber(citation) ?? 0);
+  }
+  return highest > 0 ? highest : citations.length;
+}
+
+/**
+ * Adds a frame's sources to a turn's list. A page already listed keeps its
+ * place and gains the number a later frame carries; a number, once set, never
+ * moves, because the model has already been shown it. Numbered sources are
+ * kept in number order, so a list cut to fit a stored row keeps the lowest.
+ */
+export function mergeNumberedSearchResults<T extends { url: string; position?: number }>(
+  existing: readonly T[],
+  incoming: readonly T[],
+): T[] {
+  const merged = [...existing];
+  const indexByKey = new Map(
+    merged.map((source, index) => [normalizeSourceUrlKey(source.url), index]),
+  );
+  for (const source of incoming) {
+    const key = normalizeSourceUrlKey(source.url);
+    const at = indexByKey.get(key);
+    if (at === undefined) {
+      indexByKey.set(key, merged.length);
+      merged.push(source);
+      continue;
+    }
+    const current = merged[at]!;
+    const position = storedPosition(source.position);
+    if (storedPosition(current.position) === undefined && position !== undefined) {
+      merged[at] = { ...current, position };
+    }
+  }
+  return merged
+    .map((source, arrival) => ({ source, arrival }))
+    .sort((left, right) => {
+      const a = storedPosition(left.source.position) ?? Number.POSITIVE_INFINITY;
+      const b = storedPosition(right.source.position) ?? Number.POSITIVE_INFINITY;
+      return a === b ? left.arrival - right.arrival : a - b;
+    })
+    .map(({ source }) => source);
+}
+
 function normalizeUrlKey(url: string | undefined): string | null {
   const trimmed = url?.trim();
   if (!trimmed) return null;
@@ -88,15 +164,18 @@ export function collectMessageResearchSources(
 ): CollectedMessageSources {
   const collected: MessageResearchSource[] = [];
   let searchQuery: string | undefined;
+  let numbered = false;
 
   const searchResults = metadata?.searchResults;
   if (searchResults) {
     searchQuery = Array.isArray(searchResults) ? undefined : searchResults.query;
     const results = Array.isArray(searchResults) ? searchResults : (searchResults.results ?? []);
+    numbered = results.some((result) => storedPosition(result.position) !== undefined);
     results.forEach((result, index) => {
       if (!result.url) return;
       const snippet = displaySourceSnippet(result.snippet);
       const retrievedAt = result.retrievedAt ?? result.provenance?.retrievedAt;
+      const position = storedPosition(result.position);
       collected.push({
         url: result.url,
         title: result.title || '',
@@ -104,13 +183,21 @@ export function collectMessageResearchSources(
         favicon: result.favicon,
         ...(result.publishedDate ? { publishedDate: result.publishedDate } : {}),
         ...(retrievedAt ? { retrievedAt } : {}),
-        citationIndex: index + 1,
+        ...(numbered
+          ? position
+            ? { citationIndex: position, position }
+            : {}
+          : { citationIndex: index + 1 }),
       });
     });
     if (!Array.isArray(searchResults)) {
       (searchResults.sources ?? []).forEach((url) => {
         if (!url || collected.some((source) => source.url === url)) return;
-        collected.push({ url, title: '', citationIndex: collected.length + 1 });
+        collected.push({
+          url,
+          title: '',
+          ...(numbered ? {} : { citationIndex: collected.length + 1 }),
+        });
       });
     }
   }
@@ -136,7 +223,7 @@ export function collectMessageResearchSources(
       url: citation.url,
       title: citation.title,
       snippet: citation.cited_text,
-      citationIndex: collected.length + 1,
+      ...(numbered ? {} : { citationIndex: collected.length + 1 }),
     });
   }
 
@@ -151,17 +238,24 @@ export function collectMessageResearchSources(
           snippet: citation.cited_text,
           citationIndex: index + 1,
         }))
-      : collected.map(
-          (source, index) =>
-            dedupedByUrl.get(source.url) ?? { ...source, citationIndex: index + 1 },
-        );
+      : numbered
+        ? deduped.filter((source) => source.citationIndex !== undefined)
+        : collected.map(
+            (source, index) =>
+              dedupedByUrl.get(source.url) ?? { ...source, citationIndex: index + 1 },
+          );
 
   return { searchSources: deduped, searchQuery, citationsByMarker };
 }
 
+/**
+ * One entry per page, the first one seen. A list whose sources carry the
+ * number the model saw keeps those numbers, in number order, and an entry
+ * without one gets none; a list with no numbers is numbered in order.
+ */
 export function dedupeResearchSources<T extends MessageResearchSource>(
   sources: readonly T[],
-): Array<T & { citationIndex: number }> {
+): Array<T & { citationIndex?: number }> {
   const byKey = new Map<string, T>();
 
   for (const source of sources) {
@@ -178,10 +272,15 @@ export function dedupeResearchSources<T extends MessageResearchSource>(
     if (!existing.favicon && source.favicon) existing.favicon = source.favicon;
   }
 
-  return Array.from(byKey.values()).map((source, index) => ({
-    ...source,
-    citationIndex: index + 1,
-  }));
+  const unique = Array.from(byKey.values());
+  if (!unique.some((source) => storedPosition(source.position) !== undefined)) {
+    return unique.map((source, index) => ({ ...source, citationIndex: index + 1 }));
+  }
+  return mergeNumberedSearchResults<T>([], unique).map((source) => {
+    const { citationIndex: _unnumbered, ...rest } = source;
+    const position = storedPosition(source.position);
+    return (position ? { ...rest, citationIndex: position } : rest) as T;
+  });
 }
 
 function sourceHost(url: string | undefined): string | null {
@@ -245,9 +344,7 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
         const [, marker, linkUrl, autolinkUrl] = match;
         if (marker !== undefined) {
           const n = Number(marker);
-          if (Number.isInteger(n) && n >= 1 && n <= citationsByMarker.length) {
-            cite(citationsByMarker[n - 1]);
-          }
+          if (Number.isInteger(n) && n >= 1) cite(citationForMarker(citationsByMarker, n));
           continue;
         }
         const url = linkUrl ?? autolinkUrl;
@@ -261,6 +358,47 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
     return !key || !citedKeys.has(key);
   });
   return { cited, more };
+}
+
+/** Every `[n]` an answer cites outside code, in the order it first cites them. */
+function citedMarkerNumbers(content: string): number[] {
+  const numbers: number[] = [];
+  let insideFence = false;
+  for (const line of content.split('\n')) {
+    if (FENCE.test(line)) {
+      insideFence = !insideFence;
+      continue;
+    }
+    if (insideFence) continue;
+    for (const part of splitInlineCode(line)) {
+      if (part.startsWith('`')) continue;
+      for (const [, marker] of part.matchAll(CITING_REFERENCE)) {
+        const n = Number(marker);
+        if (marker !== undefined && Number.isInteger(n) && n >= 1 && !numbers.includes(n)) {
+          numbers.push(n);
+        }
+      }
+    }
+  }
+  return numbers;
+}
+
+/**
+ * A turn's numbered sources in the order a stored row should keep them: the
+ * ones the answer cites, then the rest, each in number order. A stored row is
+ * cut from the end to fit, and the number now travels with each source, so
+ * putting the cited ones first is what keeps every `[n]` in the answer
+ * resolvable after a reload. A list with no numbers is returned as it came.
+ */
+export function citedSourcesFirst<T extends { url: string; position?: number }>(
+  content: string,
+  sources: readonly T[],
+): T[] {
+  const ordered = mergeNumberedSearchResults<T>([], sources);
+  if (!ordered.some((source) => storedPosition(source.position) !== undefined)) return ordered;
+  const cited = new Set(citedMarkerNumbers(content));
+  const isCited = (source: T) => cited.has(storedPosition(source.position) ?? 0);
+  return [...ordered.filter(isCited), ...ordered.filter((source) => !isCited(source))];
 }
 
 export function citedSourceCount(

@@ -71,7 +71,7 @@ const secondSearchResults = {
         x_search_results: {
           content: [
             { type: 'web_search_result', url: 'https://a.com', title: 'A', position: 1 },
-            { type: 'web_search_result', url: 'https://c.com', title: 'C', position: 2 },
+            { type: 'web_search_result', url: 'https://c.com', title: 'C', position: 3 },
           ],
         },
       },
@@ -92,7 +92,7 @@ const trackingDuplicateSearchResults = {
               title: 'A via newsletter',
               position: 1,
             },
-            { type: 'web_search_result', url: 'https://d.com', title: 'D', position: 2 },
+            { type: 'web_search_result', url: 'https://d.com', title: 'D', position: 3 },
           ],
         },
       },
@@ -217,8 +217,20 @@ describe('useChatStream deep research handling', () => {
       elapsedMs: 1500,
     });
     expect(msg?.metadata?.searchResults).toEqual([
-      { url: 'https://a.com', title: 'A', snippet: '', retrievedAt: expect.any(String) },
-      { url: 'https://b.com', title: 'B', snippet: '', retrievedAt: expect.any(String) },
+      {
+        url: 'https://a.com',
+        title: 'A',
+        snippet: '',
+        position: 1,
+        retrievedAt: expect.any(String),
+      },
+      {
+        url: 'https://b.com',
+        title: 'B',
+        snippet: '',
+        position: 2,
+        retrievedAt: expect.any(String),
+      },
     ]);
   });
 
@@ -240,10 +252,82 @@ describe('useChatStream deep research handling', () => {
 
     const msg = assistantMessage();
     expect(msg?.metadata?.searchResults).toEqual([
-      { url: 'https://a.com', title: 'A', snippet: '', retrievedAt: expect.any(String) },
-      { url: 'https://b.com', title: 'B', snippet: '', retrievedAt: expect.any(String) },
-      { url: 'https://c.com', title: 'C', snippet: '', retrievedAt: expect.any(String) },
+      {
+        url: 'https://a.com',
+        title: 'A',
+        snippet: '',
+        position: 1,
+        retrievedAt: expect.any(String),
+      },
+      {
+        url: 'https://b.com',
+        title: 'B',
+        snippet: '',
+        position: 2,
+        retrievedAt: expect.any(String),
+      },
+      {
+        url: 'https://c.com',
+        title: 'C',
+        snippet: '',
+        position: 3,
+        retrievedAt: expect.any(String),
+      },
     ]);
+  });
+
+  it('stores each source under the number the model saw, whatever order the frames arrive in', async () => {
+    const frame = (
+      content: Array<{ url: string; title: string; position: number }>,
+      tool?: string,
+    ) => ({
+      choices: [
+        {
+          delta: {
+            x_search_results: {
+              ...(tool ? { tool } : {}),
+              content: content.map((entry) => ({ type: 'web_search_result', ...entry })),
+            },
+          },
+          index: 0,
+        },
+      ],
+    });
+    installFetch([
+      frame([
+        { url: 'https://www.apple.com/iphone-17-pro/specs/', title: 'iPhone specs', position: 3 },
+        { url: 'https://store.google.com/product/pixel_10_pro', title: 'Pixel', position: 1 },
+      ]),
+      frame(
+        [{ url: 'https://www.apple.com/newsroom/', title: 'Apple newsroom', position: 2 }],
+        'url_fetch',
+      ),
+      frame([
+        { url: 'https://apple.com/iphone-17-pro/specs', title: 'iPhone specs again', position: 3 },
+      ]),
+      contentDelta('Apple A19 Pro [3]. Google Tensor G5 [1].'),
+    ]);
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('compare the phones');
+    });
+
+    const stored = assistantMessage()?.metadata?.searchResults as Array<{
+      url: string;
+      position?: number;
+    }>;
+    // The cited sources lead, so a row cut to fit keeps every number the answer uses.
+    expect(stored.map((source) => [source.position, source.url])).toEqual([
+      [1, 'https://store.google.com/product/pixel_10_pro'],
+      [3, 'https://www.apple.com/iphone-17-pro/specs/'],
+      [2, 'https://www.apple.com/newsroom/'],
+    ]);
+    await waitFor(() => {
+      const saved = saveBodies.find((body) => body['role'] === 'assistant');
+      const metadata = saved?.['metadata'] as { searchResults?: Array<{ position?: number }> };
+      expect(metadata?.searchResults?.map((source) => source.position)).toEqual([1, 3, 2]);
+    });
   });
 
   it('keeps an opaque provider token out of a streamed raw search result snippet', async () => {
@@ -314,9 +398,27 @@ describe('useChatStream deep research handling', () => {
 
     const msg = assistantMessage();
     expect(msg?.metadata?.searchResults).toEqual([
-      { url: 'https://a.com', title: 'A', snippet: '', retrievedAt: expect.any(String) },
-      { url: 'https://b.com', title: 'B', snippet: '', retrievedAt: expect.any(String) },
-      { url: 'https://d.com', title: 'D', snippet: '', retrievedAt: expect.any(String) },
+      {
+        url: 'https://a.com',
+        title: 'A',
+        snippet: '',
+        position: 1,
+        retrievedAt: expect.any(String),
+      },
+      {
+        url: 'https://b.com',
+        title: 'B',
+        snippet: '',
+        position: 2,
+        retrievedAt: expect.any(String),
+      },
+      {
+        url: 'https://d.com',
+        title: 'D',
+        snippet: '',
+        position: 3,
+        retrievedAt: expect.any(String),
+      },
     ]);
   });
 
@@ -443,8 +545,20 @@ describe('useChatStream research plan reduction', () => {
     });
 
     expect(assistantMessage()?.metadata?.research?.sourcesForRetry).toEqual([
-      { url: 'https://a.com', title: 'A', snippet: '', retrievedAt: expect.any(String) },
-      { url: 'https://b.com', title: 'B', snippet: '', retrievedAt: expect.any(String) },
+      {
+        url: 'https://a.com',
+        title: 'A',
+        snippet: '',
+        position: 1,
+        retrievedAt: expect.any(String),
+      },
+      {
+        url: 'https://b.com',
+        title: 'B',
+        snippet: '',
+        position: 2,
+        retrievedAt: expect.any(String),
+      },
     ]);
   });
 });
