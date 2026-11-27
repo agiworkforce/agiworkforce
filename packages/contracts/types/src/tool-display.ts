@@ -69,6 +69,8 @@ export interface ToolDisplayLabel {
   displayName: string;
   activeForm: string;
   completedForm: string;
+  /** Shown for a failed call when the tool has its own wording, in place of a generic failure. */
+  failedForm?: string;
 }
 
 const TOOL_DISPLAY_LABEL: Record<string, ToolDisplayLabel> = {
@@ -97,6 +99,12 @@ const TOOL_DISPLAY_LABEL: Record<string, ToolDisplayLabel> = {
     activeForm: 'Running code…',
     completedForm: 'Ran code',
   },
+  render_pages: {
+    displayName: 'Check document pages',
+    activeForm: 'Checking document pages…',
+    completedForm: 'Checked document pages',
+    failedForm: 'Could not open the file to check',
+  },
   device_calendar_events: {
     displayName: 'Read your calendar',
     activeForm: 'Reading your calendar…',
@@ -120,6 +128,8 @@ const TOOL_DISPLAY_LABEL: Record<string, ToolDisplayLabel> = {
 };
 
 const SKILL_LOAD_ACTION = 'load';
+const SKILL_LOADING_PREFIX = 'Loading skill ';
+const SKILL_LOADED_PREFIX = 'Loaded skill ';
 
 export type SkillActivityPhase = 'running' | 'completed';
 
@@ -132,8 +142,20 @@ export function skillLoadActivitySummary(
   if (record['action'] !== SKILL_LOAD_ACTION) return undefined;
   const name = typeof record['name'] === 'string' ? record['name'].trim() : '';
   if (!name) return undefined;
-  return phase === 'running' ? `Loading skill ${name}` : `Loaded skill ${name}`;
+  return `${phase === 'running' ? SKILL_LOADING_PREFIX : SKILL_LOADED_PREFIX}${name}`;
 }
+
+export function completedSkillLoadSummary(runningSummary: string): string | undefined {
+  if (!runningSummary.startsWith(SKILL_LOADING_PREFIX)) return undefined;
+  const title = runningSummary.slice(SKILL_LOADING_PREFIX.length).trim();
+  return title ? `${SKILL_LOADED_PREFIX}${title}` : undefined;
+}
+
+const UNNAMED_STEP_LABEL: ToolDisplayLabel = {
+  displayName: 'Thinking',
+  activeForm: 'Thinking…',
+  completedForm: 'Done',
+};
 
 function mcpToolSuffix(name: string): string | undefined {
   const PREFIX = 'mcp__';
@@ -147,7 +169,7 @@ function mcpToolSuffix(name: string): string | undefined {
 export function getToolDisplayLabel(rawName: string | null | undefined): ToolDisplayLabel {
   const name = (rawName ?? '').trim();
   if (!name) {
-    return { displayName: 'Working', activeForm: 'Working…', completedForm: 'Done' };
+    return UNNAMED_STEP_LABEL;
   }
 
   const direct = TOOL_DISPLAY_LABEL[name] ?? TOOL_DISPLAY_LABEL[name.toLowerCase()];
@@ -160,7 +182,7 @@ export function getToolDisplayLabel(rawName: string | null | undefined): ToolDis
     .trim()
     .replace(/\b\w/g, (c) => c.toUpperCase());
 
-  if (!readable) return { displayName: 'Working', activeForm: 'Working…', completedForm: 'Done' };
+  if (!readable) return UNNAMED_STEP_LABEL;
 
   return {
     displayName: readable,
