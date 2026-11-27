@@ -4606,6 +4606,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                                             url: source.url.clone(),
                                             title: source.title.clone(),
                                             snippet: source.snippet.clone(),
+                                            position: None,
                                         })
                                         .collect(),
                                 }),

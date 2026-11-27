@@ -11,13 +11,16 @@ import {
   parseAgentEventDelta,
   type GeneratedFileWire,
 } from '@agiworkforce/cloud-contracts';
-import { resolveGeneratedFileKind } from '@agiworkforce/types';
+import { resolveGeneratedFileKind, type AgentEventEnvelope } from '@agiworkforce/types';
+import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
+import { finishOpenTurnActivity, foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
 
 import { logger } from '@/lib/logger';
 
 import {
   canPersistAssistantTurn,
   persistAssistantTurn,
+  type AssistantTurnSnapshot,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
@@ -220,6 +223,67 @@ async function readRunGeneratedFiles(
   }
 }
 
+// Every event of the run, across its legs and resumes: the same envelopes the
+// browser folds live and replays on return, so the steps and pages saved here
+// are the ones a watched turn would have saved.
+const SELECT_RUN_EVENT_ENVELOPES_SQL = `select envelope
+       from public.cloud_agent_events
+      where run_id = $1
+        and user_id = $2
+      order by sequence`;
+
+const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
+  Record<WorkflowTerminalOutcome, 'completed' | 'failed' | 'cancelled' | null>
+> = {
+  completed: 'completed',
+  failed: 'failed',
+  cancelled: 'cancelled',
+  awaiting_input: null,
+  paused: null,
+};
+
+async function readRunStreamEvidence(
+  db: ReturnType<typeof getNeonDb>,
+  input: CloudAgentWorkflowInput,
+  outcome: WorkflowTerminalOutcome,
+  settlementState: AgentTaskState | null,
+  answerText: string,
+): Promise<AssistantTurnSnapshot['streamEvidence']> {
+  try {
+    const scopedDb = createClaimedUserScopedDb(db, {
+      userId: input.userId,
+      organizationId: input.processed.organizationId ?? null,
+    });
+    const rows = await scopedDb.query<{ envelope: unknown }>(SELECT_RUN_EVENT_ENVELOPES_SQL, [
+      input.runId,
+      input.userId,
+    ]);
+    const envelopes = rows.flatMap((row): AgentEventEnvelope[] => {
+      const envelope = parseAgentEventDelta(row.envelope);
+      return envelope ? [envelope] : [];
+    });
+    const folded = foldTurnEvidence(envelopes);
+    if (!folded.agentActivity) return undefined;
+    const close = OPEN_ACTIVITY_CLOSE_STATUS[outcome];
+    const agentActivity = close
+      ? finishOpenTurnActivity(folded.agentActivity, {
+          status: close === 'completed' && settlementState === 'partial' ? 'partial' : close,
+          completedAtMs: folded.agentActivity.updatedAtMs,
+        })
+      : folded.agentActivity;
+    return {
+      agentActivity,
+      searchResults: citedSourcesFirst(answerText, folded.searchResults),
+    };
+  } catch (error) {
+    logger.warn(
+      { error, runId: input.runId },
+      "The run's steps and sources could not be rebuilt; the turn is saved without them",
+    );
+    return undefined;
+  }
+}
+
 async function persistWorkflowAssistantTurn(
   db: ReturnType<typeof getNeonDb>,
   input: CloudAgentWorkflowInput,
@@ -238,6 +302,13 @@ async function persistWorkflowAssistantTurn(
   });
   const finishReason = await workflowFinishReason(db, input, outcome);
   const generatedFiles = await readRunGeneratedFiles(db, input);
+  const streamEvidence = await readRunStreamEvidence(
+    db,
+    input,
+    outcome,
+    settlement.state,
+    journal.text,
+  );
   await persistAssistantTurn({
     processed,
     userId: input.userId,
@@ -251,6 +322,7 @@ async function persistWorkflowAssistantTurn(
       ...(finishReason === undefined ? {} : { finishReason }),
       interactiveCards: journal.interactiveCards,
       ...(generatedFiles ? { generatedFiles } : {}),
+      ...(streamEvidence ? { streamEvidence } : {}),
       ...(research ? { research } : {}),
       runReference: {
         runId: input.runId,

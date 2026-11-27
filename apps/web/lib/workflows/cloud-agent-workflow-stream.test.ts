@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { projectCloudAgentWorkflowChunk } from './cloud-agent-workflow-stream';
-import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
+import { AGENT_EVENT_SCHEMA_VERSION, type AgentEventEnvelope } from '@agiworkforce/types';
+import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
+import { foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
 
 describe('cloud agent workflow stream projection', () => {
   it('drops legacy wire data and projects canonical public text into one replayable event', () => {
@@ -183,5 +185,79 @@ describe('cloud agent workflow stream projection', () => {
     expect(JSON.parse(projected[0]!.sse.slice(6))).toEqual({
       choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
     });
+  });
+
+  it('gives the browser and the journal the same numbered sources and steps for one search turn', () => {
+    const base = { schemaVersion: AGENT_EVENT_SCHEMA_VERSION, sessionId: 's-1', turnId: 't-1' };
+    const sources = [
+      { url: 'https://news.example/a', title: 'A', snippet: 'first', position: 1 },
+      { url: 'https://news.example/b', title: 'B', snippet: 'second', position: 2 },
+    ];
+    const events: AgentEventEnvelope['event'][] = [
+      { type: 'lifecycle', phase: 'started' },
+      {
+        type: 'tool-execution-start',
+        toolCallId: 'call-1',
+        name: 'web_search',
+        category: 'web-search',
+        summary: 'Searching the web',
+        input: { query: 'news' },
+      },
+      {
+        type: 'tool-execution-end',
+        toolCallId: 'call-1',
+        name: 'web_search',
+        output: 'results',
+        isError: false,
+        elapsedMs: 300,
+      },
+      { type: 'source-list', toolCallId: 'call-1', query: 'news', sources },
+      { type: 'text-delta', delta: 'Both say so. [2]' },
+      { type: 'stop', reason: 'end-turn' },
+    ];
+    const frames = events.map((event, sequence) => ({
+      choices: [
+        { delta: { x_agent_event: { ...base, sequence, emittedAtMs: 1_000 + sequence, event } } },
+      ],
+    }));
+    frames.splice(4, 0, {
+      choices: [
+        {
+          delta: {
+            x_search_results: {
+              content: sources.map((source) => ({
+                type: 'web_search_result',
+                url: source.url,
+                title: source.title,
+                encrypted_content: source.snippet,
+                position: source.position,
+              })),
+            },
+          } as never,
+        },
+      ],
+    });
+    const chunk = new TextEncoder().encode(
+      frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(''),
+    );
+
+    const projected = projectCloudAgentWorkflowChunk(chunk);
+    const browser = projected.flatMap((entry) => {
+      const payload = JSON.parse(entry.sse.slice('data: '.length)) as {
+        choices?: Array<{ delta?: { x_agent_event?: unknown } }>;
+      };
+      const parsed = parseAgentEventDelta(payload.choices?.[0]?.delta?.x_agent_event);
+      return parsed ? [parsed] : [];
+    });
+    const journal = projected.flatMap((entry) => {
+      const parsed = parseAgentEventDelta(JSON.parse(JSON.stringify(entry.envelope ?? null)));
+      return parsed ? [parsed] : [];
+    });
+
+    const live = foldTurnEvidence(browser);
+    expect(foldTurnEvidence(journal)).toEqual(live);
+    expect(live.searchResults).toEqual(sources);
+    expect(live.agentActivity?.status).toBe('completed');
+    expect(live.agentActivity?.entries.some((entry) => entry.kind === 'tool')).toBe(true);
   });
 });

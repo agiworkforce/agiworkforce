@@ -21,9 +21,12 @@
  * The same rule governs every class collected here. A code-execution result and
  * a generated-file list are both flat evidence the wire already carries whole:
  * they are copied into the shape their metadata key accepts and nothing else.
- * The tool timeline and the reasoning blocks are not collected, because the
- * client derives those by merging frames and tracking per-tool status, and a
- * second copy of that derivation would drift from the one that renders.
+ * The steps and the reasoning blocks are not collected here, because the client
+ * derives those by merging frames and tracking per-tool status, and a second
+ * copy of that derivation would drift from the one that renders. A durable run
+ * that finishes with nobody watching gets its steps and numbered sources from
+ * `@agiworkforce/unified-chat/turn-evidence` instead: the fold the client runs
+ * over the same journalled events, not a copy of it.
  */
 
 import { parseGeneratedFilesDelta, type GeneratedFileWire } from '@agiworkforce/cloud-contracts';

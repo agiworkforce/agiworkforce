@@ -1,6 +1,11 @@
 import 'server-only';
 
-import { readPersistedInteractiveCards } from '@agiworkforce/cloud-contracts';
+import {
+  projectPersistedMessageMetadata,
+  readPersistedInteractiveCards,
+} from '@agiworkforce/cloud-contracts';
+import type { AgentActivityState } from '@agiworkforce/client-runtime';
+import type { TurnEvidenceSource } from '@agiworkforce/unified-chat/turn-evidence';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { repairContinuationSeam } from '@agiworkforce/unified-chat/continuation-seam';
 import {
@@ -46,7 +51,7 @@ import {
   ASSISTANT_CONTENT_PRESERVED_METADATA_SQL,
   SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL,
 } from '@/lib/server/assistant-content-edits';
-import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import { isJsonObject, mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 
 export const TRUNCATED_ASSISTANT_TURN_REASON = 'stream_cancelled';
 
@@ -104,6 +109,48 @@ const PATCH_ASSISTANT_TURN_SOURCE_URLS_SQL = `update web_messages m
           and m.metadata -> '${SOURCE_URL_METADATA_KEYS[1]}' is not distinct from $7::jsonb`;
 
 const SOURCE_URL_PATCH_ATTEMPTS = 3;
+
+// The client's save replaces the row's metadata whole, and it may land before
+// or after this one. Its copy of the steps and sources was folded from the same
+// events, so it is only replaced when it is older: missing, from another
+// attempt at this message, or folded from fewer of the run's events. The test
+// runs in the statement, so a client save that commits first is the row it reads.
+// `m.metadata` is the stored row, `$4` the rebuilt activity, `$5` its sources.
+const STALE_TURN_ACTIVITY_SQL = `(
+  jsonb_typeof(m.metadata -> 'agentActivity') is distinct from 'object'
+  or (m.metadata -> 'agentActivity' ->> 'turnId') is distinct from ($4::jsonb ->> 'turnId')
+  or (case when jsonb_typeof(m.metadata -> 'agentActivity' -> 'lastSequence') = 'number'
+        then (m.metadata -> 'agentActivity' ->> 'lastSequence')::numeric
+        else -1 end) < ($4::jsonb ->> 'lastSequence')::numeric
+)`;
+
+const MISSING_SEARCH_RESULTS_SQL = `(
+  coalesce(jsonb_typeof(m.metadata -> 'searchResults'), 'null') = 'null'
+  or m.metadata -> 'searchResults' = '[]'::jsonb
+)`;
+
+/** Exported for the PostgreSQL test that holds both save orders to it. */
+export const STREAM_EVIDENCE_METADATA_SQL = mergeJsonbObjectSql(
+  'm.metadata',
+  `(case when ${STALE_TURN_ACTIVITY_SQL}
+        then jsonb_build_object('agentActivity', $4::jsonb)
+        else '{}'::jsonb end)
+   || (case when $5::jsonb is not null
+             and (${STALE_TURN_ACTIVITY_SQL} or ${MISSING_SEARCH_RESULTS_SQL})
+        then jsonb_build_object('searchResults', $5::jsonb)
+        else '{}'::jsonb end)`,
+);
+
+const PATCH_ASSISTANT_TURN_STREAM_EVIDENCE_SQL = `update web_messages m
+          set metadata = ${STREAM_EVIDENCE_METADATA_SQL}
+         from public.web_conversations c
+        where m.id = $1::uuid
+          and m.conversation_id = c.id
+          and c.id = $2::uuid
+          and c.user_id = $3
+          and c.organization_id is not distinct from $6::uuid
+          and c.deleted_at is null
+          and m.deleted_at is null`;
 
 export type AssistantTurnOrigin = Pick<
   ProcessedRequest,
@@ -177,6 +224,16 @@ export interface AssistantTurnSnapshot {
    * no plan steps, and no way to tell a completed run from an interrupted one.
    */
   research?: PersistedTurnResearch;
+  /**
+   * The steps and the numbered pages folded from the run's journal, under the
+   * `agentActivity` and `searchResults` keys the client uses. A turn that
+   * finished with nobody watching has no client save to carry them. Unlike the
+   * keys above, these never overwrite a client copy at least as complete.
+   */
+  streamEvidence?: {
+    agentActivity: AgentActivityState;
+    searchResults: readonly TurnEvidenceSource[];
+  };
   runReference?: {
     runId: string;
     runPath: string;
@@ -199,7 +256,10 @@ function offeredToolNames(tools: unknown): string[] {
 function evidencedToolKeys(snapshot: AssistantTurnSnapshot): string[] {
   return (
     [
-      ['searchResults', Boolean(snapshot.sources?.length)],
+      [
+        'searchResults',
+        Boolean(snapshot.sources?.length || snapshot.streamEvidence?.searchResults.length),
+      ],
       ['citations', Boolean(snapshot.citations?.length)],
       ['codeExecutionResult', Boolean(snapshot.codeExecutionResult)],
       ['generatedFiles', Boolean(snapshot.generatedFiles?.length)],
@@ -432,6 +492,34 @@ export async function persistAssistantTurn(params: {
     // SELECT ... FROM web_conversations WHERE user/org match, so a mismatch
     // silently inserts nothing, and indexing a message that was never written
     // would violate web_artifact_index's FK on message_id.
+    const evidence = snapshot.streamEvidence
+      ? projectPersistedMessageMetadata({
+          agentActivity: snapshot.streamEvidence.agentActivity,
+          ...(snapshot.streamEvidence.searchResults.length > 0
+            ? { searchResults: snapshot.streamEvidence.searchResults }
+            : {}),
+        })
+      : undefined;
+    if (affected > 0 && isJsonObject(evidence?.['agentActivity'])) {
+      await db
+        .execute(PATCH_ASSISTANT_TURN_STREAM_EVIDENCE_SQL, [
+          messageId,
+          conversationId,
+          userId,
+          JSON.stringify(evidence['agentActivity']),
+          evidence['searchResults'] === undefined
+            ? null
+            : JSON.stringify(evidence['searchResults']),
+          threadScope.organizationId,
+        ])
+        .catch((error: unknown) => {
+          logger.warn(
+            { error, userId, requestId: processed.requestId, conversationId },
+            "[chat] the turn's steps and sources were not saved; its text was",
+          );
+        });
+    }
+
     if (affected > 0) {
       scheduleArtifactIndexing({
         db,
