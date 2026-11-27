@@ -45,6 +45,15 @@ export const IMAGE_MODELS: ImageModelOption[] = getModels({
 
 export const IMAGE_MODEL_DEFAULT = IMAGE_MODELS[0]?.id ?? '';
 
+export function selectEditCapableImageModel<T extends { id: string; source?: string }>(
+  models: readonly T[],
+  admissionFor: (modelId: string) => { supports_edit?: boolean } | undefined,
+): T | undefined {
+  return models.find(
+    (model) => model.source !== 'promotional' && admissionFor(model.id)?.supports_edit === true,
+  );
+}
+
 const IMAGE_ASPECT_OPTIONS: ReadonlyArray<ImageAspectOption> = [
   { id: 'auto', label: 'Auto' },
   { id: '1:1', label: 'Square 1:1' },

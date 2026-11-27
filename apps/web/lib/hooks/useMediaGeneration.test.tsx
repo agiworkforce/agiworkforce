@@ -340,6 +340,34 @@ describe('useMediaGeneration', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it.each(['resets_at', 'reset_at'])(
+    'reads the reset time of a usage-limit refusal from %s',
+    async (field) => {
+      const resetAt = '2026-08-10T17:00:00.000Z';
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: async () => ({
+          error: {
+            message: 'You have used your rolling 5-hour capacity.',
+            code: 'rolling_five_hour_limit_reached',
+            [field]: resetAt,
+          },
+        }),
+      } as Response);
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await act(async () => {
+        await expect(result.current.generateImage('draw a limit fixture')).rejects.toSatisfy(
+          (error: unknown) =>
+            error instanceof MediaGenerationApiError &&
+            error.code === 'rolling_five_hour_limit_reached' &&
+            error.resetAt === resetAt,
+        );
+      });
+    },
+  );
+
   it('rejects an unbounded structured Retry-After instead of disabling retry indefinitely', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,

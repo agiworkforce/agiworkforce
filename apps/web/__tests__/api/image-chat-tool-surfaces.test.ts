@@ -77,22 +77,14 @@ describe('image chat tool surfaces', () => {
 
   it.each([
     'Write an email requesting leave tomorrow.',
-    'Prepare seven independent reusable prompts in separate copyable blocks.',
-    'Create a document about digital illustration.',
-    'Render a code snippet that prints a greeting.',
     'Show a complete UI gallery inline in this chat.',
-    'Render a form with text and select fields.',
-    'Create cards and a carousel.',
-    'Visualize these numbers as a line chart: 2, 4, 8.',
-    'Draw a sequence diagram for sign-in.',
-    'Typeset an equation with a worked example.',
-    'Calculate 19 * 27.',
-    'Please craft a concise formal notification of leave.',
-    'Could you arrange the supplied content into a polished comparison?',
-  ])('never starts either image pipeline for %s', async (userMessage) => {
-    for (const toolName of [GENERATE_IMAGE_TOOL_NAME, EDIT_IMAGE_TOOL_NAME]) {
+    'thanks',
+    'what colour is it?',
+  ])(
+    'leaves the decision to the model: a generate call during "%s" runs the pipeline',
+    async (userMessage) => {
       const result = await executeImageChatTool(
-        toolName,
+        GENERATE_IMAGE_TOOL_NAME,
         { prompt: 'A polished screenshot' },
         {
           toolCallId: 'fixture-image-call',
@@ -102,15 +94,14 @@ describe('image chat tool surfaces', () => {
           db: {} as DatabaseAdapter,
           surface: 'web',
           conversationId: null,
-          latestAttachedImage: () => 'fixture-image-bytes',
+          latestAttachedImage: () => null,
           userMessage,
         },
       );
-      expect(result.ok).toBe(false);
-      expect(result.content).toContain('No image was generated');
-    }
-    expect(pipeline.generate).not.toHaveBeenCalled();
-  });
+      expect(result.ok).toBe(true);
+      expect(pipeline.generate).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('preserves an explicit image request through the pipeline with a deterministic stub', async () => {
     const result = await executeImageChatTool(
@@ -132,19 +123,17 @@ describe('image chat tool surfaces', () => {
     expect(pipeline.generate).toHaveBeenCalledTimes(1);
   });
   it.each([
-    [GENERATE_IMAGE_TOOL_NAME, 'another one', true, false, true],
-    [GENERATE_IMAGE_TOOL_NAME, 'another one', false, false, false],
-    [GENERATE_IMAGE_TOOL_NAME, 'another one', false, true, true],
-    [EDIT_IMAGE_TOOL_NAME, 'Make it warmer.', true, false, true],
-    [EDIT_IMAGE_TOOL_NAME, 'Make it warmer.', false, true, true],
-    [EDIT_IMAGE_TOOL_NAME, 'Make it warmer.', false, false, false],
-    [GENERATE_IMAGE_TOOL_NAME, 'Make it warmer.', true, false, false],
+    ['Make it warmer.', true, false, true],
+    ['Make it warmer.', false, true, true],
+    ['Make it warmer.', false, false, false],
+    ['make the wall green', false, true, true],
+    ['make the wall green', false, false, false],
   ] as const)(
-    'requires verified source context for %s / %s (attached %s, prior %s)',
-    async (toolName, userMessage, attached, prior, allowed) => {
+    'edits only a verified source image for %s (attached %s, prior %s)',
+    async (userMessage, attached, prior, allowed) => {
       imageSources.latest.mockResolvedValue(prior ? '00000000-0000-4000-8000-000000000002' : null);
       const result = await executeImageChatTool(
-        toolName,
+        EDIT_IMAGE_TOOL_NAME,
         { prompt: 'A warmer fox portrait' },
         {
           toolCallId: 'fixture-followup-call',
@@ -159,6 +148,7 @@ describe('image chat tool surfaces', () => {
         },
       );
       expect(result.ok).toBe(allowed);
+      if (!allowed) expect(result.content).toContain('There is no picture in this chat to change');
       expect(pipeline.generate).toHaveBeenCalledTimes(allowed ? 1 : 0);
     },
   );

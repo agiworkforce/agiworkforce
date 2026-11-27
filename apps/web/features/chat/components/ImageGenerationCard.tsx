@@ -18,14 +18,17 @@ import {
   Library,
 } from 'lucide-react';
 import { Spinner, useDialogKeyboard, useMenuKeyboard, useUiTranslation } from '@agiworkforce/ui';
+import { useCapability } from '@agiworkforce/unified-chat';
 import { cn } from '@shared/lib/utils';
 import {
   getImageAspectOptionsForModel,
   getImageModelLabel,
+  IMAGE_MODELS,
   normalizeImageAspectRatioForModel,
   buildReframeEdit,
   readImageFileAsBase64,
   readImageUrlAsBase64,
+  selectEditCapableImageModel,
   type ImageAspectRatio,
   type ImageEditRequest,
   type ImageRevisionRequest,
@@ -418,6 +421,19 @@ function EditPanel({
   const aspectOptions = getImageAspectOptionsForModel(modelId);
   const { admissionFor } = useMediaModelAvailability();
   const supportsEdit = modelId ? admissionFor(modelId)?.supports_edit === true : false;
+  const canUseImages = useCapability('canUseImages');
+  const alternativeEditModel = useMemo(
+    () =>
+      supportsEdit || !canUseImages
+        ? undefined
+        : selectEditCapableImageModel(
+            IMAGE_MODELS.filter((model) => admissionFor(model.id)?.state === 'enabled'),
+            admissionFor,
+          ),
+    [admissionFor, canUseImages, supportsEdit],
+  );
+  const editModelId = supportsEdit ? modelId : alternativeEditModel?.id;
+  const canEdit = editModelId !== undefined;
 
   const titleText = currentPrompt.length > 36 ? currentPrompt.slice(0, 36) + '...' : currentPrompt;
 
@@ -503,7 +519,7 @@ function EditPanel({
     const text = editText.trim();
     if (!text || !onRegenerate || retryBlocked) return;
     const combinedPrompt = `${currentPrompt}. Edit: ${text}`;
-    if (!supportsEdit) {
+    if (!canEdit) {
       if (await runRevision({ prompt: combinedPrompt, aspectRatio: currentAspect, modelId })) {
         setEditText('');
       }
@@ -523,7 +539,7 @@ function EditPanel({
     const revised = await runRevision({
       prompt: combinedPrompt,
       aspectRatio: currentAspect,
-      modelId,
+      modelId: editModelId,
       edit,
     });
     if (revised) {
@@ -536,7 +552,8 @@ function EditPanel({
     editText,
     onRegenerate,
     retryBlocked,
-    supportsEdit,
+    canEdit,
+    editModelId,
     currentPrompt,
     currentAspect,
     modelId,
@@ -547,7 +564,7 @@ function EditPanel({
   ]);
 
   const handleVariation = useCallback(async () => {
-    if (!onRegenerate || retryBlocked || !supportsEdit) return;
+    if (!onRegenerate || retryBlocked || !canEdit) return;
     setGenerating(true);
     setGenError(null);
     let edit: ImageEditRequest;
@@ -559,15 +576,20 @@ function EditPanel({
       return;
     }
     setGenerating(false);
-    await runRevision({ prompt: currentPrompt, aspectRatio: currentAspect, modelId, edit });
+    await runRevision({
+      prompt: currentPrompt,
+      aspectRatio: currentAspect,
+      modelId: editModelId,
+      edit,
+    });
   }, [
     onRegenerate,
     retryBlocked,
-    supportsEdit,
+    canEdit,
     buildEdit,
     currentPrompt,
     currentAspect,
-    modelId,
+    editModelId,
     runRevision,
   ]);
 
@@ -725,26 +747,27 @@ function EditPanel({
 
         <div className="border-t border-border/30 p-3 space-y-2">
           <p className="px-1 text-caption leading-snug text-muted-foreground">
-            {supportsEdit
+            {canEdit
               ? selecting
                 ? 'Paint over the part to change, then describe the change. The area guides the edit, so nearby content may change too. Check the rest of the image.'
                 : 'Describing a change edits the image above. Select an area to focus the change on part of it, or pick a new shape to extend it.'
               : 'Describing a change generates a new image from the updated description. The image above is not modified.'}
+            {alternativeEditModel ? ` Edits use ${alternativeEditModel.label}.` : ''}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 px-1">
             <button
               type="button"
               onClick={() => void handleVariation()}
-              disabled={!supportsEdit || generating || retryBlocked}
+              disabled={!canEdit || generating || retryBlocked}
               title={
-                supportsEdit
+                canEdit
                   ? 'A new take on the image above'
                   : 'This image model cannot revise an existing image'
               }
               className={cn(
                 'flex h-7 items-center rounded-lg border border-border/40 px-2.5 text-xs text-muted-foreground transition-colors',
-                !supportsEdit || generating || retryBlocked
+                !canEdit || generating || retryBlocked
                   ? 'cursor-not-allowed opacity-50'
                   : 'hover:bg-muted/60 hover:text-foreground',
               )}
@@ -752,7 +775,7 @@ function EditPanel({
               Variation
             </button>
 
-            {supportsEdit ? (
+            {canEdit ? (
               <>
                 <button
                   type="button"
@@ -857,7 +880,7 @@ function EditPanel({
                 }
               }}
               placeholder={
-                supportsEdit
+                canEdit
                   ? 'Describe a change to this image...'
                   : 'Describe a change to generate a new version...'
               }
@@ -875,7 +898,7 @@ function EditPanel({
                   : 'text-muted-foreground cursor-not-allowed',
               )}
               aria-label={
-                supportsEdit
+                canEdit
                   ? 'Apply this change to the image'
                   : 'Generate a new version with this change'
               }
