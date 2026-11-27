@@ -2,15 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/services/cloud-code-session-service');
 
-const { mockGetUserScopedDb, mockCsrf, mockRateLimit, mockE2bReady, mockGetSession, mockExecute } =
-  vi.hoisted(() => ({
-    mockGetUserScopedDb: vi.fn(),
-    mockCsrf: vi.fn(),
-    mockRateLimit: vi.fn(),
-    mockE2bReady: vi.fn(),
-    mockGetSession: vi.fn(),
-    mockExecute: vi.fn(),
-  }));
+const {
+  mockGetUserScopedDb,
+  mockCsrf,
+  mockRateLimit,
+  mockE2bReady,
+  mockGetSession,
+  mockExecute,
+  mockExecutePersisted,
+} = vi.hoisted(() => ({
+  mockGetUserScopedDb: vi.fn(),
+  mockCsrf: vi.fn(),
+  mockRateLimit: vi.fn(),
+  mockE2bReady: vi.fn(),
+  mockGetSession: vi.fn(),
+  mockExecute: vi.fn(),
+  mockExecutePersisted: vi.fn(),
+}));
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -28,7 +36,8 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   resolveProviderFromModel: vi.fn(() => 'anthropic'),
 }));
 vi.mock('@/lib/services/cloud-code-agent-service', () => ({
-  executePersistedAgentTurn: mockExecute,
+  executePersistedAgentTurn: mockExecutePersisted,
+  executeDetachedAgentTurn: mockExecute,
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
@@ -222,6 +231,7 @@ describe('POST refuses an undecidable approval and does not leave it pending', (
     const body = (await response.json()) as { error?: { message?: string } };
     expect(JSON.stringify(body)).toContain('not waiting for an approval');
     expect(mockExecute).not.toHaveBeenCalled();
+    expect(mockExecutePersisted).not.toHaveBeenCalled();
     expect(harness.approval.state).toBe('expired');
   });
 
@@ -238,6 +248,8 @@ describe('POST refuses an undecidable approval and does not leave it pending', (
       turnId: TURN_ID,
       preApproved: { toolName: 'run_command', args: { command: COMMAND }, approved: true },
     });
+    expect(mockExecute.mock.calls[0]?.[0]).not.toHaveProperty('signal');
+    expect(mockExecutePersisted).not.toHaveBeenCalled();
     expect(harness.turn.state).toBe('running');
   });
 });

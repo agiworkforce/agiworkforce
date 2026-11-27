@@ -40,6 +40,7 @@ import {
 import {
   buildCodeTranscript,
   CloudCodeApiError,
+  isCloudCodeTurnLive,
   toCodeTurnRecord,
   type CloudCodeAgentTurn,
   type CloudCodeApi,
@@ -63,6 +64,8 @@ import { NotebookPanel } from '@/features/notebook/NotebookPanel';
 import { useNotebookWorkspace } from '@/features/notebook/hooks/useNotebookWorkspace';
 import { useCloudCodeAuthority } from './hooks/use-cloud-code-authority';
 import {
+  cancelQueuedCloudCodeTurn,
+  queueCloudCodeBackgroundTurn,
   runCloudCodeBackgroundTurn,
   useCloudCodeBackgroundTurns,
 } from './services/cloud-code-background-turns';
@@ -180,6 +183,10 @@ const UPGRADE_PATH = '/upgrade';
 const DOCUMENT_TITLE_SEPARATOR = ' · ';
 const MISSING_SESSION_STATUSES = new Set([403, 404]);
 const ACTIVE_CLOUD_TURN_POLL_INTERVAL_MS = 4_000;
+const FOLLOWED_SESSION_STATES: ReadonlySet<CloudCodeSession['state']> = new Set([
+  'provisioning',
+  'running',
+]);
 const TRANSCRIPT_FOLLOW_DISTANCE_PX = 48;
 const RENAME_COMMIT_KEY = 'Enter';
 const RENAME_CANCEL_KEY = 'Escape';
@@ -196,6 +203,33 @@ function makeRequestId(): string {
 // toUserMessage keeps a sentence somebody wrote and drops operator detail.
 function friendlyError(error: unknown): string {
   return toUserMessage(error, CODE_COPY.loadFailed);
+}
+
+async function waitForSessionReady(
+  client: CloudCodeApi,
+  initial: CloudCodeSession,
+  signal: AbortSignal,
+): Promise<CloudCodeSession> {
+  let current = initial;
+  for (
+    let attempt = 0;
+    current.state === 'provisioning' && attempt < CLOUD_CODE_SESSION_READY_POLLS;
+    attempt += 1
+  ) {
+    if (attempt > 0)
+      await new Promise((resolve) =>
+        setTimeout(resolve, CLOUD_CODE_SESSION_READY_POLL_INTERVAL_MS),
+      );
+    if (signal.aborted) return current;
+    current = (await client.get(current.id)).session;
+  }
+  if (current.state !== 'ready' && !signal.aborted) {
+    throw new Error(
+      current.lastError ||
+        (current.state === 'failed' ? CODE_COPY.sessionFailed : CODE_COPY.environmentNotReady),
+    );
+  }
+  return current;
 }
 
 function requiresGitHubReconnect(error: unknown): boolean {
@@ -670,10 +704,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const backgroundTurns = useCloudCodeBackgroundTurns();
   const selectedBackgroundTurn = selectedId ? backgroundTurns.get(selectedId) : undefined;
   const activeStoredTurn = observedTurn?.sessionId === selectedId ? observedTurn : null;
-  const localTurnPending = turnRunning || selectedBackgroundTurn !== undefined;
-  const localTurnPendingRef = useRef(localTurnPending);
-  localTurnPendingRef.current = localTurnPending;
-  const selectedTurnRunning = localTurnPending || activeStoredTurn !== null;
+  const followingStoredTurn = activeStoredTurn !== null;
+  const turnRunningRef = useRef(turnRunning);
+  turnRunningRef.current = turnRunning;
+  const selectedTurnRunning =
+    turnRunning || selectedBackgroundTurn !== undefined || followingStoredTurn;
   const stopping = stopRequested || Boolean(activeStoredTurn?.cancelRequestedAt);
   const runtimeRunsOwnAgent = useCallback(
     (runtimeId: string | null) =>
@@ -687,8 +722,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const canCreate = availability?.deploymentEnabled === true && availability.planEntitled === true;
   const canRun = canCreate;
 
+  const openedDetailId = useRef<string | null>(null);
   useEffect(() => {
     if (!selectedId) {
+      openedDetailId.current = null;
       setEntries([]);
       return;
     }
@@ -697,16 +734,23 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     const current = () => owner.isCurrent() && !controller.signal.aborted;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let polling = false;
-    setDetailLoading(true);
+    const followingBackgroundTurn = selectedBackgroundTurn !== undefined;
+    if (openedDetailId.current !== selectedId) {
+      openedDetailId.current = selectedId;
+      setDetailLoading(true);
+    }
     setError(null);
     const read = async (initial: boolean) => {
       try {
-        if (!initial && localTurnPendingRef.current) return;
+        if (!initial && turnRunningRef.current) return;
         const body = await api.get(selectedId, controller.signal);
         if (!current()) return;
         const latest = body.turns.at(-1);
-        const active = latest?.stopReason === null ? latest : null;
-        polling = active !== null;
+        const active = latest && isCloudCodeTurnLive(latest, Date.now()) ? latest : null;
+        polling =
+          active !== null ||
+          followingBackgroundTurn ||
+          FOLLOWED_SESSION_STATES.has(body.session.state);
         setObservedTurn(
           active && {
             sessionId: selectedId,
@@ -782,7 +826,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         setError(friendlyError(approvalsError));
       });
     return () => controller.abort();
-  }, [api, canRun, captureView, selectedBackgroundTurn, selectedId]);
+  }, [api, canRun, captureView, followingStoredTurn, selectedBackgroundTurn, selectedId]);
 
   useEffect(() => {
     if (!selectedTurnRunning) {
@@ -825,7 +869,29 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     return () => window.cancelAnimationFrame(frame);
   }, [renaming]);
 
-  const transcript = useMemo(() => buildCodeTranscript(entries, turns), [entries, turns]);
+  const transcript = useMemo(
+    () =>
+      buildCodeTranscript(
+        entries,
+        selectedBackgroundTurn && turns.length === 0
+          ? [
+              {
+                id: `${selectedId}-pending`,
+                turnId: null,
+                at: selectedBackgroundTurn.startedAt,
+                goal: selectedBackgroundTurn.goal,
+                mode: selectedBackgroundTurn.mode,
+                stopReason: null,
+                finalMessage: '',
+                errorMessage: null,
+                steps: [],
+                retryable: false,
+              },
+            ]
+          : turns,
+      ),
+    [entries, selectedBackgroundTurn, selectedId, turns],
+  );
 
   useEffect(() => {
     if (typeof document === 'undefined' || paneRef.current) return;
@@ -1354,8 +1420,13 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         },
       };
       const options = { action, description: session.title };
-      const running = runCloudCodeBackgroundTurn(session.id, () =>
-        requestTurn(backgroundApi, session, text, mode),
+      const running = runCloudCodeBackgroundTurn(
+        session.id,
+        {
+          goal: text,
+          mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+        },
+        () => requestTurn(backgroundApi, session, text, mode),
       );
       setTask('');
       toast.info(CODE_COPY.cloudBackgroundTaskSubmitted, options);
@@ -1388,9 +1459,51 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       loadSessions,
       replaceSession,
       requestTurn,
+      runtimeRunsOwnAgent,
       sessionSnapshot,
       setTask,
     ],
+  );
+
+  const startFirstTurn = useCallback(
+    (
+      session: CloudCodeSession,
+      text: string,
+      mode: CloudCodeTurnMode,
+      owner: ReturnType<typeof captureView>,
+    ) => {
+      const identity = sessionSnapshot();
+      if (!identity?.isCurrent()) return;
+      const task = {
+        goal: text,
+        mode: runtimeRunsOwnAgent(session.runtimeId) ? CLOUD_CODE_DEFAULT_TURN_MODE : mode,
+      };
+      const running =
+        session.state === 'provisioning'
+          ? queueCloudCodeBackgroundTurn(
+              session.id,
+              task,
+              (signal) => waitForSessionReady(backgroundApi, session, signal),
+              (ready) => requestTurn(backgroundApi, ready, text, mode),
+            )
+          : runCloudCodeBackgroundTurn(session.id, task, () =>
+              requestTurn(backgroundApi, session, text, mode),
+            );
+      void running.then(
+        () => {
+          if (owner.accountCurrent()) void loadSessions(statusFilterRef.current, undefined, owner);
+        },
+        async (cause: unknown) => {
+          if (owner.accountCurrent()) void loadSessions(statusFilterRef.current, undefined, owner);
+          if (!identity.isCurrent()) return;
+          const saved = await backgroundApi.get(session.id).catch(() => null);
+          if (!identity.isCurrent() || (saved && saved.turns.length > 0)) return;
+          setDraftText(session.id, text);
+          toast.error(friendlyError(cause), { description: session.title });
+        },
+      );
+    },
+    [backgroundApi, loadSessions, requestTurn, runtimeRunsOwnAgent, sessionSnapshot, setDraftText],
   );
 
   const handleSubmit = useCallback(
@@ -1446,6 +1559,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
           setTask(text);
           return;
         }
+        if (!stayHere && created.state === 'provisioning') {
+          setTask('');
+          startFirstTurn(created, text, mode, owner);
+          return;
+        }
         const ready =
           created.state === 'provisioning' ? await waitForReady(created, owner) : created;
         if (!owner.isCurrent() || !ready) return;
@@ -1462,7 +1580,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         }
         if (stayHere) return startBackgroundTurn(ready, text, mode, owner);
         setTask('');
-        return await startTurn(ready, text, mode, owner);
+        startFirstTurn(ready, text, mode, owner);
       } finally {
         if (submitLock.current === submission) submitLock.current = null;
       }
@@ -1480,6 +1598,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       setDraftText,
       setTask,
       startBackgroundTurn,
+      startFirstTurn,
       startLocalSession,
       startTurn,
       turnMode,
@@ -1557,6 +1676,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     if (!selectedSession || !selectedTurnRunning || stopping || stopLock.current) return;
     const owner = captureView();
     if (!owner.isCurrent()) return;
+    if (selectedBackgroundTurn?.queued) {
+      if (cancelQueuedCloudCodeTurn(selectedSession.id) && !task) {
+        setTask(selectedBackgroundTurn.goal);
+      }
+      return;
+    }
     const request = Symbol();
     stopLock.current = request;
     setStopping(true);
@@ -1569,7 +1694,17 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       setStopping(false);
       setError(friendlyError(stopError));
     }
-  }, [activeStoredTurn, api, captureView, selectedSession, selectedTurnRunning, stopping]);
+  }, [
+    activeStoredTurn,
+    api,
+    captureView,
+    selectedBackgroundTurn,
+    selectedSession,
+    selectedTurnRunning,
+    setTask,
+    stopping,
+    task,
+  ]);
 
   const handleRunCommand = useCallback(
     async (command: string) => {
@@ -2650,7 +2785,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                             busy={busy || selectedTurnRunning}
                             busySince={
                               busySince ??
-                              selectedBackgroundTurn ??
+                              selectedBackgroundTurn?.startedAt ??
                               activeStoredTurn?.startedAt ??
                               null
                             }
@@ -2822,6 +2957,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       value={task}
                       onChange={(value) => {
                         draftRevision.current += 1;
+                        if (selectedId) cancelQueuedCloudCodeTurn(selectedId);
                         setTask(value);
                       }}
                       onSubmit={(text, repository, pictures) =>

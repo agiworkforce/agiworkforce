@@ -313,13 +313,17 @@ export interface CodeTranscriptProps {
 }
 
 export function CodeTranscript({ session, ...rest }: CodeTranscriptProps) {
-  const cloning = session.state === 'provisioning' && Boolean(session.repositoryUrl);
+  const provisioning = session.state === 'provisioning';
+  const provisioningStatus = session.repositoryUrl
+    ? CODE_COPY.cloningRepository
+    : CODE_COPY.preparingEnvironment;
   return (
     <CodeTranscriptBody
       {...rest}
       header={<InitializedSession session={session} />}
       readAloudScope={session.id}
-      pending={cloning ? CODE_COPY.cloningRepository : null}
+      pending={provisioning && session.repositoryUrl && !rest.busy ? provisioningStatus : null}
+      busyPhase={provisioning ? provisioningStatus : CODE_COPY.agentWorking}
     />
   );
 }
@@ -336,6 +340,7 @@ export interface CodeTranscriptBodyProps extends Omit<
   readAloudUnavailableReason?: string | null;
   /** A one-line status between the transcript and the working row. */
   pending?: string | null;
+  busyPhase?: string;
   /** Offered on a task that began a turn the session can rewind to. */
   onRewindTask?: (turnId: string) => void;
   rewindLabel?: string;
@@ -357,6 +362,7 @@ export function CodeTranscriptBody({
   readAloudScope,
   readAloudUnavailableReason,
   pending,
+  busyPhase = CODE_COPY.agentWorking,
   onRewindTask,
   rewindLabel,
   onForkTask,
@@ -499,7 +505,7 @@ export function CodeTranscriptBody({
         </div>
       )}
 
-      {busy && busySince && <RunningRow startedAt={busySince} phase={CODE_COPY.agentWorking} />}
+      {busy && busySince && <RunningRow startedAt={busySince} phase={busyPhase} />}
     </div>
   );
 }

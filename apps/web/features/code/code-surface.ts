@@ -347,6 +347,7 @@ export const CODE_COPY = {
   stepAgentSkipped: 'No coding agent was installed',
   stepFailed: 'Provisioning did not finish',
   cloningRepository: 'Cloning repository',
+  preparingEnvironment: 'Preparing the environment',
   transcriptNormal: 'Normal',
   transcriptVerbose: 'Verbose',
   transcriptView: 'Transcript view',

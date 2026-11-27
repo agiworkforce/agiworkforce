@@ -8,7 +8,7 @@ import {
 } from '@/lib/workflows/start-cloud-code-turn-workflow';
 import { CLOUD_CODE_AGENT_TURN_BUDGET_MS } from './cloud-code-turn-budget';
 import {
-  executePersistedAgentTurn,
+  executeDetachedAgentTurn,
   prepareCloudCodeAgentTurn,
   type CloudCodeAgentTurnOutcome,
   type PreparedCloudCodeAgentTurn,
@@ -142,7 +142,7 @@ export async function runCloudCodeTurn(
     return awaitDurableTurn(input.db, input.owner, input.sessionId, prepared.turnId, input.signal);
   }
 
-  return executePersistedAgentTurn({
+  return executeDetachedAgentTurn({
     db: input.db,
     owner: input.owner,
     session: prepared.session,
@@ -153,6 +153,5 @@ export async function runCloudCodeTurn(
     provider: prepared.provider,
     planTier: input.planTier,
     idempotencyKey: input.idempotencyKey,
-    signal: input.signal,
   });
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/cloud-code-agent-loop');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule2 = typeof import('@/lib/services/cloud-code-session-service');
+type ScanModule3 = typeof import('next/server');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
@@ -31,6 +32,10 @@ vi.mock('@/lib/services/cloud-code-agent-runner', () => ({
   createCloudCodeToolRunner: vi.fn(() => ({})),
 }));
 vi.mock('workflow/api', () => ({ start: vi.fn() }));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule3>()),
+  after: vi.fn(),
+}));
 // importOriginal, not a bare factory: the service also imports the loop's
 // constants, and a factory that only supplies the function makes those undefined.
 vi.mock('@/lib/services/cloud-code-agent-loop', async (importOriginal) => ({
@@ -56,11 +61,16 @@ vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
 });
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { after } from 'next/server';
 import { dirname, join, sep } from 'node:path';
 
 import { SLOT_REGISTRY, listCanonicalModels } from '@agiworkforce/types';
 import { getE2BExecutor } from '@/lib/e2b/runtime';
-import { getCloudCodeSession } from '@/lib/services/cloud-code-session-service';
+import {
+  claimCloudCodeSessionForRun,
+  getCloudCodeSession,
+  releaseCloudCodeSessionAfterRun,
+} from '@/lib/services/cloud-code-session-service';
 import {
   CLOUD_CODE_AGENT_MAX_STEPS,
   runCloudCodeAgentTurn,
@@ -501,11 +511,66 @@ describe('Cloud Code turn stops when the reader asks it to', () => {
     }
   });
 
-  it('blames the connection, not the reader, when nobody asked for the stop', async () => {
+  it('blames neither the reader nor a connection for a stop nobody asked for', async () => {
     const db = trackedDb();
     const record = await runTurnOn(db, 'cancelled');
-    expect(terminalTurnUpdate(db)?.[5]).toMatch(/connection to this turn dropped/i);
-    expect(record.errorMessage).toMatch(/connection to this turn dropped/i);
+    expect(terminalTurnUpdate(db)?.[5]).toBe('This turn stopped before it finished.');
+    expect(record.errorMessage).not.toMatch(/you stopped|connection/i);
+  });
+
+  it('says the reader stopped the turn when the aborted provider stream reported an error', async () => {
+    vi.useFakeTimers();
+    const db = stoppedDb();
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(
+      (loopInput) =>
+        new Promise((resolve) => {
+          loopInput.signal.addEventListener(
+            'abort',
+            () =>
+              resolve({
+                stopReason: 'error',
+                stepsUsed: 2,
+                usage: NO_USAGE,
+                finalMessage: '',
+                messages: [],
+                errorMessage: 'The model failed to produce a response. Try again.',
+              }),
+            { once: true },
+          );
+        }),
+    );
+
+    try {
+      const running = startTurn(db);
+      await vi.advanceTimersByTimeAsync(3_000);
+      const record = await running;
+
+      expect(record.stopReason).toBe('cancelled');
+      const params = terminalTurnUpdate(db);
+      expect(params?.[1]).toBe('cancelled');
+      expect(params?.[5]).toMatch(/^You stopped this turn\./);
+      expect(params?.[5]).not.toMatch(/model failed/i);
+      expect(record.errorMessage).not.toMatch(/model failed/i);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says the reader stopped the turn when the stop killed a command before the poll saw it', async () => {
+    const db = stoppedDb();
+    vi.mocked(runCloudCodeAgentTurn).mockResolvedValue({
+      stopReason: 'error',
+      stepsUsed: 1,
+      usage: NO_USAGE,
+      finalMessage: '',
+      messages: [],
+      errorMessage: 'The model failed to produce a response. Try again.',
+    });
+
+    const record = await startTurn(db);
+
+    expect(record.stopReason).toBe('cancelled');
+    expect(terminalTurnUpdate(db)?.[5]).toMatch(/^You stopped this turn\./);
   });
 
   it('settles a stopped turn as delivered rather than forfeiting the work it did', async () => {
@@ -702,24 +767,6 @@ describe('Cloud Code turn releases its resources when it blows the budget', () =
     await expect(startTurn(db)).rejects.toThrow(/could not be recorded/i);
     expect(vi.mocked(finalizeManagedUsageRequest)).toHaveBeenCalledTimes(1);
   });
-
-  it('does not mislabel a real client cancellation as a timeout', async () => {
-    const aborted = new AbortController();
-    aborted.abort();
-    const db = trackedDb();
-    vi.mocked(runCloudCodeAgentTurn).mockResolvedValue({
-      stopReason: 'cancelled',
-      stepsUsed: 1,
-      usage: NO_USAGE,
-      finalMessage: '',
-      messages: [],
-    });
-
-    await startTurn(db, aborted.signal);
-    const params = terminalTurnUpdate(db);
-    expect(params?.[1]).toBe('cancelled');
-    expect(params?.[3]).toBe('cancelled');
-  });
 });
 
 describe('Cloud Code runs the harness the session was created with', () => {
@@ -840,5 +887,166 @@ describe('Cloud Code runs the harness the session was created with', () => {
 
     expect(vi.mocked(runCloudCodeAgentTurn)).toHaveBeenCalledTimes(1);
     expect(runCommand).not.toHaveBeenCalled();
+  });
+});
+
+describe('a Cloud Code turn outlives the request that started it', () => {
+  /** A db whose stop row is written only when the test presses stop. */
+  function stoppableDb(): TrackedDb & { pressStop: () => void } {
+    let stopRequestedAt: string | null = null;
+    return {
+      pressStop: () => {
+        stopRequestedAt = '2026-11-26T10:00:00.000Z';
+      },
+      query: vi.fn(async (text: string) => {
+        const sql = String(text);
+        if (sql.startsWith('insert into cloud_code_agent_turns')) return TURN_ROW;
+        if (sql.includes('select cancel_requested_at')) {
+          return [{ cancel_requested_at: stopRequestedAt }];
+        }
+        return [];
+      }),
+    };
+  }
+
+  function loopUntilAborted() {
+    const seen: { signal?: AbortSignal } = {};
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(
+      (loopInput) =>
+        new Promise((resolve) => {
+          seen.signal = loopInput.signal;
+          loopInput.signal.addEventListener(
+            'abort',
+            () =>
+              resolve({
+                stopReason: 'cancelled',
+                stepsUsed: 1,
+                usage: NO_USAGE,
+                finalMessage: '',
+                messages: [],
+              }),
+            { once: true },
+          );
+        }),
+    );
+    return seen;
+  }
+
+  it('keeps running when the request aborts, and still ends on a stop', async () => {
+    vi.useFakeTimers();
+    const db = stoppableDb();
+    const seen = loopUntilAborted();
+    const request = new AbortController();
+
+    try {
+      const running = startTurn(db, request.signal);
+      await vi.advanceTimersByTimeAsync(0);
+      request.abort();
+      await vi.advanceTimersByTimeAsync(6_000);
+
+      expect(seen.signal?.aborted).toBe(false);
+      expect(vi.mocked(finalizeManagedUsageRequest)).not.toHaveBeenCalled();
+      expect(vi.mocked(releaseCloudCodeSessionAfterRun)).not.toHaveBeenCalled();
+
+      db.pressStop();
+      await vi.advanceTimersByTimeAsync(3_000);
+      const record = await running;
+
+      expect(seen.signal?.aborted).toBe(true);
+      expect(record.stopReason).toBe('cancelled');
+      expect(terminalTurnUpdate(db)?.[5]).toMatch(/^You stopped this turn\./);
+      expect(vi.mocked(finalizeManagedUsageRequest)).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(finalizeManagedUsageRequest).mock.calls[0]?.[0].outcome).toBe('completed');
+      expect(vi.mocked(releaseCloudCodeSessionAfterRun)).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('settles a turn whose client left exactly once when it finishes on its own', async () => {
+    const db = trackedDb();
+    const request = new AbortController();
+    let finish: () => void = () => undefined;
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              stopReason: 'done',
+              stepsUsed: 2,
+              usage: NO_USAGE,
+              finalMessage: 'done',
+              messages: [],
+            });
+        }),
+    );
+
+    const running = startTurn(db, request.signal);
+    await vi.waitFor(() => expect(runCloudCodeAgentTurn).toHaveBeenCalled());
+    request.abort();
+    finish();
+    const record = await running;
+
+    expect(record.stopReason).toBe('done');
+    expect(terminalTurnUpdate(db)?.[1]).toBe('completed');
+    expect(vi.mocked(finalizeManagedUsageRequest)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls[0]?.[0].outcome).toBe('completed');
+  });
+
+  it('holds the invocation open until the turn settles, not until the response is sent', async () => {
+    const db = trackedDb();
+    let finish: () => void = () => undefined;
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              stopReason: 'done',
+              stepsUsed: 1,
+              usage: NO_USAGE,
+              finalMessage: 'done',
+              messages: [],
+            });
+        }),
+    );
+
+    const running = startTurn(db);
+    await vi.waitFor(() => expect(after).toHaveBeenCalledTimes(1));
+    const held = vi.mocked(after).mock.calls[0]?.[0] as Promise<unknown>;
+    let released = false;
+    void held.then(() => {
+      released = true;
+    });
+    await vi.waitFor(() => expect(runCloudCodeAgentTurn).toHaveBeenCalled());
+    expect(released).toBe(false);
+
+    finish();
+    await running;
+    await held;
+    expect(released).toBe(true);
+  });
+
+  it('refuses a second start on the session while a turn whose client left still runs', async () => {
+    vi.useFakeTimers();
+    const db = stoppableDb();
+    loopUntilAborted();
+    const request = new AbortController();
+    vi.mocked(claimCloudCodeSessionForRun)
+      .mockResolvedValueOnce({ state: 'running', leaseToken: 'lease-1' } as never)
+      .mockResolvedValueOnce(null);
+
+    try {
+      const first = startTurn(db, request.signal);
+      await vi.advanceTimersByTimeAsync(0);
+      request.abort();
+
+      await expect(startTurn(db)).rejects.toThrow(/busy/i);
+
+      db.pressStop();
+      await vi.advanceTimersByTimeAsync(3_000);
+      await expect(first).resolves.toMatchObject({ stopReason: 'cancelled' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

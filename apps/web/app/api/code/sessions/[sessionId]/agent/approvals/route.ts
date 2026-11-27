@@ -115,7 +115,6 @@ async function handleDecideApproval(request: NextRequest, context: RouteContext)
       stepIndex,
       decision,
       planTier,
-      signal: request.signal,
     });
     const decided: CloudCodeAgentTurnReply = result;
     return NextResponse.json(decided);

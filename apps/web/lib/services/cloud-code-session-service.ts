@@ -348,6 +348,7 @@ interface AgentTurnRow extends Record<string, unknown> {
   final_message: string | null;
   error_message: string | null;
   created_at: string | Date;
+  updated_at?: string | Date | null;
 }
 
 interface AgentStepRow extends Record<string, unknown> {
@@ -486,7 +487,7 @@ function historyOutput(output: string | null): string {
 }
 
 const TURN_COLUMNS = `id, goal, mode, state, stop_reason, steps_used, input_tokens, output_tokens,
-            cancel_requested_at, final_message, error_message, created_at`;
+            cancel_requested_at, final_message, error_message, created_at, updated_at`;
 
 async function attachTurnSteps(
   db: DatabaseAdapter,
@@ -533,6 +534,7 @@ async function attachTurnSteps(
     finalMessage: row.final_message ?? '',
     errorMessage: row.error_message,
     createdAt: iso(row.created_at),
+    ...(row.updated_at ? { updatedAt: iso(row.updated_at) } : {}),
     steps: stepsByTurn.get(row.id) ?? [],
   }));
 }
