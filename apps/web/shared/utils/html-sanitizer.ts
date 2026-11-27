@@ -1,8 +1,6 @@
 import DOMPurify, { type Config as DOMPurifyConfig } from 'dompurify';
 import { buildArtifactCspContent } from '@agiworkforce/types';
 
-import { markupTagRanges } from '@/lib/markup-tags';
-
 export type SanitizeLevel = 'strict' | 'standard' | 'extended';
 
 const DEFAULT_ALLOWED_TAGS = [
@@ -349,10 +347,12 @@ function runSandboxDOMPurify(html: string, wholeDoc: boolean): string {
     const s = node.getAttribute('sandbox');
     if (s === null) {
       node.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups');
-      return;
+    } else {
+      const parts = s.split(/\s+/).filter((v) => v && !FORBIDDEN_SANDBOX_VALUES.has(v));
+      node.setAttribute('sandbox', parts.join(' '));
     }
-    const parts = s.split(/\s+/).filter((v) => v && !FORBIDDEN_SANDBOX_VALUES.has(v));
-    node.setAttribute('sandbox', parts.join(' '));
+    const srcdoc = node.getAttribute('srcdoc');
+    if (srcdoc !== null) node.setAttribute('srcdoc', withoutMetaRefresh(srcdoc));
   };
 
   DOMPurify.addHook(attrHookName, attrHook);
@@ -370,6 +370,12 @@ function runSandboxDOMPurify(html: string, wholeDoc: boolean): string {
       ADD_TAGS: SANDBOX_ADD_TAGS,
       ADD_ATTR: SANDBOX_ADD_ATTR,
       FORBID_TAGS: ['base'],
+      // Scripts are kept on purpose: the output renders in a sandboxed frame,
+      // is posted to the renderer origin, or is saved as the artifact's HTML
+      // download, and never enters the app's own DOM. SAFE_FOR_XML removes any
+      // script or style whose text contains markup, which is nearly every
+      // interactive artifact.
+      SAFE_FOR_XML: false,
     });
     return result as string;
   } finally {
@@ -378,18 +384,25 @@ function runSandboxDOMPurify(html: string, wholeDoc: boolean): string {
   }
 }
 
-const META_OPENING = /<meta/gi;
-const REFRESH_HTTP_EQUIV = /http-equiv\s*=\s*['"]?refresh/i;
+const REFRESH_PRAGMA = 'refresh';
 
-export function stripMetaRefreshFromSandboxHtml(html: string): string {
-  let out = '';
-  let cursor = 0;
-  for (const { start, end } of markupTagRanges(html, META_OPENING)) {
-    if (!REFRESH_HTTP_EQUIV.test(html.slice(start, end))) continue;
-    out += html.slice(cursor, start);
-    cursor = end;
+function withoutMetaRefresh(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  let changed = false;
+  for (const meta of doc.querySelectorAll('meta[http-equiv]')) {
+    if (meta.getAttribute('http-equiv')?.trim().toLowerCase() !== REFRESH_PRAGMA) continue;
+    meta.remove();
+    changed = true;
   }
-  return out + html.slice(cursor);
+  for (const frame of doc.querySelectorAll('iframe[srcdoc]')) {
+    const inner = frame.getAttribute('srcdoc') ?? '';
+    const cleaned = withoutMetaRefresh(inner);
+    if (cleaned === inner) continue;
+    frame.setAttribute('srcdoc', cleaned);
+    changed = true;
+  }
+  if (!changed) return html;
+  return `${doc.doctype ? '<!DOCTYPE html>' : ''}${doc.documentElement.outerHTML}`;
 }
 
 export { ARTIFACT_SCRIPT_CDN_HOSTS } from '@agiworkforce/types';
@@ -408,7 +421,7 @@ export function buildSandboxSrcDoc(html: string): string {
     return '<!DOCTYPE html><html><head></head><body></body></html>';
   }
 
-  const bodyContent = stripMetaRefreshFromSandboxHtml(runSandboxDOMPurify(html, false));
+  const bodyContent = runSandboxDOMPurify(html, false);
 
   return `<!DOCTYPE html>
 <html>
@@ -432,7 +445,7 @@ export function buildSandboxSrcDoc(html: string): string {
 
 export function sanitizeHtmlForSandbox(html: string): string {
   if (!html || typeof html !== 'string') return '';
-  return stripMetaRefreshFromSandboxHtml(runSandboxDOMPurify(html, false));
+  return runSandboxDOMPurify(html, false);
 }
 
 export function sanitizeArtifact(

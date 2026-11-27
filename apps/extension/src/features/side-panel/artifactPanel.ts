@@ -807,7 +807,7 @@ export function createArtifactOutputs(
       class: 'sp-artifact-panel__frame',
       src: `${deps.sandboxOrigin}/`,
       title: artifact.title,
-      sandbox: 'allow-scripts allow-same-origin',
+      sandbox: 'allow-scripts allow-same-origin allow-forms',
       referrerpolicy: 'no-referrer',
     });
     iframe.addEventListener('load', () => {
