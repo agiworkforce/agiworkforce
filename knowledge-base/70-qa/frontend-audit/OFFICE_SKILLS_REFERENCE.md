@@ -84,6 +84,25 @@ The removed skills used the same pattern as Claude's, with heavier tooling:
 - **pdf** (current): reportlab / pdfplumber / pypdf; render with pdftoppm and inspect; ASCII hyphens only; zero visual defects before delivery.
 - **report-to-pdf** (plugins): HTML is the source of truth, Chrome headless prints it to PDF, then verify with pdfinfo/pdftotext/pdftoppm. It explicitly says not to hand-draw a PDF when an HTML source exists.
 
+### ChatGPT in-product skills (asked in chat, 2026-11-26, Extra High, no web search)
+
+ChatGPT would not show the text ("private operational instructions") but described its four current skills. **One skill per format, chosen by the requested output format:**
+
+| Skill | Format | Libraries it named |
+|---|---|---|
+| `docx` | .docx | python-docx, raw OOXML |
+| `slides` | .pptx | PptxGenJS, an internal `artifact_tool` |
+| `spreadsheets` | .xlsx | internal `artifact_tool` |
+| `pdfs` | .pdf | ReportLab, PDFium, Poppler, pdf-lib, PDF.js |
+
+What it described:
+- **docx**: about 25 task guides (accessibility, fields, forms, privacy, templates, comparison), 4 OOXML guides and 2 troubleshooting guides. It renders every page, inspects it, fixes and re-renders.
+- **slides**: a short main skill, with per-area API references (presentation, slide, auto-layout, charts, tables, shapes, images, rich text, theme, master, notes, inspect).
+- **spreadsheets**: an API quick-start and a financial-modelling guide. It requires formulas over hard-coded values, inputs that formulas reference, a check for #REF!/#DIV/0!/#VALUE!/#NAME?/#N/A, and sources recorded in the workbook.
+- **pdfs**: about 15 reference areas, including forms, OCR, true redaction, renderer parity and preflight. It also picks the authoring path: Word for text-heavy, PowerPoint for visual layouts, ReportLab for programmatic.
+
+The pattern is the same as Claude's, at a larger scale: one skill per format, thin core instructions, deep references, and render-and-inspect before delivery.
+
 ### Sarvam AI: `sarvamai/skills`, Apache 2.0
 
 There are no file-creation skills in the public repo. The relevant ones are API-client skills:
@@ -110,6 +129,31 @@ Sarvam's Cowork product lists `Sarvam-Presentation-Skill`, `slide-catalog`, `des
 ## 4. Proposed design for AGI Workforce
 
 Keep `create_office_file` as the **fast path**: no sandbox needed, cheap, and fine for a memo, a plain table or a CSV. Add a **sandbox path** for anything richer, chosen by the skill.
+
+### 4.0 One skill per format, loaded when the turn starts (built 2026-11-26)
+
+Each skill declares the formats it builds in its frontmatter:
+
+| Skill | `formats` |
+|---|---|
+| `document-creation` | `[docx]` |
+| `presentation-creation` | `[pptx]` |
+| `spreadsheet-creation` | `[xlsx, csv]` |
+| `pdf-creation` | `[pdf]` |
+
+On a turn that creates a file (`office_creation`), the chat route works out the format. It uses the format the client set first, then the names in the prompt: deck, slides, PowerPoint, Word doc, Excel, spreadsheet, CSV, PDF, or the extension. It then puts that skill's full instructions into the turn before the model's first call. There is no `skill` tool round trip and no reliance on keyword relevance.
+
+Selection rules:
+- If two skills declare the same format, the person's own skill beats a plugin's, which beats the built-in one.
+- At most two skills auto-load per turn.
+- Other skills are still listed lazily as before.
+
+Code:
+- `packages/tools/skills`: `metadata.formats` and `formatAutoLoadedSkill`;
+- `apps/web/.../skill-offer.ts`: `officeFormatsForTurn` and `selectAutoLoadedFormatSkills`;
+- `applyImplicitManagedSkillOffer`.
+
+The names were kept because plugin packs in the database reference them (`0161_presentations_pack.sql`, the writing and data packs). Renaming to `docx`/`pptx`/`xlsx`/`pdf` would need a data migration.
 
 ### 4.1 Skills (replace the four 20-line skills; same names so the catalog and tests stay stable)
 
