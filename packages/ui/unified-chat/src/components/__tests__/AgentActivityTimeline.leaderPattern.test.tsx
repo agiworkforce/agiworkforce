@@ -176,7 +176,7 @@ describe('the finished work row, expanded', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Analyzed' }));
     const details = screen.getByRole('region', { name: 'Analyzed details' });
-    expect(details.querySelector('.code-block-lang-label')?.textContent).toBe('python');
+    expect(details.querySelector('.code-block-lang-label')?.textContent).toBe('Python');
     expect(details.textContent).not.toContain('Request');
     expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy();
     expect(details.className).not.toMatch(/border|bg-/);

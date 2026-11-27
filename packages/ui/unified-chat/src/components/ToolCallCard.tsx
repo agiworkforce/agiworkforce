@@ -24,6 +24,7 @@ import {
   type InlineToolIconStyle,
   type InlineToolKind,
 } from './InlineToolCall';
+import { codeLanguageLabel } from './markdown/codeFileName';
 import { HighlightedCode } from './markdown/HighlightedCode';
 import { cn } from '../lib/utils';
 import { humanizeToolErrorText } from '../lib/tool-failure';
@@ -189,7 +190,7 @@ function HighlightedCodeBlock({ language, code }: { language: string; code: stri
   return (
     <div className="code-block-container group relative">
       <div className="code-block-header-bar">
-        <span className="code-block-lang-label">{language}</span>
+        <span className="code-block-lang-label">{codeLanguageLabel(language)}</span>
         <button
           type="button"
           aria-label={copied ? 'Code copied' : 'Copy code'}

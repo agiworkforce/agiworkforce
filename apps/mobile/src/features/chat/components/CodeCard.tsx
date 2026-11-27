@@ -49,7 +49,7 @@ import {
 import { PageSheetSafeArea } from './ModalSafeArea';
 import { SideScrollerRegistry } from './SideScroller';
 import { SafeArtifactPreview } from './SafeArtifactPreview';
-import { codeFileFor } from '@agiworkforce/unified-chat/code-file-name';
+import { codeFileFor, codeLanguageLabel } from '@agiworkforce/unified-chat/code-file-name';
 import { spreadsheetSafeExport } from '@agiworkforce/unified-chat/tabular';
 
 const PLAIN_TEXT_FENCE_LANGUAGES: ReadonlySet<string> = new Set(['text', 'txt', 'plaintext']);
@@ -383,6 +383,7 @@ export function CodeCard({
   const [editing, setEditing] = useState<CodeCardEditTarget | null>(null);
   const languageLabel =
     fenceLanguage && fenceLanguage.length > 0 ? fenceLanguage.toLowerCase() : 'Plain text';
+  const displayLanguage = codeLanguageLabel(fenceLanguage ?? '');
   const isDiff = DIFF_FENCE_LANGUAGES.has(fenceLanguage?.toLowerCase() ?? '');
   const tokensOf = (code: string): SyntaxToken[] =>
     expandCodeTabs(
@@ -426,7 +427,7 @@ export function CodeCard({
     <Text
       style={{ ...CODE_LINE_STYLE, fontFamily: codeFont, color: renderColors.textPrimary }}
       selectable={selectable}
-      accessibilityLabel={`${languageLabel} code block`}
+      accessibilityLabel={`${displayLanguage} code block`}
       accessibilityValue={{ text: code }}
     >
       {tokensOf(code).map((token, tokenIdx) =>
@@ -493,7 +494,7 @@ export function CodeCard({
           }}
           numberOfLines={1}
         >
-          {languageLabel}
+          {displayLanguage}
         </Text>
         <View testID="code-card-actions" style={{ flexDirection: 'row', alignItems: 'center' }}>
           {previewsHtml && finished ? (
@@ -601,7 +602,7 @@ export function CodeCard({
           {fullScreen ? (
             <CodeFullScreen
               visible
-              title={languageLabel}
+              title={displayLanguage}
               colors={renderColors}
               onClose={() => setFullScreen(false)}
               actions={
