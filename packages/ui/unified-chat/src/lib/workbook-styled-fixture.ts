@@ -100,3 +100,76 @@ export function styledWorkbook(): Uint8Array {
   for (const [path, xml] of Object.entries(members)) files[path] = strToU8(xml);
   return zipSync(files);
 }
+
+export const TEMPLATE_FIXTURE_TITLE = 'Weekly tasks';
+export const TEMPLATE_FIXTURE_HEADER_ROW = 2;
+
+const TEMPLATE_STYLES = `<styleSheet xmlns="${MAIN_NS}">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="mm/dd/yyyy"/></numFmts>
+<fonts count="2"><font><name val="Arial"/><sz val="10"/></font><font><name val="Arial"/><b val="1"/><color rgb="00FFFFFF"/><sz val="10"/></font></fonts>
+<fills count="5">
+<fill><patternFill/></fill>
+<fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="00186459"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="00F2F6F5"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="00FFFFFF"/></patternFill></fill>
+</fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="6">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0"/>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="0"/>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="0"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0"/>
+</cellXfs>
+</styleSheet>`;
+
+function emptyCells(row: number, columns: string, style: number): string {
+  return [...columns].map((column) => `<c r="${column}${row}" s="${style}" t="n"></c>`).join('');
+}
+
+/**
+ * One sheet shaped like a generated tracker template: a title band, a header row, then
+ * `taskRows` empty task rows with banded fills, a calculated-empty formula column and a
+ * status list. Past the last task row sit a row whose cells carry only a number format and,
+ * outside the declared dimension, a filled row.
+ */
+export function templateWorkbook(taskRows: number): Uint8Array {
+  const first = TEMPLATE_FIXTURE_HEADER_ROW + 1;
+  const last = TEMPLATE_FIXTURE_HEADER_ROW + taskRows;
+  const rows = [
+    `<row r="1" ht="24" customHeight="1">${text('A1', 1, TEMPLATE_FIXTURE_TITLE)}${emptyCells(1, 'BCDE', 1)}</row>`,
+    `<row r="2">${text('A2', 2, 'Owner')}${text('B2', 2, 'Task')}${text('C2', 2, 'Due date')}${text('D2', 2, 'Status')}${text('E2', 2, 'Open')}</row>`,
+  ];
+  for (let row = first; row <= last; row += 1) {
+    const band = (row - first) % 2 === 0 ? 3 : 4;
+    rows.push(
+      `<row r="${row}">${emptyCells(row, 'ABCD', band)}<c r="E${row}" s="${band}" t="str"><f>IF(A${row}="","",1)</f><v></v></c></row>`,
+    );
+  }
+  rows.push(`<row r="${last + 2}">${emptyCells(last + 2, 'ABCDE', 5)}</row>`);
+  rows.push(`<row r="${last + 10}">${emptyCells(last + 10, 'ABCDE', 3)}</row>`);
+  const sheet = `<worksheet xmlns="${MAIN_NS}">
+<dimension ref="A1:E${last + 2}"/>
+<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${TEMPLATE_FIXTURE_HEADER_ROW}" topLeftCell="A${first}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<cols><col width="16" customWidth="1" min="1" max="1"/><col width="40" customWidth="1" min="2" max="2"/><col width="14" customWidth="1" min="3" max="5"/></cols>
+<sheetData>${rows.join('')}</sheetData>
+<dataValidations count="4">
+<dataValidation type="list" allowBlank="1" showDropDown="0" sqref="D${first}:D${last}"><formula1>"Not started,In progress,Done"</formula1></dataValidation>
+<dataValidation type="list" allowBlank="1" showDropDown="1" sqref="A${first}:A${last}"><formula1>"Ada,Grace"</formula1></dataValidation>
+<dataValidation type="date" operator="between" sqref="C${first}:C${last}"><formula1>1</formula1><formula2>2958465</formula2></dataValidation>
+<dataValidation type="list"><formula1>"Stray"</formula1></dataValidation>
+</dataValidations>
+</worksheet>`;
+  const members: Record<string, string> = {
+    'xl/workbook.xml': `<workbook xmlns="${MAIN_NS}" xmlns:r="${REL_NS}"><sheets><sheet name="Tasks" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': TEMPLATE_STYLES,
+    'xl/worksheets/sheet1.xml': sheet,
+  };
+  const files: Zippable = {};
+  for (const [path, xml] of Object.entries(members)) files[path] = strToU8(xml);
+  return zipSync(files);
+}

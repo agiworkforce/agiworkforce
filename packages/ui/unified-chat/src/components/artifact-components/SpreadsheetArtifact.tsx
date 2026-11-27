@@ -37,7 +37,7 @@ export interface SpreadsheetSheet {
 
 export interface SpreadsheetArtifactProps {
   artifact: Artifact;
-  /** Worksheets of a workbook, in tab order. Tabs show for two or more. */
+  /** Worksheets of a workbook, in tab order. Each has a tab, a single sheet included. */
   sheets?: readonly SpreadsheetSheet[];
   className?: string;
   /** @deprecated The renderer is always read-only; kept for API compatibility. */
@@ -50,6 +50,8 @@ const FIRST_CELL: CellPosition = { r: 0, c: 0 };
 const COPIED_RESET_MS = 1500;
 const ROW_HEADER_PX = 40;
 const COLUMN_HEADER_PX = 24;
+const LIST_MARKER_PX = 14;
+const LIST_SCAN_FACTOR = 4;
 // Every step stays below --z-control, which the sticky column header uses to cover the body.
 const SHEET_LAYER = {
   frozenColumn: 1,
@@ -63,6 +65,23 @@ function sheetLayer(step: number): string {
   return `calc(var(--z-content) + ${step})`;
 }
 const EMPTY_ROWS: string[][] = [];
+const EMPTY_KEYS: ReadonlySet<number> = new Set();
+
+export function listCells(look: SheetLook | null, rowLimit: number, columnLimit: number) {
+  if (!look || look.lists.length === 0) return EMPTY_KEYS;
+  const keys = new Set<number>();
+  let budget = Math.max(1, rowLimit * columnLimit) * LIST_SCAN_FACTOR;
+  for (const range of look.lists) {
+    for (let r = range.row; r < Math.min(range.row + range.rows, rowLimit); r += 1) {
+      for (let c = range.column; c < Math.min(range.column + range.columns, columnLimit); c += 1) {
+        budget -= 1;
+        if (budget < 0) return keys;
+        keys.add(lookKey(r, c));
+      }
+    }
+  }
+  return keys;
+}
 
 const ARROW_STEPS: Record<string, [number, number] | undefined> = {
   ArrowUp: [-1, 0],
@@ -125,7 +144,6 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
   const idBase = useId();
   const [sheetIndex, setSheetIndex] = useState(0);
   const workbookSheets = sheets && sheets.length > 0 ? sheets : null;
-  const tabbedSheets = workbookSheets && workbookSheets.length > 1 ? workbookSheets : null;
   const activeIndex = workbookSheets ? Math.min(sheetIndex, workbookSheets.length - 1) : 0;
   const activeSheet = workbookSheets?.[activeIndex] ?? null;
   const content = activeSheet ? activeSheet.content : artifact.content;
@@ -142,11 +160,21 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
     setSelected(FIRST_CELL);
   }, []);
 
-  const shownRows = useMemo(
-    () => (grid ? grid.rows.slice(0, SPREADSHEET_ROW_CAP) : EMPTY_ROWS),
-    [grid],
+  const totalRows = grid ? Math.max(grid.rows.length, look?.rows ?? 0) : 0;
+  const totalColumns = grid ? Math.max(grid.width, look?.columns ?? 0) : 0;
+  const shownRows = useMemo(() => {
+    if (!grid) return EMPTY_ROWS;
+    const rows = grid.rows.slice(0, SPREADSHEET_ROW_CAP);
+    const drawn = Math.min(totalRows, SPREADSHEET_ROW_CAP);
+    while (rows.length < drawn) rows.push([]);
+    return rows;
+  }, [grid, totalRows]);
+  const shownWidth = Math.min(totalColumns, SPREADSHEET_COLUMN_CAP);
+  const choiceCells = useMemo(
+    () => listCells(look, shownRows.length, shownWidth),
+    [look, shownRows.length, shownWidth],
   );
-  const shownWidth = grid ? Math.min(grid.width, SPREADSHEET_COLUMN_CAP) : 0;
+  const listHintId = `${idBase}-list-hint`;
   const layout = useMemo(() => {
     if (!look) return null;
     const merges = layoutMerges(look.merges, shownRows.length, shownWidth);
@@ -159,9 +187,7 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
       tableWidth,
     };
   }, [look, shownRows, shownWidth]);
-  const note = grid
-    ? truncationNote(shownRows.length, grid.rows.length, shownWidth, grid.width)
-    : null;
+  const note = grid ? truncationNote(shownRows.length, totalRows, shownWidth, totalColumns) : null;
 
   const activeCell =
     selected && selected.r < shownRows.length && selected.c < shownWidth ? selected : null;
@@ -248,8 +274,8 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
         <pre className="max-h-[400px] overflow-auto whitespace-pre-wrap break-words p-3 text-xs text-foreground">
           {content}
         </pre>
-        {tabbedSheets && (
-          <SheetTabs sheets={tabbedSheets} activeIndex={activeIndex} onSelect={selectSheet} />
+        {workbookSheets && (
+          <SheetTabs sheets={workbookSheets} activeIndex={activeIndex} onSelect={selectSheet} />
         )}
       </div>
     );
@@ -447,12 +473,15 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
                   }
                   const numeric = isNumericCell(value);
                   const light = paint.fill !== null && readableInk(paint.fill) === 'light';
+                  const choices = choiceCells.has(key);
+                  const endPadding = paint.style.paddingRight;
                   return (
                     <td
                       key={column}
                       id={cellId({ r: rowIndex, c: column })}
                       role="gridcell"
                       aria-selected={isSelected || undefined}
+                      aria-describedby={choices ? listHintId : undefined}
                       colSpan={span?.columns}
                       rowSpan={span?.rows}
                       onClick={() => setSelected({ r: rowIndex, c: column })}
@@ -461,6 +490,7 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
                         spill
                           ? 'relative z-[var(--z-content)] overflow-visible'
                           : 'overflow-hidden',
+                        choices && 'relative',
                         paint.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-nowrap',
                         look.gridlines && 'border-b border-r border-neutral-300',
                         (frozenRow || frozenColumn) && 'bg-white',
@@ -470,6 +500,12 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
                       )}
                       style={{
                         ...paint.style,
+                        ...(choices
+                          ? {
+                              paddingRight:
+                                (typeof endPadding === 'number' ? endPadding : 3) + LIST_MARKER_PX,
+                            }
+                          : null),
                         ...sticky,
                         ...(span && span.rows > 1 ? null : { height: rowPx(look, rowIndex) }),
                       }}
@@ -491,6 +527,15 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
                       ) : (
                         value
                       )}
+                      {choices && (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 right-0 flex w-3.5 items-center justify-center opacity-60 select-none"
+                          data-testid="spreadsheet-list-marker"
+                        >
+                          ▾
+                        </span>
+                      )}
                     </td>
                   );
                 })}
@@ -498,6 +543,11 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
             ))}
           </tbody>
         </table>
+        {choiceCells.size > 0 && (
+          <span id={listHintId} className="sr-only">
+            Has a list of choices
+          </span>
+        )}
       </div>
 
       {note && (
@@ -509,8 +559,8 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
         </div>
       )}
 
-      {tabbedSheets && (
-        <SheetTabs sheets={tabbedSheets} activeIndex={activeIndex} onSelect={selectSheet} />
+      {workbookSheets && (
+        <SheetTabs sheets={workbookSheets} activeIndex={activeIndex} onSelect={selectSheet} />
       )}
     </div>
   );

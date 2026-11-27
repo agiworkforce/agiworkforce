@@ -157,6 +157,8 @@ describe('ArtifactPreview · styled workbook', () => {
     firstRow: 1,
     formulas: new Map<string, string>(),
     look: {
+      rows: 2,
+      columns: 2,
       font: { family: null, size: 11 },
       styles: [{ ...PLAIN_STYLE, fill: '245A3C', color: 'FFFFFF', bold: true }],
       cells: new Map([[0, 0]]),
@@ -167,6 +169,7 @@ describe('ArtifactPreview · styled workbook', () => {
       frozenRows: 0,
       frozenColumns: 0,
       gridlines: true,
+      lists: [],
     },
   };
 
@@ -185,6 +188,41 @@ describe('ArtifactPreview · styled workbook', () => {
     expect(item.style.fontWeight).toBe('700');
     expect(item.style.color).toBe('rgb(255, 255, 255)');
     expect(screen.getByRole('gridcell', { name: 'Rent' }).style.backgroundColor).toBe('');
+  });
+
+  it('shows the one sheet tab, the formatted empty rows and the list arrow of a template in the panel', async () => {
+    loadWorkbookSheets.mockResolvedValue([
+      {
+        ...STYLED,
+        look: {
+          ...STYLED.look,
+          rows: 5,
+          cells: new Map([
+            [0, 0],
+            [4 * 16_384 + 1, 0],
+          ]),
+          lists: [{ row: 1, column: 1, rows: 4, columns: 1 }],
+        },
+      },
+    ]);
+    render(
+      <ArtifactPreview variant="panel" artifact={workbookArtifact({ content: STYLED.csv })} />,
+    );
+
+    const tab = await screen.findByRole('tab', { name: 'Budget' });
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getAllByRole('rowheader').map((header) => header.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+    ]);
+    const lastRow = screen.getAllByRole('row').at(-1)!;
+    expect(within(lastRow).getAllByRole('gridcell')[1]!.style.backgroundColor).toBe(
+      'rgb(36, 90, 60)',
+    );
+    expect(screen.getAllByTestId('spreadsheet-list-marker')).toHaveLength(4);
   });
 });
 

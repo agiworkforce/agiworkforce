@@ -70,9 +70,9 @@ describe('SpreadsheetArtifact with a workbook', () => {
     expect(screen.getByTestId('spreadsheet-cell-contents').textContent).toBe('=SUM(B2:B3)');
   });
 
-  it('shows no worksheet tabs for a one-sheet workbook', () => {
+  it('shows the one worksheet tab of a one-sheet workbook by its name', () => {
     renderBudget();
 
-    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Budget' }).getAttribute('aria-selected')).toBe('true');
   });
 });
