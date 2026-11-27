@@ -775,10 +775,15 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Geist's ligatures draw "->" and "-->" as arrows. In what people type and
-     in messages that changes their text (code, flowchart syntax), so those
-     places show the characters as written. */
+  /* Geist's and JetBrains Mono's ligatures draw "->" and "-->" as arrows. In
+     what people type, in messages and in code that changes their text, so
+     those places show the characters as written. Preflight resets code
+     elements to the font's defaults, so they are named here too. */
   .message-text,
+  pre,
+  code,
+  kbd,
+  samp,
   textarea,
   input {
     font-feature-settings:
