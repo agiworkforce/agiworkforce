@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Download, ScrollText } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@agiworkforce/ui';
 import {
   auditQueryToParams,
   useWorkspaceAudit,
@@ -33,6 +34,67 @@ const controlStyle = {
 
 const OUTCOMES = ['', 'success', 'failure', 'denied'] as const;
 const SEVERITIES = ['', 'info', 'warning', 'critical'] as const;
+
+const AUDIT_COLUMNS = [
+  { label: 'When', width: '22%' },
+  { label: 'Actor', width: '18%' },
+  { label: 'Action', width: '20%' },
+  { label: 'Resource', width: '15%' },
+  { label: 'Surface', width: '9%' },
+  { label: 'Outcome', width: '16%' },
+] as const;
+
+const cellStyle = {
+  padding: 'var(--space-2) var(--space-3)',
+  borderBottom: '1px solid var(--settings-border)',
+  overflow: 'hidden',
+} as const;
+
+const LONG_VALUE_CHARS = 24;
+
+function TruncatedText({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
+  const reachable = clipped || text.length > LONG_VALUE_CHARS;
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => setClipped(node.scrollWidth > node.clientWidth);
+    measure();
+    const frame = requestAnimationFrame(measure);
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(frame);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    if (node.parentElement) observer.observe(node.parentElement);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [text]);
+
+  const content = (
+    <span
+      ref={ref}
+      tabIndex={reachable ? 0 : undefined}
+      style={{
+        display: 'block',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {text}
+    </span>
+  );
+
+  return (
+    <Tooltip {...(reachable ? {} : { open: false })}>
+      <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <TooltipContent className="max-w-xs break-all">{text}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 /**
  * Outcome carries the meaning an admin scans for, so it is encoded in form as
@@ -227,99 +289,74 @@ export function WorkspaceAuditSection() {
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead>
-              <tr>
-                {['When', 'Actor', 'Action', 'Resource', 'Surface', 'Outcome'].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      textAlign: 'left',
-                      padding: 'var(--space-2) var(--space-5)',
-                      fontSize: 12,
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      color: 'var(--text-3)',
-                      fontWeight: 600,
-                      borderBottom: '1px solid var(--settings-border)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {h}
-                  </th>
+          <TooltipProvider delayDuration={200}>
+            <table
+              style={{
+                width: '100%',
+                minWidth: 720,
+                tableLayout: 'fixed',
+                borderCollapse: 'collapse',
+                fontSize: 12,
+              }}
+            >
+              <colgroup>
+                {AUDIT_COLUMNS.map((column) => (
+                  <col key={column.label} style={{ width: column.width }} />
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((event) => (
-                <tr key={event.id}>
-                  <td
-                    style={{
-                      padding: 'var(--space-2) var(--space-5)',
-                      color: 'var(--text-2)',
-                      whiteSpace: 'nowrap',
-                      borderBottom: '1px solid var(--settings-border)',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {formatWhen(event.createdAt)}
-                  </td>
-                  <td
-                    style={{
-                      padding: 'var(--space-2) var(--space-5)',
-                      color: 'var(--text-2)',
-                      borderBottom: '1px solid var(--settings-border)',
-                      maxWidth: 180,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                    title={event.actorUserId ?? 'system'}
-                  >
-                    {event.actorUserId ?? 'system'}
-                  </td>
-                  <td
-                    style={{
-                      padding: 'var(--space-2) var(--space-5)',
-                      color: 'var(--text-1)',
-                      borderBottom: '1px solid var(--settings-border)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {event.action}
-                  </td>
-                  <td
-                    style={{
-                      padding: 'var(--space-2) var(--space-5)',
-                      color: 'var(--text-2)',
-                      borderBottom: '1px solid var(--settings-border)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {event.resourceType}
-                  </td>
-                  <td
-                    style={{
-                      padding: 'var(--space-2) var(--space-5)',
-                      color: 'var(--text-3)',
-                      borderBottom: '1px solid var(--settings-border)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {event.surface}
-                  </td>
-                  <td
-                    style={{
-                      padding: 'var(--space-2) var(--space-5)',
-                      borderBottom: '1px solid var(--settings-border)',
-                    }}
-                  >
-                    <OutcomeChip outcome={event.outcome} />
-                  </td>
+              </colgroup>
+              <thead>
+                <tr>
+                  {AUDIT_COLUMNS.map((column) => (
+                    <th
+                      key={column.label}
+                      style={{
+                        ...cellStyle,
+                        textAlign: 'left',
+                        fontSize: 12,
+                        letterSpacing: '0.08em',
+                        textTransform: 'uppercase',
+                        color: 'var(--text-3)',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {column.label}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {events.map((event) => (
+                  <tr key={event.id}>
+                    <td
+                      style={{
+                        ...cellStyle,
+                        color: 'var(--text-2)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      <TruncatedText text={formatWhen(event.createdAt)} />
+                    </td>
+                    <td style={{ ...cellStyle, color: 'var(--text-2)' }}>
+                      <TruncatedText text={event.actorUserId ?? 'system'} />
+                    </td>
+                    <td style={{ ...cellStyle, color: 'var(--text-1)' }}>
+                      <TruncatedText text={event.action} />
+                    </td>
+                    <td style={{ ...cellStyle, color: 'var(--text-2)' }}>
+                      <TruncatedText text={event.resourceType} />
+                    </td>
+                    <td style={{ ...cellStyle, color: 'var(--text-3)' }}>
+                      <TruncatedText text={event.surface} />
+                    </td>
+                    <td style={cellStyle}>
+                      <OutcomeChip outcome={event.outcome} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TooltipProvider>
         </div>
       )}
 
