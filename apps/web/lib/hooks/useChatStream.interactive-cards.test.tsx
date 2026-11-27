@@ -203,6 +203,7 @@ describe('useChatStream, interactive cards', () => {
         'product-comparison.v1',
         'quiz.v1',
         'stock-quote.v1',
+        'translation.v1',
       ],
       canRespond: true,
     });

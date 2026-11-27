@@ -292,7 +292,11 @@ import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-
 import type { MemoryCommandReport } from '@/features/chat/hooks/use-explicit-memory-commands';
 import type { RoutingProfileChoice } from '@agiworkforce/types';
 import { createAgentEventLedger, type AgentEventLedger } from '@/lib/streaming/agent-event-id';
-import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
+import {
+  citedSourcesFirst,
+  displaySourceSnippet,
+  mergeNumberedSearchResults,
+} from '@agiworkforce/unified-chat/message-sources';
 
 interface SendMessageOptions {
   model?: string;
@@ -1250,8 +1254,6 @@ function stringifyApprovalInput(input: Record<string, unknown> | undefined): str
   }
 }
 
-const SOURCE_TRACKING_PARAM_PATTERN = /^(utm_[a-z_]+|fbclid|gclid|msclkid|ref|mc_[ce]id)$/i;
-
 function readCitationSpans(value: unknown): CitationSpan[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => {
@@ -1261,35 +1263,6 @@ function readCitationSpans(value: unknown): CitationSpan[] {
     if (!Array.isArray(positions)) return [];
     const cited = positions.filter((n): n is number => Number.isInteger(n) && n >= 1);
     return cited.length > 0 ? [{ endIndex, positions: cited }] : [];
-  });
-}
-
-function normalizeSourceUrlKey(url: string): string {
-  try {
-    const parsed = new URL(url);
-    parsed.hash = '';
-    if (parsed.pathname.length > 1) {
-      parsed.pathname = parsed.pathname.replace(/\/+$/, '') || '/';
-    }
-    for (const key of Array.from(new Set(parsed.searchParams.keys()))) {
-      if (SOURCE_TRACKING_PARAM_PATTERN.test(key)) parsed.searchParams.delete(key);
-    }
-    return parsed.toString();
-  } catch {
-    return url;
-  }
-}
-
-function dedupeNewSearchResults(
-  existing: readonly SearchResult[],
-  incoming: readonly SearchResult[],
-): SearchResult[] {
-  const seen = new Set(existing.map((result) => normalizeSourceUrlKey(result.url)));
-  return incoming.filter((source) => {
-    const key = normalizeSourceUrlKey(source.url);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
   });
 }
 
@@ -1359,6 +1332,7 @@ export const WEB_INTERACTIVE_CARD_KINDS = [
   'product-comparison.v1',
   'quiz.v1',
   'stock-quote.v1',
+  'translation.v1',
 ] as const satisfies readonly KnownInteractiveCardKind[];
 
 export type WebInteractiveCardKind = (typeof WEB_INTERACTIVE_CARD_KINDS)[number];
@@ -2206,9 +2180,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
   const mergeSearchResults = (incoming: SearchResult[]): SearchResult[] | undefined => {
     const existing = existingSearchResults();
-    const additions = dedupeNewSearchResults(existing, incoming);
-    if (additions.length === 0) return undefined;
-    const merged = [...existing, ...additions];
+    const merged = mergeNumberedSearchResults(existing, incoming);
+    if (merged.length === existing.length && merged.every((source, i) => source === existing[i])) {
+      return undefined;
+    }
     currentSearchResults = merged;
     setSearchResults(assistantMessageId, merged, conversationId);
     return merged;
@@ -2230,7 +2205,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     const delivered = existingSearchResults();
     const indexOfUrl = new Map(
       delivered.map(
-        (result, index) => [normalizeCitationUrl(result.url) ?? result.url, index + 1] as const,
+        (result, index) =>
+          [normalizeCitationUrl(result.url) ?? result.url, result.position ?? index + 1] as const,
       ),
     );
     const resolved = providerCitationSpans.spans.flatMap((span) => {
@@ -2241,7 +2217,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       });
       return positions.length > 0 ? [{ endIndex: span.endIndex, positions }] : [];
     });
-    return insertCitationMarkers(content, resolved, delivered.length);
+    return insertCitationMarkers(content, resolved, Math.max(0, ...indexOfUrl.values()));
   };
 
   const appendMarkerOrderedCitation = (url: string, title: string) => {
@@ -2693,6 +2669,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
   const buildAssistantMetadata = (
     generatedVideoUrl: string | null,
+    answerText: string,
   ): MessageMetadata | undefined => {
     const metadata: MessageMetadata = {
       artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
@@ -2755,7 +2732,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           : null;
     }
     if (hasWebSearchSources(currentSearchResults)) {
-      metadata.searchResults = currentSearchResults;
+      metadata.searchResults = Array.isArray(currentSearchResults)
+        ? citedSourcesFirst(answerText, currentSearchResults)
+        : currentSearchResults;
     }
     const projectSources = streamProjectSources.length
       ? streamProjectSources
@@ -2863,7 +2842,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           )?.[1] ?? null)
         : null;
     const fullContent = generatedVideoUrl ? 'Video generated.' : deliveredContent;
-    const metadata = buildAssistantMetadata(generatedVideoUrl);
+    const metadata = buildAssistantMetadata(generatedVideoUrl, fullContent);
     if (fullContent !== streamedContent) {
       updateMessage(assistantMessageId, { content: fullContent }, conversationId);
     }
@@ -3744,6 +3723,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 ...(typeof r['page_age'] === 'string' && r['page_age']
                   ? { publishedDate: r['page_age'] }
                   : {}),
+                ...(typeof r['position'] === 'number' ? { position: r['position'] } : {}),
                 retrievedAt:
                   typeof r['retrieved_at'] === 'string' && r['retrieved_at']
                     ? r['retrieved_at']

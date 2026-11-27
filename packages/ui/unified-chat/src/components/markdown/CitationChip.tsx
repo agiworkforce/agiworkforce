@@ -20,6 +20,8 @@ export interface MarkdownCitation {
   snippet?: string;
   publishedDate?: string;
   retrievedAt?: string;
+  /** The number the model cited this source by, when the turn stored one. */
+  citationIndex?: number;
 }
 
 export interface CitationItem {

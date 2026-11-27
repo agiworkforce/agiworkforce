@@ -162,6 +162,7 @@ export function accumulateToolCallDelta(acc: ToolCallAccumulator, delta: StreamD
               ...(typeof r['page_age'] === 'string' && r['page_age']
                 ? { publishedDate: r['page_age'] }
                 : {}),
+              ...(typeof r['position'] === 'number' ? { position: r['position'] } : {}),
             };
           });
         if (results.length > 0) t.searchResults = results;

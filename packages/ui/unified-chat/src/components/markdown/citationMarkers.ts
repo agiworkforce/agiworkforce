@@ -320,7 +320,7 @@ function markerMarkdown(indices: readonly number[]): string {
  * in a research report: linking it to another source would show the claim as
  * supported by a page that never said it.
  */
-function linkifyRun(run: string, citationCount: number): string {
+function linkifyRun(run: string, isDelivered: (marker: number) => boolean): string {
   const tokens = (run.match(/\d{1,3}/g) ?? []).map(Number);
   const out: string[] = [];
   let group: number[] = [];
@@ -331,7 +331,7 @@ function linkifyRun(run: string, citationCount: number): string {
     }
   };
   for (const n of tokens) {
-    if (n >= 1 && n <= citationCount) {
+    if (n >= 1 && isDelivered(n)) {
       group.push(n);
     } else {
       flushGroup();
@@ -342,8 +342,8 @@ function linkifyRun(run: string, citationCount: number): string {
   return out.join('');
 }
 
-function linkifyPart(part: string, citationCount: number): string {
-  return part.replace(MARKER_RUN, (run) => linkifyRun(run, citationCount));
+function linkifyPart(part: string, isDelivered: (marker: number) => boolean): string {
+  return part.replace(MARKER_RUN, (run) => linkifyRun(run, isDelivered));
 }
 
 /**
@@ -351,9 +351,14 @@ function linkifyPart(part: string, citationCount: number): string {
  * a citation, and only run on markers that are already fully closed, so a
  * still-streaming `[4` is left as plain text until its `]` arrives.
  */
-export function linkifyCitationMarkers(markdown: string, citationCount: number): string {
-  if (citationCount <= 0 || !markdown) return markdown;
-  return replaceOutsideCode(markdown, (part) => linkifyPart(part, citationCount));
+export function linkifyCitationMarkers(
+  markdown: string,
+  delivered: number | ((marker: number) => boolean),
+): string {
+  if (!markdown || delivered === 0) return markdown;
+  const isDelivered =
+    typeof delivered === 'number' ? (marker: number) => marker <= delivered : delivered;
+  return replaceOutsideCode(markdown, (part) => linkifyPart(part, isDelivered));
 }
 
 /**

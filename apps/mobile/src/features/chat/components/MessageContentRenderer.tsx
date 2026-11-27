@@ -19,6 +19,7 @@ import { chartSpecToChart } from '@/src/features/chat/utils/chartArtifact';
 import { extractSvgSlides } from '@agiworkforce/unified-chat/svg-gallery';
 import { trustedImageKeys } from '@agiworkforce/unified-chat/markdown-image-sources';
 import { restoreHyphenatedLabels } from '@agiworkforce/unified-chat/checklist-labels';
+import { highestCitationMarker } from '@agiworkforce/unified-chat/message-sources';
 import { taskIndexAtOffset } from '@agiworkforce/unified-chat/task-list';
 import { liftAnswerBadges } from '@agiworkforce/unified-chat/answer-surfaces';
 import { textDirection } from '@agiworkforce/unified-chat/text-direction';
@@ -416,9 +417,10 @@ function MarkdownTable({
   const inlineParse = useMemo(
     () => ({
       linkDefinitions: inlineOptions.linkDefinitions,
-      citationCount: inlineOptions.linkifyNumericCitations === false ? 0 : citations.length,
+      citationCount:
+        inlineOptions.linkifyNumericCitations === false ? 0 : highestCitationMarker(citations),
     }),
-    [inlineOptions.linkDefinitions, inlineOptions.linkifyNumericCitations, citations.length],
+    [inlineOptions.linkDefinitions, inlineOptions.linkifyNumericCitations, citations],
   );
   const { contentWidth: paneWidth } = useResponsiveLayout();
   const { fontScale } = useWindowDimensions();
