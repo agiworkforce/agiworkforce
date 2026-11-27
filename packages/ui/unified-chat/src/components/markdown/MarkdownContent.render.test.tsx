@@ -343,3 +343,96 @@ describe('MarkdownContent footnotes', () => {
     expect(container.querySelector('a')?.getAttribute('href')).toBe('#research-source-2');
   });
 });
+
+describe('MarkdownContent table chrome', () => {
+  const markdown = [
+    '| Building | City | Height |',
+    '| --- | --- | ---: |',
+    '| Burj Khalifa | Dubai | 828 m |',
+    '| Shanghai Tower | Shanghai | 632 m |',
+  ].join('\n');
+
+  it('draws only horizontal rules: no outer border, no column rules, no header fill', () => {
+    const { container } = render(<MarkdownContent content={markdown} />);
+    const table = container.querySelector('table');
+    const cells = Array.from(container.querySelectorAll('th, td'));
+    expect(table?.className.split(/\s+/)).not.toContain('border');
+    for (const cell of cells) {
+      const classes = cell.className.split(/\s+/);
+      expect(classes).toContain('border-b');
+      expect(classes).not.toContain('border');
+      expect(classes.some((name) => name.startsWith('bg-'))).toBe(false);
+      expect(classes).toContain('align-top');
+    }
+    expect(table?.className).toContain('[&_tbody>tr:last-child>td]:border-b-0');
+  });
+
+  it('keeps real header cells in a header row, in semibold and one step below body size', () => {
+    const { container } = render(<MarkdownContent content={markdown} />);
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.map((header) => header.textContent)).toEqual(['Building', 'City', 'Height']);
+    expect(headers.every((header) => header.closest('thead') !== null)).toBe(true);
+    expect(headers.every((header) => header.className.includes('font-semibold'))).toBe(true);
+    expect(container.querySelector('table')?.className.split(/\s+/)).toContain('text-sm');
+  });
+
+  it('right-aligns a column the answer marked numeric, with tabular figures', () => {
+    render(<MarkdownContent content={markdown} />);
+    const height = screen.getByRole('cell', { name: '828 m' });
+    const city = screen.getByRole('cell', { name: 'Dubai' });
+    expect(height.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(['text-end', 'tabular-nums']),
+    );
+    expect(city.className.split(/\s+/)).toContain('text-start');
+    expect(city.className.split(/\s+/)).not.toContain('tabular-nums');
+  });
+
+  it('scrolls a wide table inside a labelled, focusable region that never clamps its height', () => {
+    render(<MarkdownContent content={markdown} />);
+    const region = screen.getByRole('region', { name: 'Table' });
+    expect(region.getAttribute('tabindex')).toBe('0');
+    const classes = region.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(['overflow-x-auto', 'max-w-full']));
+    expect(classes.some((name) => name.startsWith('max-h-'))).toBe(false);
+    expect(region.querySelector('table')?.className.split(/\s+/)).toContain('w-full');
+  });
+
+  it('keeps the table actions out of the flow on a hover screen so the table sits under the text', () => {
+    const { container } = render(<MarkdownContent content={markdown} />);
+    const actions = container.querySelector('[data-markdown-table-actions]');
+    const classes = actions?.className.split(/\s+/) ?? [];
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'absolute',
+        'bottom-full',
+        'opacity-0',
+        'pointer-events-none',
+        'group-hover/table:opacity-100',
+        'group-focus-within/table:opacity-100',
+        '[@media(hover:none)]:static',
+      ]),
+    );
+    expect(actions?.querySelector('button[aria-label="Copy table"]')).not.toBeNull();
+    expect(actions?.querySelector('button[aria-label="Expand table"]')).not.toBeNull();
+  });
+});
+
+describe('MarkdownContent links and headings', () => {
+  it('draws an external link with a dotted underline and a small arrow outside the text', () => {
+    render(<MarkdownContent content="Read [Qdrant](https://qdrant.tech/documentation/)." />);
+    const link = screen.getByRole('link', { name: 'Qdrant' });
+    expect(link.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(['underline', 'decoration-dotted', 'underline-offset-4']),
+    );
+    const arrow = link.querySelector('[data-external-link-icon]');
+    expect(arrow?.getAttribute('class')).toContain('h-3 w-3');
+  });
+
+  it('opens a section heading with generous space above and drops it at the top', () => {
+    const { container } = render(<MarkdownContent content={'Intro.\n\n## Trade-offs\n\nBody.'} />);
+    const heading = container.querySelector('h2');
+    expect(heading?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(['mt-7', 'mb-3', 'first:mt-0']),
+    );
+  });
+});
