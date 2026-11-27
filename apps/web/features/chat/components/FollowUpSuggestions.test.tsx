@@ -678,3 +678,25 @@ describe('FollowUpSuggestions component', () => {
     expect(texts.some((t) => t.includes('Summarize this conversation'))).toBe(true);
   });
 });
+
+describe('FollowUpSuggestions · presentation', () => {
+  it('is not a live region and fades in with the motion token', () => {
+    render(
+      <FollowUpSuggestions
+        lastAssistantContent="Here is a concrete plan with the next steps you can follow."
+        onSelect={vi.fn()}
+        suggestions={['One?', 'Two?', 'Three?']}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Follow-up suggestions' });
+    expect(group.getAttribute('aria-live')).toBeNull();
+    expect(group.closest('[aria-live]')).toBeNull();
+    expect(group).toHaveClass(
+      'animate-in',
+      'fade-in',
+      'duration-moved',
+      'motion-reduce:animate-none',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Two\?/ }));
+  });
+});

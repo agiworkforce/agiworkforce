@@ -2,22 +2,64 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS } from '../lib/follow-up-timing';
 
 const NO_SUGGESTIONS: readonly string[] = [];
+
+function useIdleReveal(messageId: string | undefined, ready: boolean, typing: boolean): boolean {
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const cancelledRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!ready) {
+      cancelledRef.current = null;
+      setRevealedId(null);
+    }
+  }, [ready]);
+
+  useEffect(() => {
+    if (!typing || !messageId || !ready) return;
+    cancelledRef.current = messageId;
+    setRevealedId(null);
+  }, [typing, messageId, ready]);
+
+  useEffect(() => {
+    if (!ready || !messageId || typing) return;
+    if (cancelledRef.current === messageId) return;
+    const timer = setTimeout(() => setRevealedId(messageId), FOLLOW_UP_SUGGESTIONS_IDLE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [ready, messageId, typing]);
+
+  return ready && messageId !== undefined && revealedId === messageId && !typing;
+}
 
 /**
  * Ask the server for the follow-ups grounded in one answer, at most once per
  * turn. The server caches its own result on the message, so a reload
  * costs a read rather than a second generation; the ref below keeps a single
- * mounted transcript from asking twice for the same turn.
+ * mounted transcript from asking twice for the same turn. Nothing is asked
+ * for, and nothing is shown, until the reader has been idle for the follow-up
+ * delay after the answer settled; typing in the composer drops the answer's
+ * suggestions for good, and leaving the chat cancels the wait.
  */
 export function useGeneratedFollowUps(params: {
   conversationId: string | null | undefined;
   messageId: string | undefined;
   enabled: boolean;
   cached?: readonly string[] | undefined;
-}): { suggestions: readonly string[]; pending: boolean } {
-  const { conversationId, messageId, enabled, cached } = params;
+  typing?: boolean;
+  generate?: boolean;
+}): { suggestions: readonly string[]; pending: boolean; revealed: boolean } {
+  const {
+    conversationId,
+    messageId,
+    enabled: ready,
+    cached,
+    typing = false,
+    generate = true,
+  } = params;
+  const revealed = useIdleReveal(messageId, ready, typing);
+  const enabled = revealed && generate;
   const [suggestions, setSuggestions] = useState<readonly string[]>(cached ?? NO_SUGGESTIONS);
   const [pendingMessageId, setPendingMessageId] = useState<string | null>(null);
   const requestedRef = useRef<string | null>(null);
@@ -70,6 +112,7 @@ export function useGeneratedFollowUps(params: {
 
   return {
     suggestions,
+    revealed,
     pending: enabled && messageId !== undefined && pendingMessageId === messageId,
   };
 }
