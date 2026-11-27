@@ -10,11 +10,21 @@ const WEATHER_TIMEOUT_MS = 6000;
 const DEFAULT_DAYS = 7;
 const HOURS_AHEAD = 24;
 const MAX_DAYS = 10;
+const MAX_DAY_TILES = 4;
+const DEFAULT_DAY_TILES = 3;
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const WeatherToolInputSchema = z
   .object({
     location: z.string().trim().min(1).max(160),
     days: z.number().int().min(1).max(MAX_DAYS).optional(),
+    focus_dates: z
+      .array(z.unknown())
+      .max(MAX_DAYS)
+      .transform((dates) =>
+        dates.filter((date): date is string => typeof date === 'string' && ISO_DATE_RE.test(date)),
+      )
+      .optional(),
     units: z.enum(['celsius', 'fahrenheit']).optional(),
   })
   .strict();
@@ -69,6 +79,14 @@ export function createWeatherToolDefinition() {
             minimum: 1,
             maximum: MAX_DAYS,
             description: 'Days of forecast to show, counting today. Default 7.',
+          },
+          focus_dates: {
+            type: 'array',
+            items: { type: 'string' },
+            maxItems: MAX_DAYS,
+            description:
+              'The local dates (YYYY-MM-DD) the user asked about, such as the two days of "this ' +
+              'weekend". The card shows these days first. Omit when no day was named.',
           },
           units: {
             type: 'string',
@@ -352,33 +370,61 @@ function deg(value: number | null, units: 'celsius' | 'fahrenheit'): string {
   return value === null ? '–' : `${value}°${units === 'fahrenheit' ? 'F' : 'C'}`;
 }
 
-export function weatherCardBody(report: WeatherReport) {
+function focusedDays(report: WeatherReport, focusDates: readonly string[]): WeatherDay[] {
+  const asked = report.days.filter((day) => focusDates.includes(day.date));
+  return (asked.length > 0 ? asked : report.days.slice(0, DEFAULT_DAY_TILES)).slice(
+    0,
+    MAX_DAY_TILES,
+  );
+}
+
+function dayTile(day: WeatherDay, units: 'celsius' | 'fahrenheit') {
+  const temperatures =
+    day.high === null && day.low === null
+      ? []
+      : [`**${deg(day.high, units)}** / ${deg(day.low, units)}`];
+  const rain = day.rainChance === null ? [] : [`${day.rainChance}% chance of rain`];
+  const id = `day_${day.date.replace(/-/g, '')}`;
+  return {
+    type: 'card',
+    id,
+    title: day.label,
+    subtitle: day.conditions,
+    blocks: [
+      { type: 'text', id: `${id}_text`, markdown: [...temperatures, ...rain].join('  \n') || '–' },
+    ],
+  };
+}
+
+function nowLine(report: WeatherReport): string | null {
+  const now = report.current;
+  if (!now) return null;
+  const speed = report.units === 'fahrenheit' ? 'mph' : 'km/h';
+  const parts = [
+    `**Now** ${deg(now.temperature, report.units)}, ${now.conditions.toLowerCase()}`,
+    now.feelsLike !== null && now.feelsLike !== now.temperature
+      ? `feels like ${deg(now.feelsLike, report.units)}`
+      : null,
+    now.humidity !== null ? `humidity ${now.humidity}%` : null,
+    now.wind !== null ? `wind ${now.wind} ${speed}` : null,
+  ].filter((part): part is string => part !== null);
+  return parts.join(' · ');
+}
+
+export function weatherCardBody(report: WeatherReport, focusDates: readonly string[] = []) {
   const { units } = report;
-  const speed = units === 'fahrenheit' ? 'mph' : 'km/h';
   const now = report.current;
   const blocks: unknown[] = [];
-  if (now) {
-    blocks.push({
-      type: 'keyvalue',
-      id: 'now',
-      title: 'Now',
-      items: [
-        { label: 'Conditions', value: now.conditions },
-        {
-          label: 'Temperature',
-          value:
-            now.feelsLike !== null && now.feelsLike !== now.temperature
-              ? `${deg(now.temperature, units)}, feels like ${deg(now.feelsLike, units)}`
-              : deg(now.temperature, units),
-        },
-        ...(now.humidity !== null ? [{ label: 'Humidity', value: `${now.humidity}%` }] : []),
-        ...(now.wind !== null ? [{ label: 'Wind', value: `${now.wind} ${speed}` }] : []),
-      ],
-    });
-  }
+  const tiles = focusedDays(report, focusDates).map((day) => dayTile(day, units));
+  if (tiles.length === 1) blocks.push(tiles[0]);
+  else if (tiles.length > 1) blocks.push({ type: 'columns', id: 'asked_days', blocks: tiles });
+  const current = nowLine(report);
+  if (current) blocks.push({ type: 'text', id: 'now', markdown: current });
+
+  const detail: unknown[] = [];
   const hourly = report.hours.filter((hour) => hour.temperature !== null);
   if (hourly.length >= 6) {
-    blocks.push({
+    detail.push({
       type: 'chart',
       id: 'hourly',
       title: `Next ${hourly.length} hours`,
@@ -394,7 +440,7 @@ export function weatherCardBody(report: WeatherReport) {
   }
   const charted = report.days.filter((day) => day.high !== null && day.low !== null);
   if (charted.length >= 2) {
-    blocks.push({
+    detail.push({
       type: 'chart',
       id: 'temps',
       title: 'Daily high and low',
@@ -406,7 +452,7 @@ export function weatherCardBody(report: WeatherReport) {
       ],
     });
   }
-  blocks.push({
+  detail.push({
     type: 'table',
     id: 'days',
     columns: ['Day', 'Conditions', 'High', 'Low', 'Rain chance'],
@@ -417,6 +463,13 @@ export function weatherCardBody(report: WeatherReport) {
       deg(day.low, units),
       day.rainChance === null ? '–' : `${day.rainChance}%`,
     ]),
+  });
+  blocks.push({
+    type: 'disclosure',
+    id: 'forecast',
+    summary: `Hourly and ${report.days.length}-day forecast`,
+    open: false,
+    blocks: detail,
   });
   blocks.push({
     type: 'text',
@@ -499,7 +552,7 @@ export async function executeWeatherTool(
     };
   }
 
-  const body = weatherCardBody(report);
+  const body = weatherCardBody(report, input.data.focus_dates ?? []);
   const card = parseInteractiveCardDelta({
     card: {
       schemaVersion: INTERACTIVE_CARD_SCHEMA_VERSION,
@@ -519,8 +572,9 @@ export async function executeWeatherTool(
     ok: true,
     content:
       JSON.stringify(report) +
-      '\n\nThe user can already see this forecast as a weather card with a chart and a day-by-day ' +
-      'table. Do not repeat the table. Give the one or two facts that matter for the request, ' +
+      '\n\nThe user can already see this forecast as a weather card: the asked days, the current ' +
+      'conditions, and an hourly and daily forecast behind a toggle. Do not repeat the card as a ' +
+      'table or list. Give the one or two facts that matter for the request, ' +
       'use these figures (not memory) for any plan, and finish any other part of the request.',
     card,
     report,

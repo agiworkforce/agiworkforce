@@ -5,6 +5,7 @@ import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import { INTERACTIVE_CARD_SCHEMA_VERSION, type InteractiveCard } from '@agiworkforce/types';
 
 export const TIME_TOOL_NAME = 'world_time';
+const MAX_CLOCK_TILES = 4;
 
 export function isTimeTool(name: string): boolean {
   return name === TIME_TOOL_NAME;
@@ -144,6 +145,16 @@ function relative(minutes: number): string {
 export type TimeToolOutcome =
   { ok: true; content: string; card: InteractiveCard } | { ok: false; content: string };
 
+function clockIdsFor(timeZones: readonly string[]): string[] {
+  const seen = new Map<string, number>();
+  return timeZones.map((zone) => {
+    const base = `clock_${zone.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return count === 1 ? base : `${base}_${count}`;
+  });
+}
+
 export function executeTimeTool(
   args: unknown,
   context: { toolCallId: string; userTimeZone?: string; now?: () => Date },
@@ -205,15 +216,31 @@ export function executeTimeTool(
     : places.length === 1
       ? `Time in ${places[0]!.label}`
       : 'World clock';
-  const body = {
-    title,
-    blocks: [
-      {
+  const clockIds = clockIdsFor(places.map((place) => place.time_zone));
+  const clocks =
+    rows.length <= MAX_CLOCK_TILES
+      ? rows.map(([place, time, day, diff], index) => ({
+          type: 'card',
+          id: clockIds[index],
+          title: time,
+          subtitle: place,
+          blocks: [{ type: 'text', id: `${clockIds[index]}_text`, markdown: `${day} · ${diff}` }],
+        }))
+      : null;
+  const times = clocks
+    ? clocks.length === 1
+      ? clocks[0]
+      : { type: 'columns', id: 'times', blocks: clocks }
+    : {
         type: 'table',
         id: 'times',
         columns: ['Place', 'Time', 'Date', userOffset === null ? 'Offset' : 'From you'],
         rows,
-      },
+      };
+  const body = {
+    title,
+    blocks: [
+      times,
       {
         type: 'text',
         id: 'note',
@@ -241,7 +268,7 @@ export function executeTimeTool(
     ok: true,
     content:
       JSON.stringify(rows.map(([place, time, day, diff]) => ({ place, time, day, diff }))) +
-      '\n\nThe user sees these times as a world-clock card. Answer in one sentence; do not repeat the table.',
+      '\n\nThe user sees these times as world-clock cards. Answer in one sentence; do not repeat the times as a table.',
     card,
   };
 }

@@ -213,7 +213,7 @@ describe('rich-format card parsers round-trip their source', () => {
 
     expect(screen.getByText('200g flour')).toBeInTheDocument();
     expect(screen.getByText('Mix everything')).toBeInTheDocument();
-    expect(screen.getByText('Prep:')).toBeInTheDocument();
+    expect(screen.getByText(/^Prep /)).toBeInTheDocument();
   });
 
   it('calculation card keeps prose surrounding an inline formula', () => {

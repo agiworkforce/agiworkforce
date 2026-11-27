@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { detectCardType } from '@agiworkforce/unified-chat/message-format';
 import { MessageFormatCard } from './MessageFormatCard';
@@ -84,36 +84,143 @@ describe('RecipeCard content preservation', () => {
   });
 });
 
+const FRIED_RICE = [
+  '## Vegetable Fried Rice',
+  '',
+  'A quick weeknight fried rice.',
+  '',
+  '## Ingredients',
+  '',
+  '| Ingredient | 2 people | 6 people |',
+  '| --- | --- | --- |',
+  '| Cooked jasmine rice, chilled | 3 cups | 9 cups |',
+  '| Frozen peas | ½ cup | 1½ cups |',
+  '| Fresh ginger, grated | 1 tsp | 1 tbsp |',
+  '| White pepper | ¼ tsp | ¾ tsp |',
+  '| Salt | to taste | to taste |',
+  '',
+  '## Method',
+  '',
+  '1. **Fry the rice.** Push the vegetables to the side and add the rest of the oil.',
+  '2. **Finish.** Stir in the peas.',
+  '   - Taste before adding salt.',
+  '',
+  'Serve hot.',
+  '',
+  '## Tips for the 6-serving batch',
+  '',
+  '- **Cook in 2–3 batches.** A crowded pan steams the rice.',
+].join('\n');
+
+const STEPS_ANSWER = [
+  '## How to reset a stuck migration',
+  '',
+  'Step 1. Stop the writers.',
+  'Step 2. Record the current row counts.',
+  'Step 3. Re-run the migration inside a transaction.',
+].join('\n');
+
 describe('MessageFormatCard', () => {
-  it('renders the response itself by default, never a reinterpretation of it', () => {
+  it('shows a recipe as its card in place of the text, with the text one click away', () => {
     render(
       <MessageFormatCard content={RECIPE_WITH_NOTES} cardType="recipe">
         <pre data-testid="original">{RECIPE_WITH_NOTES}</pre>
       </MessageFormatCard>,
     );
 
-    // The transcript is the source of truth. A card is chosen by a text
-    // heuristic and can drop headings, emphasis, links, nesting, code and
-    // tables, so it must never be what the reader sees first.
+    expect(screen.getByTestId('recipe-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('original')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Recipe' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }));
     expect(screen.getByTestId('original')).toHaveTextContent('Overripe bananas');
+    expect(screen.queryByTestId('recipe-card')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recipe' }));
+    expect(screen.getByTestId('recipe-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('original')).toBeNull();
   });
 
-  it('offers the card as an addition and keeps the response visible alongside it', () => {
+  it('keeps a heuristic card as an addition under the answer for other kinds', () => {
     render(
-      <MessageFormatCard content={RECIPE_WITH_NOTES} cardType="recipe">
-        <pre data-testid="original">{RECIPE_WITH_NOTES}</pre>
+      <MessageFormatCard content={STEPS_ANSWER} cardType="steps">
+        <pre data-testid="original">{STEPS_ANSWER}</pre>
       </MessageFormatCard>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /view as recipe/i }));
-
     expect(screen.getByTestId('original')).toBeInTheDocument();
-    expect(screen.getByText('3 ripe bananas')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /hide recipe view/i }));
+    fireEvent.click(screen.getByRole('button', { name: /view as steps/i }));
+    expect(screen.getByTestId('original')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /hide steps view/i }));
     expect(screen.getByTestId('original')).toBeInTheDocument();
   });
+});
 
+describe('RecipeCard from a two-batch answer', () => {
+  it('renders inline markdown instead of printing the asterisks', () => {
+    const { container } = render(<RecipeCard content={FRIED_RICE} />);
+
+    expect(container.textContent).not.toContain('**');
+    expect(screen.getByText('Fry the rice.').tagName).toBe('STRONG');
+    expect(screen.getByText('Cook in 2–3 batches.').tagName).toBe('STRONG');
+    expect(screen.getByRole('heading', { name: 'Tips for the 6-serving batch' })).toBeVisible();
+  });
+
+  it('starts at the larger batch the answer scaled to and reads quantities as a cook would', () => {
+    render(<RecipeCard content={FRIED_RICE} />);
+
+    expect(screen.getByLabelText('Servings')).toHaveValue(6);
+    expect(screen.getByText('9 cups Cooked jasmine rice, chilled')).toBeInTheDocument();
+    expect(screen.getByText('1½ cups Frozen peas')).toBeInTheDocument();
+    expect(screen.getByText('1 tbsp Fresh ginger, grated')).toBeInTheDocument();
+    expect(screen.getByText('¾ tsp White pepper')).toBeInTheDocument();
+    expect(screen.getByText('Salt, to taste')).toBeInTheDocument();
+  });
+
+  it('rescales every quantity live from the stepper and the typed value', () => {
+    render(<RecipeCard content={FRIED_RICE} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fewer servings' }));
+    expect(screen.getByLabelText('Servings')).toHaveValue(5);
+    expect(screen.getByText('7½ cups Cooked jasmine rice, chilled')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Servings'), { target: { value: '2' } });
+    expect(screen.getByText('3 cups Cooked jasmine rice, chilled')).toBeInTheDocument();
+    expect(screen.getByText('½ cup Frozen peas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fewer servings' })).toBeEnabled();
+
+    expect(screen.getByText('1 tsp Fresh ginger, grated')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More servings' }));
+    expect(screen.getByText('4½ cups Cooked jasmine rice, chilled')).toBeInTheDocument();
+  });
+
+  it('keeps a nested note inside its step and a closing line out of the steps', () => {
+    render(<RecipeCard content={FRIED_RICE} />);
+
+    const steps = within(
+      screen.getByRole('heading', { name: 'Steps' }).parentElement!,
+    ).getAllByRole('listitem');
+    expect(steps.filter((item) => item.parentElement?.tagName === 'OL')).toHaveLength(2);
+    expect(steps[1]).toHaveTextContent('Taste before adding salt.');
+    expect(screen.getByText('Serve hot.')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('heading', { name: 'Steps' }).parentElement!).queryByText(
+        'Serve hot.',
+      ),
+    ).toBeNull();
+  });
+
+  it('lists the ingredients as a checklist', () => {
+    render(<RecipeCard content={FRIED_RICE} />);
+
+    const box = screen.getByRole('checkbox', { name: /Mark 9 cups Cooked jasmine rice/ });
+    fireEvent.click(box);
+    expect(box).toBeChecked();
+  });
+});
+
+describe('message format classification', () => {
   it('classifies a general answer carrying display math as a calculation', () => {
     // Not a bug report about detection so much as the reason the default
     // matters: this specimen is a renderer test, not a calculation.

@@ -159,12 +159,26 @@ export async function executeCurrencyTool(
   const change = first ? ((rate - first) / first) * 100 : null;
   const blocks: unknown[] = [
     {
-      type: 'input',
-      id: 'amount',
-      label: `Amount in ${from}`,
-      inputType: 'number',
-      value: String(amount),
-      readout: `{amount} ${from} = {= amount * ${rate}} ${to}`,
+      type: 'columns',
+      id: 'converter',
+      blocks: [
+        {
+          type: 'input',
+          id: 'amount',
+          label: `Amount in ${from}`,
+          inputType: 'number',
+          value: String(amount),
+          readout: `{amount} ${from} = {= amount * ${rate}} ${to}`,
+        },
+        {
+          type: 'input',
+          id: 'amount_back',
+          label: `Amount in ${to}`,
+          inputType: 'number',
+          value: String(Number((amount * rate).toFixed(2))),
+          readout: `{amount_back} ${to} = {= amount_back / ${rate}} ${from}`,
+        },
+      ],
     },
     {
       type: 'keyvalue',
@@ -186,11 +200,19 @@ export async function executeCurrencyTool(
   ];
   if (trend.length >= 3) {
     blocks.push({
-      type: 'chart',
-      id: 'trend',
-      title: `${from} to ${to}, last ${TREND_DAYS} days`,
-      chart: 'line',
-      series: [{ name: `${from}/${to}`, points: trend.slice(-40) }],
+      type: 'disclosure',
+      id: 'trend_view',
+      summary: `Last ${TREND_DAYS} days`,
+      open: false,
+      blocks: [
+        {
+          type: 'chart',
+          id: 'trend',
+          title: `${from} to ${to}, last ${TREND_DAYS} days`,
+          chart: 'line',
+          series: [{ name: `${from}/${to}`, points: trend.slice(-40) }],
+        },
+      ],
     });
   }
   blocks.push({
@@ -229,7 +251,8 @@ export async function executeCurrencyTool(
         date,
         change30d: change,
       }) +
-      '\n\nThe user sees a converter card with this rate and a 30-day trend. Give the converted ' +
+      '\n\nThe user sees a converter card that works in both directions, this rate and a 30-day ' +
+      'trend behind a toggle. Give the converted ' +
       'amount in one sentence with the rate date, and note that banks add a margin. Do not repeat the card.',
     card,
     rate,

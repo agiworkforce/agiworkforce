@@ -55,10 +55,30 @@ const CARDS = [
     name: 'calculation',
     root: '.calculation-card',
     node: <CalculationCard content={CALCULATION} />,
+    shell: 'border-[var(--chat-border)]',
+    header: 'bg-[var(--chat-surface-hover)]',
   },
-  { name: 'comparison', root: '.comparison-card', node: <ComparisonCard content={COMPARISON} /> },
-  { name: 'steps', root: '.steps-card', node: <StepsCard content={STEPS} /> },
-  { name: 'recipe', root: '.recipe-card', node: <RecipeCard content={RECIPE} /> },
+  {
+    name: 'comparison',
+    root: '.comparison-card',
+    node: <ComparisonCard content={COMPARISON} />,
+    shell: 'border-[var(--chat-border)]',
+    header: 'bg-[var(--chat-surface-hover)]',
+  },
+  {
+    name: 'steps',
+    root: '.steps-card',
+    node: <StepsCard content={STEPS} />,
+    shell: 'border-[var(--chat-border)]',
+    header: 'bg-[var(--chat-surface-hover)]',
+  },
+  {
+    name: 'recipe',
+    root: '.recipe-card',
+    node: <RecipeCard content={RECIPE} />,
+    shell: 'bg-[var(--chat-bg)]',
+    header: 'px-5',
+  },
 ] as const;
 
 // Every per-type palette the four cards used to paint their chrome with. None
@@ -74,15 +94,18 @@ function classNames(root: Element): string[] {
 }
 
 describe('response-format card chrome is tokenized', () => {
-  it.each(CARDS)('$name card paints its shell from --chat-* tokens', ({ root, node }) => {
-    const { container } = render(node);
-    const card = container.querySelector(root);
-    expect(card).not.toBeNull();
+  it.each(CARDS)(
+    '$name card paints its shell from --chat-* tokens',
+    ({ root, node, shell, header }) => {
+      const { container } = render(node);
+      const card = container.querySelector(root);
+      expect(card).not.toBeNull();
 
-    const header = card?.firstElementChild;
-    expect(header?.getAttribute('class') ?? '').toContain('bg-[var(--chat-surface-hover)]');
-    expect(card?.getAttribute('class') ?? '').toContain('border-[var(--chat-border)]');
-  });
+      expect(card?.firstElementChild?.getAttribute('class') ?? '').toContain(header);
+      expect(card?.getAttribute('class') ?? '').toContain(shell);
+      expect(card?.getAttribute('class') ?? '').toMatch(/border-\[var\(--chat-border/);
+    },
+  );
 
   it.each(CARDS)('$name card carries no un-tokenized gradient header', ({ root, node }) => {
     const { container } = render(node);
