@@ -292,7 +292,8 @@
       "accountLimit": "You have reached a usage limit on your account. Open Usage to see when it resets, then retry.",
       "sharedFreeAllowance": "The free model has used up the allowance everyone on the Free plan shares, so this is not a limit on your account. It resets on the provider's schedule. Try again later, or use your own provider key.",
       "interrupted": "The response stopped part way through. The part that arrived is kept above. Retry to get a complete answer.",
-      "emptyResponse": "The model returned no response for this turn. Retry, or rephrase your message."
+      "emptyResponse": "The model returned no response for this turn. Retry, or rephrase your message.",
+      "timeBudget": "This answer needed more time than one run allows and stopped before it was written. Retry to start it again."
     },
     "rateLimitWait": "This model is receiving too many requests right now. Try again in {{wait}}, or switch to another model if your plan has one.",
     "incomplete": "This turn didn't complete. No response was received.",
@@ -316,7 +317,8 @@
       "accountLimit": "you have reached a usage limit on your account.",
       "interrupted": "the response stopped part way through; the part that arrived is kept above.",
       "sharedFreeAllowance": "the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.",
-      "emptyResponse": "no response was returned."
+      "emptyResponse": "no response was returned.",
+      "timeBudget": "this answer needed more time than one run allows and stopped before it was written."
     },
     "wait": {
       "seconds_one": "about {{count}} second",
