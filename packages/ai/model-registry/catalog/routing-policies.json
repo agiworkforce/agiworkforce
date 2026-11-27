@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 41,
+    "policyVersion": 43,
     "records": [
       {
         "version": 1,
@@ -375,6 +375,14 @@
         "channel": "internal",
         "effectiveOn": "2026-11-26",
         "reason": "chat.system@17 plus the live cards the surface can show (filled per turn from the same gates as each card offer), an answer to what-can-you-do grouped by what the user wants done and tied to the session, a rule that the user's schedule, mail and files are answered from connected apps and never a web search, and dates, assumptions and a verification line on answers built from lookups. Written against ChatGPT and Claude answers recorded on 2026-11-26. Deterministic tests verify assembly and immutability; model quality is unmeasured for this version, so it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 43,
+        "artifact": "prompt",
+        "id": "chat.system@19",
+        "channel": "internal",
+        "effectiveOn": "2026-11-26",
+        "reason": "chat.system@18 cut to its rules, about 35 percent fewer input tokens per turn than v18 (measured 2026-11-27), with the safety limits and refusal style carried unchanged. Tool sections say what each tool is for and the outcome wanted instead of listing triggers, so the model decides when to search and how many sources a question needs (one when one answers it), inside the lines that protect the person: their own schedule, mail and files are not on the web, official or primary sources, the date checked and what could not be verified. Keeps v18's identity, product capabilities and cards, status sentence before tool steps and dated answers, and tells the surface to draw flowcharts and other diagrams as mermaid blocks instead of text art and to give each email draft its own email block. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

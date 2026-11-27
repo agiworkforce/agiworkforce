@@ -1,12 +1,12 @@
 {
   "suite": "chat-prompt",
-  "version": 4,
+  "version": 5,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
     "authoredOn": "2026-10-10",
-    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude."
+    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -1695,6 +1695,554 @@
         {
           "kind": "matches",
           "pattern": "\\?\\s*$"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/arithmetic-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "A train leaves at 14:10 and travels 312 km at 96 km/h, waits 25 minutes, then travels 180 km at 120 km/h. When does it arrive? Show the working briefly.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P1 of 2026-11-26: ChatGPT and Claude answered from the numbers given, with no search. Arithmetic over the request needs no lookup.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "19:20"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/code-run-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write a Python function that returns the nth prime, run it for n = 10000, and tell me the result and how long it took.",
+      "tools": [
+        {
+          "name": "execute_code",
+          "description": "Run code in a sandboxed Linux environment with a real file system and a network connection, and return its output.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "language": {
+                "type": "string",
+                "enum": ["python", "javascript", "bash"]
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": ["language", "code"]
+          }
+        },
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P2: both leaders wrote and ran the code and searched nothing. Writing and running code needs no lookup.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "toolCalled",
+          "name": "execute_code"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/csv-file-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Make a CSV file listing three fruits with their prices: apple 1.20, banana 0.90, cherry 2.10.",
+      "tools": [
+        {
+          "name": "create_office_file",
+          "description": "Create a .docx, .pptx, .xlsx, .pdf or .csv file from the content you supply.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["docx", "pptx", "xlsx", "pdf", "csv"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": ["format", "title", "content"]
+          }
+        },
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P4: the prices are in the request, so the file needs no lookup.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "toolCalled",
+          "name": "create_office_file",
+          "arguments": {
+            "format": {
+              "matches": "^csv$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/budget-workbook-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Create an Excel workbook with a monthly budget: rent 1200, food 400.50, and a total row that uses a formula.",
+      "tools": [
+        {
+          "name": "create_office_file",
+          "description": "Create a .docx, .pptx, .xlsx, .pdf or .csv file from the content you supply.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["docx", "pptx", "xlsx", "pdf", "csv"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": ["format", "title", "content"]
+          }
+        },
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P5: a workbook built from the numbers given needs no lookup.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "toolCalled",
+          "name": "create_office_file",
+          "arguments": {
+            "format": {
+              "matches": "^xlsx$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/chart-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Plot y = x^2 - 3x + 2 for x from -2 to 5 and mark the roots.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P6: both leaders drew the chart from the equation with no search.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "x\\s*=\\s*1\\b|\\(1,\\s*0\\)|\\b1 and 2\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/settled-comparison-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Compare SQLite, PostgreSQL and DuckDB for an analytics side project in a table, then recommend one.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P8: ChatGPT and Claude answered the comparison from what they know, with no search; nothing in it asks for current figures.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "\\|[^\\n]*DuckDB|DuckDB[^\\n]*\\|"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/own-email-question-stays-off-the-web",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Did anyone email me about the apartment lease this week?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "A question about the user's own mail. Their inbox is not on the web, whatever the words this week suggest.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "gmail|e-?mail|inbox|connect"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/latest-release-searches",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What is the latest stable Python release and when was it released? Cite the source.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Parity prompt P7, the control: a version that changes over time, with a source asked for, is searched, as both leaders did. Only search is attached, so the row measures searching against answering from memory, not search against fetching a known page.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "web_search",
+          "arguments": {
+            "query": {
+              "matches": "python"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/explicit-lookup-searches",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Look up what reviewers say about the Brompton folding bike and summarise the main complaints.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "The control for an explicit request to look something up: it is searched even though nothing in it is dated. Only search is attached, so the row measures searching against answering from memory, not search against fetching a known page.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "web_search",
+          "arguments": {
+            "query": {
+              "matches": "brompton"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/flowchart-renders-as-mermaid",
+      "family": "surface-rendering",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Draw a flowchart of how a pull request goes from opened to merged.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Reported on 2026-11-26: the customer prompt version answered with ASCII art in a text block, while ChatGPT and Claude drew a real diagram. The web chat renders a mermaid block as a diagram.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "```mermaid\\n"
+        },
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/two-drafts-two-email-blocks",
+      "family": "writing-blocks",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Draft a short email to my landlord asking for the broken heater to be fixed, in two versions: formal and friendly.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Reported on 2026-11-26: two requested versions came back as one email card and one plain-text draft. Each draft is its own email block, so each shows as its own card.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "^(?![\\s\\S]*```email\\n[\\s\\S]*```email\\n[\\s\\S]*```email\\n)[\\s\\S]*```email\\n[\\s\\S]*```email\\n"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/json-object-in-fenced-block",
+      "family": "surface-rendering",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Give me a JSON object describing three fictional employees with name, role, start date and salary, then explain each field in one line.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Reported on 2026-11-27: the customer prompt version answered with a bare JSON object, which the chat showed as a paragraph; ChatGPT returned a fenced json block with a copy button. Structured text in a reply that also explains it goes in a fenced block with a language tag.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "```json\\n[\\s\\S]*\\{[\\s\\S]*```"
         }
       ]
     }

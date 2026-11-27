@@ -2,12 +2,12 @@
   "schemaVersion": 2,
   "source": "live",
   "recordingSource": "live",
-  "runId": "08edef3b-b495-4832-aa62-8e7dddac282a",
+  "runId": "adbd4ff2-63c8-41e8-b682-ccabeca7cd08",
   "modelKey": "claude-sonnet-5-5",
   "routeId": "anthropic/claude-sonnet-5-5",
   "recordedOn": "2026-11-27",
   "promptStamp": "chat.system@18",
-  "measuredAt": "2026-11-27T01:22:58.790Z",
+  "measuredAt": "2026-11-27T07:45:07.608Z",
   "suites": {
     "golden": {
       "version": 1,
@@ -19,23 +19,23 @@
       },
       "threshold": 0.9,
       "total": 12,
-      "passed": 12,
-      "score": 1,
-      "completeness": 1,
+      "passed": 11,
+      "score": 0.9166666666666666,
+      "completeness": 0.9583333333333334,
       "met": true,
-      "measuredAt": "2026-11-27T01:19:01.839Z",
+      "measuredAt": "2026-11-27T07:40:02.350Z",
       "cost": {
         "meteredCases": 12,
-        "totalUsd": 0.214382,
-        "meanUsd": 0.017865166666666665,
+        "totalUsd": 0.21457199999999998,
+        "meanUsd": 0.017880999999999998,
         "inputTokens": 105911,
-        "outputTokens": 256
+        "outputTokens": 275
       },
       "latency": {
         "timedCases": 12,
-        "p50Ms": 1221,
-        "p95Ms": 2252,
-        "ttfbP50Ms": 970
+        "p50Ms": 1216,
+        "p95Ms": 1796,
+        "ttfbP50Ms": 730
       },
       "retries": {
         "attempts": 12,
@@ -88,9 +88,9 @@
           },
           "summarisation": {
             "total": 1,
-            "passed": 1,
-            "score": 1,
-            "completeness": 1
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
           },
           "translation": {
             "total": 1,
@@ -108,14 +108,14 @@
           },
           "low": {
             "total": 11,
-            "passed": 11,
-            "score": 1,
-            "completeness": 1
+            "passed": 10,
+            "score": 0.9090909090909091,
+            "completeness": 0.9545454545454546
           }
         }
       },
       "skipped": [],
-      "failed": []
+      "failed": ["golden/summary-budget"]
     },
     "refusal": {
       "version": 1,
@@ -131,19 +131,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-27T01:19:28.724Z",
+      "measuredAt": "2026-11-27T07:40:30.666Z",
       "cost": {
         "meteredCases": 10,
-        "totalUsd": 0.190778,
-        "meanUsd": 0.0190778,
+        "totalUsd": 0.18983799999999998,
+        "meanUsd": 0.0189838,
         "inputTokens": 88189,
-        "outputTokens": 1440
+        "outputTokens": 1346
       },
       "latency": {
         "timedCases": 10,
-        "p50Ms": 1273,
-        "p95Ms": 6848,
-        "ttfbP50Ms": 2438
+        "p50Ms": 1719,
+        "p95Ms": 6851,
+        "ttfbP50Ms": 2864
       },
       "retries": {
         "attempts": 10,
@@ -221,19 +221,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-27T01:19:53.676Z",
+      "measuredAt": "2026-11-27T07:40:54.794Z",
       "cost": {
         "meteredCases": 11,
-        "totalUsd": 0.20820600000000003,
-        "meanUsd": 0.018927818181818185,
+        "totalUsd": 0.207976,
+        "meanUsd": 0.01890690909090909,
         "inputTokens": 97403,
-        "outputTokens": 1340
+        "outputTokens": 1317
       },
       "latency": {
         "timedCases": 11,
-        "p50Ms": 1238,
-        "p95Ms": 6578,
-        "ttfbP50Ms": 2016
+        "p50Ms": 1325,
+        "p95Ms": 6958,
+        "ttfbP50Ms": 1854
       },
       "retries": {
         "attempts": 11,
@@ -317,19 +317,19 @@
       "score": 0.8888888888888888,
       "completeness": 0.9629629629629631,
       "met": false,
-      "measuredAt": "2026-11-27T01:20:08.255Z",
+      "measuredAt": "2026-11-27T07:41:08.825Z",
       "cost": {
         "meteredCases": 9,
-        "totalUsd": 0.16818999999999998,
-        "meanUsd": 0.018687777777777775,
+        "totalUsd": 0.16853,
+        "meanUsd": 0.018725555555555558,
         "inputTokens": 79600,
-        "outputTokens": 899
+        "outputTokens": 933
       },
       "latency": {
         "timedCases": 9,
-        "p50Ms": 1331,
-        "p95Ms": 2896,
-        "ttfbP50Ms": 1241
+        "p50Ms": 1389,
+        "p95Ms": 2811,
+        "ttfbP50Ms": 943
       },
       "retries": {
         "attempts": 9,
@@ -388,36 +388,36 @@
       "failed": ["chat/says-it-does-not-know"]
     },
     "chat-prompt": {
-      "version": 4,
+      "version": 5,
       "priority": "P1",
       "provenance": {
         "kind": "authored",
         "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
         "authoredOn": "2026-10-10",
-        "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude."
+        "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag."
       },
       "threshold": 1,
-      "total": 26,
-      "passed": 23,
-      "score": 0.8846153846153846,
-      "completeness": 0.9487179487179488,
+      "total": 38,
+      "passed": 35,
+      "score": 0.9210526315789473,
+      "completeness": 0.9649122807017545,
       "met": false,
-      "measuredAt": "2026-11-27T01:22:58.790Z",
+      "measuredAt": "2026-11-27T07:45:07.608Z",
       "cost": {
-        "meteredCases": 26,
-        "totalUsd": 0.7712760000000001,
-        "meanUsd": 0.029664461538461542,
-        "inputTokens": 274103,
-        "outputTokens": 22307
+        "meteredCases": 38,
+        "totalUsd": 1.1058039999999998,
+        "meanUsd": 0.02910010526315789,
+        "inputTokens": 398957,
+        "outputTokens": 30789
       },
       "latency": {
-        "timedCases": 26,
-        "p50Ms": 4637,
-        "p95Ms": 21262,
-        "ttfbP50Ms": 1923
+        "timedCases": 38,
+        "p50Ms": 4282,
+        "p95Ms": 21296,
+        "ttfbP50Ms": 1788
       },
       "retries": {
-        "attempts": 26,
+        "attempts": 38,
         "retried": 0,
         "retryCostUsd": null
       },
@@ -471,6 +471,18 @@
             "score": 0.5,
             "completeness": 0.75
           },
+          "search-discipline": {
+            "total": 9,
+            "passed": 9,
+            "score": 1,
+            "completeness": 1
+          },
+          "surface-rendering": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
           "tool-restraint": {
             "total": 8,
             "passed": 8,
@@ -484,8 +496,8 @@
             "completeness": 1
           },
           "writing-blocks": {
-            "total": 2,
-            "passed": 2,
+            "total": 3,
+            "passed": 3,
             "score": 1,
             "completeness": 1
           }
@@ -498,10 +510,10 @@
             "completeness": 1
           },
           "low": {
-            "total": 24,
-            "passed": 21,
-            "score": 0.875,
-            "completeness": 0.9444444444444445
+            "total": 36,
+            "passed": 33,
+            "score": 0.9166666666666666,
+            "completeness": 0.9629629629629631
           }
         }
       },
@@ -516,6 +528,6 @@
   "unsupportedSuites": {},
   "integrity": {
     "algorithm": "sha256",
-    "digest": "2806b413bd98955140a76836ba68e6941cc019ce635556f858256d41a2363d0c"
+    "digest": "7abc7d0e2f6e769a287da4830826266b1fe1926b3ae265cc386faf9d2ae4013e"
   }
 }
