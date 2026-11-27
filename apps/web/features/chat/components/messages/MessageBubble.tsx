@@ -2106,9 +2106,19 @@ const MessageBubbleComponent = function MessageBubble({
     // chat body (the "Creating" row stands in for it), mirroring how completed
     // artifact blocks are stripped below. Prose the model wrote after its last
     // artifact is kept apart so it renders under the artifact, where it was.
+    // A turn that ended with its last artifact fence still open (Stop, a
+    // dropped stream, or a reload of either) keeps that fragment out of the
+    // body too: the artifact card already stands for it, and showing the raw
+    // source beside the card read as a broken answer.
     const base = streamingBlock
       ? message.content.slice(0, streamingBlock.startIndex).trimEnd()
-      : toolStepSplit.answer;
+      : trailingArtifactBlock
+        ? withoutTrailingBlock(
+            toolStepSplit.answer,
+            message.content,
+            trailingArtifactBlock.startIndex,
+          )
+        : toolStepSplit.answer;
     const split =
       artifacts.length === 0 || streamingBlock || inlineArtifacts.length === 0
         ? null
@@ -2162,6 +2172,7 @@ const MessageBubbleComponent = function MessageBubble({
     artifacts,
     inlineArtifacts.length,
     streamingBlock,
+    trailingArtifactBlock,
     artifactDerivationPolicy,
     message.metadata?.research,
     isUser,
@@ -4371,6 +4382,18 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
  * - Callback references (onEdit, onRegenerate, etc.)
  * - every metadata field the component actually renders
  */
+/**
+ * The answer text without an unclosed trailing block that starts at
+ * `blockStart` in the raw content. The answer may be shorter than the content
+ * (tool-step notes are split off its front), so the block is matched from the
+ * end; if the two do not line up the answer is returned untouched.
+ */
+function withoutTrailingBlock(answer: string, content: string, blockStart: number): string {
+  const tail = content.slice(blockStart);
+  if (!tail || !answer.endsWith(tail)) return answer;
+  return answer.slice(0, answer.length - tail.length).trimEnd();
+}
+
 export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => {
   // Return true if props are EQUAL (skip re-render), false if different (re-render)
 
