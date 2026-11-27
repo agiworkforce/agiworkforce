@@ -259,7 +259,7 @@ export function applyConversationContext(
   const window = ctx.recentTaskTypes.slice(-STICKY_WINDOW);
   const runningMode = computeMode(window);
 
-  if (runningMode === null) {
+  if (runningMode === null || (runningMode === 'image_generation' && local.type !== runningMode)) {
     return local;
   }
 
