@@ -27,6 +27,8 @@ import {
   answerUiControls,
   answerUiInitialValues,
   formatAnswerUiSliderValue,
+  groupedNumberText,
+  plainNumberInput,
   renderAnswerUiTemplate,
   type AnswerUiActionButton,
   type AnswerUiBlock,
@@ -89,6 +91,7 @@ interface BlockScope {
   ctx: AnswerUiCardContext;
   pendingAction: string | null;
   runSend: (button: AnswerUiActionButton) => void;
+  groupNumberInputs: boolean;
 }
 
 const FOCUS_RING =
@@ -262,8 +265,10 @@ function SliderControl({ block, scope }: { block: AnswerUiSliderBlock; scope: Bl
 
 function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: BlockScope }) {
   const inputId = domId(scope, block.id);
+  const [editing, setEditing] = useState(false);
   const value =
     typeof scope.values[block.id] === 'string' ? (scope.values[block.id] as string) : block.value;
+  const grouped = scope.groupNumberInputs && block.inputType === 'number';
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-testid="answer-ui-input">
       <label htmlFor={inputId} className={FIELD_LABEL}>
@@ -271,12 +276,18 @@ function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Bloc
       </label>
       <input
         id={inputId}
-        type={block.inputType}
+        type={grouped ? 'text' : block.inputType}
         inputMode={block.inputType === 'number' ? 'decimal' : undefined}
-        value={value}
+        value={grouped && !editing ? groupedNumberText(value) : value}
         placeholder={block.placeholder}
         maxLength={400}
-        onChange={(event) => scope.setValue(block.id, event.target.value)}
+        {...(grouped ? { onFocus: () => setEditing(true), onBlur: () => setEditing(false) } : {})}
+        onChange={(event) =>
+          scope.setValue(
+            block.id,
+            grouped ? plainNumberInput(event.target.value) : event.target.value,
+          )
+        }
         className={cn(
           'h-10 w-full min-w-0 rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-base)] px-3 text-base text-[color:var(--chat-text-primary)] placeholder:text-[color:var(--chat-text-placeholder)] pointer-coarse:h-11',
           FOCUS_RING,
@@ -1085,9 +1096,10 @@ export interface AnswerUiCardProps {
   body: AnswerUiCardBody;
   label: string;
   ctx: AnswerUiCardContext;
+  groupNumberInputs?: boolean;
 }
 
-export function AnswerUiCard({ body, label, ctx }: AnswerUiCardProps) {
+export function AnswerUiCard({ body, label, ctx, groupNumberInputs = false }: AnswerUiCardProps) {
   const baseId = useId().replace(/:/g, '');
   const controls = useMemo(() => answerUiControls(body), [body]);
   const initialValues = useMemo(() => answerUiInitialValues(body), [body]);
@@ -1133,6 +1145,7 @@ export function AnswerUiCard({ body, label, ctx }: AnswerUiCardProps) {
     ctx,
     pendingAction,
     runSend,
+    groupNumberInputs,
   };
 
   return (

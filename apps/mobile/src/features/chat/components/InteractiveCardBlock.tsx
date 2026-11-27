@@ -9,8 +9,11 @@ import {
   MAP_SEARCH_MAX_ZOOM,
   MAP_SEARCH_MIN_ZOOM,
   cardLeadsProse,
+  currencyPairCardBody,
+  groupCurrencyCards,
   isResolvedPlace,
   legacyTranslationCardBody,
+  weatherCardView,
   walkAnswerUiBlocks,
   type AnswerUiCardBody,
   type AnswerUiValue,
@@ -42,6 +45,8 @@ import { PlacesCard } from './cards/PlacesCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { McpAppCard } from './cards/McpAppCard';
 import { TranslationCard } from './cards/TranslationCard';
+import { CurrencyCard } from './cards/CurrencyCard';
+import { WeatherCard } from './cards/WeatherCard';
 import {
   FRAME_HEIGHT,
   SINGLE_STOP_ZOOM,
@@ -1066,6 +1071,7 @@ export function InteractiveCardBlock({
     },
     [onSendMessage, canLoadManagedCloudTiles, savedChat, canRespond, conversationId, messageId],
   );
+  const cardRuns = useMemo(() => groupCurrencyCards(placedCards), [placedCards]);
   if (!placedCards.length) return null;
 
   return (
@@ -1075,7 +1081,11 @@ export function InteractiveCardBlock({
         setCardWidth((current) => (current === nextWidth ? current : nextWidth));
       }}
     >
-      {placedCards.map((card) => {
+      {cardRuns.map((run) => {
+        if (run.type === 'currency-table') {
+          return <CurrencyCard key={run.key} view={run.view} />;
+        }
+        const { card } = run;
         if (card.recognized && card.kind === 'clarify.v1') {
           return (
             <ClarifyCard
@@ -1095,6 +1105,26 @@ export function InteractiveCardBlock({
           const legacyTranslation = legacyTranslationCardBody(card);
           if (legacyTranslation) {
             return <TranslationCard key={card.cardId} body={legacyTranslation} />;
+          }
+          const weather = weatherCardView(card);
+          if (weather) {
+            return <WeatherCard key={card.cardId} view={weather} />;
+          }
+          const currency = currencyPairCardBody(card);
+          if (currency) {
+            return (
+              <AnswerUiCard
+                key={card.cardId}
+                cardId={card.cardId}
+                body={currency}
+                label={card.fallback.headline}
+                send={answerUiSend(card.cardId)}
+                tileBaseUrl={tileBaseUrl}
+                tileAccess={tileAccess}
+                messageId={messageId}
+                groupNumberInputs
+              />
+            );
           }
           return (
             <AnswerUiCard

@@ -32,9 +32,13 @@ const FORECAST = {
     wind_speed_10m: 18,
   },
   hourly: {
-    time: Array.from({ length: 24 }, (_, i) => `2026-11-27T${String(i).padStart(2, '0')}:00`),
-    temperature_2m: Array.from({ length: 24 }, (_, i) => 40 + (i % 6)),
-    precipitation_probability: Array.from({ length: 24 }, () => 40),
+    time: Array.from(
+      { length: 96 },
+      (_, i) => `2026-11-${26 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`,
+    ),
+    temperature_2m: Array.from({ length: 96 }, (_, i) => 40 + (i % 6)),
+    precipitation_probability: Array.from({ length: 96 }, () => 40),
+    weather_code: Array.from({ length: 96 }, () => 3),
   },
   daily: {
     time: ['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29'],
@@ -63,7 +67,7 @@ function renderBody(body: AnswerUiCardBody) {
 afterEach(cleanup);
 
 describe('weather card', () => {
-  it('shows the weekend asked about first, then now, with the forecast folded away', async () => {
+  it('still reads as a forecast where the weather renderer is missing', async () => {
     const fetchImpl = vi.fn(async (input: URL | RequestInfo) => {
       const url = new URL(String(input));
       const body = url.pathname.includes('/search') ? { results: [CHICAGO] } : FORECAST;
@@ -75,27 +79,21 @@ describe('weather card', () => {
     );
     if (!outcome.ok) throw new Error(outcome.content);
 
-    const { container } = renderBody(bodyOf(outcome.card));
+    renderBody(bodyOf(outcome.card));
 
-    const tiles = screen.getAllByTestId('answer-ui-card');
-    expect(tiles.map((tile) => within(tile).getByRole('heading').textContent)).toEqual([
-      'Sat, Nov 28',
-      'Sun, Nov 29',
-    ]);
-    expect(within(tiles[0]!).getByText('Overcast')).toBeTruthy();
-    expect((await within(tiles[0]!).findByText('49°F')).tagName).toBe('STRONG');
-    expect(await within(tiles[1]!).findByText(/85% chance of rain/)).toBeTruthy();
-    await screen.findByText('Now');
-    expect(container.textContent?.indexOf('Sat, Nov 28')).toBeLessThan(
-      container.textContent?.indexOf('Now') ?? -1,
-    );
-
-    const disclosure = screen.getByTestId('answer-ui-disclosure') as HTMLDetailsElement;
-    expect(disclosure.open).toBe(false);
-    expect(within(disclosure).getByText('Hourly and 4-day forecast')).toBeTruthy();
-    expect(
-      screen.getAllByTestId('answer-ui-table').every((table) => disclosure.contains(table)),
-    ).toBe(true);
+    expect(screen.getByText('Chicago weather for Saturday, November 28')).toBeTruthy();
+    const day = screen.getByTestId('answer-ui-card');
+    expect(within(day).getByRole('heading').textContent).toBe('Chicago, Illinois · Saturday');
+    expect(day.querySelector('header p')?.textContent).toBe('Overcast');
+    const facts = within(day).getByTestId('answer-ui-keyvalue');
+    expect(within(facts).getByText('49°F (9°C)')).toBeTruthy();
+    expect(within(facts).getByText('34°F (1°C)')).toBeTruthy();
+    const [hours, days] = screen.getAllByTestId('answer-ui-table');
+    expect(day.contains(hours!)).toBe(true);
+    expect(within(hours!).getByText('9 AM')).toBeTruthy();
+    expect(within(days!).getByText('Sun, Nov 29')).toBeTruthy();
+    expect(screen.queryByTestId('answer-ui-disclosure')).toBeNull();
+    expect(await screen.findByText('Forecast from Open-Meteo, updated 11:15 PM.')).toBeTruthy();
   });
 });
 

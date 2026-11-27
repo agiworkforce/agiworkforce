@@ -1,8 +1,10 @@
 'use client';
 
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { isAllowedMapSearchProviderUrl } from '@agiworkforce/cloud-contracts';
 import {
+  currencyPairCardBody,
+  groupCurrencyCards,
   legacyTranslationCardBody,
   resolveInteractiveCardRenderer,
   type InteractiveCard,
@@ -10,6 +12,7 @@ import {
   type InteractiveCardRenderContext,
   type AnswerUiValue,
   type InteractiveCardResponsePayload,
+  weatherCardView,
 } from '@agiworkforce/types';
 import {
   interactiveCardAcceptsResponse,
@@ -27,6 +30,7 @@ import { useOptionalChatStreamRuntime } from '../ChatStreamRuntimeProvider';
 import { AnswerUiCard, type AnswerUiCardContext } from './cards/answer-ui/AnswerUiCard';
 import { useAnswerUiFollowUp } from './cards/answer-ui/answer-ui-follow-up';
 import { ClarifyCard, type ClarifyCardContext } from './cards/ClarifyCard';
+import { CurrencyCard } from './cards/CurrencyCard';
 import { ImageToolCard } from './cards/ImageToolCard';
 import { ItineraryCardLazy, MapSearchCardLazy, PlacesMapCardLazy } from './cards/LazyMapCards';
 import { McpAppCard } from './cards/McpAppCard';
@@ -34,6 +38,7 @@ import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { QuizCard } from './cards/QuizCard';
 import { StockQuoteCard } from './cards/StockQuoteCard';
 import { TranslationCard } from './cards/TranslationCard';
+import { WeatherCard } from './cards/WeatherCard';
 
 type WebCardRegistry = {
   readonly [K in WebInteractiveCardKind]: NonNullable<InteractiveCardRegistry<React.ReactNode>[K]>;
@@ -42,9 +47,21 @@ type WebCardRegistry = {
 const WEB_CARD_REGISTRY: WebCardRegistry = {
   'answer-ui.v1': ({ card, body, ctx }) => {
     const legacyTranslation = legacyTranslationCardBody(card);
-    return legacyTranslation ? (
-      <TranslationCard body={legacyTranslation} />
-    ) : (
+    if (legacyTranslation) return <TranslationCard body={legacyTranslation} />;
+    const weather = weatherCardView(card);
+    if (weather) return <WeatherCard view={weather} />;
+    const currency = currencyPairCardBody(card);
+    if (currency) {
+      return (
+        <AnswerUiCard
+          body={currency}
+          label={card.fallback.headline}
+          ctx={ctx as AnswerUiCardContext}
+          groupNumberInputs
+        />
+      );
+    }
+    return (
       <AnswerUiCard body={body} label={card.fallback.headline} ctx={ctx as AnswerUiCardContext} />
     );
   },
@@ -259,17 +276,22 @@ export const InteractiveCardBlock = memo(function InteractiveCardBlock({
   assistantText,
   trustedImageUrls,
 }: InteractiveCardBlockProps) {
+  const runs = useMemo(() => groupCurrencyCards(cards), [cards]);
   if (cards.length === 0) return null;
   return (
     <div className={className}>
-      {cards.map((card) => (
-        <SingleCard
-          key={card.cardId}
-          card={card}
-          assistantText={assistantText}
-          trustedImageUrls={trustedImageUrls}
-        />
-      ))}
+      {runs.map((run) =>
+        run.type === 'currency-table' ? (
+          <CurrencyCard key={run.key} view={run.view} />
+        ) : (
+          <SingleCard
+            key={run.card.cardId}
+            card={run.card}
+            assistantText={assistantText}
+            trustedImageUrls={trustedImageUrls}
+          />
+        ),
+      )}
     </div>
   );
 });

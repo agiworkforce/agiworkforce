@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { InteractiveCard } from '@agiworkforce/types';
+import { weatherAnswerUiBody, type InteractiveCard } from '@agiworkforce/types';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { ChatStreamRuntimeProvider } from '../ChatStreamRuntimeProvider';
@@ -206,5 +206,97 @@ describe('InteractiveCardBlock with an answer UI card', () => {
 
     render(<InteractiveCardBlock cards={[decode(JSON.parse(JSON.stringify(envelope)))]} />);
     expect(screen.getByRole('slider', { name: 'Rent' })).toHaveValue('1500');
+  });
+});
+
+const weatherEnvelope = (body: unknown) => ({
+  ...envelope,
+  cardId: 'weather-toolu_9',
+  fallback: { headline: 'Chicago weather', text: 'Sat, Nov 28: Overcast, 48°F / 33°F' },
+  producedBy: { toolCallId: 'toolu_9', toolName: 'get_weather' },
+  body,
+});
+
+describe('InteractiveCardBlock with a weather card', () => {
+  beforeEach(() => {
+    useChatStore.getState().reset();
+  });
+
+  it('draws the weather card for the current layout', () => {
+    const card = decode(
+      weatherEnvelope(
+        weatherAnswerUiBody({
+          title: 'Chicago weather for Saturday, November 28',
+          placeLine: 'Chicago, Illinois · Tomorrow',
+          conditions: 'Overcast',
+          high: { primary: '48°F', secondary: '9°C' },
+          low: { primary: '33°F', secondary: '1°C' },
+          now: null,
+          dayRain: '9%',
+          nightRain: '20%',
+          rain: null,
+          wind: 'SW, up to 11 mph',
+          sunrise: '6:55 AM',
+          sunset: '4:21 PM',
+          hours: [{ time: '9 AM', conditions: 'Overcast', temperature: '40°F' }],
+          days: [],
+          source: 'Forecast from Open-Meteo, updated 11:30 AM.',
+        }),
+      ),
+    );
+    seed(card);
+    render(<InteractiveCardBlock cards={[card]} />);
+    expect(screen.getByTestId('weather-card')).toBeTruthy();
+    expect(screen.queryByTestId('interactive-card-answer-ui')).toBeNull();
+  });
+
+  it('keeps a weather card stored in the old layout on the answer UI card', () => {
+    const card = decode(
+      weatherEnvelope({
+        title: 'Weather in Chicago, Illinois, United States',
+        blocks: [
+          {
+            type: 'card',
+            id: 'day_20261128',
+            title: 'Sat, Nov 28',
+            subtitle: 'Overcast',
+            blocks: [
+              {
+                type: 'text',
+                id: 'day_20261128_text',
+                markdown: '**48°F** / 33°F  \n9% chance of rain',
+              },
+            ],
+          },
+          { type: 'text', id: 'now', markdown: '**Now** 41°F, overcast' },
+          {
+            type: 'disclosure',
+            id: 'forecast',
+            summary: 'Hourly and 2-day forecast',
+            open: false,
+            blocks: [
+              {
+                type: 'table',
+                id: 'days',
+                columns: ['Day', 'Conditions', 'High', 'Low', 'Rain chance'],
+                rows: [['Sat, Nov 28', 'Overcast', '48°F', '33°F', '9%']],
+              },
+            ],
+          },
+          {
+            type: 'text',
+            id: 'source',
+            markdown: 'Forecast from Open-Meteo, as of 2026-11-27 11:30 local time.',
+          },
+        ],
+      }),
+    );
+    seed(card);
+    render(<InteractiveCardBlock cards={[card]} />);
+    expect(screen.queryByTestId('weather-card')).toBeNull();
+    const answer = screen.getByTestId('interactive-card-answer-ui');
+    expect(answer.textContent).toContain('Weather in Chicago, Illinois, United States');
+    expect(answer.textContent).toContain('Sat, Nov 28');
+    expect(screen.getByText('Hourly and 2-day forecast')).toBeTruthy();
   });
 });

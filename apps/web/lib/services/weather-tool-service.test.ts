@@ -2,10 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import { weatherCardView } from '@agiworkforce/types';
 import {
+  compassPoint,
   executeWeatherTool,
   hasWeatherIntent,
+  localClock,
   weatherCondition,
+  weatherSourceLine,
   weatherToolEnabled,
 } from './weather-tool-service';
 
@@ -27,11 +31,14 @@ const TOKYO_US = {
   admin1: 'Pennsylvania',
 };
 
+const DAYS = ['2026-11-26', '2026-11-27', '2026-11-28'];
+
 function forecastJson() {
+  const hours = Array.from({ length: 72 }, (_, i) => ({ day: Math.floor(i / 24), hour: i % 24 }));
   return {
     timezone: 'Asia/Tokyo',
     current: {
-      time: '2026-11-26T15:00',
+      time: '2026-11-26T15:30',
       temperature_2m: 14.4,
       apparent_temperature: 12.1,
       relative_humidity_2m: 58,
@@ -39,42 +46,54 @@ function forecastJson() {
       wind_speed_10m: 9.6,
     },
     hourly: {
-      time: Array.from(
-        { length: 24 },
-        (_, i) => `2026-11-${i < 9 ? 26 : 27}T${String((i + 15) % 24).padStart(2, '0')}:00`,
+      time: hours.map(({ day, hour }) => `${DAYS[day]}T${String(hour).padStart(2, '0')}:00`),
+      temperature_2m: hours.map(({ hour }) => 8 + hour / 2),
+      precipitation_probability: hours.map(({ day, hour }) =>
+        day === 1 ? (hour >= 7 && hour < 17 ? 60 : 90) : 10,
       ),
-      temperature_2m: Array.from({ length: 24 }, (_, i) => 14 - i * 0.3),
-      precipitation_probability: Array.from({ length: 24 }, () => 10),
+      weather_code: hours.map(({ day }) => (day === 1 ? 61 : 2)),
     },
     daily: {
-      time: ['2026-11-26', '2026-11-27', '2026-11-28'],
+      time: DAYS,
       weather_code: [2, 61, 0],
       temperature_2m_max: [16.2, 13.8, 15.1],
       temperature_2m_min: [8.1, 9.4, 6.9],
-      precipitation_probability_max: [10, 80, 0],
+      precipitation_probability_max: [10, 90, 0],
+      sunrise: DAYS.map((day, i) => `${day}T06:3${i}`),
+      sunset: DAYS.map((day, i) => `${day}T16:3${i}`),
+      wind_speed_10m_max: [12.4, 20.6, 8],
+      wind_direction_10m_dominant: [225, 300, 90],
     },
   };
 }
 
-function stubFetch(geocodeResults: unknown[]) {
+function stubFetch(geocodeResults: unknown[], forecast: unknown = forecastJson()) {
   return vi.fn(async (input: URL | RequestInfo) => {
     const url = new URL(String(input));
-    const body = url.pathname.includes('/search') ? { results: geocodeResults } : forecastJson();
+    const body = url.pathname.includes('/search') ? { results: geocodeResults } : forecast;
     return new Response(JSON.stringify(body), { status: 200 });
   }) as unknown as typeof fetch;
 }
 
+async function weatherCard(args: Record<string, unknown>, forecast?: unknown) {
+  const fetchImpl = stubFetch([TOKYO], forecast);
+  const outcome = await executeWeatherTool(args, {
+    toolCallId: 'call_card',
+    env: {} as NodeJS.ProcessEnv,
+    fetchImpl,
+  });
+  if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1') {
+    throw new Error('no weather card');
+  }
+  const view = weatherCardView(outcome.card);
+  if (!view) throw new Error('the card does not read back as a weather card');
+  return { outcome, view, fetchImpl };
+}
+
 describe('get_weather', () => {
   it('returns live figures and a recognized answer card', async () => {
-    const fetchImpl = stubFetch([TOKYO]);
-    const outcome = await executeWeatherTool(
-      { location: 'Tokyo, Japan', days: 3 },
-      { toolCallId: 'call_1', env: {} as NodeJS.ProcessEnv, fetchImpl },
-    );
+    const { outcome } = await weatherCard({ location: 'Tokyo, Japan', days: 3 });
 
-    expect(outcome.ok).toBe(true);
-    if (!outcome.ok) return;
-    expect(outcome.card.recognized).toBe(true);
     expect(outcome.card.kind).toBe('answer-ui.v1');
     expect(outcome.report.units).toBe('celsius');
     expect(outcome.report.current?.temperature).toBe(14);
@@ -83,56 +102,130 @@ describe('get_weather', () => {
       'Light rain',
       'Clear',
     ]);
-    expect(outcome.report.days[1]?.rainChance).toBe(80);
-    expect(outcome.report.hours).toHaveLength(24);
-    expect(outcome.report.hours[0]).toMatchObject({ label: '3 PM', temperature: 14 });
-    expect(JSON.stringify(outcome.card)).toContain('Next 24 hours');
-    expect(outcome.content).toContain('Do not repeat the card');
-  });
-
-  it('puts the asked days first and keeps the charts and full table behind one disclosure', async () => {
-    const fetchImpl = stubFetch([TOKYO]);
-    const outcome = await executeWeatherTool(
-      { location: 'Tokyo, Japan', days: 3, focus_dates: ['Saturday', '2026-11-27', '2026-11-28'] },
-      { toolCallId: 'call_focus', env: {} as NodeJS.ProcessEnv, fetchImpl },
-    );
-
-    expect(outcome.ok).toBe(true);
-    if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1') return;
-    const blocks = outcome.card.body.blocks;
-    expect(blocks.map((block) => block.type)).toEqual(['columns', 'text', 'disclosure', 'text']);
-    const [days, now, forecast] = blocks;
-    expect(days?.type === 'columns' && days.blocks.map((tile) => tile.id)).toEqual([
-      'day_20261127',
-      'day_20261128',
-    ]);
-    expect(days?.type === 'columns' && days.blocks[0]).toMatchObject({
-      type: 'card',
-      subtitle: 'Light rain',
+    expect(outcome.report.days[1]).toMatchObject({
+      rainChance: 90,
+      daytimeRainChance: 60,
+      overnightRainChance: 90,
+      sunrise: '6:31 AM',
+      sunset: '4:31 PM',
+      windSpeedMax: 21,
+      windDirection: 'NW',
+      highOtherUnit: 57,
     });
-    expect(now?.type === 'text' && now.markdown).toContain('**Now** 14°C, partly cloudy');
-    expect(forecast).toMatchObject({ type: 'disclosure', open: false });
-    expect(forecast?.type === 'disclosure' && forecast.blocks.map((block) => block.type)).toEqual([
-      'chart',
-      'chart',
-      'table',
+    expect(outcome.report.hours).toHaveLength(24);
+    expect(outcome.report.hours[0]).toMatchObject({ label: '4 PM', temperature: 16 });
+    expect(outcome.content).toContain('Do not repeat the card');
+    expect(outcome.content).toContain('hourly strip');
+    expect(outcome.content).toContain('"time":"2026-11-26T16:00"');
+    expect(outcome.content).not.toContain('"label"');
+  });
+
+  it('asks the provider for sunset, wind and hourly conditions over the forecast days only', async () => {
+    const { fetchImpl } = await weatherCard({ location: 'Tokyo, Japan', days: 3 });
+    const url = new URL(String(vi.mocked(fetchImpl).mock.calls[1]?.[0]));
+    expect(url.searchParams.get('daily')?.split(',')).toEqual(
+      expect.arrayContaining([
+        'sunrise',
+        'sunset',
+        'wind_speed_10m_max',
+        'wind_direction_10m_dominant',
+        'precipitation_probability_max',
+      ]),
+    );
+    expect(url.searchParams.get('hourly')).toBe(
+      'temperature_2m,precipitation_probability,weather_code',
+    );
+    expect(url.searchParams.get('forecast_days')).toBe('3');
+    expect(url.searchParams.has('forecast_hours')).toBe(false);
+  });
+
+  it('shows today with now inside the card, the next hours and the coming days when no day was asked', async () => {
+    const { view } = await weatherCard({ location: 'Tokyo, Japan' });
+
+    expect(view.title).toBe('Tokyo weather for Thursday, November 26');
+    expect(view.placeLine).toBe('Tokyo · Today');
+    expect(view.icon).toBe('partly-cloudy');
+    expect(view.high).toEqual({ primary: '16°C', secondary: '61°F' });
+    expect(view.low).toEqual({ primary: '8°C', secondary: '47°F' });
+    expect(view.now).toBe('14°C, partly cloudy, feels like 12°C');
+    expect(view.grid).toEqual([
+      { label: 'Daytime rain', value: '10%' },
+      { label: 'Overnight rain', value: '90%' },
+      { label: 'Wind', value: 'SW, up to 12 km/h' },
+      { label: 'Sunset', value: '4:30 PM' },
+    ]);
+    expect(view.hours.map((hour) => [hour.time, hour.icon])).toEqual([
+      ['4 PM', 'partly-cloudy'],
+      ['7 PM', 'partly-cloudy-night'],
+      ['10 PM', 'partly-cloudy-night'],
+      ['1 AM', 'rain'],
+      ['4 AM', 'rain'],
+    ]);
+    expect(view.days.map((day) => day.label)).toEqual(['Fri, Nov 27', 'Sat, Nov 28']);
+    expect(view.source).toBe('Forecast from Open-Meteo, updated 3:30 PM.');
+  });
+
+  it('shows the asked day across the day, drops now, and lists the other asked days', async () => {
+    const { view } = await weatherCard({
+      location: 'Tokyo, Japan',
+      days: 3,
+      focus_dates: ['Saturday', '2026-11-27', '2026-11-28'],
+    });
+
+    expect(view.title).toBe('Tokyo weather for Friday, November 27');
+    expect(view.placeLine).toBe('Tokyo · Tomorrow');
+    expect(view.conditions).toBe('Light rain');
+    expect(view.now).toBeNull();
+    expect(view.dayRain).toBe('60%');
+    expect(view.nightRain).toBe('90%');
+    expect(view.wind).toBe('NW, up to 21 km/h');
+    expect(view.hours.map((hour) => [hour.time, hour.temperature])).toEqual([
+      ['9 AM', '13°C'],
+      ['12 PM', '14°C'],
+      ['3 PM', '16°C'],
+      ['6 PM', '17°C'],
+      ['9 PM', '19°C'],
+    ]);
+    expect(view.days.map((day) => [day.label, day.icon, day.high, day.low])).toEqual([
+      ['Sat, Nov 28', 'clear', '15°C', '7°C'],
     ]);
   });
 
-  it('starts with the next days when no day was asked about', async () => {
-    const fetchImpl = stubFetch([TOKYO]);
-    const outcome = await executeWeatherTool(
-      { location: 'Tokyo, Japan', days: 3, focus_dates: ['2027-01-01'] },
-      { toolCallId: 'call_nofocus', env: {} as NodeJS.ProcessEnv, fetchImpl },
+  it('shows only the asked day when one day was asked', async () => {
+    const { view } = await weatherCard({ location: 'Tokyo, Japan', focus_dates: ['2026-11-28'] });
+    expect(view.placeLine).toBe('Tokyo · Saturday');
+    expect(view.days).toEqual([]);
+  });
+
+  it('starts with today and lists every day when the asked day is not covered', async () => {
+    const { view } = await weatherCard({
+      location: 'Tokyo, Japan',
+      days: 3,
+      focus_dates: ['2027-01-01'],
+    });
+    expect(view.placeLine).toBe('Tokyo · Today');
+    expect(view.days.map((day) => day.label)).toEqual(['Fri, Nov 27', 'Sat, Nov 28']);
+  });
+
+  it('keeps a card when the provider sends only daily figures', async () => {
+    const daily = forecastJson().daily;
+    const { view } = await weatherCard(
+      { location: 'Tokyo, Japan' },
+      {
+        timezone: 'Asia/Tokyo',
+        daily: {
+          time: daily.time,
+          weather_code: daily.weather_code,
+          temperature_2m_max: daily.temperature_2m_max,
+          temperature_2m_min: daily.temperature_2m_min,
+          precipitation_probability_max: daily.precipitation_probability_max,
+        },
+      },
     );
-    if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1')
-      throw new Error('no card');
-    const days = outcome.card.body.blocks[0];
-    expect(days?.type === 'columns' && days.blocks.map((tile) => tile.id)).toEqual([
-      'day_20261126',
-      'day_20261127',
-      'day_20261128',
-    ]);
+    expect(view.now).toBeNull();
+    expect(view.grid).toEqual([{ label: 'Chance of rain', value: '10%' }]);
+    expect(view.hours).toEqual([]);
+    expect(view.source).toBe('Forecast from Open-Meteo.');
   });
 
   it('picks the place the country hint names', async () => {
@@ -226,5 +319,41 @@ describe('weather intent and gating', () => {
     expect(weatherCondition(0)).toBe('Clear');
     expect(weatherCondition(42)).toBe('Mixed');
     expect(weatherCondition(undefined)).toBe('Unknown');
+  });
+});
+
+describe('weather wording', () => {
+  it('writes the source line with a clock time, never an ISO timestamp', () => {
+    expect(weatherSourceLine({ current: undefined })).toBe('Forecast from Open-Meteo.');
+    const line = (time: string) =>
+      weatherSourceLine({
+        current: {
+          time,
+          conditions: 'Clear',
+          temperature: 1,
+          feelsLike: null,
+          humidity: null,
+          wind: null,
+        },
+      });
+    expect(line('2026-11-27T11:30')).toBe('Forecast from Open-Meteo, updated 11:30 AM.');
+    expect(line('2026-11-27T00:05')).toBe('Forecast from Open-Meteo, updated 12:05 AM.');
+    expect(line('2026-11-27T12:00')).toBe('Forecast from Open-Meteo, updated 12:00 PM.');
+    expect(line('2026-11-27T23:45')).not.toMatch(/\d{4}-\d{2}-\d{2}|T\d{2}:/);
+    expect(localClock('not a time')).toBeNull();
+  });
+
+  it('names the wind direction on an eight-point compass', () => {
+    expect([0, 44, 46, 180, 225, 300, 359, -45].map(compassPoint)).toEqual([
+      'N',
+      'NE',
+      'NE',
+      'S',
+      'SW',
+      'NW',
+      'N',
+      'NW',
+    ]);
+    expect(compassPoint(null)).toBeNull();
   });
 });
