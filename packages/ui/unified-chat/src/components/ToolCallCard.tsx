@@ -18,7 +18,12 @@ import {
   type FileDiff,
 } from '@agiworkforce/types';
 import { Button } from '@agiworkforce/ui';
-import { InlineToolCall, type InlineToolCallStatus, type InlineToolKind } from './InlineToolCall';
+import {
+  InlineToolCall,
+  type InlineToolCallStatus,
+  type InlineToolIconStyle,
+  type InlineToolKind,
+} from './InlineToolCall';
 import { HighlightedCode } from './markdown/HighlightedCode';
 import { cn } from '../lib/utils';
 import { humanizeToolErrorText } from '../lib/tool-failure';
@@ -53,6 +58,8 @@ export type ToolCallStatus =
 export interface ToolCallCardProps {
   id: string;
   name: string;
+  nameObject?: string;
+  nameStatesFailure?: boolean;
   status: ToolCallStatus;
   requiresApproval?: boolean;
   riskLevel?: 'low' | 'medium' | 'high';
@@ -82,6 +89,8 @@ export interface ToolCallCardProps {
   onResend?: (id: string) => void;
   showCopyAction?: boolean;
   completionLabel?: string;
+  iconStyle?: Exclude<InlineToolIconStyle, 'lucide'>;
+  toolName?: string;
   footer?: ReactNode;
   className?: string;
 }
@@ -242,6 +251,8 @@ function formatDuration(ms: number): string {
 const ToolCallCardComponent = ({
   id,
   name,
+  nameObject,
+  nameStatesFailure,
   status,
   requiresApproval = false,
   riskLevel,
@@ -266,9 +277,12 @@ const ToolCallCardComponent = ({
   onResend,
   showCopyAction = true,
   completionLabel,
+  iconStyle = 'badge',
+  toolName,
   footer,
   className,
 }: ToolCallCardProps) => {
+  const isPlain = iconStyle === 'plain';
   const [copied, setCopied] = useState(false);
   const [liveElapsed, setLiveElapsed] = useState(0);
   const timerStartRef = useRef<number>(startedAt ?? Date.now());
@@ -295,7 +309,7 @@ const ToolCallCardComponent = ({
     () => toInlineStatus(status, requiresApproval, expired),
     [status, requiresApproval, expired],
   );
-  const codeBlock = useMemo(() => detectCodeBlock(name, args), [name, args]);
+  const codeBlock = useMemo(() => detectCodeBlock(toolName ?? name, args), [toolName, name, args]);
   const requestDiff = useMemo(() => (codeBlock ? null : detectFileDiff(args)), [codeBlock, args]);
   const resultDiff = useMemo(() => detectResultDiff(result, args), [result, args]);
   const approvalStakes = useMemo(
@@ -334,7 +348,7 @@ const ToolCallCardComponent = ({
     result ||
     errorDetail ||
     error ? (
-      <div className="space-y-2 -m-4 p-2">
+      <div className={isPlain ? 'space-y-2' : 'space-y-2 -m-4 p-2'}>
         {showDeviceWait && (
           <div className="flex items-center gap-2 p-2 rounded-compact bg-muted/50 border border-border">
             <AlertCircle className="h-3.5 w-3.5 text-warning-text flex-shrink-0" />
@@ -457,9 +471,11 @@ const ToolCallCardComponent = ({
 
         {showParameters && (hasArgs || commandText) && (
           <div>
-            <p className="text-caption uppercase tracking-wider text-muted-foreground mb-1 ms-0.5">
-              Request
-            </p>
+            {isPlain && codeBlock ? null : (
+              <p className="text-caption uppercase tracking-wider text-muted-foreground mb-1 ms-0.5">
+                Request
+              </p>
+            )}
             {codeBlock ? (
               <HighlightedCodeBlock language={codeBlock.language} code={codeBlock.code} />
             ) : requestDiff ? (
@@ -520,13 +536,15 @@ const ToolCallCardComponent = ({
         <InlineToolCall
           id={id}
           label={name}
+          labelObject={nameObject}
+          labelStatesFailure={nameStatesFailure}
           status={inlineStatus}
           kind={kind}
-          iconStyle="badge"
+          iconStyle={isPlain ? 'plain' : 'badge'}
           iconLetter={iconLetter}
           mark={mark}
           errorReason={failureReason}
-          argSummary={durationLabel}
+          argSummary={isPlain ? undefined : durationLabel}
           errorMessage={status === 'error' ? error : undefined}
           body={body}
           defaultOpen={showApprovalPrompt || showExpiredApproval}

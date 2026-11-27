@@ -117,6 +117,10 @@
     "newChatInProject": "प्रोजेक्ट में नई चैट",
     "newChatInProjectNamed": "{{name}} में नई चैट",
     "newProject": "नया प्रोजेक्ट",
+    "navMore": "और",
+    "navMoreUpdates": "अपडेट",
+    "pinNavItem": "{{label}} पिन करें",
+    "unpinNavItem": "{{label}} अनपिन करें",
     "noArchivedConversations": "कोई संग्रहित बातचीत नहीं",
     "noConversations": "अभी तक कोई बातचीत नहीं",
     "noConversationsFound": "कोई बातचीत नहीं मिली",
@@ -342,6 +346,12 @@
     "sources_other": "{{count}} स्रोत",
     "intermediateSteps_one": "{{count}} मध्यवर्ती चरण",
     "intermediateSteps_other": "{{count}} मध्यवर्ती चरण",
+    "createdFiles_one": "एक फ़ाइल बनाई",
+    "createdFiles_other": "{{count}} फ़ाइलें बनाईं",
+    "sharedFiles_one": "एक फ़ाइल साझा की",
+    "sharedFiles_other": "{{count}} फ़ाइलें साझा कीं",
+    "moreSteps_one": "{{count}} और चरण",
+    "moreSteps_other": "{{count}} और चरण",
     "conversations_one": "{{count}} बातचीत",
     "conversations_other": "{{count}} बातचीत",
     "tools_one": "{{count}} टूल",
@@ -526,7 +536,8 @@
   },
   "streaming": {
     "reconnecting": "पुनः कनेक्ट हो रहा है…",
-    "stopping": "क्लाउड कार्य रोका जा रहा है…"
+    "stopping": "रोका जा रहा है…",
+    "stoppingTask": "{{product}} कार्य रोका जा रहा है…"
   },
   "toolSummary": {
     "list": "{{items}} और {{last}}",

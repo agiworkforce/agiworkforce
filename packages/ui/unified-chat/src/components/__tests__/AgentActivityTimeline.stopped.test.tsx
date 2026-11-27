@@ -104,3 +104,33 @@ describe('a run the user stopped', () => {
     expect(container.querySelector('.text-muted-foreground')).not.toBeNull();
   });
 });
+
+describe('the live announcement of a stopped run', () => {
+  const workedThenStopped = stoppedRun([
+    {
+      kind: 'progress',
+      id: 'progress:reading',
+      progressId: 'reading',
+      summary: 'Reading the brief',
+      status: 'completed',
+      startedAtMs: 1_050,
+      completedAtMs: 1_200,
+    },
+  ]);
+
+  it('says the activity stopped by default', () => {
+    const { container } = render(<AgentActivityTimeline activity={workedThenStopped} />);
+
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(
+      'Agent activity stopped',
+    );
+  });
+
+  it('stays silent when the surface announces the stop itself', () => {
+    const { container } = render(
+      <AgentActivityTimeline activity={workedThenStopped} announceStopped={false} />,
+    );
+
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe('');
+  });
+});

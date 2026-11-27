@@ -190,6 +190,7 @@ export { toggleMarkdownTask } from './components/markdown/taskList';
 export { restoreHyphenatedLabels } from './components/markdown/checklistLabels';
 export { chartHoverText } from './components/artifact-components/chart-spec';
 export { richBlocksAsPlainText } from './components/markdown/richBlocks';
+export { EmailSendContext, type EmailSendCapability } from './components/markdown/EmailSendContext';
 export {
   AnswerImageRendererContext,
   type AnswerImageRenderer,
@@ -219,6 +220,7 @@ export {
   citationPublisherDomain,
   isRoutingRedirectUrl,
 } from './components/markdown/citationPublisher';
+export { FaviconImage } from './components/FaviconImage';
 
 export {
   LocalByokHandoffDialog,
@@ -477,7 +479,10 @@ export {
   settledActivityStatus,
   buildAgentActivitySummary,
 } from './components/AgentActivityTimeline';
-export type { AgentActivityTimelineProps } from './components/AgentActivityTimeline';
+export type {
+  AgentActivityReasoning,
+  AgentActivityTimelineProps,
+} from './components/AgentActivityTimeline';
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
 export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';

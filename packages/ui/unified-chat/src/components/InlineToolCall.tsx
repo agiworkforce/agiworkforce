@@ -34,13 +34,15 @@ import type { InlineToolKind } from '../lib/activity-kinds';
 export type InlineToolCallStatus =
   'pending' | 'running' | 'awaiting-approval' | 'success' | 'error' | 'partial';
 
-export type InlineToolIconStyle = 'lucide' | 'badge';
+export type InlineToolIconStyle = 'lucide' | 'badge' | 'plain';
 
 export type { InlineToolKind };
 
 export interface InlineToolCallProps {
   id: string;
   label: string;
+  labelObject?: string;
+  labelStatesFailure?: boolean;
   argSummary?: string;
   status: InlineToolCallStatus;
   kind?: InlineToolKind;
@@ -277,6 +279,8 @@ function colorClassForStatus(status: InlineToolCallStatus): string {
 export function InlineToolCall({
   id,
   label,
+  labelObject,
+  labelStatesFailure = false,
   argSummary,
   status,
   kind = 'auto',
@@ -325,6 +329,119 @@ export function InlineToolCall({
   const displayLabel = failureSentence ?? label;
   const suffix = failureSentence ? '' : labelSuffix(status, errorMessage);
   const colorClass = colorClassForStatus(status);
+
+  if (iconStyle === 'plain') {
+    const plainSuffix =
+      status === 'running' || status === 'pending' || (status === 'error' && labelStatesFailure)
+        ? ''
+        : suffix;
+    return (
+      <div
+        className={cn(
+          'inline-tool-call inline-tool-call--plain flex min-w-0 flex-col items-start',
+          effectiveOpen && 'inline-tool-call--open',
+          className,
+        )}
+        data-tool-id={id}
+        data-status={status}
+        data-icon-style="plain"
+      >
+        <div className="flex min-w-0 max-w-full items-center gap-1">
+          <div
+            role={isExpandable ? 'button' : undefined}
+            tabIndex={isExpandable ? 0 : undefined}
+            aria-expanded={isExpandable ? effectiveOpen : undefined}
+            aria-controls={isExpandable ? bodyId : undefined}
+            aria-label={`${displayLabel}${plainSuffix ? `, ${plainSuffix}` : ''}${status === 'success' && completionLabel ? `, ${completionLabel}` : ''}`}
+            onClick={isExpandable ? toggle : undefined}
+            onKeyDown={onKeyDown}
+            className={cn(
+              'inline-tool-call__bar flex min-w-0 max-w-full touch-manipulation select-none items-center gap-1.5 rounded-md py-0.5 text-start',
+              'text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-[var(--chat-text-secondary)]',
+              'pointer-coarse:min-h-11',
+              isExpandable &&
+                'cursor-pointer hover:text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+              'transition-colors duration-instant',
+            )}
+          >
+            {mark ? (
+              <span
+                className="inline-tool-call__badge inline-flex shrink-0 items-center"
+                aria-hidden="true"
+                data-badge-kind="mark"
+              >
+                {mark}
+              </span>
+            ) : iconLetter ? (
+              <BadgeIcon config={{ kind: 'letter', letter: iconLetter }} />
+            ) : null}
+            <span
+              className={cn(
+                'inline-tool-call__label min-w-0',
+                status === 'error'
+                  ? 'whitespace-normal break-words text-[color:var(--chat-destructive-text)]'
+                  : 'truncate',
+                status === 'running' && 'chat-activity-shimmer',
+              )}
+              title={displayLabel}
+            >
+              {labelObject && displayLabel === label && label.endsWith(labelObject) ? (
+                <>
+                  {label.slice(0, label.length - labelObject.length)}
+                  <span data-step-object="" className="text-[color:var(--chat-text-primary)]">
+                    {labelObject}
+                  </span>
+                </>
+              ) : (
+                displayLabel
+              )}
+            </span>
+            {plainSuffix ? (
+              <span
+                className={cn(
+                  'inline-tool-call__suffix shrink-0',
+                  status === 'error' && 'text-[color:var(--chat-destructive-text)]',
+                  status === 'awaiting-approval' && 'text-[color:var(--chat-warning-fg)]',
+                )}
+              >
+                {plainSuffix}
+              </span>
+            ) : null}
+            {status === 'success' && completionLabel ? (
+              <span className="shrink-0">{completionLabel}</span>
+            ) : null}
+            {isExpandable ? (
+              <ChevronRight
+                size={16}
+                strokeWidth={2}
+                className={cn(
+                  'inline-tool-call__chevron shrink-0',
+                  'transition-transform duration-quick motion-reduce:transition-none',
+                  effectiveOpen && 'rotate-90',
+                )}
+                aria-hidden="true"
+              />
+            ) : null}
+          </div>
+          {trailingAction ? (
+            <div className="inline-tool-call__action flex shrink-0 items-center">
+              {trailingAction}
+            </div>
+          ) : null}
+        </div>
+        {isExpandable && effectiveOpen ? (
+          <div
+            id={bodyId}
+            role="region"
+            aria-label={`${label} details`}
+            className="inline-tool-call__body mt-1 w-full min-w-0 text-sm text-[var(--chat-text-primary)]"
+          >
+            {body}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   if (isBadge) {
     const badgeConfig = resolveBadgeConfig(kind, label, iconLetter);

@@ -1,7 +1,7 @@
 export const ACTION_BUTTON_SIZE =
-  'h-11 w-11 shrink-0 touch-manipulation sm:h-8 sm:w-8 pointer-coarse:h-11 pointer-coarse:w-11';
+  'h-8 w-8 shrink-0 touch-manipulation pointer-coarse:h-11 pointer-coarse:w-11';
 
-export const ACTION_ROW_MIN_HEIGHT = 'min-h-11 sm:min-h-8 pointer-coarse:min-h-11';
+export const ACTION_ROW_MIN_HEIGHT = 'min-h-8 pointer-coarse:min-h-11';
 
 export const ACTION_ICON_SIZE = 'h-4.5 w-4.5';
 

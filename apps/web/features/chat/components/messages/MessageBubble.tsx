@@ -75,6 +75,8 @@ import {
   responseRatingFeedbackBody,
   responseRatingRemovePath,
   FEEDBACK_PATH,
+  FILE_PAGE_PREVIEW_MIME_TYPES,
+  filePagePreviewPath,
 } from '@agiworkforce/cloud-contracts';
 import {
   ResponseRatingDetails,
@@ -83,6 +85,8 @@ import {
   type ResponseRatingDetailsInput,
 } from './ResponseRatingDetails';
 import { VariantPager } from './VariantPager';
+import { WorkWithheldNotice } from './WorkWithheldNotice';
+import { buildStreamAnnouncement, RESPONSE_STOPPED_MESSAGE } from './stream-announcement';
 import { MessageContextChips } from './MessageContextChips';
 import { toast } from 'sonner';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -149,7 +153,9 @@ import {
 } from '@agiworkforce/unified-chat';
 import {
   hasUnavailableWebSearch,
+  isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
+  withoutGenerationProgress,
   type AgentActivityState,
   type AgentActivityToolEntry,
 } from '@agiworkforce/client-runtime';
@@ -188,7 +194,12 @@ import {
   resolveOriginPrivacyMode,
 } from '@agiworkforce/artifacts';
 import { getProviderModeForModel } from '../../lib/localByokHandoff';
-import { useStreamingArtifactSync } from '../../hooks/use-streaming-artifact';
+import {
+  INTERRUPTED_ARTIFACT_TITLE,
+  isUneditedPartial,
+  useStreamingArtifactSync,
+} from '../../hooks/use-streaming-artifact';
+import { usePagePreviews } from '../../hooks/use-page-previews';
 import { useArtifactsStore, generatedFileArtifactId } from '../../stores/artifacts-store';
 import {
   useChatStore,
@@ -217,9 +228,10 @@ import { ToolTimeline, type ToolEntry } from './ToolTimeline';
 import type { SearchResponse, SearchResult, MediaGenerationResult } from '../../types/search-media';
 import { hasWebSearchSources } from '../../types/message-metadata';
 import { hasVisibleContent } from '../../lib/continue-generation';
-import type { GeneratedDocument } from '../../types/message-metadata';
+import type { GeneratedDocument, PaywallRecoveryAction } from '../../types/message-metadata';
 import { ThinkingBlock } from '../ThinkingBlock';
 import { mergeAdjacentThinkingSegments } from '../../lib/mergeThinkingSegments';
+import { timelineReasoning } from '../../lib/timelineReasoning';
 import {
   loadWorkbookSheets,
   pptxToSlidesMarkdown,
@@ -269,7 +281,8 @@ import {
   collectMessageResearchSources,
   orderSourcesByCitation,
 } from '@agiworkforce/unified-chat/message-sources';
-import { rendersResearchPlan } from '../../utils/research-plan';
+import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
+import { ResearchOfferCard } from '../research/ResearchOfferCard';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
 import { getImageModelLabel, type ImageAspectRatio } from '../../lib/imageGenerationOptions';
@@ -390,6 +403,7 @@ interface Attachment {
 }
 
 const MAX_INLINE_GENERATED_TEXT_BYTES = 2 * 1024 * 1024;
+const STEP_PREVIEW_PAGES = 2;
 const TURN_FAILED_LEAD = 'Response failed';
 const USER_MESSAGE_COLLAPSE_HEIGHT_PX = 320;
 const VIDEO_MAX_RETRIES = 2;
@@ -575,6 +589,8 @@ interface Message {
     movedReason?: string;
     /** `X-AGI-Route-Lane` value naming the lane that served this turn. */
     routeLane?: string;
+    /** The server would have run this turn as Work on a plan that includes it. */
+    workWithheld?: string;
     /** False when an Work turn did not get the durable transport. */
     turnDetachable?: boolean;
     /** The model id the composer asked for, which Auto may have routed away from. */
@@ -592,6 +608,7 @@ interface Message {
     thinkingContent?: string;
     /** True while the thinking content is still streaming */
     isThinkingStreaming?: boolean;
+    researchOffer?: boolean;
     /** ISO timestamp when thinking started */
     thinkingStartedAt?: string;
     /** ISO timestamp when thinking completed */
@@ -670,7 +687,7 @@ interface Message {
     paywall?: {
       feature: string;
       requiredTier: string;
-      recoveryAction?: 'upgrade' | 'subscribe' | 'manage_billing' | 'view_usage' | 'top_up';
+      recoveryAction?: PaywallRecoveryAction;
     };
     /**
      * Parsed interactive cards. The union already encodes whether a body was
@@ -872,6 +889,15 @@ const MessageBubbleComponent = function MessageBubble({
   // Attachment image rendering (claude.ai parity): the opened lightbox image and
   // the set of attachment ids whose <img> failed to load (broken-image fallback).
   const [lightboxAttachment, setLightboxAttachment] = useState<Attachment | null>(null);
+  const [openStepImages, setOpenStepImages] = useState<{
+    images: { src: string; alt: string }[];
+    index: number;
+  } | null>(null);
+  const handleOpenStepImage = useCallback(
+    (images: readonly { src: string; alt: string }[], index: number) =>
+      setOpenStepImages({ images: images.map((image) => ({ ...image })), index }),
+    [],
+  );
   const [brokenAttachmentIds, setBrokenAttachmentIds] = useState<Set<string>>(
     () => new Set<string>(),
   );
@@ -1530,12 +1556,32 @@ const MessageBubbleComponent = function MessageBubble({
   // turn that is actually streaming.
   const streamingBlock = message.isStreaming ? trailingArtifactBlock : null;
 
+  const settledPartial =
+    !isUser &&
+    !message.isStreaming &&
+    !awaitingApproval &&
+    (message.metadata?.finishReason === 'stopped' ||
+      (message.metadata as { truncated?: unknown } | undefined)?.truncated === true);
+
   useStreamingArtifactSync({
     messageId: message.id,
     conversationId: artifactConversationId,
     isStreaming: Boolean(message.isStreaming),
     block: trailingArtifactBlock,
+    settledPartial,
   });
+
+  const unfinishedArtifactId = useMemo(
+    () =>
+      settledPartial && trailingArtifactBlock
+        ? computeDerivedArtifactId(
+            artifactConversationId,
+            message.id,
+            trailingArtifactBlock.ordinal,
+          )
+        : null,
+    [settledPartial, trailingArtifactBlock, artifactConversationId, message.id],
+  );
 
   // ── Tool/provider-generated files (`x_generated_files` → metadata) ────────
   // Bytes live behind the authenticated same-origin /api/files/{id} route.
@@ -1730,13 +1776,23 @@ const MessageBubbleComponent = function MessageBubble({
           content: f.uri,
           generatedFile: generatedFileRecords.get(f.id),
         });
-      } else if (f.kind === 'pptx' || f.kind === 'xlsx') {
+      } else if (f.kind === 'pptx') {
+        const preview = officePreviews[f.id];
+        out.push({
+          id: generatedFileArtifactId(f.id),
+          type: 'presentation',
+          language: 'markdown',
+          title: f.fileName,
+          content: typeof preview === 'string' ? preview : '',
+          generatedFile: generatedFileRecords.get(f.id),
+        });
+      } else if (f.kind === 'xlsx') {
         const preview = officePreviews[f.id];
         if (typeof preview === 'string' && preview) {
           out.push({
             id: generatedFileArtifactId(f.id),
-            type: f.kind === 'pptx' ? 'presentation' : 'spreadsheet',
-            language: f.kind === 'pptx' ? 'markdown' : 'csv',
+            type: 'spreadsheet',
+            language: 'csv',
             title: f.fileName,
             content: preview,
             generatedFile: generatedFileRecords.get(f.id),
@@ -1841,6 +1897,23 @@ const MessageBubbleComponent = function MessageBubble({
       }
       const existing = merged[index];
       if (
+        existing?.interrupted &&
+        promoted.content !== existing.content &&
+        promoted.content.startsWith(existing.content.trimEnd()) &&
+        useArtifactsStore.getState().getArtifactVersions(existing.id).length <= 1
+      ) {
+        merged[index] = {
+          ...existing,
+          content: promoted.content,
+          title:
+            existing.title === INTERRUPTED_ARTIFACT_TITLE
+              ? (promoted.title ?? existing.title)
+              : existing.title,
+          interrupted: false,
+        };
+        continue;
+      }
+      if (
         existing &&
         promoted.type === 'html' &&
         promoted.content.includes('<svg') &&
@@ -1849,8 +1922,21 @@ const MessageBubbleComponent = function MessageBubble({
         merged[index] = { ...existing, content: promoted.content, title: promoted.title };
       }
     }
-    return merged;
+    if (unfinishedArtifactId === null || !trailingArtifactBlock) return merged;
+    return merged.map((artifact) =>
+      artifact.id === unfinishedArtifactId &&
+      !artifact.interrupted &&
+      isUneditedPartial(
+        artifact.content,
+        useArtifactsStore.getState().getArtifactVersions(artifact.id).length,
+        trailingArtifactBlock.content,
+      )
+        ? { ...artifact, interrupted: true }
+        : artifact,
+    );
   }, [
+    unfinishedArtifactId,
+    trailingArtifactBlock,
     visibleExistingArtifacts,
     extractedArtifacts,
     generatedFileArtifacts,
@@ -2167,7 +2253,6 @@ const MessageBubbleComponent = function MessageBubble({
     };
   }, [
     message.content,
-    proseContent,
     toolStepSplit,
     artifacts,
     inlineArtifacts.length,
@@ -2388,6 +2473,26 @@ const MessageBubbleComponent = function MessageBubble({
   const voiceModeActive = useVoiceModeActive();
   const setVoiceActivityMessageId = useVoiceSessionStore((state) => state.setActivityMessageId);
   const canonicalActivity = !isUser ? message.metadata?.agentActivity : undefined;
+  const previewedFile = useMemo(() => {
+    if (message.isStreaming) return null;
+    const entries = canonicalActivity?.entries ?? [];
+    for (let index = entries.length - 1; index >= 0; index -= 1) {
+      const entry = entries[index];
+      if (entry?.kind === 'artifact' && FILE_PAGE_PREVIEW_MIME_TYPES.includes(entry.mimeType)) {
+        return { entryId: entry.id, fileId: entry.artifactId };
+      }
+    }
+    return null;
+  }, [canonicalActivity, message.isStreaming]);
+  const filePreviews = usePagePreviews(previewedFile?.fileId ?? null);
+  const stepImagesFor = useMemo(() => {
+    if (!previewedFile || filePreviews.status !== 'ready') return undefined;
+    const images = filePreviews.manifest.pages.slice(0, STEP_PREVIEW_PAGES).map((page) => ({
+      src: filePagePreviewPath(previewedFile.fileId, page.page),
+      alt: `Page ${page.page}`,
+    }));
+    return (entry: { id: string }) => (entry.id === previewedFile.entryId ? images : []);
+  }, [previewedFile, filePreviews]);
   /**
    * A screen step's picture lives on the tool entry this machine wrote, never
    * on the run's event stream, so the timeline is handed a lookup rather than a
@@ -2400,12 +2505,42 @@ const MessageBubbleComponent = function MessageBubble({
       )?.resultImage,
     [message.metadata?.tools],
   );
+  const answerTextOnScreen = cleanedContent.trim().length > 0;
+  const researchSummary = useMemo(
+    () =>
+      !isUser && !message.isStreaming && message.metadata?.research?.phase === 'complete'
+        ? researchTranscriptSummary(cleanedContent)
+        : '',
+    [isUser, message.isStreaming, message.metadata?.research?.phase, cleanedContent],
+  );
   const placeholderOnlyActivity =
     canonicalActivity !== undefined &&
     !isAgiWorkTurn &&
     message.isStreaming === true &&
+    !answerTextOnScreen &&
     canonicalActivity.entries.every(isLocalPlaceholderActivityEntry);
-  const activityTimeline = placeholderOnlyActivity ? undefined : canonicalActivity;
+  const settledActivity = useMemo(
+    () =>
+      canonicalActivity && !message.isStreaming
+        ? { ...canonicalActivity, entries: withoutGenerationProgress(canonicalActivity.entries) }
+        : canonicalActivity,
+    [canonicalActivity, message.isStreaming],
+  );
+  const activityTimeline = placeholderOnlyActivity ? undefined : settledActivity;
+  const generationOnlyActivity =
+    activityTimeline !== undefined &&
+    !isAgiWorkTurn &&
+    message.isStreaming === true &&
+    activityTimeline.entries.every(
+      (entry) => isLocalPlaceholderActivityEntry(entry) || isGenerationProgressEntry(entry),
+    ) &&
+    !timelineReasoning(message.id, message.metadata).some((block) => block.content.trim());
+  const showWaitingLabel =
+    (placeholderOnlyActivity || generationOnlyActivity) && !answerTextOnScreen;
+  const stopAnnouncedByList =
+    isLatestTurn &&
+    !message.isStreaming &&
+    buildStreamAnnouncement(message) === RESPONSE_STOPPED_MESSAGE;
   const chatConversationId = message.sessionId ?? activeConversationId;
   const toolsAllowedForChat = useToolsAllowedForChat(chatConversationId);
   const allowForChat = useChatToolAllowanceStore((state) => state.allowForChat);
@@ -2722,7 +2857,9 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser && onAgiWorkPlanDecision && message.metadata?.agiWorkPlan?.length ? (
             <AgiWorkPlanReview
               steps={message.metadata.agiWorkPlan}
-              awaitingApproval={message.metadata.agiWorkPlanReview?.awaitingApproval === true}
+              awaitingApproval={
+                isLatestTurn && message.metadata.agiWorkPlanReview?.awaitingApproval === true
+              }
               runFinished={!message.isStreaming}
               busy={isRetryingResearch || (message.isStreaming ?? false)}
               onDecision={(decision) => onAgiWorkPlanDecision(message.id, decision)}
@@ -2739,38 +2876,62 @@ const MessageBubbleComponent = function MessageBubble({
             />
           )}
 
-          {!isUser && activityTimeline && !voiceModeActive && (
-            <AgentActivityTimeline
-              className="mb-3"
-              // `defaultExpanded` only seeds AgentActivityTimeline's own expand
-              // state on mount -- the notice condition below only becomes true
-              // once streaming ends, long after this component already mounted
-              // collapsed. Keying on it forces the one remount that lets the
-              // failed-tool row start open instead of needing a click.
-              key={showNoSearchResultsNotice ? `${message.id}-no-sources` : message.id}
-              activity={activityTimeline}
-              {...(toolStepSplit.notes.length > 0 ? { notes: toolStepSplit.notes } : {})}
-              {...(isAgiWorkTurn ? { workMode: AGI_WORK_MODE } : {})}
-              {...(!message.isStreaming && searchSources.length > 0
-                ? { sourceCount: searchSources.length }
-                : {})}
-              defaultExpanded={showNoSearchResultsNotice}
-              onApprove={resolveToolApproval ? handleApproveTool : undefined}
-              onApproveForChat={
-                resolveToolApproval && chatConversationId ? handleApproveToolForChat : undefined
-              }
-              onReject={resolveToolApproval ? handleRejectTool : undefined}
-              isApprovalExpired={() => approvalTurnExpired}
-              onResend={resolveToolApproval && onRegenerate ? handleResendTool : undefined}
-              {...(turnFailureReason ? { failureReason: turnFailureReason } : {})}
-              {...(turnFailureActions ? { failureActions: turnFailureActions } : {})}
-              screenshotFor={screenshotForToolCall}
-              renderInputRequest={renderActivityInputRequest}
-              renderApprovalRequest={renderApprovalRequest}
-              renderConnectorMark={renderConnectorStepMark}
-              {...connectRetryHandler}
-            />
+          {!isUser && showWaitingLabel && !voiceModeActive && (
+            <p
+              aria-hidden="true"
+              className="mb-3 flex h-8 items-center text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground pointer-coarse:h-11"
+              data-testid="activity-row-reserve"
+            >
+              <span className="chat-activity-shimmer">Thinking</span>
+            </p>
           )}
+
+          {!isUser &&
+            activityTimeline &&
+            !generationOnlyActivity &&
+            !voiceModeActive &&
+            !message.metadata?.research && (
+              <AgentActivityTimeline
+                className="mb-3"
+                // `defaultExpanded` only seeds AgentActivityTimeline's own expand
+                // state on mount -- the notice condition below only becomes true
+                // once streaming ends, long after this component already mounted
+                // collapsed. Keying on it forces the one remount that lets the
+                // failed-tool row start open instead of needing a click.
+                key={showNoSearchResultsNotice ? `${message.id}-no-sources` : message.id}
+                activity={activityTimeline}
+                {...(stopAnnouncedByList ? { announceStopped: false } : {})}
+                {...(toolStepSplit.notes.length > 0 ? { notes: toolStepSplit.notes } : {})}
+                reasoning={timelineReasoning(message.id, message.metadata)}
+                answerStarted={answerTextOnScreen}
+                {...(isAgiWorkTurn ? { workMode: AGI_WORK_MODE } : {})}
+                {...(!message.isStreaming && citedSources.length > 0
+                  ? {
+                      sourceCount: message.metadata?.research
+                        ? searchSources.length
+                        : citedSources.length,
+                      citedSourceUrls: citedSources.map((source) => source.url),
+                    }
+                  : {})}
+                defaultExpanded={showNoSearchResultsNotice}
+                onApprove={resolveToolApproval ? handleApproveTool : undefined}
+                onApproveForChat={
+                  resolveToolApproval && chatConversationId ? handleApproveToolForChat : undefined
+                }
+                onReject={resolveToolApproval ? handleRejectTool : undefined}
+                isApprovalExpired={() => approvalTurnExpired}
+                onResend={resolveToolApproval && onRegenerate ? handleResendTool : undefined}
+                {...(turnFailureReason ? { failureReason: turnFailureReason } : {})}
+                {...(turnFailureActions ? { failureActions: turnFailureActions } : {})}
+                screenshotFor={screenshotForToolCall}
+                onOpenStepImage={handleOpenStepImage}
+                {...(stepImagesFor ? { stepImagesFor } : {})}
+                renderInputRequest={renderActivityInputRequest}
+                renderApprovalRequest={renderApprovalRequest}
+                renderConnectorMark={renderConnectorStepMark}
+                {...connectRetryHandler}
+              />
+            )}
 
           {/* A turn that failed before it produced any activity has no run
               spine to hang the reason on, so it gets the same single row on
@@ -2795,24 +2956,27 @@ const MessageBubbleComponent = function MessageBubble({
             (() => {
               const segments = message.metadata?.thinkingSegments;
               const tools = toolTimeline;
+              const reasoningInActivityRow = Boolean(activityTimeline) && !voiceModeActive;
 
               if (segments && segments.length > 0) {
                 const groups = mergeAdjacentThinkingSegments(segments, tools);
                 const blocks: React.ReactNode[] = [];
 
                 groups.forEach(({ segment: seg, toolAfter: tool }, i) => {
-                  blocks.push(
-                    <div key={`thinking-seg-${seg.id}`} className="mb-2">
-                      <ThinkingBlock
-                        content={seg.content}
-                        isStreaming={seg.isStreaming}
-                        startedAt={seg.startedAt}
-                        completedAt={seg.completedAt ?? undefined}
-                        durationSeconds={seg.durationSeconds}
-                        defaultExpanded={seg.isStreaming}
-                      />
-                    </div>,
-                  );
+                  if (!reasoningInActivityRow) {
+                    blocks.push(
+                      <div key={`thinking-seg-${seg.id}`} className="mb-2">
+                        <ThinkingBlock
+                          content={seg.content}
+                          isStreaming={seg.isStreaming}
+                          startedAt={seg.startedAt}
+                          completedAt={seg.completedAt ?? undefined}
+                          durationSeconds={seg.durationSeconds}
+                          defaultExpanded={seg.isStreaming}
+                        />
+                      </div>,
+                    );
+                  }
 
                   if (tool) {
                     blocks.push(
@@ -2850,11 +3014,11 @@ const MessageBubbleComponent = function MessageBubble({
                   );
                 }
 
-                return <div className="mb-3 space-y-0">{blocks}</div>;
+                return blocks.length > 0 ? <div className="mb-3 space-y-0">{blocks}</div> : null;
               }
 
               // Legacy single-block path
-              if (message.metadata?.thinkingContent) {
+              if (message.metadata?.thinkingContent && !reasoningInActivityRow) {
                 return (
                   <div className="mb-3">
                     <ThinkingBlock
@@ -2909,7 +3073,11 @@ const MessageBubbleComponent = function MessageBubble({
 
           {newsStories.length > 0 ? <NewsStoriesCard stories={newsStories} /> : null}
 
-          {!isUser && proseIsStreaming && cleanedContent.trim() && !activityTimeline ? (
+          {!isUser &&
+          proseIsStreaming &&
+          cleanedContent.trim() &&
+          !activityTimeline &&
+          !placeholderOnlyActivity ? (
             <div className="mb-2 flex items-center">
               <AgiMark size={16} spinning />
             </div>
@@ -2943,16 +3111,16 @@ const MessageBubbleComponent = function MessageBubble({
               !cleanedContent.trim() &&
               !streamingBlock &&
               !activityTimeline &&
+              !(placeholderOnlyActivity && !voiceModeActive) &&
               // A tool card is its own step's progress indicator, same as the
               // media cards below; "Thinking..." on top claims a second step.
               toolTimeline.length === 0 &&
               !message.metadata?.isExecutingCode &&
               !message.metadata?.codeExecutionResult &&
               !media ? (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <AgiMark size={16} spinning />
-                  <span className="text-sm">Generating response…</span>
-                </div>
+                <p className="not-prose m-0 py-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground">
+                  <span className="chat-activity-shimmer">Thinking</span>
+                </p>
               ) : producedNoVisibleOutput ? (
                 <TranscriptNotice
                   surface="bare"
@@ -2975,7 +3143,7 @@ const MessageBubbleComponent = function MessageBubble({
                   ) : (
                     <CodeBlockEditorContext.Provider value={isUser ? null : openCodeBlockInEditor}>
                       <MarkdownContent
-                        content={leadProse}
+                        content={researchSummary || leadProse}
                         citations={canLinkNumericCitations ? citationsByMarker : searchSources}
                         trustedImageUrls={trustedImageUrls}
                         linkifyNumericCitations={canLinkNumericCitations}
@@ -2993,7 +3161,11 @@ const MessageBubbleComponent = function MessageBubble({
                     </AnswerImageRendererContext.Provider>
                   );
                   return (
-                    <StreamAnnouncer text={cleanedContent} isStreaming={proseIsStreaming}>
+                    <StreamAnnouncer
+                      text={cleanedContent}
+                      isStreaming={proseIsStreaming}
+                      flushTail={!stopAnnouncedByList}
+                    >
                       {formatCardType ? (
                         <MessageFormatCard
                           content={leadProse}
@@ -3279,6 +3451,13 @@ const MessageBubbleComponent = function MessageBubble({
               onClose={() => setLightboxAttachment(null)}
             />
           )}
+          {openStepImages && (
+            <ImageLightbox
+              images={openStepImages.images}
+              initialIndex={openStepImages.index}
+              onClose={() => setOpenStepImages(null)}
+            />
+          )}
 
           {/* Code blocks are rendered exactly once by <MarkdownContent> above
               (syntax-highlighted by Shiki, with a copy button + lang label).
@@ -3296,7 +3475,7 @@ const MessageBubbleComponent = function MessageBubble({
             <InlineArtifactCards artifacts={inlineArtifacts} />
           )}
 
-          {!isUser && trailingProse && (
+          {!isUser && trailingProse && !researchSummary && (
             <div
               dir="auto"
               data-testid="message-trailing-prose"
@@ -3331,6 +3510,10 @@ const MessageBubbleComponent = function MessageBubble({
               </AnswerImageRendererContext.Provider>
             </div>
           )}
+
+          {!isUser && !message.isStreaming && message.metadata?.researchOffer ? (
+            <ResearchOfferCard messageId={message.id} />
+          ) : null}
 
           {!isUser && hasInterruptedArtifact && (
             <div
@@ -3625,6 +3808,10 @@ const MessageBubbleComponent = function MessageBubble({
             </div>
           )}
 
+          {!isUser && !message.isStreaming && message.metadata?.workWithheld && (
+            <WorkWithheldNotice />
+          )}
+
           {!isUser && message.metadata?.turnDetachable === false && (
             <div
               role="status"
@@ -3676,20 +3863,26 @@ const MessageBubbleComponent = function MessageBubble({
             </div>
           )}
 
-          {!isUser && !message.isStreaming && searchSources.length > 0 && (
-            <div className="mt-2 flex items-center justify-end gap-2">
-              {awaitingApproval && (
-                <span className="text-xs text-muted-foreground">Sources so far</span>
-              )}
-              <SourcesControl
-                messageId={message.id}
-                cited={citedSources}
-                more={moreSources}
-                query={searchQuery}
-                memories={memoryCitations}
-              />
-            </div>
-          )}
+          {!isUser &&
+            !message.isStreaming &&
+            searchSources.length > 0 &&
+            (awaitingApproval ||
+              Boolean(message.metadata?.research) ||
+              citedSources.length > 1) && (
+              <div className="mt-2 flex items-center justify-end gap-2">
+                {awaitingApproval && (
+                  <span className="text-xs text-muted-foreground">Sources so far</span>
+                )}
+                <SourcesControl
+                  messageId={message.id}
+                  cited={citedSources}
+                  more={moreSources}
+                  query={searchQuery}
+                  memories={memoryCitations}
+                  countCitedOnly={!awaitingApproval && !message.metadata?.research}
+                />
+              </div>
+            )}
 
           {awaitingApproval && (
             <div className="mt-2">
@@ -3706,7 +3899,7 @@ const MessageBubbleComponent = function MessageBubble({
             </div>
           )}
 
-          {!isUser && <StreamPhaseNotice messageId={message.id} />}
+          {!isUser && <StreamPhaseNotice messageId={message.id} workTask={isAgiWorkTurn} />}
 
           {!isUser && message.metadata?.contentSaveConflict && (
             <div className="mt-2">
@@ -3785,7 +3978,7 @@ const MessageBubbleComponent = function MessageBubble({
               <div
                 data-testid="message-action-row"
                 className={cn(
-                  'flex min-w-0 max-w-full flex-wrap items-center gap-1 transition-opacity',
+                  'flex min-w-0 max-w-full flex-wrap items-center gap-0 transition-opacity',
                   ACTION_ROW_MIN_HEIGHT,
                   isUser || !isLatestTurn
                     ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100'
@@ -4209,7 +4402,7 @@ const MessageBubbleComponent = function MessageBubble({
                 <span
                   data-testid="message-answered-by"
                   className={cn(
-                    'max-w-full truncate text-caption leading-tight text-[var(--chat-text-muted)]',
+                    'min-w-0 flex-1 basis-0 truncate text-caption leading-tight text-[var(--chat-text-muted)]',
                     'opacity-0 transition-opacity duration-quick group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100',
                   )}
                 >

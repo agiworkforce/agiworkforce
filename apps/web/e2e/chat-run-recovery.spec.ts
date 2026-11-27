@@ -187,7 +187,14 @@ test.describe('chat run recovery', () => {
     await page.goto('/chat');
     await streamSearchTurn(page, mock);
 
+    const showActivity = page.getByRole('button', { name: /show agent activity/i }).first();
+    if (await showActivity.isVisible().catch(() => false)) await showActivity.click();
     const transcript = page.getByTestId('agent-activity-rows').first();
+    await expect(transcript).not.toContainText(SEARCH_QUERY);
+    await transcript
+      .getByRole('button', { name: /^Search(?:ed|ing) the web$/ })
+      .first()
+      .click();
     await expect(transcript).toContainText(SEARCH_QUERY);
     for (const source of SOURCES) {
       await expect(transcript.getByRole('link', { name: source.title })).toHaveCount(0);
