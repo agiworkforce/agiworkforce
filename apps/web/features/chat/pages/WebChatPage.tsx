@@ -467,6 +467,10 @@ import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { requestUsageResetReminder } from '@/features/chat/lib/usage-reset-reminder';
 import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
 import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-selection';
+import {
+  IN_FLIGHT_TURN_SETTLED_EVENT,
+  type InFlightTurnSettledDetail,
+} from '@/lib/hooks/inFlightTurnRecovery';
 
 // A fresh [] each render changes the identity every time and defeats the
 // memoization below, which is what the exhaustive-deps warning was pointing at.
@@ -2337,6 +2341,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         'Your response is ready.',
     });
   }, [isStreaming, displayedMessages, chatError, displayedConversation, browserReplyReady]);
+
+  useEffect(() => {
+    if (!authLoaded || !activeConversationId) return;
+    const reread = (event: Event) => {
+      const detail = (event as CustomEvent<InFlightTurnSettledDetail>).detail;
+      if (detail?.conversationId !== activeConversationId) return;
+      void refreshOpenConversation(activeConversationId);
+    };
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+    return () => window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, reread);
+  }, [activeConversationId, authLoaded, refreshOpenConversation]);
 
   useEffect(() => {
     if (!authLoaded || !activeConversationId) return;
