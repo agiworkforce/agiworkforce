@@ -1,7 +1,7 @@
 import { type AgiThemeMode } from '@agiworkforce/design-tokens';
-import { BarChart3, Download } from 'lucide-react';
+import { BarChart3, Download, Table2 } from 'lucide-react';
 import { Suspense, lazy, useId, useMemo, useRef, useState } from 'react';
-import { translateUiPlural } from '@agiworkforce/ui';
+import { Button, useUiTranslation } from '@agiworkforce/ui';
 import { toUserMessage } from '../../lib/network-error';
 import { cn } from '../../lib/utils';
 import type { Artifact } from '../../lib/types';
@@ -21,6 +21,12 @@ const ChartCanvas = lazy(() => import('./ChartCanvas'));
 
 const CHART_HEIGHT_PX = 320;
 const EXPORT_SCALE = 2;
+
+const ACTION_BUTTON_CLASS =
+  'h-8 w-8 p-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11';
+const ACTIONS_CLASS =
+  'flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-quick group-hover/chart:opacity-100 group-focus-within/chart:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100';
+const CELL_CLASS = 'border-b border-[var(--chat-border-subtle)] px-3 py-2';
 
 export interface ChartArtifactProps {
   artifact: Artifact;
@@ -46,6 +52,7 @@ async function downloadChartPng(
   const { width, height } = svg.getBoundingClientRect();
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.style.fontFamily = getComputedStyle(container).fontFamily;
   clone.setAttribute('width', String(width));
   clone.setAttribute('height', String(height));
   const source = new XMLSerializer().serializeToString(clone);
@@ -89,14 +96,17 @@ function ChartFallback({
 }) {
   return (
     <div
-      className={cn('flex flex-col bg-background border rounded-lg overflow-hidden', className)}
+      className={cn(
+        'flex flex-col overflow-hidden rounded-lg border border-[var(--chat-border-subtle)] whitespace-normal font-[family-name:var(--chat-font-sans)]',
+        className,
+      )}
       data-testid="chart-artifact-fallback"
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b bg-muted/30 text-muted-foreground">
-        <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="text-xs">{reason}</span>
+      <div className="flex items-center gap-2 px-3 py-2 text-[var(--chat-text-secondary)]">
+        <BarChart3 className="h-4 w-4" aria-hidden="true" />
+        <span className="text-sm">{reason}</span>
       </div>
-      <pre className="p-3 text-xs text-foreground whitespace-pre-wrap break-words overflow-auto max-h-[400px]">
+      <pre className="max-h-[400px] overflow-auto whitespace-pre-wrap break-words px-3 pb-3 text-sm text-[var(--chat-text-primary)]">
         {content}
       </pre>
     </div>
@@ -104,6 +114,7 @@ function ChartFallback({
 }
 
 export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProps) {
+  const { t } = useUiTranslation('chat');
   const documentMode = useDocumentTheme();
   const mode: AgiThemeMode = isDark === undefined ? documentMode : isDark ? 'dark' : 'light';
 
@@ -112,8 +123,10 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
   const palette = useMemo(() => chartSeriesPalette(mode), [mode]);
   const chrome = useMemo(() => chartChrome(mode), [mode]);
   const summaryId = useId();
+  const dataId = useId();
   const canvasRef = useRef<HTMLDivElement>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [showData, setShowData] = useState(false);
 
   if (!parsed.ok) {
     return (
@@ -121,12 +134,21 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
     );
   }
 
-  const { kind, rows, series, totalRows } = parsed.spec;
-  const chartName = parsed.spec.title || artifact.title?.trim() || `${kind} chart`;
+  const { kind, rows, series, totalRows, yLabel } = parsed.spec;
+  const heading = parsed.spec.title || artifact.title?.trim() || yLabel || '';
+  const chartName = heading || `${kind} chart`;
+  const axisTitle = yLabel && yLabel !== heading ? yLabel : null;
+  const downloadLabel = t('chart.downloadPng', 'Download {{name}} as PNG', { name: chartName });
+  const dataLabel = showData
+    ? t('chart.hideData', 'Hide chart data')
+    : t('chart.showData', 'Show chart data');
 
   return (
     <div
-      className={cn('flex flex-col bg-background border rounded-lg overflow-hidden', className)}
+      className={cn(
+        'group/chart flex min-w-0 flex-col whitespace-normal font-[family-name:var(--chat-font-sans)] text-[var(--chat-text-primary)]',
+        className,
+      )}
       data-testid="chart-artifact"
       data-chart-kind={kind}
       role="figure"
@@ -136,49 +158,63 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
       <p id={summaryId} className="sr-only" data-testid="chart-artifact-summary">
         {summarizeChart(parsed.spec, artifact.title)}
       </p>
-      <h3 className="px-3 pt-3 pb-2 text-sm font-medium">{chartName}</h3>
-      <div className="flex items-center justify-between px-2 py-1.5 border-b bg-muted/30">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-2 py-1 rounded-compact bg-primary/10 text-primary text-xs font-medium">
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="capitalize">{kind}</span>
-          </div>
-          <span className="text-xs text-muted-foreground">
-            {translateUiPlural('chat', 'counts.chartPoints', rows.length, {
-              one: '{{count}} point',
-              other: '{{count}} points',
-            })}{' '}
-            ·{' '}
-            {translateUiPlural('chat', 'counts.chartSeries', series.length, {
-              one: '{{count}} series',
-              other: '{{count}} series',
-            })}
-          </span>
+      <div className="flex items-start justify-between gap-2">
+        {heading ? (
+          <h3
+            className="min-w-0 pt-1 text-base font-medium leading-6 wrap-anywhere"
+            data-testid="chart-artifact-title"
+          >
+            {heading}
+          </h3>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        <div className={ACTIONS_CLASS} data-testid="chart-artifact-actions">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowData((open) => !open)}
+            aria-label={dataLabel}
+            title={dataLabel}
+            aria-expanded={showData}
+            aria-controls={dataId}
+            className={ACTION_BUTTON_CLASS}
+          >
+            <Table2 className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (!canvasRef.current) return;
+              setExportError(null);
+              downloadChartPng(canvasRef.current, chrome.surface, chartFileName(chartName)).catch(
+                (error: unknown) =>
+                  setExportError(toUserMessage(error, 'The chart could not be downloaded.')),
+              );
+            }}
+            aria-label={downloadLabel}
+            title={downloadLabel}
+            className={ACTION_BUTTON_CLASS}
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (!canvasRef.current) return;
-            setExportError(null);
-            downloadChartPng(canvasRef.current, chrome.surface, chartFileName(chartName)).catch(
-              (error: unknown) =>
-                setExportError(toUserMessage(error, 'The chart could not be downloaded.')),
-            );
-          }}
-          className="flex h-7 items-center gap-1.5 rounded-compact px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-11"
-          aria-label={`Download ${chartName} as PNG`}
-        >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>PNG</span>
-        </button>
       </div>
+      {axisTitle ? (
+        <p className="text-sm text-[var(--chat-text-secondary)]" data-testid="chart-axis-title">
+          {axisTitle}
+        </p>
+      ) : null}
       {exportError ? (
-        <p role="alert" className="border-b px-3 py-1.5 text-xs text-danger-text">
+        <p role="alert" className="mt-1 text-sm text-danger-text">
           {exportError}
         </p>
       ) : null}
 
-      <div ref={canvasRef} className="p-3" style={{ height: CHART_HEIGHT_PX }}>
+      <div ref={canvasRef} className="mt-3" style={{ height: CHART_HEIGHT_PX }}>
         <ChartErrorBoundary
           resetKey={artifact.content}
           fallback={
@@ -192,7 +228,7 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
           <Suspense
             fallback={
               <div
-                className="flex h-full items-center justify-center text-xs text-muted-foreground"
+                className="flex h-full items-center justify-center text-sm text-[var(--chat-text-muted)]"
                 data-testid="chart-artifact-loading"
               >
                 Drawing chart…
@@ -209,48 +245,58 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
         </ChartErrorBoundary>
       </div>
 
-      <details className="border-t px-3 py-2 text-sm">
-        <summary className="cursor-pointer text-muted-foreground">View chart data</summary>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-left text-xs" aria-label={`${chartName} data`}>
-            <thead>
-              <tr>
-                <th scope="col" className="px-2 py-1">
-                  {parsed.spec.xLabel ?? parsed.spec.xKey}
+      <div id={dataId} hidden={!showData} className="mt-3 overflow-x-auto">
+        <table className="w-full border-collapse text-sm" aria-label={`${chartName} data`}>
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                className={cn(
+                  CELL_CLASS,
+                  'text-start font-medium text-[var(--chat-text-secondary)]',
+                )}
+              >
+                {parsed.spec.xLabel ?? parsed.spec.xKey}
+              </th>
+              {series.map((entry) => (
+                <th
+                  key={entry.dataKey}
+                  scope="col"
+                  className={cn(
+                    CELL_CLASS,
+                    'text-end font-medium text-[var(--chat-text-secondary)]',
+                  )}
+                >
+                  {entry.name ?? entry.dataKey}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                <th scope="row" className={cn(CELL_CLASS, 'text-start font-normal')}>
+                  {row[parsed.spec.xKey]}
                 </th>
                 {series.map((entry) => (
-                  <th key={entry.dataKey} scope="col" className="px-2 py-1 text-right">
-                    {entry.name ?? entry.dataKey}
-                  </th>
+                  <td key={entry.dataKey} className={cn(CELL_CLASS, 'text-end tabular-nums')}>
+                    {row[entry.dataKey]}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={index}>
-                  <th scope="row" className="px-2 py-1 font-normal">
-                    {row[parsed.spec.xKey]}
-                  </th>
-                  {series.map((entry) => (
-                    <td key={entry.dataKey} className="px-2 py-1 text-right">
-                      {row[entry.dataKey]}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {totalRows > rows.length && (
-        <div
-          className="border-t bg-muted/20 px-3 py-1.5 text-caption text-muted-foreground"
+        <p
+          className="mt-2 text-sm text-[var(--chat-text-muted)]"
           data-testid="chart-truncation-note"
         >
           Plotting the first {CHART_ROW_CAP} of {totalRows} points. Download the JSON for the full
           data.
-        </div>
+        </p>
       )}
     </div>
   );
