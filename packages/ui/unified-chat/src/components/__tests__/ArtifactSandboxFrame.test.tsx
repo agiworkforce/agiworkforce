@@ -111,6 +111,23 @@ describe('ArtifactSandboxFrame with a sandbox origin', () => {
     expect(frame.getAttribute('data-artifact-sandbox-origin')).toBe(SANDBOX_ORIGIN);
   });
 
+  it('lets the renderer origin run form submission without popups or top navigation', () => {
+    configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
+    renderFrame();
+    const tokens = (screen.getByTestId('frame').getAttribute('sandbox') ?? '').split(/\s+/u);
+
+    expect(tokens).toContain('allow-forms');
+    expect(tokens).not.toContain('allow-popups');
+    expect(tokens).not.toContain('allow-top-navigation');
+  });
+
+  it('keeps form submission off the fallback, which inherits the app policy', () => {
+    configureArtifactSandboxOrigin(null);
+    renderFrame();
+
+    expect(screen.getByTestId('frame').getAttribute('sandbox')).toBe('allow-scripts allow-modals');
+  });
+
   it('ships the artifact only after the renderer says it is ready', () => {
     configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
     renderFrame();

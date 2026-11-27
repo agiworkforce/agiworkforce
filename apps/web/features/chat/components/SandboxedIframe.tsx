@@ -396,7 +396,7 @@ export function SandboxedIframe({
         key={frameOwner.epoch}
         src={`${sandboxOrigin}/`}
         title={title}
-        sandbox="allow-scripts allow-same-origin"
+        sandbox="allow-scripts allow-same-origin allow-forms"
         className={className}
         style={style}
         onLoad={onLoad}
