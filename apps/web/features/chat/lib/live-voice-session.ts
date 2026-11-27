@@ -59,7 +59,9 @@ const TASK_STOPPED_INSTRUCTION =
   'The user stopped the task that was running. Do not report its result, and tell the user it was stopped only if they ask.';
 
 export const LIVE_SESSION_MESSAGE = {
-  microphoneDenied: 'Microphone access was denied. Allow the microphone to use voice mode.',
+  microphoneDenied:
+    'Microphone access was denied. Allow the microphone for this site in your browser settings, then try again.',
+  microphoneInUse: 'The microphone is being used by another app. Close it, then try again.',
   microphoneUnavailable: 'No microphone is available in this browser.',
   unsupported: 'This browser cannot open a voice connection.',
   connectionFailed: 'The voice connection could not be established.',
@@ -297,6 +299,9 @@ function microphoneError(error: unknown): LiveVoiceSessionError {
       LIVE_SESSION_MESSAGE.microphoneUnavailable,
       'microphone_unavailable',
     );
+  }
+  if (name === 'NotReadableError' || name === 'AbortError') {
+    return new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneInUse, 'microphone_in_use');
   }
   return new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.connectionFailed, 'microphone_failed');
 }

@@ -152,6 +152,7 @@ interface VoiceAttempt {
   authority: RequestAuthority;
   transcriptAuthority: RequestAuthority;
   conversationId: string | null;
+  discardedConversationId: string | null;
   session: LiveVoiceSession | null;
   ended: boolean;
   finalizing: boolean;
@@ -169,6 +170,7 @@ const RECONNECT_STABLE_MS = 30_000;
 const UNRECOVERABLE_START_CODES = new Set([
   'microphone_denied',
   'microphone_unavailable',
+  'microphone_in_use',
   'unsupported',
 ]);
 
@@ -428,14 +430,16 @@ function trackSessionBudget(session: LiveVoiceSession): void {
 
 function destinationIsCurrent(owner: VoiceAttempt): boolean {
   const sink = controller.sink;
-  return Boolean(
-    sink?.managed &&
-    owner.identity.isCurrent() &&
-    (sink.conversationId === owner.conversationId ||
-      (sink.conversationId === null &&
-        owner.sink.conversationId === null &&
-        sink.surface === owner.sink.surface)),
-  );
+  const sinkConversationId = sink?.conversationId ?? null;
+  const sameDestination =
+    sinkConversationId === owner.conversationId ||
+    (sinkConversationId === null &&
+      owner.sink.conversationId === null &&
+      sink?.surface === owner.sink.surface) ||
+    (owner.conversationId === null &&
+      sinkConversationId !== null &&
+      sinkConversationId === owner.discardedConversationId);
+  return Boolean(sink?.managed && owner.identity.isCurrent() && sameDestination);
 }
 
 function originalConversationIsManaged(owner: VoiceAttempt): boolean {
@@ -556,6 +560,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
     transcriptAuthority: null as unknown as RequestAuthority,
     conversationId:
       previous && reconnectState.active ? previous.conversationId : sink.conversationId,
+    discardedConversationId: null,
     session: null,
     ended: false,
     finalizing: false,
@@ -694,6 +699,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
     })
     .catch((error: unknown) => {
       if (!owner.session && startedWithoutConversation && owner.conversationId) {
+        owner.discardedConversationId = owner.conversationId;
         sink.onDiscardConversation?.(owner.conversationId);
         owner.conversationId = null;
       }
