@@ -30,6 +30,14 @@ const { StreamingMarkdownContent } = await import('../StreamingMarkdownContent')
 const { clearMermaidSvgCache } = await import('../MermaidDiagram');
 const { MARKDOWN_STREAM_CORPUS, RENDER_STREAM_RUNS, lines, streamChunks } =
   await import('../__fixtures__/markdownStreamCorpus');
+const {
+  REVEAL_FRAME_MS,
+  installRevealClock,
+  passFrame,
+  passTime,
+  settleReveal,
+  withoutRevealSpans,
+} = await import('./streamRevealClock');
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -92,7 +100,9 @@ function streamThrough(source: string, chunks: readonly string[]): Mounted {
   for (const chunk of chunks) {
     content += chunk;
     view.rerender(<StreamingMarkdownContent content={content} isStreaming />);
+    passFrame();
   }
+  settleReveal();
   expect(content).toBe(source);
   return view;
 }
@@ -109,7 +119,9 @@ const IN_PLACE_UPDATE_RESIDUE = / style=""/g;
 const STREAM_ANNOUNCER = /<span data-testid="stream-announcer"[\s\S]*?<\/span>/g;
 
 function markup(container: HTMLElement): string {
-  return container.innerHTML.replace(IN_PLACE_UPDATE_RESIDUE, '').replace(STREAM_ANNOUNCER, '');
+  return withoutRevealSpans(
+    container.innerHTML.replace(IN_PLACE_UPDATE_RESIDUE, '').replace(STREAM_ANNOUNCER, ''),
+  );
 }
 
 function renderedOnce(source: string): string {
@@ -118,6 +130,8 @@ function renderedOnce(source: string): string {
   view.unmount();
   return html;
 }
+
+installRevealClock();
 
 beforeEach(() => {
   hoisted.mermaidRender.mockReset();
@@ -171,12 +185,14 @@ describe('StreamingMarkdownContent, GFM table stability', () => {
     expect(view.container.querySelector('p')).toBeNull();
 
     view.rerender(<StreamingMarkdownContent content={'| Name | Value |\n| --- |'} isStreaming />);
+    settleReveal();
     expect(view.container.querySelector('table')).toBeNull();
     expect(view.container.querySelector('p')).toBeNull();
 
     view.rerender(
       <StreamingMarkdownContent content={'| Name | Value |\n| --- | --- |'} isStreaming />,
     );
+    settleReveal();
     expect(view.container.querySelector('table')).not.toBeNull();
     expect(view.container.querySelectorAll('th')).toHaveLength(2);
 
@@ -258,9 +274,7 @@ describe('StreamingMarkdownContent, mermaid never flashes its failure state', ()
   it('holds a mid-bracket diagram at pending instead of compiling it', async () => {
     const view = mountClient(<StreamingMarkdownContent content={MERMAID_PARTIAL} isStreaming />);
 
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
 
     expect(hoisted.mermaidRender).not.toHaveBeenCalled();
     expect(view.container.querySelector('[data-mermaid="pending"]')).not.toBeNull();
@@ -278,15 +292,12 @@ describe('StreamingMarkdownContent, mermaid never flashes its failure state', ()
     for (const chunk of streamChunks(MERMAID_COMPLETE, RENDER_STREAM_RUNS[0]!)) {
       content += chunk;
       view.rerender(<StreamingMarkdownContent content={content} isStreaming />);
-      await act(async () => {
-        await Promise.resolve();
-      });
+      await passTime(REVEAL_FRAME_MS);
       assertNoFailure(view.container, `after ${JSON.stringify(content)}`);
     }
+    settleReveal();
 
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
 
     assertNoFailure(view.container, 'at the end of the stream');
     expect(view.container.querySelector('[data-mermaid="ready"] svg')).not.toBeNull();
@@ -301,9 +312,7 @@ describe('StreamingMarkdownContent, mermaid never flashes its failure state', ()
     hoisted.mermaidRender.mockImplementation(compileLikeMermaid);
 
     const view = mountClient(<StreamingMarkdownContent content={MERMAID_COMPLETE} isStreaming />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
     const compilesWhenSettled = hoisted.mermaidRender.mock.calls.length;
     expect(view.container.querySelector('[data-mermaid="ready"]')).not.toBeNull();
 
@@ -311,10 +320,10 @@ describe('StreamingMarkdownContent, mermaid never flashes its failure state', ()
     for (const chunk of streamChunks(MERMAID_TRAILING_PROSE, RENDER_STREAM_RUNS[0]!)) {
       content += chunk;
       view.rerender(<StreamingMarkdownContent content={content} isStreaming />);
+      passFrame();
     }
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    settleReveal();
+    await passTime(ASYNC_SETTLE_MS);
 
     expect(hoisted.mermaidRender.mock.calls.length).toBe(compilesWhenSettled);
     expect(view.container.querySelector('[data-mermaid="ready"] svg')).not.toBeNull();
@@ -326,9 +335,7 @@ describe('StreamingMarkdownContent, mermaid never flashes its failure state', ()
     hoisted.mermaidRender.mockResolvedValue({ svg: MERMAID_SVG });
 
     const first = mountClient(<MarkdownContent content={MERMAID_COMPLETE} />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
     expect(first.container.querySelector('[data-mermaid="ready"] svg')).not.toBeNull();
     first.unmount();
 
@@ -343,9 +350,7 @@ describe('StreamingMarkdownContent, mermaid never flashes its failure state', ()
 describe('MarkdownContent, the streaming gate reaches the diagram', () => {
   it('does not compile a partial diagram when the caller says it is streaming', async () => {
     const view = mountClient(<MarkdownContent content={MERMAID_PARTIAL} isStreaming />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
 
     expect(hoisted.mermaidRender).not.toHaveBeenCalled();
     expect(view.container.querySelector('[data-mermaid="pending"]')).not.toBeNull();
@@ -357,9 +362,7 @@ describe('MarkdownContent, the streaming gate reaches the diagram', () => {
     hoisted.mermaidRender.mockRejectedValue(new Error('Parse error on line 2'));
 
     const view = mountClient(<MarkdownContent content={MERMAID_PARTIAL} />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
 
     expect(hoisted.mermaidRender).toHaveBeenCalledOnce();
     expect(view.container.querySelector('[data-mermaid="failed"]')).not.toBeNull();
@@ -374,9 +377,7 @@ describe('MarkdownContent, the streaming gate reaches the highlighter', () => {
 
   it('does not tokenise a fence the caller says is still streaming', async () => {
     const view = mountClient(<MarkdownContent content={FENCE} isStreaming />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
 
     expect(hoisted.highlightToLines).not.toHaveBeenCalled();
     expect(view.container.querySelector('code')?.textContent).toBe(FENCE_BODY);
@@ -386,9 +387,7 @@ describe('MarkdownContent, the streaming gate reaches the highlighter', () => {
 
   it('tokenises the same fence once the caller is no longer streaming', async () => {
     const view = mountClient(<MarkdownContent content={FENCE} />);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, ASYNC_SETTLE_MS));
-    });
+    await passTime(ASYNC_SETTLE_MS);
 
     expect(hoisted.highlightToLines).toHaveBeenCalledExactlyOnceWith(FENCE_BODY, 'ts');
 

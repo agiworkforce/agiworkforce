@@ -38,15 +38,21 @@ export function useStreamAnnouncement(
   text: string,
   isStreaming: boolean,
   intervalMs: number = STREAM_ANNOUNCE_INTERVAL_MS,
+  flushTail: boolean = true,
 ): string {
   const [announcement, setAnnouncement] = useState('');
   const latestRef = useRef(text);
   const consumedRef = useRef(0);
   const wasStreamingRef = useRef(false);
+  const flushTailRef = useRef(flushTail);
 
   useEffect(() => {
     latestRef.current = text;
   }, [text]);
+
+  useEffect(() => {
+    flushTailRef.current = flushTail;
+  }, [flushTail]);
 
   useEffect(() => {
     if (!isStreaming) return;
@@ -71,7 +77,7 @@ export function useStreamAnnouncement(
     wasStreamingRef.current = false;
     const tail = latestRef.current.slice(consumedRef.current).trim();
     consumedRef.current = latestRef.current.length;
-    if (tail) setAnnouncement(announcementPlainText(tail));
+    if (tail && flushTailRef.current) setAnnouncement(announcementPlainText(tail));
     const clearId = setTimeout(() => setAnnouncement(''), STREAM_ANNOUNCE_CLEAR_MS);
     return () => clearTimeout(clearId);
   }, [isStreaming]);
@@ -84,6 +90,11 @@ export interface StreamAnnouncerProps {
   text: string;
   isStreaming: boolean;
   announceIntervalMs?: number;
+  /**
+   * False when the surface already announces that the answer stopped, so the
+   * unread tail of a stopped answer is not read out after that announcement.
+   */
+  flushTail?: boolean;
   children: React.ReactNode;
 }
 
@@ -91,9 +102,10 @@ export function StreamAnnouncer({
   text,
   isStreaming,
   announceIntervalMs,
+  flushTail,
   children,
 }: StreamAnnouncerProps) {
-  const announcement = useStreamAnnouncement(text, isStreaming, announceIntervalMs);
+  const announcement = useStreamAnnouncement(text, isStreaming, announceIntervalMs, flushTail);
   const [hasStreamed, setHasStreamed] = useState(isStreaming);
   if (isStreaming && !hasStreamed) setHasStreamed(true);
   return (

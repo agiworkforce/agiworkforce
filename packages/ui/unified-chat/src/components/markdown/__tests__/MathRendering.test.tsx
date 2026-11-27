@@ -18,7 +18,9 @@ vi.mock('../HighlightedCode', async (importOriginal) => ({
 
 const { MarkdownContent } = await import('../MarkdownContent');
 const { StreamingMarkdownContent } = await import('../StreamingMarkdownContent');
+const { installRevealClock, passFrame, settleReveal } = await import('./streamRevealClock');
 
+installRevealClock();
 afterEach(cleanup);
 
 function annotations(container: HTMLElement): string[] {
@@ -56,8 +58,10 @@ describe.each(MATH_DELIMITERS)('math with $name delimiters', ({ open, close, dis
         rerender(
           <StreamingMarkdownContent content={content.slice(0, end)} isStreaming announce={false} />,
         );
+        passFrame();
       }
       rerender(<StreamingMarkdownContent content={content} isStreaming announce={false} />);
+      settleReveal();
       expect(annotations(container)).toEqual([source]);
       expect(container.querySelector('.katex-error')).toBeNull();
       const streamedMath = container.querySelector('.katex')?.innerHTML;
@@ -128,6 +132,7 @@ describe('streaming math errors', () => {
     rerender(
       <StreamingMarkdownContent content={'$$\n\\frac{1}{2}\n$$'} isStreaming announce={false} />,
     );
+    settleReveal();
     expect(annotations(container)).toEqual([String.raw`\frac{1}{2}`]);
   });
 

@@ -5,6 +5,8 @@ import { MarkdownContent } from './MarkdownContent';
 import { completeInlineTokens } from './completeInlineTokens';
 import { holdIncompleteGfmTable } from './streamingTableHold';
 import { preprocessMath } from './preprocessMath';
+import type { StreamRevealChunk } from './rehypeStreamReveal';
+import { revealClock, useStreamReveal } from './useStreamReveal';
 import type { MarkdownCitation } from './CitationChip';
 import {
   createMarkdownBlockSplitter,
@@ -13,6 +15,7 @@ import {
 } from './splitMarkdownBlocks';
 
 const NO_SETTLED_BLOCKS: readonly SettledMarkdownBlock[] = Object.freeze([]);
+const NO_REVEAL_CHUNKS: readonly StreamRevealChunk[] = Object.freeze([]);
 
 // mdast-util-to-hast separates root children with a newline text node. Rendering
 // a block on its own loses the one that followed it, so each unit boundary has
@@ -47,8 +50,14 @@ function settledBlockUsesAnyToken(
 }
 
 interface StreamingView {
+  readonly source: string;
   readonly settled: readonly SettledMarkdownBlock[];
   readonly tail: string;
+}
+
+interface RevealLog {
+  readonly source: string;
+  readonly chunks: readonly StreamRevealChunk[];
 }
 
 export interface StreamingMarkdownContentProps {
@@ -72,26 +81,30 @@ function StreamingMarkdownContentImpl({
 }: StreamingMarkdownContentProps) {
   const splitterRef = useRef<MarkdownBlockSplitter | null>(null);
   const singleUnitFromRef = useRef<string | null>(null);
+  const revealLogRef = useRef<RevealLog | null>(null);
+  const revealed = useStreamReveal(content, isStreaming);
 
   const view = useMemo<StreamingView>(() => {
-    const source = preprocessMath(content);
+    const source = preprocessMath(revealed);
 
     const singleUnitFrom = singleUnitFromRef.current;
     if (singleUnitFrom !== null && source.startsWith(singleUnitFrom)) {
-      return { settled: NO_SETTLED_BLOCKS, tail: source };
+      return { source, settled: NO_SETTLED_BLOCKS, tail: source };
     }
     singleUnitFromRef.current = null;
 
     splitterRef.current ??= createMarkdownBlockSplitter();
     const split = splitterRef.current.update(source);
-    if (!split.hasReferenceDefinition) return { settled: split.settled, tail: split.tail };
+    if (!split.hasReferenceDefinition) {
+      return { source, settled: split.settled, tail: split.tail };
+    }
 
     const tokens = referenceDefinitionTokens(split.tail);
     if (tokens.length > 0 && !settledBlockUsesAnyToken(split.settled, tokens)) {
       // The unresolved definition's own block still holds back the tail, but
       // nothing already settled names its label, so none of it needs
       // reconsidering - splitting stays bounded to the unresolved remainder.
-      return { settled: split.settled, tail: split.tail };
+      return { source, settled: split.settled, tail: split.tail };
     }
 
     // An already-settled block names a label this definition could resolve
@@ -100,8 +113,27 @@ function StreamingMarkdownContentImpl({
     // message into one unit until the content stops being an append of it.
     splitterRef.current.reset();
     singleUnitFromRef.current = source;
-    return { settled: NO_SETTLED_BLOCKS, tail: source };
-  }, [content]);
+    return { source, settled: NO_SETTLED_BLOCKS, tail: source };
+  }, [revealed]);
+
+  const tailStart = view.source.length - view.tail.length;
+  const tailRevealChunks = useMemo(() => {
+    const log = revealLogRef.current;
+    const source = view.source;
+    if (!isStreaming || log === null || !source.startsWith(log.source)) {
+      revealLogRef.current = { source, chunks: NO_REVEAL_CHUNKS };
+      return NO_REVEAL_CHUNKS;
+    }
+    const chunks =
+      source.length > log.source.length
+        ? [...log.chunks, { offset: log.source.length, at: revealClock() }]
+        : log.chunks;
+    const live = chunks.filter((chunk) => chunk.offset >= tailStart);
+    revealLogRef.current = { source, chunks: live };
+    return live.length === 0
+      ? NO_REVEAL_CHUNKS
+      : live.map((chunk) => ({ offset: chunk.offset - tailStart, at: chunk.at }));
+  }, [view.source, tailStart, isStreaming]);
 
   const tail = isStreaming ? completeInlineTokens(holdIncompleteGfmTable(view.tail)) : view.tail;
 
@@ -124,6 +156,7 @@ function StreamingMarkdownContentImpl({
       <MarkdownContent
         content={tail}
         isStreaming={isStreaming}
+        revealChunks={isStreaming ? tailRevealChunks : undefined}
         skipPreprocess
         citations={citations}
         trustedImageUrls={trustedImageUrls}

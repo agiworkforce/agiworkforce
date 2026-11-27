@@ -192,3 +192,42 @@ describe('StreamAnnouncer plain text', () => {
     );
   });
 });
+
+describe('StreamAnnouncer when the answer stops mid-sentence', () => {
+  function stopAfterUnreadWords(flushTail?: boolean) {
+    const flush = flushTail === undefined ? {} : { flushTail };
+    const { rerender } = render(
+      <StreamAnnouncer text="" isStreaming {...flush}>
+        <p>body</p>
+      </StreamAnnouncer>,
+    );
+    rerender(
+      <StreamAnnouncer text="Shorter wavelengths scatter more " isStreaming {...flush}>
+        <p>body</p>
+      </StreamAnnouncer>,
+    );
+    rerender(
+      <StreamAnnouncer text="Shorter wavelengths scatter more " isStreaming={false} {...flush}>
+        <p>body</p>
+      </StreamAnnouncer>,
+    );
+  }
+
+  it('reads the unread tail by default', () => {
+    stopAfterUnreadWords();
+
+    expect(announcer().textContent).toBe('Shorter wavelengths scatter more');
+  });
+
+  it('reads the unread tail when flushTail is true', () => {
+    stopAfterUnreadWords(true);
+
+    expect(announcer().textContent).toBe('Shorter wavelengths scatter more');
+  });
+
+  it('reads nothing when flushTail is false', () => {
+    stopAfterUnreadWords(false);
+
+    expect(announcer().textContent).toBe('');
+  });
+});

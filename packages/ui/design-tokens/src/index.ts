@@ -448,6 +448,15 @@ export const agiMotionCssVars = {
   '--curve-exit': agiMotion.curve.exit,
 } as const satisfies CssVariableMap;
 
+export const agiStreamReveal = {
+  stepMs: 230,
+  idleFlushMs: 460,
+  preferredBoundaryShare: 0.5,
+  maxHoldChars: 120,
+  fadeDuration: agiMotion.duration.reveal,
+  fadeCurve: agiMotion.curve.standard,
+} as const;
+
 /**
  * Concrete family names, never the var(--font-*) indirection chat.css uses.
  * This map reaches surfaces only through `agiChatCssVars`, which is emitted as
