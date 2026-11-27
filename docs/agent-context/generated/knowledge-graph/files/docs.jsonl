@@ -242,6 +242,7 @@
 {"path":"docs/standards/api-rate-limits.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/cli-command-surface.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/deprecation-policy.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/standards/document-skill-runtime.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/domain-events.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/http-api-surface.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/naming-conventions.md","unit":"docs","role":"doc","unparsed":"notCode"}
