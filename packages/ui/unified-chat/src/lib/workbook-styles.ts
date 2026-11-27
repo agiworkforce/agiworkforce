@@ -3,6 +3,7 @@ const MAX_LOOK_CELLS = 60_000;
 const MAX_LOOK_ROW_HEIGHTS = 20_000;
 const MAX_LOOK_MERGES = 5_000;
 const MAX_LOOK_COLUMN_SPANS = 2_000;
+const MAX_LOOK_LISTS = 1_000;
 const MAX_LOOK_COLUMNS = 1_000;
 const MAX_COLUMN_PX = 1_000;
 const MAX_ROW_PX = 600;
@@ -18,6 +19,7 @@ const HEX_COLOUR = /^[0-9a-fA-F]{6}$/;
 const ARGB_COLOUR = /^[0-9a-fA-F]{8}$/;
 const SAFE_FONT_NAME = /^[A-Za-z0-9][A-Za-z0-9 .&_-]{0,39}$/;
 const MERGE_REF = /^([A-Z]{1,3})(\d{1,7}):([A-Z]{1,3})(\d{1,7})$/;
+const AREA_REF = /^\$?([A-Z]{1,3})\$?(\d{1,7})(?::\$?([A-Z]{1,3})\$?(\d{1,7}))?$/;
 
 /** Row and column of a cell in a sheet's grid, packed into one map key. */
 export function lookKey(row: number, column: number): number {
@@ -54,19 +56,28 @@ export interface CellStyle {
   left: CellBorderEdge | null;
 }
 
-export interface LookMerge {
+export interface LookRange {
   row: number;
   column: number;
   rows: number;
   columns: number;
 }
 
+export type LookMerge = LookRange;
+
 /**
  * How a worksheet looks in the file: cell fills, fonts, alignment and borders, column
- * widths, row heights, merged ranges, frozen panes and gridlines. Rows and columns are
- * the sheet's grid coordinates, the same as its CSV: row 0 is the CSV's first line.
+ * widths, row heights, merged ranges, frozen panes, gridlines and the cells that offer a
+ * list of choices. Rows and columns are the sheet's grid coordinates, the same as its CSV:
+ * row 0 is the CSV's first line.
  */
 export interface SheetLook {
+  /**
+   * Rows and columns the sheet draws. At least the CSV's, and further down and to the right
+   * while empty cells carry a visible format inside the sheet's declared dimension.
+   */
+  rows: number;
+  columns: number;
   font: { family: string | null; size: number };
   styles: readonly CellStyle[];
   /** Index into `styles` by {@link lookKey}; a cell with no entry has the plain style. */
@@ -81,6 +92,8 @@ export interface SheetLook {
   frozenRows: number;
   frozenColumns: number;
   gridlines: boolean;
+  /** Ranges whose cells offer a list of choices with an in-cell dropdown. */
+  lists: readonly LookRange[];
 }
 
 interface RawColour {
@@ -609,7 +622,9 @@ export class SheetLookReader {
   private readonly cells = new Map<number, number>();
   private readonly spans: { min: number; max: number; width: number }[] = [];
   private readonly heights = new Map<number, number>();
-  private readonly mergeRanges: { top: number; left: number; bottom: number; right: number }[] = [];
+  private readonly mergeRanges: Area[] = [];
+  private readonly listRanges: Area[] = [];
+  private dimension: Area | null = null;
   private defaultColumnChars: number | null = null;
   private baseColumnChars: number | null = null;
   private defaultRowPoints: number | null = null;
@@ -627,6 +642,8 @@ export class SheetLookReader {
     if (name === 'col') this.column(attributes);
     else if (name === 'row') this.rowHeight(row, attributes);
     else if (name === 'mergeCell') this.merge(attributes['ref']);
+    else if (name === 'dimension') this.dimension = area(attributes['ref']);
+    else if (name === 'dataValidation') this.list(attributes);
     else if (name === 'sheetFormatPr') {
       this.defaultColumnChars = decimal(attributes['defaultColWidth']);
       this.baseColumnChars = decimal(attributes['baseColWidth']);
@@ -659,6 +676,17 @@ export class SheetLookReader {
     this.heights.set(row, points);
   }
 
+  private list(attributes: Readonly<Record<string, string>>): void {
+    if (attributes['type'] !== 'list') return;
+    const hidden = attributes['showDropDown']?.trim().toLowerCase();
+    if (hidden === '1' || hidden === 'true') return;
+    for (const reference of (attributes['sqref'] ?? '').split(/\s+/)) {
+      if (this.listRanges.length >= MAX_LOOK_LISTS) return;
+      const range = area(reference);
+      if (range) this.listRanges.push(range);
+    }
+  }
+
   private merge(reference: string | undefined): void {
     if (this.mergeRanges.length >= MAX_LOOK_MERGES) return;
     const match = MERGE_REF.exec(reference?.trim() ?? '');
@@ -678,8 +706,29 @@ export class SheetLookReader {
     table: CellLookTable,
     theme: ThemePalette,
   ): SheetLook | undefined {
-    const { firstRow, rowCount, width } = grid;
-    if (rowCount <= 0 || width <= 0) return undefined;
+    if (grid.rowCount <= 0 || grid.width <= 0) return undefined;
+    const { firstRow } = grid;
+    const resolved = new Map<number, CellStyle>();
+    const styleOf = (xfIndex: number) => {
+      let style = resolved.get(xfIndex);
+      if (!style) {
+        style = table.style(xfIndex, theme);
+        resolved.set(xfIndex, style);
+      }
+      return style;
+    };
+    let rowCount = grid.rowCount;
+    let width = grid.width;
+    for (const [key, xfIndex] of this.cells) {
+      const row = Math.floor(key / COLUMN_STRIDE);
+      const column = key % COLUMN_STRIDE;
+      if (row < firstRow || isPlainStyle(styleOf(xfIndex))) continue;
+      if (this.dimension && (row > this.dimension.bottom || column > this.dimension.right)) {
+        continue;
+      }
+      rowCount = Math.max(rowCount, row - firstRow + 1);
+      width = Math.max(width, column + 1);
+    }
     const defaults = table.defaultFont;
     const digitPx = Math.max(
       1,
@@ -708,16 +757,11 @@ export class SheetLookReader {
     const styles: CellStyle[] = [];
     const known = new Map<string, number>();
     const cells = new Map<number, number>();
-    const resolved = new Map<number, CellStyle>();
     for (const [key, xfIndex] of this.cells) {
       const row = Math.floor(key / COLUMN_STRIDE) - firstRow;
       const column = key % COLUMN_STRIDE;
       if (row < 0 || row >= rowCount || column >= width) continue;
-      let style = resolved.get(xfIndex);
-      if (!style) {
-        style = table.style(xfIndex, theme);
-        resolved.set(xfIndex, style);
-      }
+      const style = styleOf(xfIndex);
       if (isPlainStyle(style)) continue;
       const signature = JSON.stringify(style);
       let index = known.get(signature);
@@ -730,13 +774,15 @@ export class SheetLookReader {
     }
     const merges: LookMerge[] = [];
     for (const range of this.mergeRanges) {
-      const row = range.top - firstRow;
-      const bottom = Math.min(range.bottom - firstRow, rowCount - 1);
-      const right = Math.min(range.right, width - 1);
-      if (row < 0 || row >= rowCount || range.left >= width) continue;
-      const rows = bottom - row + 1;
-      const columns = right - range.left + 1;
-      if (rows > 1 || columns > 1) merges.push({ row, column: range.left, rows, columns });
+      const merge = gridRange(range, firstRow, rowCount, width);
+      if (merge && merge.row + firstRow === range.top && (merge.rows > 1 || merge.columns > 1)) {
+        merges.push(merge);
+      }
+    }
+    const lists: LookRange[] = [];
+    for (const range of this.listRanges) {
+      const list = gridRange(range, firstRow, rowCount, width);
+      if (list) lists.push(list);
     }
     const frozenRows = Math.max(0, Math.min(this.frozenSplitRows - firstRow, rowCount));
     const frozenColumns = Math.min(this.frozenSplitColumns, columnCount);
@@ -750,9 +796,12 @@ export class SheetLookReader {
       merges.length > 0 ||
       frozenRows > 0 ||
       frozenColumns > 0 ||
-      !this.gridlines;
+      !this.gridlines ||
+      lists.length > 0;
     if (!sets) return undefined;
     return {
+      rows: rowCount,
+      columns: width,
       font: { family: defaults.name, size: defaults.size },
       styles,
       cells,
@@ -763,8 +812,40 @@ export class SheetLookReader {
       frozenRows,
       frozenColumns,
       gridlines: this.gridlines,
+      lists,
     };
   }
+}
+
+interface Area {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+function area(reference: string | undefined): Area | null {
+  const match = AREA_REF.exec(reference?.trim() ?? '');
+  if (!match) return null;
+  const left = columnNumber(match[1]!);
+  const top = Number(match[2]) - 1;
+  const right = match[3] ? columnNumber(match[3]) : left;
+  const bottom = match[4] ? Number(match[4]) - 1 : top;
+  if (top < 0 || bottom < top || right < left) return null;
+  return { top, left, bottom, right };
+}
+
+function gridRange(
+  range: Area,
+  firstRow: number,
+  rowCount: number,
+  width: number,
+): LookRange | null {
+  const row = Math.max(range.top - firstRow, 0);
+  const bottom = Math.min(range.bottom - firstRow, rowCount - 1);
+  const right = Math.min(range.right, width - 1);
+  if (bottom < row || range.left > right) return null;
+  return { row, column: range.left, rows: bottom - row + 1, columns: right - range.left + 1 };
 }
 
 function isWideFont(name: string | null): boolean {

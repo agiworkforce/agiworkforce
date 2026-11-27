@@ -749,3 +749,54 @@ describe('XML text runs', () => {
     }
   });
 });
+
+describe('a formatted template workbook', () => {
+  const templateRows = [3, 4, 5]
+    .map(
+      (row) =>
+        `<row r="${row}"><c r="A${row}" s="1" t="n"></c><c r="B${row}" s="1" t="n"></c><c r="C${row}" s="1" t="n"></c>` +
+        `<c r="E${row}" s="1" t="str"><f>IFERROR(INDEX($A$3:$A$5,${row - 2}),"")</f><v></v></c></row>`,
+    )
+    .join('');
+  const emptyRows = [6, 7]
+    .map(
+      (row) =>
+        `<row r="${row}"><c r="A${row}" s="1" t="n"></c><c r="C${row}" s="1" t="n"></c></row>`,
+    )
+    .join('');
+  const sheetXml =
+    '<row r="1"><c r="A1" s="1" t="inlineStr"><is><t>Weekly tasks</t></is></c><c r="B1" s="1" t="n"></c></row>' +
+    '<row r="2"><c r="A2" t="inlineStr"><is><t>Owner</t></is></c><c r="B2" t="inlineStr"><is><t>Task</t></is></c>' +
+    '<c r="C2" t="inlineStr"><is><t>Status</t></is></c><c r="E2" t="inlineStr"><is><t>Open by owner</t></is></c></row>' +
+    templateRows +
+    emptyRows +
+    '</sheetData><dataValidations count="1"><dataValidation type="list" sqref="C3:C7"><formula1>"Open,Done"</formula1></dataValidation></dataValidations><sheetData>';
+
+  it('gives the model the rows that hold text or a formula, not the formatted empty rows or their list choices', async () => {
+    const workbook = await styledXlsx({
+      sheetXml,
+      stylesXml:
+        '<?xml version="1.0"?><styleSheet><fills count="3"><fill><patternFill/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9EEEC"/></patternFill></fill></fills><cellXfs count="2"><xf numFmtId="0" fillId="0"/><xf numFmtId="0" fillId="2"/></cellXfs></styleSheet>',
+    });
+
+    expect(await sheetText(workbook)).toBe(
+      [
+        '## Sheet: Ledger',
+        'Row 1: A: Weekly tasks',
+        'Row 2: A: Owner | B: Task | C: Status | E: Open by owner',
+        'Row 3: E: =IFERROR(INDEX($A$3:$A$5,1),"")',
+        'Row 4: E: =IFERROR(INDEX($A$3:$A$5,2),"")',
+        'Row 5: E: =IFERROR(INDEX($A$3:$A$5,3),"")',
+      ].join('\n'),
+    );
+    expect((await extractSpreadsheetTable(workbook, 'ledger.xlsx', MAX_FILE_TEXT_CHARS)).csv).toBe(
+      [
+        '"Weekly tasks","","",""',
+        '"Owner","Task","Status","Open by owner"',
+        '"","","","=IFERROR(INDEX($A$3:$A$5,1),"""")"',
+        '"","","","=IFERROR(INDEX($A$3:$A$5,2),"""")"',
+        '"","","","=IFERROR(INDEX($A$3:$A$5,3),"""")"',
+      ].join('\n'),
+    );
+  });
+});

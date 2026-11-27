@@ -5,6 +5,8 @@ import {
   STYLED_FIXTURE_NOTE,
   STYLED_FIXTURE_TITLE,
   styledWorkbook,
+  TEMPLATE_FIXTURE_TITLE,
+  templateWorkbook,
 } from './workbook-styled-fixture';
 import { lookKey, type CellStyle, type SheetLook } from './workbook-styles';
 
@@ -91,7 +93,7 @@ describe('readWorkbookSheets sheet look', () => {
   it('sizes columns from their widths and the default font digit width', () => {
     const look = sheetLook('Budget');
 
-    expect(look.columnWidths).toEqual([240, 112]);
+    expect(look.columnWidths).toEqual([240, 112, 69, 69]);
   });
 
   it('reads custom row heights in pixels and the default row height', () => {
@@ -103,10 +105,22 @@ describe('readWorkbookSheets sheet look', () => {
     expect(look.defaultRowHeight).toBe(20);
   });
 
-  it('clamps a merged range to the cells the grid holds', () => {
+  it('spans a merged title band across the formatted empty cells it covers', () => {
     const look = sheetLook('Budget');
 
-    expect(look.merges).toEqual([{ row: 0, column: 0, rows: 1, columns: 2 }]);
+    expect(look.merges).toEqual([{ row: 0, column: 0, rows: 1, columns: 4 }]);
+  });
+
+  it('clamps a merged range to the cells the grid holds', () => {
+    const styles = `<styleSheet xmlns="${MAIN_NS}"><cellXfs count="1"><xf fontId="0" fillId="0" borderId="0"/></cellXfs></styleSheet>`;
+    const [sheet] = readWorkbookSheets(
+      singleSheet(
+        styles,
+        `<worksheet xmlns="${MAIN_NS}"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Title</t></is></c><c r="B1" t="inlineStr"><is><t>x</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>y</t></is></c></row></sheetData><mergeCells count="1"><mergeCell ref="A1:Z9"/></mergeCells></worksheet>`,
+      ),
+    );
+
+    expect(sheet!.look!.merges).toEqual([{ row: 0, column: 0, rows: 2, columns: 2 }]);
   });
 
   it('reads frozen header rows and hidden gridlines', () => {
@@ -191,6 +205,56 @@ describe('readWorkbookSheets sheet look', () => {
     )[0]!;
 
     expect(sheet.look?.cells.size).toBe(60_000);
+  });
+});
+
+describe('readWorkbookSheets formatted empty rows and list choices', () => {
+  it('draws the empty task rows of a template down to its declared dimension and keeps the CSV to the rows with text', () => {
+    const [sheet] = readWorkbookSheets(templateWorkbook(6));
+
+    expect(sheet!.csv).toBe(
+      [`${TEMPLATE_FIXTURE_TITLE},,,,`, 'Owner,Task,Due date,Status,Open'].join('\n'),
+    );
+    expect(sheet!.look).toMatchObject({ rows: 8, columns: 5, frozenRows: 2 });
+    expect(styleAt(sheet!.look!, 2, 0).fill).toBe('F2F6F5');
+    expect(styleAt(sheet!.look!, 3, 3).fill).toBe('FFFFFF');
+    expect(styleAt(sheet!.look!, 7, 4).fill).toBe('FFFFFF');
+    expect(sheet!.look!.cells.has(lookKey(9, 0))).toBe(false);
+    expect(sheet!.look!.cells.has(lookKey(17, 0))).toBe(false);
+  });
+
+  it('reaches past the last value only through cells whose format shows, without a dimension', () => {
+    const styles = `<styleSheet xmlns="${MAIN_NS}"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fills count="3"><fill><patternFill/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEEFF"/></patternFill></fill></fills><cellXfs count="3"><xf fontId="0" fillId="0" borderId="0"/><xf fontId="0" fillId="2" borderId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0"/></cellXfs></styleSheet>`;
+    const [sheet] = readWorkbookSheets(
+      singleSheet(
+        styles,
+        `<worksheet xmlns="${MAIN_NS}"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Name</t></is></c></row><row r="4"><c r="C4" s="1"/></row><row r="9"><c r="F9" s="2"/></row></sheetData></worksheet>`,
+      ),
+    );
+
+    expect(sheet!.csv).toBe('Name');
+    expect(sheet!.look).toMatchObject({ rows: 4, columns: 3 });
+  });
+
+  it('marks the cells of a shown list validation and skips hidden, non-list and rangeless ones', () => {
+    const [sheet] = readWorkbookSheets(templateWorkbook(6));
+
+    expect(sheet!.look!.lists).toEqual([{ row: 2, column: 3, rows: 6, columns: 1 }]);
+  });
+
+  it('clips a whole-column list to the drawn rows and keeps at most the bounded number of ranges', () => {
+    const styles = `<styleSheet xmlns="${MAIN_NS}"><cellXfs count="1"><xf fontId="0" fillId="0" borderId="0"/></cellXfs></styleSheet>`;
+    const many = Array.from({ length: 1_200 }, (_, index) => `B${index + 1}`).join(' ');
+    const [sheet] = readWorkbookSheets(
+      singleSheet(
+        styles,
+        `<worksheet xmlns="${MAIN_NS}"><sheetData><row r="2"><c r="A2" t="inlineStr"><is><t>Status</t></is></c><c r="B2" t="inlineStr"><is><t>Open</t></is></c></row><row r="3"><c r="B3" t="inlineStr"><is><t>Done</t></is></c></row></sheetData><dataValidations count="2"><dataValidation type="list" sqref="B1:B1048576"><formula1>"Open,Done"</formula1></dataValidation><dataValidation type="list" sqref="${many}"><formula1>"Open,Done"</formula1></dataValidation></dataValidations></worksheet>`,
+      ),
+    );
+
+    expect(sheet!.look!.lists[0]).toEqual({ row: 0, column: 1, rows: 2, columns: 1 });
+    expect(sheet!.look!.lists).toHaveLength(3);
+    expect(sheet!.look!.rows).toBe(2);
   });
 });
 

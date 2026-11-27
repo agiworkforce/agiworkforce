@@ -17,12 +17,18 @@ const sheets = [
 ];
 
 describe('SpreadsheetArtifact worksheet tabs', () => {
-  it('shows no tab strip for a single table or a one-sheet workbook', () => {
-    const { rerender } = render(<SpreadsheetArtifact artifact={artifact} />);
-    expect(screen.queryByRole('tablist')).toBeNull();
+  it('shows no tab strip for a table that is not a workbook', () => {
+    render(<SpreadsheetArtifact artifact={artifact} />);
 
-    rerender(<SpreadsheetArtifact artifact={artifact} sheets={[sheets[0]!]} />);
     expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  it('shows the tab of a one-sheet workbook with its name, selected', () => {
+    render(<SpreadsheetArtifact artifact={artifact} sheets={[sheets[0]!]} />);
+
+    const tabs = within(screen.getByRole('tablist', { name: 'Worksheets' })).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Budget']);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
   });
 
   it('lists every worksheet as a tab with the first selected', () => {

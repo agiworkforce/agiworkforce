@@ -41,6 +41,8 @@ function look(overrides: Partial<SheetLook> & { styled?: [number, number, Partia
   }
   const { styled: _styled, ...rest } = overrides;
   return {
+    rows: 4,
+    columns: 4,
     font: { family: 'Arial', size: 11 },
     styles,
     cells,
@@ -51,6 +53,7 @@ function look(overrides: Partial<SheetLook> & { styled?: [number, number, Partia
     frozenRows: 0,
     frozenColumns: 0,
     gridlines: true,
+    lists: [],
     ...rest,
   } satisfies SheetLook;
 }
