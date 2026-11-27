@@ -1,4 +1,13 @@
-const CONTINUABLE_FINISH_REASONS = new Set(['length', 'max_tokens', 'stopped', 'pause_turn']);
+/** The turn's time ran out after part of the answer was written; Continue picks it up. */
+export const TIME_LIMIT_FINISH_REASON = 'time_limit';
+
+const CONTINUABLE_FINISH_REASONS = new Set([
+  'length',
+  'max_tokens',
+  'stopped',
+  'pause_turn',
+  TIME_LIMIT_FINISH_REASON,
+]);
 
 export function isContinuableFinishReason(reason: unknown): boolean {
   return typeof reason === 'string' && CONTINUABLE_FINISH_REASONS.has(reason);
