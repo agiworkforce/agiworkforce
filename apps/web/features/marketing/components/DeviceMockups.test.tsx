@@ -3,11 +3,7 @@ import { render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { englishResources } from '@agiworkforce/i18n/en';
-import {
-  PRIVACY_MODE_DISPLAY,
-  PRODUCT_NAMES,
-  TOOL_APPROVAL_ACTION_LABELS,
-} from '@agiworkforce/types';
+import { PRIVACY_MODE_DISPLAY, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { GREETING_TIME_BANDS, resolveGreetingHeadline } from '@agiworkforce/utils/greeting';
 import { CLI_LOCAL_RUNTIMES } from '@/lib/marketing-constants';
 import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
@@ -122,9 +118,7 @@ describe('Web and Desktop share the real app shell', () => {
     expect(composer?.querySelector('.agi-app-placeholder')?.textContent).toBe(
       englishResources.chat.placeholder,
     );
-    expect(
-      Array.from(composer?.querySelectorAll('.agi-app-seg span') ?? [], (item) => item.textContent),
-    ).toEqual([PRODUCT_NAMES.chat, PRODUCT_NAMES.work]);
+    expect(composer?.querySelector('.agi-app-seg')).toBeNull();
     expect(composer?.querySelector('.agi-app-style')?.textContent).toBe('Style');
     expect(composer?.querySelector('.agi-app-model')?.textContent).toBe('Auto');
     expect(composer?.querySelector('.agi-app-model svg')).not.toBeNull();
@@ -136,8 +130,9 @@ describe('Web and Desktop share the real app shell', () => {
 
   it('the web chat renders the chat strings the preview composer shows', () => {
     const page = readSource('apps/web/features/chat/pages/WebChatPage.tsx');
-    expect(page).toContain("placeholder={studyPlaceholder ?? t('chat:placeholder')}");
-    expect(page).toContain("placeholder={studyPlaceholder ?? t('chat:placeholderEmpty')}");
+    expect(page).toMatch(
+      /placeholder=\{\s*studyPlaceholder \?\?\s*t\(isEmptyChat \? 'chat:placeholderEmpty' : 'chat:placeholder'\)\s*\}/u,
+    );
     expect(page).toMatch(/<GreetingBanner\s+showWorkspace\s+agiWork=/u);
   });
 
