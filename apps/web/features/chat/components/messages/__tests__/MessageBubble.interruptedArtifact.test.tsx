@@ -257,3 +257,20 @@ describe('partial artifact lifecycle boundaries (characterization)', () => {
     expect(artifact?.title).toBe('My draft');
   });
 });
+
+describe('stopped turn with an open artifact fence', () => {
+  it('keeps the unfinished source out of the chat body after Stop or a reload', () => {
+    render(
+      <MessageBubble
+        message={{
+          ...assistantMessage(),
+          content:
+            'Here is the page.\n\n```html\n<!DOCTYPE html>\n<html>\n<head><title>Calc</title></head>\n<body><div class="keys">',
+          metadata: { finishReason: 'stopped' },
+        }}
+      />,
+    );
+    expect(screen.getByText(/Here is the page\./)).toBeInTheDocument();
+    expect(screen.queryByText(/<!DOCTYPE html>/)).toBeNull();
+  });
+});
