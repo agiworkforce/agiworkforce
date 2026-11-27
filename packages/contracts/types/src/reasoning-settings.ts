@@ -1,5 +1,6 @@
 import { getModelMetadataById, getModelReasoning, type ModelReasoning } from './model-catalog';
 import type { Effort } from './design-system/effort';
+import type { RoutingTaskType } from './runtime';
 
 const EFFORT_ORDER: readonly Effort[] = [
   'none',
@@ -55,7 +56,7 @@ export function resolveReasoningSettings(params: {
 
   if (capable && offRequested) {
     if (alwaysOn) {
-      effort = lowestEffort;
+      effort = defaultEffort ?? lowestEffort;
     } else if (options.includes('none')) {
       thinkingEnabled = false;
       effort = 'none';
@@ -106,4 +107,101 @@ export function resolveThinkingSendPolicy(params: {
     requestedThinking: params.requestedThinking,
     requestedEffort: params.requestedEffort,
   });
+}
+
+export interface TurnEffortRule {
+  taskTypes: readonly RoutingTaskType[];
+  /** The picked stops the rule applies to. */
+  picked: readonly Effort[];
+  /** The most the rule sends. */
+  sends: Effort;
+  /** Applies only when the response planner reads one of these answer depths. */
+  answerDepths?: ReadonlySet<string>;
+  /** Applies only to a message no longer than this. */
+  maxMessageChars?: number;
+}
+
+/**
+ * The picked stop is a ceiling: a clearly simple or ordinary turn is sent less
+ * reasoning, as ChatGPT's top stop is on the same prompts. The first matching
+ * rule wins; a turn no rule matches keeps the picked stop, and so does every
+ * task kind left out here (coding, reasoning, research, agentic, multimodal,
+ * long context and the rest).
+ *
+ * Measured 2026-11-27 on one ordinary prompt: high reached the first answer
+ * byte in 2.5 s and extra high in 9.9 s, where ChatGPT's top stop took 2.1 s.
+ */
+export const TURN_EFFORT_RULES: readonly TurnEffortRule[] = Object.freeze([
+  {
+    taskTypes: ['simple_chat'],
+    picked: ['high', 'xhigh', 'max'],
+    sends: 'low',
+    answerDepths: new Set(['one_word', 'one_sentence', 'very_short']),
+  },
+  {
+    taskTypes: ['general', 'simple_chat'],
+    picked: ['xhigh'],
+    sends: 'high',
+    answerDepths: new Set([
+      'one_word',
+      'one_sentence',
+      'very_short',
+      'short',
+      'normal',
+      'detailed',
+    ]),
+    maxMessageChars: 600,
+  },
+]);
+
+export interface TurnEffortInput {
+  /** The effort the person picked, already clamped to plan and workspace limits. */
+  requested: Effort | undefined;
+  modelId: string | null | undefined;
+  taskType: RoutingTaskType;
+  /** The answer depth the response planner reads from the message. */
+  answerDepth: string;
+  /** The length of the person's message. */
+  messageChars: number;
+  /** False keeps the picked effort on every turn. */
+  enabled: boolean;
+  /** Research, AGI Work and turns with attachments always keep the picked effort. */
+  deepWork: boolean;
+}
+
+function turnEffortRuleFor(input: TurnEffortInput, requested: Effort): TurnEffortRule | undefined {
+  return TURN_EFFORT_RULES.find(
+    (rule) =>
+      rule.taskTypes.includes(input.taskType) &&
+      rule.picked.includes(requested) &&
+      (rule.answerDepths === undefined || rule.answerDepths.has(input.answerDepth)) &&
+      (rule.maxMessageChars === undefined || input.messageChars <= rule.maxMessageChars),
+  );
+}
+
+/**
+ * The effort to send for this turn: the picked one, or the matching rule's
+ * ceiling when that is lower, never below the model's lowest supported stop
+ * and never a stop the model does not take. Stops at or below the model's
+ * default are sent as picked.
+ */
+export function resolveTurnEffort(input: TurnEffortInput): Effort | undefined {
+  const { requested } = input;
+  if (!input.enabled || input.deepWork || !requested) return requested;
+  const rule = turnEffortRuleFor(input, requested);
+  if (!rule) return requested;
+  const reasoning = getModelReasoning(input.modelId);
+  const defaultEffort = reasoning.defaultEffort;
+  if (!defaultEffort || EFFORT_ORDER.indexOf(requested) <= EFFORT_ORDER.indexOf(defaultEffort)) {
+    return requested;
+  }
+  const supported = (reasoning.supportedEfforts ?? [])
+    .filter((effort) => effort !== 'none' && EFFORT_ORDER.indexOf(effort) >= 0)
+    .sort((left, right) => EFFORT_ORDER.indexOf(left) - EFFORT_ORDER.indexOf(right));
+  const ceilingRank = EFFORT_ORDER.indexOf(rule.sends);
+  const withinCeiling = supported.filter((effort) => EFFORT_ORDER.indexOf(effort) <= ceilingRank);
+  const chosen = withinCeiling[withinCeiling.length - 1] ?? supported[0];
+  return chosen && EFFORT_ORDER.indexOf(chosen) < EFFORT_ORDER.indexOf(requested)
+    ? chosen
+    : requested;
 }

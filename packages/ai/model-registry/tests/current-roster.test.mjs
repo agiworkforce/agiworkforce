@@ -198,7 +198,7 @@ test('publishes the current Anthropic roster with canonical API IDs, limits, and
   assert.equal(premium.tierPolicy.minTier, 'max');
   assert.equal(premium.promptCacheMinimumTokens, 512);
   assert.deepEqual(premium.providerCompatibility, {
-    nativeWebFetch: false,
+    nativeWebFetch: true,
     forcedToolChoice: false,
   });
   assert.deepEqual(premium.reasoning.supportedEfforts, ['low', 'medium', 'high', 'xhigh', 'max']);

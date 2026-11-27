@@ -160,7 +160,7 @@ import { CENTS_PER_USD, MICROUSD_PER_USD } from './credits';
 import type { Provider } from './provider';
 import type { ModelInfo } from './provider-adapter';
 import type { SubscriptionTier } from './user';
-import type { Effort } from './design-system/effort';
+import { ANTHROPIC_THINKING_BUDGET, isEffort, type Effort } from './design-system/effort';
 export type { Provider };
 
 export type { ModelCapabilityName, ModelCapabilityValue };
@@ -857,6 +857,9 @@ export interface ProviderConfig {
   defaultModel?: string;
   taskRouting?: TaskRouting;
   canonicalization?: Record<string, string>;
+  outputLimitIncludesReasoning?: boolean;
+  /** False when the provider refuses a forced tool choice on a request with manual thinking on. */
+  forcedToolChoiceWithManualThinking?: boolean;
 }
 
 export interface TierAllowedModels {
@@ -1537,6 +1540,11 @@ const NON_TEXT_OUTPUT_TOKENS = 1_024;
  * from - so the number has to follow the model.
  */
 export function resolveMaxOutputTokens(modelId: string | null | undefined): number {
+  return Math.max(1, Math.min(ANSWER_TOKEN_CEILING, resolveModelOutputTokenLimit(modelId)));
+}
+
+/** The most output the model itself accepts in one request, within its context window. */
+export function resolveModelOutputTokenLimit(modelId: string | null | undefined): number {
   const metadata = getModelMetadataById(modelId);
   if (!metadata) return UNDECLARED_OUTPUT_TOKENS;
   if (!TEXT_PRODUCING_MODEL_TYPES.has(metadata.modelType)) return NON_TEXT_OUTPUT_TOKENS;
@@ -1547,8 +1555,97 @@ export function resolveMaxOutputTokens(modelId: string | null | undefined): numb
     typeof contextWindow === 'number' && contextWindow > 0
       ? Math.min(declared, contextWindow)
       : declared;
+  return Math.max(1, withinContext);
+}
 
-  return Math.max(1, Math.min(ANSWER_TOKEN_CEILING, withinContext));
+/**
+ * Room for reasoning on top of the answer ceiling, per effort. The figures are
+ * the thinking budgets the product already grants at each effort, so a turn
+ * reasons in the same room whichever provider serves it.
+ */
+const REASONING_OUTPUT_ALLOWANCE: Readonly<Record<Effort, number>> = Object.freeze({
+  none: 0,
+  minimal: ANTHROPIC_THINKING_BUDGET.low,
+  ...ANTHROPIC_THINKING_BUDGET,
+});
+
+export interface ReasoningOutputInput {
+  /** The effort the request carries; absent means the provider's default for the model. */
+  effort?: Effort | undefined;
+  /** The `thinking.type` the request carries, when it carries one. */
+  thinkingType?: string | undefined;
+  /** An explicit thinking budget the request carries, which replaces the effort's room. */
+  thinkingBudgetTokens?: number | undefined;
+}
+
+function reasonsByDefault(reasoning: ModelReasoning): boolean {
+  return (
+    reasoning.canDisableThinking === false ||
+    reasoning.control === 'always_on' ||
+    reasoning.thinkingDefault === 'adaptive' ||
+    reasoning.thinkingDefault === 'enabled'
+  );
+}
+
+/**
+ * Output tokens to add to the answer ceiling because the provider counts the
+ * model's reasoning against the same cap. Zero when the model will not reason
+ * on this request, or when its provider is not known to count reasoning there:
+ * adding room a provider spends on the answer would let a plain answer run on.
+ */
+export function resolveReasoningOutputAllowance(
+  modelId: string | null | undefined,
+  input: ReasoningOutputInput,
+): number {
+  const metadata = getModelMetadataById(modelId);
+  if (!metadata || !TEXT_PRODUCING_MODEL_TYPES.has(metadata.modelType)) return 0;
+  if (getProviderConfig(metadata.provider)?.outputLimitIncludesReasoning !== true) return 0;
+  const reasoning = metadata.reasoning;
+  if (!reasoning?.capable || reasoning.control === 'none') return 0;
+  if (input.effort === 'none') return 0;
+  const mayDisable = reasoning.canDisableThinking !== false;
+  if (input.thinkingType === 'disabled' && mayDisable) return 0;
+  const effortSwitchesItOn = input.effort !== undefined && !reasoning.request?.togglePath;
+  const explicitlyOn =
+    input.thinkingType === 'enabled' || input.thinkingType === 'adaptive' || effortSwitchesItOn;
+  if (!explicitlyOn && !reasonsByDefault(reasoning)) return 0;
+
+  const budget = input.thinkingBudgetTokens;
+  if (typeof budget === 'number' && Number.isSafeInteger(budget) && budget > 0) return budget;
+  const effort = input.effort ?? reasoning.defaultEffort;
+  return effort && isEffort(effort) ? REASONING_OUTPUT_ALLOWANCE[effort] : 0;
+}
+
+/**
+ * The output cap to send for a turn whose answer may be `answerTokens` long:
+ * the answer plus the reasoning the request asks for, within the model's own
+ * limit. The answer ceiling itself never grows.
+ */
+export function resolveTurnOutputTokens(
+  modelId: string | null | undefined,
+  answerTokens: number,
+  input: ReasoningOutputInput,
+): number {
+  const allowance = resolveReasoningOutputAllowance(modelId, input);
+  if (allowance === 0) return answerTokens;
+  return Math.max(
+    answerTokens,
+    Math.min(resolveModelOutputTokenLimit(modelId), answerTokens + allowance),
+  );
+}
+
+/**
+ * How far a retry after an output-limit stop with nothing written may raise the
+ * cap. When reasoning shares the cap the whole model limit is available, since
+ * the stop means the reasoning, not the answer, ran out of room.
+ */
+export function resolveOutputLimitRetryCeiling(
+  modelId: string | null | undefined,
+  input: ReasoningOutputInput,
+): number {
+  return resolveReasoningOutputAllowance(modelId, input) > 0
+    ? resolveModelOutputTokenLimit(modelId)
+    : resolveMaxOutputTokens(modelId);
 }
 
 export const modelsById: Record<string, ModelMetadata> = (() => {
