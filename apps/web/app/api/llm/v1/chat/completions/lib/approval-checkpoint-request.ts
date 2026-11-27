@@ -31,6 +31,7 @@ const CHECKPOINT_MODEL_SELECTION_KEY = 'x_model_selection';
 const CHECKPOINT_TURN_TOOL_PROHIBITION_KEY = 'x_turn_tool_prohibition';
 export const CHECKPOINT_LARGE_FILE_TURN_KEY = 'x_large_file_turn';
 const CHECKPOINT_UNTRUSTED_CONTEXT_KEY = 'x_untrusted_context_present';
+const CHECKPOINT_USER_MESSAGE_KEY = 'user_message';
 const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CONTEXT_POLICY_SNAPSHOT_KEY,
   CHECKPOINT_TURN_ATTACHMENTS_KEY,
@@ -39,6 +40,7 @@ const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   TOOL_SCHEMA_STATE_CHECKPOINT_KEY,
   CHECKPOINT_LARGE_FILE_TURN_KEY,
   CHECKPOINT_UNTRUSTED_CONTEXT_KEY,
+  CHECKPOINT_USER_MESSAGE_KEY,
 ];
 
 const CheckpointLargeFileTurnSchema = z.object({

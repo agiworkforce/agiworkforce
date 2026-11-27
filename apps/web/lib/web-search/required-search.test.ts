@@ -166,7 +166,7 @@ describe('resolveWebSearchRequirement', () => {
     const datedTask =
       'AUDIT 2026-10-12. In one short sentence, tell me what information you need to help plan a workshop.';
 
-    it('requires a search on the year alone, which is the signal an opt-out has to beat', () => {
+    it('leaves a message that only carries the year to the model', () => {
       expect(
         resolveWebSearchRequirement({
           ...base,
@@ -174,7 +174,7 @@ describe('resolveWebSearchRequirement', () => {
           userMessage: datedTask,
           now,
         }),
-      ).toEqual({ required: true, source: 'freshness' });
+      ).toEqual({ required: false, source: null });
     });
 
     it.each([
@@ -247,20 +247,54 @@ describe('resolveWebSearchRequirement', () => {
     ).toEqual({ required: true, source: 'explicit_mode' });
   });
 
-  it('requires a search for a date-sensitive question no keyword in the list matches', () => {
+  it.each([
+    'Explain how electric current flows through a simple circuit.',
+    'What should I cook today?',
+    'I am currently learning Rust. What should I build first?',
+    'Help me set goals for 2026.',
+    'I recently adopted a cat. How do I help her settle in?',
+    "What is today's date?",
+    'what happened yesterday in Lagos',
+  ])('leaves %j to the model, with search offered and not required', (userMessage) => {
+    expect(resolveWebSearchRequirement({ ...base, userMessage })).toEqual({
+      required: false,
+      source: null,
+    });
+  });
+
+  it.each([
+    'Look up the latest stable Python release.',
+    'Search the web for this week’s Bundesliga results.',
+    'What is the population of Lagos? Cite your sources.',
+  ])('requires a search when the person asks for one: %j', (userMessage) => {
+    expect(resolveWebSearchRequirement({ ...base, userMessage })).toEqual({
+      required: true,
+      source: 'explicit_intent',
+    });
+  });
+
+  it('requires a search in Search mode, on /search and on a research request', () => {
     expect(
-      resolveWebSearchRequirement({ ...base, userMessage: 'what happened yesterday in Lagos' }),
-    ).toEqual({ required: true, source: 'freshness' });
+      resolveWebSearchRequirement({
+        ...base,
+        searchRequested: true,
+        userMessage: 'Python release',
+      }),
+    ).toEqual({ required: true, source: 'explicit_mode' });
     expect(
-      resolveWebSearchRequirement({ ...base, userMessage: 'who won the Bundesliga match' }),
-    ).toEqual({ required: true, source: 'freshness' });
+      resolveWebSearchRequirement({
+        ...base,
+        researchTask: true,
+        userMessage: 'Compare vector databases',
+      }),
+    ).toEqual({ required: true, source: 'research_task' });
   });
 
   it('records the decision and its source on the active span', () => {
-    resolveWebSearchRequirement({ ...base, userMessage: 'what happened yesterday in Lagos' });
+    resolveWebSearchRequirement({ ...base, userMessage: 'look up what happened in Lagos' });
     expect(annotateActiveSpan).toHaveBeenCalledWith({
       'web_search.required': true,
-      'web_search.source': 'freshness',
+      'web_search.source': 'explicit_intent',
     });
 
     resolveWebSearchRequirement({ ...base, userMessage: 'rewrite this paragraph' });
@@ -324,7 +358,7 @@ describe('resolveWebSearchRequirement, a request that carries material', () => {
         userMessage: 'Who is the current CEO of Intel?',
         now,
       }),
-    ).toEqual({ required: true, source: 'freshness' });
+    ).toEqual({ required: false, source: null });
   });
 });
 
@@ -341,6 +375,27 @@ describe('shouldOfferWebSearchForTurn', () => {
         surface: 'web',
       }),
     ).toBe(false);
+  });
+
+  it.each([
+    ["What is today's date?", false],
+    ['Look up the latest stable Python release.', true],
+  ] as const)('offers search on a Free website turn for %j: %s', (userMessage, offered) => {
+    const requirement = resolveWebSearchRequirement({
+      webSearchEnabled: true,
+      agiWorkRun: false,
+      researchTask: false,
+      userMessage,
+    });
+    expect(
+      shouldOfferWebSearchForTurn({
+        webSearchEnabled: true,
+        requirement,
+        modelPolicy: 'required_only',
+        surface: 'web',
+        userMessage,
+      }),
+    ).toBe(offered);
   });
 
   it('offers search when the same website turn requires it', () => {
@@ -474,18 +529,13 @@ describe('resolveRequiredSearchEnforcement', () => {
     model: undefined,
   };
 
-  it('forces the generic function tool by name', () => {
+  it('steers the function and hosted search tools by prompt, never by a forced choice', () => {
     expect(resolveRequiredSearchEnforcement({ ...base, tools: [GENERIC_TOOL] })).toEqual({
-      mode: 'tool-choice',
-      toolChoice: { type: 'function', function: { name: WEB_SEARCH_TOOL } },
+      mode: 'nudge',
       attachedTool: 'generic-function',
     });
-  });
-
-  it('forces the openai hosted search tool by name', () => {
     expect(resolveRequiredSearchEnforcement({ ...base, tools: [OPENAI_HOSTED_TOOL] })).toEqual({
-      mode: 'tool-choice',
-      toolChoice: { type: 'function', function: { name: WEB_SEARCH_TOOL } },
+      mode: 'nudge',
       attachedTool: 'openai-hosted',
     });
   });

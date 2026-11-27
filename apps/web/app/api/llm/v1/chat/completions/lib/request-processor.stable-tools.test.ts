@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getDefaultModelFor } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
@@ -60,6 +60,7 @@ import { toCanonicalChatRequest } from './canonical-request';
 import { applyAnswerUiCapability, processRequest } from './request-processor';
 import { ANSWER_UI_TOOL_NAME, ITINERARY_TOOL_NAME } from '@agiworkforce/types';
 import { withheldToolsTurnNotice } from './turn-tool-offer';
+import { STABLE_TURN_TOOLS_ENV } from './stable-turn-tools';
 import { EMPTY_ASSISTANT_TURN_HISTORY_TEXT } from '@/features/chat/lib/assistant-history-turn';
 
 const DISABLED_POLICY = {
@@ -151,6 +152,16 @@ beforeEach(() => {
   vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(true);
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+function switchStableTurnToolsOff(): void {
+  beforeEach(() => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
+  });
+}
+
 function toolNames(tools: readonly unknown[] | undefined): Array<string | undefined> {
   return (tools ?? []).map((tool) => (tool as { function?: { name?: string } }).function?.name);
 }
@@ -160,8 +171,10 @@ const SUMMARY_REQUEST =
   'Summarize the following note: the team met on Tuesday and agreed to move the launch.';
 
 describe.each(['chrome', 'web', 'mobile'] as const)(
-  'the server tool list on the %s surface, held to the turn',
+  'the server tool list on the %s surface, held to the turn with stable turn tools off',
   (surface) => {
+    switchStableTurnToolsOff();
+
     async function turn(key: string, message: string | ChatTurnMessage[]) {
       const result = await processRequest(
         chatRequest(`${surface}-${key}`, surface, message),
@@ -241,7 +254,8 @@ describe.each(['chrome', 'web', 'mobile'] as const)(
   },
 );
 
-describe('the memory tools offer with Memory on', () => {
+describe('the memory tools offer with Memory on and stable turn tools off', () => {
+  switchStableTurnToolsOff();
   const MEMORY_TOOL_NAMES = memoryToolDefinitions().map((tool) => tool.function.name);
 
   async function memoryTurn(key: string, message: string) {
@@ -274,6 +288,86 @@ describe('the memory tools offer with Memory on', () => {
     const { offered, toldModel } = await memoryTurn(message.length.toString(), message);
     expect(offered).toEqual(MEMORY_TOOL_NAMES);
     expect(toldModel).toEqual(MEMORY_TOOL_NAMES);
+  });
+});
+
+describe.each(['chrome', 'web', 'mobile'] as const)(
+  'the server tool list on the %s surface, held to the conversation with stable turn tools on',
+  (surface) => {
+    async function turn(key: string, message: string | ChatTurnMessage[]) {
+      const result = await processRequest(
+        chatRequest(`${surface}-on-${key}`, surface, message),
+        auth({ boundSurface: surface }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error('request was refused');
+      return result;
+    }
+
+    it('offers every card tool the client renders to every turn, whatever it says', async () => {
+      const question = await turn('stable-1', SHORT_QUESTION);
+      const summary = await turn('stable-2', SUMMARY_REQUEST);
+
+      expect(toolNames(summary.llmRequest.tools)).toEqual(toolNames(question.llmRequest.tools));
+      expect(JSON.stringify(summary.llmRequest.tools)).toBe(
+        JSON.stringify(question.llmRequest.tools),
+      );
+      for (const name of [CLARIFY_TOOL_NAME, MAP_SEARCH_TOOL_NAME, ANSWER_UI_TOOL_NAME]) {
+        expect(toolNames(summary.llmRequest.tools)).toContain(name);
+      }
+      expect(summary.turnWithheldTools).toBeUndefined();
+    });
+
+    it('keeps history byte-identical and the turn text where the user wrote it', async () => {
+      const history: ChatTurnMessage[] = [
+        { role: 'user', content: 'Which language is the repo in?' },
+        { role: 'assistant', content: 'TypeScript and Rust.' },
+      ];
+      const question = await turn('notice-1', [
+        ...history,
+        { role: 'user', content: SHORT_QUESTION },
+      ]);
+      const summary = await turn('notice-2', [
+        ...history,
+        { role: 'user', content: SUMMARY_REQUEST },
+      ]);
+
+      const questionWire = toCanonicalChatRequest(question);
+      const summaryWire = toCanonicalChatRequest(summary);
+      expect(JSON.stringify(summaryWire.tools)).toBe(JSON.stringify(questionWire.tools));
+      expect(summaryWire.system).toBe(questionWire.system);
+      const prefix = (wire: typeof questionWire) =>
+        JSON.stringify({ messages: wire.messages.slice(0, -1) });
+      expect(prefix(summaryWire)).toBe(prefix(questionWire));
+      expect(JSON.stringify(summaryWire.messages.at(-1))).toContain(SUMMARY_REQUEST);
+    });
+  },
+);
+
+describe('the memory tools offer with Memory on and stable turn tools on', () => {
+  const MEMORY_TOOL_NAMES = memoryToolDefinitions().map((tool) => tool.function.name);
+
+  it.each([
+    ['a plain message', 'Explain compound interest.'],
+    ['a message that asks to remember something', 'Remember that I prefer metric units.'],
+  ])('offers the memory tools to %s and says so', async (_label, message) => {
+    mocks.loadPolicy.mockResolvedValue({ ...DISABLED_POLICY, enabled: true });
+    const result = await processRequest(
+      chatRequest(`memory-on-${message.length}`, 'web', message),
+      auth(),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('request was refused');
+    const inventory = result.llmRequest.messages.find(
+      (entry) => (entry as { name?: string }).name === 'managed_tool_inventory',
+    );
+    const inventoryLines = String(inventory?.content ?? '').split('\n');
+    expect(toolNames(result.llmRequest.tools).filter((name) => isMemoryTool(name ?? ''))).toEqual(
+      MEMORY_TOOL_NAMES,
+    );
+    expect(MEMORY_TOOL_NAMES.filter((name) => inventoryLines.includes(`- ${name}`))).toEqual(
+      MEMORY_TOOL_NAMES,
+    );
   });
 });
 

@@ -313,6 +313,92 @@ describe('tool-loop web_search integration', () => {
     }
   });
 
+  it('asks the search backend for the focused result count the turn allows', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        toolCallStream('web_search', { query: 'latest python release' }, 'call_focused_1'),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('Python 3.14 is the latest release. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const processed = makeProcessed([webSearchToolDef()]);
+      processed.chatRequest = {
+        model: 'test-model',
+        messages: [{ role: 'user', content: 'What is the latest stable Python release?' }],
+        stream: true,
+        web_search: true,
+      } as never;
+      processed.resolvedTaskType = 'research';
+      processed.webAllowance = {
+        nativeSearches: 8,
+        functionSearches: 8,
+        pageFetches: 12,
+        hostedSearchContext: 'medium',
+        searchPath: 'function',
+        resultsPerSearch: 2,
+      };
+      await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [, init] = fetchMock.mock.calls[0]!;
+      expect(JSON.parse(init!.body as string)).toEqual({
+        query: 'latest python release',
+        max_results: 2,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('lets a comparison ask one search for more results within the ceiling', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        toolCallStream(
+          'web_search',
+          { query: 'open source vector databases compared', max_results: 4 },
+          'call_breadth_1',
+        ),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('Here is the comparison. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+
+    try {
+      const processed = makeProcessed([webSearchToolDef()]);
+      processed.chatRequest = {
+        model: 'test-model',
+        messages: [{ role: 'user', content: 'Compare the open source vector databases.' }],
+        stream: true,
+        web_search: true,
+      } as never;
+      processed.resolvedTaskType = 'research';
+      processed.webAllowance = {
+        nativeSearches: 8,
+        functionSearches: 8,
+        pageFetches: 12,
+        hostedSearchContext: 'medium',
+        searchPath: 'function',
+        resultsPerSearch: 2,
+      };
+      await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+
+      const [, init] = fetchMock.mock.calls[0]!;
+      expect(JSON.parse(init!.body as string)).toMatchObject({ max_results: 4 });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each([
     ["I'll run the search now, as you asked.", "You're right that artifacts exist."],
     ["I'll run the search now, as you asked.\n", "You're right that artifacts exist."],

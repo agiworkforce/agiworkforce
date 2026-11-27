@@ -29,6 +29,7 @@ import {
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { isFailoverEligibleError } from './managed-failover';
 import { CHAT_TOOL_LOOP_BUDGET_MS, TOOL_CALL_DEADLINE_MS } from '@/lib/deadline-policy';
+import { TURN_TIME_BUDGET_CODE, TURN_TIME_BUDGET_MESSAGE } from './upstream-error-copy';
 import type { ProcessedRequest } from './request-processor';
 
 function sseStreamFrom(lines: string[]): ReadableStream {
@@ -204,8 +205,8 @@ describe('runToolLoop, the provider stream is clamped to the loop budget too', (
       }),
     );
 
-    expect(output).toContain('The model took too long to respond');
-    expect(output).toContain('"code":"provider_timeout"');
+    expect(output).toContain(TURN_TIME_BUDGET_MESSAGE);
+    expect(output).toContain(`"code":"${TURN_TIME_BUDGET_CODE}"`);
     expect(output).not.toContain("ran past this turn's remaining time budget");
     expect(output).toContain('[DONE]');
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
@@ -259,6 +260,30 @@ describe('runToolLoop, a provider stream deadline maps to plain user copy', () =
     );
     expect(output).toContain('"code":"provider_timeout"');
     expect(output).not.toContain("ran past this turn's remaining time budget");
+  });
+
+  it('ends an answer the deadline cut mid-way as continuable, not as an error', async () => {
+    const encoder = new TextEncoder();
+    mockBuildToolLoopStream.mockResolvedValue(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode(chunk({ content: 'The first half of the answer' })));
+        },
+      }),
+    );
+
+    const output = await drainWithFakeTimers(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'auto',
+        maxDurationMs: CHAT_TOOL_LOOP_BUDGET_MS,
+        now: () => 6_000_000,
+      }),
+    );
+
+    expect(output).toContain('The first half of the answer');
+    expect(output).toContain('"finish_reason":"time_limit"');
+    expect(output).not.toContain('x_stream_error');
+    expect(output).toContain('[DONE]');
   });
 });
 

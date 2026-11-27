@@ -4,7 +4,11 @@ import {
   extractCodeBlocks,
   isExplicitlyRenderableArtifact,
 } from '@agiworkforce/artifacts';
-import type { Skill } from '@agiworkforce/skills';
+import {
+  SKILL_INDEX_CHARACTER_BUDGET,
+  SKILL_INDEX_DESCRIPTION_MAX_CHARS,
+  type Skill,
+} from '@agiworkforce/skills';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -12,7 +16,7 @@ import {
   invalidateManagedSkillCatalogCache,
 } from '@/lib/services/skill-catalog-service';
 
-import { selectOfferedSkills } from './skill-offer';
+import { selectSkillIndex } from './skill-offer';
 
 const ARTIFACT_DESIGN_SKILL = 'artifact-design';
 const MARKER_LINE = /^- Put the artifact marker[^\n]*$/m;
@@ -29,32 +33,29 @@ beforeAll(async () => {
   artifactDesign = found;
 });
 
-function offeredNames(prompt: string): string[] {
-  return selectOfferedSkills(catalog, prompt).map((skill) => skill.name);
-}
-
-describe('artifact-design skill offer', () => {
-  it.each([
-    'make a calculator',
-    'Make a pomodoro timer',
-    'build a todo app',
-    'create a snake game',
-    'design a landing page for my bakery',
-    'can you make me a tic tac toe game?',
-    'build an interactive dashboard for my monthly budget',
-  ])('offers the skill for "%s"', (prompt) => {
-    expect(offeredNames(prompt)).toContain(ARTIFACT_DESIGN_SKILL);
+describe('product skill index', () => {
+  it('lists every product skill inside the index budget', () => {
+    const index = selectSkillIndex(catalog);
+    expect(index.listed.map((skill) => skill.name).sort()).toEqual(
+      catalog.map((skill) => skill.name).sort(),
+    );
+    expect(index.text).not.toContain('action=list to see all');
+    const lines = index.text.split('\n').filter((line) => line.startsWith('- '));
+    expect(lines.reduce((sum, line) => sum + line.length + 1, 0)).toBeLessThanOrEqual(
+      SKILL_INDEX_CHARACTER_BUDGET,
+    );
   });
 
-  it.each([
-    'what time is it in tokyo right now',
-    'summarize this article in three bullets',
-    'write a cover letter for a product manager role',
-    'make a plan for my week',
-    'build a REST API in Go',
-    'translate this paragraph into French',
-  ])('does not offer the skill for "%s"', (prompt) => {
-    expect(offeredNames(prompt)).not.toContain(ARTIFACT_DESIGN_SKILL);
+  it('gives artifact-design a trigger line for the apps, games and pages it is for', () => {
+    const line = selectSkillIndex(catalog)
+      .text.split('\n')
+      .find((entry) => entry.startsWith(`- ${ARTIFACT_DESIGN_SKILL}: `));
+    expect(line).toBeDefined();
+    const description = line!.slice(`- ${ARTIFACT_DESIGN_SKILL}: `.length);
+    expect(description.length).toBeLessThanOrEqual(SKILL_INDEX_DESCRIPTION_MAX_CHARS);
+    for (const trigger of ['app', 'game', 'page', 'calculator']) {
+      expect(description).toContain(trigger);
+    }
   });
 });
 

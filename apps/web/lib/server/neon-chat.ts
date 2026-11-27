@@ -48,16 +48,17 @@ export type ChatMessageRow = {
 };
 
 /**
- * The mode a conversation was STARTED in, read from its earliest agent run.
+ * A conversation is Work once any of its turns ran as Work, since the server
+ * may decide a later turn is a task; otherwise it keeps its earliest run's mode.
  * `cloud_agent_runs` already records `work_mode` per turn under the same RLS
- * scope, so the badge needs no column of its own, and ordering by the run's
- * creation keeps a later Chat turn in an AGI Work task from retitling it.
+ * scope, so the badge needs no column of its own, and a later Chat turn in a
+ * Work task cannot retitle it.
  */
 export const CONVERSATION_WORK_MODE_SELECT = `(
       select r.work_mode
         from cloud_agent_runs r
        where r.conversation_id = web_conversations.id
-       order by r.created_at asc
+       order by (r.work_mode = 'agiwork') desc, r.created_at asc
        limit 1
     ) as work_mode`;
 

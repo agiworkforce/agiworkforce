@@ -67,23 +67,26 @@ export function webSearchToolDef(): {
     function: {
       name: WEB_SEARCH_TOOL,
       description:
-        'Search the web for current information. Use for recent events, facts you are ' +
-        'not confident about, or anything that may have changed since your training data. ' +
-        'Writing, rewriting, formatting, calculations and rendering text, components or artifacts ' +
-        'from the conversation need no search. Search for these only when the user also asks ' +
-        'for external facts or sources; words such as current chat, render, visual or gallery ' +
-        'do not by themselves require external information. ' +
-        `Returns up to ${WEB_SEARCH_MAX_RESULTS} web results with titles, URLs, and snippets, ` +
-        'follow up with url_fetch on a specific result if you need the full page content. ' +
-        'Search ONCE first and read the results; only search again if that pass genuinely ' +
-        'did not answer the question, and then with a different, more specific query. ' +
-        'Do not fan out multiple searches for one ordinary question.',
+        'Search the web for information you do not reliably have, such as anything that ' +
+        'changes over time or that the user asks you to look up or verify. Search as much as ' +
+        'the question needs; when one source answers it, one is enough. ' +
+        `Returns up to ${WEB_SEARCH_MAX_RESULTS} web results with titles, URLs, and snippets; ` +
+        'use url_fetch on a result when you need the full page.',
       parameters: {
         type: 'object',
         properties: {
           query: {
             type: 'string',
             description: 'The search query.',
+          },
+          max_results: {
+            type: 'integer',
+            minimum: 1,
+            maximum: WEB_SEARCH_MAX_RESULTS,
+            description:
+              'How many results to return. Leave it out for one focused search on a single ' +
+              'fact; ask for more only when the question needs breadth, such as a comparison, ' +
+              'research, or sources that may disagree.',
           },
         },
         required: ['query'],
@@ -137,6 +140,8 @@ export interface WebSearchOverrides {
   apiKey?: string;
   timeoutMs?: number;
   maxResults?: number;
+  /** Results to return when the call does not ask for a number; capped by `maxResults`. */
+  defaultResults?: number;
   domainPolicy?: ResearchDomainPolicy | null;
   signal?: AbortSignal;
 }
@@ -425,9 +430,19 @@ export async function executeWebSearch(
   );
   if (providers.length === 0) return err('not_configured', notConfiguredMessage());
 
+  const resultCeiling = Math.min(
+    overrides.maxResults ?? WEB_SEARCH_MAX_RESULTS,
+    WEB_SEARCH_MAX_RESULTS,
+  );
+  const requestedResults = args['max_results'];
   const maxResults = Math.max(
     1,
-    Math.min(overrides.maxResults ?? WEB_SEARCH_MAX_RESULTS, WEB_SEARCH_MAX_RESULTS),
+    Math.min(
+      typeof requestedResults === 'number' && Number.isInteger(requestedResults)
+        ? requestedResults
+        : (overrides.defaultResults ?? resultCeiling),
+      resultCeiling,
+    ),
   );
 
   const domainFilter = providerDomainFilter(overrides.domainPolicy);
