@@ -3,6 +3,7 @@ import { MAX_ATTACHMENT_BYTES } from '../chat';
 import { MAX_PROJECT_KNOWLEDGE_FILES } from '../suite-contracts';
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
+  classifyManagedQuotaErrorCode,
   billingPlanCapabilityUpgradeMessage,
   BILLING_PLAN_PRICING,
   getBillingPlanPricing,
@@ -600,5 +601,16 @@ describe('billing catalog', () => {
       }
       expect(MAX_PLAN_ATTACHMENT_BYTES).toBe(MAX_ATTACHMENT_BYTES);
     });
+  });
+});
+
+describe('billing period not renewed', () => {
+  it('is a known quota block, so the chat shows a notice instead of a raw error', () => {
+    const block = classifyManagedQuotaErrorCode('billing_period_not_renewed');
+    expect(block).not.toBeNull();
+    expect(block?.kind).toBe('billing_period');
+    expect(block?.showUpgradeCta).toBe(false);
+    expect(block?.showResetTime).toBe(false);
+    expect(block?.reason).toContain('Settings > Billing');
   });
 });
