@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   collectMessageResearchSources,
   dedupeResearchSources,
+  citedSourceCount,
   orderSourcesByCitation,
 } from '../message-sources';
 import type { MessageResearchSource as ResearchSource } from '../message-sources';
@@ -233,5 +234,43 @@ describe('collectMessageResearchSources, saved snippets', () => {
 
     expect(searchSources[0]).not.toHaveProperty('snippet');
     expect(searchSources[1]?.snippet).toBe('A readable summary.');
+  });
+});
+
+describe('citedSourceCount', () => {
+  const retrieved: ResearchSource[] = Array.from({ length: 5 }, (_, i) => ({
+    url: `https://site${i + 1}.example.org/page`,
+    title: `Result ${i + 1}`,
+    citationIndex: i + 1,
+  }));
+
+  it('counts one when the answer links one of five retrieved results', () => {
+    const content = 'The release is out, per the [official page](https://site3.example.org/page).';
+    expect(citedSourceCount(content, [], retrieved)).toBe(1);
+    const { cited, more } = orderSourcesByCitation(content, [], retrieved);
+    expect(cited.map((source) => source.url)).toEqual(['https://site3.example.org/page']);
+    expect(more).toHaveLength(4);
+  });
+
+  it('counts three distinct sources across markers and links, once each', () => {
+    const content =
+      'First [1], again [1], then [the second](https://site2.example.org/page) and <https://site5.example.org/page>.';
+    expect(citedSourceCount(content, retrieved, retrieved)).toBe(3);
+  });
+
+  it('matches a link to the only retrieved page on its site', () => {
+    expect(citedSourceCount('See [site four](https://site4.example.org/).', [], retrieved)).toBe(1);
+  });
+
+  it('ignores links inside code and links to pages that were not retrieved', () => {
+    const content = [
+      '`[x](https://site1.example.org/page)`',
+      '```',
+      '[y](https://site2.example.org/page)',
+      '```',
+      '[elsewhere](https://unrelated.example.com/)',
+    ].join('\n');
+    expect(citedSourceCount(content, [], retrieved)).toBe(0);
+    expect(orderSourcesByCitation(content, [], retrieved).more).toHaveLength(5);
   });
 });
