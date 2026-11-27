@@ -6523,6 +6523,12 @@
     "API_KEYS_PATH": [
       "apps/cli/src/cloud/api_keys.rs"
     ],
+    "api_lines": [
+      ".agents/skills/document-creation/scripts/preflight.py",
+      ".agents/skills/pdf-creation/scripts/preflight.py",
+      ".agents/skills/presentation-creation/scripts/preflight.py",
+      ".agents/skills/spreadsheet-creation/scripts/preflight.py"
+    ],
     "API_ROOT": [
       "scripts/lib/managed-safety-floor.mjs",
       "scripts/lib/route-shared-contracts.mjs"
@@ -9493,6 +9499,9 @@
     ],
     "asksForItinerary": [
       "apps/web/lib/places/itinerary-tool.ts"
+    ],
+    "asksForOfficeFileTool": [
+      "apps/web/lib/e2b/skill-preflight.ts"
     ],
     "asksForPluginDraft": [
       "apps/web/lib/server/tools/plugin-draft-tool.ts"
@@ -12483,6 +12492,9 @@
     ],
     "BargeInState": [
       "apps/desktop/src-tauri/src/sys/commands/voice.rs"
+    ],
+    "barValueAxis": [
+      "packages/ui/unified-chat/src/components/artifact-components/chart-domain.ts"
     ],
     "base": [
       "apps/cli/src/cloud/client.rs"
@@ -21001,6 +21013,9 @@
       "packages/ui/unified-chat/src/components/markdown/CitationChip.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "citationForMarker": [
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
+    ],
     "CitationFormat": [
       "apps/desktop/src-tauri/src/core/research/citation.rs",
       "apps/desktop/src-tauri/src/core/research/mod.rs"
@@ -21080,6 +21095,9 @@
     ],
     "citedSourceNumbers": [
       "apps/web/features/chat/lib/citation-links.ts"
+    ],
+    "citedSourcesFirst": [
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "citedUrls": [
       "tools/evals/src/citations.ts"
@@ -26667,6 +26685,9 @@
     ],
     "codeImageDataUrl": [
       "apps/web/features/code/hooks/use-code-images.ts"
+    ],
+    "codeLanguageLabel": [
+      "packages/ui/unified-chat/src/components/markdown/codeFileName.ts"
     ],
     "CodeLayout": [
       "apps/web/app/code/layout.tsx"
@@ -40168,6 +40189,9 @@
     ],
     "deliveredFactories": [
       "scripts/lib/delivered-error-messages.mjs"
+    ],
+    "DeliveredSource": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-history.ts"
     ],
     "DeliveredUsagePosition": [
       "apps/web/lib/services/cogs-ledger-service.ts"
@@ -55994,7 +56018,8 @@
       "packages/ui/unified-chat/src/components/artifact-components/chart-spec.ts"
     ],
     "formatChartTick": [
-      "apps/mobile/src/features/chat/utils/mermaidChart.ts"
+      "apps/mobile/src/features/chat/utils/mermaidChart.ts",
+      "packages/ui/unified-chat/src/components/artifact-components/chart-spec.ts"
     ],
     "formatChartValue": [
       "apps/mobile/src/features/chat/utils/mermaidChart.ts"
@@ -58553,6 +58578,9 @@
     "GeneratedFileEntry": [
       "packages/ui/unified-chat/src/lib/types.ts"
     ],
+    "generatedFileForSandboxLink": [
+      "packages/ui/unified-chat/src/components/markdown/generatedFileLinks.ts"
+    ],
     "generatedFileFromEntry": [
       "packages/ui/unified-chat/src/components/MessageGeneratedFiles.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -58568,6 +58596,14 @@
     "GeneratedFileKind": [
       "packages/contracts/types/src/suite-contracts.ts",
       "packages/ui/unified-chat/src/components/GeneratedFileCard.tsx"
+    ],
+    "GeneratedFileLink": [
+      "packages/ui/unified-chat/src/components/markdown/generatedFileLinks.ts",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "GeneratedFileLinksContext": [
+      "packages/ui/unified-chat/src/components/markdown/generatedFileLinks.ts",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "GeneratedFileManagedEvidence": [
       "packages/contracts/types/src/suite-contracts.ts"
@@ -64494,6 +64530,9 @@
     "hasSharedStoreCredentials": [
       "apps/web/lib/redis-outage-policy.ts"
     ],
+    "hasSkillPreflight": [
+      "apps/web/lib/e2b/skill-preflight.ts"
+    ],
     "hasSshEnvironment": [
       "apps/desktop/electron/runtime/sshEnvironments.ts"
     ],
@@ -64995,6 +65034,9 @@
     ],
     "HighEntropyMatch": [
       "apps/web/lib/security/entropy.ts"
+    ],
+    "highestCitationMarker": [
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "HIGHLIGHT_LANGUAGE_IDS": [
       "packages/ui/unified-chat/src/components/markdown/highlightLanguages.ts"
@@ -75303,6 +75345,9 @@
     "LegacyStdioConfig": [
       "apps/cli/src/mcp/mod.rs"
     ],
+    "legacyTranslationCardBody": [
+      "packages/contracts/types/src/translation-card.ts"
+    ],
     "LegacyWebSearchCard": [
       "packages/ui/unified-chat/src/components/WebSearchCard.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -80579,15 +80624,19 @@
       ".agents/skills/antislop-human/contrast-check.py",
       ".agents/skills/antislop-human/contrast-mcp.py",
       ".agents/skills/document-creation/scripts/inspect_docx.py",
+      ".agents/skills/document-creation/scripts/preflight.py",
       ".agents/skills/document-creation/scripts/render_pages.py",
       ".agents/skills/document-creation/scripts/selfcheck.py",
       ".agents/skills/pdf-creation/scripts/pdftools.py",
+      ".agents/skills/pdf-creation/scripts/preflight.py",
       ".agents/skills/pdf-creation/scripts/selfcheck.py",
       ".agents/skills/presentation-creation/scripts/deck_check.py",
       ".agents/skills/presentation-creation/scripts/edit_deck.py",
+      ".agents/skills/presentation-creation/scripts/preflight.py",
       ".agents/skills/presentation-creation/scripts/render_deck.py",
       ".agents/skills/presentation-creation/scripts/selfcheck.py",
       ".agents/skills/spreadsheet-creation/scripts/inspect_xlsx.py",
+      ".agents/skills/spreadsheet-creation/scripts/preflight.py",
       ".agents/skills/spreadsheet-creation/scripts/recalc.py",
       ".agents/skills/spreadsheet-creation/scripts/render.py",
       ".agents/skills/spreadsheet-creation/scripts/selfcheck.py",
@@ -88579,6 +88628,9 @@
     "mergeMessageSources": [
       "apps/extension/src/features/side-panel/chat-state.ts"
     ],
+    "mergeNumberedSearchResults": [
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
+    ],
     "mergeObservedProviderUsage": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
@@ -89816,6 +89868,12 @@
     ],
     "missing_tool_dependencies": [
       "apps/cli/src/skills.rs"
+    ],
+    "missing_tools": [
+      ".agents/skills/document-creation/scripts/preflight.py",
+      ".agents/skills/pdf-creation/scripts/preflight.py",
+      ".agents/skills/presentation-creation/scripts/preflight.py",
+      ".agents/skills/spreadsheet-creation/scripts/preflight.py"
     ],
     "missing_variables": [
       "apps/cli/src/repo/setup.rs"
@@ -98207,6 +98265,12 @@
     "package_skill": [
       "packages/tools/skills/reference-bundles/skill-creator/scripts/package_skill.py"
     ],
+    "package_versions": [
+      ".agents/skills/document-creation/scripts/preflight.py",
+      ".agents/skills/pdf-creation/scripts/preflight.py",
+      ".agents/skills/presentation-creation/scripts/preflight.py",
+      ".agents/skills/spreadsheet-creation/scripts/preflight.py"
+    ],
     "PACKAGED_HOST_PERMISSIONS": [
       "apps/extension/__tests__/fixtures/packaged-manifest.ts"
     ],
@@ -106230,6 +106294,12 @@
     "preflight": [
       ".agents/skills/document-creation/scripts/docxdocs.py",
       ".agents/skills/pdf-creation/scripts/pdfdocs.py"
+    ],
+    "preflightOfferedOfficeFileTool": [
+      "apps/web/lib/e2b/skill-preflight.ts"
+    ],
+    "preflightReportsMissing": [
+      "apps/web/lib/e2b/skill-preflight.ts"
     ],
     "preloadPlatformKeys": [
       "apps/web/lib/crypto/platform-keys.ts"
@@ -117665,6 +117735,9 @@
     ],
     "remarkAssistantFenceIdentity": [
       "packages/ui/unified-chat/src/components/markdown/assistantFenceEdits.ts"
+    ],
+    "remarkGeneratedFileLinks": [
+      "packages/ui/unified-chat/src/components/markdown/generatedFileLinks.ts"
     ],
     "REMEDY_MODULE": [
       "scripts/check-error-model.mjs"
@@ -136985,6 +137058,10 @@
       "apps/web/app/status/signal-view.ts"
     ],
     "signature": [
+      ".agents/skills/document-creation/scripts/preflight.py",
+      ".agents/skills/pdf-creation/scripts/preflight.py",
+      ".agents/skills/presentation-creation/scripts/preflight.py",
+      ".agents/skills/spreadsheet-creation/scripts/preflight.py",
       "apps/cli/src/features/plugins/mod.rs"
     ],
     "SIGNATURE_ALGORITHM": [
@@ -137875,6 +137952,9 @@
     "skill_paths": [
       "apps/cli/src/features/plugins/plugins.rs"
     ],
+    "SKILL_PREFLIGHT_SCRIPT": [
+      "apps/web/lib/e2b/skill-preflight.ts"
+    ],
     "SKILL_PUBLISHER_AGI": [
       "apps/web/features/directory/constants.ts"
     ],
@@ -138364,6 +138444,18 @@
     ],
     "skillPluginPublisher": [
       "apps/web/features/directory/constants.ts"
+    ],
+    "skillPreflightCell": [
+      "apps/web/lib/e2b/skill-preflight.ts"
+    ],
+    "skillPreflightNote": [
+      "apps/web/lib/e2b/skill-preflight.ts"
+    ],
+    "SkillPreflightOutcome": [
+      "apps/web/lib/e2b/skill-preflight.ts"
+    ],
+    "SkillPreflightRunner": [
+      "apps/web/lib/e2b/skill-preflight.ts"
     ],
     "skillProvenance": [
       "apps/web/features/directory/services/skills-directory.ts"
@@ -151082,8 +151174,46 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/lib/translate.ts"
     ],
+    "TRANSLATION_CARD_KIND": [
+      "apps/web/lib/services/translation-tool-service.ts",
+      "packages/contracts/types/src/translation-card.ts"
+    ],
+    "TRANSLATION_CARD_LIMITS": [
+      "packages/contracts/types/src/translation-card.ts"
+    ],
+    "TRANSLATION_COPIED_MESSAGE": [
+      "apps/web/features/chat/components/messages/cards/TranslationCard.tsx"
+    ],
+    "TRANSLATION_COPY_FAILED_MESSAGE": [
+      "apps/web/features/chat/components/messages/cards/TranslationCard.tsx"
+    ],
     "TRANSLATION_TOOL_NAME": [
-      "apps/web/lib/services/translation-tool-service.ts"
+      "apps/web/lib/services/translation-tool-service.ts",
+      "packages/contracts/types/src/translation-card.ts"
+    ],
+    "TranslationCard": [
+      "apps/mobile/src/features/chat/components/cards/TranslationCard.tsx",
+      "apps/web/features/chat/components/messages/cards/TranslationCard.tsx"
+    ],
+    "TranslationCardBody": [
+      "packages/contracts/types/src/translation-card.ts"
+    ],
+    "TranslationCardBodySchema": [
+      "packages/contracts/cloud-contracts/src/interactive-cards.ts"
+    ],
+    "translationCardFallbackText": [
+      "packages/contracts/types/src/translation-card.ts"
+    ],
+    "translationCardLabel": [
+      "apps/mobile/src/features/chat/components/cards/TranslationCard.tsx",
+      "apps/web/features/chat/components/messages/cards/TranslationCard.tsx"
+    ],
+    "TranslationCardRow": [
+      "packages/contracts/types/src/translation-card.ts"
+    ],
+    "translationCopyLabel": [
+      "apps/mobile/src/features/chat/components/cards/TranslationCard.tsx",
+      "apps/web/features/chat/components/messages/cards/TranslationCard.tsx"
     ],
     "TranslationToolOutcome": [
       "apps/web/lib/services/translation-tool-service.ts"
@@ -156026,6 +156156,9 @@
     ],
     "useGatewayModels": [
       "apps/web/features/developers/hooks/use-gateway-models.ts"
+    ],
+    "useGeneratedFileLinks": [
+      "packages/ui/unified-chat/src/components/markdown/generatedFileLinks.ts"
     ],
     "useGeneratedFollowUps": [
       "apps/web/features/chat/hooks/use-generated-follow-ups.ts"
