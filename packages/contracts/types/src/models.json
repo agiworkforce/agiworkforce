@@ -3,6 +3,24 @@
   "lastUpdated": "2026-11-26",
   "verificationLog": [
     {
+      "date": "2026-11-26",
+      "verifiedBy": "anthropic-thinking-and-define-tools-pages",
+      "status": "ADDITION",
+      "notes": "Added providers.anthropic.forcedToolChoiceWithManualThinking false. platform.claude.com/docs/en/build-with-claude/thinking and /agents-and-tools/tool-use/define-tools, read through Context7 on 2026-11-26: with manual extended thinking (thinking.type enabled) only tool_choice auto or none is accepted and any or tool is a 400; adaptive thinking accepts forced tool use except on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Fable 5.1 (and Fable 5.2, Mythos 5.1 and 5.2, not in this catalog), which reject it on every request. Those three rows already carry providerCompatibility.forcedToolChoice false, re-checked against the same pages. No live provider call was made."
+    },
+    {
+      "date": "2026-11-26",
+      "verifiedBy": "anthropic-web-fetch-tool-page",
+      "status": "CORRECTION",
+      "notes": "claude-opus-5-5 providerCompatibility.nativeWebFetch false -> true. It was set false on 2026-09-29 (361f50ee8e) with no recorded reason. platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool, read through Context7 on 2026-11-26, says the web fetch tool is available on every model and eligible for zero data retention, that the _20260209 versions need allowed_callers [direct] on models without programmatic tool calling (the request already sends it), that max_uses limits fetches per turn with no default, and that fetch has no charge beyond the fetched content's tokens. The function url_fetch tool stays the fallback wherever native fetch is not permitted. No live provider call was made."
+    },
+    {
+      "date": "2026-11-26",
+      "verifiedBy": "openai-reasoning-guide-anthropic-sdk-gemini-thinking-guide-deepseek-api-reference",
+      "status": "ADDITION",
+      "notes": "Added providers.<id>.outputLimitIncludesReasoning for openai, anthropic, google and deepseek: on these APIs the output cap a request sends bounds reasoning and visible tokens together, so a reasoning turn sized only for its answer can end incomplete before any visible text. OpenAI: developers.openai.com/api/docs/guides/reasoning (max_output_tokens caps reasoning and visible output; reserve at least 25,000 tokens when starting) and the openai SDK 7.34 doc comments on max_output_tokens and max_completion_tokens. Anthropic: the @anthropic-ai/sdk 0.135 doc comments (thinking tokens count toward max_tokens). Google: ai.google.dev/gemini-api/docs/thinking (max_output_tokens includes thought tokens). DeepSeek: api-docs.deepseek.com create-message reference (the output limit includes thinking tokens). Read through Context7 and node_modules on 2026-11-26. xai, qwen, moonshot, perplexity, zhipu, groq and open_router were not verified and carry no flag, so their reasoning turns keep the answer-only cap. No live provider call was made."
+    },
+    {
       "date": "2026-11-16",
       "verifiedBy": "official-anthropic-vision-and-pdf-guides-and-openai-images-vision-and-pdf-files-guides",
       "status": "ADDITION",
@@ -618,6 +636,7 @@
     },
     "openai": {
       "label": "OpenAI",
+      "outputLimitIncludesReasoning": true,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1, "completion": 1 },
       "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 1 },
@@ -637,6 +656,8 @@
     },
     "anthropic": {
       "label": "Anthropic",
+      "outputLimitIncludesReasoning": true,
+      "forcedToolChoiceWithManualThinking": false,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1.05, "completion": 1.05 },
       "defaultPricing": { "inputPerMillion": 3, "outputPerMillion": 15 },
@@ -656,6 +677,7 @@
     },
     "google": {
       "label": "Google",
+      "outputLimitIncludesReasoning": true,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 0.95, "completion": 0.95 },
       "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 5 },
@@ -692,6 +714,7 @@
     },
     "deepseek": {
       "label": "DeepSeek",
+      "outputLimitIncludesReasoning": true,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1.05, "completion": 1.05 },
       "defaultPricing": { "inputPerMillion": 0.3, "outputPerMillion": 1.2 },
@@ -1361,7 +1384,7 @@
       "tierPolicy": { "minTier": "max" },
       "fastTier": { "priceMultiplier": 2 },
       "promptCacheMinimumTokens": 512,
-      "providerCompatibility": { "nativeWebFetch": false, "forcedToolChoice": false },
+      "providerCompatibility": { "nativeWebFetch": true, "forcedToolChoice": false },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-07",
@@ -1407,7 +1430,7 @@
       "newUntil": "2026-11-06",
       "released": "September 28, 2026",
       "deprecation_date": null,
-      "pricingNote": "claude-sonnet-5-5 is a fixed id with no date suffix. $2/$10 per million input/output, 5-minute cache write $2.50, 1-hour cache write $4, batch 50% off, the full 1M context at the standard rate. Anthropic's pages disagree on the cache read price: the pricing table and the model page say $0.20, while the pricing page's caching text and the what's-new page say $0.10 (0.05x the input price); the higher figure is recorded so cost is never understated. Adaptive thinking is on by default (default effort high, all five levels). thinking.type disabled returns 400: the lowest setting is thinking.type between_tools, accepted at low, medium and high effort only, and it takes no other field. Manual budgets return 400. Forced tool_choice (any or a named tool) returns 400; auto and none are accepted. Non-default temperature, top_p or top_k returns 400. Notes written between tool calls come back as thinking blocks whose text is empty at the default display setting. Computer use needs computer_toolset_20260801 on the Claude API. Thinking blocks are bound to the model, the conversation prefix and the account. Minimum cacheable prompt is 512 tokens. Verified against platform.claude.com/docs/en/models/sonnet-5-5/overview, its what's-new page, and the pricing, effort and prompt caching pages, retrieved 2026-10-07; no live call was made when this row was written.",
+      "pricingNote": "claude-sonnet-5-5 is a fixed id with no date suffix. $2/$10 per million input/output, 5-minute cache write $2.50, 1-hour cache write $4, batch 50% off, the full 1M context at the standard rate. Cache read is $0.10 (0.05x the input price): the pricing page's model table and its prompt caching table both say so, re-read on 2026-11-26. Adaptive thinking is on by default (default effort high, all five levels). thinking.type disabled returns 400: the lowest setting is thinking.type between_tools, accepted at low, medium and high effort only, and it takes no other field. Manual budgets return 400. Forced tool_choice (any or a named tool) returns 400; auto and none are accepted. Non-default temperature, top_p or top_k returns 400. Notes written between tool calls come back as thinking blocks whose text is empty at the default display setting. Computer use needs computer_toolset_20260801 on the Claude API. Thinking blocks are bound to the model, the conversation prefix and the account. Minimum cacheable prompt is 512 tokens. Verified against platform.claude.com/docs/en/models/sonnet-5-5/overview, its what's-new page, and the pricing, effort and prompt caching pages, retrieved 2026-10-07; no live call was made when this row was written.",
       "openWeight": false,
       "license": "proprietary",
       "maxInputTokens": 1000000,
