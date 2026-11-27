@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { SegmentedControl, Switch, type SegmentedControlOption } from '@agiworkforce/ui';
-import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import { useCurrentUser } from '@/lib/identity/client';
 import { LanguageSelector } from '@/features/settings/components/LanguageSelector';
@@ -48,7 +47,6 @@ import {
   MAX_AVATAR_BYTES,
   PLAN_LABEL,
   getMinimumRequiredTier,
-  isCloudWorkMode,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -305,7 +303,6 @@ export function GeneralSection() {
           {/* Reasoning effort */}
           <ReasoningEffortRow />
 
-          <DefaultWorkModeRow />
           <FollowUpSuggestionsRow />
 
           {/* Read-aloud voice */}
@@ -577,30 +574,6 @@ function SidebarItemsRow() {
           );
         })}
       </div>
-    </SettingsPreferenceRow>
-  );
-}
-
-function DefaultWorkModeRow() {
-  const defaultWorkMode = useSettingsStore((state) => state.defaultWorkMode);
-  const setDefaultWorkMode = useSettingsStore((state) => state.setDefaultWorkMode);
-
-  return (
-    <SettingsPreferenceRow
-      label="New chats start in"
-      hint={planCapabilityEntitlementHint('agi_work')}
-    >
-      <select
-        value={defaultWorkMode}
-        onChange={(event) => {
-          if (isCloudWorkMode(event.target.value)) setDefaultWorkMode(event.target.value);
-        }}
-        aria-label="New chats start in"
-        className={SETTINGS_SELECT_CLASS}
-      >
-        <option value="chat">Chat</option>
-        <option value="agiwork">Work</option>
-      </select>
     </SettingsPreferenceRow>
   );
 }

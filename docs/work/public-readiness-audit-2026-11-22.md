@@ -10707,7 +10707,6 @@ Generated output includes `docs/generated/`, any `/generated/` path, `*.generate
 - `apps/web/features/chat/__tests__/account-menu-shortcut-hint.test.ts`
 - `apps/web/features/chat/__tests__/visual-intent-router.test.ts`
 - `apps/web/features/chat/commands/__tests__/slash-capability-filter.test.ts`
-- `apps/web/features/chat/components/AgiWorkIntroDialog.tsx`
 - `apps/web/features/chat/components/ChatConversationBoundary.tsx`
 - `apps/web/features/chat/components/ChatFailureNotice.tsx`
 - `apps/web/features/chat/components/ChatLoadingSkeleton.tsx`
@@ -10757,8 +10756,6 @@ Generated output includes `docs/generated/`, any `/generated/` path, `*.generate
 - `apps/web/features/chat/components/Composer/ComposerFooter.overflow.test.tsx`
 - `apps/web/features/chat/components/Composer/ComposerFooter.tsx`
 - `apps/web/features/chat/components/Composer/ComposerInput.tsx`
-- `apps/web/features/chat/components/Composer/ComposerPluginsMenu.test.tsx`
-- `apps/web/features/chat/components/Composer/ComposerPluginsMenu.tsx`
 - `apps/web/features/chat/components/Composer/ComposerPlusMenu.approvalMode.test.tsx`
 - `apps/web/features/chat/components/Composer/ComposerPlusMenu.recordSkill.test.tsx`
 - `apps/web/features/chat/components/Composer/ComposerPlusMenu.test.tsx`
@@ -10875,7 +10872,6 @@ Generated output includes `docs/generated/`, any `/generated/` path, `*.generate
 - `apps/web/features/chat/components/WebChatRoot.tsx`
 - `apps/web/features/chat/components/WorkUsageCard.test.tsx`
 - `apps/web/features/chat/components/WorkUsageCard.tsx`
-- `apps/web/features/chat/components/__tests__/AgiWorkIntroDialog.test.tsx`
 - `apps/web/features/chat/components/__tests__/ChatConversationBoundary.test.tsx`
 - `apps/web/features/chat/components/__tests__/ChatsAndTasksList.test.tsx`
 - `apps/web/features/chat/components/__tests__/ConversationTitleMenu.agiWork.test.tsx`

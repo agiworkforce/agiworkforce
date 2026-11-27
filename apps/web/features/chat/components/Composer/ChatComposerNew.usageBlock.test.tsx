@@ -90,6 +90,45 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(input()).toHaveValue('one more question');
   });
 
+  it('stays usable for a block that clears outside the chat, and a send still goes out', () => {
+    const onSend = vi.fn();
+    const onRecover = vi.fn();
+    render(
+      <ChatComposerNew
+        onSend={onSend}
+        conversationId={CONVERSATION_ID}
+        usageBlock={{
+          reason: REASON,
+          actionLabel: 'Contact support',
+          onRecover,
+          allowsRetry: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('composer-usage-block').textContent).toContain(REASON);
+    expect(screen.getAllByRole('button', { name: 'Contact support' })).toHaveLength(1);
+    expect(input()).not.toBeDisabled();
+
+    fireEvent.change(input(), { target: { value: 'try again' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onRecover).not.toHaveBeenCalled();
+  });
+
+  it('keeps the input disabled for a block without allowsRetry', () => {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        usageBlock={{ reason: REASON, actionLabel: ACTION_LABEL, onRecover: vi.fn() }}
+      />,
+    );
+
+    expect(input()).toBeDisabled();
+  });
+
   // The leader's usage states name the wait, and a wait formatted once and left
   // alone stops being true while the banner is still on screen.
   it('keeps the wait current instead of freezing it at the moment of refusal', () => {

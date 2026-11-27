@@ -1,5 +1,6 @@
 'use client';
 
+import { RESEARCH_OFFER_HEADER, readResearchOfferHeader } from '@/lib/research-offer';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import { INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
@@ -88,7 +89,8 @@ import {
   resolveModelEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
-  type CloudWorkMode,
+  AGI_WORK_MODE,
+  type CloudWorkModeRequest,
   type Effort,
   type WebSearchCitationDeltaWire,
 } from '@agiworkforce/types';
@@ -197,9 +199,14 @@ import type {
   ResearchStep,
 } from '@agiworkforce/types';
 import {
+  RESEARCH_STOPPED_STEP_NOTE,
+  elapsedAtStop,
+  parseResearchPlanClarify,
   parseResearchPlanEvent,
+  parseResearchPlanTitle,
   rendersResearchPlan,
   researchTurnHistoryContent,
+  stoppedResearchSteps,
 } from '@/features/chat/utils/research-plan';
 import {
   parseResearchPlanQuestions,
@@ -227,6 +234,15 @@ import {
 import { isAccountWideUsageBlock } from '@/features/chat/stores/account-usage-block';
 import { readRetryAt } from '@/features/chat/lib/freeCapacityRecovery';
 import { ROUTE_LANE_HEADER, readRouteLane } from '@agiworkforce/cloud-contracts';
+import {
+  WORK_MODE_DELTA_KEY,
+  WORK_MODE_HEADER,
+  WORK_WITHHELD_DELTA_KEY,
+  WORK_WITHHELD_HEADER,
+  readWorkModeSignal,
+  readWorkWithheldSignal,
+  type WorkWithheldReason,
+} from '@agiworkforce/cloud-contracts';
 import { useBillingStore } from '@shared/stores/web-auth-store';
 import {
   createSendReplayMetadata,
@@ -325,7 +341,7 @@ interface SendMessageOptions {
     deliverable?: ResearchDeliverableSpec;
     guidance?: string;
   };
-  workMode?: CloudWorkMode;
+  workMode?: CloudWorkModeRequest;
   agiWorkGoal?: AgiWorkGoalInput;
   /** Steps the user approved, edited or chose to retry; the server runs them instead of planning. */
   agiWorkPlan?: string[];
@@ -2018,6 +2034,31 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   } else if (!isTurnContinuation) {
     updateMessage(assistantMessageId, { routeLane: undefined }, conversationId);
   }
+  let streamWorkWithheld: WorkWithheldReason | undefined;
+  const applyWorkModeSignal = (mode: unknown, withheld: unknown) => {
+    if (readWorkModeSignal(mode) === AGI_WORK_MODE) store.markConversationWork(conversationId);
+    const reason = readWorkWithheldSignal(withheld);
+    if (!reason || reason === streamWorkWithheld) return;
+    streamWorkWithheld = reason;
+    const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
+    updateMessage(
+      assistantMessageId,
+      { metadata: { ...current, workWithheld: reason } },
+      conversationId,
+    );
+  };
+  applyWorkModeSignal(
+    response.headers.get(WORK_MODE_HEADER),
+    response.headers.get(WORK_WITHHELD_HEADER),
+  );
+  if (readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER))) {
+    const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
+    updateMessage(
+      assistantMessageId,
+      { metadata: { ...current, researchOffer: true } },
+      conversationId,
+    );
+  }
   const streamProjectSources = readProjectSourcesHeaderValue(
     response.headers.get(PROJECT_FILE_CITATIONS_HEADER),
   );
@@ -2666,6 +2707,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (streamRouteLane) {
       metadata.routeLane = streamRouteLane;
+    }
+    if (streamWorkWithheld) {
+      metadata.workWithheld = streamWorkWithheld;
     }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;
@@ -3387,6 +3431,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
               phase === 'error'
             ) {
               currentResearch = {
+                ...currentResearch,
                 phase,
                 label: typeof researchStatus.label === 'string' ? researchStatus.label : undefined,
                 iteration:
@@ -3413,6 +3458,18 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                   typeof researchStatus.elapsed_ms === 'number'
                     ? researchStatus.elapsed_ms
                     : currentResearch?.elapsedMs,
+                round:
+                  typeof researchStatus.round === 'number'
+                    ? researchStatus.round
+                    : currentResearch?.round,
+                maxRounds:
+                  typeof researchStatus.max_rounds === 'number'
+                    ? researchStatus.max_rounds
+                    : currentResearch?.maxRounds,
+                requestId:
+                  typeof researchStatus.request_id === 'string'
+                    ? researchStatus.request_id
+                    : currentResearch?.requestId,
                 startedAt: currentResearch?.startedAt ?? new Date().toISOString(),
                 error:
                   phase === 'error'
@@ -3434,6 +3491,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             const planSteps = parseResearchPlanEvent(researchPlan);
             const runConfig = parseResearchRunConfig(researchPlan);
             const planQuestions = parseResearchPlanQuestions(researchPlan);
+            const planClarify = parseResearchPlanClarify(researchPlan);
+            const planTitle = parseResearchPlanTitle(researchPlan);
             if (planSteps) {
               if (!currentResearch) {
                 applyLocalAgentEvent({
@@ -3451,6 +3510,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 steps: planSteps,
                 ...(runConfig ? { runConfig } : {}),
                 ...(planQuestions.length > 0 ? { questions: planQuestions } : {}),
+                ...(planClarify.length > 0 ? { clarify: planClarify } : {}),
+                ...(planTitle ? { planTitle } : {}),
               };
               setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
             }
@@ -3460,6 +3521,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           if (researchGaps && currentResearch) {
             currentResearch = { ...currentResearch, gaps: researchGaps };
             setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
+          }
+
+          const workSignalDelta = parsed.choices?.[0]?.delta;
+          if (
+            workSignalDelta?.[WORK_MODE_DELTA_KEY] ||
+            workSignalDelta?.[WORK_WITHHELD_DELTA_KEY]
+          ) {
+            applyWorkModeSignal(
+              workSignalDelta[WORK_MODE_DELTA_KEY],
+              workSignalDelta[WORK_WITHHELD_DELTA_KEY],
+            );
           }
 
           const agiWorkPlan = parsed.choices?.[0]?.delta?.x_agiwork_plan;
@@ -3862,7 +3934,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
 
     if (researchActive && isAbort) {
-      currentResearch = { ...currentResearch!, phase: 'interrupted' };
+      currentResearch = {
+        ...currentResearch!,
+        phase: 'interrupted',
+        steps: stoppedResearchSteps(currentResearch!.steps, RESEARCH_STOPPED_STEP_NOTE),
+        elapsedMs: elapsedAtStop(currentResearch!, Date.now()),
+      };
       setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
       finishRunningTools();
       persistAssistant(fullAssistantContent);
@@ -4362,6 +4439,9 @@ export function useChatStream(
       authority?.signal.addEventListener('abort', retireTransport, { once: true });
 
       if (authority) turnAuthoritiesRef.current.set(assistantMessageId, authority);
+      if (options.workMode === AGI_WORK_MODE) {
+        useChatStore.getState().markConversationWork(conversationId);
+      }
       const assistantParentId = resolveAssistantParentId(conversationId, turnAnchorId);
       const assistantStartedAtMs = regenerateParentId
         ? Date.now()
@@ -6190,10 +6270,13 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
       finishReason: 'stopped',
       ...(currentActivity
         ? {
-            agentActivity: finishAgentActivityLocally(currentActivity, {
-              status: 'cancelled',
-              completedAtMs: Date.now(),
-            }),
+            agentActivity: finishAgentActivityLocally(
+              {
+                ...currentActivity,
+                entries: withoutGenerationProgress(currentActivity.entries),
+              },
+              { status: 'cancelled', completedAtMs: Date.now() },
+            ),
           }
         : {}),
     };

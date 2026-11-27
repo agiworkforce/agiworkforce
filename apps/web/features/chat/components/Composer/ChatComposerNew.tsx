@@ -26,7 +26,6 @@ import {
   FolderOpen,
   Telescope,
   ListChecks,
-  MessageSquare,
   Brain,
   Maximize2,
   Minimize2,
@@ -38,12 +37,21 @@ import { isBillingPolicyReady } from '@shared/stores/billing-policy';
 import { SlashCommandMenu, type SlashCommandMenuHandle } from './SlashCommandMenu';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
+import {
+  agiWorkLowestPlan,
+  agiWorkNeedsPlan,
+  agiWorkUpgradeReason,
+} from '@features/chat/lib/agiwork-access';
+import type {
+  UpgradeContext,
+  UpgradeTarget,
+} from '@/features/chat/components/dialogs/UpgradePlanDialog';
 import { SendButton } from './SendButton';
 import { ComposerInput } from './ComposerInput';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
-import { PHONE_TOUCH_HIT_AREA_CLASS, WORK_MODE_SEGMENT_HIT_AREA_CLASS } from './touchHitArea';
+import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { WorkUsageCard } from '../WorkUsageCard';
 import { freeQuotaSelection, promotionalChatToolConflict } from '../../lib/free-quota-selection';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
@@ -161,6 +169,7 @@ import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-outp
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import {
+  billingPlanCapabilityUpgradeMessage,
   canUseBillingPlanCapability,
   connectorReleased,
   describeCapabilityDenial,
@@ -170,7 +179,10 @@ import {
   isExecutableVideoModel,
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
+  AGI_WORK_MODE,
+  CLOUD_WORK_MODE_AUTO,
   type CloudWorkMode,
+  type CloudWorkModeRequest,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
 import { hasExplicitWebFetchIntent, hasExplicitWebSearchIntent } from '@agiworkforce/search';
@@ -247,6 +259,7 @@ import {
   isImageAspectRatioSupported,
   readImageFileAsBase64,
   readReferenceImageAsBase64,
+  selectEditCapableImageModel,
   type ImageAspectRatio,
   type ImageEditRequest,
 } from '../../lib/imageGenerationOptions';
@@ -305,38 +318,6 @@ interface QueuedFollowUp {
   invertFollowUp: boolean;
 }
 
-const WORK_MODE_LABELS: Record<ComposerWorkMode, string> = {
-  chat: 'Chat',
-  agiwork: 'Work',
-};
-
-const WORK_MODE_LABEL_KEYS: Record<ComposerWorkMode, string> = {
-  chat: 'composer.modeChat',
-  agiwork: 'composer.modeAgiWork',
-};
-const WORK_MODE_TITLE_KEYS: Record<ComposerWorkMode, string> = {
-  chat: 'composer.modeChatTitle',
-  agiwork: 'composer.modeAgiWorkTitle',
-};
-
-const WORK_MODE_TITLES: Record<ComposerWorkMode, string> = {
-  chat: 'Chat: quick questions and conversation',
-  agiwork: 'Work: multi-step tasks with tools, files, and reviewable deliverables',
-};
-const WORK_MODE_GLYPHS: Record<ComposerWorkMode, typeof MessageSquare> = {
-  chat: MessageSquare,
-  agiwork: ListChecks,
-};
-
-/**
- * Placeholder copy per work mode, so switching to Work changes what the
- * input says. `chat` is null so the caller-supplied `placeholder` still wins.
- */
-const WORK_MODE_PLACEHOLDERS: Record<ComposerWorkMode, string | null> = {
-  chat: null,
-  agiwork: 'Describe a multi-step task and what it should deliver',
-};
-
 /**
  * While a response runs the field is for the next turn, not for a rule about
  * when it will be sent. The queueing behaviour is unchanged; the chip on the
@@ -382,8 +363,8 @@ const EMPTY_DISABLED_CONNECTOR_IDS: string[] = [];
 const EMPTY_PALETTE_FOLDERS: ComposerProjectPicker['projects'] = [];
 
 export interface ComposerSendMeta {
-  /** Active mode at send time. 'agiwork' = project-scoped work chat. */
-  workMode: ComposerWorkMode;
+  /** 'agiwork' when the person asked to run it as a task; 'auto' lets the server decide. */
+  workMode: CloudWorkModeRequest;
   /** Project scoping the send (threads into conversation creation). */
   projectId: string | null;
   webSearchEnabled?: boolean;
@@ -500,7 +481,7 @@ interface ChatComposerProps {
    */
   sendPreviewPresentation?: SendPreviewPresentation;
   /** Opens the upgrade plan dialog from locked model/usage upgrade affordances. */
-  onUpgradeRequest?: () => void;
+  onUpgradeRequest?: (targetTier?: UpgradeTarget | null, context?: UpgradeContext) => void;
   /**
    * Conversation actions the slash menu may run. A command is listed only when
    * its action is supplied here; `/model` is added by the composer itself while
@@ -557,6 +538,8 @@ interface ChatComposerProps {
     resetAt?: string;
     actionLabel?: string;
     onRecover?: () => void;
+    /** The block clears outside the chat, so sending stays possible and is how it clears. */
+    allowsRetry?: boolean;
     onRemindAtReset?: () => Promise<UsageResetReminderOutcome>;
     creditTopUpTier?: string;
   };
@@ -700,6 +683,8 @@ const DRAFT_NOT_SAVED_NOTICE =
  * that case holds the flag.
  */
 export const SEND_GUARD_BLOCKED = 'guard-blocked' as const;
+const DEEP_RESEARCH_PILL_LABEL = 'Deep research';
+const DEEP_RESEARCH_PILL_REMOVE_LABEL = 'Turn off Deep research';
 export type ComposerSendResult = void | false | typeof SEND_GUARD_BLOCKED;
 
 // The send control looks the same while shut, so the reason goes to assistive technology.
@@ -1066,6 +1051,11 @@ const ChatComposerNewComponent = ({
     !isFreeTrial &&
     agiWorkCapability &&
     (agiWorkDecision !== null || canUseBillingPlanCapability(subscriptionTier, 'agi_work'));
+  const agiWorkNeedsUpgrade = agiWorkNeedsPlan({
+    policyReady: billingPolicyReady,
+    granted: canUseAgiWork,
+    tier: entitlementTier,
+  });
   const canUseImageGeneration = billingPolicyReady && !isFreeTrial && canUseImages;
   const canUseVideoGeneration =
     billingPolicyReady &&
@@ -1211,31 +1201,7 @@ const ChatComposerNewComponent = ({
   const [showProjectPicker, setShowProjectPicker] = useState(false);
   const [projectQuery, setProjectQuery] = useState('');
 
-  // Entering with a preselected project (sidebar "New chat in project" /
-  // project-page handoff → ?projectId= → host store) lands eligible accounts in
-  // Work for a new chat only. A conversation keeps the mode its turns ran in, so
-  // a Chat turn sent from the project page is not relabelled Work on arrival. Free/basic accounts keep ordinary project-scoped chat; Work
-  // needs the canUseAgiWork capability, which carries the `agi_work` plan
-  // capability and the Work switch the server enforces.
   const pickerActiveProjectId = projectPicker?.activeProjectId ?? null;
-  useEffect(() => {
-    if (!billingPolicyReady) return;
-    // The CURRENT mode is read imperatively, never as a dependency: reacting to
-    // `workMode` would make this effect immediately undo a deliberate switch
-    // back to Chat while a project is still selected.
-    const current = useChatStore.getState().getComposerToggles(conversationId).workMode;
-    if (!canUseAgiWork) {
-      if (current !== 'chat') setWorkMode('chat');
-    } else if (pickerActiveProjectId && !conversationId && current !== 'agiwork') {
-      setWorkMode('agiwork');
-    }
-  }, [billingPolicyReady, canUseAgiWork, pickerActiveProjectId, setWorkMode, conversationId]);
-
-  const defaultWorkMode = useSettingsStore((s) => s.defaultWorkMode);
-  useEffect(() => {
-    if (!emptyState || storedComposerToggles !== undefined || !canUseAgiWork) return;
-    if (defaultWorkMode !== 'chat') setWorkMode(defaultWorkMode);
-  }, [emptyState, storedComposerToggles, canUseAgiWork, defaultWorkMode, setWorkMode]);
 
   const canUseWorkingDirectory = useCapability('canUseWorkingDirectory');
 
@@ -1370,9 +1336,9 @@ const ChatComposerNewComponent = ({
    */
   const imageModelSupportsEdit =
     !selectedImageIsPromotional && mediaAdmissionFor(imageModelId)?.supports_edit === true;
-  const editCapableImageModel = availableImageModels.find(
-    (model) =>
-      model.source !== 'promotional' && mediaAdmissionFor(model.id)?.supports_edit === true,
+  const editCapableImageModel = selectEditCapableImageModel(
+    availableImageModels,
+    mediaAdmissionFor,
   );
   const imageSourceFile = imageMode ? attachments[0] : undefined;
   const imageMaskFile = imageMode ? attachments[1] : undefined;
@@ -2156,7 +2122,7 @@ const ChatComposerNewComponent = ({
       clearParkedSend(restoredFingerprint);
     }
     clearAttachments();
-    setComposerToggles({ selectedSkillName: null });
+    setComposerToggles({ selectedSkillName: null, workMode: 'chat' });
     setSelectedMcpContext(null);
     setLocalNotice(null);
     // A new draft gets its own secret warning.
@@ -2809,17 +2775,21 @@ const ChatComposerNewComponent = ({
     });
   }, [closeProjectPicker, pickFolder, projectPicker]);
 
-  const handleWorkModeChange = useCallback(
-    (mode: ComposerWorkMode) => {
-      setWorkMode(mode);
-      if (mode === 'chat') {
-        projectPicker?.onSelectProject(null);
-        clearFolder();
-        closeProjectPicker();
-      }
-    },
-    [setWorkMode, projectPicker, clearFolder, closeProjectPicker],
-  );
+  const handleLockedWorkPress = useCallback(() => {
+    if (onUpgradeRequest) {
+      onUpgradeRequest(agiWorkLowestPlan(), { reason: agiWorkUpgradeReason() });
+    } else {
+      setLocalNotice(billingPlanCapabilityUpgradeMessage('agi_work'));
+    }
+  }, [onUpgradeRequest]);
+
+  const handleToggleRunAsTask = useCallback(() => {
+    if (!canUseAgiWork) {
+      handleLockedWorkPress();
+      return;
+    }
+    setWorkMode(workMode === AGI_WORK_MODE ? 'chat' : AGI_WORK_MODE);
+  }, [canUseAgiWork, handleLockedWorkPress, setWorkMode, workMode]);
 
   const syncSlashMenu = useCallback((value: string) => {
     if (isSlashCommandDraft(value)) {
@@ -2913,9 +2883,7 @@ const ChatComposerNewComponent = ({
     [availableSkills, mentionMatches],
   );
 
-  const projectScopeSelectable = Boolean(
-    projectPicker && (workMode === 'agiwork' || !canUseAgiWork) && !imageMode,
-  );
+  const projectScopeSelectable = Boolean(projectPicker && !imageMode);
 
   const filteredMentionProjects = useMemo(
     () =>
@@ -3609,7 +3577,7 @@ const ChatComposerNewComponent = ({
         onUpgradeRequest?.();
         return;
       }
-      if (usageBlock) {
+      if (usageBlock && !usageBlock.allowsRetry) {
         usageBlock.onRecover?.();
         return;
       }
@@ -3916,7 +3884,7 @@ const ChatComposerNewComponent = ({
         attachments.length > 0 ? attachments : undefined,
         selectedSkillName ?? undefined,
         {
-          workMode: canUseAgiWork ? workMode : 'chat',
+          workMode: agiWorkActive ? AGI_WORK_MODE : CLOUD_WORK_MODE_AUTO,
           projectId: pickerActiveProjectId,
           webSearchEnabled: sendWebSearchEnabled,
           ...(sendSearchRequested ? { searchRequested: true } : {}),
@@ -3985,8 +3953,16 @@ const ChatComposerNewComponent = ({
         : onSend(...sendArgs);
 
       settleComposerSend(result);
+      if (researchEnabled) {
+        void Promise.resolve(result).then((outcome) => {
+          if (outcome !== false && outcome !== SEND_GUARD_BLOCKED) {
+            setComposerToggles({ researchEnabled: false });
+          }
+        });
+      }
     },
     [
+      agiWorkActive,
       settleComposerSend,
       editedQueueAdmission,
       imageDecision,
@@ -4050,6 +4026,7 @@ const ChatComposerNewComponent = ({
       autoSearchConfigured,
       handsOverToAuto,
       researchEnabled,
+      setComposerToggles,
       responseStyle,
       responseLength,
       activeCustomStyleId,
@@ -4103,10 +4080,7 @@ const ChatComposerNewComponent = ({
    */
   const persistedDraftOwnerRef = useRef<string | null>(conversationId ?? null);
   const persistedDraftHydratedRef = useRef(false);
-  const claimedArrivalDraftRef = useRef<{
-    owner: string | null;
-    content: string;
-  } | null>(null);
+  const claimedArrivalDraftRef = useRef<{ owner: string | null } | null>(null);
   const pendingDraftCleanupRef = useRef<{
     owner: string | null;
     cancelled: boolean;
@@ -4154,17 +4128,20 @@ const ChatComposerNewComponent = ({
       pendingCleanup.cancelled = true;
       pendingDraftCleanupRef.current = null;
     }
-    const parked = useChatStore.getState().getDraftContent(conversationId);
     persistedDraftOwnerRef.current = conversationId ?? null;
-    setComposerExpanded(false);
-    if (claimedArrivalDraftRef.current?.owner !== owner) {
-      claimedArrivalDraftRef.current = {
-        owner,
-        content: parked || readPersistedDraft(owner),
-      };
-    }
     retireClipboardDraft();
-    writeComposerMessage(claimedArrivalDraftRef.current.content);
+    // A draft is read once per arrival. A re-run for the same conversation must
+    // not rewrite the box, and text typed before the first arrival wins over it.
+    const previousClaim = claimedArrivalDraftRef.current;
+    if (previousClaim?.owner !== owner) {
+      claimedArrivalDraftRef.current = { owner };
+      setComposerExpanded(false);
+      const typedBeforeArrival = previousClaim === null && messageRef.current.trim() !== '';
+      if (!typedBeforeArrival) {
+        const parked = useChatStore.getState().getDraftContent(conversationId);
+        writeComposerMessage(parked || readPersistedDraft(owner));
+      }
+    }
     return () => {
       const outgoing = messageRef.current;
       const draftOwner = conversationId
@@ -4548,7 +4525,7 @@ const ChatComposerNewComponent = ({
     const { officeOutputFormat: _queuedOutputFormat, ...queuedMeta } = meta;
     pending.args[3] = {
       ...queuedMeta,
-      workMode: canUseAgiWork ? workMode : 'chat',
+      workMode: agiWorkActive ? AGI_WORK_MODE : CLOUD_WORK_MODE_AUTO,
       webSearchEnabled,
       researchEnabled,
       codeExecutionEnabled,
@@ -4564,8 +4541,7 @@ const ChatComposerNewComponent = ({
     );
   }, [
     activeToolLabels,
-    canUseAgiWork,
-    workMode,
+    agiWorkActive,
     webSearchEnabled,
     researchEnabled,
     codeExecutionEnabled,
@@ -4754,7 +4730,8 @@ const ChatComposerNewComponent = ({
     void onRemindAtReset().then(setUsageResetReminder);
   }, [onRemindAtReset]);
 
-  const composerDisabled = disabled || trialExhausted || Boolean(usageBlock);
+  const sendBlockedByUsage = Boolean(usageBlock && !usageBlock.allowsRetry);
+  const composerDisabled = disabled || trialExhausted || sendBlockedByUsage;
   const selectedMediaModelUnavailable =
     (imageMode &&
       !selectedImageIsPromotional &&
@@ -4810,7 +4787,7 @@ const ChatComposerNewComponent = ({
 
   const sendDisabledReason = useMemo(() => {
     if (online === false) return SEND_REASON.offline;
-    if (usageBlock) return usageBlock.reason || SEND_REASON.usageBlocked;
+    if (usageBlock && !usageBlock.allowsRetry) return usageBlock.reason || SEND_REASON.usageBlocked;
     if (trialExhausted) return SEND_REASON.trialExhausted;
     if (disabled) return SEND_REASON.unavailable;
     if (selectedMediaModelUnavailable) return SEND_REASON.modelUnavailable;
@@ -4856,9 +4833,6 @@ const ChatComposerNewComponent = ({
   const overflowActiveOptions: Array<{ label: string; Icon: React.ElementType }> = [];
   if (selectedSkillName) {
     overflowActiveOptions.push({ label: `Skill: ${selectedSkillName}`, Icon: Sparkles });
-  }
-  if (researchEnabled) {
-    overflowActiveOptions.push({ label: 'Deep Research', Icon: Telescope });
   }
   if (codeExecutionEnabled) {
     overflowActiveOptions.push({ label: 'Run code', Icon: Terminal });
@@ -5077,7 +5051,7 @@ const ChatComposerNewComponent = ({
           <span>Free usage limit reached. Upgrade to continue.</span>
           <button
             type="button"
-            onClick={onUpgradeRequest}
+            onClick={() => onUpgradeRequest?.()}
             className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
           >
             Upgrade
@@ -5494,7 +5468,7 @@ const ChatComposerNewComponent = ({
                   {onUpgradeRequest && (
                     <button
                       type="button"
-                      onClick={onUpgradeRequest}
+                      onClick={() => onUpgradeRequest()}
                       className="mt-1 font-medium text-primary underline underline-offset-2"
                     >
                       See plans with multimodal models
@@ -5895,7 +5869,7 @@ const ChatComposerNewComponent = ({
                         : 'Describe the image you want'
                       : videoMode
                         ? 'Describe the video you want'
-                        : ((canUseAgiWork ? WORK_MODE_PLACEHOLDERS[workMode] : null) ?? placeholder)
+                        : placeholder
                 }
                 // Type-ahead: the textarea stays enabled while a turn streams so the
                 // user can compose a follow-up (queued + auto-sent on completion).
@@ -5975,17 +5949,26 @@ const ChatComposerNewComponent = ({
                   aria-expanded={showOverflowMenu}
                 >
                   <Plus className="h-5 w-5" />
-                  {/* WCAG 1.4.1: the count badge carries the active state as
-              shape and text, not colour alone. */}
-                  {hasOverflowActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground"
-                    >
-                      {overflowActiveCount}
-                    </span>
-                  )}
                 </button>
+                {researchEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => setComposerToggles({ researchEnabled: false })}
+                    aria-label={DEEP_RESEARCH_PILL_REMOVE_LABEL}
+                    title={DEEP_RESEARCH_PILL_REMOVE_LABEL}
+                    data-testid="composer-research-pill"
+                    className={cn(
+                      'group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium sm:h-9',
+                      'text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-accent-primary)]/10',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                      PHONE_TOUCH_HIT_AREA_CLASS,
+                    )}
+                  >
+                    <Telescope className="h-4 w-4 group-hover:hidden" aria-hidden="true" />
+                    <X className="hidden h-4 w-4 group-hover:block" aria-hidden="true" />
+                    <span>{DEEP_RESEARCH_PILL_LABEL}</span>
+                  </button>
+                ) : null}
 
                 {/* + Menu Popover.
 
@@ -6086,6 +6069,19 @@ const ChatComposerNewComponent = ({
                   scopeDisabled={isTurnActive || composerDisabled}
                   onToggleScope={() => {
                     setAgiWorkFieldsOpen((open) => !open);
+                    closeMenu();
+                  }}
+                  runAsTask={
+                    (canUseAgiWork || agiWorkNeedsUpgrade) && !mediaModeActive
+                      ? {
+                          checked: agiWorkActive,
+                          locked: !canUseAgiWork,
+                          disabled: isTurnActive || composerDisabled,
+                        }
+                      : null
+                  }
+                  onToggleRunAsTask={() => {
+                    handleToggleRunAsTask();
                     closeMenu();
                   }}
                   researchEnabled={researchEnabled}
@@ -6469,47 +6465,6 @@ const ChatComposerNewComponent = ({
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </button>
                 </AnchoredComposerMenu>
-              </div>
-            )}
-
-            {(projectPicker || projectId) && canUseAgiWork && !imageMode && !videoMode && (
-              <div
-                data-testid="composer-work-mode"
-                className="chat-composer-mode-inline flex shrink-0 flex-row items-center self-center rounded-full border border-[var(--chat-border-strong)] bg-muted/40 p-px text-xs font-medium @[44rem]:p-0.5 @[44rem]:text-sm"
-              >
-                {(['chat', 'agiwork'] as const).map((mode) => {
-                  const ModeGlyph = WORK_MODE_GLYPHS[mode];
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => handleWorkModeChange(mode)}
-                      disabled={isTurnActive || composerDisabled}
-                      aria-pressed={workMode === mode}
-                      aria-label={tChat(WORK_MODE_LABEL_KEYS[mode], {
-                        defaultValue: WORK_MODE_LABELS[mode],
-                      })}
-                      title={tChat(WORK_MODE_TITLE_KEYS[mode], {
-                        defaultValue: WORK_MODE_TITLES[mode],
-                      })}
-                      className={cn(
-                        'relative flex h-6 min-h-0 w-6 items-center justify-center rounded-full transition-colors @[44rem]:h-7 @[44rem]:w-auto @[44rem]:px-2.5',
-                        WORK_MODE_SEGMENT_HIT_AREA_CLASS,
-                        workMode === mode
-                          ? 'bg-background text-foreground shadow-e1'
-                          : 'text-muted-foreground hover:text-foreground',
-                        (isTurnActive || composerDisabled) && 'cursor-not-allowed opacity-50',
-                      )}
-                    >
-                      <ModeGlyph className="h-4 w-4 @[44rem]:hidden" aria-hidden="true" />
-                      <span className="hidden @[44rem]:inline">
-                        {tChat(WORK_MODE_LABEL_KEYS[mode], {
-                          defaultValue: WORK_MODE_LABELS[mode],
-                        })}
-                      </span>
-                    </button>
-                  );
-                })}
               </div>
             )}
           </div>

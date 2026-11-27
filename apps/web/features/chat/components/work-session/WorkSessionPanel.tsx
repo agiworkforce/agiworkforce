@@ -56,13 +56,13 @@ import type { PanelWindowControls } from '@/features/desktop-host/lib/panel-wind
 import {
   CHAT_DOCK_FALLBACK_TITLE,
   CHAT_DOCK_PANEL_LABEL,
+  workDockTitle,
   TASK_DOCK_ARTIFACTS_LABEL,
   TASK_DOCK_BROWSER_ACTIVE,
   TASK_DOCK_CHIPS_OVERFLOW_LABEL,
   TASK_DOCK_CONNECTORS_LABEL,
   TASK_DOCK_CONTEXT_EMPTY,
   TASK_DOCK_CONTEXT_LABEL,
-  TASK_DOCK_FALLBACK_TITLE,
   TASK_DOCK_KNOWLEDGE_LABEL,
   TASK_DOCK_LABEL,
   TASK_DOCK_OUTPUTS_LABEL,
@@ -976,7 +976,7 @@ export function WorkSessionPanel({
   }, [conversationArtifacts, selectArtifact, setArtifactPanelOpen]);
 
   const dockTitle = agiWork
-    ? (summary.title ?? TASK_DOCK_FALLBACK_TITLE)
+    ? workDockTitle(activeConversationTitle, summary.title)
     : activeConversationTitle?.trim() || CHAT_DOCK_FALLBACK_TITLE;
   useDetachedWindowTitle(panelRef, dockTitle, detached);
 

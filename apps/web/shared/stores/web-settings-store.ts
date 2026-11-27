@@ -3,7 +3,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { FollowUpQueueMode, ShortcutChord } from '@agiworkforce/unified-chat';
-import type { CloudWorkMode } from '@agiworkforce/types';
 import { DEFAULT_CODE_THEME, type CodeThemeId } from '@agiworkforce/unified-chat/shiki-highlighter';
 
 export type ChatTextSize = 'small' | 'default' | 'large';
@@ -59,6 +58,10 @@ interface SettingsState {
   shortcutBindings: Record<string, ShortcutChord>;
   /** Sidebar destinations the user hid. Chat is never hideable. */
   hiddenNavIds: string[];
+  /** Destinations under the sidebar's More row that the person pinned to the main list. */
+  pinnedNavIds: string[];
+  /** The sidebar's More row is open. */
+  navMoreOpen: boolean;
   /** Code rail items the user pinned (true) or moved under More (false), by item id. */
   codeRailPins: Record<string, boolean>;
   /** The Code first-run setup was finished, skipped, or found unnecessary. */
@@ -75,7 +78,6 @@ interface SettingsState {
   codeBlockWrap: boolean;
   codeTheme: CodeThemeId;
   sendWithEnter: boolean;
-  defaultWorkMode: CloudWorkMode;
   followUpSuggestionsEnabled: boolean;
   /**
    * A follow-up sent while a cloud chat reply runs. Steer stops the reply, so
@@ -94,6 +96,8 @@ interface SettingsState {
   setShortcutBinding: (id: string, chord: ShortcutChord | null) => void;
   restoreShortcutDefaults: () => void;
   setNavItemVisible: (id: string, visible: boolean) => void;
+  setNavItemPinned: (id: string, pinned: boolean) => void;
+  setNavMoreOpen: (open: boolean) => void;
   setCodeRailItemPinned: (id: string, pinned: boolean) => void;
   setCodeFirstRunCompleted: (completed: boolean) => void;
   setNewChatsTemporary: (temporary: boolean) => void;
@@ -102,7 +106,6 @@ interface SettingsState {
   setCodeBlockWrap: (wrap: boolean) => void;
   setCodeTheme: (theme: CodeThemeId) => void;
   setSendWithEnter: (enabled: boolean) => void;
-  setDefaultWorkMode: (mode: CloudWorkMode) => void;
   setFollowUpSuggestionsEnabled: (enabled: boolean) => void;
   setFollowUpBehavior: (behavior: FollowUpBehavior) => void;
   setAccentColor: (accent: AccentColor) => void;
@@ -122,6 +125,8 @@ export const useSettingsStore = create<SettingsState>()(
       disabledShortcutIds: [],
       shortcutBindings: {},
       hiddenNavIds: [],
+      pinnedNavIds: [],
+      navMoreOpen: false,
       codeRailPins: {},
       codeFirstRunCompleted: false,
       newChatsTemporary: false,
@@ -130,7 +135,6 @@ export const useSettingsStore = create<SettingsState>()(
       codeBlockWrap: false,
       codeTheme: DEFAULT_CODE_THEME,
       sendWithEnter: true,
-      defaultWorkMode: 'chat',
       followUpSuggestionsEnabled: true,
       followUpBehavior: 'queue',
       accentColor: 'default',
@@ -166,13 +170,24 @@ export const useSettingsStore = create<SettingsState>()(
               ? s.hiddenNavIds
               : [...s.hiddenNavIds, id],
         })),
+      setNavItemPinned: (id, pinned) =>
+        set((s) => {
+          const current = s.pinnedNavIds ?? [];
+          return {
+            pinnedNavIds: pinned
+              ? current.includes(id)
+                ? current
+                : [...current, id]
+              : current.filter((entry) => entry !== id),
+          };
+        }),
+      setNavMoreOpen: (navMoreOpen) => set({ navMoreOpen }),
       setCodeRailItemPinned: (id, pinned) =>
         set((s) => ({ codeRailPins: { ...s.codeRailPins, [id]: pinned } })),
       setCodeFirstRunCompleted: (codeFirstRunCompleted) => set({ codeFirstRunCompleted }),
       setCodeBlockWrap: (wrap) => set({ codeBlockWrap: wrap }),
       setCodeTheme: (codeTheme) => set({ codeTheme }),
       setSendWithEnter: (sendWithEnter) => set({ sendWithEnter }),
-      setDefaultWorkMode: (defaultWorkMode) => set({ defaultWorkMode }),
       setFollowUpSuggestionsEnabled: (enabled) => set({ followUpSuggestionsEnabled: enabled }),
       setFollowUpBehavior: (followUpBehavior) => set({ followUpBehavior }),
       setAccentColor: (accent) => set({ accentColor: accent }),

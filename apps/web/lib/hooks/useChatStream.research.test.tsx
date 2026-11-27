@@ -479,6 +479,51 @@ describe('useChatStream research retry request', () => {
     });
   });
 
+  it('keeps the asking card questions and title when the approval status follows the plan', async () => {
+    installFetch([
+      researchStatus('planning'),
+      {
+        choices: [
+          {
+            delta: {
+              x_research_plan: {
+                title: 'Commute options',
+                questions: ['Where are you commuting from and to?'],
+                clarify: [
+                  {
+                    id: 'q1',
+                    header: 'Route',
+                    question: 'Where are you commuting from and to?',
+                    options: [
+                      { id: 'q1o1', label: 'Two stations', description: '' },
+                      { id: 'q1o2', label: 'Neighborhood to work', description: '' },
+                    ],
+                    multiSelect: false,
+                    isOther: true,
+                    isSecret: false,
+                  },
+                ],
+                steps: [{ id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' }],
+              },
+            },
+            index: 0,
+          },
+        ],
+      },
+      researchStatus('awaiting_approval'),
+    ]);
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('Best options for my commute', { research: true });
+    });
+
+    const research = assistantMessage()?.metadata?.research;
+    expect(research?.phase).toBe('awaiting_approval');
+    expect(research?.clarify?.map((question) => question.id)).toEqual(['q1']);
+    expect(research?.planTitle).toBe('Commute options');
+  });
+
   it('keeps a plan paused for approval instead of dropping the phase', async () => {
     installFetch([researchStatus('planning'), researchStatus('awaiting_approval')]);
 

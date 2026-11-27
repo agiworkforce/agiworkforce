@@ -5,7 +5,6 @@ import {
   selectIsActiveConversationStreaming,
   selectIsConversationLoading,
   selectIsConversationStreaming,
-  PENDING_CONVERSATION_KEY,
   readMessageArrayPatch,
 } from './web-chat-store';
 
@@ -113,56 +112,73 @@ describe('chatStore, per-conversation work mode persistence', () => {
     useChatStore.getState().reset();
   });
 
-  it('mirrors a direct mode switch on an existing conversation into the persisted map', () => {
+  it('records a conversation as Work once a turn ran as Work, and a chat turn never clears it', () => {
+    const { markConversationWork } = useChatStore.getState();
+
+    markConversationWork('conv-a');
+    markConversationWork('conv-a');
+
+    expect(useChatStore.getState().workModeByConversation).toEqual({ 'conv-a': 'agiwork' });
+    markConversationWork(null);
+    expect(useChatStore.getState().workModeByConversation).toEqual({ 'conv-a': 'agiwork' });
+  });
+
+  it('does not turn the run-as-task choice into a standing mode for the conversation', () => {
     useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, 'conv-a');
 
-    expect(useChatStore.getState().workModeByConversation['conv-a']).toBe('agiwork');
+    expect(useChatStore.getState().workModeByConversation).not.toHaveProperty('conv-a');
   });
 
-  it('does not mirror a mode switch made on the pending, not-yet-created bucket', () => {
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, null);
-
-    expect(useChatStore.getState().workModeByConversation).not.toHaveProperty(
-      PENDING_CONVERSATION_KEY,
-    );
-  });
-
-  it('mirrors the pending mode onto the conversation the first send created', () => {
+  it('marks the conversation a first send created as Work and spends the one-send choice', () => {
     const { setComposerToggles, adoptPendingComposerToggles } = useChatStore.getState();
 
     setComposerToggles({ workMode: 'agiwork' }, null);
     adoptPendingComposerToggles('conv-created');
 
-    expect(useChatStore.getState().workModeByConversation['conv-created']).toBe('agiwork');
+    const state = useChatStore.getState();
+    expect(state.workModeByConversation['conv-created']).toBe('agiwork');
+    expect(state.getComposerToggles('conv-created').workMode).toBe('chat');
   });
 
-  it('survives a reload: getComposerToggles falls back to the persisted mode once the ephemeral bucket is gone', () => {
+  it('leaves a conversation a first chat send created unmarked', () => {
     const { setComposerToggles, adoptPendingComposerToggles } = useChatStore.getState();
 
-    setComposerToggles({ workMode: 'agiwork' }, null);
-    adoptPendingComposerToggles('conv-created');
-    // A reload rehydrates only the persisted slice: composerTogglesByConversation
-    // is not part of partialize, so it comes back empty, same as a fresh tab.
+    setComposerToggles({ webSearchEnabled: true }, null);
+    adoptPendingComposerToggles('conv-chat');
+
+    expect(useChatStore.getState().workModeByConversation).not.toHaveProperty('conv-chat');
+  });
+
+  it('carries the Work mark when a placeholder conversation gets its server id', () => {
+    const { markConversationWork, renameConversationId } = useChatStore.getState();
+
+    markConversationWork('client-placeholder');
+    renameConversationId('client-placeholder', 'conv-server');
+
+    expect(useChatStore.getState().workModeByConversation).toEqual({ 'conv-server': 'agiwork' });
+  });
+
+  it('never refills the composer from the persisted mode after a reload', () => {
+    useChatStore.getState().markConversationWork('conv-a');
     useChatStore.setState({ composerTogglesByConversation: {} });
 
-    expect(useChatStore.getState().getComposerToggles('conv-created').workMode).toBe('agiwork');
+    expect(useChatStore.getState().getComposerToggles('conv-a').workMode).toBe('chat');
   });
 
-  it('drops a deleted conversation persisted mode so a recreated id starts on Chat', () => {
-    const { setComposerToggles, deleteConversation } = useChatStore.getState();
+  it('drops a deleted conversation persisted mode', () => {
+    const { markConversationWork, deleteConversation } = useChatStore.getState();
 
-    setComposerToggles({ workMode: 'agiwork' }, 'conv-a');
+    markConversationWork('conv-a');
     deleteConversation('conv-a');
 
     expect(useChatStore.getState().workModeByConversation).not.toHaveProperty('conv-a');
-    expect(useChatStore.getState().getComposerToggles('conv-a').workMode).toBe('chat');
   });
 
   it('persists the per-conversation work mode, unlike the rest of composerTogglesByConversation', () => {
     const partialize = useChatStore.persist.getOptions().partialize;
     expect(partialize).toBeDefined();
 
-    useChatStore.getState().setComposerToggles({ workMode: 'agiwork' }, 'conv-a');
+    useChatStore.getState().markConversationWork('conv-a');
 
     const persisted = partialize!(useChatStore.getState()) as {
       workModeByConversation?: Record<string, string>;
@@ -170,34 +186,19 @@ describe('chatStore, per-conversation work mode persistence', () => {
     expect(persisted.workModeByConversation).toEqual({ 'conv-a': 'agiwork' });
   });
 
-  it('seeds the ephemeral toggle bucket on rehydration, so the reactive composer selector also survives a reload', () => {
+  it('rehydrates the Work mark without seeding the composer toggles', () => {
     const merge = useChatStore.persist.getOptions().merge;
     expect(merge).toBeDefined();
 
+    useChatStore.getState().setComposerToggles({ imageMode: true }, 'conv-b');
     const rehydrated = merge!(
       { workModeByConversation: { 'conv-a': 'agiwork' } },
       useChatStore.getState(),
     );
 
-    expect(rehydrated.composerTogglesByConversation['conv-a']).toMatchObject({
-      workMode: 'agiwork',
-    });
-  });
-
-  it('does not overwrite an already-live ephemeral toggle bucket during rehydration', () => {
-    const merge = useChatStore.persist.getOptions().merge;
-    expect(merge).toBeDefined();
-
-    useChatStore.getState().setComposerToggles({ workMode: 'chat', imageMode: true }, 'conv-a');
-    const rehydrated = merge!(
-      { workModeByConversation: { 'conv-a': 'agiwork' } },
-      useChatStore.getState(),
-    );
-
-    expect(rehydrated.composerTogglesByConversation['conv-a']).toMatchObject({
-      workMode: 'chat',
-      imageMode: true,
-    });
+    expect(rehydrated.workModeByConversation).toEqual({ 'conv-a': 'agiwork' });
+    expect(rehydrated.composerTogglesByConversation).not.toHaveProperty('conv-a');
+    expect(rehydrated.composerTogglesByConversation['conv-b']).toMatchObject({ imageMode: true });
   });
 });
 
