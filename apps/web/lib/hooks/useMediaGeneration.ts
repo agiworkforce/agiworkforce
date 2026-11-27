@@ -16,6 +16,7 @@ import type {
   ManagedMediaVideoAspectRatio,
   ManagedMediaVideoResolution,
 } from '@agiworkforce/cloud-contracts';
+import type { PaywallRecoveryAction } from '@/features/chat/types/message-metadata';
 import { useMediaStore } from '@shared/stores/media-store';
 import {
   generateVideo as startVideoGeneration,
@@ -122,8 +123,7 @@ export interface GeneratedImageResult {
   model: string;
 }
 
-export type MediaPaywallRecoveryAction =
-  'upgrade' | 'subscribe' | 'manage_billing' | 'view_usage' | 'top_up';
+export type MediaPaywallRecoveryAction = PaywallRecoveryAction;
 
 const PAYWALL_ERROR_RECOVERY: Readonly<Record<string, MediaPaywallRecoveryAction>> = {
   insufficient_credits: 'upgrade',
@@ -291,6 +291,7 @@ interface ImageApiErrorDetail {
   current_plan?: unknown;
   required_plans?: unknown;
   reset_at?: unknown;
+  resets_at?: unknown;
 }
 
 interface ImageApiBody {
@@ -317,11 +318,13 @@ function imageGenerationApiError(status: number, body: ImageApiBody): MediaGener
     ? requiredPlansField.filter((plan: unknown): plan is string => typeof plan === 'string')
     : undefined;
   const resetAt =
-    typeof detail?.reset_at === 'string'
-      ? detail.reset_at
-      : status === 429
-        ? retryAtFromStructuredSeconds(body.retry_after_seconds)
-        : undefined;
+    typeof detail?.resets_at === 'string'
+      ? detail.resets_at
+      : typeof detail?.reset_at === 'string'
+        ? detail.reset_at
+        : status === 429
+          ? retryAtFromStructuredSeconds(body.retry_after_seconds)
+          : undefined;
   const jobId =
     typeof body.job_id === 'string' && body.retryable === true ? body.job_id : undefined;
   return new MediaGenerationApiError(message, {
