@@ -50,6 +50,7 @@ import { createHash } from 'node:crypto';
 
 import type {
   Citation,
+  ClarifyQuestion,
   ResearchDeliverableSpec,
   ResearchGap,
   ResearchReportStatus,
@@ -64,6 +65,13 @@ import {
   isReplayableReasoningBlock,
 } from '@agiworkforce/types';
 import { cloudAgentRunSteerProgressId } from '@agiworkforce/cloud-contracts';
+import { executeClarifyTool } from '@/lib/services/clarify-tool-service';
+import {
+  PLAN_MAX_QUESTIONS,
+  PLAN_MAX_STEPS,
+  placeholderDirective,
+  planningDirective,
+} from './research-planning';
 import { logger } from '@/lib/logger';
 import { classifyError } from '@agiworkforce/provider-runtime';
 import { publisherFromTitle, rankSources } from '@agiworkforce/search';
@@ -97,16 +105,12 @@ import {
   DEFAULT_TOOL_APPROVAL_POLICY,
   type ToolApprovalPolicy,
 } from '@shared/types/toolApprovalPolicy';
-import { armProviderDeadlines } from './provider-deadlines';
+import { armProviderDeadlines, firstTokenDeadlinesFor } from './provider-deadlines';
 import {
   RESEARCH_CHECKPOINT_MAX_TOOL_CALL_ID_LENGTH,
   RESEARCH_CHECKPOINT_MAX_TOOL_CALL_IDS,
 } from '@/lib/workflows/cloud-agent-workflow-input';
-import {
-  PROVIDER_FIRST_TOKEN_DEADLINE_MS,
-  PROVIDER_STREAM_DEADLINE_MS,
-  nestedDeadlineMs,
-} from '@/lib/deadline-policy';
+import { PROVIDER_STREAM_DEADLINE_MS, nestedDeadlineMs } from '@/lib/deadline-policy';
 import { mapClassifiedUpstreamError } from './upstream-error-copy';
 import {
   classifyEmptyTurn,
@@ -185,6 +189,8 @@ export const DEFAULT_RESEARCH_MAX_PARALLEL_TOOL_CALLS = 3;
 
 /** Research notes appended back into the thread are capped per turn. */
 const MAX_NOTE_CHARS = 6_000;
+export const STOPPED_REPORT_LEAD = 'Stopped before the report was written.';
+export const STOPPED_STEP_NOTE = 'Stopped before it ran';
 const REPORT_PERSIST_ATTEMPTS = 3;
 const REPORT_PERSIST_RETRY_MS = 250;
 
@@ -219,17 +225,14 @@ export const DROP_MARKER = 'DROP';
 export type ResearchPhase =
   'planning' | 'awaiting_approval' | 'searching' | 'synthesizing' | 'paused' | 'complete' | 'error';
 
-/** Planned search queries the planning turn may commit to. */
-const PLAN_MIN_STEPS = 3;
-const PLAN_MAX_STEPS = 6;
 // Deliberately not derived from PLAN_MAX_STEPS: that bounds how many queries a
 // run may plan, not how many times one step may be re-asked in other words.
 export const DEFAULT_RESEARCH_MAX_QUERY_REWRITES = 4;
 /** One planned query description is capped so a runaway plan cannot bloat SSE. */
 const MAX_PLAN_QUERY_CHARS = 300;
 /** Clarifying questions shown with the plan, answered before any search runs. */
-const PLAN_MAX_QUESTIONS = 3;
 const MAX_PLAN_QUESTION_CHARS = 200;
+const MAX_PLAN_TITLE_CHARS = 120;
 /**
  * A dedicated planning turn only runs when the iteration budget can afford it
  * (plan + at least one gathering round + synthesis). Below that the loop keeps
@@ -338,6 +341,7 @@ export interface ResearchLoopOptions {
   toolApprovalPolicy?: ToolApprovalPolicy;
   connectorPermissions?: ConnectorToolPermissions;
   isPauseRequested?: () => Promise<boolean>;
+  hasCreditForNextRound?: () => Promise<boolean>;
   takeSteerMessages?: () => Promise<readonly ToolLoopSteerMessage[]>;
   guidance?: string;
   sources?: ResearchSourceRequest;
@@ -480,6 +484,9 @@ export function researchStatusEvent(
     maxSearches: number;
     sources: number;
     elapsedMs: number;
+    round?: number;
+    maxRounds?: number;
+    requestId?: string;
   },
   responseModel: string,
 ): string {
@@ -496,6 +503,10 @@ export function researchStatusEvent(
             max_searches: status.maxSearches,
             sources: status.sources,
             elapsed_ms: status.elapsedMs,
+            ...(status.round && status.maxRounds
+              ? { round: status.round, max_rounds: status.maxRounds }
+              : {}),
+            ...(status.requestId ? { request_id: status.requestId } : {}),
           },
         },
         index: 0,
@@ -521,6 +532,7 @@ export function researchPlanEvent(
   responseModel: string,
   run?: ResearchRunConfig,
   questions: readonly string[] = [],
+  asked: { title?: string; clarify?: readonly ClarifyQuestion[] } = {},
 ): string {
   return sseData({
     choices: [
@@ -528,6 +540,8 @@ export function researchPlanEvent(
         delta: {
           x_research_plan: {
             ...(questions.length > 0 ? { questions: [...questions] } : {}),
+            ...(asked.clarify && asked.clarify.length > 0 ? { clarify: [...asked.clarify] } : {}),
+            ...(asked.title ? { title: asked.title } : {}),
             ...(run
               ? {
                   run: {
@@ -551,6 +565,7 @@ export function researchPlanEvent(
                 ? { sources_consulted: step.sourcesConsulted }
                 : {}),
               ...(step.note ? { note: step.note } : {}),
+              ...(step.query ? { query: step.query } : {}),
             })),
           },
         },
@@ -639,6 +654,37 @@ export function deriveResearchGaps(
  * diminishing-returns rule the stop condition uses, and it is measured, not
  * declared by the model.
  */
+/**
+ * The run's search cap applied to the provider-hosted search tool for one turn.
+ * A hosted search runs inside the provider's turn, so the loop cannot refuse it
+ * the way it refuses its own search calls: the tool is bounded to what the run
+ * has left, and withdrawn once nothing is left.
+ */
+export function withNativeSearchAllowance<T>(
+  tools: T[] | undefined,
+  searchesLeft: number,
+): T[] | undefined {
+  if (!tools) return tools;
+  const allowance = Math.max(0, Math.floor(searchesLeft));
+  const bounded = tools.flatMap((tool): T[] => {
+    if (nativeSearchToolName(tool) === '') return [tool];
+    if (allowance === 0) return [];
+    const maxUses = (tool as { max_uses?: unknown }).max_uses;
+    return typeof maxUses === 'number' && maxUses > allowance
+      ? [{ ...tool, max_uses: allowance }]
+      : [tool];
+  });
+  return bounded.length > 0 ? bounded : undefined;
+}
+
+export function siteNameOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
 export function hasDiminishingReturns(newSourcesPerRound: readonly number[]): boolean {
   const latest = newSourcesPerRound.at(-1);
   return newSourcesPerRound.length > 0 && latest === 0;
@@ -672,8 +718,16 @@ export function parsePlanQuestions(text: string): string[] {
   if (!Array.isArray(raw)) return [];
   const questions: string[] = [];
   for (const entry of raw) {
-    if (typeof entry !== 'string') continue;
-    const question = entry.trim().replace(/\s+/g, ' ').slice(0, MAX_PLAN_QUESTION_CHARS);
+    const asked =
+      typeof entry === 'string'
+        ? entry
+        : entry &&
+            typeof entry === 'object' &&
+            typeof (entry as { question?: unknown }).question === 'string'
+          ? (entry as { question: string }).question
+          : null;
+    if (asked === null) continue;
+    const question = asked.trim().replace(/\s+/g, ' ').slice(0, MAX_PLAN_QUESTION_CHARS);
     if (
       !question ||
       questions.some((existing) => existing.toLowerCase() === question.toLowerCase())
@@ -684,6 +738,90 @@ export function parsePlanQuestions(text: string): string[] {
     if (questions.length >= PLAN_MAX_QUESTIONS) break;
   }
   return questions;
+}
+
+/**
+ * The planning turn's questions as the clarify card asks them: each with two to
+ * four choices, an answer of one's own always offered, and the same rules the
+ * clarify tool applies (no questions about format, tone or length the person
+ * did not raise). Questions given as bare strings have no choices and are not
+ * asked this way.
+ */
+export function parsePlanClarify(
+  text: string,
+  context: { requestId: string; userMessage: string },
+): ClarifyQuestion[] {
+  const raw = parsePlanObject(text)?.['questions'];
+  if (!Array.isArray(raw)) return [];
+  const withChoices = raw.filter(
+    (entry) => entry && typeof entry === 'object' && !Array.isArray(entry),
+  );
+  if (withChoices.length === 0) return [];
+  const outcome = executeClarifyTool(
+    { questions: withChoices.slice(0, PLAN_MAX_QUESTIONS) },
+    { toolCallId: `research-${context.requestId}`, userMessage: context.userMessage },
+  );
+  if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'clarify.v1') return [];
+  return outcome.card.body.questions.slice(0, PLAN_MAX_QUESTIONS);
+}
+
+export function parsePlanTitle(text: string): string | undefined {
+  const raw = parsePlanObject(text)?.['title'];
+  if (typeof raw !== 'string') return undefined;
+  const title = raw.trim().replace(/\s+/g, ' ').slice(0, MAX_PLAN_TITLE_CHARS);
+  return title || undefined;
+}
+
+export function searchOf(step: Pick<ResearchStep, 'description' | 'query'>): string {
+  return step.query?.trim() || step.description;
+}
+
+const PLAN_PLACEHOLDER = /\[[^\]\n]{1,40}\]|<[^>\n]{1,40}>|\{[^}\n]{1,40}\}/;
+
+export interface PlanEntry {
+  step: string;
+  search: string;
+}
+
+export function planEntryHasPlaceholder(entry: PlanEntry): boolean {
+  return PLAN_PLACEHOLDER.test(entry.step) || PLAN_PLACEHOLDER.test(entry.search);
+}
+
+export const PLAN_FOCUS_QUESTION: ClarifyQuestion = {
+  id: 'focus',
+  header: 'Focus',
+  question: 'What should this research focus on?',
+  options: [],
+  multiSelect: false,
+  isOther: true,
+  isSecret: false,
+};
+
+/**
+ * The plan as steps a person reads and the search each one runs. A plan given
+ * only as searches reads as those searches.
+ */
+export function parsePlanEntries(text: string): PlanEntry[] {
+  const raw = parsePlanObject(text)?.['plan'];
+  const entries: PlanEntry[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') continue;
+      const record = item as Record<string, unknown>;
+      const search = typeof record['search'] === 'string' ? record['search'] : '';
+      const step = typeof record['step'] === 'string' ? record['step'] : search;
+      const cleanSearch = search.trim().replace(/\s+/g, ' ').slice(0, MAX_PLAN_QUERY_CHARS);
+      const cleanStep = step.trim().replace(/\s+/g, ' ').slice(0, MAX_PLAN_QUERY_CHARS);
+      if (!cleanSearch || !cleanStep) continue;
+      if (entries.some((entry) => entry.search.toLowerCase() === cleanSearch.toLowerCase())) {
+        continue;
+      }
+      entries.push({ step: cleanStep, search: cleanSearch });
+      if (entries.length >= PLAN_MAX_STEPS) break;
+    }
+    if (entries.length > 0) return entries;
+  }
+  return parsePlanQueries(text).map((query) => ({ step: query, search: query }));
 }
 
 export function parsePlanQueries(text: string): string[] {
@@ -959,8 +1097,11 @@ export class SourceAggregator {
       )
     ).map((entry, index) =>
       // The domain comes back when the page gave no title of its own: a card
-      // headed by its publisher reads better than one headed by nothing.
-      entry.title ? entry : { ...entry, title: publisherUrls[index]?.title ?? '' },
+      // headed by its publisher reads better than one headed by nothing, and
+      // far better than a path fragment such as a record number.
+      entry.title
+        ? entry
+        : { ...entry, title: publisherUrls[index]?.title || siteNameOf(entry.url) },
     );
     kept.forEach(([key], i) => {
       const value = enriched[i];
@@ -1295,26 +1436,6 @@ async function* collectTurn(
  * the loop turns the reply into the `x_research_plan` queue the user sees, so a
  * free-form answer would leave the plan surface empty rather than guessed at.
  */
-function planningDirective(carriedQueries: string[]): string {
-  const carried =
-    carriedQueries.length > 0
-      ? `\n\nA previous attempt already completed these searches, do NOT repeat them:\n${carriedQueries
-          .map((query) => `- ${query}`)
-          .join('\n')}`
-      : '';
-  return (
-    'Planning phase: before searching, list the web searches you will run to answer the request.' +
-    ` Reply with ONLY a JSON object: "queries" holds ${PLAN_MIN_STEPS}-${PLAN_MAX_STEPS} short search` +
-    ' query strings covering distinct angles of the question, and "questions" holds up to' +
-    ` ${PLAN_MAX_QUESTIONS} short clarifying questions for the person, asked only when the request` +
-    ' leaves out something that would change which searches you run (scope, time period, region,' +
-    ' audience, purpose); leave "questions" empty when the request is clear. Example:' +
-    ' {"queries": ["query one", "query two", "query three"], "questions": []}.' +
-    ' No prose, no markdown fences, no explanation. Do not search yet.' +
-    carried
-  );
-}
-
 function guidanceNote(guidance: string): string {
   return (
     'Guidance from the user, sent while this research was running. The rest of the research and the report must follow it:\n' +
@@ -1635,7 +1756,7 @@ export function parseDroppedPlanSteps(
     let bestOverlap = DROP_MATCH_THRESHOLD;
     for (const step of pending) {
       if (dropped.has(step.id)) continue;
-      const overlap = queryOverlap(query, step.description);
+      const overlap = queryOverlap(query, searchOf(step));
       if (overlap >= bestOverlap) {
         best = step;
         bestOverlap = overlap;
@@ -1846,6 +1967,7 @@ export async function* runResearchLoop(
   let totalSearches = resume?.totalSearches ?? 0;
   let totalFetches = resume?.totalFetches ?? 0;
   let iteration = resume?.iteration ?? 0;
+  let gatherRound = resume?.round ?? 0;
   const observedUsage = options.usage ?? createObservedProviderUsage();
   let cancellationEmitted = false;
 
@@ -1862,7 +1984,7 @@ export async function* runResearchLoop(
   /** Queries a previous attempt already completed, never re-run. */
   const carriedQueries = (options.priorSteps ?? [])
     .filter((step) => step.type === 'search' && step.status === 'completed')
-    .map((step) => step.description)
+    .map((step) => searchOf(step))
     .filter((description) => description.trim().length > 0)
     .slice(0, PLAN_MAX_STEPS);
 
@@ -1883,7 +2005,7 @@ export async function* runResearchLoop(
         step.type === 'search' &&
         step.description.trim().length > 0 &&
         !carriedQueries.some(
-          (carried) => carried.toLowerCase() === step.description.trim().toLowerCase(),
+          (carried) => carried.toLowerCase() === searchOf(step).trim().toLowerCase(),
         ),
     )
     .slice(0, PLAN_MAX_STEPS)
@@ -1921,6 +2043,8 @@ export async function* runResearchLoop(
     return events;
   };
   let planQuestions: string[] = [];
+  let planClarify: ClarifyQuestion[] = [];
+  let planTitle: string | undefined;
   const planEvent = (): Uint8Array =>
     encoder.encode(
       researchPlanEvent(plan, responseModel, { sources: sourceSelection, deliverable }) +
@@ -2027,6 +2151,33 @@ export async function* runResearchLoop(
     return false;
   }
 
+  /** Notes each gathering round wrote, the material a stopped run hands over. */
+  const roundNotes: string[] = [];
+
+  function gatheredNotesReport(): string {
+    const notes = roundNotes.filter((note) => note.trim().length > 0);
+    if (notes.length === 0 && sources.size === 0) return '';
+    const count = `${sources.size} source${sources.size === 1 ? '' : 's'}`;
+    const lead =
+      notes.length > 0
+        ? `${STOPPED_REPORT_LEAD} These are the research notes from ${count} so far.`
+        : `${STOPPED_REPORT_LEAD} ${count} gathered so far are listed with this report.`;
+    return [lead, ...notes].join('\n\n');
+  }
+
+  function stopOpenSteps(): void {
+    const open = plan
+      .filter((step) => step.status === 'running' || step.status === 'pending')
+      .map((step) => step.id);
+    if (open.length > 0) dropPlanSteps(open, STOPPED_STEP_NOTE);
+  }
+
+  function contentDelta(content: string): Uint8Array {
+    return encoder.encode(
+      sseData({ choices: [{ delta: { content }, index: 0 }], model: responseModel }),
+    );
+  }
+
   /**
    * A plain client abort stops the run at the next boundary, in addition to
    * the durable cancellation poll.
@@ -2040,8 +2191,12 @@ export async function* runResearchLoop(
     if (cancellationEmitted || !(await isCancelled())) return false;
     cancellationEmitted = true;
     // A cancelled run keeps whatever it really gathered so a retry can resume
-    // from it instead of re-searching from zero.
-    await persistRun('interrupted', '', 'Research was cancelled.');
+    // from it instead of re-searching from zero, and hands over what it found.
+    stopOpenSteps();
+    const partial = gatheredNotesReport();
+    await persistRun('interrupted', partial, 'Research was cancelled.');
+    yield planEvent();
+    if (partial) yield contentDelta(partial);
     yield encoder.encode(
       eventStream.emit({
         type: 'task-state-changed',
@@ -2053,6 +2208,19 @@ export async function* runResearchLoop(
     yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'cancelled' }));
     yield encoder.encode(sseDone());
     return true;
+  }
+
+  async function creditCoversNextRound(): Promise<boolean> {
+    if (!options.hasCreditForNextRound) return true;
+    try {
+      return await options.hasCreditForNextRound();
+    } catch (error) {
+      logger.warn(
+        { requestId: processed.requestId, error: error instanceof Error ? error.message : error },
+        '[research-loop] the credit balance could not be read; the run continues',
+      );
+      return true;
+    }
   }
 
   async function pauseWasRequested(): Promise<boolean> {
@@ -2182,7 +2350,7 @@ export async function* runResearchLoop(
     (hasPrivateContext(processed, messages) || (options.fileSources?.length ?? 0) > 0);
   let untrustedContentInContext =
     resume?.untrustedContentInContext ?? hasUntrustedContext(processed, messages);
-  const approvedQueries = new Set(approvedPlan.map((step) => normalizedQuery(step.description)));
+  const approvedQueries = new Set(approvedPlan.map((step) => normalizedQuery(searchOf(step))));
 
   function gateResearchCall(
     call: ResearchToolCall,
@@ -2250,6 +2418,9 @@ export async function* runResearchLoop(
           maxSearches,
           sources: sources.size,
           elapsedMs: now() - startedAt,
+          round: gatherRound,
+          maxRounds: maxGatherRounds,
+          requestId: processed.requestId,
         },
         responseModel,
       ) + statusProgress(phase, label),
@@ -2291,7 +2462,11 @@ export async function* runResearchLoop(
     kind: string,
     turnMessages: typeof messages,
     forwardContent: boolean,
-    turnOptions: { withoutTools?: boolean; closingDirective?: () => string } = {},
+    turnOptions: {
+      withoutTools?: boolean;
+      closingDirective?: () => string;
+      searchesLeft?: number;
+    } = {},
   ): AsyncGenerator<Uint8Array, ResearchTurn> {
     // Bound accumulated tool-result history so a long multi-round research run can't
     // overflow the model context window (shared with the main tool loop). In place +
@@ -2309,7 +2484,15 @@ export async function* runResearchLoop(
     // model's narration of it into the report.
     const stepRequest = turnOptions.withoutTools
       ? { ...baseRequest, tools: undefined, messages: turnMessages }
-      : { ...baseRequest, messages: turnMessages };
+      : {
+          ...baseRequest,
+          tools:
+            turnOptions.searchesLeft === undefined
+              ? baseRequest.tools
+              : withNativeSearchAllowance(baseRequest.tools, turnOptions.searchesLeft),
+          messages: turnMessages,
+        };
+    const ownDeadline = kind === 'synthesis';
     const operationKey = nextOperationKey(kind);
     let executed = false;
     let record: ResearchTurnRecord;
@@ -2324,7 +2507,7 @@ export async function* runResearchLoop(
           },
           execute: async () => {
             executed = true;
-            return executeTurn(stepRequest, forwardContent, emit);
+            return executeTurn(stepRequest, forwardContent, emit, ownDeadline);
           },
         }),
       );
@@ -2347,10 +2530,11 @@ export async function* runResearchLoop(
     stepRequest: typeof baseRequest,
     forwardContent: boolean,
     emit: (chunk: Uint8Array) => void,
+    ownDeadline: boolean,
   ): Promise<ResearchTurnRecord> {
     const turnUsage = createObservedProviderUsage();
     try {
-      return await streamTurn(stepRequest, forwardContent, emit, turnUsage);
+      return await streamTurn(stepRequest, forwardContent, emit, turnUsage, ownDeadline);
     } catch (error) {
       if (typeof error === 'object' && error !== null) failedTurnUsage.set(error, turnUsage);
       throw error;
@@ -2362,6 +2546,7 @@ export async function* runResearchLoop(
     forwardContent: boolean,
     emit: (chunk: Uint8Array) => void,
     turnUsage: ObservedProviderUsage,
+    ownDeadline: boolean,
   ): Promise<ResearchTurnRecord> {
     const sourceAdds: ResearchSourceEntry[] = [];
     const stepSink: ToolLoopStepSink = {
@@ -2376,7 +2561,11 @@ export async function* runResearchLoop(
     // attempt can never leak partial text. Research turns carry the url_fetch
     // tool definition, so `createFailoverPlan` keeps rotation within the same
     // provider by construction.
-    const runStreamMs = nestedDeadlineMs(PROVIDER_STREAM_DEADLINE_MS, budgetMs, now() - startedAt);
+    // The gathering budget bounds the searching, not the writing: nested under
+    // it, a run that spent its budget searching left the report one second.
+    const runStreamMs = ownDeadline
+      ? PROVIDER_STREAM_DEADLINE_MS
+      : nestedDeadlineMs(PROVIDER_STREAM_DEADLINE_MS, budgetMs, now() - startedAt);
     const streamMs = options.invocation
       ? Math.min(
           runStreamMs,
@@ -2389,7 +2578,14 @@ export async function* runResearchLoop(
       : runStreamMs;
     const armed = armProviderDeadlines(
       {
-        firstTokenMs: nestedDeadlineMs(PROVIDER_FIRST_TOKEN_DEADLINE_MS, streamMs, 0),
+        firstTokenMs: nestedDeadlineMs(
+          firstTokenDeadlinesFor(
+            servingProcessed.llmRequest.model,
+            servingProcessed.llmRequest.effort,
+          ).providerMs,
+          streamMs,
+          0,
+        ),
         streamMs,
         model: servingProcessed.llmRequest.model,
       },
@@ -2614,7 +2810,7 @@ export async function* runResearchLoop(
           runBudgetReached || roundCounts.searches >= WEB_SEARCH_MAX_CALLS_PER_TURN;
         const plannedQueries = plan
           .filter((step) => step.id.startsWith('plan-'))
-          .map((step) => step.description);
+          .map((step) => searchOf(step));
         const rewritesBefore = rewriteBudget.used;
         const rewriteAdmitted =
           searchBudgetReached ||
@@ -2912,7 +3108,7 @@ export async function* runResearchLoop(
     try {
       const completedQueries = plan
         .filter((step) => step.type === 'search' && step.status === 'completed')
-        .map((step) => step.description);
+        .map((step) => searchOf(step));
       const replanTurn = yield* runTurn(
         'replan',
         [
@@ -2921,7 +3117,7 @@ export async function* runResearchLoop(
             role: 'user',
             content: replanDirective(
               completedQueries,
-              pendingPlannedQueries().map((step) => step.description),
+              pendingPlannedQueries().map((step) => searchOf(step)),
             ),
           },
         ],
@@ -3034,24 +3230,72 @@ export async function* runResearchLoop(
         iteration = 1;
         try {
           if (yield* flushCancellationIfRequested()) return;
-          const planTurn = yield* runTurn(
-            'plan',
-            [...messages, { role: 'user', content: planningDirective(carriedQueries) }],
-            false,
-            { withoutTools: true },
-          );
+          const mayAsk = !options.guidance?.trim();
+          const planMessages: typeof messages = [
+            ...messages,
+            { role: 'user', content: planningDirective(carriedQueries, mayAsk) },
+          ];
+          let planTurn = yield* runTurn('plan', planMessages, false, { withoutTools: true });
           if (yield* flushCancellationIfRequested()) return;
+          const readPlan = (text: string) => ({
+            entries: parsePlanEntries(text),
+            clarify: mayAsk
+              ? parsePlanClarify(text, { requestId: processed.requestId, userMessage: userQuery })
+              : [],
+          });
+          let read = readPlan(planTurn.canonicalText);
+          const placeholdersIn = (entries: readonly PlanEntry[]): string[] =>
+            entries.flatMap((entry) =>
+              [entry.step, entry.search].flatMap((text) => text.match(PLAN_PLACEHOLDER) ?? []),
+            );
+          if (mayAsk && read.clarify.length === 0 && placeholdersIn(read.entries).length > 0) {
+            planTurn = yield* runTurn(
+              'plan',
+              [
+                ...planMessages,
+                { role: 'assistant', content: planTurn.canonicalText },
+                {
+                  role: 'user',
+                  content: placeholderDirective([...new Set(placeholdersIn(read.entries))]),
+                },
+              ],
+              false,
+              { withoutTools: true },
+            );
+            if (yield* flushCancellationIfRequested()) return;
+            read = readPlan(planTurn.canonicalText);
+            if (read.clarify.length === 0 && placeholdersIn(read.entries).length > 0) {
+              read = { ...read, clarify: [PLAN_FOCUS_QUESTION] };
+            }
+          }
           planQuestions = parsePlanQuestions(planTurn.canonicalText);
-          const queries = parsePlanQueries(planTurn.canonicalText).filter(
-            (query) =>
-              !carriedQueries.some((carried) => carried.toLowerCase() === query.toLowerCase()),
+          planClarify = read.clarify;
+          const returnedQuestions = parsePlanObject(planTurn.canonicalText)?.['questions'];
+          logger.debug(
+            {
+              requestId: processed.requestId,
+              questionsReturned: Array.isArray(returnedQuestions) ? returnedQuestions.length : 0,
+              questionsKept: planClarify.length,
+              mayAsk,
+            },
+            '[research-loop] planning questions',
           );
+          planTitle = parsePlanTitle(planTurn.canonicalText);
+          const entries = read.entries.filter(
+            (entry) =>
+              !planEntryHasPlaceholder(entry) &&
+              !carriedQueries.some(
+                (carried) => carried.toLowerCase() === entry.search.toLowerCase(),
+              ),
+          );
+          const queries = entries.map((entry) => entry.search);
           const firstNumber = nextPlanStepNumber(plan);
-          for (const [index, query] of queries.entries()) {
+          for (const [index, entry] of entries.entries()) {
             plan.push({
               id: `plan-${firstNumber + index}`,
               type: 'search',
-              description: query,
+              description: entry.step,
+              ...(entry.step !== entry.search ? { query: entry.search } : {}),
               status: 'pending',
             });
           }
@@ -3101,6 +3345,7 @@ export async function* runResearchLoop(
             responseModel,
             { sources: sourceSelection, deliverable },
             planQuestions,
+            { ...(planTitle ? { title: planTitle } : {}), clarify: planClarify },
           ) + planProgress(),
         );
         yield status('awaiting_approval', 'Review the plan to start searching');
@@ -3169,12 +3414,17 @@ export async function* runResearchLoop(
           return;
         }
         if (yield* pauseIfRequested()) return;
+        if (round > firstRound && !(await creditCoversNextRound())) {
+          cutShortReason = 'the credits left would not cover another round of searching';
+          break;
+        }
         yield* applySteers(true);
         if (yield* flushCancellationIfRequested()) return;
         iteration = planningTurnEnabled ? round + 1 : round;
+        gatherRound = round;
         if (round === 1 && options.readConnectorSources) {
           if (yield* flushCancellationIfRequested()) return;
-          const plannedQueries = pendingPlannedQueries().map((step) => step.description);
+          const plannedQueries = pendingPlannedQueries().map((step) => searchOf(step));
           yield* readConnectedApps(plannedQueries.length > 0 ? plannedQueries : [userQuery]);
         }
         const sourcesBeforeRound = sources.size;
@@ -3243,13 +3493,15 @@ export async function* runResearchLoop(
                 runtimeSearchAvailable,
                 plan
                   .filter((step) => roundStepIds.includes(step.id) && step.id.startsWith('plan-'))
-                  .map((step) => step.description),
+                  .map((step) => searchOf(step)),
                 domainPolicy,
                 resumingRun,
               ),
             },
           ];
-          turn = yield* runTurn('round', turnMessages, false);
+          turn = yield* runTurn('round', turnMessages, false, {
+            searchesLeft: maxSearches - totalSearches,
+          });
           if (yield* flushCancellationIfRequested()) return;
           roundSearchEvents += turn.searchEvents;
 
@@ -3270,7 +3522,9 @@ export async function* runResearchLoop(
             const cumulativeAfterTools = sources.toSearchResultsEvent(responseModel);
             if (cumulativeAfterTools) yield encoder.encode(cumulativeAfterTools);
             if (yield* flushCancellationIfRequested()) return;
-            turn = yield* runTurn('round', turnMessages, false);
+            turn = yield* runTurn('round', turnMessages, false, {
+              searchesLeft: maxSearches - totalSearches - roundSearchEvents - roundCounts.searches,
+            });
             if (yield* flushCancellationIfRequested()) return;
             roundSearchEvents += turn.searchEvents;
           }
@@ -3290,7 +3544,7 @@ export async function* runResearchLoop(
           yield encoder.encode(toolStatusEvent('failed', responseModel, round));
           markPlanSteps(roundStepIds, 'failed');
           yield planEvent();
-          if (round === 1) {
+          if (round === 1 && sources.size === 0) {
             // Nothing gathered: surface an honest error and stop.
             yield status('error', 'Research failed before any results were gathered');
             yield encoder.encode(
@@ -3317,7 +3571,18 @@ export async function* runResearchLoop(
           break;
         }
 
-        totalSearches += roundSearchEvents;
+        if (totalSearches + roundSearchEvents > maxSearches) {
+          logger.warn(
+            {
+              requestId: processed.requestId,
+              provider: servingProcessed.provider,
+              searches: totalSearches + roundSearchEvents,
+              maxSearches,
+            },
+            '[research-loop] provider-hosted search ran past the run cap within one turn',
+          );
+        }
+        totalSearches = Math.min(maxSearches, totalSearches + roundSearchEvents);
         newSourcesPerRound.push(Math.max(0, sources.size - sourcesBeforeRound));
         await sources.enrichTitles();
         yield encoder.encode(toolStatusEvent('completed', responseModel, round));
@@ -3333,7 +3598,10 @@ export async function* runResearchLoop(
           plannedThisRound,
           roundExecutedQueries,
           roundSearchEvents,
-          (id) => plan.find((step) => step.id === id)?.description ?? '',
+          (id) => {
+            const step = plan.find((candidate) => candidate.id === id);
+            return step ? searchOf(step) : '';
+          },
         );
         markPlanSteps([...unplannedThisRound, ...coveredThisRound], 'completed');
         // A planned query this round did not reach goes back to pending, which is
@@ -3351,6 +3619,7 @@ export async function* runResearchLoop(
 
         // Append the model's notes (truncated) so later turns build on them.
         const notes = stripMarkers(turn.canonicalText).slice(0, MAX_NOTE_CHARS);
+        if (notes) roundNotes.push(notes);
         messages.push({
           role: 'assistant',
           content: notes || '(no notes recorded this round)',
@@ -3556,22 +3825,14 @@ export async function* runResearchLoop(
       markPlanSteps([synthesisStepId], 'failed');
       yield planEvent();
       yield status('error', 'Report generation failed');
-      yield encoder.encode(
-        sseData({
-          choices: [
-            {
-              delta: {
-                content: `\n\nDeep research gathered ${sources.size} source${sources.size === 1 ? '' : 's'} but failed while writing the report: ${safeMessage}`,
-              },
-              index: 0,
-            },
-          ],
-          model: responseModel,
-        }),
+      yield contentDelta(
+        `\n\nDeep research gathered ${sources.size} source${sources.size === 1 ? '' : 's'} but failed while writing the report: ${safeMessage}`,
       );
+      const partial = gatheredNotesReport();
+      if (partial) yield contentDelta(`\n\n${partial}`);
       const cumulative = sources.toSearchResultsEvent(responseModel);
       if (cumulative) yield encoder.encode(cumulative);
-      await persistRun('failed', '', safeMessage);
+      await persistRun('failed', partial, safeMessage);
       yield encoder.encode(eventStream.emit({ type: 'stop', reason: 'error' }));
       yield encoder.encode(sseDone());
       return;
@@ -3592,7 +3853,12 @@ export async function* runResearchLoop(
     // persisted as `interrupted` so a retry can resume from it. `persistRun`
     // is a no-op once a terminal path already wrote the row.
     if (!reportPersisted && !awaitingApproval && !handedOff && options.persistReport) {
-      await persistRun('interrupted', '', 'Research stopped before the report was written.');
+      stopOpenSteps();
+      await persistRun(
+        'interrupted',
+        gatheredNotesReport(),
+        'Research stopped before the report was written.',
+      );
     }
     // Financial settlement and every enforced usage window belong to the
     // route's single managed-usage lifecycle. This block only preserves the
