@@ -22,8 +22,8 @@ vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
  * be the BranchNavigator mistake (16px chevrons) repeated in a row where every
  * neighbour is 44px on touch.
  */
-const TOUCH_TARGET_CLASS = 'h-11';
-const POINTER_TARGET_CLASS = 'sm:h-8';
+const TOUCH_TARGET_CLASS = 'pointer-coarse:h-11';
+const POINTER_TARGET_CLASS = 'h-8';
 
 function renderPager(overrides: Partial<Parameters<typeof VariantPager>[0]> = {}) {
   const onPrevious = vi.fn();
@@ -76,8 +76,8 @@ describe('VariantPager', () => {
 
     for (const label of ['Previous response', 'Next response']) {
       const button = screen.getByLabelText(label);
-      expect(button.className).toContain(TOUCH_TARGET_CLASS);
-      expect(button.className).toContain(POINTER_TARGET_CLASS);
+      expect(button.classList.contains(TOUCH_TARGET_CLASS)).toBe(true);
+      expect(button.classList.contains(POINTER_TARGET_CLASS)).toBe(true);
     }
   });
 

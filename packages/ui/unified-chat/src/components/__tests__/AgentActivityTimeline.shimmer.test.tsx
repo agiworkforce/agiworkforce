@@ -23,7 +23,7 @@ function run(
         id: 'tool:file-1',
         toolCallId: 'file-1',
         name: 'create_file',
-        category: 'file',
+        category: 'filesystem',
         summary: 'Creating fruit-prices.csv',
         status: toolStatus,
         startedAtMs: 1_100,

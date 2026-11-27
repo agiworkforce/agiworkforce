@@ -40,13 +40,31 @@ const RUN = finished([
 ]);
 
 describe('web search source count', () => {
-  it('counts a page two searches both returned once', () => {
-    expect(buildAgentActivitySummary(RUN, 2_000)).toBe('Searched the web · 3 sources');
+  it('never prints what the searches retrieved as sources', () => {
+    expect(buildAgentActivitySummary(RUN, 2_000)).toBe('Searched the web');
   });
 
-  it('reads the count the finished answer lists when one is given', () => {
-    expect(buildAgentActivitySummary(RUN, 2_000, undefined, 5)).toBe(
-      'Searched the web · 5 sources',
-    );
+  it('prints the count the finished answer cites when one is given', () => {
+    expect(buildAgentActivitySummary(RUN, 2_000, undefined, 1)).toBe('Searched the web · 1 source');
+  });
+
+  it('names the search without a count when the answer cites nothing', () => {
+    expect(buildAgentActivitySummary(RUN, 2_000, undefined, 0)).toBe('Searched the web');
+  });
+
+  it('shows a live search without any count', () => {
+    expect(
+      buildAgentActivitySummary(
+        {
+          ...RUN,
+          status: 'running',
+          completedAtMs: undefined,
+          entries: [
+            { ...search('s3', ['https://a.example']), status: 'running', completedAtMs: undefined },
+          ],
+        },
+        5_000,
+      ),
+    ).toBe('Searching the web');
   });
 });

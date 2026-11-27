@@ -1,6 +1,5 @@
-import { useState } from 'react';
-
 import { cn } from '../lib/utils';
+import { FaviconImage } from './FaviconImage';
 
 const DEFAULT_MAX = 4;
 
@@ -24,24 +23,11 @@ export function sourceSiteHosts(sources: readonly { url: string }[], max = DEFAU
 }
 
 function SiteFavicon({ host }: { host: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <span
-        aria-hidden="true"
-        className="flex h-4 w-4 items-center justify-center rounded-full bg-muted text-[9px] font-medium uppercase text-muted-foreground ring-2 ring-background"
-      >
-        {host.charAt(0)}
-      </span>
-    );
-  }
   return (
-    <img
+    <FaviconImage
       src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=32`}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="h-4 w-4 rounded-full bg-background object-contain ring-2 ring-background"
+      className="h-4 w-4 rounded-full ring-2 ring-background"
+      fallbackClassName="h-4 w-4 rounded-full bg-background text-muted-foreground ring-2 ring-background"
     />
   );
 }

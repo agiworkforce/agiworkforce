@@ -118,6 +118,10 @@
     "newChatInProject": "New chat in project",
     "newChatInProjectNamed": "New chat in {{name}}",
     "newProject": "New project",
+    "navMore": "More",
+    "navMoreUpdates": "Updates",
+    "pinNavItem": "Pin {{label}}",
+    "unpinNavItem": "Unpin {{label}}",
     "noArchivedConversations": "No archived conversations",
     "noConversations": "No conversations yet",
     "noConversationsFound": "No conversations found",
@@ -342,6 +346,12 @@
     "sources_other": "{{count}} sources",
     "intermediateSteps_one": "{{count}} intermediate step",
     "intermediateSteps_other": "{{count}} intermediate steps",
+    "createdFiles_one": "created a file",
+    "createdFiles_other": "created {{count}} files",
+    "sharedFiles_one": "shared a file",
+    "sharedFiles_other": "shared {{count}} files",
+    "moreSteps_one": "{{count}} more step",
+    "moreSteps_other": "{{count}} more steps",
     "conversations_one": "{{count}} conversation",
     "conversations_other": "{{count}} conversations",
     "tools_one": "{{count}} tool",
@@ -526,7 +536,8 @@
   },
   "streaming": {
     "reconnecting": "Reconnecting…",
-    "stopping": "Stopping the Cloud task…"
+    "stopping": "Stopping…",
+    "stoppingTask": "Stopping the {{product}} task…"
   },
   "toolSummary": {
     "searchedWeb": "searched the web",

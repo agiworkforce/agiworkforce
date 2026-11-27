@@ -322,7 +322,7 @@ describe('AgentActivityTimeline · why a connector step failed', () => {
   it('gives a failure it cannot classify the plain sentence and nothing invented', () => {
     const { container } = failedRow('Connector endpoint blocked by security policy.');
     expect(rowLabels(container)).toEqual(['Could not search Gmail']);
-    expect(container.querySelector('.inline-tool-call__suffix')?.textContent).toBe('Error');
+    expect(container.querySelector('.inline-tool-call__suffix')).toBeNull();
   });
 
   it('never puts the provider message, a credentialed URL or a stack frame on the collapsed row', () => {
