@@ -14,6 +14,7 @@ const servicesPackageName = '@agiworkforce/services';
 const cloudModules = [
   'embeddings',
   'generated-files',
+  'file-page-previews',
   'artifact-index',
   'artifacts-shared-with-me',
   'artifact-runtime',
@@ -113,6 +114,7 @@ const cloudModules = [
   'artifact-library',
   'connector-trust-copy',
   'connector-outcome',
+  'connector-mail',
   'connector-scopes',
   'artifact-comments',
   'studio-library',
@@ -123,6 +125,7 @@ const cloudModules = [
   'page-context',
   'mcp-tool-name',
   'tool-access-setting',
+  'work-mode-headers',
 ];
 
 const cloudMovedFiles = [
