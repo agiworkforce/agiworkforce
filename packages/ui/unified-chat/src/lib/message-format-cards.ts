@@ -38,6 +38,65 @@ export interface ParsedRecipe {
   ingredients: string[];
   instructions: string[];
   extraSections: ExtraSection[];
+  /** The larger batch a quantity table also shows ("2 people | 6 people"). */
+  targetServings: number | null;
+  /** Each batch column of a quantity table as written, keyed by its servings. */
+  ingredientsByServings: Record<number, string[]>;
+}
+
+const TABLE_SEPARATOR_RE = /^\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)*\|?$/;
+const LEADING_AMOUNT_RE = /^[\d¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/u;
+const HEADER_SERVINGS_RE =
+  /^(?:(?:for|serves|makes|x)\s*)?(\d{1,3})(?:\s*(?:people|persons?|servings?|portions?|serves|guests|x))?$/i;
+
+function tableCells(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
+interface IngredientTable {
+  quantityColumn: number;
+  baseServings: number | null;
+  targetServings: number | null;
+  batches: Array<{ index: number; count: number }>;
+}
+
+function ingredientTable(header: string[]): IngredientTable {
+  const batches = header
+    .map((cell, index) => ({
+      index,
+      count: HEADER_SERVINGS_RE.exec(cell.replace(/\*\*|__/g, '').trim())?.[1],
+    }))
+    .filter((entry) => entry.index > 0 && entry.count !== undefined)
+    .map((entry) => ({ index: entry.index, count: Number(entry.count) }));
+  const first = batches[0];
+  const last = batches[batches.length - 1];
+  if (!first || !last) {
+    return {
+      quantityColumn: header.length > 1 ? 1 : -1,
+      baseServings: null,
+      targetServings: null,
+      batches: [],
+    };
+  }
+  return {
+    quantityColumn: first.index,
+    baseServings: first.count,
+    targetServings: last.count !== first.count ? last.count : null,
+    batches,
+  };
+}
+
+function ingredientFromRow(cells: string[], quantityColumn: number): string {
+  const item = cells[0] ?? '';
+  const quantity = quantityColumn > 0 ? (cells[quantityColumn] ?? '') : '';
+  if (!quantity) return item;
+  if (!item) return quantity;
+  return LEADING_AMOUNT_RE.test(quantity) ? `${quantity} ${item}` : `${item}, ${quantity}`;
 }
 
 export function parseRecipe(content: string): ParsedRecipe {
@@ -56,10 +115,34 @@ export function parseRecipe(content: string): ParsedRecipe {
   let currentSection: Section = 'preamble';
   const descLines: string[] = [];
   const extraSections: ExtraSection[] = [];
+  let table: IngredientTable | null = null;
+  let targetServings: number | null = null;
+  const ingredientsByServings: Record<number, string[]> = {};
+  let numberedSteps = false;
 
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed) continue;
+
+    if (currentSection === 'ingredients' && trimmed.startsWith('|')) {
+      if (TABLE_SEPARATOR_RE.test(trimmed)) continue;
+      const cells = tableCells(trimmed);
+      if (!table) {
+        table = ingredientTable(cells);
+        if (table.baseServings !== null && servings.length === 0) {
+          servings.push(String(table.baseServings));
+        }
+        targetServings ??= table.targetServings;
+        continue;
+      }
+      const ingredient = ingredientFromRow(cells, table.quantityColumn);
+      if (ingredient) ingredients.push(ingredient);
+      for (const batch of table.batches) {
+        const written = ingredientFromRow(cells, batch.index);
+        if (written) (ingredientsByServings[batch.count] ??= []).push(written);
+      }
+      continue;
+    }
 
     if (!title && /^#{1,2}\s+/.test(trimmed)) {
       title = trimmed.replace(/^#{1,2}\s+/, '').replace(/\*\*/g, '');
@@ -97,6 +180,7 @@ export function parseRecipe(content: string): ParsedRecipe {
       /^\*\*ingredients\*\*/i.test(trimmed)
     ) {
       currentSection = 'ingredients';
+      table = null;
       continue;
     }
     if (
@@ -121,8 +205,19 @@ export function parseRecipe(content: string): ParsedRecipe {
       const cleaned = trimmed.replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, '');
       if (cleaned) ingredients.push(cleaned);
     } else if (currentSection === 'instructions') {
+      const numbered = /^(?:\d+[.)]\s+|\*\*step\s+\d+[:.]\*\*|step\s+\d+[:.])/i.test(trimmed);
+      const last = instructions.length - 1;
+      if (numberedSteps && !numbered && last >= 0 && /^\s+\S/.test(line)) {
+        instructions[last] = `${instructions[last]}\n${trimmed}`;
+        continue;
+      }
+      if (numberedSteps && !numbered) {
+        appendExtraLine(extraSections, '', trimmed);
+        continue;
+      }
+      numberedSteps ||= numbered;
       const cleaned = trimmed
-        .replace(/^\d+\.\s+/, '')
+        .replace(/^\d+[.)]\s+/, '')
         .replace(/^\*\*step\s+\d+[:.]\*\*\s*/i, '')
         .replace(/^step\s+\d+[:.]\s*/i, '');
       if (cleaned) instructions.push(cleaned);
@@ -148,6 +243,8 @@ export function parseRecipe(content: string): ParsedRecipe {
     ingredients,
     instructions,
     extraSections: extraSections.filter((section) => section.lines.length > 0),
+    targetServings,
+    ingredientsByServings,
   };
 }
 

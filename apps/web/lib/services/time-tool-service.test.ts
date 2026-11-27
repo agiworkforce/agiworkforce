@@ -2,7 +2,19 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import type { InteractiveCard } from '@agiworkforce/types';
 import { executeTimeTool, hasTimeIntent, instantFor, zoneOffsetMinutes } from './time-tool-service';
+
+function clockTiles(card: InteractiveCard): string[][] {
+  if (!card.recognized || card.kind !== 'answer-ui.v1') throw new Error('not an answer card');
+  const times = card.body.blocks[0];
+  const tiles = times?.type === 'columns' ? times.blocks : times ? [times] : [];
+  return tiles.map((tile) => {
+    if (tile.type !== 'card') throw new Error('not a clock card');
+    const text = tile.blocks[0];
+    return [tile.title ?? '', tile.subtitle ?? '', text?.type === 'text' ? text.markdown : ''];
+  });
+}
 
 const NOW = () => new Date('2026-11-26T20:30:00Z'); // 12:30 PM in Los Angeles
 
@@ -19,10 +31,23 @@ describe('world_time', () => {
     );
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
-    const json = JSON.stringify(outcome.card);
-    expect(json).toContain('["You","12:30 PM","Thu, Nov 26","UTC−8"]');
-    expect(json).toContain('["Tokyo","5:30 AM","Fri, Nov 27","17 h ahead"]');
-    expect(json).toContain('["London","8:30 PM","Thu, Nov 26","8 h ahead"]');
+    expect(outcome.card.recognized).toBe(true);
+    expect(clockTiles(outcome.card)).toEqual([
+      ['12:30 PM', 'You', 'Thu, Nov 26 · UTC−8'],
+      ['5:30 AM', 'Tokyo', 'Fri, Nov 27 · 17 h ahead'],
+      ['8:30 PM', 'London', 'Thu, Nov 26 · 8 h ahead'],
+    ]);
+  });
+
+  it('keeps a table when there are more places than clock cards fit', () => {
+    const zones = ['Asia/Tokyo', 'Europe/London', 'Europe/Paris', 'Asia/Dubai', 'Asia/Kolkata'];
+    const outcome = executeTimeTool(
+      { places: zones.map((zone, index) => ({ label: `Place ${index}`, time_zone: zone })) },
+      { toolCallId: 'c', now: NOW },
+    );
+    if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1')
+      throw new Error('no card');
+    expect(outcome.card.body.blocks[0]?.type).toBe('table');
   });
 
   it('converts a meeting time across daylight-saving rules', () => {
@@ -37,9 +62,12 @@ describe('world_time', () => {
       { toolCallId: 'c', now: NOW },
     );
     expect(outcome.ok).toBe(true);
-    const json = outcome.ok ? JSON.stringify(outcome.card) : '';
     // New York is on summer time from 8 March, Berlin only from 29 March: 5 hours apart.
-    expect(json).toContain('["Berlin","8:00 PM","Fri, Mar 20","UTC+1"]');
+    expect(outcome.ok && clockTiles(outcome.card)).toContainEqual([
+      '8:00 PM',
+      'Berlin',
+      'Fri, Mar 20 · UTC+1',
+    ]);
   });
 
   it('rejects an unknown zone with a fix-it message', () => {

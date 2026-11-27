@@ -87,7 +87,52 @@ describe('get_weather', () => {
     expect(outcome.report.hours).toHaveLength(24);
     expect(outcome.report.hours[0]).toMatchObject({ label: '3 PM', temperature: 14 });
     expect(JSON.stringify(outcome.card)).toContain('Next 24 hours');
-    expect(outcome.content).toContain('Do not repeat the table');
+    expect(outcome.content).toContain('Do not repeat the card');
+  });
+
+  it('puts the asked days first and keeps the charts and full table behind one disclosure', async () => {
+    const fetchImpl = stubFetch([TOKYO]);
+    const outcome = await executeWeatherTool(
+      { location: 'Tokyo, Japan', days: 3, focus_dates: ['Saturday', '2026-11-27', '2026-11-28'] },
+      { toolCallId: 'call_focus', env: {} as NodeJS.ProcessEnv, fetchImpl },
+    );
+
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1') return;
+    const blocks = outcome.card.body.blocks;
+    expect(blocks.map((block) => block.type)).toEqual(['columns', 'text', 'disclosure', 'text']);
+    const [days, now, forecast] = blocks;
+    expect(days?.type === 'columns' && days.blocks.map((tile) => tile.id)).toEqual([
+      'day_20261127',
+      'day_20261128',
+    ]);
+    expect(days?.type === 'columns' && days.blocks[0]).toMatchObject({
+      type: 'card',
+      subtitle: 'Light rain',
+    });
+    expect(now?.type === 'text' && now.markdown).toContain('**Now** 14°C, partly cloudy');
+    expect(forecast).toMatchObject({ type: 'disclosure', open: false });
+    expect(forecast?.type === 'disclosure' && forecast.blocks.map((block) => block.type)).toEqual([
+      'chart',
+      'chart',
+      'table',
+    ]);
+  });
+
+  it('starts with the next days when no day was asked about', async () => {
+    const fetchImpl = stubFetch([TOKYO]);
+    const outcome = await executeWeatherTool(
+      { location: 'Tokyo, Japan', days: 3, focus_dates: ['2027-01-01'] },
+      { toolCallId: 'call_nofocus', env: {} as NodeJS.ProcessEnv, fetchImpl },
+    );
+    if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1')
+      throw new Error('no card');
+    const days = outcome.card.body.blocks[0];
+    expect(days?.type === 'columns' && days.blocks.map((tile) => tile.id)).toEqual([
+      'day_20261126',
+      'day_20261127',
+      'day_20261128',
+    ]);
   });
 
   it('picks the place the country hint names', async () => {

@@ -228,7 +228,7 @@ function PriceChart({
             y={PAD_TOP}
             width={Math.max(0, g.x(chart.regularStart))}
             height={H - PAD_TOP - PAD_BOTTOM}
-            fill="var(--chat-surface-muted, rgba(127,127,127,0.08))"
+            fill="var(--chat-surface-hover)"
             opacity="0.6"
           />
         ) : null}
@@ -239,7 +239,7 @@ function PriceChart({
             y={PAD_TOP}
             width={Math.max(0, W - PAD_RIGHT - g.x(chart.regularEnd))}
             height={H - PAD_TOP - PAD_BOTTOM}
-            fill="var(--chat-surface-muted, rgba(127,127,127,0.08))"
+            fill="var(--chat-surface-hover)"
             opacity="0.6"
           />
         ) : null}

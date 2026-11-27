@@ -38,6 +38,13 @@ describe('convert_currency', () => {
     expect(json).toContain('"value":"250"');
     expect(json).toContain('30-day change');
     expect(json).toContain('"chart":"line"');
+    expect(json).toContain('{= amount_back / 0.92}');
+    expect(json).toContain('"value":"230"');
+    expect(
+      outcome.card.recognized &&
+        outcome.card.kind === 'answer-ui.v1' &&
+        outcome.card.body.blocks.map((b) => b.type),
+    ).toEqual(['columns', 'keyvalue', 'disclosure', 'text']);
     expect(outcome.content).toContain('"converted":230');
     const urls = vi.mocked(fetchImpl).mock.calls.map((c) => String(c[0]));
     expect(urls[0]).toBe('https://api.frankfurter.dev/v1/latest?from=USD&to=EUR');
