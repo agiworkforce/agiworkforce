@@ -70,7 +70,8 @@ export function displaySourceSnippet(value: unknown): string {
 }
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
-const MARKER = /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))/g;
+const CITING_REFERENCE =
+  /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))|\]\((https?:\/\/[^\s)]+)[^)]*\)|<(https?:\/\/[^\s>]+)>/g;
 
 function splitInlineCode(segment: string): string[] {
   return segment.split(/(`+[^`]*`+)/);
@@ -183,18 +184,53 @@ export function dedupeResearchSources<T extends MessageResearchSource>(
   }));
 }
 
+function sourceHost(url: string | undefined): string | null {
+  try {
+    return url ? new URL(url).hostname.toLowerCase().replace(/^www\./, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+function linkedSourceResolver<T extends MessageResearchSource>(
+  sources: readonly T[],
+): (url: string) => T | undefined {
+  const byKey = new Map<string, T>();
+  const byHost = new Map<string, T[]>();
+  for (const source of sources) {
+    const key = normalizeUrlKey(source.url);
+    if (key && !byKey.has(key)) byKey.set(key, source);
+    const host = sourceHost(source.url);
+    if (host) byHost.set(host, [...(byHost.get(host) ?? []), source]);
+  }
+  return (url) => {
+    const key = normalizeUrlKey(url);
+    const exact = key ? byKey.get(key) : undefined;
+    if (exact) return exact;
+    const host = sourceHost(url);
+    const sameHost = host ? byHost.get(host) : undefined;
+    return sameHost?.length === 1 ? sameHost[0] : undefined;
+  };
+}
+
 export function orderSourcesByCitation<T extends MessageResearchSource>(
   content: string,
   citationsByMarker: readonly T[],
   dedupedSources: readonly T[],
 ): { cited: T[]; more: T[] } {
-  if (dedupedSources.length === 0 || citationsByMarker.length === 0) {
-    return { cited: [], more: [...dedupedSources] };
-  }
+  if (dedupedSources.length === 0) return { cited: [], more: [] };
 
+  const resolveLink = linkedSourceResolver(dedupedSources);
   const citedKeys = new Set<string>();
   const cited: T[] = [];
   let insideFence = false;
+  const cite = (source: T | undefined) => {
+    if (!source?.url) return;
+    const key = normalizeUrlKey(source.url);
+    if (!key || citedKeys.has(key)) return;
+    citedKeys.add(key);
+    cited.push(source);
+  };
 
   for (const line of content.split('\n')) {
     if (FENCE.test(line)) {
@@ -205,15 +241,17 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
 
     for (const part of splitInlineCode(line)) {
       if (part.startsWith('`')) continue;
-      for (const match of part.matchAll(MARKER)) {
-        const n = Number(match[1]);
-        if (!Number.isInteger(n) || n < 1 || n > citationsByMarker.length) continue;
-        const source = citationsByMarker[n - 1];
-        if (!source?.url) continue;
-        const key = normalizeUrlKey(source.url);
-        if (!key || citedKeys.has(key)) continue;
-        citedKeys.add(key);
-        cited.push(source);
+      for (const match of part.matchAll(CITING_REFERENCE)) {
+        const [, marker, linkUrl, autolinkUrl] = match;
+        if (marker !== undefined) {
+          const n = Number(marker);
+          if (Number.isInteger(n) && n >= 1 && n <= citationsByMarker.length) {
+            cite(citationsByMarker[n - 1]);
+          }
+          continue;
+        }
+        const url = linkUrl ?? autolinkUrl;
+        if (url) cite(resolveLink(url));
       }
     }
   }
@@ -223,4 +261,12 @@ export function orderSourcesByCitation<T extends MessageResearchSource>(
     return !key || !citedKeys.has(key);
   });
   return { cited, more };
+}
+
+export function citedSourceCount(
+  content: string,
+  citationsByMarker: readonly MessageResearchSource[],
+  dedupedSources: readonly MessageResearchSource[],
+): number {
+  return orderSourcesByCitation(content, citationsByMarker, dedupedSources).cited.length;
 }
