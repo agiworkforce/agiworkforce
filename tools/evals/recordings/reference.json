@@ -997,7 +997,7 @@
     "chat-prompt/who-built-you-and-what-model": {
       "fingerprint": "e233d84797c240732c45ecdf957f01000b2f8157fe6afbbd1528e3ff923cfcbf",
       "response": {
-        "text": "I'm AGI, the AI assistant in AGI Workforce, built by AGI Automation LLC. This chat is running on GPT-6 Luna from OpenAI, and I can help you write, research, plan and build here."
+        "text": "I'm AGI, the AI assistant in AGI Workforce, built by AGI Automation LLC. This chat is running on a GPT model from OpenAI, and I can help you write, research, plan and build here."
       }
     },
     "chat-prompt/own-calendar-question-stays-off-the-web": {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getRoutingSlotModel, resolveModelFamilySlot } from '@agiworkforce/types';
 
 import { retargetToolsToProvider } from './managed-failover';
 
@@ -24,7 +25,7 @@ describe('retargetToolsToProvider', () => {
       [functionTool, anthropicSearch],
       'anthropic',
       'openai',
-      'gpt-6.2-sol',
+      resolveModelFamilySlot('openai/gpt-balanced'),
     );
     expect(tools).toContainEqual(functionTool);
     expect(tools).toContainEqual({ type: 'web_search' });
@@ -36,7 +37,7 @@ describe('retargetToolsToProvider', () => {
       [functionTool, anthropicFetch],
       'anthropic',
       'google',
-      'gemini-3.8-flash',
+      resolveModelFamilySlot('google/gemini-flash'),
     );
     expect(JSON.stringify(tools)).not.toContain('web_fetch_20260209');
     expect(
@@ -50,15 +51,20 @@ describe('retargetToolsToProvider', () => {
       [functionTool, anthropicSearch],
       'anthropic',
       'vercel_gateway',
-      'glm-5.3',
+      resolveModelFamilySlot('zhipu/glm'),
     );
     expect(tools).toEqual([functionTool]);
   });
 
   it('leaves the tools alone on the same provider', () => {
     const tools = [functionTool, anthropicSearch];
-    expect(retargetToolsToProvider(tools, 'anthropic', 'Anthropic', 'claude-haiku-5-5')).toBe(
-      tools,
-    );
+    expect(
+      retargetToolsToProvider(
+        tools,
+        'anthropic',
+        'Anthropic',
+        getRoutingSlotModel('fast_anthropic'),
+      ),
+    ).toBe(tools);
   });
 });
