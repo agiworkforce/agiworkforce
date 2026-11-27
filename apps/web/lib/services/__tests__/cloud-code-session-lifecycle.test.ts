@@ -404,7 +404,7 @@ describe('the context a session has spent', () => {
     expect(queries[0]?.sql).toContain('input_tokens, output_tokens');
   });
 
-  it('tells a turn the reader stopped from one whose connection dropped', async () => {
+  it('tells a turn the reader stopped from one that ended for another reason', async () => {
     function turnRow(cancelRequestedAt: string | null) {
       return {
         id: '22222222-2222-4222-8222-222222222222',
@@ -438,5 +438,38 @@ describe('the context a session has spent', () => {
     expect(dropped[0]?.stopReason).toBe('cancelled');
     expect(stopped[0]?.cancelRequestedAt).toBe('2026-09-07T12:05:00.000Z');
     expect(dropped[0]?.cancelRequestedAt).toBeNull();
+  });
+
+  it('carries when the turn row last changed, which is what dates a resumed turn', async () => {
+    const queries: string[] = [];
+    const turns = await listCloudCodeAgentTurns(
+      db((sql) => {
+        queries.push(sql);
+        return /from cloud_code_agent_turns/.test(sql)
+          ? [
+              {
+                id: '22222222-2222-4222-8222-222222222222',
+                goal: 'fix it',
+                state: 'running',
+                stop_reason: null,
+                steps_used: 3,
+                input_tokens: 0,
+                output_tokens: 0,
+                cancel_requested_at: null,
+                final_message: null,
+                error_message: null,
+                created_at: '2026-09-07T12:00:00.000Z',
+                updated_at: new Date('2026-09-07T12:15:00.000Z'),
+              },
+            ]
+          : [];
+      }) as never,
+      OWNER,
+      SESSION_ID,
+    );
+
+    expect(queries.find((sql) => /from cloud_code_agent_turns/.test(sql))).toContain('updated_at');
+    expect(turns[0]?.createdAt).toBe('2026-09-07T12:00:00.000Z');
+    expect(turns[0]?.updatedAt).toBe('2026-09-07T12:15:00.000Z');
   });
 });

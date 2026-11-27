@@ -23,6 +23,7 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 }));
 vi.mock('@/lib/services/cloud-code-agent-service', () => ({
   executePersistedAgentTurn: vi.fn(),
+  executeDetachedAgentTurn: vi.fn(),
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
@@ -186,7 +187,6 @@ describe('span domain coverage', () => {
         stepIndex: 0,
         decision: 'approve',
         planTier: 'pro',
-        signal: new AbortController().signal,
       }),
     ).rejects.toThrow();
 

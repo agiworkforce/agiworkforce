@@ -1,5 +1,5 @@
 import type { CloudCodeAgentStep, CloudCodeAgentStopReason } from '@agiworkforce/types';
-import { EDIT_FILE_TOOL, WRITE_FILE_TOOL } from '@/lib/e2b/execution-tools';
+import { EDIT_FILE_TOOL, WRITE_FILE_TOOL } from '@/lib/e2b/execution-tool-names';
 
 const CLOUD_CODE_CHECK_KINDS = ['typecheck', 'lint', 'tests', 'build'] as const;
 export type CloudCodeCheckKind = (typeof CLOUD_CODE_CHECK_KINDS)[number];
