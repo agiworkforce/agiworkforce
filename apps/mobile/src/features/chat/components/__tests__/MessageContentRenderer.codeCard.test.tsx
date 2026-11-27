@@ -81,11 +81,10 @@ describe('code card labels', () => {
     expect(body.props.accessibilityValue).toEqual({ text: 'print(1)' });
   });
 
-  it('says shell commands have not been run', () => {
+  it('adds no not-run note under shell commands', () => {
     const screen = renderMarkdown('```bash\nrm -rf build\n```');
-    expect(
-      screen.getByText('These commands are examples only; they have not been executed.'),
-    ).toBeTruthy();
+    expect(screen.queryByText(/have not been executed/)).toBeNull();
+    expect(screen.queryByTestId('code-commands-not-run')).toBeNull();
   });
 
   it('adds no note under other languages', () => {

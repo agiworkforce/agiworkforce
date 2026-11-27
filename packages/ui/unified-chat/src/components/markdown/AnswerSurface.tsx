@@ -432,14 +432,6 @@ export function AnswerSurface({
         >
           {text}
         </pre>
-        {language === 'commands' ? (
-          <p className="border-t border-[var(--chat-border-subtle)] px-4 py-2 text-xs text-[var(--chat-text-secondary)]">
-            {t(
-              'answerSurface.notExecuted',
-              'These commands are examples only; they have not been executed.',
-            )}
-          </p>
-        ) : null}
       </section>
     );
   }

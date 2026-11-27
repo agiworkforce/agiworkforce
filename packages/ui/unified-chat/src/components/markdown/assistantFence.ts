@@ -98,7 +98,6 @@ export type AssistantFence =
       surface: 'prompt' | 'commands' | 'console' | 'error';
       title: string;
       copyText: string;
-      notice: string;
     }
   | {
       kind: 'cards';
@@ -305,10 +304,6 @@ export function classifyAssistantFence(
       surface: normalized,
       title,
       copyText: text,
-      notice:
-        normalized === 'commands'
-          ? 'These commands are examples only; they have not been executed.'
-          : '',
     };
   }
   if (normalized === 'cards' || normalized === 'modes') {
@@ -535,8 +530,7 @@ export function renderClassifiedFenceHtml(
         : fence.surface === 'commands'
           ? 'Copy commands'
           : 'Copy';
-    const notice = fence.notice ? `<p>${escapeHtml(fence.notice)}</p>` : '';
-    return `${sectionOpen(mode, fence.surface, fence.title)}<h3>${escapeHtml(fence.title)}</h3>${copyBody(fence.copyText)}${notice}${copyButton(mode, copyLabel)}</section>`;
+    return `${sectionOpen(mode, fence.surface, fence.title)}<h3>${escapeHtml(fence.title)}</h3>${copyBody(fence.copyText)}${copyButton(mode, copyLabel)}</section>`;
   }
   if (fence.kind === 'cards') {
     const articles = fence.cards

@@ -1247,27 +1247,6 @@ exports[`code card extraction renders finished fence 1 as before 1`] = `
       </Text>
     </View>
   </RCTScrollView>
-  <Text
-    className="text-sm text-white "
-    style={
-      [
-        {
-          "borderTopColor": "rgba(255, 255, 255, 0.10)",
-          "borderTopWidth": 0.5,
-          "color": "rgba(244, 244, 244, 0.74)",
-          "fontSize": 14,
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "lineHeight": 18,
-        },
-      ]
-    }
-    testID="code-commands-not-run"
-  >
-    These commands are examples only; they have not been executed.
-  </Text>
 </View>
 `;
 
@@ -4536,27 +4515,6 @@ exports[`code card extraction renders streaming fence 1 as before 1`] = `
       </Text>
     </View>
   </RCTScrollView>
-  <Text
-    className="text-sm text-white "
-    style={
-      [
-        {
-          "borderTopColor": "rgba(255, 255, 255, 0.10)",
-          "borderTopWidth": 0.5,
-          "color": "rgba(244, 244, 244, 0.74)",
-          "fontSize": 14,
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "lineHeight": 18,
-        },
-      ]
-    }
-    testID="code-commands-not-run"
-  >
-    These commands are examples only; they have not been executed.
-  </Text>
 </View>
 `;
 

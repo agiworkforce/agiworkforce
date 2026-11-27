@@ -895,8 +895,6 @@
 
   .code-block-lang-label {
     color: var(--chat-code-lang-label);
-    font-size: 12px;
-    text-transform: lowercase;
   }
 
   .code-block-body {
