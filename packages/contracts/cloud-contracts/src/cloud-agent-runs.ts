@@ -94,6 +94,16 @@ export function isCloudAgentRunSteerProgressId(progressId: string): boolean {
   return progressId.startsWith(STEER_PROGRESS_ID_PREFIX);
 }
 
+const NARRATION_PROGRESS_ID_PREFIX = 'narration:';
+
+export function cloudAgentRunNarrationProgressId(turnId: string, index: number): string {
+  return `${NARRATION_PROGRESS_ID_PREFIX}${turnId}:${index}`;
+}
+
+export function isCloudAgentRunNarrationProgressId(progressId: string): boolean {
+  return progressId.startsWith(NARRATION_PROGRESS_ID_PREFIX);
+}
+
 export const CloudAgentRunSteerSchema = z.object({
   id: z.string().uuid(),
   text: z.string().min(1).max(MAX_CLOUD_AGENT_RUN_STEER_LENGTH),

@@ -881,6 +881,8 @@ export interface ManagedQuotaBlockPresentation {
   reason: string;
 }
 
+export const BILLING_PERIOD_NOT_RENEWED_CODE = 'billing_period_not_renewed';
+
 const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentation>> = Object.freeze(
   {
     free_trial_token_budget_reached: {
@@ -968,18 +970,16 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       reason: 'Your plan usage for this billing period is used up. Upgrade or wait for the reset.',
     },
     // A paid plan whose period ended without a renewal. Nothing was used up
-    // and nothing resets on a timer, so the card offers neither an upgrade nor
-    // a reset time; the server's recovery options carry Manage billing or
-    // Contact support. Without this entry the refusal showed as a raw error.
-    billing_period_not_renewed: {
+    // and nothing resets on a timer, so there is neither an upgrade nor a reset
+    // time; the server's recovery carries Manage billing or Contact support.
+    [BILLING_PERIOD_NOT_RENEWED_CODE]: {
       kind: 'billing_period',
       feature: 'token_cap',
       showUpgradeCta: false,
       showResetTime: false,
       suggestStandardModel: false,
       clearedByCredits: false,
-      reason:
-        "Your plan's billing period ended and has not renewed yet. Check Settings > Billing, or contact support if you did not expect this.",
+      reason: "Your plan's billing period ended and has not renewed yet.",
     },
     monthly_credit_limit_reached: {
       kind: 'billing_period',

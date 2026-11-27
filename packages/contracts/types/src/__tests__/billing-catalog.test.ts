@@ -3,6 +3,7 @@ import { MAX_ATTACHMENT_BYTES } from '../chat';
 import { MAX_PROJECT_KNOWLEDGE_FILES } from '../suite-contracts';
 import {
   BILLING_PLAN_CAPABILITY_TIERS,
+  BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
   billingPlanCapabilityUpgradeMessage,
   BILLING_PLAN_PRICING,
@@ -606,11 +607,12 @@ describe('billing catalog', () => {
 
 describe('billing period not renewed', () => {
   it('is a known quota block, so the chat shows a notice instead of a raw error', () => {
-    const block = classifyManagedQuotaErrorCode('billing_period_not_renewed');
+    const block = classifyManagedQuotaErrorCode(BILLING_PERIOD_NOT_RENEWED_CODE);
     expect(block).not.toBeNull();
     expect(block?.kind).toBe('billing_period');
     expect(block?.showUpgradeCta).toBe(false);
     expect(block?.showResetTime).toBe(false);
-    expect(block?.reason).toContain('Settings > Billing');
+    expect(block?.reason).toContain('has not renewed');
+    expect(BILLING_PERIOD_NOT_RENEWED_CODE).toBe('billing_period_not_renewed');
   });
 });

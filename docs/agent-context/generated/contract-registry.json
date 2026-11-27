@@ -190,6 +190,7 @@
     "cloud-code-transcript",
     "connector-capabilities",
     "connector-directory",
+    "connector-mail",
     "connector-outcome",
     "connector-scopes",
     "connector-trust-copy",
@@ -205,6 +206,7 @@
     "domain-events",
     "embeddings",
     "file-digest",
+    "file-page-previews",
     "finance",
     "free-model-promotion",
     "free-quota",
@@ -278,6 +280,7 @@
     "usage-reset-reminder",
     "waitlist",
     "web-search-allowance",
+    "work-mode-headers",
     "workspaces"
   ],
   "generatedProtocolTypeCount": 651
