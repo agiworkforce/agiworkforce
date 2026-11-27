@@ -101,6 +101,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     label: 'List files',
     description: 'Lists what is in that sandbox workspace. Reads nothing outside it.',
   },
+  render_pages: {
+    label: 'Check document pages',
+    description:
+      'Turns a document in that sandbox workspace into page pictures so the assistant can check its layout. Classified as accepting untrusted content, because the file can hold text from anywhere.',
+  },
   read_file: {
     label: 'Read a file',
     description:

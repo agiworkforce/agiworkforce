@@ -12,6 +12,8 @@ import {
   loadSkillsFromLayers,
   mergeSkills,
   parseSkillAudienceManifest,
+  PRODUCT_SKILL_AUDIENCE,
+  skillAudience,
   SKILL_MANIFEST_FILE_NAME,
   type Skill,
   type SkillAudienceManifest,
@@ -481,7 +483,28 @@ const managedSkillFileAccess: SkillToolFileAccess = {
     if (!result.ok) return { ok: false, reason: result.reason };
     return { ok: true, path: result.file.path, content: result.file.content };
   },
+  async readFileBytes(skill, requestedPath) {
+    const result = await readManagedSkillFileBytes(skill, requestedPath);
+    if (!result.ok) return { ok: false, reason: result.reason };
+    return { ok: true, path: result.file.path, bytes: result.file.bytes };
+  },
 };
+
+/**
+ * Whether a loaded skill's folder may be copied into the code sandbox. A skill
+ * shipped in the repository must be marked for the product in the lock file;
+ * a developer-only one never leaves the server, even if a catalog filter
+ * upstream were bypassed. A person's own or installed skill is theirs to run.
+ */
+export async function skillFolderMayEnterSandbox(skill: Skill): Promise<boolean> {
+  if (skill.source !== 'bundled') return true;
+  try {
+    return skillAudience(skill, await readSkillAudienceManifest()) === PRODUCT_SKILL_AUDIENCE;
+  } catch (error) {
+    logger.warn({ error, skill: skill.name }, 'Skill audience manifest unreadable; not staging');
+    return false;
+  }
+}
 
 function skillToolRuntimeContext(options: ExecuteManagedSkillToolOptions): SkillToolRuntimeContext {
   const {

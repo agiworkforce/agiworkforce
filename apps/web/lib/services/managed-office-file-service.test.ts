@@ -279,9 +279,13 @@ describe('managed Office file service', () => {
     expect(firstSlideXml).toContain('Release order');
     expect(firstSlideXml).toContain('Website first');
     expect(firstSlideXml).toContain('Desktop third');
-    expect(firstSlideXml?.indexOf('Release order')).toBeLessThan(
-      firstSlideXml?.indexOf('>AGI<') ?? -1,
-    );
+    expect(firstSlideXml).toContain('16181D');
+    const secondSlideXml = await archive.file('ppt/slides/slide2.xml')?.async('string');
+    expect(secondSlideXml).toContain('Definition of done');
+    for (const slideXml of [firstSlideXml, secondSlideXml]) {
+      expect(slideXml).not.toContain('>AGI<');
+      expect(slideXml).not.toMatch(/>\d+ \/ \d+</);
+    }
   });
 });
 

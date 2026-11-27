@@ -52,6 +52,8 @@ export interface E2BSessionScope {
   extraHosts?: readonly string[];
   /** The Free chat turn whose window hold a new sandbox lifetime is taken from. */
   freeTurnHold?: FreeTurnSandboxHold;
+  /** The paid chat turn this sandbox runs inside, whose own hold its admission leaves out. */
+  parentManagedUsageKey?: string;
   /**
    * When the caller pauses or releases this sandbox, as epoch milliseconds. A
    * chat turn pauses its sandbox when it ends, so the interval it admits is

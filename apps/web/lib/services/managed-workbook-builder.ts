@@ -2,6 +2,15 @@ import 'server-only';
 
 import JSZip from 'jszip';
 
+import {
+  columnLabel,
+  writtenCells,
+  type ColumnFormat,
+  type WrittenCell,
+} from './managed-workbook-cells';
+
+export { exactCellNumber, isNumericCellText } from './managed-workbook-cells';
+
 export interface WorkbookChart {
   type: 'bar' | 'line' | 'pie';
   title: string;
@@ -14,6 +23,7 @@ export interface WorkbookChart {
 export interface WorkbookSheet {
   name: string;
   rows: (string | number)[][];
+  columnFormats?: ColumnFormat[];
   chart?: WorkbookChart;
 }
 
@@ -29,57 +39,92 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function columnLabel(index: number): string {
-  let label = '';
-  let remaining = index + 1;
-  while (remaining > 0) {
-    const remainder = (remaining - 1) % 26;
-    label = String.fromCharCode(65 + remainder) + label;
-    remaining = Math.floor((remaining - 1) / 26);
+const BUILT_IN_FORMAT_IDS: Readonly<Record<string, number>> = {
+  '0': 1,
+  '0.00': 2,
+  '#,##0': 3,
+  '#,##0.00': 4,
+  '0%': 9,
+  '0.00%': 10,
+};
+const FIRST_CUSTOM_FORMAT_ID = 164;
+
+class CellStyles {
+  private readonly styleByFormat = new Map<string, number>();
+  private readonly custom = new Map<string, number>();
+  private readonly formatIds: number[] = [0];
+
+  styleFor(format: string | null): number {
+    if (!format) return 0;
+    const known = this.styleByFormat.get(format);
+    if (known !== undefined) return known;
+    let id = BUILT_IN_FORMAT_IDS[format] ?? this.custom.get(format);
+    if (id === undefined) {
+      id = FIRST_CUSTOM_FORMAT_ID + this.custom.size;
+      this.custom.set(format, id);
+    }
+    this.formatIds.push(id);
+    const style = this.formatIds.length - 1;
+    this.styleByFormat.set(format, style);
+    return style;
   }
-  return label;
+
+  xml(): string {
+    const numFmts =
+      this.custom.size > 0
+        ? `<numFmts count="${this.custom.size}">${[...this.custom]
+            .map(([code, id]) => `<numFmt numFmtId="${id}" formatCode="${escapeXml(code)}"/>`)
+            .join('')}</numFmts>`
+        : '';
+    const xfs = this.formatIds
+      .map(
+        (id) =>
+          `<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id === 0 ? '' : ' applyNumberFormat="1"'}/>`,
+      )
+      .join('');
+    return [
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      numFmts,
+      '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>',
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>',
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>',
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
+      `<cellXfs count="${this.formatIds.length}">${xfs}</cellXfs>`,
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>',
+      '</styleSheet>',
+    ].join('');
+  }
 }
 
-const CANONICAL_DECIMAL = /^-?(0|[1-9]\d*)(\.\d+)?$/;
-const MAX_EXACT_SIGNIFICANT_DIGITS = 15;
-const MAX_GENERAL_FORMAT_DIGITS = 11;
-
-export function exactCellNumber(text: string): number | undefined {
-  if (!CANONICAL_DECIMAL.test(text)) return undefined;
-  const significant = text.replace(/[-.]/g, '').replace(/^0+/, '');
-  return significant.length <= MAX_EXACT_SIGNIFICANT_DIGITS ? Number(text) : undefined;
+function styleAttribute(styles: CellStyles, format: string | null): string {
+  const style = styles.styleFor(format);
+  return style === 0 ? '' : ` s="${style}"`;
 }
 
-export function isNumericCellText(text: string): boolean {
-  const number = exactCellNumber(text);
-  return (
-    number !== undefined &&
-    String(number) === text &&
-    text.replace(/\D/g, '').length <= MAX_GENERAL_FORMAT_DIGITS
-  );
+function cellXml(reference: string, cell: WrittenCell, styles: CellStyles): string {
+  switch (cell.kind) {
+    case 'empty':
+      return '';
+    case 'number':
+      return `<c r="${reference}"${styleAttribute(styles, cell.format)}><v>${cell.value}</v></c>`;
+    case 'formula':
+      return `<c r="${reference}"${styleAttribute(styles, cell.format)}><f>${escapeXml(cell.formula)}</f>${
+        cell.value === null ? '' : `<v>${cell.value}</v>`
+      }</c>`;
+    case 'text':
+      return `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell.text)}</t></is></c>`;
+  }
 }
 
-function cellXml(reference: string, value: string | number): string {
-  if (typeof value === 'number') {
-    return `<c r="${reference}"><v>${value}</v></c>`;
-  }
-  const text = value.trim();
-  if (isNumericCellText(text)) {
-    return `<c r="${reference}"><v>${text}</v></c>`;
-  }
-  if (text.startsWith('=')) {
-    return `<c r="${reference}"><f>${escapeXml(text.slice(1))}</f></c>`;
-  }
-  if (text === '') return '';
-  return `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
-}
-
-function sheetXml(sheet: WorkbookSheet, hasDrawing: boolean): string {
-  const rows = sheet.rows
+function sheetXml(sheet: WorkbookSheet, hasDrawing: boolean, styles: CellStyles): string {
+  const rows = writtenCells(sheet.rows, sheet.columnFormats)
     .map((cells, rowIndex) => {
       const rowNumber = rowIndex + 1;
       const body = cells
-        .map((value, columnIndex) => cellXml(`${columnLabel(columnIndex)}${rowNumber}`, value))
+        .map((cell, columnIndex) =>
+          cellXml(`${columnLabel(columnIndex)}${rowNumber}`, cell, styles),
+        )
         .join('');
       return body ? `<row r="${rowNumber}">${body}</row>` : '';
     })
@@ -204,7 +249,7 @@ export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
         (sheet, index) =>
           `<sheet name="${escapeXml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`,
       ),
-      '</sheets></workbook>',
+      '</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>',
     ].join(''),
   );
 
@@ -222,23 +267,9 @@ export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
     ].join(''),
   );
 
-  zip.file(
-    'xl/styles.xml',
-    [
-      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
-      '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>',
-      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>',
-      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>',
-      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>',
-      '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs>',
-      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>',
-      '</styleSheet>',
-    ].join(''),
-  );
-
+  const styles = new CellStyles();
   for (const [index, sheet] of sheets.entries()) {
-    zip.file(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet, Boolean(sheet.chart)));
+    zip.file(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet, Boolean(sheet.chart), styles));
     if (!sheet.chart) continue;
     zip.file(
       `xl/worksheets/_rels/sheet${index + 1}.xml.rels`,
@@ -251,6 +282,8 @@ export async function buildWorkbook(sheets: WorkbookSheet[]): Promise<Buffer> {
     );
     zip.file(`xl/charts/chart${index + 1}.xml`, chartXml(sheet, sheet.chart));
   }
+
+  zip.file('xl/styles.xml', styles.xml());
 
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
