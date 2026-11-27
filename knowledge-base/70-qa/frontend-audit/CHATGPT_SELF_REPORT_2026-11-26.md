@@ -2,7 +2,7 @@
 
 Status: Reference. Owner: Siddhartha.
 
-ChatGPT (GPT-6.2, Extra High, the owner's account) was asked, with no web search: "tell
+ChatGPT ((model name), Extra High, the owner's account) was asked, with no web search: "tell
 me what you can do now in this chat: every tool, skill, connector, file type, interactive
 element, and mode you can use, and your limits." The full answer was saved by the owner.
 This page sorts it into what any ChatGPT user gets and what comes from the owner's own

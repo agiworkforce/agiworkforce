@@ -48,7 +48,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Spaces and line breaks in code are kept.
 - One click copies the whole block (web, VS Code, Chrome, mobile).
 - Unknown languages and highlight failures still show readable code.
-- Shell commands are labelled as examples that have not run (web).
+- Shell commands carry no run or not-run caption; they render as ordinary code blocks (web).
 
 **Use cases**
 
@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web 'Download' saves a file whose name comes from the language (codeFileName.ts:3-40; CodeBlock.tsx:108-112).
 - Web 'Expand code' opens a full-screen dialog with Copy, Download and 'Close expanded code' (CodeBlock.tsx:240-277).
 - Web html blocks show a preview once complete; while streaming a status line says the preview will appear when the block is complete (CodeBlock.tsx:208-222).
-- Web shell blocks (bash, sh, shell, zsh) show 'These commands are examples only; they have not been executed.' (CodeBlock.tsx:229-239).
+- Web shell blocks (bash, sh, shell, zsh) show no caption about whether the commands ran; the block renders as any other code block (CodeBlock.tsx, FencedCodeBlock).
 - Web diff blocks colour added and removed lines (CodeBlock.tsx:36-59).
 
 **Journey**
@@ -140,7 +140,7 @@ From reading the code. Not a test result.
 2. A block labelled with an unknown language shows as a plain monospace block, not an error.
 3. On web, Copy puts the exact source on the clipboard and shows 'Copied' then resets after about 2 seconds.
 4. On web, a failed clipboard write shows 'Copy failed'.
-5. On web, a bash block shows the 'examples only' notice.
+5. On web, a bash block renders as an ordinary code block with no caption about execution.
 6. While a block is still streaming on web, it is not coloured and an html block shows the waiting notice.
 7. If the highlighter rejects, the code remains visible (web).
 

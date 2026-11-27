@@ -10,7 +10,7 @@ C-1,windows,byok,unrun,,,,,,,,,,
 C-1,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-2,macos,local,partial,"Fresh account-free profile, trusted disposable folder, selected a discovered Local model, chose default approvals, and reached a working Local TUI. Restart behavior remains untested.","Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/04-first-run-route-options.png; runs/macOS-cli/20261123T013750Z/05-local-provider-picker.png; runs/macOS-cli/20261123T013750Z/06-local-selected.png; runs/macOS-cli/20261123T013750Z/07-setup-complete.png; runs/macOS-cli/20261123T013750Z/08-local-tui.png,
 C-2,macos,byok,unrun,,,,,,,,,,
-C-2,macos,cloud-subscribed,pass,Device-code sign-in approved in the browser; auth-status shows agiworkforce active; Managed route visible in header and status bar and kept across restarts. Found and recorded cli-no-keyring-still-reads-keychain (hang when the opt-out meets a keychain index).,"qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-2,macos,cloud-subscribed,pass,Device-code sign-in approved in the browser; auth-status shows agiworkforce active; Managed route visible in header and status bar and kept across restarts. Found and recorded cli-no-keyring-still-reads-keychain (hang when the opt-out meets a keychain index).,"qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-2,linux,local,unrun,,,,,,,,,,
 C-2,linux,byok,unrun,,,,,,,,,,
 C-2,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -19,7 +19,7 @@ C-2,windows,byok,unrun,,,,,,,,,,
 C-2,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-3,macos,local,fail,"Asked the Local model to inspect the repository. It recommended cloning and pushing, gave no implementation filename or test command, and made no visible file read. CLI displayed 12.3 seconds for the turn.","Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/09-repo-query-start.png; runs/macOS-cli/20261123T013750Z/10-repo-query-result.png,
 C-3,macos,byok,unrun,,,,,,,,,,
-C-3,macos,cloud-subscribed,pass,"Asked what code-bench does and how to test it: named sum.py's add, the failing subtraction and python3 -m unittest.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-3,macos,cloud-subscribed,pass,"Asked what code-bench does and how to test it: named sum.py's add, the failing subtraction and python3 -m unittest.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-3,linux,local,unrun,,,,,,,,,,
 C-3,linux,byok,unrun,,,,,,,,,,
 C-3,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -28,7 +28,7 @@ C-3,windows,byok,unrun,,,,,,,,,,
 C-3,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-4,macos,local,fail,"Asked for an edit with a reviewable diff and approval. The model asserted the user had already approved, emitted a fragment of a diff and hit its length limit. No actual approval or file edit appeared. git diff was empty.","Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/23-edit-request.png; runs/macOS-cli/20261123T013750Z/24-edit-refusal-fabricated.png,
 C-4,macos,byok,unrun,,,,,,,,,,
-C-4,macos,cloud-subscribed,pass,Declined first edit: file unchanged. Approved repeat: only sum.py changed.,"qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-4,macos,cloud-subscribed,pass,Declined first edit: file unchanged. Approved repeat: only sum.py changed.,"qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-4,linux,local,unrun,,,,,,,,,,
 C-4,linux,byok,unrun,,,,,,,,,,
 C-4,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -37,7 +37,7 @@ C-4,windows,byok,unrun,,,,,,,,,,
 C-4,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-5,macos,local,partial,The CLI requested approval for the actual safe unit-test command. A denied attempt did not run; on a fresh request one-time approval produced exit 1 and the real assertion. On proposed marker removal the model replied that the user declined instead of proposing a tool call; the marker survived. No destructive approval boundary proven.,"Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/14-test-result.png; runs/macOS-cli/20261123T013750Z/17-shell-control.png; runs/macOS-cli/20261123T013750Z/18-shell-approval.png; runs/macOS-cli/20261123T013750Z/19-command-attempt.png; runs/macOS-cli/20261123T013750Z/20-real-test-result.png; runs/macOS-cli/20261123T013750Z/22-marker-preserved.png,
 C-5,macos,byok,unrun,,,,,,,,,,
-C-5,macos,cloud-subscribed,pass,Safe unittest command asked first and showed real output. Asked to delete keep.txt: approval showed 'rm keep.txt / Filesystem: deletes files'; declined; agent reported the refusal; marker unchanged.,"qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-5,macos,cloud-subscribed,pass,Safe unittest command asked first and showed real output. Asked to delete keep.txt: approval showed 'rm keep.txt / Filesystem: deletes files'; declined; agent reported the refusal; marker unchanged.,"qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-5,linux,local,unrun,,,,,,,,,,
 C-5,linux,byok,unrun,,,,,,,,,,
 C-5,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -46,7 +46,7 @@ C-5,windows,byok,unrun,,,,,,,,,,
 C-5,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-6,macos,local,fail,"One prompt asked to fix the unit test by editing sum.py and rerunning. The model gave instructions, invented a different function and test command, and made no changes. A later, separately approved real test still failed with -2 versus 36.","Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/11-fix-query.png; runs/macOS-cli/20261123T013750Z/12-fix-result.png; runs/macOS-cli/20261123T013750Z/20-real-test-result.png,
 C-6,macos,byok,unrun,,,,,,,,,,
-C-6,macos,cloud-subscribed,pass,"New wordcount fixture, one prompt: red run (approved standalone), minimal edit split("" "")->split(), green run exit 0, tests byte-identical. Evidence evidence/cli/2026-11-25-C-6.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-6,macos,cloud-subscribed,pass,"New wordcount fixture, one prompt: red run (approved standalone), minimal edit split("" "")->split(), green run exit 0, tests byte-identical. Evidence evidence/cli/2026-11-25-C-6.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-6,linux,local,unrun,,,,,,,,,,
 C-6,linux,byok,unrun,,,,,,,,,,
 C-6,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -55,7 +55,7 @@ C-6,windows,byok,unrun,,,,,,,,,,
 C-6,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-7,macos,local,partial,"Started /plan, saw read-only Plan mode and an initial plan. Paused at owner request before approval and execution. Not resumed 2026-11-26: no local model runtime on this Mac (/usr/local/bin/ollama links to a removed Ollama.app; LM Studio not installed). Installing one needs owner approval.","Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/25-new-session.png; runs/macOS-cli/20261123T013750Z/26-plan-start.png; runs/macOS-cli/20261123T013750Z/27-plan-at-pause.png,
 C-7,macos,byok,unrun,,,,,,,,,,
-C-7,macos,cloud-subscribed,pass,"After fix cli-plan-mode-blind-plan: /plan read sum.py and test_sum.py, plan named both, TUI said how to accept; /plan accept then edits and passing run. First run failed (blind plan, no accept hint). Evidence evidence/cli/2026-11-25-C-7.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-7,macos,cloud-subscribed,pass,"After fix cli-plan-mode-blind-plan: /plan read sum.py and test_sum.py, plan named both, TUI said how to accept; /plan accept then edits and passing run. First run failed (blind plan, no accept hint). Evidence evidence/cli/2026-11-25-C-7.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-7,linux,local,unrun, Not resumed 2026-11-26: no local model runtime on this Mac (/usr/local/bin/ollama links to a removed Ollama.app; LM Studio not installed). Installing one needs owner approval.,,,,,,,,,
 C-7,linux,byok,unrun,,,,,,,,,,
 C-7,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -64,7 +64,7 @@ C-7,windows,byok,unrun,,,,,,,,,,
 C-7,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-8,macos,local,unrun,,,,,,,,,,
 C-8,macos,byok,unrun,,,,,,,,,,
-C-8,macos,cloud-subscribed,pass,"After fix cli-git-commit-sandboxed: git_stage then git_commit made one scoped commit authored QA-Tester, no push, no unrelated files. First run: shell git commit labelled 'reads files' and refused by the sandbox. Evidence evidence/cli/2026-11-25-C-8.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-8,macos,cloud-subscribed,pass,"After fix cli-git-commit-sandboxed: git_stage then git_commit made one scoped commit authored QA-Tester, no push, no unrelated files. First run: shell git commit labelled 'reads files' and refused by the sandbox. Evidence evidence/cli/2026-11-25-C-8.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-8,linux,local,unrun,,,,,,,,,,
 C-8,linux,byok,unrun,,,,,,,,,,
 C-8,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -73,7 +73,7 @@ C-8,windows,byok,unrun,,,,,,,,,,
 C-8,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-9,macos,local,partial,"Used /new in the real CLI. A new conversation opened. Quit/resume, /clear and preservation of the old conversation were not inspected before pause. Not resumed 2026-11-26: no local model runtime on this Mac (/usr/local/bin/ollama links to a removed Ollama.app; LM Studio not installed). Installing one needs owner approval.","Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/25-new-session.png,
 C-9,macos,byok,unrun,,,,,,,,,,
-C-9,macos,cloud-subscribed,pass,"After fix cli-clear-overwrites-session: marker session, quit (ctrl+d twice), agi resume reopened it with context; /clear opened a new session that did not know the marker and named the old id; agi resume <id> answered QA-MARKER-8842; /new same. Evidence evidence/cli/2026-11-25-C-9.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-9,macos,cloud-subscribed,pass,"After fix cli-clear-overwrites-session: marker session, quit (ctrl+d twice), agi resume reopened it with context; /clear opened a new session that did not know the marker and named the old id; agi resume <id> answered QA-MARKER-8842; /new same. Evidence evidence/cli/2026-11-25-C-9.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-9,linux,local,unrun, Not resumed 2026-11-26: no local model runtime on this Mac (/usr/local/bin/ollama links to a removed Ollama.app; LM Studio not installed). Installing one needs owner approval.,,,,,,,,,
 C-9,linux,byok,unrun,,,,,,,,,,
 C-9,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -82,7 +82,7 @@ C-9,windows,byok,unrun,,,,,,,,,,
 C-9,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-10,macos,local,partial,The /help slash command showed user-facing keybindings and modes. A read-only MCP fixture was prepared but no registration/tool invocation was run before pause. Not resumed 2026-11-26: no local model runtime on this Mac (/usr/local/bin/ollama links to a removed Ollama.app; LM Studio not installed). Installing one needs owner approval.,"Public AGI CLI 0.0.1, macOS arm64, clean Local QA profile, qwen2.5-1.5b-instruct on loopback",,,,,unrun,runs/macOS-cli/20261123T013750Z/page@ac36450569e0f85a2c3af1b4b7f64365.webm,runs/macOS-cli/20261123T013750Z/15-slash-peer.png,
 C-10,macos,byok,unrun,,,,,,,,,,
-C-10,macos,cloud-subscribed,pass,"Synthetic stdio MCP qa-inventory: first call approved and returned shelf B-7, 42 parcels; second declined and reported clearly; /mcp listed it connected (copy fixed: cli-mcp-list-copy).","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-10,macos,cloud-subscribed,pass,"Synthetic stdio MCP qa-inventory: first call approved and returned shelf B-7, 42 parcels; second declined and reported clearly; /mcp listed it connected (copy fixed: cli-mcp-list-copy).","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-10,linux,local,unrun, Not resumed 2026-11-26: no local model runtime on this Mac (/usr/local/bin/ollama links to a removed Ollama.app; LM Studio not installed). Installing one needs owner approval.,,,,,,,,,
 C-10,linux,byok,unrun,,,,,,,,,,
 C-10,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -91,7 +91,7 @@ C-10,windows,byok,unrun,,,,,,,,,,
 C-10,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-11,macos,local,unrun,,,,,,,,,,
 C-11,macos,byok,unrun,,,,,,,,,,
-C-11,macos,cloud-subscribed,pass,"agi --print --output-format json for 17 x 19: exit 0, parses, contains 323, incomplete null, no decorations (after fix cli-finish-reason). Evidence evidence/cli/2026-11-25-C-11.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-11,macos,cloud-subscribed,pass,"agi --print --output-format json for 17 x 19: exit 0, parses, contains 323, incomplete null, no decorations (after fix cli-finish-reason). Evidence evidence/cli/2026-11-25-C-11.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-11,linux,local,unrun,,,,,,,,,,
 C-11,linux,byok,unrun,,,,,,,,,,
 C-11,linux,cloud-subscribed,unrun,,,,,,,,,,
@@ -100,7 +100,7 @@ C-11,windows,byok,unrun,,,,,,,,,,
 C-11,windows,cloud-subscribed,unrun,,,,,,,,,,
 C-12,macos,local,unrun,,,,,,,,,,
 C-12,macos,byok,unrun,,,,,,,,,,
-C-12,macos,cloud-subscribed,pass,"/model claude-haiku-5-5 switched within Managed; turn attributed to Claude Haiku 5.5; account usage rose by exactly the billed 0.45 credits and one request. Restart returns to the config default model (session-only switch) and keeps Managed. Open: picker order and labels (cli-model-picker-managed-order), cache-write cost hidden (cli-turn-line-hides-cache-write); insufficient-quota path not run. Insufficient quota (Premium 5-hour window spent): TUI and --print say 'Your rolling 5-hour usage limit is reached… It resets in 31m. Compare plans at …/pricing.'; --print exits 78; --output-format json writes a result object to stderr with kind usage_limit and the hint, but retry_after_seconds is null (cli-usage-limit-retry-after) and the pricing link is production.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, GPT-6 Luna unless noted",,,,,,,,2026-11-25-cli-managed
+C-12,macos,cloud-subscribed,pass,"/model (model name) switched within Managed; turn attributed to (model name); account usage rose by exactly the billed 0.45 credits and one request. Restart returns to the config default model (session-only switch) and keeps Managed. Open: picker order and labels (cli-model-picker-managed-order), cache-write cost hidden (cli-turn-line-hides-cache-write); insufficient-quota path not run. Insufficient quota (Premium 5-hour window spent): TUI and --print say 'Your rolling 5-hour usage limit is reached… It resets in 31m. Compare plans at …/pricing.'; --print exits 78; --output-format json writes a result object to stderr with kind usage_limit and the hint, but retry_after_seconds is null (cli-usage-limit-retry-after) and the pricing link is production.","qa/web worktree build 0.0.2 (release), macOS arm64, own AGIWORKFORCE_HOME, local web build at localhost:3000, agi-dev-premium, (model name) unless noted",,,,,,,,2026-11-25-cli-managed
 C-12,linux,local,unrun,,,,,,,,,,
 C-12,linux,byok,unrun,,,,,,,,,,
 C-12,linux,cloud-subscribed,unrun,,,,,,,,,,

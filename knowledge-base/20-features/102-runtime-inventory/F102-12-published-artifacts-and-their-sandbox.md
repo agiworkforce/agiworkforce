@@ -95,7 +95,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Sandbox frame in the shared UI: sandbox 'allow-scripts allow-same-origin allow-modals' on a separate origin, a handshake timeout of 3 seconds, and a fallback frame if the origin is missing or fails (ArtifactSandboxFrame.tsx:11, 148, 160-168).
+- Sandbox frame in the shared UI: sandbox 'allow-scripts allow-same-origin allow-modals allow-forms' on a separate origin, a handshake timeout of 3 seconds, and a fallback frame if the origin is missing or fails (ArtifactSandboxFrame.tsx:11, 148, 160-168).
 - The origin helper refuses the app's own origin so scripts cannot reach the session (apps/web/lib/artifact-sandbox.ts:150-175; packages/ui/unified-chat/src/lib/artifact-sandbox.ts:209-218).
 - Content policy: default none, scripts from four named script hosts plus inline, connect-src none, frame-src self for the renderer and none for the fallback, object and base none (artifact-csp.ts:17-45).
 - The renderer page carries the same policy in a meta tag, kept identical by a test (infrastructure/sandbox/index.html:50-58; packages/contracts/types/src/__tests__/artifact-csp.test.ts).
@@ -104,7 +104,7 @@ From reading the code. Not a test result.
 
 **Incomplete**
 
-- The web published page uses its own SandboxedIframe, whose sandbox attribute is 'allow-scripts allow-same-origin' with no 'allow-modals' on the sandbox-origin path, and 'allow-scripts allow-modals' on the fallback (apps/web/features/chat/components/SandboxedIframe.tsx:399, 427). The brief describes only the shared-UI frame.
+- The web published page uses its own SandboxedIframe, whose sandbox attribute is 'allow-scripts allow-same-origin allow-forms' with no 'allow-modals' on the sandbox-origin path, and 'allow-scripts allow-modals' on the fallback (apps/web/features/chat/components/SandboxedIframe.tsx:399, 427). The brief describes only the shared-UI frame.
 - The infrastructure sandbox host also sets a response header policy with a shorter script and style host list than the meta policy (infrastructure/sandbox/vercel.json header; index.html:55-58). Both apply [inferred: the browser enforces both]; whether this difference is intended: unknown.
 
 **Present but disconnected or switched off**
@@ -123,7 +123,7 @@ From reading the code. Not a test result.
 
 - Interactive artifacts run in a sandboxed iframe with a restrictive content policy. Platform status: done. (source: S102.31 (brief item))
 - Generated applications are hosted at a public URL with the runtime they need. Platform status: done. (source: S102.32 (brief item))
-- The frame uses sandbox allow-scripts, allow-same-origin and allow-modals and loads from a separate sandbox origin. (source: S102.31 Should line; verified at ArtifactSandboxFrame.tsx:148 and artifact-sandbox.ts:158)
+- The frame uses sandbox allow-scripts, allow-same-origin, allow-modals and allow-forms and loads from a separate sandbox origin. (source: S102.31 Should line; verified at ArtifactSandboxFrame.tsx:148 and artifact-sandbox.ts:158)
 - The content policy sets connect-src to none and frame-src to self (for the renderer; none for the same-page fallback). (source: S102.31 Should line; artifact-csp.ts:37, 40)
 - The connector route checks connectors are released and the plan allows artifact_connectors; failure codes connectors_coming_soon (403) and plan_upgrade_required (403). (source: S102.32 Should line; apps/web/lib/services/artifact-connector-gate.ts:20-35)
 - Three surfaces enforce the artifact policy and must not drift: renderer, web fallback and unified-chat fallback. (source: packages/contracts/types/src/artifact-csp.ts:2-10 (code comment))

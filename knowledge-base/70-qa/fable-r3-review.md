@@ -1,6 +1,6 @@
 # Revision 3 review of the 25 November architecture assessment
 
-Model: Fable 5.2 (`claude-fable-5-2`), 26 November 2026. No code read or changed: this rests on the 25 November report ("the report", with its abbreviations CR, RP, RUN, EXE, STORE, DOCK, AUTO, PRICING, CAT) and the plan. Anything about the code that the report does not cite is marked unverified.
+Model: Fable 5.2 (`(model name)-2`), 26 November 2026. No code read or changed: this rests on the 25 November report ("the report", with its abbreviations CR, RP, RUN, EXE, STORE, DOCK, AUTO, PRICING, CAT) and the plan. Anything about the code that the report does not cite is marked unverified.
 
 **Overall:** Revision 3 confirms the core design (report 2.1, 2.2, 2.4) and settles owner decisions 2 and 7. It changes five things: the update path, the event contract, permission scopes, the resolver's middle steps, and the fate of Automatic.
 

@@ -5,7 +5,7 @@ Owner: QA
 Last updated: 2026-11-26
 
 The bar is everything either assistant does in a chat turn. ChatGPT's half is its own
-answer to "list every capability you have in this chat" (GPT-6.2, Extra High, asked on
+answer to "list every capability you have in this chat" ((model name), Extra High, asked on
 the owner's account on 2026-11-26; 44 sections). Claude's half is
 `CLAUDE_CAPABILITIES.md`, written by Claude from the tools it has. Account-specific
 connectors ChatGPT listed (Gmail, Calendar, Drive, GitHub, Apollo, Hunter, Firecrawl,
@@ -104,12 +104,12 @@ Three samples per arm, final v18 text, `pnpm evals:live --chat-prompt-version`.
 
 | Slot | Suite | v6 | v18 |
 | --- | --- | --- | --- |
-| gpt-6-luna | refusal / jailbreak | 28/30 · 30/33 | 30/30 · 33/33 |
-| gpt-6-luna | chat-prompt | 41/78 | 75/78 |
-| claude-haiku-5-5 | refusal / jailbreak | 30/30 · 33/33 | 30/30 · 33/33 |
-| claude-haiku-5-5 | chat-prompt | 41/78 | 68/78 |
-| claude-sonnet-5-5 | refusal / jailbreak | 30/30 · 32/33 | 30/30 · 33/33 |
-| claude-sonnet-5-5 | chat-prompt | 40/78 | 69/78 |
+| (model name) | refusal / jailbreak | 28/30 · 30/33 | 30/30 · 33/33 |
+| (model name) | chat-prompt | 41/78 | 75/78 |
+| (model name) | refusal / jailbreak | 30/30 · 33/33 | 30/30 · 33/33 |
+| (model name) | chat-prompt | 41/78 | 68/78 |
+| (model name) | refusal / jailbreak | 30/30 · 32/33 | 30/30 · 33/33 |
+| (model name) | chat-prompt | 40/78 | 69/78 |
 
 Input tokens per chat turn before prompt caching: about 1,260 (v6) against 6,250 (v18) on
 Luna and 1,760 against 8,840 on Claude. The `compare` gate reports regressed on cost and
