@@ -36,6 +36,13 @@ describe('ArtifactPreview · rename', () => {
     useArtifactsStore.getState().reset();
   });
 
+  it('names the open file with a heading, so the panel keeps one once its own header folds away', () => {
+    seed();
+    renderPanel();
+
+    expect(screen.getByRole('heading', { name: /Draft plan/ })).toBeInTheDocument();
+  });
+
   it('renames from the title without adding a version', () => {
     seed();
     renderPanel();

@@ -132,5 +132,117 @@ describe('ArtifactPreview · generated workbook', () => {
   });
 });
 
+describe('ArtifactPreview · styled workbook', () => {
+  const PLAIN_STYLE = {
+    fill: null,
+    color: null,
+    bold: false,
+    italic: false,
+    underline: false,
+    strike: false,
+    size: null,
+    family: null,
+    align: null,
+    vertical: null,
+    wrap: false,
+    indent: 0,
+    top: null,
+    right: null,
+    bottom: null,
+    left: null,
+  };
+  const STYLED = {
+    name: 'Budget',
+    csv: 'Item,Cost\nRent,900',
+    firstRow: 1,
+    formulas: new Map<string, string>(),
+    look: {
+      font: { family: null, size: 11 },
+      styles: [{ ...PLAIN_STYLE, fill: '245A3C', color: 'FFFFFF', bold: true }],
+      cells: new Map([[0, 0]]),
+      columnWidths: [120, 80],
+      rowHeights: new Map<number, number>(),
+      defaultRowHeight: 20,
+      merges: [],
+      frozenRows: 0,
+      frozenColumns: 0,
+      gridlines: true,
+    },
+  };
+
+  it('draws the fill and bold the workbook sets on the cells of the panel', async () => {
+    loadWorkbookSheets.mockResolvedValue([STYLED]);
+    render(
+      <ArtifactPreview variant="panel" artifact={workbookArtifact({ content: STYLED.csv })} />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('gridcell', { name: 'Item' }).style.backgroundColor).toBe(
+        'rgb(36, 90, 60)',
+      ),
+    );
+    const item = screen.getByRole('gridcell', { name: 'Item' });
+    expect(item.style.fontWeight).toBe('700');
+    expect(item.style.color).toBe('rgb(255, 255, 255)');
+    expect(screen.getByRole('gridcell', { name: 'Rent' }).style.backgroundColor).toBe('');
+  });
+});
+
+describe('ArtifactPreview · one header above the sheet', () => {
+  const BUDGET = [
+    {
+      name: 'Budget',
+      csv: 'Category,Amount\nRent,1200.00\nFood,400.50\nTotal,1600.50',
+      firstRow: 1,
+      formulas: new Map([['B4', '=SUM(B2:B3)']]),
+    },
+  ];
+
+  it('shows the file once, in the header, with the sheet right under it', async () => {
+    loadWorkbookSheets.mockResolvedValue(BUDGET);
+    render(
+      <ArtifactPreview
+        variant="panel"
+        onClose={vi.fn()}
+        artifact={workbookArtifact({ content: BUDGET[0]!.csv, title: 'monthly_budget.xlsx' })}
+      />,
+    );
+
+    await screen.findByRole('gridcell', { name: '400.50' });
+    expect(screen.queryByTestId('generated-file-card')).toBeNull();
+    expect(screen.getAllByText('monthly_budget.xlsx')).toHaveLength(1);
+    expect(screen.queryByText(/rows · /)).toBeNull();
+  });
+
+  it('shows the formula of the total cell and the stored format of the food cell', async () => {
+    loadWorkbookSheets.mockResolvedValue(BUDGET);
+    render(
+      <ArtifactPreview variant="panel" artifact={workbookArtifact({ content: BUDGET[0]!.csv })} />,
+    );
+
+    fireEvent.click(await screen.findByRole('gridcell', { name: '1600.50' }));
+    expect(screen.getByTestId('spreadsheet-cell-contents').textContent).toBe('=SUM(B2:B3)');
+    fireEvent.click(screen.getByRole('gridcell', { name: '400.50' }));
+    expect(screen.getByTestId('spreadsheet-cell-address').textContent).toBe('B3');
+    expect(screen.getByTestId('spreadsheet-cell-contents').textContent).toBe('400.50');
+  });
+
+  it('keeps only download, expand, more and close in the bar and moves share into More', async () => {
+    render(<ArtifactPreview variant="panel" onClose={vi.fn()} artifact={workbookArtifact()} />);
+    await screen.findByRole('tablist', { name: 'Worksheets' });
+
+    expect(screen.getByRole('button', { name: 'Download artifact' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close artifact viewer' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Share artifact' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy contents' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'More artifact actions' }));
+    const menu = screen.getByRole('menu', { name: 'More artifact actions' });
+    expect(within(menu).getByRole('menuitem', { name: 'Share artifact' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Copy contents' })).toBeInTheDocument();
+  });
+});
+
 type MockedModule0 = typeof import('../../utils/downloadArtifacts');
 type MockedModule1 = typeof import('../../lib/office-file-preview');

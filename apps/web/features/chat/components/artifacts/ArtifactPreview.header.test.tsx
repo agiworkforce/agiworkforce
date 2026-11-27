@@ -55,6 +55,16 @@ function openMore() {
   fireEvent.click(screen.getByRole('button', { name: 'More artifact actions' }));
 }
 
+function moreItem(testId: string): HTMLElement {
+  if (!screen.queryByRole('menu', { name: 'More artifact actions' })) openMore();
+  return screen.getByTestId(testId);
+}
+
+function queryMoreItem(testId: string): HTMLElement | null {
+  if (!screen.queryByRole('menu', { name: 'More artifact actions' })) openMore();
+  return screen.queryByTestId(testId);
+}
+
 function reportFromSandbox(data: unknown, origin = SANDBOX) {
   const frame = document.querySelector('iframe');
   act(() => {
@@ -74,12 +84,13 @@ afterEach(() => {
 });
 
 describe('artifact panel header', () => {
-  it('keeps download, copy, expand, more and close in the bar and the rest in the More menu', () => {
+  it('keeps download, expand, more and close in the bar and the rest in the More menu', () => {
     seed();
     renderPanel();
 
     expect(screen.getByRole('button', { name: 'Download artifact' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy contents' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy contents' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Publish artifact to a public link' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close artifact viewer' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Refresh preview' })).toBeNull();
@@ -97,7 +108,9 @@ describe('artifact panel header', () => {
     ]) {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
-    expect(within(menu).queryByRole('menuitem', { name: 'Download as HTML' })).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: 'Download as HTML' })).toHaveClass(
+      '@[26rem]:hidden',
+    );
   });
 
   it('refreshes the artifact preview from the public artifact menu', () => {
@@ -128,7 +141,7 @@ describe('artifact panel header', () => {
     open.mockRestore();
   });
 
-  it('orders the bar as Preview and Source, then share, download, more and close', () => {
+  it('orders the bar as Preview and Source, then download, expand, more and close', () => {
     seed();
     const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
     render(
@@ -144,8 +157,8 @@ describe('artifact panel header', () => {
     const names = [
       'Preview',
       'Source',
-      'Share artifact',
       'Download artifact',
+      'Enter fullscreen',
       'More artifact actions',
       'Close artifact viewer',
     ];
@@ -170,15 +183,19 @@ describe('artifact panel header', () => {
     renderPanel();
 
     expect(screen.queryByRole('button', { name: 'Share artifact' })).toBeNull();
+    openMore();
+    expect(screen.queryByRole('menuitem', { name: 'Share artifact' })).toBeNull();
   });
 
-  it('shares through the handler it was given', () => {
+  it('shares through the handler it was given, from the More menu', () => {
     seed();
     const onShare = vi.fn();
     const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
     render(<ArtifactPreview artifact={artifact} variant="panel" onShare={onShare} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Share artifact' }));
+    expect(screen.queryByRole('button', { name: 'Share artifact' })).toBeNull();
+    openMore();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Share artifact' }));
     expect(onShare).toHaveBeenCalledTimes(1);
   });
 
@@ -245,20 +262,20 @@ describe('request edits', () => {
   it('is not offered over source, or on an older version', () => {
     seed(2);
     renderPanel(vi.fn(() => true));
-    expect(screen.getByTestId('artifact-request-edits')).toBeInTheDocument();
+    expect(moreItem('artifact-request-edits-menu')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous version' }));
-    expect(screen.queryByTestId('artifact-request-edits')).toBeNull();
+    expect(queryMoreItem('artifact-request-edits-menu')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next version' }));
     fireEvent.click(screen.getByLabelText('Source'));
-    expect(screen.queryByTestId('artifact-request-edits')).toBeNull();
+    expect(queryMoreItem('artifact-request-edits-menu')).toBeNull();
   });
 
   it('starts selection mode with the pill, and Cancel and Escape both leave it', () => {
     renderPanel(vi.fn(() => true));
 
-    fireEvent.click(screen.getByTestId('artifact-request-edits'));
+    fireEvent.click(moreItem('artifact-request-edits-menu'));
     expect(screen.getByTestId('artifact-edit-request-pill')).toHaveTextContent(
       'Select content and ask for changes',
     );
@@ -266,7 +283,7 @@ describe('request edits', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByTestId('artifact-edit-request-layer')).toBeNull();
 
-    fireEvent.click(screen.getByTestId('artifact-request-edits'));
+    fireEvent.click(moreItem('artifact-request-edits-menu'));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('artifact-edit-request-layer')).toBeNull();
   });
@@ -275,7 +292,7 @@ describe('request edits', () => {
     const onRequestEdits = vi.fn(() => true);
     renderPanel(onRequestEdits);
 
-    fireEvent.click(screen.getByTestId('artifact-request-edits'));
+    fireEvent.click(moreItem('artifact-request-edits-menu'));
     reportFromSandbox({ type: 'picker-selection', selection: SELECTION });
     fireEvent.change(screen.getByPlaceholderText('Describe the change...'), {
       target: { value: 'make the heading red' },
@@ -293,7 +310,7 @@ describe('request edits', () => {
   it('stays in selection mode and says so when the turn could not be sent', () => {
     renderPanel(vi.fn(() => false));
 
-    fireEvent.click(screen.getByTestId('artifact-request-edits'));
+    fireEvent.click(moreItem('artifact-request-edits-menu'));
     reportFromSandbox({ type: 'picker-selection', selection: SELECTION });
     fireEvent.change(screen.getByPlaceholderText('Describe the change...'), {
       target: { value: 'shrink it' },
@@ -307,7 +324,7 @@ describe('request edits', () => {
   it('ignores a selection forged from another origin', () => {
     renderPanel(vi.fn(() => true));
 
-    fireEvent.click(screen.getByTestId('artifact-request-edits'));
+    fireEvent.click(moreItem('artifact-request-edits-menu'));
     reportFromSandbox({ type: 'picker-selection', selection: SELECTION }, 'https://evil.example');
 
     expect(screen.queryByPlaceholderText('Describe the change...')).toBeNull();

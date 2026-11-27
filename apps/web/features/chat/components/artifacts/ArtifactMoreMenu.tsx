@@ -94,6 +94,7 @@ export function ArtifactMoreMenu({ items }: { items: readonly ArtifactMenuItem[]
                     className={cn(
                       'px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground',
                       index > 0 && 'mt-1 border-t border-[var(--chat-border)]',
+                      item.className,
                     )}
                   >
                     {item.group}

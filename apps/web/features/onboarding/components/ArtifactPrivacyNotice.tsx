@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle, Button } from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
 
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 
@@ -30,7 +31,7 @@ function markNoticeSeen(): void {
   }
 }
 
-export function ArtifactPrivacyNotice() {
+export function ArtifactPrivacyNotice({ className }: { className?: string } = {}) {
   const [dismissed, setDismissed] = useState(true);
   const { openSettings } = useSettingsModal();
 
@@ -46,7 +47,7 @@ export function ArtifactPrivacyNotice() {
   };
 
   return (
-    <Alert className="mx-3 mt-2 w-auto px-3 py-2.5">
+    <Alert className={cn('w-auto px-3 py-2.5', className)}>
       <AlertTitle className="text-sm">{ARTIFACT_STORAGE_NOTICE_TITLE}</AlertTitle>
       <AlertDescription className="flex flex-col gap-2 text-xs">
         <p>

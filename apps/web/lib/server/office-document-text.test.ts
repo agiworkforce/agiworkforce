@@ -456,7 +456,7 @@ describe('inline workbook number formats', () => {
         ]),
         stylesXml: stylesXml([0, 11, 164, 165, 166], {
           164: '[Red]0.00',
-          165: '0.00;(0.00)',
+          165: '0.00;(0)',
           166: '#,##0,',
         }),
       }),

@@ -68,22 +68,93 @@ async function deck(...shapes: string[]): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' });
 }
 
+function placedShape(y: number, height: number, ...lines: string[]): string {
+  const paragraphs = lines.map((line) => `<a:p><a:r><a:t>${line}</a:t></a:r></a:p>`).join('');
+  return `<p:sp><p:spPr><a:xfrm><a:off x="0" y="${y}"/><a:ext cx="100" cy="${height}"/></a:xfrm></p:spPr><p:txBody>${paragraphs}</p:txBody></p:sp>`;
+}
+
+async function slides(options: { height?: number }, ...pages: string[][]): Promise<ArrayBuffer> {
+  const zip = new JSZip();
+  if (options.height) {
+    zip.file(
+      'ppt/presentation.xml',
+      `<p:presentation xmlns:p="p"><p:sldSz cx="9144000" cy="${options.height}"/></p:presentation>`,
+    );
+  }
+  pages.forEach((shapes, index) => {
+    zip.file(
+      `ppt/slides/slide${index + 1}.xml`,
+      `<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree>${shapes.join('')}</p:spTree></p:cSld></p:sld>`,
+    );
+  });
+  return zip.generateAsync({ type: 'arraybuffer' });
+}
+
 describe('pptxToSlidesMarkdown slide structure', () => {
-  it('takes the title from the title placeholder and keeps footer and number out of the body', async () => {
+  it('styles the title slide as a title and the other slides as content', async () => {
     const markdown = await pptxToSlidesMarkdown(
-      await deck(
-        shape(null, 'Revenue grew 40%'),
-        shape('title', 'Q3 results'),
-        shape('ftr', 'Confidential'),
-        shape('sldNum', '1'),
+      await slides(
+        {},
+        [shape('ctrTitle', 'Q3 results'), shape('subTitle', 'Finance team')],
+        [shape('title', 'Revenue'), shape('body', 'Grew 40%', 'Costs flat')],
       ),
     );
-    expect(markdown).toBe('# Q3 results\n- Revenue grew 40%\n_Confidential_');
+    expect(markdown).toBe(
+      '# Q3 results\n\nFinance team\n\n---\n\n## Revenue\n- Grew 40%\n- Costs flat',
+    );
   });
 
-  it('falls back to the first text when no title placeholder exists', async () => {
+  it('leaves footer, date and slide number placeholders out of every slide', async () => {
+    const markdown = await pptxToSlidesMarkdown(
+      await slides(
+        {},
+        [shape('title', 'Intro')],
+        [
+          shape('title', 'Q3 results'),
+          shape(null, 'Revenue grew 40%'),
+          shape('ftr', 'Confidential'),
+          shape('dt', '26 November'),
+          shape('sldNum', '2'),
+        ],
+      ),
+    );
+    expect(markdown).toBe('# Intro\n\n---\n\n## Q3 results\n- Revenue grew 40%');
+  });
+
+  it('takes a title slide with no placeholders from its first text', async () => {
     const markdown = await pptxToSlidesMarkdown(await deck(shape(null, 'Intro', 'Point')));
-    expect(markdown).toBe('# Intro\n- Point');
+    expect(markdown).toBe('# Intro\n\nPoint');
+  });
+
+  it('leaves author labels and page numbers in the footer band out of the body', async () => {
+    const markdown = await pptxToSlidesMarkdown(
+      await slides(
+        { height: 5_000_000 },
+        [
+          placedShape(1_000_000, 800_000, 'Q3 results'),
+          placedShape(2_000_000, 800_000, 'Revenue grew 40%'),
+          placedShape(4_700_000, 200_000, 'Acme Finance'),
+          placedShape(4_700_000, 200_000, '1 / 2'),
+        ],
+        [
+          placedShape(500_000, 600_000, 'Costs'),
+          placedShape(2_000_000, 800_000, '42'),
+          placedShape(
+            4_700_000,
+            200_000,
+            'Costs stayed flat across every region for the whole of the third quarter this year',
+          ),
+          placedShape(2_900_000, 200_000, 'Slide 2 of 2'),
+          placedShape(4_700_000, 200_000, '2 / 2'),
+        ],
+      ),
+    );
+    expect(markdown).toBe(
+      [
+        '# Q3 results\n\nRevenue grew 40%',
+        '## Costs\n- 42\n- Costs stayed flat across every region for the whole of the third quarter this year',
+      ].join('\n\n---\n\n'),
+    );
   });
 });
 
@@ -300,15 +371,15 @@ async function multiSheetWorkbook(): Promise<ArrayBuffer> {
 describe('xlsxSheets', () => {
   it('returns every worksheet by name in tab order', async () => {
     expect(await xlsxSheets(await multiSheetWorkbook())).toEqual([
-      { name: 'Instructions', csv: 'Read me' },
-      { name: 'Budget', csv: 'Rent,900' },
-      { name: 'Review', csv: 'ok' },
+      { name: 'Instructions', csv: 'Read me', firstRow: 1, formulas: new Map() },
+      { name: 'Budget', csv: 'Rent,900', firstRow: 1, formulas: new Map() },
+      { name: 'Review', csv: 'ok', firstRow: 1, formulas: new Map() },
     ]);
   });
 
   it('names a workbook without a sheet list Sheet1', async () => {
     const sheets = await xlsxSheets(await workbook('<row r="1"><c r="A1"><v>1</v></c></row>'));
-    expect(sheets).toEqual([{ name: 'Sheet1', csv: '1' }]);
+    expect(sheets).toEqual([{ name: 'Sheet1', csv: '1', firstRow: 1, formulas: new Map() }]);
   });
 
   it('keeps cells that carry no reference in the order they are written', async () => {
@@ -336,7 +407,7 @@ describe('loadWorkbookSheets', () => {
     const second = await loadWorkbookSheets('/api/files/once');
 
     expect(first.map((sheet) => sheet.name)).toEqual(['Instructions', 'Budget', 'Review']);
-    expect(second).toEqual([{ name: 'Sheet1', csv: 'updated' }]);
+    expect(second).toEqual([{ name: 'Sheet1', csv: 'updated', firstRow: 1, formulas: new Map() }]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/files/once', {
       credentials: 'same-origin',
@@ -363,9 +434,13 @@ describe('loadWorkbookSheets', () => {
     const first = loadWorkbookSheets('/api/files/concurrent');
     const second = loadWorkbookSheets('/api/files/concurrent');
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    await expect(second).resolves.toEqual([{ name: 'Sheet1', csv: 'second' }]);
+    await expect(second).resolves.toEqual([
+      { name: 'Sheet1', csv: 'second', firstRow: 1, formulas: new Map() },
+    ]);
     resolveFirst(new Response(firstBytes));
-    await expect(first).resolves.toEqual([{ name: 'Sheet1', csv: 'first' }]);
+    await expect(first).resolves.toEqual([
+      { name: 'Sheet1', csv: 'first', firstRow: 1, formulas: new Map() },
+    ]);
   });
 
   it('honors a new authorization refusal after a successful load of the same URI', async () => {
@@ -437,7 +512,7 @@ describe('workbook serialized preview bound', () => {
     );
     await expect(
       xlsxSheets(await workbook('<row><c r="ZZZ1" s="1"/></row>' + '<row/>'.repeat(11))),
-    ).resolves.toEqual([{ name: 'Sheet1', csv: '' }]);
+    ).resolves.toEqual([{ name: 'Sheet1', csv: '', firstRow: 1, formulas: new Map() }]);
   });
 
   it('starts at the first row that holds a value however far down the sheet it is', async () => {
@@ -556,7 +631,7 @@ describe('workbook serialized preview bound', () => {
         WorkbookPreviewLimitError,
       );
       await expect(loadWorkbookSheets('/api/files/output-bound-retry')).resolves.toEqual([
-        { name: 'Sheet1', csv: 'ok' },
+        { name: 'Sheet1', csv: 'ok', firstRow: 1, formulas: new Map() },
       ]);
     } finally {
       vi.unstubAllGlobals();

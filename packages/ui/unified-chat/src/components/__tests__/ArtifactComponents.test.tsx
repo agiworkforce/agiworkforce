@@ -325,10 +325,15 @@ describe('SpreadsheetArtifact', () => {
     expect(screen.getByTestId('spreadsheet-table')).toBeDefined();
   });
 
-  it('renders column headers', () => {
+  it('shows the JSON keys as row 1 under lettered columns', () => {
     const artifact = makeArtifact({ id: 's2', type: 'spreadsheet', content: spreadsheetData });
     render(<SpreadsheetArtifact artifact={artifact} />);
-    expect(screen.getByText('Name')).toBeDefined();
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'A',
+      'B',
+      'C',
+    ]);
+    expect(screen.getByRole('gridcell', { name: 'Name' })).toBeDefined();
     expect(screen.getByText('Age')).toBeDefined();
     expect(screen.getByText('City')).toBeDefined();
   });
@@ -340,10 +345,14 @@ describe('SpreadsheetArtifact', () => {
     expect(screen.getByText('Bob')).toBeDefined();
   });
 
-  it('shows row count', () => {
+  it('numbers every row, the key row included', () => {
     const artifact = makeArtifact({ id: 's4', type: 'spreadsheet', content: spreadsheetData });
     render(<SpreadsheetArtifact artifact={artifact} />);
-    expect(screen.getByText(/2 rows/)).toBeDefined();
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+    ]);
   });
 
   it('shows the honest raw-content fallback for non-tabular content', () => {
