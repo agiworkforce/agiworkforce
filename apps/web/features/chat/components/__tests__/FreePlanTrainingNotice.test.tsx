@@ -227,11 +227,11 @@ describe('the free model data notice', () => {
 });
 
 describe('where the notice is mounted', () => {
-  it('is rendered by the chat page on both the empty and the active transcript', () => {
+  it('is rendered once by the chat page, above the one composer used for the empty and the active transcript', () => {
     const page = readFileSync(
       join(resolve(__dirname, '../../..'), 'chat/pages/WebChatPage.tsx'),
       'utf8',
     );
-    expect(page.match(/<FreePlanTrainingNotice\s*\/>/g)).toHaveLength(2);
+    expect(page.match(/<FreePlanTrainingNotice\s*\/>/g)).toHaveLength(1);
   });
 });

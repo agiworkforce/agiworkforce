@@ -388,6 +388,7 @@ interface UseConversationsReturn {
       selectedRouteId?: string | null;
       authority?: RequestAuthority;
       shouldActivate?: () => boolean;
+      deferActivation?: boolean;
     },
   ) => Promise<Conversation | null>;
   loadConversation: (id: string) => Promise<boolean>;
@@ -600,6 +601,7 @@ export function useConversations(): UseConversationsReturn {
         selectedRouteId?: string | null;
         authority?: RequestAuthority;
         shouldActivate?: () => boolean;
+        deferActivation?: boolean;
       },
     ): Promise<Conversation | null> => {
       const authority = options?.authority;
@@ -671,7 +673,7 @@ export function useConversations(): UseConversationsReturn {
         const conversation = toWebConversation(data.conversation);
 
         addConversation(conversation);
-        if (options?.shouldActivate?.() !== false) {
+        if (!options?.deferActivation && options?.shouldActivate?.() !== false) {
           setActiveConversation(conversation.id);
           setMessages([]);
         }
