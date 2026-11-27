@@ -14,12 +14,9 @@ import {
 import type { ChatMessage } from '@/types/chat';
 
 export const WEB_SEARCH_NOTICE_TEXT: Record<WebSearchNotice, string> = {
-  'no-results':
-    "Web search didn't return results for this turn, so the answer relies on the model's own knowledge.",
-  'memory-grounded':
-    'This answer came from your saved memories, not the web. Ask to search the web for current sources.',
-  'not-invoked':
-    "The answer used the model's own knowledge. Ask to search the web for current sources.",
+  'no-results': 'Web search found no results.',
+  'memory-grounded': 'Answered from your memories.',
+  'not-invoked': 'Answered without a web search.',
 };
 
 export const WEB_SEARCH_NOTICE_ACTION: Record<

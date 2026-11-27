@@ -826,7 +826,7 @@
     "description": "Dictation error when Chrome has the microphone blocked for the extension"
   },
   "spVoiceNotice": {
-    "message": "Dictation uses your microphone only while it is listening, from when you press the microphone until you press it again. Chrome turns your speech into text with its speech service, and AGI receives only that text, which stays in this chat like anything you type. Chrome asks for microphone access next. If you block it, allow the microphone for AGI in Chrome site settings.",
+    "message": "The microphone listens only while you dictate, and Chrome's speech service sends AGI only the text.",
     "description": "Notice shown once before the first dictation"
   },
   "spVoiceNoticeAria": {
@@ -4053,7 +4053,7 @@
     "description": "Link at the foot of the approval-mode menu to the tool approvals help article."
   },
   "spFullAccessNotice": {
-    "message": "Full access is on. AGI acts on your approved sites without asking. It never completes a purchase and hands it back to you. It still asks before uploads, downloads, sign-ins and sensitive input.",
+    "message": "Full access: AGI acts on approved sites without asking and never completes a purchase. It still asks before uploads, downloads, sign-ins and sensitive input.",
     "description": "One-time composer notice after choosing Full access. Lists only always-ask reasons approvalPolicy.ts enforces."
   },
   "spFullAccessNoticeDismiss": {

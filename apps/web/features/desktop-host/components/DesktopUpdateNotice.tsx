@@ -117,8 +117,8 @@ export function DesktopUpdateNotice({ host }: { host: HostBridge }) {
             feedback={feedback}
             fallback={
               canRestart
-                ? 'Restart to finish updating. Your chats are saved in your account.'
-                : 'Download the signed macOS installer to finish updating. Your chats are saved in your account.'
+                ? 'Restart to finish updating.'
+                : 'Download the signed macOS installer to finish updating.'
             }
           />
         </div>

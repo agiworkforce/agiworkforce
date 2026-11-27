@@ -21,7 +21,7 @@ describe('WEB-USE-STREAMING-ARTIFACT-INTERRUPTING-01 · panel marker', () => {
 
     const notice = screen.getByTestId(NOTICE);
     expect(notice.textContent).toContain('saved from a partial response');
-    expect(notice.textContent).toContain('may not include later output');
+    expect(notice.textContent).toContain('may be incomplete');
     expect(notice.textContent).not.toMatch(/what arrived|whole document|regenerate/i);
   });
 
@@ -44,15 +44,15 @@ describe('transient approval presentation', () => {
       <ArtifactPreview artifact={artifact} variant="panel" awaitingApproval />,
     );
     expect(screen.getByTestId(NOTICE)).toHaveTextContent(
-      'This saved artifact is partial. The response awaits approval',
+      'This partial copy may be incomplete while the response awaits approval.',
     );
-    expect(screen.getByTestId(NOTICE)).toHaveTextContent('may not include later output');
+    expect(screen.getByTestId(NOTICE)).toHaveTextContent('may be incomplete');
     expect(screen.getByTestId(NOTICE)).not.toHaveTextContent(/stopped|regenerate/i);
     expect(screen.getByText('My renamed draft')).toBeInTheDocument();
     expect(container.textContent).toContain('<!DOCTYPE html>');
     rerender(<ArtifactPreview artifact={artifact} variant="panel" awaitingApproval={false} />);
     expect(screen.getByTestId(NOTICE)).toHaveTextContent('saved from a partial response');
-    expect(screen.getByTestId(NOTICE)).toHaveTextContent('may not include later output');
+    expect(screen.getByTestId(NOTICE)).toHaveTextContent('may be incomplete');
     expect(artifact).toEqual(before);
   });
 

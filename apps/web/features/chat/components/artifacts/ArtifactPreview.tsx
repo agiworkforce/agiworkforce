@@ -231,8 +231,7 @@ const SOURCE_LANGUAGE_FOR_TYPE: Partial<Record<ArtifactData['type'], string>> = 
   react: 'tsx',
 };
 
-const INTERRUPTED_ARTIFACT_NOTICE =
-  'This artifact was saved from a partial response. It may not include later output.';
+const INTERRUPTED_ARTIFACT_NOTICE = 'This was saved from a partial response and may be incomplete.';
 
 function publishedAudienceSentence(audience: PublishedArtifactAudience): string {
   if (audience === 'organization')
@@ -3044,7 +3043,7 @@ export function ArtifactPreview({
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 text-xs">
               {awaitingApproval
-                ? 'This saved artifact is partial. The response awaits approval, and this copy may not include later output.'
+                ? 'This partial copy may be incomplete while the response awaits approval.'
                 : INTERRUPTED_ARTIFACT_NOTICE}
             </span>
           </div>

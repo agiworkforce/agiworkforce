@@ -2761,8 +2761,7 @@ describe('MessageBubble', () => {
   });
 
   describe('no-sources notice', () => {
-    const noSourcesNotice = () =>
-      screen.queryByText(/web search didn't return results for this turn/i);
+    const noSourcesNotice = () => screen.queryByText('Web search found no results.');
 
     const codeExecutionActivity = {
       schemaVersion: 1 as const,
@@ -2967,7 +2966,7 @@ describe('MessageBubble', () => {
   });
 
   describe('search-not-invoked notice', () => {
-    const notInvokedNotice = () => screen.queryByText(/the answer used the model's own knowledge/i);
+    const notInvokedNotice = () => screen.queryByText('Answered without a web search.');
 
     it('names the real failure when a required search never ran', () => {
       render(
@@ -2980,9 +2979,7 @@ describe('MessageBubble', () => {
         />,
       );
       expect(notInvokedNotice()).toBeInTheDocument();
-      expect(
-        screen.queryByText(/web search didn't return results for this turn/i),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Web search found no results.')).not.toBeInTheDocument();
     });
 
     it('says the answer came from saved memories, not the own-knowledge notice, on a memory-grounded turn', () => {
@@ -2999,7 +2996,7 @@ describe('MessageBubble', () => {
           })}
         />,
       );
-      expect(screen.getByText(/this answer came from your saved memories/i)).toBeInTheDocument();
+      expect(screen.getByText('Answered from your memories.')).toBeInTheDocument();
       expect(notInvokedNotice()).not.toBeInTheDocument();
     });
 
