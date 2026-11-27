@@ -10,6 +10,7 @@ import {
   MAP_SEARCH_MIN_ZOOM,
   cardLeadsProse,
   isResolvedPlace,
+  legacyTranslationCardBody,
   walkAnswerUiBlocks,
   type AnswerUiCardBody,
   type AnswerUiValue,
@@ -40,6 +41,7 @@ import { openItineraryRoute } from './cards/mapHandoff';
 import { PlacesCard } from './cards/PlacesCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { McpAppCard } from './cards/McpAppCard';
+import { TranslationCard } from './cards/TranslationCard';
 import {
   FRAME_HEIGHT,
   SINGLE_STOP_ZOOM,
@@ -1086,7 +1088,14 @@ export function InteractiveCardBlock({
             />
           );
         }
+        if (card.recognized && card.kind === 'translation.v1') {
+          return <TranslationCard key={card.cardId} body={card.body} />;
+        }
         if (card.recognized && card.kind === 'answer-ui.v1') {
+          const legacyTranslation = legacyTranslationCardBody(card);
+          if (legacyTranslation) {
+            return <TranslationCard key={card.cardId} body={legacyTranslation} />;
+          }
           return (
             <AnswerUiCard
               key={card.cardId}

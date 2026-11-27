@@ -59,6 +59,7 @@ import {
   QUIZ_OPTION_MAX_LENGTH,
   QUIZ_PROMPT_MAX_LENGTH,
   QUIZ_TITLE_MAX_LENGTH,
+  TRANSLATION_CARD_LIMITS,
 } from '@agiworkforce/types';
 
 export { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl };
@@ -696,6 +697,27 @@ export const QuizCardBodySchema = z
     });
   });
 
+const TranslationText = (max: number) => z.string().trim().min(1).max(max);
+
+export const TranslationCardBodySchema = z
+  .object({
+    sourceLanguage: TranslationText(TRANSLATION_CARD_LIMITS.languageLength),
+    translations: z
+      .array(
+        z
+          .object({
+            language: TranslationText(TRANSLATION_CARD_LIMITS.languageLength),
+            text: TranslationText(TRANSLATION_CARD_LIMITS.textLength),
+            pronunciation: TranslationText(TRANSLATION_CARD_LIMITS.textLength).optional(),
+            register: TranslationText(TRANSLATION_CARD_LIMITS.registerLength).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(TRANSLATION_CARD_LIMITS.maxTranslations),
+  })
+  .strict();
+
 export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | null {
   const envelope = InteractiveCardEnvelopeSchema.safeParse(
     (payload as { card?: unknown } | null | undefined)?.card,
@@ -729,7 +751,9 @@ export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | n
                     ? StockQuoteCardBodySchema.safeParse(rawBody)
                     : kind === 'quiz.v1'
                       ? QuizCardBodySchema.safeParse(rawBody)
-                      : McpAppCardBodySchema.safeParse(rawBody);
+                      : kind === 'translation.v1'
+                        ? TranslationCardBodySchema.safeParse(rawBody)
+                        : McpAppCardBodySchema.safeParse(rawBody);
   if (!parsed.success) return { ...common, recognized: false, kind };
 
   return { ...common, recognized: true, kind, body: parsed.data } as InteractiveCard;

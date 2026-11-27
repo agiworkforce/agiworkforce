@@ -31,7 +31,7 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
   show_translation: {
     label: 'Translation',
     description:
-      'Shows a translation next to the original, with a copy button and a romanization for other scripts.',
+      'Shows translations into one or more languages, one line each, with a copy button and a romanization for other scripts.',
   },
   world_time: {
     label: 'World clock',

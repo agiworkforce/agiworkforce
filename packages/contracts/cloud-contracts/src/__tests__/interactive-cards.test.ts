@@ -473,3 +473,46 @@ describe('resolveInteractiveCardRenderer', () => {
     expect(resolveInteractiveCardRenderer(registry, card)).not.toBeNull();
   });
 });
+
+describe('translation card contract', () => {
+  const envelope = (body: unknown) => ({
+    card: {
+      schemaVersion: 1,
+      cardId: 'call_t',
+      kind: 'translation.v1',
+      createdAt: '2026-11-27T10:00:00.000Z',
+      fallback: { headline: 'English to Spanish and Japanese', text: 'Spanish: Hola' },
+      producedBy: { toolCallId: 'call_t', toolName: 'show_translation' },
+      body,
+    },
+  });
+  const rows = [
+    { language: 'Spanish', text: 'Hola' },
+    { language: 'Japanese', text: 'こんにちは', pronunciation: 'Konnichiwa', register: 'Polite' },
+  ];
+
+  it('recognizes every requested language in one card', () => {
+    const card = parseInteractiveCardDelta(
+      envelope({ sourceLanguage: 'English', translations: rows }),
+    );
+    expect(card?.recognized).toBe(true);
+    expect(card?.recognized && card.kind === 'translation.v1' && card.body.translations).toEqual(
+      rows,
+    );
+  });
+
+  it('degrades an empty list, an unknown key or too many languages to the fallback', () => {
+    const tooMany = Array.from({ length: 9 }, (_, index) => ({
+      language: `Language ${index}`,
+      text: 'Hola',
+    }));
+    for (const body of [
+      { sourceLanguage: 'English', translations: [] },
+      { sourceLanguage: 'English', translations: rows, sourceText: 'Hello' },
+      { sourceLanguage: 'English', translations: [{ ...rows[0], badge: 'Formal' }] },
+      { sourceLanguage: 'English', translations: tooMany },
+    ]) {
+      expect(parseInteractiveCardDelta(envelope(body))?.recognized).toBe(false);
+    }
+  });
+});

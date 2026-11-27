@@ -1,6 +1,7 @@
 import type { AnswerUiCardBody, AnswerUiValue } from './answer-ui';
 import type { PlacePriceLevel } from './places-search';
 import type { ChatExecutionMode } from './suite-contracts';
+import type { TranslationCardBody } from './translation-card';
 
 export const INTERACTIVE_CARD_SCHEMA_VERSION = 1;
 
@@ -24,6 +25,7 @@ export const KNOWN_INTERACTIVE_CARD_KINDS = [
   'product-comparison.v1',
   'quiz.v1',
   'stock-quote.v1',
+  'translation.v1',
 ] as const;
 export type KnownInteractiveCardKind = (typeof KNOWN_INTERACTIVE_CARD_KINDS)[number];
 
@@ -512,6 +514,11 @@ export type KnownInteractiveCard =
       recognized: true;
       kind: 'stock-quote.v1';
       body: StockQuoteCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'translation.v1';
+      body: TranslationCardBody;
     });
 
 export interface UnrecognizedInteractiveCard extends InteractiveCardCommon {

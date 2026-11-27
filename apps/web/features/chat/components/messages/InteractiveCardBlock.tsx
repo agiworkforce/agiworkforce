@@ -3,6 +3,7 @@
 import { memo, useEffect, useState } from 'react';
 import { isAllowedMapSearchProviderUrl } from '@agiworkforce/cloud-contracts';
 import {
+  legacyTranslationCardBody,
   resolveInteractiveCardRenderer,
   type InteractiveCard,
   type InteractiveCardRegistry,
@@ -32,15 +33,21 @@ import { McpAppCard } from './cards/McpAppCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { QuizCard } from './cards/QuizCard';
 import { StockQuoteCard } from './cards/StockQuoteCard';
+import { TranslationCard } from './cards/TranslationCard';
 
 type WebCardRegistry = {
   readonly [K in WebInteractiveCardKind]: NonNullable<InteractiveCardRegistry<React.ReactNode>[K]>;
 };
 
 const WEB_CARD_REGISTRY: WebCardRegistry = {
-  'answer-ui.v1': ({ card, body, ctx }) => (
-    <AnswerUiCard body={body} label={card.fallback.headline} ctx={ctx as AnswerUiCardContext} />
-  ),
+  'answer-ui.v1': ({ card, body, ctx }) => {
+    const legacyTranslation = legacyTranslationCardBody(card);
+    return legacyTranslation ? (
+      <TranslationCard body={legacyTranslation} />
+    ) : (
+      <AnswerUiCard body={body} label={card.fallback.headline} ctx={ctx as AnswerUiCardContext} />
+    );
+  },
   'clarify.v1': ({ card, body, ctx }) => (
     <ClarifyCard card={card} body={body} ctx={ctx as ClarifyCardContext} />
   ),
@@ -54,6 +61,7 @@ const WEB_CARD_REGISTRY: WebCardRegistry = {
   'product-comparison.v1': ({ body }) => <ProductComparisonCard body={body} />,
   'quiz.v1': ({ body }) => <QuizCard body={body} />,
   'stock-quote.v1': ({ body }) => <StockQuoteCard body={body} />,
+  'translation.v1': ({ body }) => <TranslationCard body={body} />,
 };
 
 function openMapSearchProviderUrl(value: string): void {

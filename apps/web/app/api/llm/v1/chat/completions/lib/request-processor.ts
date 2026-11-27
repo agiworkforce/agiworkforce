@@ -541,6 +541,7 @@ import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-of
 import {
   createTranslationToolDefinition,
   hasTranslationIntent,
+  TRANSLATION_CARD_KIND,
   TRANSLATION_TOOL_NAME,
 } from '@/lib/services/translation-tool-service';
 import {
@@ -1560,7 +1561,7 @@ export function applyWeatherToolCapability(
  * Live stock quotes: offered when the turn asks about a stock and a market-data
  * provider is configured. The result renders as a stock card.
  */
-/** A translation card (original, copyable translation, romanization) for a translate request. */
+/** A compact translation card (one copyable row per language, romanization) for a translate request. */
 export function applyTranslationToolCapability(
   request: ChatCompletionRequest,
   params: CardToolOfferParams,
@@ -1569,7 +1570,7 @@ export function applyTranslationToolCapability(
     (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
     !params.toolsCapable ||
     request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    request.x_interactive_cards?.supported.includes(TRANSLATION_CARD_KIND) !== true ||
     !offeredForConversation(params.stableTools === true, () =>
       hasTranslationIntent(params.userMessage),
     )
