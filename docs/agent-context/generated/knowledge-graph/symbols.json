@@ -4709,6 +4709,9 @@
     "AGI_WORK_AUTONOMY_NOTICE_ACTION": [
       "apps/web/features/chat/lib/agi-work.ts"
     ],
+    "AGI_WORK_AUTONOMY_NOTICE_ACTION_LABEL": [
+      "apps/web/features/chat/lib/agi-work.ts"
+    ],
     "AGI_WORK_AUTONOMY_NOTICE_BODY": [
       "apps/web/features/chat/lib/agi-work.ts"
     ],
@@ -7495,6 +7498,9 @@
     "applyToolResultSecretPolicy": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
       "apps/web/lib/security/tool-result-secret-policy.ts"
+    ],
+    "applyTurnEvidenceEvent": [
+      "packages/ui/unified-chat/src/lib/turn-evidence.ts"
     ],
     "applyTurnToolProhibition": [
       "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-prohibition.ts"
@@ -27236,9 +27242,6 @@
     "collapse": [
       "apps/cli/src/tui/composer_edits.rs"
     ],
-    "collapseDuplicateAgentActivityErrors": [
-      "apps/web/features/chat/lib/agent-activity-notice.ts"
-    ],
     "Collapsible": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/Collapsible.tsx",
@@ -28224,6 +28227,9 @@
     ],
     "ComparisonItem": [
       "packages/ui/unified-chat/src/lib/message-format-cards.ts"
+    ],
+    "compassPoint": [
+      "apps/web/lib/services/weather-tool-service.ts"
     ],
     "COMPAT_CAPABILITY_SOURCES": [
       "packages/contracts/types/src/model-catalog.ts"
@@ -33619,6 +33625,9 @@
     "convert_to_pdf": [
       ".agents/skills/pdf-creation/scripts/pdftools.py"
     ],
+    "convertCurrencyField": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
     "converter": [
       ".agents/skills/pdf-creation/tests/test_pdftools.py"
     ],
@@ -36353,11 +36362,68 @@
     "currency_places": [
       ".agents/skills/pdf-creation/scripts/localefmt.py"
     ],
+    "CURRENCY_RATE_DATE_LABEL": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CURRENCY_TABLE_AMOUNT_COLUMN": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CURRENCY_TABLE_NAME_COLUMN": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
     "CURRENCY_TOOL_NAME": [
-      "apps/web/lib/services/currency-tool-service.ts"
+      "apps/web/lib/services/currency-tool-service.ts",
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyAmountText": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CurrencyCard": [
+      "apps/mobile/src/features/chat/components/cards/CurrencyCard.tsx",
+      "apps/web/features/chat/components/messages/cards/CurrencyCard.tsx"
+    ],
+    "CurrencyCardRun": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CurrencyConverterView": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyFieldLabel": [
+      "apps/mobile/src/features/chat/components/cards/CurrencyCard.tsx",
+      "apps/web/features/chat/components/messages/cards/CurrencyCard.tsx"
+    ],
+    "currencyFlag": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyFractionDigits": [
+      "packages/contracts/types/src/currency-card.ts"
     ],
     "currencyMinorUnitDigits": [
       "packages/contracts/types/src/money-format.ts"
+    ],
+    "currencyName": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CurrencyPair": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyPairCardBody": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyPairOf": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyRateDateText": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "currencyRateText": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CurrencyTableRow": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
+    "CurrencyTableView": [
+      "packages/contracts/types/src/currency-card.ts"
     ],
     "currencyToolEnabled": [
       "apps/web/lib/services/currency-tool-service.ts"
@@ -54857,6 +54923,9 @@
     "finishIntentRevocation": [
       "apps/web/lib/server/session-revocation.ts"
     ],
+    "finishOpenTurnActivity": [
+      "packages/ui/unified-chat/src/lib/turn-evidence.ts"
+    ],
     "finishProposedChange": [
       "apps/extension-vscode/src/features/permissions/proposedChangeReview.ts"
     ],
@@ -55393,6 +55462,9 @@
     ],
     "foldFrameSrcIntoDefaultSrc": [
       "apps/desktop/wdio/tauri-config.mjs"
+    ],
+    "foldTurnEvidence": [
+      "packages/ui/unified-chat/src/lib/turn-evidence.ts"
     ],
     "FOLLOW_UP_GROUNDING_CHARS": [
       "packages/ui/unified-chat/src/lib/research-report.ts"
@@ -63110,11 +63182,17 @@
     "groupConsecutiveActivity": [
       "apps/web/features/settings/components/RecentActivityPanel.tsx"
     ],
+    "groupCurrencyCards": [
+      "packages/contracts/types/src/currency-card.ts"
+    ],
     "GroupedAuditEntry": [
       "apps/mobile/src/features/settings/account-security/service.ts"
     ],
     "GroupedModelOption": [
       "apps/desktop/src/constants/llm.ts"
+    ],
+    "groupedNumberText": [
+      "packages/contracts/types/src/currency-card.ts"
     ],
     "GroupedQuickPickItem": [
       "apps/extension-vscode/src/features/model-picker/modelConstants.ts"
@@ -66110,12 +66188,6 @@
     ],
     "humanize_error_body": [
       "crates/agiworkforce-llm/src/error.rs"
-    ],
-    "humanizeAgentErrorMessage": [
-      "apps/web/features/chat/lib/agent-activity-notice.ts"
-    ],
-    "humanizeAgentEventEnvelope": [
-      "apps/web/features/chat/lib/agent-activity-notice.ts"
     ],
     "humanizedPathTitle": [
       "apps/web/features/chat/components/research/ResearchPanel.tsx"
@@ -76432,6 +76504,9 @@
     "listCatalogOffers": [
       "apps/web/lib/services/plan-catalog-service.ts"
     ],
+    "listCells": [
+      "packages/ui/unified-chat/src/components/artifact-components/SpreadsheetArtifact.tsx"
+    ],
     "listChatModels": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
@@ -79145,6 +79220,9 @@
     "localClientToken": [
       "apps/desktop/electron/browser/localClient.ts"
     ],
+    "localClock": [
+      "apps/web/lib/services/weather-tool-service.ts"
+    ],
     "localCloudModelsPlan": [
       "apps/web/features/code/local-code.ts"
     ],
@@ -80335,6 +80413,9 @@
     ],
     "LookMerge": [
       "packages/ui/unified-chat/src/lib/workbook-sheets.ts",
+      "packages/ui/unified-chat/src/lib/workbook-styles.ts"
+    ],
+    "LookRange": [
       "packages/ui/unified-chat/src/lib/workbook-styles.ts"
     ],
     "looks_like_combined_payload": [
@@ -103022,6 +103103,9 @@
     ],
     "plainMcpServerText": [
       "apps/web/lib/connectors/mcp-untrusted-text.ts"
+    ],
+    "plainNumberInput": [
+      "packages/contracts/types/src/currency-card.ts"
     ],
     "plainTextFilePart": [
       "apps/web/app/api/llm/v1/chat/completions/lib/attachment-turn-budget.ts"
@@ -142385,6 +142469,9 @@
     "stream_error": [
       "apps/cli/src/errors.rs"
     ],
+    "STREAM_EVIDENCE_METADATA_SQL": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts"
+    ],
     "stream_failure": [
       "apps/cli/src/errors.rs"
     ],
@@ -146347,6 +146434,12 @@
     "TEMPLATE_BOUND_SURFACES": [
       "packages/contracts/types/src/surface-binding.ts"
     ],
+    "TEMPLATE_FIXTURE_HEADER_ROW": [
+      "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
+    ],
+    "TEMPLATE_FIXTURE_TITLE": [
+      "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
+    ],
     "TemplateBoundSurface": [
       "packages/contracts/types/src/surface-binding.ts"
     ],
@@ -146364,6 +146457,9 @@
     ],
     "templatesOfKind": [
       "apps/web/features/chat/components/artifacts/templates/artifact-templates.ts"
+    ],
+    "templateWorkbook": [
+      "packages/ui/unified-chat/src/lib/workbook-styled-fixture.ts"
     ],
     "TEMPORAL_LABELS": [
       "packages/ui/ui/src/index.ts",
@@ -152125,6 +152221,12 @@
     ],
     "TurnEvent": [
       "crates/agiworkforce-agent-core/src/lib.rs"
+    ],
+    "TurnEvidence": [
+      "packages/ui/unified-chat/src/lib/turn-evidence.ts"
+    ],
+    "TurnEvidenceSource": [
+      "packages/ui/unified-chat/src/lib/turn-evidence.ts"
     ],
     "TurnFailure": [
       "crates/agiworkforce-protocol/bindings/TurnFailure.ts",
@@ -160749,20 +160851,91 @@
     "weakSlices": [
       "tools/evals/src/suite.ts"
     ],
+    "WEATHER_DAYS_LABEL": [
+      "apps/mobile/src/features/chat/components/cards/WeatherCard.tsx",
+      "apps/web/features/chat/components/messages/cards/WeatherCard.tsx"
+    ],
+    "WEATHER_FACT_LABELS": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WEATHER_HOURLY_LABEL": [
+      "apps/mobile/src/features/chat/components/cards/WeatherCard.tsx",
+      "apps/web/features/chat/components/messages/cards/WeatherCard.tsx"
+    ],
+    "WEATHER_ICON_KEYS": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WEATHER_ICONS": [
+      "apps/mobile/src/features/chat/components/cards/WeatherCard.tsx",
+      "apps/web/features/chat/components/messages/cards/WeatherCard.tsx"
+    ],
     "WEATHER_TOOL_NAME": [
+      "apps/web/lib/services/weather-tool-service.ts",
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "weatherAnswerUiBody": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherCard": [
+      "apps/mobile/src/features/chat/components/cards/WeatherCard.tsx",
+      "apps/web/features/chat/components/messages/cards/WeatherCard.tsx"
+    ],
+    "weatherCardContent": [
       "apps/web/lib/services/weather-tool-service.ts"
     ],
-    "weatherCardBody": [
+    "WeatherCardContent": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherCardDay": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherCardFact": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherCardHour": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherCardOptions": [
       "apps/web/lib/services/weather-tool-service.ts"
+    ],
+    "WeatherCardTemperature": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "weatherCardView": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherCardView": [
+      "packages/contracts/types/src/weather-card.ts"
     ],
     "weatherCondition": [
       "apps/web/lib/services/weather-tool-service.ts"
     ],
+    "weatherConditionLabel": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
     "WeatherDay": [
       "apps/web/lib/services/weather-tool-service.ts"
     ],
+    "WeatherHour": [
+      "apps/web/lib/services/weather-tool-service.ts"
+    ],
+    "weatherIconForCode": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "weatherIconForCondition": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "WeatherIconKey": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
     "WeatherReport": [
       "apps/web/lib/services/weather-tool-service.ts"
+    ],
+    "weatherSourceLine": [
+      "apps/web/lib/services/weather-tool-service.ts"
+    ],
+    "weatherTemperatureLine": [
+      "packages/contracts/types/src/weather-card.ts"
     ],
     "weatherToolEnabled": [
       "apps/web/lib/services/weather-tool-service.ts"
