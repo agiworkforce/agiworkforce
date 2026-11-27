@@ -524,7 +524,7 @@ export function assembleChatSystemPrompt(
   if (!describesSetup && state.memory === 'on') blocks.push(section('memory_on'));
   if (!describesSetup && state.memory === 'off') blocks.push(section('memory_off'));
   blocks.push(section('memory_outcomes'), section('action_receipts'));
-  if (toolNames.length > 0) blocks.push(section('consequential_actions'));
+  if (toolNames.length > 0) blocks.push(section('consequential_actions'), section('opening'));
   blocks.push(
     section('tone'),
     section('mistakes'),

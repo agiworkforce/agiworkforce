@@ -1719,6 +1719,10 @@ const BLOCKED_STREAM_ERROR_CODES: ReadonlySet<string> = new Set([
 ]);
 const MAX_TOKENS_FINISH_REASONS: ReadonlySet<string> = new Set(['length', 'max_tokens']);
 
+function countToolSteps(activity: AgentActivityState | undefined): number {
+  return activity?.entries.filter((entry) => entry.kind === 'tool').length ?? 0;
+}
+
 function hasVisibleText(content: string): boolean {
   return content.replace(/[\u200B\uFEFF]/g, '').trim().length > 0;
 }
@@ -2124,10 +2128,33 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     ...seedMetadata?.interactiveCardTextOffsets,
   };
 
+  // Where the reply's text stood each time a tool step started, so the
+  // bubble can show text written before a step as a status note rather than
+  // as the start of the answer. The stream's text is read through a function
+  // because the text buffer is declared after this point.
+  const toolTextOffsets: number[] = [...(seedMetadata?.toolTextOffsets ?? [])];
+  let toolStepsSeen = countToolSteps(currentAgentActivity);
+  let readStreamedText = (): string => ctx.seedContent ?? '';
+  const noteToolStepOffset = (activity: AgentActivityState | undefined): number[] | undefined => {
+    const count = countToolSteps(activity);
+    if (count <= toolStepsSeen) return undefined;
+    toolStepsSeen = count;
+    const text = readStreamedText();
+    const offset = hasVisibleText(text) ? text.length : 0;
+    if (offset <= (toolTextOffsets[toolTextOffsets.length - 1] ?? 0)) return undefined;
+    toolTextOffsets.push(offset);
+    return [...toolTextOffsets];
+  };
+
   const patchMessageMeta = (patch: Partial<MessageMetadata>) => {
     if (!tokenOwnerCurrent(getAuthToken)) return;
+    const offsets = patch.agentActivity ? noteToolStepOffset(patch.agentActivity) : undefined;
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
-    updateMessage(assistantMessageId, { metadata: { ...current, ...patch } }, conversationId);
+    updateMessage(
+      assistantMessageId,
+      { metadata: { ...current, ...patch, ...(offsets ? { toolTextOffsets: offsets } : {}) } },
+      conversationId,
+    );
   };
 
   const existingSearchResults = (): SearchResult[] =>
@@ -2744,6 +2771,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       metadata.interactiveCards = [...interactiveCards.values()];
       metadata.interactiveCardTextOffsets = { ...interactiveCardTextOffsets };
     }
+    if (toolTextOffsets.length > 0) {
+      metadata.toolTextOffsets = [...toolTextOffsets];
+    }
     if (interactiveCardsResumed) {
       metadata.interactiveCardsResumed = true;
     }
@@ -2893,6 +2923,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   const decoder = new TextDecoder();
   const frames = new ServerSentEventDecoder();
   let fullAssistantContent = ctx.seedContent ?? '';
+  readStreamedText = () => fullAssistantContent;
   const contentSplitter = new ThinkingTagSplitter();
   let unacknowledgedPublicText = '';
   let streamSequence: StreamSequenceState = INITIAL_STREAM_SEQUENCE_STATE;
