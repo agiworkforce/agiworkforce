@@ -21,6 +21,15 @@ describe('humanizedPathTitle', () => {
     expect(humanizedPathTitle('https://openai.com')).toBeUndefined();
   });
 
+  it('refuses record numbers and identifiers that are not words', () => {
+    expect(humanizedPathTitle('https://pubmed.ncbi.nlm.nih.gov/35087261/')).toBeUndefined();
+    expect(
+      humanizedPathTitle('https://www.sciencedirect.com/science/article/pii/S0956053X23001824'),
+    ).toBeUndefined();
+    expect(humanizedPathTitle('https://doi.org/10.1088%2F1748-9326%2Fac72b6')).toBeUndefined();
+    expect(humanizedPathTitle('https://www.mdpi.com/2071-1050/14/11/6392')).toBeUndefined();
+  });
+
   it('returns undefined for an unparseable url', () => {
     expect(humanizedPathTitle('not a url')).toBeUndefined();
   });

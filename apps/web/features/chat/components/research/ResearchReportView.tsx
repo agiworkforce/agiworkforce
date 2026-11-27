@@ -40,19 +40,20 @@ import {
   citationAnchorId,
   citationRenderOutcome,
   citedSourceNumbers,
-  linkifyCitations,
 } from '../../lib/citation-links';
 import { trackProductEvent } from '@shared/lib/product-analytics';
 import { cn } from '@shared/lib/utils';
 import type { DocumentFormat } from '../../types/message-metadata';
 import { documentExportService } from '../../services/document-export-service';
 import { formatSourceDate } from '../../utils/research-sources';
+import { formatResearchElapsed } from './ResearchActivityView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { extractMarkdownHeadings } from '@agiworkforce/unified-chat/markdown-headings';
 import {
   researchReportFilename,
   researchReportFollowUpPrompt,
   researchReportToArtifact,
+  researchReportBodyMarkdown,
   researchReportToMarkdown,
   type ReportArtifactInput,
 } from '@agiworkforce/unified-chat/research-report';
@@ -208,10 +209,18 @@ export function ResearchReportView({
   const saveReport = saveToProject ?? defaultSaveReportToProject;
 
   const markdown = useMemo(() => researchReportToMarkdown(report), [report]);
-  const headings = useMemo(() => extractMarkdownHeadings(report.content), [report.content]);
-  const citedContent = useMemo(
-    () => linkifyCitations(report.content, report.citations.length),
-    [report.content, report.citations.length],
+
+  const body = useMemo(() => researchReportBodyMarkdown(report), [report]);
+  const headings = useMemo(() => extractMarkdownHeadings(body), [body]);
+  const markdownCitations = useMemo(
+    () =>
+      report.citations.map((citation) => ({
+        url: citation.url,
+        ...(citation.title ? { title: citation.title } : {}),
+        ...(citation.snippet ? { snippet: citation.snippet } : {}),
+        ...(citation.accessedAt ? { retrievedAt: citation.accessedAt } : {}),
+      })),
+    [report.citations],
   );
   const uncapturedSources = useMemo(
     () => (report.citations.length > 0 ? [] : citedSourceNumbers(report.content)),
@@ -328,20 +337,20 @@ export function ResearchReportView({
 
   const view = (
     <div className="flex h-full min-h-0 flex-col" data-testid="research-report-view">
-      <div className="flex items-start justify-between gap-3 border-b border-border/30 px-4 py-3">
+      <div className="flex flex-col gap-2 border-b border-border/30 px-4 py-3">
         <div className="flex min-w-0 items-start gap-2">
           <Telescope className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <div className="min-w-0">
             <h2 className="truncate text-h5 text-foreground">
               {report.title || 'Research report'}
             </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 truncate whitespace-nowrap text-sm text-muted-foreground">
               {translateUiPlural('chat', 'counts.sources', report.sourcesConsulted, {
                 one: '{{count}} source',
                 other: '{{count}} sources',
               })}
               {typeof report.totalDurationMs === 'number' &&
-                ` · ${Math.round(report.totalDurationMs / 1000)}s`}
+                ` · ${formatResearchElapsed(report.totalDurationMs)}`}
               {typeof report.settledCostMicrousd === 'number' &&
                 ` · ${formatCredits(creditsFromMicrousd(report.settledCostMicrousd), {
                   maximumFractionDigits: 2,
@@ -349,7 +358,7 @@ export function ResearchReportView({
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1">
           {onRunAgain && report.query ? (
             <Button
               variant="ghost"
@@ -417,21 +426,32 @@ export function ResearchReportView({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {EXPORT_FORMATS.map((format) => (
-            <Button
-              key={format.id}
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 px-2 text-sm"
-              disabled={exportingFormat !== null}
-              onClick={() => void handleExport(format.id)}
-              data-testid={`research-report-export-${format.id}`}
-              aria-label={`Export report as ${format.label}`}
-            >
-              <Download className="h-3 w-3" aria-hidden="true" />
-              {format.label}
-            </Button>
-          ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-1 px-2 text-sm"
+                disabled={exportingFormat !== null}
+                data-testid="research-report-download"
+              >
+                <Download className="h-3 w-3" aria-hidden="true" />
+                {exportingFormat ? 'Downloading…' : 'Download'}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {EXPORT_FORMATS.map((format) => (
+                <DropdownMenuItem
+                  key={format.id}
+                  onClick={() => void handleExport(format.id)}
+                  data-testid={`research-report-export-${format.id}`}
+                  aria-label={`Export report as ${format.label}`}
+                >
+                  {format.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             ref={readerToggleRef}
             variant="ghost"
@@ -516,26 +536,6 @@ export function ResearchReportView({
         )}
       >
         <div className={readingColumn}>
-          {report.summary && (
-            <p className="mb-4 text-sm leading-relaxed text-foreground">{report.summary}</p>
-          )}
-
-          {report.keyFindings && report.keyFindings.length > 0 && (
-            <section className="mb-4" aria-labelledby="research-report-key-findings">
-              <h3
-                id="research-report-key-findings"
-                className="mb-1.5 text-sm font-semibold text-muted-foreground"
-              >
-                Key findings
-              </h3>
-              <ul className="list-disc space-y-1 ps-5 text-sm text-foreground">
-                {report.keyFindings.map((finding, index) => (
-                  <li key={`${index}-${finding.slice(0, 24)}`}>{finding}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           {report.gaps && report.gaps.length > 0 && (
             <section className="mb-4" aria-labelledby="research-report-questions">
               <h3
@@ -598,7 +598,7 @@ export function ResearchReportView({
             )}
             data-testid="research-report-content"
           >
-            <MarkdownContent content={citedContent} />
+            <MarkdownContent content={body} citations={markdownCitations} linkifyNumericCitations />
           </article>
 
           {report.citations.length > 0 ? (
