@@ -117,6 +117,10 @@
     "newChatInProject": "프로젝트에서 새 채팅",
     "newChatInProjectNamed": "{{name}}에서 새 채팅",
     "newProject": "새 프로젝트",
+    "navMore": "더보기",
+    "navMoreUpdates": "업데이트",
+    "pinNavItem": "{{label}} 고정",
+    "unpinNavItem": "{{label}} 고정 해제",
     "noArchivedConversations": "보관된 대화가 없습니다",
     "noConversations": "아직 대화가 없습니다",
     "noConversationsFound": "대화를 찾을 수 없습니다",
@@ -342,6 +346,12 @@
     "sources_other": "출처 {{count}}개",
     "intermediateSteps_one": "중간 단계 {{count}}개",
     "intermediateSteps_other": "중간 단계 {{count}}개",
+    "createdFiles_one": "파일 1개를 만들었습니다",
+    "createdFiles_other": "파일 {{count}}개를 만들었습니다",
+    "sharedFiles_one": "파일 1개를 공유했습니다",
+    "sharedFiles_other": "파일 {{count}}개를 공유했습니다",
+    "moreSteps_one": "단계 {{count}}개 더",
+    "moreSteps_other": "단계 {{count}}개 더",
     "conversations_one": "대화 {{count}}개",
     "conversations_other": "대화 {{count}}개",
     "tools_one": "도구 {{count}}개",
@@ -526,7 +536,8 @@
   },
   "streaming": {
     "reconnecting": "재연결 중…",
-    "stopping": "클라우드 작업을 중지하는 중…"
+    "stopping": "중지하는 중…",
+    "stoppingTask": "{{product}} 작업을 중지하는 중…"
   },
   "toolSummary": {
     "list": "{{items}} 및 {{last}}",
