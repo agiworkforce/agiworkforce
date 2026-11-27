@@ -25,6 +25,7 @@ export {
   hasUnavailableWebSearch,
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
+  isNarrationProgressEntry,
   REASONING_PROGRESS_SUMMARY,
   startAgentActivityLocally,
   withoutGenerationProgress,
@@ -92,6 +93,7 @@ export {
 export type { AuthProvider, AuthProviderId } from './authProviders';
 export {
   WORKSPACE_POLICY_POLL_INTERVAL_MS,
+  WORKSPACE_POLICY_RESUME_MIN_GAP_MS,
   browserWorkspacePolicyEnvironment,
   createWorkspacePolicyPoller,
   disabledWorkspaceFeatures,

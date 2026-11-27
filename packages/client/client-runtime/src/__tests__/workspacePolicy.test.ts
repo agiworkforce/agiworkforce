@@ -13,7 +13,11 @@ import {
   disabledWorkspaceFeatures,
   isWorkspaceFeatureEnabled,
   parseEffectiveWorkspacePolicy,
+  browserWorkspacePolicyEnvironment,
+  WORKSPACE_POLICY_POLL_INTERVAL_MS,
+  WORKSPACE_POLICY_RESUME_MIN_GAP_MS,
   type WorkspacePolicyCache,
+  type WorkspacePolicyEnvironment,
 } from '../workspacePolicy';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -344,5 +348,110 @@ describe('workspace policy poller', () => {
 
     expect(snapshot.policy).toBeNull();
     expect(snapshot.stale).toBe(true);
+  });
+  describe('resume refetches', () => {
+    function resumable() {
+      let resume: () => void = () => undefined;
+      const environment: WorkspacePolicyEnvironment = {
+        isVisible: () => true,
+        onResume: (listener) => {
+          resume = listener;
+          return () => undefined;
+        },
+      };
+      return { environment, resume: () => resume() };
+    }
+
+    it('answers a burst of resume events with one request inside the minimum gap', async () => {
+      const request = vi.fn().mockResolvedValue(json(governed(1), '"a"'));
+      const { environment, resume } = resumable();
+      const poller = createWorkspacePolicyPoller({ request, environment });
+
+      const stop = poller.start();
+      await vi.advanceTimersByTimeAsync(0);
+      for (let tick = 0; tick < 10; tick += 1) {
+        resume();
+        await vi.advanceTimersByTimeAsync(2000);
+      }
+      expect(request).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(WORKSPACE_POLICY_RESUME_MIN_GAP_MS);
+      resume();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(2);
+      stop();
+    });
+
+    it('refetches on resume right after a failed attempt, so a returning network reconciles', async () => {
+      const request = vi
+        .fn()
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValueOnce(json(governed(2), '"b"'));
+      const { environment, resume } = resumable();
+      const poller = createWorkspacePolicyPoller({ request, environment });
+
+      const stop = poller.start();
+      await vi.advanceTimersByTimeAsync(0);
+      resume();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(poller.getSnapshot().policy?.revision).toBe(2);
+      stop();
+    });
+
+    it('does not refetch when a stopped poller starts again inside the minimum gap', async () => {
+      const request = vi.fn().mockResolvedValue(json(governed(1), '"a"'));
+      const poller = createWorkspacePolicyPoller({ request });
+
+      poller.start()();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(4_000);
+      const stop = poller.start();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(1);
+      stop();
+
+      await vi.advanceTimersByTimeAsync(WORKSPACE_POLICY_RESUME_MIN_GAP_MS);
+      poller.start()();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the timed poll on its own interval whatever the resume gap does', async () => {
+      const request = vi.fn().mockResolvedValue(json(governed(1), '"a"'));
+      const { environment } = resumable();
+      const poller = createWorkspacePolicyPoller({ request, environment });
+
+      const stop = poller.start();
+      await vi.advanceTimersByTimeAsync(5 * WORKSPACE_POLICY_POLL_INTERVAL_MS);
+
+      expect(request).toHaveBeenCalledTimes(6);
+      stop();
+    });
+
+    it('ignores focus and online while the page is hidden and answers them when visible', () => {
+      const page = Object.assign(new EventTarget(), { visibilityState: 'hidden' });
+      vi.stubGlobal('document', page);
+      vi.stubGlobal('window', new EventTarget());
+      const listener = vi.fn();
+      const stop = browserWorkspacePolicyEnvironment()!.onResume(listener);
+
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new Event('online'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(listener).not.toHaveBeenCalled();
+
+      page.visibilityState = 'visible';
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new Event('online'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(listener).toHaveBeenCalledTimes(3);
+
+      stop();
+      vi.unstubAllGlobals();
+    });
   });
 });

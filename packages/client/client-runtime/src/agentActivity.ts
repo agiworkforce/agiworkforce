@@ -9,10 +9,13 @@ import type {
   AgentTaskState,
 } from '@agiworkforce/types';
 import {
+  completedSkillLoadSummary,
+  getToolDisplayLabel,
   LIFECYCLE_STATUS_BY_AGENT_TASK_STATE,
   skillLoadActivitySummary,
 } from '@agiworkforce/types';
 import { isScreenDeviceStep } from '@agiworkforce/local-runtime-contract';
+import { isCloudAgentRunNarrationProgressId } from '@agiworkforce/cloud-contracts';
 
 export type AgentActivityRunStatus =
   | 'running'
@@ -237,6 +240,14 @@ export function isLocalPlaceholderActivityEntry(entry: AgentActivityEntry): bool
   return !(entry.kind === 'progress' && entry.isRetry);
 }
 
+export function isNarrationProgressEntry(entry: AgentActivityEntry): boolean {
+  return entry.kind === 'progress' && isCloudAgentRunNarrationProgressId(entry.progressId);
+}
+
+function isLiveNarrationEntry(entry: AgentActivityEntry): boolean {
+  return entry.kind === 'progress' && entry.status === 'running' && isNarrationProgressEntry(entry);
+}
+
 export function withoutGenerationProgress(entries: AgentActivityEntry[]): AgentActivityEntry[] {
   return entries.some(isGenerationProgressEntry)
     ? entries.filter((entry) => !isGenerationProgressEntry(entry))
@@ -345,9 +356,15 @@ function urlFetchHostname(input: unknown): string | undefined {
   }
 }
 
-function humanizeToolFailureSummary(raw: string | undefined, input: unknown): string | undefined {
+function humanizeToolFailureSummary(
+  raw: string | undefined,
+  input: unknown,
+  toolName: string,
+): string | undefined {
   const match = raw ? FETCH_FAILURE_PATTERN.exec(raw) : null;
-  if (!match) return raw ? GENERIC_TOOL_FAILURE : undefined;
+  if (!match) {
+    return raw ? (getToolDisplayLabel(toolName).failedForm ?? GENERIC_TOOL_FAILURE) : undefined;
+  }
   const code = match[1] ?? '';
   const detail = match[2] ?? '';
   const phrase = FETCH_FAILURE_PHRASES[code] ?? GENERIC_TOOL_FAILURE;
@@ -696,10 +713,11 @@ function applyAgentEvent(
           status: event.isError ? 'failed' : 'completed',
           summary: event.isError
             ? (failureSummary ??
-              humanizeToolFailureSummary(rawFailure, entry.input) ??
+              humanizeToolFailureSummary(rawFailure, entry.input, event.name) ??
               entry.summary)
             : ((entry.category === 'skill'
-                ? skillLoadActivitySummary(entry.input, 'completed')
+                ? (completedSkillLoadSummary(entry.summary) ??
+                  skillLoadActivitySummary(entry.input, 'completed'))
                 : undefined) ?? entry.summary),
           unavailable,
           ...(event.isError ? { error: rawFailure ?? 'Tool execution failed' } : {}),
@@ -716,7 +734,9 @@ function applyAgentEvent(
             name: event.name,
             category: 'other',
             summary: event.isError
-              ? (failureSummary ?? humanizeToolFailureSummary(rawFailure, undefined) ?? event.name)
+              ? (failureSummary ??
+                humanizeToolFailureSummary(rawFailure, undefined, event.name) ??
+                event.name)
               : event.name,
             status: event.isError ? 'failed' : 'completed',
             output: event.output,
@@ -1006,6 +1026,9 @@ function applyAgentEvent(
 
     case 'text-delta':
     case 'reasoning-delta': {
+      if (event.type === 'text-delta' && next.entries.some(isLiveNarrationEntry)) {
+        next.entries = next.entries.filter((entry) => !isLiveNarrationEntry(entry));
+      }
       const summary =
         event.type === 'reasoning-delta'
           ? REASONING_PROGRESS_SUMMARY
