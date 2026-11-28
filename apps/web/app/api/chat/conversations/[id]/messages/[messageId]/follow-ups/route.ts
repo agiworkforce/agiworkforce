@@ -12,6 +12,10 @@ import {
 } from '../../lib/generate-follow-ups';
 import { logger } from '@/lib/logger';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import {
+  requireConversationRouteId,
+  requireMessageRouteId,
+} from '@/lib/server/conversation-route-id';
 
 type RouteContext = { params: Promise<{ id: string; messageId: string }> };
 
@@ -31,7 +35,9 @@ async function handleGenerateFollowUps(request: NextRequest, context: RouteConte
   const rateLimitResponse = await withRateLimit(request, 'chat-message');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId, messageId } = await context.params;
+  const params = await context.params;
+  const conversationId = requireConversationRouteId(params.id);
+  const messageId = requireMessageRouteId(params.messageId);
 
   const [conversation] = await db.query<{ id: string; is_temporary: boolean }>(
     `select id, is_temporary

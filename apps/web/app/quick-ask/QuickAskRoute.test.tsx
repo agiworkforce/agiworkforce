@@ -56,12 +56,16 @@ describe('/quick-ask route', () => {
     mocks.adultEligibility.mockResolvedValue('confirmed');
   });
 
-  it('renders the compact chat root for new and existing conversations', () => {
+  it('renders the compact chat root for new and existing conversations', async () => {
     const { rerender } = render(<QuickAskPage />);
     expect(screen.getByTestId('quick-ask-chat')).toBeVisible();
     expect(mocks.webChatRoot).toHaveBeenLastCalledWith({ compact: true });
 
-    rerender(<QuickAskConversationPage />);
+    rerender(
+      await QuickAskConversationPage({
+        params: Promise.resolve({ sessionId: '00000000-0000-4000-8000-000000000001' }),
+      }),
+    );
     expect(mocks.webChatRoot).toHaveBeenLastCalledWith({ compact: true });
   });
 

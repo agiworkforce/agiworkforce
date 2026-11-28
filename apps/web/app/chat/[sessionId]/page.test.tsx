@@ -29,12 +29,18 @@ async function titleFor(sessionId: string) {
 }
 
 describe('/chat/[sessionId]', () => {
-  it('renders the shared chat root instead of its own dynamic wrapper', () => {
-    render(<Page />);
+  it('renders the shared chat root instead of its own dynamic wrapper', async () => {
+    render(await Page({ params: Promise.resolve({ sessionId: CONVERSATION_ID }) }));
 
     expect(screen.getByTestId('web-chat-root')).toBeVisible();
     expect(screen.queryByTestId('second-dynamic-wrapper')).toBeNull();
     expect(mocks.dynamic).not.toHaveBeenCalled();
+  });
+
+  it('answers not found for an address that is not a conversation id', async () => {
+    await expect(Page({ params: Promise.resolve({ sessionId: 'scheduled' }) })).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404',
+    );
   });
 });
 

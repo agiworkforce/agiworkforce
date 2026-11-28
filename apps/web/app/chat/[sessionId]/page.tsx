@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { WebChatRoot } from '@/features/chat/components/WebChatRoot';
+import { requireConversationPageId } from '@/lib/server/conversation-route-id';
 import { conversationMetadata } from '@/lib/server/conversation-title';
 
 interface Props {
@@ -10,6 +11,7 @@ export function generateMetadata({ params }: Props): Promise<Metadata> {
   return conversationMetadata(params);
 }
 
-export default function Page() {
+export default async function Page({ params }: Props) {
+  await requireConversationPageId(params);
   return <WebChatRoot />;
 }
