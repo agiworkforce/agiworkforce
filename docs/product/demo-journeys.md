@@ -6,7 +6,7 @@ Last updated: 2026-11-28
 
 The journeys we show to influencers, reviewers, investors and buyers (D-2026-11-28-33, CAP-095).
 Each is built only from capabilities a person has already seen working on the web app
-(`knowledge-base/70-qa/results/web/coverage.md` on the `qa/web` branch, rows cited below), and each
+(`knowledge-base/70-qa/results/web/coverage.md`, rows cited below), and each
 recording is evidence: record it with `pnpm evidence:record` (method `runtime`) so it is reused, not
 re-shot, until the code, model entry or prompt under it changes. Nothing in a demo is staged: no
 canned answers, no faked progress, no edited timings. A step that fails during a recording is
