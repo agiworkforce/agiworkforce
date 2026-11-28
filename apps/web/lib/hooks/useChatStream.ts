@@ -271,10 +271,7 @@ import {
   durableAttachmentDescriptors,
 } from '@/features/chat/lib/persisted-attachments';
 import { normalizePromotionalChatHistory } from '@/features/chat/lib/promotional-chat-request';
-import {
-  cardOnlyAssistantTurnContent,
-  shownCardsHistoryTurn,
-} from '@/features/chat/lib/assistant-history-turn';
+import { cardOnlyAssistantTurnContent } from '@/features/chat/lib/assistant-history-turn';
 import {
   citationSpansFromAnchors,
   type CitationAnchor,
@@ -1390,11 +1387,9 @@ function settledInteractiveCardTurn(message: Message): ApiMessage | null {
 }
 
 function turnsAfterReply(message: Message): ApiMessage[] {
-  return [
-    createdFilesHistoryTurn(message),
-    settledInteractiveCardTurn(message),
-    shownCardsHistoryTurn(message),
-  ].filter((turn): turn is ApiMessage => turn !== null);
+  return [createdFilesHistoryTurn(message), settledInteractiveCardTurn(message)].filter(
+    (turn): turn is ApiMessage => turn !== null,
+  );
 }
 
 function hasResumableInteractiveCard(message: Message | undefined): boolean {
