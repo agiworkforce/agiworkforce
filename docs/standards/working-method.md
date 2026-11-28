@@ -2,14 +2,16 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-11-24
+Last updated: 2026-11-28
 
 How to work in this repository, whatever the task. `AGENTS.md` wins where it is
 more specific.
 
-- **Read before you write.** Read the files you will change, how the same thing
-  is done elsewhere, the imports and the tests. Follow the pattern that exists.
-  If there is none, say so and name the one you will follow.
+- **Read what is known, then what you will change.** Start from recorded
+  knowledge and evidence (`AGENTS.md` section 13) instead of rediscovering it.
+  Read the files you will change, how the same thing is done elsewhere, the
+  imports and the tests. Follow the pattern that exists. If there is none, say so
+  and name the one you will follow.
 - **Say what you assume.** Before a change with more than one reasonable shape,
   state the assumption, the trade-off and the plan. A choice that is hard to
   reverse (schema, API shape, sign-in, billing, stored data) is a decision to
@@ -26,13 +28,19 @@ more specific.
 - **Reproduce before fixing.** Read the whole error. Reproduce it, change one
   thing, check again. Find the cause: a null check over an unexplained null is
   not a fix. After two failed attempts, say what you tried and what you see.
-- **Verification is a person-style run.** A change in behaviour counts as
-  working only when it has been done in the running app the way a user would
-  (click, type, tap, drag), on localhost with local test accounts, one app at a
-  time, and seen on screen. Tests, type checks and code reading are never
-  offered as proof. Add a regression test where the change touches money,
-  sign-in, permissions or stored data, or where it cheaply guards the root
-  cause. Name the failures that were there before your change.
+- **Verification is a person-style run, for behaviour.** A change in behaviour
+  counts as working only when it has been done in the running app the way a user
+  would (click, type, tap, drag), on localhost with local test accounts, one app
+  at a time, and seen on screen. Tests, type checks and code reading are never
+  offered as proof of behaviour. A documentation, comment or other static change
+  is verified by its checks, and a check whose recorded evidence is still valid
+  (`pnpm evidence:affected`) is not repeated. Add a regression test where the
+  change touches money, sign-in, permissions or stored data, or where it cheaply
+  guards the root cause. Name the failures that were there before your change.
+- **Fix the root cause everywhere it lives.** Fix shared behaviour at its
+  canonical owner, then search the other surfaces' equivalent code for the same
+  cause and fix the confirmed instances; reading their source is enough unless
+  their behaviour changes and no evidence covers it.
 - **Dependencies are a decision.** Use what the workspace already has, then the
   platform. Say why a new package is needed; change the manifest and let the
   package manager write the lockfile (`AGENTS.md` section 12).

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-11-28
 Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation.
 
 ## Operating Assumption
@@ -56,7 +56,8 @@ Use `docs/agent-context/agent-task-templates.md` when assigning work to Codex, C
 
 - Split by owner path first: app, package, crate, service, docs, audit.
 - Assign exactly one `laneId` to every implementation agent.
-- Do not assign two implementation agents to the same unresolved files.
+- Do not assign two implementation agents to the same unresolved files, or to files that share a contract (a schema, type, API shape, protocol or migration). Agents editing different files can still break each other; the contract has one owning agent.
+- Do not assign two agents the same investigation, and do not repeat one that is recorded; hand the next agent the finding.
 - Keep immediate blockers local to the lead agent or human.
 - Delegate sidecar exploration, tests, or disjoint implementation.
 - Extract service-layer code only after identifying repeated mechanics or a high-risk boundary; do not turn a single flow into a god service.
@@ -81,16 +82,20 @@ Rules:
 - One branch owns one coherent change set.
 - Keep generated outputs under approved report/artifact paths.
 - Do not share uncommitted edits between agents by copying files.
+- In a shared checkout, never stage, stash, reset, amend or commit another agent's or person's uncommitted changes. Stage your own files by path; `lint-staged` commits a partly staged file whole, so never partially stage a file someone else is editing.
+- Never amend, rebase or force-push a commit that has been reported or pushed, and never push a branch that predates a history rewrite.
+- Before deleting a task's temporary spec, notes or worktree, move its decisions, evidence and open issues to their owners (`AGENTS.md` section 11).
 - Before integration, run `git status --short`, inspect the diff, and rerun the owner-path checks.
 
 ## Verification Ladder
 
+0. Evidence that is still valid: `pnpm evidence:affected` lists what a change can invalidate; anything else already verified is not rerun.
 1. Smallest owner-path check from the nearest README or `docs/agent-context/commands.json`.
 2. Shared contract checks if packages, schemas, crates, or provider adapters changed.
 3. `pnpm check:llm-operability` when docs, repo structure, agent context, generated artifacts, or boundaries changed.
 4. Full app/surface tests only when the blast radius justifies the cost.
 
-Run local builds, full suites, `tsc`, cargo and dev servers one at a time through `scripts/dev/heavy-job.sh`, and scoped tests or lint through `scripts/dev/light-job.sh`.
+Run local builds, full suites, `tsc`, cargo and dev servers one at a time through `scripts/dev/heavy-job.sh`, and scoped tests or lint through `scripts/dev/light-job.sh`. The heavy lock has one slot per 32 GB of RAM, at least one (`AGI_HEAVY_SLOTS` overrides), and waits for `AGI_HEAVY_MIN_FREE_GB` of free memory (default 3); the light lock has one slot per 4 cores and 8 GB of RAM, at least one (`AGI_LIGHT_SLOTS` overrides). If a lock is held, wait; never kill another session's process.
 
 The guard chain (`scripts/run-guard-chain.mjs`) runs every guard and lists each failure at its end. A guard that fails beside others counts as green only if it then passes when re-run alone, so diagnose with the individual guard.
 
