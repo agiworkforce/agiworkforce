@@ -235,7 +235,8 @@ export function renderMatrix(matrix, surfaces, registry) {
     'repository and something reaches it, nothing more.',
     'Whether a surface has been released, to whom, and at what version is not derivable from this',
     'repository at all; the release process records that, and this document never claims it.',
-    'A `Present` cell has been located, not exercised: only a verification record says a feature was run.',
+    'A `Present` cell has been located, not exercised: only a verification record says',
+    'a feature was run on that surface.',
     '',
     matrix.why,
     '',
@@ -263,12 +264,6 @@ export function renderMatrix(matrix, surfaces, registry) {
     '`Partial` means the same, with a named part of the feature missing on that surface.',
     '`Absent` means the surface does not have it, and says why.',
     '`Unverified` means the tree does not settle it, and says what would.',
-    '',
-    'A state is derived from the code evidence the ledger directory holds for that feature and surface,',
-    'and the guard proves every `Present` and `Partial` pair against the two files. The ledger',
-    'counts under each cell are the status of the ledger items the row answers for: criteria status,',
-    'not a maturity, and not a second opinion on where the code is. The verification line is the',
-    'newest verification record for one of those items on that surface.',
     '',
     "`Declared maturity` is the feature registry's answer for the whole feature, not for one surface.",
     `Most rows read "${NOT_IN_REGISTRY}": the registry holds ${Object.keys(registry).length} features`,
@@ -328,6 +323,18 @@ export function renderMatrix(matrix, surfaces, registry) {
     }
     lines.push('');
   }
+
+  lines.push(
+    '## How cells are derived',
+    '',
+    'A state is derived from the code evidence the ledger directory holds for that feature and surface,',
+    'and the guard proves every `Present` and `Partial` pair against the two files. The ledger line',
+    'counts the status of the ledger items the row answers for on that surface: criteria status, not a',
+    'maturity, and not a second opinion on where the code is. The guard fails a cell the ledger',
+    'contradicts unless the map acknowledges it with a reason. The verification line is the newest',
+    'verification record for one of those items on that surface.',
+    '',
+  );
 
   return `${lines.join('\n').trimEnd()}\n`;
 }
