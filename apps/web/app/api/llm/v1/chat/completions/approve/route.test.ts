@@ -539,6 +539,9 @@ describe('POST /api/llm/v1/chat/completions/approve, durable checkpoint boundary
       mockProcessRequest.mock.calls[0]![0] as NextRequest
     ).json()) as Record<string, unknown>;
     expect(syntheticBody).not.toHaveProperty('guidance');
+    expect(mockProcessRequest.mock.calls[0]![2]).toMatchObject({
+      resumedCheckpoint: { guidance: 'Only touch the docs repo.' },
+    });
 
     expect(workflowMocks.start).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1030,16 +1033,7 @@ describe('POST /api/llm/v1/chat/completions/approve, approval scopes', () => {
     };
     expect(claimArgs.approvals).toEqual([{ toolCallId: 'call_1', decision: 'approved' }]);
     expect(sessionGrants).toEqual([
-      [
-        'user-1',
-        CONVERSATION_ID,
-        'github',
-        'post_issue_comment',
-        'managed',
-        true,
-        'critical',
-        null,
-      ],
+      ['user-1', CONVERSATION_ID, 'github', 'post_issue_comment', 'managed', true, 'high', null],
     ]);
     expect(standingWrites).toEqual([]);
     expect(turnPermissions().levelFor(COMMENT_TOOL)).toBe('allow');
@@ -1062,8 +1056,22 @@ describe('POST /api/llm/v1/chat/completions/approve, approval scopes', () => {
     expect(sessionGrants).toEqual([]);
   });
 
-  it('refuses to save a standing allow for a critical tool and releases the claim', async () => {
+  it('saves a standing allow for a send, which is high rather than critical', async () => {
     checkpointMocks.claim.mockResolvedValue(claimFor(COMMENT_TOOL));
+    const response = await POST(makeRequest(scopedBody('approved-always')));
+    expect(response.status).toBe(200);
+    await response.text();
+    expect(standingWrites).toHaveLength(1);
+    expect(standingWrites[0]!.slice(1, 5)).toEqual([
+      'github',
+      ['post_issue_comment'],
+      'always-allow',
+      [true],
+    ]);
+  });
+
+  it('refuses to save a standing allow for a critical tool and releases the claim', async () => {
+    checkpointMocks.claim.mockResolvedValue(claimFor('mcp__custom-abc__create_payment'));
     const response = await POST(makeRequest(scopedBody('approved-always')));
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
@@ -1138,7 +1146,7 @@ describe('POST /api/llm/v1/chat/completions/approve, approval scopes', () => {
     expect(workflowMocks.start).not.toHaveBeenCalled();
   });
 
-  it('allows a critical tool for the conversation after its confirmation', async () => {
+  it('allows a send for the conversation after its confirmation', async () => {
     checkpointMocks.claim.mockResolvedValue(claimFor(COMMENT_TOOL));
     const response = await POST(makeRequest(scopedBody('approved-for-session')));
     expect(response.status).toBe(200);

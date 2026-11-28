@@ -18,7 +18,11 @@ import {
   buildSpendLimitGateResponse,
   resolveWorkspaceControlsForRequest,
 } from '@/lib/managed-compute-gate';
-import { resolveAuthenticatedSurface } from './request-surface';
+import {
+  authenticatedRequestSurface,
+  bindAuthenticatedSurface,
+  resolveAuthenticatedSurface,
+} from './request-surface';
 import { logger } from '@/lib/logger';
 import type { getUserScopedDb } from '@/lib/server/rls-db';
 import type { AuthGateSuccess } from './auth-gate';
@@ -85,7 +89,7 @@ function buildSyntheticRequest(
   const headers = new Headers(request.headers);
   headers.delete('content-length');
   if (!headers.has('idempotency-key')) headers.set('idempotency-key', randomUUID());
-  return new NextRequest(request.url, {
+  const synthetic = new NextRequest(request.url, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -94,6 +98,8 @@ function buildSyntheticRequest(
       stream: true,
     }),
   });
+  bindAuthenticatedSurface(synthetic, authenticatedRequestSurface(request));
+  return synthetic;
 }
 
 export async function admitToolResultResume(
@@ -194,6 +200,7 @@ export async function continueToolResultResume(input: {
         workspaceControls: workspaceControls.controls,
         turnToolProhibition: checkpointTurnToolProhibition(claim.checkpoint.request),
         contextPolicySnapshot: savedContextPolicy.data,
+        resumedCheckpoint: {},
       },
     );
     if (!processResult.ok) {
