@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { orderInteractiveCards } from '@agiworkforce/types';
 import { readPersistedInteractiveCards } from '../interactive-cards';
 
 import {
@@ -392,6 +393,14 @@ describe('interactive cards in a saved message', () => {
     expect(cards.length).toBeLessThan(4);
     expect(cards.map((card) => card.cardId)).toContain('call_plan');
     expect(cards.find((card) => card.cardId === 'call_plan')?.recognized).toBe(true);
+
+    const fitting = [stockCard('call_a', 20), plan];
+    const reopened = readPersistedInteractiveCards(
+      projectPersistedMessageMetadata({ interactiveCards: fitting }),
+    );
+    expect(reopened.map((card) => card.cardId)).toEqual(
+      orderInteractiveCards(fitting).map((card) => card.cardId),
+    );
   });
 
   it('drops a trailing card whole rather than leaving a broken one', () => {

@@ -106,16 +106,6 @@ export function admitInteractiveCard<T extends { readonly cardId: string; readon
   return [...cards.slice(0, dropped), ...cards.slice(dropped + 1), card];
 }
 
-/** The cards to keep when only some fit: by priority, then in arrival order. */
-export function rankInteractiveCards<T extends { readonly kind: string }>(
-  cards: readonly T[],
-): T[] {
-  return cards
-    .map((card, index) => ({ card, index, priority: interactiveCardPriority(card.kind) }))
-    .sort((left, right) => left.priority - right.priority || left.index - right.index)
-    .map(({ card }) => card);
-}
-
 /** The cards a message keeps, admitted one by one in arrival order by {@link admitInteractiveCard}. */
 export function capInteractiveCards<T extends { readonly cardId: string; readonly kind: string }>(
   cards: readonly T[],
@@ -124,11 +114,18 @@ export function capInteractiveCards<T extends { readonly cardId: string; readonl
   return [...cards.reduce<readonly T[]>((kept, card) => admitInteractiveCard(kept, card, max), [])];
 }
 
+/**
+ * The order cards are shown and stored in: the answer's own card, then utility cards, then
+ * photos, each in arrival order. Live and reopened replies use it, so they look the same, and a
+ * stored reply trimmed from the end loses photos first.
+ */
 export function orderInteractiveCards<T extends { readonly kind: string }>(
   cards: readonly T[],
 ): T[] {
-  const primary = (card: T) => isPrimaryInteractiveCardKind(card.kind);
-  return [...cards.filter(primary), ...cards.filter((card) => !primary(card))];
+  return cards
+    .map((card, index) => ({ card, index, priority: interactiveCardPriority(card.kind) }))
+    .sort((left, right) => left.priority - right.priority || left.index - right.index)
+    .map(({ card }) => card);
 }
 
 export function interactiveCardRendersBeforeProse(kind: string): boolean {
