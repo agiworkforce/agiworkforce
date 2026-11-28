@@ -5,7 +5,7 @@
 {"path":".claude/agents/orch-principal.md","unit":".claude","role":"doc","unparsed":"notCode"}
 {"path":".claude/agents/orch-scout.md","unit":".claude","role":"doc","unparsed":"notCode"}
 {"path":".claude/hooks/block-lock-files.sh","unit":".claude","role":"other","unparsed":"notCode"}
-{"path":".claude/hooks/heavy-job-gate.py","unit":".claude","role":"source","exports":["is_heavy","machine_gb","main","words"],"imports":["spec:json","spec:os","spec:re","spec:shlex","spec:subprocess","spec:sys"]}
+{"path":".claude/hooks/heavy-job-gate.py","unit":".claude","role":"source","exports":["is_heavy","machine_gb","main","segments","words"],"imports":["spec:json","spec:os","spec:re","spec:shlex","spec:subprocess","spec:sys"]}
 {"path":".claude/hooks/prettier-format.sh","unit":".claude","role":"other","unparsed":"notCode"}
 {"path":".claude/rules/README.md","unit":".claude","role":"doc","unparsed":"notCode"}
 {"path":".claude/rules/ui-colour-and-interaction.md","unit":".claude","role":"doc","unparsed":"notCode"}

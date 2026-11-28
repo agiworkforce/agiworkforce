@@ -31849,6 +31849,9 @@
     "ContextFileResolver": [
       "apps/extension-vscode/src/data/contextExclusion.ts"
     ],
+    "contextFingerprint": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "ContextHandoffActionResult": [
       "apps/extension/src/features/context-handoff/index.ts"
     ],
@@ -35742,6 +35745,9 @@
     "currentConnectorReturnPath": [
       "apps/web/features/connectors/hooks/use-connectors.ts"
     ],
+    "currentEnvironment": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "currentLifecycleStage": [
       "packages/contracts/types/src/lifecycle-status.ts"
     ],
@@ -38427,6 +38433,9 @@
     ],
     "DEFAULT_REASONING_TOKEN_BILLING_CLASS": [
       "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "DEFAULT_RECHECK_DAYS": [
+      "scripts/lib/verification-records.mjs"
     ],
     "default_remote_url": [
       "apps/cli/src/repo/layout.rs"
@@ -77338,6 +77347,9 @@
     ],
     "loadPendingLocalDataReset": [
       "apps/mobile/storage/localDataReset.ts"
+    ],
+    "loadPlaceholders": [
+      "scripts/check-developer-paths.mjs"
     ],
     "loadPluginCatalog": [
       "apps/web/features/plugins/server/registry-source.ts"
@@ -129636,6 +129648,9 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/index.ts",
       "packages/ui/ui/src/primitives/SegmentedControl.tsx"
+    ],
+    "segments": [
+      ".claude/hooks/heavy-job-gate.py"
     ],
     "segmentsForPlans": [
       "apps/web/lib/support/doc-metadata.ts"
