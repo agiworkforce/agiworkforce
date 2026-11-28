@@ -95,12 +95,7 @@ describe('the transcript column contains its own content', () => {
     const { container } = renderTranscript();
 
     const scroller = container.querySelector('[style*="overflow-x: hidden"]')!;
-    const rows = Array.from(scroller.children).filter(
-      // Rows carry no list semantics inside the log (914d41c476); skip the spacer.
-      (child) =>
-        child.getAttribute('data-testid') !== 'transcript-top-spacer' &&
-        child.childElementCount > 0,
-    );
+    const rows = Array.from(scroller.children).filter((child) => child.childElementCount > 0);
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row.classList.contains('min-w-0')).toBe(true);

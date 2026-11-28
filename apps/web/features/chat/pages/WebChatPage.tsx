@@ -1,6 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import {
+  startTransition,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
@@ -10,8 +19,10 @@ import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import {
   adoptConversationUrl,
   conversationIdFromPath,
+  openNewChatUrl,
 } from '@/features/chat/lib/conversation-path';
 import { useWindowEdgeOffset } from '@/features/chat/hooks/use-window-edge-offset';
+import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { CHAT_OUTPUT_FORMAT_LABEL, type ChatOutputFormat } from '@/lib/chat-output-format';
 import { isKeepableChatMessage } from '@/lib/chat-kept-messages';
 import { clientProvisionalTitle, serverProvisionalTitle } from '@/lib/chat-title';
@@ -64,7 +75,7 @@ import {
   useSessionSnapshot,
   type IdentitySessionSnapshot,
 } from '@/lib/identity/useSessionSnapshot';
-import { useRouter, useParams, useSearchParams, usePathname } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   ToolApprovalProvider,
   ToolInputProvider,
@@ -89,7 +100,8 @@ import {
   readManagedUsageBuckets,
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
-import { paywallLimitHeadline, selectUsageWarning } from '@agiworkforce/types';
+import { selectWithoutPicking } from '@features/chat/lib/last-picked-model';
+import { isAutoModeModelId, paywallLimitHeadline, selectUsageWarning } from '@agiworkforce/types';
 import {
   UsageWarningBanner,
   isVoiceSessionActive,
@@ -355,6 +367,7 @@ import {
 import { OutputsPopoverButton } from '../components/work-session/OutputsPopover';
 import { hasWorkSession, taskDockRunKey } from '../components/work-session/taskDockSummary';
 import { ArtifactsPanel, ArtifactsToggleButton } from '../components/artifacts/ArtifactsPanel';
+import { ArtifactPanelMemory } from '../components/artifacts/ArtifactPanelMemory';
 import { ResearchPanel, ResearchToggleButton } from '../components/research/ResearchPanel';
 import { useResearchPanelStore } from '../stores/research-panel-store';
 import {
@@ -511,6 +524,8 @@ type SendMeta = {
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
   artifactInstruction?: string;
+  /** Model-only note naming files the draft refused; never part of the message text. */
+  attachmentRefusalNote?: string;
   /** Exact server-catalog skill name. */
   skillName?: string;
   mcpContext?: McpContextSelection;
@@ -523,6 +538,11 @@ type SendMeta = {
   /** Exact promotional media offering selected for this generation turn. */
   modelOverrideId?: string;
   queuedFollowUp?: boolean;
+};
+
+type ReplacingTurn = {
+  onTurnCommitted: (replacedOnServer: boolean) => void;
+  replacesMessageIds: string[];
 };
 
 type AttachmentUploadAttempt = ComposerAttachmentUploadAttempt & {
@@ -1149,19 +1169,21 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, []);
   const router = useRouter();
-  const params = useParams();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const sendPagePathRef = useRef(pathname);
-  sendPagePathRef.current = pathname;
   const surfaceRootHref = compact ? QUICK_ASK_PATH : NEW_CHAT_PATH;
   const surfaceConversationHref = useCallback(
     (conversationId: string) => `${surfaceRootHref}/${conversationId}`,
     [surfaceRootHref],
   );
+  const [conversationLeftForNewChat, leaveConversationForNewChat] = useOptimistic<string | null>(
+    null,
+  );
+  const routeConversationId = conversationIdFromPath(pathname, surfaceRootHref);
   const urlConversationId =
-    (params?.['sessionId'] as string | undefined) ??
-    conversationIdFromPath(pathname, surfaceRootHref);
+    routeConversationId === conversationLeftForNewChat ? undefined : routeConversationId;
+  sendPagePathRef.current = conversationLeftForNewChat ? surfaceRootHref : pathname;
   const highlightMessageId = searchParams?.get('highlightMessage') ?? null;
   useSearchJumpHighlight(highlightMessageId, searchParams?.get('highlightQuery') ?? null);
   const openSearchParam = searchParams?.get('search') ?? null;
@@ -1291,6 +1313,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const { ready: freeModelPromotionReady, promotion: freeModelPromotion } =
     useFreeModelPromotion(isWebsiteFreeTrial);
   const selectableOnFree = (modelId: string): boolean =>
+    isAutoModeModelId(modelId) ||
     Boolean(freeQuotaSelection(modelId)) ||
     FREE_TRIAL_MODELS.includes(modelId) ||
     modelId === freeModelPromotion?.modelId;
@@ -1319,6 +1342,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     // Free users may pick any model in the free tool set; only snap back to the
     // default when they're on something outside the set.
     if (
+      !isAutoModeModelId(selectedModelId) &&
       !freeQuotaSelection(selectedModelId) &&
       !FREE_TRIAL_MODELS.includes(selectedModelId) &&
       selectedModelId !== freeModelPromotion?.modelId
@@ -1367,10 +1391,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const sendReplacingMessagesRef = useRef<
     | ((
         rollbackIds: string[],
-        // `send` receives an early-commit callback it must
-        // invoke once the replacement turn is durable, so the replaced turn's
-        // server rows are dropped then -- not at stream end.
-        send: (onTurnCommitted: () => void) => Promise<boolean>,
+        send: (replacing: ReplacingTurn) => Promise<boolean>,
       ) => Promise<boolean>)
     | null
   >(null);
@@ -1561,10 +1582,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   }, []);
 
   useEffect(() => {
-    if (urlConversationId) return;
+    if (routeConversationId) return;
     const staged = takeStagedLibraryAttachments();
     if (staged) setRestoredAttachments(staged);
-  }, [urlConversationId]);
+  }, [routeConversationId]);
   const [isUserTyping, setIsUserTyping] = useState(false);
   const [bareChatSessionId, setBareChatSessionId] = useState<string | null>(null);
   const [pendingByokHandoff, setPendingByokHandoff] = useState<PendingByokHandoff | null>(null);
@@ -1887,18 +1908,40 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           }),
     [managedUsageSummary, promotedModelActive],
   );
-  const [usageWarningDismissed, setUsageWarningDismissed] = useState(false);
-  const liveUsageWarning = usageWarningDismissed || composerUsageBlock ? null : usageWarning;
-  const usageBanner = (
-    <UsageWarningBanner
-      warning={liveUsageWarning}
-      {...(isFreeBillingPlanTier(managedUsageSummary?.plan_tier)
-        ? { upgradeLabel: 'Upgrade' }
-        : {})}
-      onUpgrade={() => handleOpenUpgradeDialog()}
-      onDismiss={() => setUsageWarningDismissed(true)}
-    />
+  const usageWarningDismissals = useUsageWarningDismissals(userId);
+  const liveUsageWarning =
+    composerUsageBlock || (usageWarning && usageWarningDismissals.isDismissed(usageWarning))
+      ? null
+      : usageWarning;
+  const usageBannerUpgradeLabel = isFreeBillingPlanTier(managedUsageSummary?.plan_tier)
+    ? 'Upgrade'
+    : undefined;
+  const renderUsageBanner = useCallback(
+    (attached: boolean) => (
+      <UsageWarningBanner
+        warning={liveUsageWarning}
+        attached={attached}
+        {...(usageBannerUpgradeLabel ? { upgradeLabel: usageBannerUpgradeLabel } : {})}
+        onUpgrade={() => handleOpenUpgradeDialog()}
+        onDismiss={() => {
+          if (liveUsageWarning) {
+            usageWarningDismissals.dismiss(
+              liveUsageWarning,
+              readManagedUsageBuckets(managedUsageSummary),
+            );
+          }
+        }}
+      />
+    ),
+    [
+      handleOpenUpgradeDialog,
+      liveUsageWarning,
+      managedUsageSummary,
+      usageBannerUpgradeLabel,
+      usageWarningDismissals,
+    ],
   );
+  const attachedUsageBanner = useMemo(() => renderUsageBanner(true), [renderUsageBanner]);
   const [modelSubstitution, setModelSubstitution] = useState<ModelSubstitution | null>(null);
   const unavailableModelNotice = (
     <UnavailableModelNotice
@@ -2141,19 +2184,20 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   // A saved conversation owns its model. Restore that validated value when a
   // chat is opened instead of silently continuing with whichever global
-  // default happened to be selected in the previous chat. The identity+model
-  // key prevents the Free-tier correction effect from fighting this on every
-  // render after a downgrade.
+  // default happened to be selected in the previous chat. The identity key
+  // prevents the Free-tier correction effect from fighting this on every
+  // render after a downgrade, and keeps a refresh that carries a model another
+  // tab picked from rewriting this tab's composer.
   useEffect(() => {
     const persistedModel = displayedConversation?.model;
     if (!displayedConversationId || !persistedModel) {
       setModelSubstitution(null);
       return;
     }
-    const hydrationKey = `${displayedConversationId}:${persistedModel}`;
+    const hydrationKey = displayedConversationId;
     if (hydratedConversationModelRef.current === hydrationKey) return;
     hydratedConversationModelRef.current = hydrationKey;
-    setSelectedModelId(resolveSelectableModelId(persistedModel));
+    selectWithoutPicking(() => setSelectedModelId(resolveSelectableModelId(persistedModel)));
     setModelSubstitution(describeModelSubstitution(persistedModel));
   }, [displayedConversation?.model, displayedConversationId, setSelectedModelId]);
   useNewChatDefaultModel(displayedConversationId ?? null);
@@ -2394,6 +2438,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     };
   }, [activeConversationId, authLoaded, refreshOpenConversation]);
 
+  useEffect(() => {
+    if (!urlConversationId) {
+      openedConversationRefreshRef.current = null;
+      return;
+    }
+    if (!authLoaded || urlConversationId !== activeConversationId) return;
+    if (openedConversationRefreshRef.current === urlConversationId) return;
+    openedConversationRefreshRef.current = urlConversationId;
+    void refreshOpenConversation(urlConversationId);
+  }, [activeConversationId, authLoaded, refreshOpenConversation, urlConversationId]);
+
   const handleScheduleTurn = useCallback(
     (prompt: string) => router.push(scheduleFromPromptHref(prompt)),
     [router],
@@ -2402,6 +2457,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // On mount: if URL has a conversation ID, load it. Otherwise keep /chat as
   // the empty new-chat surface and create persistence only when the user sends.
   const routeInitializedRef = useRef(false);
+  const openedConversationRefreshRef = useRef<string | null>(null);
   useEffect(() => {
     if (!authLoaded) return;
     if (routeInitializedRef.current && !urlConversationId) return;
@@ -2409,12 +2465,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
     if (urlConversationId) {
       if (urlConversationId !== activeConversationId) {
+        openedConversationRefreshRef.current = urlConversationId;
         const localState = useChatStore.getState();
         const knownLocally =
           localState.streamingConversationIds.includes(urlConversationId) ||
           (localState.messagesByConversation[urlConversationId]?.length ?? 0) > 0;
         if (knownLocally) {
           setActiveConversation(urlConversationId);
+          void refreshOpenConversation(urlConversationId);
         } else {
           void loadConversation(urlConversationId).then((ok) => {
             if (!ok) {
@@ -2444,6 +2502,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     authLoaded,
     getConversationLoadError,
     loadConversation,
+    refreshOpenConversation,
     router,
     setActiveConversation,
     surfaceConversationHref,
@@ -2791,11 +2850,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           );
         }
 
-        // `onTurnCommitted` fires as soon as the replacement user turn is
-        // durable (its row saved), not at stream end, so the edit/regenerate
-        // flow drops the replaced turn's server rows then; otherwise a reload
-        // mid-stream shows a duplicated user message plus the stale answer.
-        const doSend = (replacementTurnCommitted?: () => void) => {
+        // A replacement turn names the rows it replaces, and the server removes
+        // them in the write that saves the new question, so a reload never
+        // shows both. A turn the server does not save is removed by the client
+        // once `onTurnCommitted` reports it durable.
+        const doSend = (replacing?: ReplacingTurn) => {
           authority?.assertCurrent();
           handedOff = true;
           if (authority) prestreamAuthoritiesRef.current.delete(authority);
@@ -2806,9 +2865,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             assistantMessageId: options.assistantMessageId,
             conversationId: convId,
             ensureConversationId,
-            onTurnCommitted: () => {
+            ...(replacing ? { replacesMessageIds: replacing.replacesMessageIds } : {}),
+            onTurnCommitted: (replacedOnServer) => {
               if (authority && !authority.isCurrent()) return;
-              replacementTurnCommitted?.();
+              replacing?.onTurnCommitted(replacedOnServer);
               options.onTurnCommitted?.();
               releaseSendGuard();
             },
@@ -2827,6 +2887,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             styleMode: options.meta?.styleMode,
             styleInstruction: options.meta?.styleInstruction,
             artifactInstruction: options.meta?.artifactInstruction,
+            attachmentRefusalNote: options.meta?.attachmentRefusalNote,
             skillName: options.meta?.skillName,
             mcpContext: options.meta?.mcpContext,
             disabledConnectorIds: options.meta?.disabledConnectorIds,
@@ -3413,6 +3474,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             if (!authority.isCurrent()) return;
             if (fresh) {
               convId = fresh.id;
+              adoptPendingComposerToggles(fresh.id);
               if (!urlConversationId) setBareChatSessionId(fresh.id);
               router.replace(surfaceConversationHref(fresh.id));
             }
@@ -3472,6 +3534,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       displayedConversationId,
       surfaceConversationHref,
       urlConversationId,
+      adoptPendingComposerToggles,
       createConversation,
       activeModelId,
       activeProjectId,
@@ -4030,6 +4093,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             if (!authority.isCurrent()) return;
             if (fresh) {
               convId = fresh.id;
+              adoptPendingComposerToggles(fresh.id);
               if (!urlConversationId) setBareChatSessionId(fresh.id);
               router.replace(surfaceConversationHref(fresh.id));
             }
@@ -4301,6 +4365,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       displayedConversationId,
       surfaceConversationHref,
       urlConversationId,
+      adoptPendingComposerToggles,
       createConversation,
       activeModelId,
       activeProjectId,
@@ -4871,12 +4936,16 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     // Global "New chat" starts unscoped. Project-scoped new chats go through
     // the sidebar project row (/chat?projectId=...) or the composer picker.
     setActiveProject(null);
-    router.push(surfaceRootHref);
+    startTransition(() => {
+      leaveConversationForNewChat(routeConversationId ?? null);
+      openNewChatUrl(surfaceRootHref);
+    });
   }, [
     displayedConversationId,
     keepCopiesAsRows,
+    leaveConversationForNewChat,
     liveAttachmentUploadAttempt,
-    router,
+    routeConversationId,
     setActiveConversation,
     setActiveProject,
     surfaceRootHref,
@@ -4916,7 +4985,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       confirmDestructive({
         ...conversationDeleteConfirm(conversation?.title),
         onConfirm: async () => {
-          const deleted = await deleteConversation(id);
+          const deleted = await runSessionRowAction('delete', () => deleteConversation(id));
           if (!deleted) return;
           if (id === displayedConversationId) {
             setBareChatSessionId(null);
@@ -4955,7 +5024,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
   const handleMoveToProjectSession = useCallback(
     (sessionId: string, projectId: string) => {
-      void updateConversation(sessionId, { projectId });
+      void runSessionRowAction('moveToProject', () => updateConversation(sessionId, { projectId }));
     },
     [updateConversation],
   );
@@ -5111,11 +5180,17 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const composerProjectPicker = useMemo(
     () => ({
       projects: storeProjects.map((p) => ({ id: p.id, name: p.name })),
-      activeProjectId,
+      activeProjectId: conversationProjectId ?? activeProjectId,
       onSelectProject: setActiveProject,
       onCreateProject: handleComposerCreateProject,
     }),
-    [storeProjects, activeProjectId, setActiveProject, handleComposerCreateProject],
+    [
+      storeProjects,
+      conversationProjectId,
+      activeProjectId,
+      setActiveProject,
+      handleComposerCreateProject,
+    ],
   );
 
   useEffect(() => {
@@ -5309,11 +5384,11 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const sendReplacingMessages = useCallback(
     async (
       rollbackIds: string[],
-      send: (onTurnCommitted: () => void) => Promise<boolean>,
+      send: (replacing: ReplacingTurn) => Promise<boolean>,
     ): Promise<boolean> => {
       const conversationId = displayedConversationId;
       if (!conversationId || rollbackIds.length === 0) {
-        return send(() => {});
+        return send({ onTurnCommitted: () => {}, replacesMessageIds: [] });
       }
       const mutationIds = [...new Set(rollbackIds)];
       if (!tryAcquireImageTranscriptMutation(mutationIds)) {
@@ -5341,7 +5416,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             deleteServer: () => deleteReplacedServerRows(),
           },
           mutationIds,
-          () => send(deleteReplacedServerRows),
+          () =>
+            send({
+              onTurnCommitted: (replacedOnServer) => {
+                if (replacedOnServer) serverRowsDeleted = true;
+                deleteReplacedServerRows();
+              },
+              replacesMessageIds: mutationIds,
+            }),
         );
         await serverDeletePromise;
         if (serverRowsDeleted) removeImageTranscriptRecoveriesForMessages(mutationIds);
@@ -5462,7 +5544,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     (id: string) => {
       const convo = conversations.find((c) => c.id === id);
       if (!convo) return;
-      void updateConversation(id, { pinned: !convo.isPinned });
+      void runSessionRowAction(convo.isPinned ? 'unpin' : 'pin', () =>
+        updateConversation(id, { pinned: !convo.isPinned }),
+      );
     },
     [conversations, updateConversation],
   );
@@ -5479,9 +5563,22 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
           updateConversation(id, pinned === undefined ? { archived } : { archived, pinned }),
         () => openSettings('archived'),
         convo.isPinned ?? false,
-      );
+      ).then((succeeded) => {
+        if (!succeeded || convo.isArchived || id !== displayedConversationId) return;
+        setBareChatSessionId(null);
+        setActiveConversation(null);
+        router.push(surfaceRootHref);
+      });
     },
-    [conversations, openSettings, updateConversation],
+    [
+      conversations,
+      displayedConversationId,
+      openSettings,
+      router,
+      setActiveConversation,
+      surfaceRootHref,
+      updateConversation,
+    ],
   );
 
   const handleShareSession = useCallback(
@@ -5688,13 +5785,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         return;
       }
 
-      void sendReplacingMessages(planned.plan.rollbackIds, (onTurnCommitted) =>
+      void sendReplacingMessages(planned.plan.rollbackIds, (replacing) =>
         sendMessage(next, {
           model: activeModelId,
           conversationId,
           attachments: planned.message.attachments,
           ...replayOptions,
-          onTurnCommitted,
+          ...replacing,
         }),
       );
     },
@@ -5912,13 +6009,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
 
       const replaceTurn = () =>
-        sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+        sendReplacingMessages(plan.rollbackIds, (replacing) =>
           sendMessage(userMsg.content, {
             model: targetModelId,
             conversationId: displayedConversationId,
             attachments: userMsg.attachments,
             ...replayOptions,
-            onTurnCommitted,
+            ...replacing,
           }),
         );
       const discarded = userRetryIndex >= 0 ? plan.rollbackIds.length - 1 : 0;
@@ -6097,7 +6194,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       const run = async () => {
         setRetryingResearchMessageId(id);
         try {
-          await sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+          await sendReplacingMessages(plan.rollbackIds, (replacing) =>
             sendMessage(userMsg.content, {
               model: activeModelId,
               conversationId: displayedConversationId,
@@ -6116,7 +6213,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 ...(guidance ? { guidance } : {}),
               },
               ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
-              onTurnCommitted,
+              ...replacing,
             }),
           );
         } finally {
@@ -6401,7 +6498,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         }
         setRetryingResearchMessageId(id);
         try {
-          await sendReplacingMessages(replan.rollbackIds, (onTurnCommitted) =>
+          await sendReplacingMessages(replan.rollbackIds, (replacing) =>
             sendMessage(askedOf.content, {
               model: activeModelId,
               conversationId: displayedConversationId,
@@ -6413,7 +6510,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 approvedSteps: [],
                 guidance: options?.answers ?? '',
               },
-              onTurnCommitted,
+              ...replacing,
             }),
           );
         } finally {
@@ -6446,7 +6543,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
 
       setRetryingResearchMessageId(id);
       try {
-        await sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+        await sendReplacingMessages(plan.rollbackIds, (replacing) =>
           sendMessage(userMsg.content, {
             model: activeModelId,
             conversationId: displayedConversationId,
@@ -6473,7 +6570,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                   },
                 }
               : {}),
-            onTurnCommitted,
+            ...replacing,
           }),
         );
       } finally {
@@ -6587,7 +6684,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       setRetryingResearchMessageId(id);
       try {
-        await sendReplacingMessages(plan.rollbackIds, (onTurnCommitted) =>
+        await sendReplacingMessages(plan.rollbackIds, (replacing) =>
           sendMessage(userMsg.content, {
             model: activeModelId,
             conversationId: displayedConversationId,
@@ -6595,7 +6692,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             workMode: 'agiwork',
             agiWorkGoal: review.goal,
             agiWorkPlan: decision.steps,
-            onTurnCommitted,
+            ...replacing,
           }),
         );
       } finally {
@@ -7202,13 +7299,31 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const accountMenuItems = (
     <AccountMenuItems
       email={isAccountLoading ? null : user?.email}
-      onManageWorkspace={() => openSettings('team')}
-      onOpenSettings={() => openSettings('general')}
-      onOpenHelp={() => router.push('/help')}
-      onOpenFeedback={() => setFeedbackOpen(true)}
-      onOpenKeyboardShortcuts={() => setKeyboardShortcutsOpen(true)}
+      onManageWorkspace={() => {
+        setMobileNavOpen(false);
+        openSettings('team');
+      }}
+      onOpenSettings={() => {
+        setMobileNavOpen(false);
+        openSettings('general');
+      }}
+      onOpenHelp={() => {
+        setMobileNavOpen(false);
+        router.push('/help');
+      }}
+      onOpenFeedback={() => {
+        setMobileNavOpen(false);
+        setFeedbackOpen(true);
+      }}
+      onOpenKeyboardShortcuts={() => {
+        setMobileNavOpen(false);
+        setKeyboardShortcutsOpen(true);
+      }}
       showUpgrade={hasSelfServeUpgradePath(subscriptionTier)}
-      onUpgrade={() => handleOpenUpgradeDialog()}
+      onUpgrade={() => {
+        setMobileNavOpen(false);
+        handleOpenUpgradeDialog();
+      }}
       onLogout={() => void handleLogout()}
     />
   );
@@ -7216,7 +7331,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   // footerSlot: web-specific account menu + free-plan nudge.
   const sidebarFooterSlot = (
     <div className="w-full">
-      {showFreeUpgrade && <SidebarFreePlanNudge onUpgrade={() => handleOpenUpgradeDialog()} />}
+      {showFreeUpgrade && (
+        <SidebarFreePlanNudge
+          onUpgrade={() => {
+            setMobileNavOpen(false);
+            handleOpenUpgradeDialog();
+          }}
+        />
+      )}
       {/* Account dropdown */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -7428,7 +7550,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
               {...sharedSidebarProps}
               collapsed={false}
               width={MOBILE_NAV_DRAWER_WIDTH}
-              className="max-w-full"
+              className="h-full max-w-full"
               onToggleCollapse={() => setMobileNavOpen(false)}
             />
           </SheetContent>
@@ -7582,7 +7704,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       // the DOM and the result would look complete.
                       onPrint={() => void printConversation()}
                       onExport={() => setExportDialogOpen(true)}
-                      onShare={() => setShareDialogOpen(true)}
+                      onShare={temporaryChatActive ? undefined : () => setShareDialogOpen(true)}
                       onEditInstructions={
                         temporaryChatActive ? undefined : () => setInstructionsDialogOpen(true)
                       }
@@ -7671,7 +7793,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 {hasMessages && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
-                {hasMessages && (
+                {hasMessages && !temporaryChatActive && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -7915,7 +8037,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     {isEmptyChat && isNarrowViewport && (
                       <div className="mb-3 empty:hidden">{emptyStateExtras}</div>
                     )}
-                    {usageBanner}
+                    {voiceModeActive ? renderUsageBanner(false) : null}
                     {unavailableModelNotice}
                     <AgiWorkAutonomyNotice
                       active={composerToggles?.workMode === AGI_WORK_MODE || isAgiWorkConversation}
@@ -7974,6 +8096,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                           limitReached: freeUsageLimitReached,
                         }}
                         {...(cloudUsageBlock ? { usageBlock: cloudUsageBlock } : {})}
+                        notice={attachedUsageBanner}
                         suppressAutoFocus={!isEmptyChat && Boolean(highlightMessageId)}
                       />
                     )}
@@ -8034,6 +8157,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
             />
           </PanelWindowPortal>
         )}
+        {!compact && <ArtifactPanelMemory />}
         {!compact && activeSecondaryPanel === 'artifacts' && (
           <ArtifactsPanel onRequestEdits={handleArtifactEditRequest} />
         )}
@@ -8059,7 +8183,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       {upgradeDialogs}
       <ShareConversationDialog
         key={displayedConversationId ?? 'empty-conversation'}
-        open={shareDialogOpen}
+        open={shareDialogOpen && !temporaryChatActive}
         onOpenChange={setShareDialogOpen}
         conversationTitle={activeConversationTitle}
         conversationId={displayedConversationId}

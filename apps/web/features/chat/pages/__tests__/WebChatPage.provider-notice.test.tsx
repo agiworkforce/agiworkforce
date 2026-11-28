@@ -46,7 +46,8 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
   useParams: () => mocks.routeParams,
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/chat',
+  usePathname: () =>
+    mocks.routeParams['sessionId'] ? `/chat/${mocks.routeParams['sessionId']}` : '/chat',
 }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -106,6 +107,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       getConversationLoadError: () => null,
       createConversation: mocks.createConversation,
       loadConversation: vi.fn(),
+      refreshOpenConversation: vi.fn(async () => undefined),
       deleteConversation: vi.fn(),
       updateConversation: mocks.updateConversation,
       setActiveConversation: (id: string | null) =>

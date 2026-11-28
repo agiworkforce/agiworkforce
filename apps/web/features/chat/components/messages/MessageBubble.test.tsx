@@ -710,6 +710,7 @@ describe('MessageBubble', () => {
             role: 'assistant',
             content: '',
             isStreaming: true,
+            timestamp: new Date(),
             model: FREE_CHAT_KEY,
             metadata: { model: FREE_CHAT_KEY, requestedModel: FREE_CHAT_KEY },
           })}
@@ -720,6 +721,23 @@ describe('MessageBubble', () => {
       expect(screen.queryByText('Generating response…')).toBeNull();
       expect(screen.queryByText('Thinking...')).toBeNull();
       expect(screen.queryByTestId('media-generation-placeholder')).toBeNull();
+    });
+
+    it('counts the wait on the bare Thinking label once it passes five seconds', () => {
+      render(
+        <MessageBubble
+          message={makeMessage({
+            role: 'assistant',
+            content: '',
+            isStreaming: true,
+            timestamp: new Date(Date.now() - 95_000),
+            model: FREE_CHAT_KEY,
+            metadata: { model: FREE_CHAT_KEY, requestedModel: FREE_CHAT_KEY },
+          })}
+        />,
+      );
+
+      expect(screen.getByText(/^Thinking 1m \d+s$/)).toHaveClass('chat-activity-shimmer');
     });
 
     it('removes the free-quota placeholder when the turn ends without media', () => {
@@ -1045,7 +1063,7 @@ describe('MessageBubble', () => {
 
   describe('streaming state', () => {
     it('shows generation progress when streaming with empty content', () => {
-      const msg = makeMessage({ isStreaming: true, content: '' });
+      const msg = makeMessage({ isStreaming: true, content: '', timestamp: new Date() });
       render(<MessageBubble message={msg} />);
       expect(screen.getByText('Thinking')).toHaveClass('chat-activity-shimmer');
       expect(screen.queryByText('Generating response…')).toBeNull();
@@ -1289,6 +1307,36 @@ describe('MessageBubble', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Regenerate response' }));
       expect(onRegenerate).toHaveBeenCalledWith('msg-9');
+    });
+
+    it('names the retry under a question as starting again from that question', () => {
+      const onRegenerate = vi.fn();
+      render(
+        <MessageBubble
+          message={makeMessage({ id: 'question-1', role: 'user', content: 'First question' })}
+          onRegenerate={onRegenerate}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: 'Retry this message' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry from this message' }));
+      expect(onRegenerate).toHaveBeenCalledWith('question-1');
+    });
+
+    it('offers the retry on a turn stopped before any text, which the stopped notice leaves to it', () => {
+      const onRegenerate = vi.fn();
+      render(
+        <MessageBubble
+          message={makeMessage({
+            id: 'msg-stopped',
+            role: 'assistant',
+            content: '',
+            metadata: { finishReason: 'stopped' },
+          })}
+          onRegenerate={onRegenerate}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Regenerate response' }));
+      expect(onRegenerate).toHaveBeenCalledWith('msg-stopped');
     });
 
     it('opens a menu with try again and the offered models, marking the current one', async () => {
@@ -1746,6 +1794,24 @@ describe('MessageBubble', () => {
       expect(screen.queryByRole('button', { name: /open artifact/i })).toBeNull();
     });
 
+    it('promotes a complete unmarked HTML document to an artifact and keeps its source out of the transcript', () => {
+      const page =
+        '<!doctype html>\n<html lang="en">\n<head><title>Pricing</title></head>\n<body><h1>Pricing</h1></body>\n</html>';
+      render(
+        <MessageBubble
+          message={makeMessage({
+            id: 'msg-complete-html',
+            role: 'assistant',
+            content: `Here is the page.\n\n\`\`\`html\n${page}\n\`\`\``,
+            metadata: { artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY },
+          })}
+        />,
+      );
+
+      expect(useArtifactsStore.getState().getMessageArtifacts('msg-complete-html')).toHaveLength(1);
+      expect(screen.getByTestId('markdown-content')).not.toHaveTextContent('<body>');
+    });
+
     it('shows prose written after an artifact under the artifact, not above it', async () => {
       render(
         <MessageBubble
@@ -1759,7 +1825,7 @@ describe('MessageBubble', () => {
         />,
       );
 
-      const preview = await screen.findByTestId('artifact-card');
+      const preview = await screen.findByTestId('inline-interactive-artifact');
       const trailing = screen.getByTestId('message-trailing-prose');
       expect(trailing).toHaveTextContent('Press Esc to clear.');
       const lead = (await screen.findAllByTestId('markdown-content'))[0];
@@ -1791,7 +1857,7 @@ describe('MessageBubble', () => {
       await waitFor(() =>
         expect(useArtifactsStore.getState().getMessageArtifacts('msg-marked-html')).toHaveLength(1),
       );
-      expect(screen.getByRole('button', { name: /open artifact/i })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /open in panel/i })).toBeTruthy();
     });
   });
 
@@ -2649,6 +2715,26 @@ describe('MessageBubble', () => {
      * so the notice under them told the user the model had said nothing while
      * it was waiting on them.
      */
+    it('shows one status for a running research turn, not a second tool row beneath the card', () => {
+      render(
+        <MessageBubble
+          message={makeMessage({
+            role: 'assistant',
+            content: '',
+            metadata: {
+              research: {
+                phase: 'awaiting_approval',
+                label: 'Review the plan to start searching',
+                steps: [],
+              },
+              tools: [{ id: 'research-tool', name: 'web_search', status: 'completed' }],
+            },
+          })}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: /toggle tool timeline/i })).toBeNull();
+    });
+
     it('stays quiet while a research plan is waiting for the user to start it', () => {
       render(
         <MessageBubble

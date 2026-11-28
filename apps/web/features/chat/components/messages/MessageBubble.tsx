@@ -102,6 +102,7 @@ import {
   cardLeadsProse,
   hasKnownMediaFrame,
   isAutoModeModelId,
+  placeWebImageRows,
   providerModeToPrivacyMode,
   type ArtifactManifest,
   type ComputeSession,
@@ -137,6 +138,7 @@ import { StreamPhaseNotice } from './StreamPhaseNotice';
 import { CitationPastChats } from './CitationPastChats';
 import {
   AgentActivityTimeline,
+  WaitingActivityLabel,
   BranchNavigator,
   CodeBlockEditorContext,
   AnswerImageRendererContext,
@@ -974,7 +976,13 @@ const MessageBubbleComponent = function MessageBubble({
     if (!isUser || isEditing) return;
     const node = userContentRef.current;
     if (!node) return;
-    setUserContentOverflows(node.scrollHeight > USER_MESSAGE_COLLAPSE_HEIGHT_PX + 1);
+    const measure = () =>
+      setUserContentOverflows(node.scrollHeight > USER_MESSAGE_COLLAPSE_HEIGHT_PX + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
   }, [isUser, isEditing, message.content]);
 
   const handleBeginEdit = useCallback(() => {
@@ -2236,7 +2244,10 @@ const MessageBubbleComponent = function MessageBubble({
       isUser || message.isStreaming
         ? withoutStepMarkers
         : promoteProseEmailDraft(withoutStepMarkers);
-    const closed = closeUnterminatedFence(withEmailCard);
+    const settled = closeUnterminatedFence(withEmailCard);
+    const closed = isUser
+      ? settled
+      : placeWebImageRows(settled, message.metadata?.interactiveCards ?? []);
     const slotAt = closed.indexOf(ARTIFACT_PROSE_SLOT);
     if (slotAt === -1) {
       return {
@@ -2267,6 +2278,7 @@ const MessageBubbleComponent = function MessageBubble({
     searchSources.length,
     citationsByMarker,
     message.metadata?.agiWorkPlan,
+    message.metadata?.interactiveCards,
     message.isStreaming,
   ]);
   const handleFenceEdit = useMemo(
@@ -2541,6 +2553,10 @@ const MessageBubbleComponent = function MessageBubble({
     [message.metadata?.tools],
   );
   const answerTextOnScreen = cleanedContent.trim().length > 0;
+  const waitingStartedAtMs = useMemo(() => {
+    const startedAt = message.timestamp.getTime();
+    return Number.isFinite(startedAt) ? startedAt : Date.now();
+  }, [message.timestamp]);
   const researchSummary = useMemo(
     () =>
       !isUser && !message.isStreaming && message.metadata?.research?.phase === 'complete'
@@ -2663,8 +2679,18 @@ const MessageBubbleComponent = function MessageBubble({
       : answeredByLabel
     : undefined;
   const canonicalOwnsToolActivity = hasCanonicalToolActivity(canonicalActivity);
+  const researchOwnsStatus = !isUser && Boolean(message.metadata?.research);
   const toolTimeline =
-    !isUser && !canonicalOwnsToolActivity && message.metadata?.tools ? message.metadata.tools : [];
+    !isUser && !canonicalOwnsToolActivity && message.metadata?.tools
+      ? researchOwnsStatus
+        ? message.metadata.tools.filter(
+            (tool) =>
+              tool.status === 'awaiting_approval' ||
+              tool.status === 'awaiting_device' ||
+              tool.status === 'awaiting_input',
+          )
+        : message.metadata.tools
+      : [];
   const pausedForDecision =
     !isUser &&
     (awaitingApproval ||
@@ -2917,7 +2943,12 @@ const MessageBubbleComponent = function MessageBubble({
               className="mb-3 flex h-8 items-center text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground pointer-coarse:h-11"
               data-testid="activity-row-reserve"
             >
-              <span className="chat-activity-shimmer">Thinking</span>
+              <span className="chat-activity-shimmer">
+                <WaitingActivityLabel
+                  label="Thinking"
+                  startedAtMs={canonicalActivity?.startedAtMs ?? waitingStartedAtMs}
+                />
+              </span>
             </p>
           )}
 
@@ -3154,7 +3185,9 @@ const MessageBubbleComponent = function MessageBubble({
               !message.metadata?.codeExecutionResult &&
               !media ? (
                 <p className="not-prose m-0 py-0.5 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground">
-                  <span className="chat-activity-shimmer">Thinking</span>
+                  <span className="chat-activity-shimmer">
+                    <WaitingActivityLabel label="Thinking" startedAtMs={waitingStartedAtMs} />
+                  </span>
                 </p>
               ) : producedNoVisibleOutput ? (
                 <TranscriptNotice
@@ -3169,7 +3202,8 @@ const MessageBubbleComponent = function MessageBubble({
                     <StreamingMarkdownContent
                       content={leadProse}
                       isStreaming
-                      citations={citationsByMarker}
+                      citations={canLinkNumericCitations ? citationsByMarker : searchSources}
+                      linkifyNumericCitations={canLinkNumericCitations}
                       trustedImageUrls={trustedImageUrls}
                       announce={false}
                       onFollowUp={onFollowUp}
@@ -3524,7 +3558,8 @@ const MessageBubbleComponent = function MessageBubble({
                     <StreamingMarkdownContent
                       content={trailingProse}
                       isStreaming
-                      citations={citationsByMarker}
+                      citations={canLinkNumericCitations ? citationsByMarker : searchSources}
+                      linkifyNumericCitations={canLinkNumericCitations}
                       trustedImageUrls={trustedImageUrls}
                       announce={false}
                       onFollowUp={onFollowUp}
@@ -4035,12 +4070,12 @@ const MessageBubbleComponent = function MessageBubble({
                             className={cn(ACTION_BUTTON_SIZE, ACTION_BUTTON_TONE)}
                             disabled={isConversationStreaming}
                             onClick={() => onRegenerate(message.id)}
-                            aria-label="Retry this message"
+                            aria-label="Retry from this message"
                           >
                             <RefreshCw className={ACTION_ICON_SIZE} aria-hidden="true" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Retry</TooltipContent>
+                        <TooltipContent>Retry from here</TooltipContent>
                       </Tooltip>
                     )}
 

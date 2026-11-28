@@ -86,11 +86,41 @@ describe('web image rows in an answer', () => {
     expect(row.compareDocumentPosition(day2!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('leads the answer with the row when no line places it', async () => {
-    const { container } = renderAnswer('## Day 1\n\nMorning at Senso-ji.');
+  it('leads the answer with the row when no line or section places it', async () => {
+    const { container } = renderAnswer('## Getting around\n\nTake the Ginza line.');
     await waitFor(() => expect(container.querySelectorAll('[data-web-images]')).toHaveLength(1));
     const row = container.querySelector('[data-web-images]')!;
+    expect(row.closest('[data-web-images-card]')).toBeNull();
     const heading = container.querySelector('h2')!;
     expect(row.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('places a row the model left unplaced under its day, never after the answer', async () => {
+    const { container } = render(
+      <MessageBubble
+        message={{
+          id: 'web-images-unplaced',
+          role: 'assistant',
+          content:
+            'I\u2019ll find photos for the first day.\n\n**Day 1: Asakusa and Senso-ji**\n\nMorning at the temple.\n\n**Day 2: Shibuya**\n\nEvening at the crossing.',
+          timestamp,
+          metadata: {
+            interactiveCards: [webImagesCard()],
+            interactiveCardTextOffsets: { call_day1: 40 },
+          },
+        }}
+      />,
+    );
+    await waitFor(() => expect(container.querySelectorAll('[data-web-images]')).toHaveLength(1));
+    const row = container.querySelector('[data-web-images]')!;
+    expect(row.closest('[data-web-images-card="call_day1"]')).not.toBeNull();
+    const day1 = [...container.querySelectorAll('strong')].find((node) =>
+      node.textContent?.startsWith('Day 1'),
+    )!;
+    const day2 = [...container.querySelectorAll('strong')].find((node) =>
+      node.textContent?.startsWith('Day 2'),
+    )!;
+    expect(day1.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.compareDocumentPosition(day2) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

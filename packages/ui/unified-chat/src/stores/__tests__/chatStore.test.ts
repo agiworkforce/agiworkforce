@@ -63,6 +63,19 @@ describe('useChatStore, conversations', () => {
     expect(convs[1]?.id).toBe('first');
   });
 
+  it('addConversation keeps one row when the list already holds that conversation', () => {
+    useChatStore
+      .getState()
+      .setConversations([
+        makeConversation({ id: 'older' }),
+        makeConversation({ id: 'fresh', title: 'From the list refresh' }),
+      ]);
+    useChatStore.getState().addConversation(makeConversation({ id: 'fresh', title: 'Created' }));
+    const convs = useChatStore.getState().conversations;
+    expect(convs.map((c) => c.id)).toEqual(['fresh', 'older']);
+    expect(convs[0]?.title).toBe('Created');
+  });
+
   it('setConversations replaces the entire list', () => {
     useChatStore.getState().addConversation(makeConversation({ id: 'old' }));
     const newList = [makeConversation({ id: 'new-1' }), makeConversation({ id: 'new-2' })];

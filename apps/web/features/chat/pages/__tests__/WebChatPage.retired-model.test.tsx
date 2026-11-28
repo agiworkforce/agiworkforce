@@ -1,6 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -73,6 +73,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       isLoading: false,
       createConversation: vi.fn(),
       loadConversation: vi.fn(),
+      refreshOpenConversation: vi.fn(async () => undefined),
       deleteConversation: vi.fn(),
       updateConversation: mocks.updateConversation,
       setActiveConversation: vi.fn(),
@@ -252,7 +253,12 @@ import WebChatPage from '../WebChatPage';
 
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { resolveSelectableModelId, useModelStore } from '@shared/stores/model-store';
+import {
+  AVAILABLE_MODELS,
+  isSelectableModelId,
+  resolveSelectableModelId,
+  useModelStore,
+} from '@shared/stores/model-store';
 
 const DEFAULT_MODEL_ID = resolveSelectableModelId(null);
 
@@ -316,5 +322,45 @@ describe('WebChatPage retired conversation model (AI-49)', () => {
 
     await screen.findByTestId('message-list');
     expect(screen.queryByTestId('unavailable-model-notice')).toBeNull();
+  });
+});
+
+describe('WebChatPage open conversation model across tabs', () => {
+  beforeEach(() => {
+    useModelStore.getState().setSelectedModelId(DEFAULT_MODEL_ID);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps this tab on its model when a refresh carries a model another tab picked', async () => {
+    const [own, other] = AVAILABLE_MODELS.filter((model) => isSelectableModelId(model.id));
+    expect(own).toBeDefined();
+    expect(other).toBeDefined();
+    openConversationSavedWith(own!.id);
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(own!.id));
+
+    act(() => {
+      useChatStore.getState().setConversations([
+        {
+          id: CONVERSATION_ID,
+          title: 'Saved chat',
+          createdAt: '2026-08-15T00:00:00.000Z',
+          updatedAt: '2026-08-15T00:05:00.000Z',
+          model: other!.id,
+        },
+      ]);
+    });
+
+    await screen.findByTestId('message-list');
+    expect(useModelStore.getState().selectedModelId).toBe(own!.id);
   });
 });

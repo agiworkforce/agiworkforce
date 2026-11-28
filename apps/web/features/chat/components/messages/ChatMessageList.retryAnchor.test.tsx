@@ -170,8 +170,8 @@ describe('ChatMessageList row-height invalidation on Retry', () => {
 
   /**
    * The rows that DID change meaning still have to be forgotten, or the new
-   * answer is laid out at the old one's height. Row 0 is the top spacer, so the
-   * sixth group is row 6: nothing below that index may be invalidated.
+   * answer is laid out at the old one's height. The sixth group is row 5:
+   * nothing above that index may be invalidated.
    */
   it('invalidates the retried row and nothing above it', () => {
     const { rerender } = render(
@@ -183,7 +183,7 @@ describe('ChatMessageList row-height invalidation on Retry', () => {
       <ChatMessageList messages={RETRIED_PATH} conversationId="conv-1" activeLeafId="a3-retry" />,
     );
 
-    expect(mockSetRowHeightCalls.map((call) => call.index)).toEqual([6, 7]);
+    expect(mockSetRowHeightCalls.map((call) => call.index)).toEqual([5, 6]);
   });
 
   it('invalidates nothing when the next turn is appended', () => {

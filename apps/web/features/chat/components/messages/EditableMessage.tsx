@@ -113,7 +113,7 @@ export function EditableMessage({
               {content.length.toLocaleString()} / {maxLength.toLocaleString()}
             </span>
           )}
-          <span>
+          <span className="max-sm:hidden pointer-coarse:hidden">
             <kbd className="rounded-compact border border-border bg-muted px-1 py-0.5 font-mono text-caption">
               {typeof navigator !== 'undefined' && navigator.platform?.includes('Mac')
                 ? '\u2318'

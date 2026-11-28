@@ -10,7 +10,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { MessageBubble } from '../MessageBubble';
 
-const STARTED = Date.parse('2026-11-26T10:00:00.000Z');
+const STARTED = Date.now();
 const LABEL = 'Thinking';
 const LABEL_DWELL_MS = 1_100;
 

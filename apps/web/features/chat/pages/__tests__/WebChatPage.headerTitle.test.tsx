@@ -46,6 +46,7 @@ const mocks = vi.hoisted(() => ({
 
 const CONVERSATION_ID = '00000000-0000-4000-8000-000000000931';
 let routedSessionId: string | null = CONVERSATION_ID;
+let routedSurface = '/chat';
 
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('sonner', async (importOriginal) => {
@@ -58,7 +59,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
   useParams: () => (routedSessionId ? { sessionId: routedSessionId } : {}),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => `/chat/${CONVERSATION_ID}`,
+  usePathname: () => (routedSessionId ? `${routedSurface}/${routedSessionId}` : routedSurface),
 }));
 
 vi.mock('@clerk/nextjs', async (importOriginal) => {
@@ -111,6 +112,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       isLoading: false,
       createConversation: vi.fn(),
       loadConversation: vi.fn(async () => true),
+      refreshOpenConversation: vi.fn(async () => undefined),
       deleteConversation: vi.fn(),
       updateConversation: mocks.updateConversation,
       setActiveConversation: vi.fn(),
@@ -335,9 +337,13 @@ function openConversation(): void {
   ]);
 }
 
+beforeEach(() => {
+  routedSessionId = CONVERSATION_ID;
+  routedSurface = '/chat';
+});
+
 describe('WebChatPage conversation title slot', () => {
   beforeEach(() => {
-    routedSessionId = CONVERSATION_ID;
     mocks.updateConversation.mockClear();
     mocks.updateConversation.mockImplementation(async () => true);
     vi.stubGlobal(
@@ -431,6 +437,7 @@ describe('WebChatPage conversation title slot', () => {
   );
 
   it('removes full-shell chrome from the compact Quick Ask surface', async () => {
+    routedSurface = '/quick-ask';
     openConversation();
 
     const { container } = render(<WebChatPage compact />, { wrapper: workspaceFixture.wrapper });
@@ -445,6 +452,7 @@ describe('WebChatPage conversation title slot', () => {
 
   it('shows a new Quick Ask as the ask box alone, with no header row', async () => {
     routedSessionId = null;
+    routedSurface = '/quick-ask';
     useChatStore.getState().reset();
 
     const { container } = render(<WebChatPage compact />, { wrapper: workspaceFixture.wrapper });
@@ -458,6 +466,7 @@ describe('WebChatPage conversation title slot', () => {
   });
 
   it('gives Quick Ask a way to the full conversation and to a new chat', async () => {
+    routedSurface = '/quick-ask';
     openConversation();
 
     render(<WebChatPage compact />, { wrapper: workspaceFixture.wrapper });
@@ -535,6 +544,38 @@ describe('WebChatPage study mode', () => {
 
     expect(studyReads(fetchMock)).toEqual([]);
     expect(screen.queryByTestId('study-mode-indicator')).toBeNull();
+  });
+});
+
+describe('WebChatPage share entry', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('offers Share in the header of a saved chat', async () => {
+    openConversation();
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await screen.findByTestId('message-list');
+
+    expect(screen.getByRole('button', { name: 'chat:shareConversation' })).toBeInTheDocument();
+  });
+
+  it('offers no Share in the header of a temporary chat', async () => {
+    openConversation();
+    useChatStore.getState().updateConversation(CONVERSATION_ID, { isTemporary: true });
+
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    await screen.findByTestId('message-list');
+
+    expect(screen.queryByRole('button', { name: 'chat:shareConversation' })).toBeNull();
   });
 });
 
