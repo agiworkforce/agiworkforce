@@ -11,8 +11,8 @@ requirement_items: ["S22.17", "S22.18", "S22.19", "S22.22", "S22.23"]
 depends_on: ["F022-04", "F022-01", "SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation", "SYS-execution-boundaries", "SYS-subscriptions-entitlements-and-usage", "SYS-data-model-and-migrations", "surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
-last_reviewed: "2026-11-24"
-revision: "f51d16e747"
+last_reviewed: "2026-11-28"
+revision: "82e1eb720b"
 ---
 # F022-06 Shopping, travel and booking
 
@@ -67,12 +67,12 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Before you start**
 
-- Cloud chat on the web, desktop, mobile or chrome surface; tool-capable streaming model; web search offered for product comparison; places key so itinerary stops can resolve.
+- Cloud chat on the web, desktop, mobile or chrome surface; tool-capable streaming model; web search offered for product comparison. The itinerary card needs no places key: with one, stops are looked up and mapped; without one, the card lists the stops by day with times and notes only.
 
 **Screens and controls**
 
 - Comparison: product tiles with name, best-for line, price with merchant or 'Price not found', buy link, spec table with 'Not listed' for unknown values, source list, checked date.
-- Itinerary: numbered stops, times, notes, place address, 'Not found on the map' or 'Could not be looked up', route legs with directions links.
+- Itinerary: stops grouped under day headings, numbered, with times and notes; with a places key also the place address, 'Not found on the map' or 'Could not be looked up', and route legs with directions links.
 - Web toggle 'View as recipe, comparison, steps, calculation' and 'Hide ... view' (MessageFormatCard.tsx:17-60).
 
 **Journey**
@@ -100,19 +100,21 @@ From reading the code. Not a test result.
 **Working in the code**
 
 - compare_products tool with grounded price, merchant and buy URLs, 2 to 4 products, 8 spec rows, 4 sources (apps/web/lib/services/product-comparison-tool-service.ts:25-45; packages/contracts/types/src/interactive-cards.ts:333-343).
-- plan_itinerary tool with up to 12 stops and routes (apps/web/lib/places/itinerary-tool.ts:36-66; interactive-cards.ts:207).
+- plan_itinerary tool with up to 12 stops, an optional day label per stop, and routes when places are looked up (apps/web/lib/places/itinerary-tool.ts). Without a places provider, or when the usage window cannot cover the charged lookups, it still draws the card: places are `not_looked_up`, the route is `provider_unavailable`, and nothing is charged. A refused call tells the model which field to fix (for example 13 stops for a limit of 12), so it can call again.
+- Shared presentation helpers `itineraryDays`, `itineraryPlaceNotice`, `itineraryRouteNotice` and `orderInteractiveCards` in packages/contracts/types/src/interactive-cards.ts keep the web, mobile and Chrome renderers in step.
 - Web, Mobile and Chrome renderers for both kinds (InteractiveCardBlock.tsx:38-55; mobile InteractiveCardBlock.tsx:1113-1124; apps/extension/src/features/side-panel/bubbles.ts:247-249).
-- Leading placement: comparison and itinerary render before prose (interactive-cards.ts:39-44).
+- Leading placement: comparison and itinerary render before prose, and ahead of utility cards such as weather and currency in the same placement (interactive-cards.ts, `PRIMARY_INTERACTIVE_CARD_KINDS`).
+- One rule decides which four cards a reply keeps (`admitInteractiveCard` in packages/contracts/types/src/interactive-cards.ts): when a reply is full, a new card replaces the newest card of a lower priority, ranked plan, places or comparison first, then utility cards such as weather and currency, then photo strips. The web stream, the server's stored turn, the stored-card reader, Chrome and Mobile all use it, and the stored-metadata projection trims in the same order. Before 2026-11-28 the first four cards won, so a plan that arrived after the converter, the weather and the photos never showed.
 - Web text-heuristic comparison card behind a toggle (apps/web/features/chat/components/messages/MessageBubble.tsx:2200,2916).
 
 **Incomplete**
 
 - Price is shown but no availability or seller stock (ProductComparisonProduct has price, merchant and buyUrl only; interactive-cards.ts:351-360).
-- Itinerary stops need the places key to resolve; otherwise 'Not found on the map' [inferred from the places dependency in request-processor.ts:1378-1385].
+- A utility card emitted before the prose still sits above it rather than beside the paragraph that uses it; true in-text placement is not built.
 
 **Present but disconnected or switched off**
 
-- The brief marks mobile comparison, Chrome itinerary and web itinerary as missing, but code exists and is wired; end-to-end live use was not verified here.
+- The mapped itinerary path (places key set) was not used live; the local stack has no key.
 
 **Not available**
 
@@ -138,7 +140,7 @@ From reading the code. Not a test result.
 3. Buy links not returned by search this turn are dropped.
 4. An itinerary card with more than 12 stops is not produced.
 5. Both cards appear above the text answer.
-6. Unresolved itinerary places show 'Not found on the map' and the route says why it is missing.
+6. Unresolved itinerary places show 'Not found on the map' and the route says why it is missing; a plan drawn without a places provider shows neither.
 7. Reservation and calendar controls are absent (not built).
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -236,6 +238,9 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/extension/__tests__/side-panel-bubbles.test.ts`: Chrome cards including a map card and a read-only unknown card (test names read)
 - `packages/contracts/types/src/__tests__/interactive-cards.types.test.ts`: Card types (file exists)
 - `apps/web/lib/places/places-tool.test.ts`: Places lookups used by itinerary (file exists)
+- `apps/web/lib/places/itinerary-tool.test.ts`: plan without a places provider, uncharged refusal path, day labels, the refused-input message
+- `apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx` and `apps/extension/__tests__/side-panel-itinerary.test.ts`: days drawn without failure notes
+- `apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx` and `apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts`: a plan arriving after the cap is still kept
 
 **Test scenarios**
 
@@ -244,8 +249,8 @@ What has actually been seen by a person is in the Status table above. This secti
   2. Check each price and buy link.
   - Expected: Every price and link was returned by this turn's search; an unknown price shows 'Price not found'.
 - **Itinerary**
-  1. Ask for a one-day plan in a city.
-  - Expected: Card with numbered stops and route links appears above the prose.
+  1. Ask for a three-day trip with weather and a currency conversion (demo journey J1).
+  - Expected: The plan card leads, grouped by day, then the weather and currency cards; without a places key the stops have no address, map or route and no failure notes.
 - **Mobile Local**
   1. Run the same on Mobile in Local mode.
   - Expected: No card (tools are cloud side); in Cloud mode the map shows.
@@ -259,7 +264,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Where to look when it fails**
 
 - tool-loop logs for compare_products and plan_itinerary.
-- normalizeMessageMetadata drops cards beyond 4 (apps/web/lib/server/neon-chat.interactive-cards.test.ts).
+- `admitInteractiveCard` keeps four cards per reply by priority; a card past the cap is not shown (packages/contracts/types/src/__tests__/interactive-cards.types.test.ts).
 
 **Hands-on test plans**
 
@@ -275,6 +280,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Calendar availability grid missing** Affects: All apps. Evidence: S22.23; no code. Work needed: Calendar connector data and grid card
 - **Brief out of date for itinerary and mobile and Chrome comparison** Affects: Documentation. Evidence: InteractiveCardBlock.tsx:38-55; interactiveCards.ts:109,316. Work needed: Update the brief; live-check each app
 - **Desktop Tauri is not a cards path; Electron shows hosted web** Affects: Desktop. Evidence: doc: docs/product/definition.md:452. Work needed: Live check in Electron
+- **A capped card is still described to the model** Affects: All apps. Evidence: known flaw WEB-CAPPED-CARD-STILL-DESCRIBED-01. Work needed: Apply the cap in the tool loop and tell the model
 - **Cards absent in Local and own-key chat** Affects: Local and own-key users. Evidence: Cards come from the server tool loop (request-processor.ts:1403). Work needed: Decide whether local tools should produce cards
 - Not built on: CLI, VS Code (from the capability ledger).
 

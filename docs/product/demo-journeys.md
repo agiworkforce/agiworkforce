@@ -97,12 +97,17 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
 
 ## Gaps found in recordings
 
-- J1: the leaders open a trip plan with a titled plan and photos (ChatGPT) or an interactive
-  day-plan card (Claude); ours opens with the currency converter and draws the days as a table or
-  sections. Place utility cards beside the paragraph that uses them and add a day-plan card
-  (ledger S22.19).
+- J1: the day-plan card (ledger S22.19) now leads the answer on both models, grouped by day, ahead
+  of the weather and currency cards, and it is drawn without a places key (no address, map or
+  route). Still open: utility cards sit above the prose rather than beside the paragraph that uses
+  them, and GPT retells the days in prose under the card.
+- J1: a reply keeps at most four cards. When it is full, a new card replaces the newest card of
+  lower priority (plan, then weather or currency, then photo strips), but the model is still told
+  a dropped card is shown (known flaw WEB-CAPPED-CARD-STILL-DESCRIBED-01).
+- J1: three J1 turns filled the Premium test account's five-hour window (month at 2.65%); check
+  whether that allowance is intended before a Premium demo.
 - J1: the favicon proxy answers 404 for a cited site without an icon, which logs a console error;
-  it should answer with a neutral icon.
+  it should answer with a neutral icon. The fix is in the qa-web lane's work, not yet on main.
 
 ## Not yet demo-ready
 
@@ -114,11 +119,11 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
 
 ## Recordings
 
-| Journey | Last recorded                      | Build                      | Evidence                                                                                                                                                        |
-| ------- | ---------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| J1      | 2026-11-28 (Claude and GPT models) | qa-web build of 16bb58ce3b | S22.12, S108.33 records; Claude model 13 s vs about 60 s on Claude.ai; GPT model 26 s vs 20 s on ChatGPT; gaps: no day-plan card, converter card leads the plan |
-| J2      | not yet                            |                            |                                                                                                                                                                 |
-| J3      | not yet                            |                            |                                                                                                                                                                 |
-| J4      | not yet                            |                            |                                                                                                                                                                 |
-| J5      | not yet                            |                            |                                                                                                                                                                 |
-| J6      | not yet                            |                            |                                                                                                                                                                 |
+| Journey | Last recorded                      | Build                           | Evidence                                                                                                                                                 |
+| ------- | ---------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| J1      | 2026-11-28 (Claude and GPT models) | main working tree on 82e1eb720b | S22.19 records (both models): plan card leads, grouped by day; Claude model 24 s, GPT model 38 s; earlier S22.12 and S108.33 records on the qa-web build |
+| J2      | not yet                            |                                 |                                                                                                                                                          |
+| J3      | not yet                            |                                 |                                                                                                                                                          |
+| J4      | not yet                            |                                 |                                                                                                                                                          |
+| J5      | not yet                            |                                 |                                                                                                                                                          |
+| J6      | not yet                            |                                 |                                                                                                                                                          |
