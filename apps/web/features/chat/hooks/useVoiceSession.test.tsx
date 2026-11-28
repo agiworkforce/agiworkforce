@@ -33,6 +33,7 @@ vi.mock('@/lib/client/csrf', () => ({ getCsrfToken: vi.fn(async () => 'csrf-toke
 
 import {
   endLiveVoiceSession,
+  exitVoiceSession,
   keepVoiceSessionAcrossNavigation,
   releaseVoiceSessionOnPageExit,
   useVoiceSession,
@@ -40,7 +41,7 @@ import {
   RECONNECT_MAX_ATTEMPTS,
   VOICE_SESSION_MESSAGE,
 } from './use-voice-session';
-import { useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
+import { enterVoiceSession, useVoiceSessionStore } from '@features/chat/stores/voice-session-store';
 import {
   LIVE_SESSION_MESSAGE,
   LiveVoiceSessionError,
@@ -577,6 +578,72 @@ describe('useVoiceSession', () => {
       result.current.retry();
     });
     await waitFor(() => expect(live.start).toHaveBeenCalledTimes(2));
+  });
+
+  it('refuses a blocked microphone before creating a conversation', async () => {
+    const denied = {
+      state: 'denied',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: vi.fn(async () => denied) },
+    });
+    try {
+      const { result, onEnsureConversation } = mount();
+      await act(async () => {
+        result.current.enter();
+      });
+      await waitFor(() => expect(result.current.state.status).toBe(VOICE_SESSION_STATUS.error));
+      expect(result.current.state.error).toBe(LIVE_SESSION_MESSAGE.microphoneDenied);
+      expect(onEnsureConversation).not.toHaveBeenCalled();
+      expect(live.start).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, 'permissions');
+    }
+  });
+
+  it('starts a new call at zero after the last one ended with its surface unmounted', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+    try {
+      const first = mount();
+      await enterAndStart(first.result);
+      now.mockReturnValue(61_000);
+      await act(async () => {
+        first.unmount();
+        exitVoiceSession();
+      });
+
+      now.mockReturnValue(120_000);
+      live.start.mockClear();
+      await act(async () => {
+        enterVoiceSession();
+      });
+      const second = mount();
+      await waitFor(() => expect(live.start).toHaveBeenCalledTimes(1));
+      await act(async () => {
+        lastCallbacks().onStarted();
+      });
+      expect(second.result.current.callElapsedMs).toBe(0);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('settles the session as soon as the page is hidden, without waiting for the close handshake', async () => {
+    live.close.mockReturnValue(new Promise(() => undefined));
+    const { result } = mount();
+    await enterAndStart(result);
+
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/voice/live/sessions/live_1/close');
+    expect(JSON.parse(String(init.body))).toMatchObject({ reason: 'page_hidden' });
   });
 
   it('marks a refused start as a usage limit, and a permission failure as not one', async () => {
