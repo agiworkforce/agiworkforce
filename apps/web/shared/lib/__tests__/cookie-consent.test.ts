@@ -143,6 +143,14 @@ describe('a withdrawal the browser refuses to store', () => {
 });
 
 describe('cookie consent server ledger', () => {
+  beforeEach(() => {
+    document.cookie = '__client_uat=1700000000; path=/';
+  });
+
+  afterEach(() => {
+    document.cookie = '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  });
+
   it('posts the analytics decision to the consent ledger with CSRF and notice version', async () => {
     writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -169,12 +177,22 @@ describe('cookie consent server ledger', () => {
     ]);
   });
 
-  it('keeps the local decision when the ledger write fails for a signed-out visitor', async () => {
-    fetchMock.mockResolvedValue(new Response('', { status: 401 }));
+  it('keeps the local decision when the ledger write fails', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 500 }));
 
     writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
 
+    expect(readCookiePreferences()).toEqual({ necessary: true, analytics: true });
+  });
+
+  it('writes nothing to the ledger for a signed-out visitor and keeps the local decision', async () => {
+    document.cookie = '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+
+    writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
+    await Promise.resolve();
+
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(readCookiePreferences()).toEqual({ necessary: true, analytics: true });
   });
 
@@ -212,8 +230,10 @@ describe('a browser that sends the opt-out signal', () => {
 
   it('cannot be talked out of it by a later acceptance', async () => {
     optOut(true);
+    document.cookie = '__client_uat=1700000000; path=/';
     writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    document.cookie = '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 
     expect(storedRecord()['analytics']).toBe(false);
     expect(readCookiePreferences()).toEqual(NECESSARY_ONLY_PREFERENCES);
