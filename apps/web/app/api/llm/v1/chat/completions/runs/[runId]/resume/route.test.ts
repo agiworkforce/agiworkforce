@@ -292,6 +292,9 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
     await response.text();
 
     const synthetic = mockProcessRequest.mock.calls[0]![0] as NextRequest;
+    expect(mockProcessRequest.mock.calls[0]![2]).toMatchObject({
+      resumedCheckpoint: { guidance: 'Focus on pricing.' },
+    });
     expect(synthetic.headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
     const syntheticBody = (await synthetic.json()) as Record<string, unknown>;
     expect(JSON.stringify(syntheticBody)).not.toContain('__canonicalThinking');
@@ -440,6 +443,7 @@ describe('POST /api/llm/v1/chat/completions/runs/[runId]/resume', () => {
       workspaceControls: controls,
       turnToolProhibition: undefined,
       contextPolicySnapshot: contextPolicySnapshotFixture(),
+      resumedCheckpoint: {},
     });
   });
 

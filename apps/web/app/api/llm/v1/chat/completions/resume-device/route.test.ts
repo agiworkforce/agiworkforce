@@ -698,6 +698,7 @@ describe('POST /api/llm/v1/chat/completions/resume-device', () => {
         workspaceControls: controls,
         turnToolProhibition: undefined,
         contextPolicySnapshot: contextPolicySnapshotFixture(),
+        resumedCheckpoint: {},
       });
     });
 

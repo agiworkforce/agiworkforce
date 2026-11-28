@@ -430,6 +430,15 @@ describe('POST /api/llm/v1/chat/completions/resume-input, durable MRTR boundary'
     expect(workflowMocks.start).not.toHaveBeenCalled();
   });
 
+  it('moderates the resumed transcript as a resume, with the guidance it carries', async () => {
+    const response = await POST(makeRequest({ ...resumeBody(), guidance: 'Use the short form.' }));
+    await response.text();
+
+    expect(mockProcessRequest.mock.calls[0]![2]).toMatchObject({
+      resumedCheckpoint: { guidance: 'Use the short form.' },
+    });
+  });
+
   it('rebuilds validation from trusted state and threads the collected responses into the continuation', async () => {
     const response = await POST(makeRequest(resumeBody()));
     await response.text();

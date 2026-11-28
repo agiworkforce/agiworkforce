@@ -270,6 +270,7 @@ async function handleToolApproval(
       workspaceControls: workspaceControls.controls,
       turnToolProhibition: checkpointTurnToolProhibition(claim.checkpoint.request),
       contextPolicySnapshot: savedContextPolicy.data,
+      resumedCheckpoint: { guidance: resumeFields.guidance },
     },
   );
   if (!processResult.ok) {

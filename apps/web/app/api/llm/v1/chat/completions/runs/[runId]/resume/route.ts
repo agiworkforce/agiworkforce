@@ -230,6 +230,7 @@ async function handlePausedRunResume(
     workspaceControls: workspaceControls.controls,
     turnToolProhibition: checkpointTurnToolProhibition(claim.checkpoint.request),
     contextPolicySnapshot: savedContextPolicy.data,
+    resumedCheckpoint: { guidance },
   });
   if (!processResult.ok) {
     await releaseClaim(db, userId, claim);
