@@ -6,6 +6,7 @@ type ScanModule1 = typeof import('./chat-attachment-hydration');
 type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service');
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
+type ScanModule5 = typeof import('@/lib/server/usage-credits-notice');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
 
@@ -16,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   customInstructions: vi.fn(),
   scopedQuery: vi.fn(),
   reserveManagedUsage: vi.fn(),
+  finalizeManagedUsage: vi.fn(),
+  usageCreditsNotice: vi.fn(),
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
@@ -48,7 +51,16 @@ vi.mock('@/lib/server/user-identity', async (importOriginal) => {
 
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => {
   const actual = await importOriginal<ScanModule4>();
-  return { ...actual, reserveManagedUsageRequest: mocks.reserveManagedUsage };
+  return {
+    ...actual,
+    reserveManagedUsageRequest: mocks.reserveManagedUsage,
+    finalizeManagedUsageRequest: mocks.finalizeManagedUsage,
+  };
+});
+
+vi.mock('@/lib/server/usage-credits-notice', async (importOriginal) => {
+  const actual = await importOriginal<ScanModule5>();
+  return { ...actual, resolveUsageCreditsNotice: mocks.usageCreditsNotice };
 });
 
 import { CreditService } from '@/lib/services/credit-service';
@@ -90,6 +102,10 @@ beforeEach(() => {
   mocks.customInstructions.mockReset();
   mocks.scopedQuery.mockReset();
   mocks.reserveManagedUsage.mockReset();
+  mocks.finalizeManagedUsage.mockReset();
+  mocks.finalizeManagedUsage.mockResolvedValue({ requestStatus: 'failed' });
+  mocks.usageCreditsNotice.mockReset();
+  mocks.usageCreditsNotice.mockResolvedValue(null);
 
   mocks.enforceSafety.mockResolvedValue({ enabled: false, allowed: true });
   mocks.hydrate.mockResolvedValue(undefined);
@@ -297,5 +313,24 @@ describe('budget admission control runs before any provider work', () => {
     expect(reservation.estimatedCostMicrousd).toBeGreaterThan(0);
     expect(reservation.planTier).toBe('pro');
     expect(result.managedUsage?.leaseToken).toBe('lease');
+  });
+
+  it('releases the hold when the turn fails after reserving, instead of leaving it to the lease', async () => {
+    mocks.usageCreditsNotice.mockRejectedValue(new Error('notice read failed'));
+
+    await expect(
+      processRequest(chatRequest('admission-thrown'), {
+        ok: true,
+        userId: 'user-pro',
+        token: 'session-token',
+        subscription: proSubscription,
+      }),
+    ).rejects.toThrow('notice read failed');
+
+    expect(mocks.reserveManagedUsage).toHaveBeenCalledOnce();
+    expect(mocks.finalizeManagedUsage).toHaveBeenCalledOnce();
+    expect(mocks.finalizeManagedUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ leaseToken: 'lease', outcome: 'failed', actualCostCents: 0 }),
+    );
   });
 });

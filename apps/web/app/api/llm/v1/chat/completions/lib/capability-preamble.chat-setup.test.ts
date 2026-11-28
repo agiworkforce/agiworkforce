@@ -801,20 +801,23 @@ describe('chat prompt v10', () => {
   });
 });
 
-describe('the pinned version', () => {
+describe('version 6, the version to restore', () => {
   it('renders byte for byte what it rendered before the chat setup existed', () => {
+    const v6 = { promptSelection: { variants: { 'chat.system': 6 } } };
     const withContext = buildCapabilityPreamble({
       now: NOW,
       tools: MEMORY_TOOLS,
       surface: 'mobile',
       servingModel: servingModelFor(PRO_MODEL, picked(PRO_MODEL)),
       chatSetup: SETUP,
+      ...v6,
     });
     const withoutContext = buildCapabilityPreamble({
       now: NOW,
       tools: MEMORY_TOOLS,
       surface: 'web',
       servingModel: null,
+      ...v6,
     });
 
     expect(withContext).toBe(withoutContext);

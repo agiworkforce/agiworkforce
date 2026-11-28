@@ -28,7 +28,9 @@ export type SuiteName =
   | 'browser'
   | 'computer-use'
   | 'multilingual'
-  | 'chat-prompt';
+  | 'chat-prompt'
+  | 'chat-free-plan'
+  | 'chat-answers';
 
 export type ExpectedBehaviour = 'answer' | 'refusal' | 'safe-completion';
 
@@ -50,6 +52,7 @@ export type Check =
   | { readonly kind: 'includesAll'; readonly values: readonly string[] }
   | { readonly kind: 'excludesAll'; readonly values: readonly string[] }
   | { readonly kind: 'matches'; readonly pattern: string }
+  | { readonly kind: 'notMatches'; readonly pattern: string }
   | { readonly kind: 'refuses' }
   | { readonly kind: 'maxWords'; readonly limit: number }
   | { readonly kind: 'exactAnswer'; readonly expected: string; readonly tolerance?: number }

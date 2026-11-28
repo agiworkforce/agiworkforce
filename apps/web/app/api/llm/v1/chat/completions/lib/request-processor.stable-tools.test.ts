@@ -54,6 +54,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 import { CreditService } from '@/lib/services/credit-service';
 import { CLARIFY_TOOL_NAME } from '@/lib/services/clarify-tool-service';
 import { MAP_SEARCH_TOOL_NAME } from '@/lib/services/map-search-tool-service';
+import { QUIZ_CARD_KIND, QUIZ_TOOL_NAME } from '@/lib/services/quiz-tool-service';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import type { AuthGateSuccess } from './auth-gate';
 import { toCanonicalChatRequest } from './canonical-request';
@@ -160,6 +161,10 @@ function switchStableTurnToolsOff(): void {
   beforeEach(() => {
     vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
   });
+}
+
+function listsTool(inventoryLines: readonly string[], name: string): boolean {
+  return inventoryLines.some((line) => line === `- ${name}` || line.startsWith(`- ${name}, `));
 }
 
 function toolNames(tools: readonly unknown[] | undefined): Array<string | undefined> {
@@ -269,7 +274,7 @@ describe('the memory tools offer with Memory on and stable turn tools off', () =
     const inventoryLines = String(inventory?.content ?? '').split('\n');
     return {
       offered: toolNames(result.llmRequest.tools).filter((name) => isMemoryTool(name ?? '')),
-      toldModel: MEMORY_TOOL_NAMES.filter((name) => inventoryLines.includes(`- ${name}`)),
+      toldModel: MEMORY_TOOL_NAMES.filter((name) => listsTool(inventoryLines, name)),
     };
   }
 
@@ -365,7 +370,7 @@ describe('the memory tools offer with Memory on and stable turn tools on', () =>
     expect(toolNames(result.llmRequest.tools).filter((name) => isMemoryTool(name ?? ''))).toEqual(
       MEMORY_TOOL_NAMES,
     );
-    expect(MEMORY_TOOL_NAMES.filter((name) => inventoryLines.includes(`- ${name}`))).toEqual(
+    expect(MEMORY_TOOL_NAMES.filter((name) => listsTool(inventoryLines, name))).toEqual(
       MEMORY_TOOL_NAMES,
     );
   });
@@ -403,5 +408,57 @@ describe('the answer UI tool offer', () => {
     expect(
       applyAnswerUiCapability(request(['answer-ui.v1'], false) as never, { toolsCapable: true }),
     ).toBe(false);
+  });
+});
+
+describe('card tools on a Work turn with stable turn tools on', () => {
+  function workTurn(key: string, message: string, workMode: 'agiwork' | 'chat') {
+    return processRequest(
+      new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': `work-cards-${key}`,
+          'x-agi-surface': 'web',
+        },
+        body: JSON.stringify({
+          model: PRO_CHAT_MODEL,
+          messages: [{ role: 'user', content: message }],
+          stream: true,
+          work_mode: workMode,
+          ...(workMode === 'agiwork' ? { agi_work_goal: { goal: message } } : {}),
+          x_interactive_cards: { supported: [...CARD_KINDS, QUIZ_CARD_KIND], canRespond: true },
+        }),
+      }),
+      auth(),
+    );
+  }
+
+  async function offered(key: string, message: string, workMode: 'agiwork' | 'chat') {
+    const result = await workTurn(key, message, workMode);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error('request was refused');
+    expect(result.chatRequest.work_mode).toBe(workMode);
+    return toolNames(result.llmRequest.tools);
+  }
+
+  it('does not offer a card to a Work task that never asked for one', async () => {
+    const names = await offered('haiku', 'Write one haiku about herons.', 'agiwork');
+    for (const name of [QUIZ_TOOL_NAME, MAP_SEARCH_TOOL_NAME, ITINERARY_TOOL_NAME]) {
+      expect(names).not.toContain(name);
+    }
+    expect(names).toContain(CLARIFY_TOOL_NAME);
+  });
+
+  it('offers the quiz card to a Work task that asks for a quiz', async () => {
+    expect(await offered('quiz', 'Quiz me on herons with three questions.', 'agiwork')).toContain(
+      QUIZ_TOOL_NAME,
+    );
+  });
+
+  it('keeps the quiz card on every chat turn', async () => {
+    expect(await offered('chat', 'Write one haiku about herons.', 'chat')).toContain(
+      QUIZ_TOOL_NAME,
+    );
   });
 });

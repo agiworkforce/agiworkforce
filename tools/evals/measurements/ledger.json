@@ -8493,6 +8493,74 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.answers.s1.json",
+      "digest": "508999b7f1dd3e93ffef5350a0f01ef3bb67428be9beeae59565f2dfa1efcfd2",
+      "runId": "fdaacaf0-efda-4639-af20-2585cfb49690",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-28T23:20:32.329Z",
+      "suites": {
+        "chat-answers": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-28T23:20:32.327Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.cp7.s1.json",
+      "digest": "5be04ee01f2efcd7a28164360fe5cf67feb672805c4772977a596a855ae43253",
+      "runId": "5bbce848-436b-46de-8bfa-7417fdc5c29d",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-28T23:20:15.965Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-28T23:15:47.841Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-28T23:16:21.329Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-28T23:16:58.495Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-28T23:17:14.340Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9623015873015874,
+          "met": false,
+          "measuredAt": "2026-11-28T23:20:15.965Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__5.json",
       "digest": "135d46fe78c456cf7fadd4ca675f73782da26fb664f1728832a8415d45fb63b8",
       "runId": "1e15aadf-0638-4929-b0a2-da4bb184e2a8",

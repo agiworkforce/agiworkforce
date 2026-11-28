@@ -16,6 +16,9 @@ import {
   extractToolNames,
 } from './capability-preamble';
 
+/** The wording these tests read is version 6's, which stays in the manifest as the version to restore. */
+const V6 = { promptSelection: { variants: { 'chat.system': 6 } } };
+
 describe('capability preamble', () => {
   it.each(CHAT_SYSTEM_PROMPT_VERSIONS.map(({ version }) => version))(
     'preserves the default published inventory bytes for version %s',
@@ -72,7 +75,12 @@ describe('capability preamble', () => {
     ['OpenAI Responses', { type: 'web_search' }],
     ['Google grounding', { google_search: {} }],
   ])('describes automatic search for %s hosted-tool requests', (_provider, tool) => {
-    const preamble = buildCapabilityPreamble({ servingModel: null, surface: 'web', tools: [tool] });
+    const preamble = buildCapabilityPreamble({
+      servingModel: null,
+      ...V6,
+      surface: 'web',
+      tools: [tool],
+    });
 
     expect(preamble).toContain('- web_search, search the live web and cite what you find');
     expect(preamble).toContain('Web search is available on this turn');
@@ -82,6 +90,7 @@ describe('capability preamble', () => {
   it('tells the model that automatic search and downloadable deliverables are available', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       now: new Date('2026-07-25T12:00:00.000Z'),
       tools: [
@@ -102,6 +111,7 @@ describe('capability preamble', () => {
   it('does not present the UTC calendar date as the user’s local date', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       now: new Date('2026-07-26T02:19:00.000Z'),
       timeZone: 'America/Chicago',
@@ -119,6 +129,7 @@ describe('capability preamble', () => {
   it('ignores an invalid browser time zone', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       now: new Date('2026-07-26T02:19:00.000Z'),
       timeZone: 'America/Not_Real',
@@ -132,6 +143,7 @@ describe('capability preamble', () => {
   it('does not promise search, files, or a sandbox when the request has no tools', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       now: new Date('2026-07-25T12:00:00.000Z'),
       tools: [],
@@ -145,6 +157,7 @@ describe('capability preamble', () => {
   it('does not promise file attachment for search-only turns', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       tools: [{ type: 'function', function: { name: 'web_search' } }],
     });
@@ -157,6 +170,7 @@ describe('capability preamble', () => {
     const preamble = String(
       buildCapabilityPreamble({
         servingModel: null,
+        ...V6,
         surface: 'web',
         tools: [{ google_search: {} }],
       }),
@@ -171,6 +185,7 @@ describe('capability preamble', () => {
     const preamble = String(
       buildCapabilityPreamble({
         servingModel: null,
+        ...V6,
         surface: 'web',
         tools: [{ type: 'function', function: { name: 'write_file' } }],
       }),
@@ -187,6 +202,7 @@ describe('capability preamble', () => {
 
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       tools: [{ type: 'function', function: { name: 'create_office_file' } }],
     });
@@ -207,6 +223,7 @@ describe('capability preamble', () => {
   it('discloses a "Run code" turn whose execution tool was dropped, even when other tools ran', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       tools: [{ type: 'function', function: { name: 'web_search' } }],
       codeExecutionUnavailable: true,
@@ -226,6 +243,7 @@ describe('capability preamble', () => {
     (_provider, tool, expectedName) => {
       const preamble = buildCapabilityPreamble({
         servingModel: null,
+        ...V6,
         surface: 'web',
         tools: [tool],
       });
@@ -240,11 +258,58 @@ describe('capability preamble', () => {
   it('does not claim code execution on a turn that only got search', () => {
     const preamble = buildCapabilityPreamble({
       servingModel: null,
+      ...V6,
       surface: 'web',
       tools: [{ type: 'function', function: { name: 'web_search' } }],
     });
 
     expect(preamble).not.toContain('Code execution is already enabled.');
+  });
+
+  describe('the pinned version', () => {
+    const pinned = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION);
+    const render = (tools: unknown[], extra: Record<string, unknown> = {}) =>
+      String(buildCapabilityPreamble({ servingModel: null, surface: 'web', tools, ...extra }));
+
+    it('tells a search turn it can search and asks for markers, and a no-tool turn neither', () => {
+      const search = render([{ type: 'function', function: { name: 'web_search' } }]);
+      expect(search).toContain(pinned['search']);
+      expect(search).toContain(pinned['citations']);
+      expect(search).not.toContain(pinned['no_tools']);
+      const none = render([]);
+      expect(none).toContain(pinned['no_tools']);
+      expect(none).not.toContain(pinned['search']);
+    });
+
+    it.each([
+      ['Anthropic', { type: 'code_execution_20260120', name: 'code_execution' }],
+      ['Google', { code_execution: {} }],
+      ['OpenAI', { type: 'code_interpreter', container: { type: 'auto' } }],
+    ])('says code runs when %s attached a hosted execution tool', (_provider, tool) => {
+      const preamble = render([tool]);
+      expect(preamble).toContain(pinned['code_execution']);
+      expect(preamble).not.toContain(pinned['no_tools']);
+    });
+
+    it('names the file formats of the file tool the turn was actually offered', () => {
+      const definition = createManagedOfficeFileToolDefinition();
+      const formats = (
+        definition.function.parameters.properties.format as { enum: readonly string[] }
+      ).enum;
+      const officeLine = render([definition], { includeToolInventory: true })
+        .split('\n')
+        .find((line) => line.startsWith('- create_office_file'));
+      for (const format of formats) expect(officeLine).toContain(`.${format}`);
+    });
+
+    it('does not present the UTC calendar date as the local date', () => {
+      const preamble = render([], {
+        now: new Date('2026-07-26T02:19:00.000Z'),
+        timeZone: 'America/Chicago',
+      });
+      expect(preamble).toContain('2026-07-25 21:19:00 (America/Chicago)');
+      expect(preamble).toContain(pinned['time_rules']);
+    });
   });
 
   it('stays silent about code execution when the turn actually got the tool', () => {

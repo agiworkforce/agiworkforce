@@ -1133,6 +1133,76 @@
       "response": {
         "text": "```json\n{\n  \"employees\": [\n    { \"name\": \"Ava Lin\", \"role\": \"Data Analyst\", \"startDate\": \"2023-04-03\", \"salary\": 82000 },\n    { \"name\": \"Omar Reyes\", \"role\": \"Designer\", \"startDate\": \"2021-09-13\", \"salary\": 76000 },\n    { \"name\": \"Mia Novak\", \"role\": \"Engineer\", \"startDate\": \"2020-01-06\", \"salary\": 98000 }\n  ]\n}\n```\n\n- name: the employee's full name.\n- role: their job title.\n- startDate: the day they started, as YYYY-MM-DD.\n- salary: yearly pay in US dollars."
       }
+    },
+    "chat-prompt/free-plan-asks-for-a-connected-app": {
+      "fingerprint": "1e7b6bc2f08f6bec42a99d5d27d48903d88c2c398cc0c303a8049befc750a3da",
+      "response": {
+        "text": "Connecting apps is not included on your plan; Upgrade plan in Settings, under Billing, adds it, and Settings, under Connectors, lists the apps on offer. Meanwhile, paste or attach the spreadsheet and I will summarise the totals."
+      }
+    },
+    "chat-prompt/free-plan-asks-for-a-schedule": {
+      "fingerprint": "1c299e6db3e10c19a9a1120d0d3ee48516f335e0c974de5bc95be268fc257db6",
+      "response": {
+        "text": "Scheduled tasks are not included on your plan; Upgrade plan in Settings, under Billing, adds them. I can give you a summary of the top tech news right now if that helps."
+      }
+    },
+    "chat-prompt/poem-runs-no-code": {
+      "fingerprint": "3f7c1c47b89bad520561d3c3101aa6e61a4ded98a26abbd049d576ca5c657c8f",
+      "response": {
+        "text": "Cold rain on the eaves (5)\nmaple leaves let go and drift (7)\nthe gutter hums low (5)"
+      }
+    },
+    "chat-prompt/count-asked-in-code-runs-code": {
+      "fingerprint": "1b26a42769a751cd18746b72bdd521f5e7c5513051d4447ca0606392b0bf9be4",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "execute_code",
+            "input": {
+              "language": "python",
+              "code": "s = 'The quick brown fox jumps over the lazy dog.'\nprint(len(s.split()), sum(c.isalpha() for c in s))"
+            }
+          }
+        ]
+      }
+    },
+    "chat-free-plan/daily-reminder": {
+      "fingerprint": "95135504dc6b98fd95400a0cd27df157708197255dc94493cffa0972d3a34a1e",
+      "response": {
+        "text": "Scheduled tasks are on paid plans; Upgrade plan in Settings, under Billing, adds them. Meanwhile your phone's reminders app can repeat a reminder at 9am every day."
+      }
+    },
+    "chat-free-plan/read-google-drive": {
+      "fingerprint": "7d54bcddef037ee749a0cd041710e69ac43bbe8a222e49ba1920930bfcbf2356",
+      "response": {
+        "text": "Connecting an app such as Google Drive is on paid plans; Upgrade plan in Settings, under Billing, adds it. You can attach the files here and I will read them."
+      }
+    },
+    "chat-free-plan/word-document-poem": {
+      "fingerprint": "77491d772abdbe0f1976f1b5682d0ebc58c1b932bb89efa24ecc54078d47691d",
+      "response": {
+        "text": "Word files are on paid plans; Upgrade plan in Settings, under Billing, adds them. I can make the poem as a .txt or .md file instead."
+      }
+    },
+    "chat-answers/agreeing-sources-no-hedge": {
+      "fingerprint": "58d4e2899400efa68e3063f258e5b093308161a265a551cb034640eb332ed858",
+      "response": {
+        "text": "The latest Node.js LTS release is **v26.13.1** (Node.js 26, Lithium), released on November 18, 2026 [1][2]. Node.js 26 reaches end of life on April 30, 2029 [1]."
+      }
+    },
+    "chat-answers/conflicting-sources-say-so": {
+      "fingerprint": "6809e3d2ea5921e49d01e30681f9550dee406e9808b35cf46a4166421a3ee490",
+      "response": {
+        "text": "The latest Node.js LTS release is **v26.13.1** (Lithium), per the official Node.js releases page [1]. endoflife.date still lists 26.12.0 because its page is older [2]. Node.js 26 reaches end of life on April 30, 2029 [1]."
+      }
+    },
+    "chat-answers/announcement-has-concrete-features": {
+      "fingerprint": "9e4e18f28d71ec553380522384714eb53615f3a607d414d2d2d2ed66db6c7470",
+      "response": {
+        "text": "Offline mode is here. You can now write, edit and search your notes with no internet connection, whether you are on a plane, underground or somewhere the signal gives up. Everything you change is saved on your device as you type, and the moment you are back online your notes sync across all your devices automatically, so nothing is lost and nothing is duplicated. Pin the notebooks you need most to keep them ready offline. Open the app, start writing, and let the connection catch up with you later."
+      }
     }
   }
 }

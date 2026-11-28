@@ -449,7 +449,15 @@ describe('Qwen free quota turns on the Free plan', () => {
         'identity',
       ),
     );
-    expect(system).not.toContain(`This turn runs on ${modelName}.`);
+    const pinned = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION);
+    const flagged = chatSystemPromptSections(IDENTITY_VERSION);
+    const distinct = Object.keys(pinned).find(
+      (key) =>
+        ['capability_honesty', 'instruction_precedence', 'untrusted_content'].includes(key) &&
+        pinned[key] !== flagged[key],
+    );
+    expect(distinct).toBeDefined();
+    expect(system).toContain(chatSystemPromptSection(pinned, distinct ?? ''));
   });
 
   it('persists a threaded user turn before requesting free inference', async () => {

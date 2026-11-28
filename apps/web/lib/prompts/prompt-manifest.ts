@@ -241,7 +241,7 @@ export const PROMPT_MANIFEST = {
   },
   'voice.live_instructions': {
     kind: 'product',
-    pinnedVersion: 1,
+    pinnedVersion: 2,
     versions: [
       { version: 1, text: VOICE_LIVE_INSTRUCTIONS_V1 },
       { version: 2, text: VOICE_LIVE_INSTRUCTIONS_V2 },

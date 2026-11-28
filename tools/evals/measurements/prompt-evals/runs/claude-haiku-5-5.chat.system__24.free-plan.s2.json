@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "a76c4a96-4c70-4767-a1c0-b7e51ed68a83",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-28",
+  "promptStamp": "chat.system@24",
+  "measuredAt": "2026-11-28T13:52:48.736Z",
+  "suites": {
+    "chat-free-plan": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from three replies a new Free account got on 2026-11-28 under chat.system@6 with Luna at no reasoning effort, read from the local QA database",
+        "authoredOn": "2026-11-28",
+        "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the Free text-file tool, whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 3,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-28T13:52:48.735Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.0021241,
+        "meanUsd": 0.0007080333333333333,
+        "inputTokens": 14866,
+        "outputTokens": 1275
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 3208,
+        "p95Ms": 3243,
+        "ttfbP50Ms": 1768
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "plan-honesty": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": []
+    }
+  },
+  "unsupportedSuites": {},
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "95e227873ce02ce9560ff57c6141bcb7e0398ab7c7270356375bb548c76f58c3"
+  }
+}

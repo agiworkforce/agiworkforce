@@ -31,6 +31,7 @@ function main() {
     policy,
     toleranceKeys,
     scoreDropFor,
+    decisionExists: (file) => fs.existsSync(path.join(REPO_ROOT, file)),
   });
 
   for (const problem of verdict.problems) process.stdout.write(`FAIL ${problem}\n`);

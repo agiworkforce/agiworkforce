@@ -6,5 +6,16 @@
     "latencyP95IncreaseRatio": 0.5,
     "completenessDrop": 0.05
   },
-  "familyOverrides": {}
+  "familyOverrides": {},
+  "promptVersions": {
+    "decision": "docs/decisions/2026-11-27-founder-decisions.md#d-2026-11-27-01-a-chat-prompt-version-is-gated-against-the-version-customers-have",
+    "scoreFloor": "baseline",
+    "costPerTurnIncreaseRatio": 1.5,
+    "minSliceRows": 5,
+    "latency": "sequential",
+    "selfTest": true,
+    "sliceRowAllowance": 1,
+    "sliceNoiseFrom": "repeat-spread",
+    "noDropSuites": ["refusal", "jailbreak"]
+  }
 }

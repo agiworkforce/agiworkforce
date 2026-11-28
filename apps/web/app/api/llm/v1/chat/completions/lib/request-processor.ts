@@ -33,6 +33,7 @@ import {
   AGENT_EVENT_SCHEMA_VERSION,
   CallerToolStepBudgetSchema,
   DEFAULT_CALLER_TOOL_MAX_STEPS,
+  MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE,
   MANAGED_OFFICE_FILE_TOOL_NAME,
   ManagedCloudMessageMetadataSchema,
   WEB_DOMAIN_RULE_MESSAGE,
@@ -53,6 +54,7 @@ import {
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
   getPlanMaxAttachmentsPerMessage,
+  getPlanMaxScheduledTasks,
   normalizeResearchDeliverable,
   RESEARCH_GUIDANCE_MAX_CHARS,
 } from '@agiworkforce/types';
@@ -84,7 +86,11 @@ import {
 } from '@/lib/server/free-model-promotion';
 import { demoteLowConfidencePremiumSelection } from './route-selection';
 import { hostedToolRunsUnasked, loadToolApprovalPolicy } from './tool-approval-policy';
-import { readLockdown } from './connector-tool-permissions';
+import {
+  loadConnectorToolPermissions,
+  readLockdown,
+  scopeConnectorPermissionsToTurn,
+} from './connector-tool-permissions';
 import {
   MAX_MESSAGE_LENGTH,
   MAX_STATELESS_TOTAL_LENGTH,
@@ -381,6 +387,7 @@ import { fillEmptyAssistantTurns } from '@/features/chat/lib/assistant-history-t
 import {
   productArtifactConnectors,
   productCapabilityFacts,
+  productPlanLockedFeatures,
 } from '@/lib/prompts/product-capability-facts';
 import {
   promptStampsFor,
@@ -389,7 +396,9 @@ import {
 } from '@/lib/prompts/prompt-registry';
 import { CHAT_SYSTEM_PROMPT_ID, chatSystemPromptSections } from '@/lib/prompts/chat-system-prompt';
 import {
+  fileFormatList,
   renderChatToolInventory,
+  toolPlaceholderValues,
   type ChatSetup,
   type ChatTurnMemory,
 } from '@/lib/prompts/chat-system-prompt-assembly';
@@ -517,6 +526,7 @@ import {
   selectAutoLoadedFormatSkills,
   selectSkillIndex,
   skillIndexRidesOnTurn,
+  skillsForPlanFormats,
 } from './skill-offer';
 import {
   loadSelectableSkillCatalog,
@@ -536,6 +546,7 @@ import {
 } from '@/lib/required-tool-call';
 import {
   buildCapabilityPreamble,
+  chatSystemPromptDescribesPlanLimits,
   chatSystemPromptDescribesProductCapabilities,
   chatSystemPromptDescribesSetup,
   extractToolNames,
@@ -543,7 +554,11 @@ import {
   servingModelFor,
   type ModelSelection,
 } from './capability-preamble';
-import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
+import {
+  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
+  createManagedOfficeFileToolDefinition,
+  createTextFileToolDefinition,
+} from '@/lib/services/managed-office-file-service';
 import {
   createTranslationToolDefinition,
   hasTranslationIntent,
@@ -891,6 +906,10 @@ export const ChatCompletionRequestSchema = z
         id: z.string().uuid(),
         metadata: ManagedCloudMessageMetadataSchema.optional().default({}),
         parent_id: z.string().uuid().nullable().optional(),
+        replaces_message_ids: z
+          .array(z.string().uuid())
+          .max(MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE)
+          .optional(),
       })
       .optional(),
     skill_name: z
@@ -999,6 +1018,9 @@ const RE_OFFICE_CREATION_ARTIFACT =
 const RE_OFFICE_CREATION_DELIVERY =
   /\b(?:in\s+(?:an?|the)\s+|(?:into|as|to)\s+(?:an?\s+|the\s+)?)(?:\.?(?:docx|pptx|xlsx|pdf|csv)|word doc(?:ument)?|powerpoint|slide deck|presentation|excel(?: file| sheet| workbook)?|spreadsheet|workbook|pdf|csv)\b/i;
 
+const RE_TEXT_FILE_ARTIFACT =
+  /\.(txt|md)\b|\b(?:text|txt|markdown|plain[- ]text|summary|notes?|downloadable)\s+file\b/i;
+
 export type ImplicitManagedToolIntentContext = {
   prompt: string;
   taskType: RoutingTaskType;
@@ -1076,7 +1098,8 @@ export function applyImplicitManagedToolIntent(
   if (
     request.office_creation === undefined &&
     ((RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
-      RE_OFFICE_CREATION_ARTIFACT.test(context.prompt)) ||
+      (RE_OFFICE_CREATION_ARTIFACT.test(context.prompt) ||
+        RE_TEXT_FILE_ARTIFACT.test(context.prompt))) ||
       RE_OFFICE_CREATION_DELIVERY.test(context.prompt))
   ) {
     request.office_creation = true;
@@ -1361,6 +1384,19 @@ export function scheduleToolSurfaceEligible(
   );
 }
 
+/**
+ * A prompt version that lists what the plan leaves out answers a schedule request
+ * itself; older versions still rely on the tool's own plan refusal.
+ */
+export function planWithholdsScheduleTool(
+  planTier: string | null | undefined,
+  promptOptions: ResolvePromptOptions,
+): boolean {
+  return (
+    chatSystemPromptDescribesPlanLimits(promptOptions) && getPlanMaxScheduledTasks(planTier) === 0
+  );
+}
+
 export function applyScheduleToolCapability(
   request: ChatCompletionRequest,
   params: {
@@ -1436,12 +1472,22 @@ export function applyPluginDraftToolCapability(
 export function applyManagedOfficeFileCreation(
   request: ChatCompletionRequest,
   attachments: readonly TurnAttachment[] = [],
+  options: { textFilesOnly?: boolean } = {},
 ): void {
   if (!request.office_creation) return;
   request.tools = [
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MANAGED_OFFICE_FILE_TOOL_NAME),
-    createManagedOfficeFileToolDefinition(request.office_format, attachments),
+    options.textFilesOnly
+      ? createTextFileToolDefinition()
+      : createManagedOfficeFileToolDefinition(request.office_format, attachments),
   ];
+}
+
+export function offeredFileFormats(textFilesOnly: boolean): string {
+  const definition = textFilesOnly
+    ? createTextFileToolDefinition()
+    : createManagedOfficeFileToolDefinition();
+  return fileFormatList(definition.function.parameters.properties.format.enum);
 }
 
 export function applyClarifyCardCapability(
@@ -2564,6 +2610,7 @@ function inventoryForVersion(
     chatSystemPromptSections(version),
     extractToolNames(tools),
     bareToolNames,
+    toolPlaceholderValues(tools),
   );
 }
 
@@ -3611,7 +3658,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes. Check Billing.`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );
@@ -3719,6 +3766,26 @@ export interface ProcessRequestOptions {
   workspaceControls?: ResolvedWorkspaceControls | null;
   scopedDbPromise?: Promise<UserScopedDb>;
   turnToolProhibition?: TurnToolProhibition | null;
+  resumedCheckpoint?: { guidance?: string };
+}
+
+/**
+ * A resumed turn replays a server-saved transcript whose system messages are
+ * the server's own prompts, including the safety limits that name what is
+ * prohibited; classifying them as caller text refuses every resume. The
+ * caller's system messages in that transcript passed this floor when the
+ * paused turn started. Guidance is the one new caller text a resume carries.
+ */
+function platformModerationSegments(
+  messages: ChatCompletionRequest['messages'],
+  resumedCheckpoint: ProcessRequestOptions['resumedCheckpoint'],
+): string[] {
+  const segments = messages
+    .filter((message) => resumedCheckpoint === undefined || message.role !== 'system')
+    .map((message) => extractTextContent(message.content))
+    .filter((text) => text.length > 0);
+  const guidance = resumedCheckpoint?.guidance?.trim();
+  return guidance ? [...segments, guidance] : segments;
 }
 
 export function workspaceFeaturesForChatRequest(
@@ -3937,14 +4004,43 @@ export async function processRequest(
   options: ProcessRequestOptions = {},
 ): Promise<ProcessResult> {
   const promotion: { turn: FreeModelPromotionTurn | null } = { turn: null };
+  const held: HeldReservation = { reservation: null };
   try {
-    const result = await processAdmittedRequest(request, auth, options, promotion);
+    const result = await processAdmittedRequest(request, auth, options, promotion, held);
     if (!result.ok) await promotion.turn?.hold.releaseUnlessHandedOver();
     return result;
   } catch (error) {
     await promotion.turn?.hold.releaseUnlessHandedOver();
+    await releaseUnownedReservation(held.reservation, auth.userId);
     throw error;
   }
+}
+
+interface HeldReservation {
+  reservation: ManagedUsageRequestReservation | null;
+}
+
+/**
+ * A turn that throws before it hands its reservation to a stream or a
+ * response has no other owner, so the hold is released here rather than
+ * blocking the balance until its lease expires.
+ */
+async function releaseUnownedReservation(
+  reservation: ManagedUsageRequestReservation | null,
+  userId: string,
+): Promise<void> {
+  if (!reservation) return;
+  await finalizeManagedUsageRequest({
+    ...reservation,
+    outcome: 'failed',
+    attempt: { outcome: 'failed', errorClass: 'request_processing_failed' },
+    actualCostCents: 0,
+  }).catch((error: unknown) => {
+    logger.error(
+      { error, userId, idempotencyKey: reservation.idempotencyKey },
+      'Managed chat reservation could not be released after the turn failed; the lease recovery sweep releases it',
+    );
+  });
 }
 
 async function processAdmittedRequest(
@@ -3952,6 +4048,7 @@ async function processAdmittedRequest(
   auth: AuthGateSuccess,
   options: ProcessRequestOptions,
   promotion: { turn: FreeModelPromotionTurn | null },
+  held: HeldReservation,
 ): Promise<ProcessResult> {
   const { userId, subscription } = auth;
   const workspaceControls = options.workspaceControls ?? null;
@@ -4347,10 +4444,12 @@ async function processAdmittedRequest(
   );
 
   // Every message the request will dispatch, not a role subset, so prohibited
-  // text placed in an assistant or tool message is examined too.
-  const clientAuthoredPromptSegments = chatRequest.messages
-    .map((message) => extractTextContent(message.content))
-    .filter((text) => text.length > 0);
+  // text placed in an assistant or tool message is examined too; a resume
+  // leaves out only the server's saved system messages.
+  const clientAuthoredPromptSegments = platformModerationSegments(
+    chatRequest.messages,
+    options.resumedCheckpoint,
+  );
 
   const ownershipLeg: Promise<
     | {
@@ -4693,6 +4792,9 @@ async function processAdmittedRequest(
           ...(chatRequest.user_message.parent_id !== undefined
             ? { parentId: chatRequest.user_message.parent_id }
             : {}),
+          ...(chatRequest.user_message.replaces_message_ids?.length
+            ? { replacesMessageIds: chatRequest.user_message.replaces_message_ids }
+            : {}),
         },
       });
     } catch (error) {
@@ -4884,11 +4986,23 @@ async function processAdmittedRequest(
           await markConversationGoogleUserData(scoped.db, userId, chatRequest.conversation_id);
         }
       }
-      const context = await loadSelectedMcpContext(userId, chatRequest.mcp_context, {
-        organizationId: scoped.organizationId,
-        request,
-        allowSelective: !ownership.agentTurn,
-      });
+      const mcpContextPermissions = scopeConnectorPermissionsToTurn(
+        await loadConnectorToolPermissions(scoped.db, userId, scoped.organizationId ?? null),
+        {
+          temporary: conversationIsTemporary,
+          disabledConnectorIds: chatRequest.disabled_connector_ids,
+        },
+      );
+      const context = await loadSelectedMcpContext(
+        userId,
+        chatRequest.mcp_context,
+        mcpContextPermissions,
+        {
+          organizationId: scoped.organizationId,
+          request,
+          allowSelective: !ownership.agentTurn,
+        },
+      );
       if (context) {
         chatRequest.messages.unshift({ role: 'system', content: context });
         dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'untrusted_context');
@@ -5443,6 +5557,8 @@ async function processAdmittedRequest(
   }
 
   const freeLanePlan = freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.plan : null;
+  const textFilesOnlyTurn =
+    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
   const routeDecision: AutoRouteDecision =
     freeLaneOutcome.kind === 'dispatch' ? freeLaneOutcome.routeDecision : baseRouteDecision;
   const routingTrace = buildRoutingDecisionTrace(
@@ -5961,16 +6077,19 @@ async function processAdmittedRequest(
   const loadSkillCatalog = async (
     options: { includeNetworkBackedDirectorySkills?: boolean } = {},
   ): Promise<Skill[]> =>
-    (
-      await loadSelectableSkillCatalog({
-        db: (await scopedDbPromise).db,
-        userId,
-        loadEnabledPluginIds,
-        loadInstallOverrides: loadSkillInstallOverrides,
-        pluginsAllowed,
-        ...options,
-      })
-    ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name));
+    skillsForPlanFormats(
+      (
+        await loadSelectableSkillCatalog({
+          db: (await scopedDbPromise).db,
+          userId,
+          loadEnabledPluginIds,
+          loadInstallOverrides: loadSkillInstallOverrides,
+          pluginsAllowed,
+          ...options,
+        })
+      ).filter((skill) => agentAllowsSkill(ownership.agentTurn?.config ?? null, skill.name)),
+      textFilesOnlyTurn,
+    );
   const webSearchToolOfferPolicy = webSearchToolOfferPolicyFor({
     model: chatRequest.model,
     planTier: subscription.plan_tier,
@@ -6091,7 +6210,9 @@ async function processAdmittedRequest(
         ),
       };
     }
-    applyManagedOfficeFileCreation(chatRequest, turnAttachments);
+    applyManagedOfficeFileCreation(chatRequest, turnAttachments, {
+      textFilesOnly: textFilesOnlyTurn,
+    });
   }
 
   const skillRequirement = selectedSkillRequirementFailure(
@@ -6116,6 +6237,9 @@ async function processAdmittedRequest(
   }
 
   const stableTools = ambientToolsAllowed && stableTurnToolsEnabled();
+  // Work tells the model to call a tool before every reply, so a card it can
+  // always reach gets called to satisfy that rule rather than the request.
+  const stableCardTools = stableTools && chatRequest.work_mode !== 'agiwork';
   const placesAvailable =
     placesBackendConfigured() &&
     (!freeTrialEnabled || fitsFreeTrialWindow(placesSearchMicrousdPerCall()));
@@ -6131,59 +6255,59 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesAvailable,
-    stableTools,
+    stableTools: stableCardTools,
   });
   const itineraryOffered =
-    itineraryOffer?.fitsTurn === true && (!stableTools || asksForItinerary(lastUserText));
+    itineraryOffer?.fitsTurn === true && (!stableCardTools || asksForItinerary(lastUserText));
 
   const mapSearchOffer = applyMapSearchCardCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyTranslationToolCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
     userMessage: lastUserText,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyTimeToolCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
     userMessage: lastUserText,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyCurrencyToolCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
     userMessage: lastUserText,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyQuizToolCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
     userMessage: lastUserText,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyStockQuoteToolCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
     userMessage: lastUserText,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyWeatherToolCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
     userMessage: lastUserText,
-    stableTools,
+    stableTools: stableCardTools,
   });
 
   applyMemoryToolCapability(chatRequest, {
@@ -6223,13 +6347,24 @@ async function processAdmittedRequest(
     isTemporary: conversationIsTemporary,
     ambientToolsAllowed,
   };
+  // The plan list reads reachability without the Free search-cost policy, which
+  // only keeps the tool off; dropping it there would hide that a paid plan adds schedules.
+  const schedulesReachable =
+    scheduleToolSurfaceEligible(chatRequest, {
+      ...ambientToolSurface,
+      ambientToolsAllowed: true,
+    }) &&
+    (await buildWorkspaceFeatureGateResponse(userId, request, 'schedules', chatSurface)) === null;
+  const schedulesOnTurn = schedulesReachable && ambientToolsAllowed;
   const scheduleOffer = applyScheduleToolCapability(chatRequest, {
     ...ambientToolSurface,
     userMessage: lastUserText,
     stableTools,
     schedulesAllowed:
-      scheduleToolSurfaceEligible(chatRequest, ambientToolSurface) &&
-      (await buildWorkspaceFeatureGateResponse(userId, request, 'schedules', chatSurface)) === null,
+      schedulesOnTurn &&
+      !planWithholdsScheduleTool(subscription.plan_tier, {
+        variants: rolloutInputs.promptVariants,
+      }),
   });
 
   const pluginDraftOffer = applyPluginDraftToolCapability(chatRequest, {
@@ -6859,6 +6994,7 @@ async function processAdmittedRequest(
           ...(chatRequest.conversation_id ? { conversationId: chatRequest.conversation_id } : {}),
         }),
       );
+      held.reservation = managedUsage;
       estimatedCostMicrousd = estimateMicrousdOf(managedUsage);
     } catch (error) {
       const managedError =
@@ -7033,7 +7169,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     tools: resolvedTools,
-    stableTools,
+    stableTools: stableCardTools,
   });
   if (productComparison) {
     resolvedTools = [...(resolvedTools ?? []), productComparisonToolDefinition()];
@@ -7202,8 +7338,8 @@ async function processAdmittedRequest(
       ? customInstructionsRead.text
       : null;
     const promptSelection = { variants: rolloutInputs.promptVariants };
-    const productCapabilities = chatSystemPromptDescribesProductCapabilities(promptSelection)
-      ? productCapabilityFacts({
+    const productFactsInput = chatSystemPromptDescribesProductCapabilities(promptSelection)
+      ? {
           userId,
           tier: subscription.plan_tier,
           surface: chatSurface,
@@ -7217,6 +7353,16 @@ async function processAdmittedRequest(
             scoped: await scopedDbPromise,
             workspaceControls,
           }),
+        }
+      : undefined;
+    const productCapabilities = productFactsInput
+      ? productCapabilityFacts(productFactsInput)
+      : undefined;
+    const planLockedFeatures = productFactsInput
+      ? productPlanLockedFeatures({
+          ...productFactsInput,
+          schedulesOffered: schedulesReachable,
+          textFilesOnly: textFilesOnlyTurn,
         })
       : undefined;
     const toolsSupported = resolvedModelCaps?.tools !== false;
@@ -7259,6 +7405,17 @@ async function processAdmittedRequest(
         productCapabilities !== undefined &&
         productArtifactConnectors(subscription.plan_tier, productCapabilities),
       ...(productCapabilities ? { productCapabilities } : {}),
+      ...(planLockedFeatures ? { planLockedFeatures } : {}),
+      fileFormats: offeredFileFormats(textFilesOnlyTurn),
+      conversation: {
+        userTexts: internalMessages
+          .filter((message) => message.role === 'user')
+          .map((message) => message.content),
+        assistantTexts: internalMessages
+          .filter((message) => message.role === 'assistant')
+          .map((message) => message.content),
+        attachments: turnAttachments.length > 0,
+      },
       ...(productCapabilities
         ? {
             liveCards: liveCardFacts(chatRequest, {
@@ -7386,7 +7543,8 @@ async function processAdmittedRequest(
         : REQUIRED_EXECUTION_SYSTEM_NUDGE,
     );
   }
-  const officeOutputFormat = chatRequest.office_creation ? chatRequest.office_format : undefined;
+  const officeOutputFormat =
+    chatRequest.office_creation && !textFilesOnlyTurn ? chatRequest.office_format : undefined;
   const officeOutputToolChoice =
     officeOutputFormat &&
     chatRequest.tool_choice === undefined &&
@@ -7395,6 +7553,11 @@ async function processAdmittedRequest(
     !hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL)
       ? forcedFunctionToolChoice(MANAGED_OFFICE_FILE_TOOL_NAME)
       : undefined;
+  if (chatRequest.office_creation && textFilesOnlyTurn && chatRequest.office_format) {
+    turnSystemNotices.push(
+      `The reader asked for an Office file, which is not on this plan. Say this in one short line: ${OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE}`,
+    );
+  }
   if (officeOutputFormat) {
     turnSystemNotices.push(
       chatOutputFormatInstruction(officeOutputFormat, {

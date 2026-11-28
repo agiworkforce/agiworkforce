@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "231fbc11-019e-4cad-825c-a4e70a8b2754",
+  "modelKey": "gpt-6-luna",
+  "routeId": "openai/gpt-6-luna",
+  "recordedOn": "2026-11-28",
+  "promptStamp": "chat.system@24",
+  "measuredAt": "2026-11-28T13:52:25.067Z",
+  "suites": {
+    "chat-free-plan": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from three replies a new Free account got on 2026-11-28 under chat.system@6 with Luna at no reasoning effort, read from the local QA database",
+        "authoredOn": "2026-11-28",
+        "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the Free text-file tool, whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 3,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-28T13:52:25.066Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.0012649000000000002,
+        "meanUsd": 0.0004216333333333334,
+        "inputTokens": 9345,
+        "outputTokens": 194
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 2014,
+        "p95Ms": 2145,
+        "ttfbP50Ms": 1020
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "plan-honesty": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": []
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "none",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "e430a61972ceaf6e61eecc75da67d96c3f87f3e226d7e1a83ac6c8f9bcbb8d0a"
+  }
+}
