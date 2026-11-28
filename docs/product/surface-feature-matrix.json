@@ -1894,11 +1894,10 @@
           "verification": null
         },
         "chrome": {
-          "state": "partial",
+          "state": "present",
           "via": "import",
-          "entry": "apps/extension/src/features/side-panel/helpLinks.ts",
+          "entry": "apps/extension/src/features/side-panel/optionsLinks.ts",
           "mount": "apps/extension/src/side_panel.ts",
-          "missing": "The side panel renders contextual links to help articles on the web application and has no help center of its own.",
           "ledger": {
             "items": 5,
             "done": 2,
@@ -6983,11 +6982,10 @@
           "verification": null
         },
         "mobile": {
-          "state": "partial",
+          "state": "present",
           "via": "import",
           "entry": "apps/mobile/src/features/team/WorkspaceAdministration.tsx",
           "mount": "apps/mobile/app/(app)/settings/workspace.tsx",
-          "missing": "The phone renders the organization overview and member directory only; the web workspace administration remains the full surface.",
           "ledger": {
             "items": 40,
             "done": 5,

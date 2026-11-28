@@ -13,7 +13,8 @@ Presence in the tree is not availability to a user: a `Present` cell means the c
 repository and something reaches it, nothing more.
 Whether a surface has been released, to whom, and at what version is not derivable from this
 repository at all; the release process records that, and this document never claims it.
-A `Present` cell has been located, not exercised: only a verification record says a feature was run.
+A `Present` cell has been located, not exercised: only a verification record says
+a feature was run on that surface.
 
 Seven technical surfaces implement one product across two continuity domains: Account Cloud for eligible consumer clients and Host Developer for Desktop Code, CLI, and VS Code. Until this file existed nobody could answer 'is Projects in the CLI' without reading the CLI. A cell says where that feature's code exists and names the files that show it is reached; it does not claim public availability, shared identity, synchronization, entitlement, or release. Retained internal Tauri reachability therefore does not make a feature part of the public Electron Desktop. A generous cell is worse than an empty one, so a cell the tree does not settle is unverified and says what would settle it.
 
@@ -34,12 +35,6 @@ Seven technical surfaces implement one product across two continuity domains: Ac
 `Absent` means the surface does not have it, and says why.
 `Unverified` means the tree does not settle it, and says what would.
 
-A state is derived from the code evidence the ledger directory holds for that feature and surface,
-and the guard proves every `Present` and `Partial` pair against the two files. The ledger
-counts under each cell are the status of the ledger items the row answers for: criteria status,
-not a maturity, and not a second opinion on where the code is. The verification line is the
-newest verification record for one of those items on that surface.
-
 `Declared maturity` is the feature registry's answer for the whole feature, not for one surface.
 Most rows read "not in the feature registry": the registry holds 32 features
 and this matrix holds more, so there is no declared maturity to show for the rest.
@@ -58,7 +53,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Work | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Settings | not in the feature registry | Present | Present | Present | Present | Unverified | Unverified | Present |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
-| Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Partial | Present |
+| Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
 
 ## Advanced AI
 
@@ -123,7 +118,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Sharing restrictions | not in the feature registry | Present | Unverified | Present | Absent | Absent | Absent | Present |
 | Audit visibility | not in the feature registry | Present | Absent | Absent | Present | Absent | Absent | Present |
 | Managed-compute restrictions | not in the feature registry | Present | Present | Present | Unverified | Unverified | Unverified | Present |
-| Administration | not in the feature registry | Present | Absent | Partial | Absent | Absent | Absent | Present |
+| Administration | not in the feature registry | Present | Absent | Present | Absent | Absent | Absent | Present |
 
 ## Features with no declared maturity
 
@@ -261,7 +256,7 @@ this document.
 - **mobile**: unverified. Settled by: A mobile screen that opens help. apps/mobile/app/(app)/feedback.tsx sends feedback, which is a different affordance. Ledger: 5 mapped (3 done, 1 missing, 1 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/doctor.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 5 mapped (2 done, 3 missing). Verified: no record.
 - **vscode**: unverified. Settled by: apps/extension-vscode/src/features/onboarding is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 5 mapped (3 done, 2 n/a). Verified: no record.
-- **chrome**: partial. `apps/extension/src/features/side-panel/helpLinks.ts`, reached by `apps/extension/src/side_panel.ts` (import). Missing: The side panel renders contextual links to help articles on the web application and has no help center of its own. Ledger: 5 mapped (2 done, 3 unverified). Verified: no record.
+- **chrome**: present. `apps/extension/src/features/side-panel/optionsLinks.ts`, reached by `apps/extension/src/side_panel.ts` (import). Ledger: 5 mapped (2 done, 3 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/support/ask/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 5 mapped (5 n/a). Verified: no record.
 
 ### Fast mode
@@ -658,8 +653,17 @@ this document.
 
 - **web**: present. `apps/web/app/admin/page.tsx`, reached by `apps/web/app/admin/layout.tsx` (route). Ledger: 40 mapped (34 done, 1 partial, 5 missing). Verified: no record.
 - **desktop**: absent. Administration is a web surface; nothing under apps/desktop/src reaches an administrative route. Ledger: 40 mapped (34 done, 1 partial, 5 missing). Verified: no record.
-- **mobile**: partial. `apps/mobile/src/features/team/WorkspaceAdministration.tsx`, reached by `apps/mobile/app/(app)/settings/workspace.tsx` (import). Missing: The phone renders the organization overview and member directory only; the web workspace administration remains the full surface. Ledger: 40 mapped (5 done, 4 missing, 31 n/a). Verified: no record.
+- **mobile**: present. `apps/mobile/src/features/team/WorkspaceAdministration.tsx`, reached by `apps/mobile/app/(app)/settings/workspace.tsx` (import). Ledger: 40 mapped (5 done, 4 missing, 31 n/a). Verified: no record.
 - **cli**: absent. Administration is a web surface; nothing under apps/cli/src reaches an administrative route. Ledger: 42 mapped (5 done, 36 missing, 1 n/a). Verified: no record.
 - **vscode**: absent. Administration is a web surface; nothing under apps/extension-vscode/src reaches an administrative route. Ledger: 40 mapped (3 missing, 37 n/a). Verified: no record.
 - **chrome**: absent. Administration is a web surface; nothing under apps/extension/src reaches an administrative route. Ledger: 40 mapped (1 done, 39 n/a). Verified: no record.
 - **api**: present. `apps/web/app/api/admin/observability/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 40 mapped (8 done, 32 n/a). Verified: no record.
+
+## How cells are derived
+
+A state is derived from the code evidence the ledger directory holds for that feature and surface,
+and the guard proves every `Present` and `Partial` pair against the two files. The ledger line
+counts the status of the ledger items the row answers for on that surface: criteria status, not a
+maturity, and not a second opinion on where the code is. The guard fails a cell the ledger
+contradicts unless the map acknowledges it with a reason. The verification line is the newest
+verification record for one of those items on that surface.

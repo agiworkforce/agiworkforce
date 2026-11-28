@@ -354,7 +354,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -457,7 +457,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -633,7 +633,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -702,7 +702,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -993,7 +993,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -1129,7 +1129,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -1278,9 +1278,8 @@
         "chrome": {
           "reach": {
             "via": "import",
-            "entry": "apps/extension/src/features/side-panel/helpLinks.ts",
-            "mount": "apps/extension/src/side_panel.ts",
-            "missing": "The side panel renders contextual links to help articles on the web application and has no help center of its own."
+            "entry": "apps/extension/src/features/side-panel/optionsLinks.ts",
+            "mount": "apps/extension/src/side_panel.ts"
           }
         },
         "api": {
@@ -1294,7 +1293,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -1342,11 +1341,11 @@
       "ledgerDisagreements": {
         "cli": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -1433,7 +1432,7 @@
       "ledgerDisagreements": {
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -1513,15 +1512,15 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "cli": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -1681,7 +1680,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -1763,15 +1762,15 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -1971,7 +1970,7 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -2107,15 +2106,15 @@
       "ledgerDisagreements": {
         "cli": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "chrome": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -2208,11 +2207,11 @@
       "ledgerDisagreements": {
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "chrome": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -2305,15 +2304,15 @@
       "ledgerDisagreements": {
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -2391,15 +2390,15 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -2529,11 +2528,11 @@
       "ledgerDisagreements": {
         "web": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -2717,11 +2716,11 @@
       "ledgerDisagreements": {
         "chrome": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -2790,7 +2789,7 @@
       "ledgerDisagreements": {
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -2848,11 +2847,11 @@
       "ledgerDisagreements": {
         "web": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -2908,11 +2907,11 @@
       "ledgerDisagreements": {
         "web": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -2968,7 +2967,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3045,19 +3044,19 @@
       "ledgerDisagreements": {
         "web": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "desktop": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -3113,11 +3112,11 @@
       "ledgerDisagreements": {
         "mobile": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3165,11 +3164,11 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -3225,7 +3224,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3337,19 +3336,19 @@
       "ledgerDisagreements": {
         "web": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "mobile": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "cli": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     },
@@ -3431,11 +3430,11 @@
       "ledgerDisagreements": {
         "vscode": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3499,7 +3498,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3543,7 +3542,7 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3599,11 +3598,11 @@
       "ledgerDisagreements": {
         "vscode": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3697,7 +3696,7 @@
       "ledgerDisagreements": {
         "cli": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3759,7 +3758,7 @@
       "ledgerDisagreements": {
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3811,15 +3810,15 @@
       "ledgerDisagreements": {
         "cli": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "vscode": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3871,15 +3870,15 @@
       "ledgerDisagreements": {
         "cli": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "vscode": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3927,11 +3926,11 @@
       "ledgerDisagreements": {
         "mobile": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         },
         "api": {
           "kind": "ledger-has-no-support",
-          "reason": "The ledger records the mapped interface criteria as n/a on the HTTP surface; the cell locates the route handler that serves the feature, which a criterion status does not describe."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -3979,11 +3978,11 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "cli": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -4035,7 +4034,7 @@
       "ledgerDisagreements": {
         "mobile": {
           "kind": "ledger-has-no-support",
-          "reason": "Unresolved: the cell locates reachable code while every mapped ledger criterion on this surface is missing or n/a. Located code does not meet a criterion, so both can hold; whether the cell should read partial needs a code-reading pass."
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
         }
       }
     },
@@ -4103,8 +4102,7 @@
           "reach": {
             "via": "import",
             "entry": "apps/mobile/src/features/team/WorkspaceAdministration.tsx",
-            "mount": "apps/mobile/app/(app)/settings/workspace.tsx",
-            "missing": "The phone renders the organization overview and member directory only; the web workspace administration remains the full surface."
+            "mount": "apps/mobile/app/(app)/settings/workspace.tsx"
           }
         },
         "cli": {
@@ -4127,15 +4125,15 @@
       "ledgerDisagreements": {
         "desktop": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "cli": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         },
         "chrome": {
           "kind": "ledger-says-present",
-          "reason": "Unresolved: the ledger records mapped criteria done on this surface, each with evidence, while this cell says the feature is absent. A code-reading pass has to decide which is stale; neither was changed."
+          "reason": "Unresolved: at least one mapped ledger criterion is done or partial on this surface, while this cell says the feature is absent. A code-reading pass has to decide which is stale; nothing was changed."
         }
       }
     }
