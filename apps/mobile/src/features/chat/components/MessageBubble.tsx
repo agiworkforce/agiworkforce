@@ -1,6 +1,10 @@
 import { View, useWindowDimensions, Alert, Modal, Platform, ScrollView } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
-import { readConnectorConnectRequest, type ConnectorConnectRequest } from '@agiworkforce/types';
+import {
+  placeWebImageRows,
+  readConnectorConnectRequest,
+  type ConnectorConnectRequest,
+} from '@agiworkforce/types';
 import { ConnectorConnectCard } from './ConnectorConnectCard';
 import { useRouter } from 'expo-router';
 import type { AccessibilityActionEvent, AccessibilityActionInfo } from 'react-native';
@@ -2111,7 +2115,7 @@ export const MessageBubble = memo(function MessageBubble({
             streamingArtifactCardShown,
           )
         : preparedAnswer.markdown;
-    return renderMarkdownContent(answerMarkdown, themeColors, {
+    return renderMarkdownContent(placeWebImageRows(answerMarkdown, interactiveCards), themeColors, {
       highlightCode: !isStreamingRow,
       streaming: isStreamingRow,
       selectable: false,
@@ -2136,6 +2140,7 @@ export const MessageBubble = memo(function MessageBubble({
     answerCitations,
     trustedImageUrls,
     webImageRows,
+    interactiveCards,
     onFollowUp,
     canJumpToSection,
     handleHeadingLayout,

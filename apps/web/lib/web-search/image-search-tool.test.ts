@@ -75,6 +75,10 @@ describe('search_images', () => {
     expect(outcome.content).toContain('<untrusted_image_results>');
     expect(outcome.content).not.toContain('<b>');
     expect(outcome.content).toContain('timeout.com');
+    expect(outcome.content).toContain(
+      'If you leave it out, the row goes under the heading that names it, or at the top.',
+    );
+    expect(outcome.content).not.toContain('shows at the top of your answer');
   });
 
   it('refuses a call past the per-answer limit without searching', async () => {

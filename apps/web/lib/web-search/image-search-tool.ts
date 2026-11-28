@@ -187,7 +187,7 @@ function modelContent(card: InteractiveCard, query: string): string {
     'To show this row under the part of your answer it illustrates, such as the day of a ' +
     'trip it belongs to, write this exact line there, on its own line, once:\n' +
     `${imageRowPlacementLine(card)}\n` +
-    'If you do not write it, the row shows at the top of your answer. Write no other image ' +
+    'If you leave it out, the row goes under the heading that names it, or at the top. Write no other image ' +
     'links, do not list the photos again, and do not claim you took or made them.'
   );
 }

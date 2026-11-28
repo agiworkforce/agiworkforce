@@ -58,6 +58,7 @@ export function cardLeadsProse(
   card: { readonly cardId: string; readonly kind: string },
   textOffsets: Readonly<Record<string, number>> | undefined,
 ): boolean {
+  if (card.kind === 'web-images.v1') return true;
   const offset = textOffsets?.[card.cardId];
   return offset === undefined ? interactiveCardRendersBeforeProse(card.kind) : offset === 0;
 }

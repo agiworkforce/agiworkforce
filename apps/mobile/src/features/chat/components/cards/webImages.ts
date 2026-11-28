@@ -1,4 +1,9 @@
-import type { InteractiveCard, WebImage, WebImagesCardBody } from '@agiworkforce/types';
+import {
+  placeWebImageRows,
+  type InteractiveCard,
+  type WebImage,
+  type WebImagesCardBody,
+} from '@agiworkforce/types';
 
 const INLINE_IMAGE_SOURCE = /!\[[^\]\n]*\]\(\s*<?([^)\s>]+)/g;
 
@@ -57,7 +62,9 @@ export function placedWebImageCardIds(
 ): ReadonlySet<string> {
   const placed = new Set<string>();
   if (!markdown) return placed;
-  const sources = [...markdown.matchAll(INLINE_IMAGE_SOURCE)].map((match) => match[1] ?? '');
+  const sources = [...placeWebImageRows(markdown, cards).matchAll(INLINE_IMAGE_SOURCE)].map(
+    (match) => match[1] ?? '',
+  );
   for (const card of cards) {
     if (!card.recognized || card.kind !== 'web-images.v1') continue;
     if (sources.some((src) => webImageRowMatches(card.body, src))) placed.add(card.cardId);
