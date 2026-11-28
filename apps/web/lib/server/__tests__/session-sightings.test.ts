@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdentitySession } from '@agiworkforce/identity';
 import type { KeyValueStore } from '@agiworkforce/key-value';
 
+type RiskSignalsModule = typeof import('@/lib/server/risk-signals');
+
 const state = vi.hoisted(() => ({
   getSession: vi.fn<(sessionId: string) => Promise<IdentitySession | null>>(),
   revokeSession: vi.fn<(sessionId: string) => Promise<void>>(),
@@ -12,6 +14,7 @@ const state = vi.hoisted(() => ({
   emit: vi.fn(),
   warn: vi.fn(),
   db: { query: vi.fn(), execute: vi.fn() },
+  observations: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -25,6 +28,10 @@ vi.mock('@/lib/server/identity', () => ({
 }));
 vi.mock('@/lib/server/key-value', () => ({
   getKeyValueStore: () => (state.storeAvailable ? { set: state.set } : null),
+}));
+vi.mock('@/lib/server/risk-signals', async (importOriginal) => ({
+  ...(await importOriginal<RiskSignalsModule>()),
+  readRecentObservations: state.observations,
 }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => state.db }));
 vi.mock('@/lib/services/identity-events', () => ({ emitIdentitySecurityEvent: state.emit }));
@@ -64,6 +71,7 @@ beforeEach(async () => {
   state.getSession.mockResolvedValue(session());
   state.set.mockResolvedValue(true);
   state.emit.mockResolvedValue(undefined);
+  state.observations.mockResolvedValue([{ eventKey: 'new_sign_in' }]);
   state.after.mockImplementation((task) => {
     state.pending.push(task);
   });
@@ -98,6 +106,7 @@ describe('native session sightings for mapped product accounts', () => {
       event: 'new_sign_in',
       subjectRef: SESSION,
       request,
+      notify: true,
     });
     expect(state.after).toHaveBeenCalledTimes(1);
     expect(state.revokeSession).not.toHaveBeenCalled();
@@ -119,6 +128,22 @@ describe('native session sightings for mapped product accounts', () => {
       event: 'new_sign_in',
       subjectRef: SESSION,
       request: undefined,
+      notify: true,
+    });
+  });
+
+  it('records the very first sign-in without telling the person about it', async () => {
+    state.observations.mockResolvedValue([]);
+
+    noteSessionSighting(ACCOUNT, SUBJECT, SESSION, undefined);
+    await finishSightings();
+
+    expect(state.emit).toHaveBeenCalledExactlyOnceWith(state.db, {
+      userId: ACCOUNT,
+      event: 'new_sign_in',
+      subjectRef: SESSION,
+      request: undefined,
+      notify: false,
     });
   });
 

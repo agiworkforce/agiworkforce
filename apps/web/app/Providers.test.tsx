@@ -33,6 +33,9 @@ vi.mock('@shared/components/ThemeProvider', () => ({
     <div data-testid="theme-provider">{children}</div>
   ),
 }));
+vi.mock('@shared/hooks/useThemeContext', () => ({
+  useThemeContext: () => ({ actualTheme: 'dark' }),
+}));
 vi.mock('@agiworkforce/unified-chat/capabilities', () => ({
   CapabilityProvider: ({ children }: { children: ReactNode }) => (
     <div data-testid="capability-provider">{children}</div>

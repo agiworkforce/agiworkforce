@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readRecentObservations } from '@/lib/server/risk-signals';
 
 const SEEN_KEY_PREFIX = 'session-seen';
 const MAX_REMEMBERED_SESSIONS = 5_000;
@@ -37,11 +38,14 @@ async function announceIfFirstSighting(
   });
   if (!first) return true;
   const { emitIdentitySecurityEvent } = await import('@/lib/services/identity-events');
-  await emitIdentitySecurityEvent(getNeonDb(), {
+  const db = getNeonDb();
+  const hadEarlierSignIn = (await readRecentObservations(db, userId, 1)).length > 0;
+  await emitIdentitySecurityEvent(db, {
     userId,
     event: 'new_sign_in',
     subjectRef: sessionId,
     request,
+    notify: hadEarlierSignIn,
   });
   return true;
 }
