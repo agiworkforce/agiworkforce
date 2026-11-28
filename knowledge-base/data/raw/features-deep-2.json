@@ -50681,7 +50681,7 @@
                 },
                 {
                   "statement": "Free usage screens show only Upgrade, never meters.",
-                  "source": "owner memory entry 'Free usage = Upgrade only'; not a repository document; its relation to this storage meter is unknown"
+                  "source": "R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md; its relation to this storage meter is unknown"
                 }
               ],
               "acceptance_criteria": [
@@ -50951,7 +50951,7 @@
               {
                 "gap": "Possible conflict with the Free-usage rule",
                 "affects": "Free plan on Web",
-                "evidence": "owner memory note, relation unknown",
+                "evidence": "R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md, relation unknown",
                 "work_needed": "Owner confirms."
               }
             ],
@@ -126116,7 +126116,7 @@
                 "Call minutes draw from the same usage system as chat and live voice, not a private copy.",
                 "A failed call is counted as a failure and its minutes billed or waived by a stated rule.",
                 "An account without voice entitlement sees no call dashboard.",
-                "The Free plan view shows only Upgrade, never meters, if the product rule for Free usage screens applies (owner memory note: free-usage-upgrade-only)."
+                "The Free plan view shows only Upgrade, never meters, if the product rule for Free usage screens applies (R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md)."
               ],
               "inferred": [
                 "The minute-block reserve-and-settle pattern in live voice is the likely model for call minutes [inferred].",

@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Before you start**
 
-- A plan with image generation: the tiers are pro, max, max_15x, team, team_premium and enterprise in code (packages/contracts/types/src/billing-catalog.ts:341, :356). The UI plan names differ (owner memory: renamed), so read the catalog.
+- A plan with image generation: the tiers are pro, max, max_15x, team, team_premium and enterprise in code (packages/contracts/types/src/billing-catalog.ts:341, :356). The UI plan names differ (R-06 in docs/decisions/2026-11-28-recorded-founder-instructions.md), so read the catalog.
 - Image storage configured on the server (apps/web/app/api/media/image/lib/image-chat-tools.ts:113).
 - Surface is web, desktop, mobile or chrome in the server table (image-chat-tools.ts:47-52).
 - CLI: Managed session only (apps/cli/src/features/exec/tools/mod.rs:1282-1289).

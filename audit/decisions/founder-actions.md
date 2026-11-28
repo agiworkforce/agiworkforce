@@ -21,7 +21,8 @@ removed here and their engineering is tracked in `audit/prior-audits/active-issu
 The founder's decisions of 2026-10-22 (numbered 1 to 46) settled the OWNER rows
 of the UI gap campaign. Each `DEF-` or `REF-` id below is a campaign row still
 waiting on the founder; it closes when the action named beside it is done.
-Undecided calls from that round are in [`open-questions.md`](open-questions.md).
+Its undecided calls were answered on 2026-11-28 in
+[`docs/decisions/2026-11-28-founder-decisions.md`](../../docs/decisions/2026-11-28-founder-decisions.md).
 
 ## [Models] One paid probe before video comes back (decision 1)
 
@@ -220,8 +221,8 @@ Each line is one approval; engineering edits the page and its claim test after i
 - Chrome extension history search is built opt-in (`apps/extension/src/features/computer-use/historySearch.ts`)
   and both policy pages now describe it: `/privacy` since commit `6ade64b7b9` (with the console and
   network lines the extension reads during browser control), and `/agent-permissions` in a Browsing
-  history row of "Computer use in Chrome" dated 2026-11-13. Approve that wording or send it to counsel;
-  whether the feature stays is in `open-questions.md`.
+  history row of "Computer use in Chrome" dated 2026-11-13. The feature stays opt-in
+  (D-2026-11-28-29); the wording goes to counsel before public release.
 
 ## [Release] GitHub environments and variables the release workflows read (F3, F4, F6 to F10)
 

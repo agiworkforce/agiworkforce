@@ -150,7 +150,7 @@ From reading the code. Not a test result.
 - Users are warned before a model they use is retired and told what replaces it when it is. (source: S88.14 brief Should line)
 - An assistant helps users move data and settings from another product or a replaced feature, with a preview before changes. (source: S88.15 brief Should line)
 - The picker warns 30 days before a scheduled retirement. (source: apps/web/features/chat/components/Composer/ComposerFooter.tsx:320)
-- Release and retirement notices must be checked for every app, and a bug found on one surface is searched on the others. (source: doc: docs/product/requirements.md (release notes and changelog updated at line 1688); owner memory bug-sweep rule)
+- Release and retirement notices must be checked for every app, and a bug found on one surface is searched on the others. (source: doc: docs/product/requirements.md (release notes and changelog updated at line 1688); R-12 in docs/decisions/2026-11-28-recorded-founder-instructions.md)
 
 **Acceptance criteria**
 

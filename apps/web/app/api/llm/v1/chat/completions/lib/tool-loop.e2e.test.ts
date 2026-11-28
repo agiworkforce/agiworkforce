@@ -1486,6 +1486,55 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(activity[activity.length - 1]?.event).toEqual({ type: 'stop', reason: 'error' });
   });
 
+  it('makes the last step of a chat turn an answer step instead of stopping at the limit', async () => {
+    const { processed, runCode } = stepBudgetFixture();
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(
+        sseStreamFrom([
+          chunk({
+            tool_calls: [
+              { index: 0, id: 'call_1', function: { name: 'execute_code', arguments: '' } },
+            ],
+          }),
+          chunk({
+            tool_calls: [
+              {
+                index: 0,
+                function: { arguments: JSON.stringify({ language: 'python', code: 'print(1+1)' }) },
+              },
+            ],
+          }),
+          chunk({}, 'tool_calls'),
+        ]),
+      )
+      .mockResolvedValueOnce(
+        sseStreamFrom([chunk({ content: 'The workbook is ready.' }), chunk({}, 'stop')]),
+      );
+
+    // Web chat always passes a caller-tool checkpoint; only a caller-tool run keeps its last step.
+    const output = await drain(
+      runToolLoop(processed, {
+        approvalMode: 'auto',
+        maxSteps: 2,
+        onCallerToolCheckpoint: vi.fn().mockResolvedValue(undefined),
+      }),
+    );
+
+    expect(runCode).toHaveBeenCalledTimes(1);
+    expect(output).toContain('The workbook is ready.');
+    expect(output).not.toContain('max_agent_steps_reached');
+    const first = mockBuildToolLoopStream.mock.calls[0]?.[2] as { tool_choice?: unknown };
+    const last = mockBuildToolLoopStream.mock.calls[1]?.[2] as {
+      tool_choice?: unknown;
+      tools?: unknown[];
+      messages: Array<{ content?: unknown }>;
+    };
+    expect(first.tool_choice).not.toBe('none');
+    expect(last.tool_choice).toBe('none');
+    expect(last.tools?.length).toBeGreaterThan(0);
+    expect(String(last.messages.at(-1)?.content)).toContain('This is the last step of this reply');
+  });
+
   it('delegates provider and tool operations through replay-aware executors', async () => {
     const step1 = sseStreamFrom([
       chunk({

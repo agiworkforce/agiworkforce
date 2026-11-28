@@ -84,6 +84,14 @@ function looksComplete(source: string): boolean {
   return /\n/.test(trimmed) || /^(pie|gitGraph|timeline|mindmap)/.test(trimmed);
 }
 
+/**
+ * An SVG with no shape or label in it draws nothing. Mermaid can hand one back while a streamed
+ * source is still changing under it; shown, it is a blank space, and cached, it stays blank
+ * until a reload.
+ */
+const SVG_DRAWABLE_ELEMENT =
+  /<(?:path|rect|circle|ellipse|line|polyline|polygon|text|image|use)\b/i;
+
 export type MermaidRenderResult = { svg: string } | { error: string } | null;
 
 export interface MermaidDiagramProps {
@@ -162,7 +170,13 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
         // markup, an unexpected root element) must not present as 'ready' with
         // an empty container - that is the empty-output-with-source-available
         // case the source fallback exists to prevent.
-        if (!sanitized) {
+        if (!sanitized || !SVG_DRAWABLE_ELEMENT.test(sanitized)) {
+          // While streaming, a later source replaces this one, and the end of the turn renders
+          // again; only a finished source that still draws nothing is a failure.
+          if (isStreaming) {
+            setState({ phase: 'idle' });
+            return;
+          }
           reportClientFailure({ failure: 'mermaid_render', detail: 'render' });
           setState({ phase: 'failed', reason: 'The rendered diagram had no displayable content' });
           return;
@@ -180,7 +194,7 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [diagramId, ready, source]);
+  }, [diagramId, isStreaming, ready, source]);
 
   const sourceBlock = (
     <pre className="mermaid-source">

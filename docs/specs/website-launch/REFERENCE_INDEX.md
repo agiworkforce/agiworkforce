@@ -4,7 +4,7 @@ Status: Initial inventory
 Owner: Website launch preparation
 Last updated: 2026-09-19
 
-Archive: /Users/siddhartha/Desktop/x. See reference-inventory.json for aggregate counts and reviewed-reference paths,
+Archive: a reference folder kept outside the repository. See reference-inventory.json for aggregate counts and reviewed-reference paths,
 excluding tooling virtualenv and Finder metadata. Uninspected filenames are omitted; inventory is not a claim every image was reviewed.
 
 | Company/source                       | Local reference                                                        | Capture             | Demonstrated benefit                                                             | Limitations                                                                                         | AGI workflow                                            |

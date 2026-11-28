@@ -163,7 +163,7 @@ SSO and SCIM 2.0 exist under apps/web/lib/server/sso and apps/web/lib/server/sci
 - Creating or administering a team needs plan capability `team_admin`: plan:team, plan:team_premium, plan:enterprise (packages/contracts/types/src/billing-catalog.ts:362). SSO, SCIM and admin controls need `enterprise_controls`: plan:enterprise only (billing-catalog.ts:363).
 - When an organization has no subscription of its own, team administration follows the owner's personal plan; handing ownership to someone whose plan lacks the capability fails with 409 `ORG_TRANSFER_ENTITLEMENT_REQUIRED`. [code] (apps/web/lib/services/organization-membership-service.ts:60-80)
 - Individual plans are not gates for Personal scope: personal scope allows everything the entitlement system allows; `evaluateAuthorization` returns allowed for a null workspace. Quotas and usage accounting are a different layer; see SYS-chat-turn-pipeline and the subscription pages. [inferred]
-- Product decision (owner memory, not a project document): no subscription sales on any surface before 2027-01-01. That bears on who can hold paid team seats today. [unknown] whether code gates this; not read.
+- Product decision (R-07 in docs/decisions/2026-11-28-recorded-founder-instructions.md): no subscription sales on any surface before 2027-01-01. That bears on who can hold paid team seats today. [unknown] whether code gates this; not read.
 
 **Mode rules.**
 | Mode | Authorization behavior |

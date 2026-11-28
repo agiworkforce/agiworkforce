@@ -161,7 +161,7 @@ From reading the code. Not a test result.
 - A run that needs approval stops in awaiting_approval, the routine pauses with approval_required, a notification is queued, approving resumes the same run from a saved checkpoint, denying lets it continue without that step. (source: apps/web/lib/services/schedule-service.ts:1874-1920 (brief S63.32))
 - Notification and permission review are required parts of scheduled work. (source: doc: docs/product/requirements.md (section 20))
 - A decision to add a separate notification switch for scheduled tasks to the Mobile app has been recorded. (source: doc: docs/decisions/2026-11-13-founder-decisions.md (line 21))
-- Free usage screens show only Upgrade, never meters (owner decision); credits shown on the routine card are for paid routines. (source: doc: owner memory file free-usage-upgrade-only (not opened here; cited from the session memory index))
+- Free usage screens show only Upgrade, never meters (owner decision); credits shown on the routine card are for paid routines. (source: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md (not opened here))
 
 **Acceptance criteria**
 

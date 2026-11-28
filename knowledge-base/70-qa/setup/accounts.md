@@ -37,7 +37,7 @@ Checked on 2026-11-24. All emails end in `+clerk_test@example.com`.
 The plan on a test account is granted by hand with a one-month period. After that date every chat fails with "Your plan's billing period ended", while Billing still says Active. This is a known product defect (`defects/root-causes/MANUAL-PLAN-PERIOD.md`). Until it is fixed, reset the account:
 
 ```bash
-cd ~/.cache/agi-audit/worktrees/web-lane
+cd ~/Desktop/agiworkforce      # or the checkout you were told to work in
 scripts/dev/light-job.sh pnpm dev:accounts reset basic      # or premium, ultra, team, team-member, window-nearly-full
 ```
 
@@ -48,7 +48,7 @@ A reset also clears that account's chats and usage.
 The sign-up form cannot be completed by an automated browser. This makes a new account that has never signed in, in the development sign-in service only:
 
 ```bash
-bash ~/.cache/agi-audit/web-lane/make-free-user.sh "agi-web-<any-name>+clerk_test@example.com"
+bash knowledge-base/70-qa/setup/web-local-kit/make-free-user.sh "agi-web-<any-name>+clerk_test@example.com"
 ```
 
 Then sign in as above. The age step and the terms step appear as they would for a new person. Answer as an adult. Do not try an age under 18 on an account you still need; it may lock the account.

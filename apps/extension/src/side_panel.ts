@@ -104,6 +104,7 @@ import {
   normalizeBillingPlanTier,
   getModelReasoning,
   isAutoModeModelId,
+  admitInteractiveCard,
   INTERACTIVE_CARDS_MAX_PER_MESSAGE,
   TERMINAL_AGENT_TASK_STATES,
   EFFORT_LABEL,
@@ -3093,6 +3094,7 @@ function injectStyles(): void {
       padding: 0;
       list-style: none;
     }
+    .sp-itinerary__day { margin-top: 12px; font-weight: 600; }
     .sp-itinerary__stop { display: flex; gap: 9px; }
     .sp-itinerary__pin {
       display: grid;
@@ -16094,9 +16096,13 @@ chrome.runtime.onMessage.addListener((msg: unknown) => {
       assistant.generatedFiles = [...files.values()].slice(-MAX_STORED_GENERATED_FILES_PER_MESSAGE);
     }
     if (chunk.interactiveCard) {
-      const cards = new Map((assistant.interactiveCards ?? []).map((card) => [card.cardId, card]));
-      cards.set(chunk.interactiveCard.cardId, { ...chunk.interactiveCard });
-      assistant.interactiveCards = [...cards.values()].slice(-INTERACTIVE_CARDS_MAX_PER_MESSAGE);
+      assistant.interactiveCards = [
+        ...admitInteractiveCard(
+          assistant.interactiveCards ?? [],
+          { ...chunk.interactiveCard },
+          INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+        ),
+      ];
     }
     _ctx.needsMessageRebuild = true;
     renderMessages();

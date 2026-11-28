@@ -129,7 +129,7 @@ From reading the code. Not a test result.
 3. Call minutes draw from the same usage system as chat and live voice, not a private copy.
 4. A failed call is counted as a failure and its minutes billed or waived by a stated rule.
 5. An account without voice entitlement sees no call dashboard.
-6. The Free plan view shows only Upgrade, never meters, if the product rule for Free usage screens applies (owner memory note: free-usage-upgrade-only).
+6. The Free plan view shows only Upgrade, never meters, if the product rule for Free usage screens applies (R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 

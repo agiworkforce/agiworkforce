@@ -60,12 +60,6 @@ nothing is left.
 - Wave: 4
 - Build on: web, desktop, mobile, cli, vscode, chrome
 
-## S22.19: Travel itinerary cards.
-
-- Done when: Trip plans render as a structured itinerary card (days, stops, times).
-- Wave: 4
-- Build on: web, desktop, mobile, cli, vscode, chrome
-
 ## S22.20: Flight-status cards.
 
 - Done when: Flight status answers render a flight-status card (times, gate, status).

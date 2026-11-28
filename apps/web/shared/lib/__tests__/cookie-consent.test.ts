@@ -186,7 +186,7 @@ describe('cookie consent server ledger', () => {
     expect(readCookiePreferences()).toEqual({ necessary: true, analytics: true });
   });
 
-  it('sends nothing to the ledger for a signed-out visitor, so no 401 reaches the console', async () => {
+  it('writes nothing to the ledger for a signed-out visitor and keeps the local decision', async () => {
     document.cookie = '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 
     writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
@@ -231,8 +231,10 @@ describe('a browser that sends the opt-out signal', () => {
   it('cannot be talked out of it by a later acceptance', async () => {
     document.cookie = '__client_uat=1700000000; path=/';
     optOut(true);
+    document.cookie = '__client_uat=1700000000; path=/';
     writeCookiePreferences(ALL_ACCEPTED_PREFERENCES);
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    document.cookie = '__client_uat=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 
     expect(storedRecord()['analytics']).toBe(false);
     expect(readCookiePreferences()).toEqual(NECESSARY_ONLY_PREFERENCES);

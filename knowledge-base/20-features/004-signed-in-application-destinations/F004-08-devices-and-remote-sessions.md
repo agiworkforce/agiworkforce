@@ -133,7 +133,7 @@ From reading the code. Not a test result.
 - A devices destination lists linked devices with status and last activity and lets the owner manage (rename, unlink, pair) them. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S4.21)
 - A viewer opens a session on another of the user's devices with live transcript and controls. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S4.22)
 - An action a user cannot undo asks first and names the consequence. (source: (doc: AGENTS.md section 9))
-- Remote Control is hidden in mobile v1 and review accounts need password sign-in. (source: (doc: owner memory, owner-product-decisions))
+- Remote Control is hidden in mobile v1 and review accounts need password sign-in. (source: docs/decisions/2026-11-28-recorded-founder-instructions.md, R-02 and R-09)
 
 **Acceptance criteria**
 
@@ -309,7 +309,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - What the mobile Remote flow needs on the computer side (host not read).
 - Whether Local-only users must sign in to appear in the registry.
 - Test contents were not read, only file names.
-- Whether the relay for mobile remote control is deployed (owner memory says no Fly deploy until told).
+- Whether the relay for mobile remote control is deployed (R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md: no relay deploy until the founder says so).
 
 ## Second reader's check
 

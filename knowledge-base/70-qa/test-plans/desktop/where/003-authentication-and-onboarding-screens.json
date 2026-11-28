@@ -563,7 +563,7 @@
    }
   ],
   "needs": "the AGI desktop app on a paid plan, a phone with AGI Mobile signed in to the same account, phone camera for the QR code",
-  "note": "The section returns nothing outside the desktop host and shows a paid-plan notice on Free; the owner memory says Remote Control is hidden in v1, and I did not find a v1 hide flag in this section. Account binding was not traced past the dispatcher (apps/desktop/electron/runtime/dispatcher.ts:2659).",
+  "note": "The section returns nothing outside the desktop host and shows a paid-plan notice on Free; R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md says Remote Control is hidden in v1, and I did not find a v1 hide flag in this section. Account binding was not traced past the dispatcher (apps/desktop/electron/runtime/dispatcher.ts:2659).",
   "reachable": "yes",
   "steps": [
    "In the AGI desktop app, open Settings and choose Capabilities.",

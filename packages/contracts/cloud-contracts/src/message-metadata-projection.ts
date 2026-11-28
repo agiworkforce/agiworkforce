@@ -22,6 +22,7 @@
 
 import {
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
+  orderInteractiveCards,
   parseProjectFileCitations,
 } from '@agiworkforce/types';
 
@@ -247,6 +248,20 @@ function boundAttachments(value: unknown): unknown {
     }
     return [bounded];
   });
+}
+
+/**
+ * Cards are stored in the order they are shown (the answer's own card, then utility cards, then
+ * photos), so a reopened reply looks like the live one and, when a turn's cards overflow their
+ * share, the trailing cards dropped are the least needed.
+ */
+function boundInteractiveCards(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const cards = value.filter(
+    (entry): entry is Record<string, unknown> & { kind: string } =>
+      isRecord(entry) && typeof entry['kind'] === 'string',
+  );
+  return [...orderInteractiveCards(cards), ...value.filter((entry) => !cards.includes(entry))];
 }
 
 function boundCodeExecutionResult(value: unknown): unknown {
@@ -519,6 +534,7 @@ const KEY_BOUNDERS: Record<string, (value: unknown) => unknown> = {
   thinkingSegments: boundThinkingSegments,
   codeExecutionResult: boundCodeExecutionResult,
   attachments: boundAttachments,
+  interactiveCards: boundInteractiveCards,
   thinkingContent: (value) => clip(value, PERSISTED_METADATA_MAX_THINKING_CHARS),
   thinkingSteps: (value) =>
     Array.isArray(value)
@@ -552,7 +568,8 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   codeExecutionResult: 2_000,
   agentActivity: 5_000,
   // One whole card fits. A card trimmed below its own size no longer parses and
-  // vanished when the chat was reopened; trailing cards are dropped whole instead.
+  // vanished when the chat was reopened; trailing cards are dropped whole instead,
+  // and boundInteractiveCards puts them in display order first.
   interactiveCards: INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   generatedFiles: 2_000,
   research: 2_500,

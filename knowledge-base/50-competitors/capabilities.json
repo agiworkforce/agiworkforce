@@ -19294,7 +19294,7 @@
     "S86.02"
    ],
    "comparison_ids": [],
-   "gap": "Mobile reset is unverified in the ledger. Review accounts need password sign-in (owner memory, 2026-11-20); not re-checked.",
+   "gap": "Mobile reset is unverified in the ledger. Review accounts need password sign-in (R-09 in docs/decisions/2026-11-28-recorded-founder-instructions.md); not re-checked.",
    "verification": "code inspected only",
    "urls": [
     "https://support.claude.com/en/articles/13189465-log-in-to-your-claude-account",
