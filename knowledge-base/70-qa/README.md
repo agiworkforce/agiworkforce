@@ -2,7 +2,7 @@
 id: 'QA-README'
 type: 'qa'
 title: 'QA: testing the apps like a person'
-last_reviewed: '2026-11-24'
+last_reviewed: '2026-11-27'
 ---
 
 # QA: testing the apps like a person
@@ -21,7 +21,7 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 1. [start-here/rules.md](start-here/rules.md): the owner's rules.
 2. [start-here/how-to-test-like-a-human.md](start-here/how-to-test-like-a-human.md): how to run a check and record the result.
 3. [start-here/controlling-apps-on-macos.md](start-here/controlling-apps-on-macos.md): what screen control can and cannot do with each app.
-4. [start-here/where-things-stand.md](start-here/where-things-stand.md): what is known today.
+4. [start-here/where-things-stand.md](start-here/where-things-stand.md): what is known today, and the single entry point to the verification record.
    - Design and improvement work: [product-improvement-plan.md](product-improvement-plan.md), current design revision [design-revision-3.md](design-revision-3.md).
    - Frontend audit: [frontend-audit/FRONTEND_AUDIT_AND_FIXES.md](frontend-audit/FRONTEND_AUDIT_AND_FIXES.md) and the competitor screenshots still needed, [frontend-audit/FRONTEND_REFERENCE_REQUESTS.md](frontend-audit/FRONTEND_REFERENCE_REQUESTS.md).
 5. [setup/](setup/): how to start each app locally, and the test accounts.
@@ -34,11 +34,32 @@ Everything a tester needs, whether a person or a model that controls apps on mac
 | `start-here`  | Rules, method, macOS control notes, today's status                                                                                                       |
 | `setup`       | One page per app, and `accounts.md`                                                                                                                      |
 | `test-plans`  | 7,200 items across six apps, one file per app and product area. Each item: what should happen, where the code is, where to find it in the app, the steps |
-| `results`     | `<app>/results.csv` for the tester to fill in; `basics` links to the scorecards of the 66 basic capabilities                                             |
+| `results`     | `<app>/results.csv` for the tester to fill in; `web/verifications.csv`, the verification record; `basics` links to the scorecards of the 66 basic capabilities |
 | `defects`     | `found-by-testing.csv` (testers add here), problems seen in the Web app, root causes, defects found by reading code                                      |
 | `code-status` | Per app: what the code audit says is built and whether the code it cited is still there                                                                  |
 | `evidence`    | Screenshots, recordings and logs. Existing sets are links to where they are kept outside the project; new evidence goes in `evidence/<app>/`             |
 | `tools`       | `build_plans.py` rebuilds plans, result sheets and code status from the capability ledger and keeps what testers filled in                               |
+
+## Verification record
+
+Completed verification must survive sessions and agents, and be invalidated only by a relevant change. [results/web/verifications.csv](results/web/verifications.csv) is the one tracked record for the Web app: one row per defect, gap, test item or screen, with its status, the commit the evidence was taken on, the conditions (plan, model family, effort, prompt version, surface), the repository paths whose change invalidates it, the evidence and its limits.
+
+| Column      | Meaning                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`        | `G<n>` parity gap, `B<n>` row of [defects/web-problems-seen-in-browser.csv](defects/web-problems-seen-in-browser.csv), `fbt:<id>` found by testing, `S<n.n>` test item, `coverage:<n>` row of [results/web/coverage.md](results/web/coverage.md) |
+| `level`     | `code_read`, `unit`, `mock_integration`, `real_provider` or `browser`. Rows not rechecked on 2026-11-27 got their level from the reconciliation text; treat it as provisional |
+| `status`    | `verified`, `fixed_unverified`, `not_fixed`, `failed_recheck`, `needs_setup`, `environment_blocked`, `owner_decision`, `parity`                              |
+| `commit`    | The commit the evidence was taken on. For older rows it is the latest fix commit, a lower bound, so the stale tool over-flags and never under-flags. Blank means unknown |
+| `depends_on`| Semicolon-separated paths or globs, taken from the files of the fix commits (tests, docs and other surfaces' apps removed). Blank means nothing can invalidate the row |
+
+Conditions are `key=value` pairs. OpenAI families are written as slot ids (`family:openai/gpt-balanced`); Anthropic families as tiers (`anthropic-balanced-family`), because the model-ID guard rejects the slot spelling for them.
+
+How to keep it honest:
+
+- **Check what a change invalidated:** `node knowledge-base/70-qa/tools/stale-verifications.mjs`. It lists `verified` rows whose `depends_on` paths changed since their commit (`stale`), rows touched only through hot files such as `WebChatPage.tsx`, `ChatComposerNew.tsx`, `MessageBubble.tsx`, `request-processor.ts` and `tool-loop.ts` (`smoke`, and prints the smoke pack), rows whose conditions name a plan, model family or prompt version when the plan registry, `model-families.json` or `published-prompt-versions.json` changed (`conditions`), rows with no usable base (`no_base`) and rows with no `depends_on` (`unscoped`: they cannot be invalidated, which is not the same as fresh). Options: `--base <commit>`, `--status verified,failed_recheck` or `all`, `--worktree`, `--counts`. Self-test: `node --test knowledge-base/70-qa/tools/stale-verifications.test.mjs`.
+- **Rechecks of 2026-11-27 were taken on a build made from the qa-web working tree at 21:12 on top of `16bb58ce3b`, which held uncommitted fixes.** Their `commit` is `16bb58ce3b`, so once that tree is committed every such row would read stale. After the lead commits it, run the tool with `--restamp 16bb58ce3b <new commit>` (moves only rows whose conditions say `working-tree`).
+- **Add or change a row when a check is run**, with the commit it ran on; never edit a status without new evidence. A recheck result overrides an older status: pass is `verified` at level `browser`, fail or partial is `failed_recheck`, a missing setup is `needs_setup`.
+- **Parity gap ledger:** the side-by-side working list stays at `evidence/web/2026-11-26-parity-sol/GAPS-LEDGER.md`. It is on the local machine only (`evidence/*` is ignored by `knowledge-base/.gitignore`) because it holds private evidence and model names. Its status column is superseded by `verifications.csv`: the `G<n>` rows there carry the status, the commit and what invalidates them; the ledger keeps the gap text and the screenshots.
 
 ## How this connects to the rest of the knowledge base
 
