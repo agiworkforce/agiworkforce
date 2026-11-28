@@ -623,7 +623,7 @@
                 "file": "packages/contracts/types/src/pairing.ts"
               }
             ],
-            "note": "The section returns nothing outside the desktop host and shows a paid-plan notice on Free; the owner memory says Remote Control is hidden in v1, and I did not find a v1 hide flag in this section. Account binding was not traced past the dispatcher (apps/desktop/electron/runtime/dispatcher.ts:2659)."
+            "note": "The section returns nothing outside the desktop host and shows a paid-plan notice on Free; R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md says Remote Control is hidden in v1, and I did not find a v1 hide flag in this section. Account binding was not traced past the dispatcher (apps/desktop/electron/runtime/dispatcher.ts:2659)."
           },
           {
             "id": "S3.32",

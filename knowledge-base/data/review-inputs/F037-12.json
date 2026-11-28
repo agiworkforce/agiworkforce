@@ -90,7 +90,7 @@
     },
     {
      "statement": "Free usage screens show only Upgrade, never meters.",
-     "source": "owner memory entry 'Free usage = Upgrade only'; not a repository document; its relation to this storage meter is unknown"
+     "source": "R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md; its relation to this storage meter is unknown"
     }
    ],
    "acceptance_criteria": [
@@ -360,7 +360,7 @@
    {
     "gap": "Possible conflict with the Free-usage rule",
     "affects": "Free plan on Web",
-    "evidence": "owner memory note, relation unknown",
+    "evidence": "R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md, relation unknown",
     "work_needed": "Owner confirms."
    }
   ],

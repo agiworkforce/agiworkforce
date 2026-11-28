@@ -102,7 +102,7 @@
     },
     {
      "statement": "Remote Control is hidden in mobile v1 and review accounts need password sign-in.",
-     "source": "(doc: owner memory, owner-product-decisions)"
+     "source": "docs/decisions/2026-11-28-recorded-founder-instructions.md, R-02 and R-09"
     }
    ],
    "acceptance_criteria": [
@@ -533,7 +533,7 @@
    "What the mobile Remote flow needs on the computer side (host not read).",
    "Whether Local-only users must sign in to appear in the registry.",
    "Test contents were not read, only file names.",
-   "Whether the relay for mobile remote control is deployed (owner memory says no Fly deploy until told)."
+   "Whether the relay for mobile remote control is deployed (R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md: no relay deploy until the founder says so)."
   ]
  },
  "corrections": [

@@ -122,7 +122,7 @@ From reading the code. Not a test result.
 - The user can export a notebook (sources, notes, chats) as a file. Marked not applicable. (source: brief S37.35)
 - No notes, saved answers or notebook export, as the leaders do not offer them. (source: doc: docs/decisions/2026-09-27-founder-decisions.md:102-105)
 - Aggregate storage quota across all of a user's projects, enforced in the upload path. (source: doc: docs/decisions/wire-or-cut.md:375-379 (numbers there are older; the catalog is current))
-- Free usage screens show only Upgrade, never meters. (source: owner memory entry 'Free usage = Upgrade only'; not a repository document; its relation to this storage meter is unknown)
+- Free usage screens show only Upgrade, never meters. (source: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md; its relation to this storage meter is unknown)
 
 **Acceptance criteria**
 
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **No notebook export** Affects: All apps. Evidence: no code found; brief S37.35. Work needed: Only if the owner reverses the founder decision.
 - **Meter hidden on the Sources tab and on other apps** Affects: Web Sources tab, Mobile, CLI. Evidence: SourcesPanel.tsx has no storage text. Work needed: Add where people upload.
 - **Meter is account-wide but sits in a notebook screen** Affects: Web, Desktop. Evidence: file-storage.ts:30-51. Work needed: Label as account storage.
-- **Possible conflict with the Free-usage rule** Affects: Free plan on Web. Evidence: owner memory note, relation unknown; Free has a 500 MiB cap so the meter shows on Free (billing-catalog.ts:619). Work needed: Owner confirms.
+- **Possible conflict with the Free-usage rule** Affects: Free plan on Web. Evidence: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md, relation unknown; Free has a 500 MiB cap so the meter shows on Free (billing-catalog.ts:619). Work needed: Owner confirms.
 - Not built on: Mobile, CLI, VS Code, Chrome (from the capability ledger).
 
 **Depends on**
