@@ -394,7 +394,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             part.toLowerCase() === match.toLowerCase() ? (
               <mark
                 key={`highlight-${partIndex}-${part.slice(0, 10)}`}
-                className="bg-warning-fill/10 font-semibold"
+                className="bg-warning-fill/30 font-semibold text-foreground"
               >
                 {part}
               </mark>
@@ -462,7 +462,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
     >
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="max-h-[80vh] max-w-3xl p-0"
+          className="top-[10dvh] max-h-[80dvh] max-w-3xl translate-y-0 p-0"
           onOpenAutoFocus={(event) => {
             // React applies `autoFocus` during commit, before DialogContent
             // reads what to restore on close, so the field autofocused itself
@@ -657,7 +657,9 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
               {canFilterConversations && (
                 <>
                   {' '}
-                  ({stats.sessionMatches} conversations, {stats.messageMatches} messages
+                  ({stats.sessionMatches}{' '}
+                  {stats.sessionMatches === 1 ? 'conversation' : 'conversations'}
+                  {stats.messageMatches > 0 ? `, ${stats.messageMatches} messages` : ''}
                   {stats.projectMatches > 0 ? `, ${stats.projectMatches} projects` : ''}
                   {stats.fileMatches > 0 ? `, ${stats.fileMatches} files` : ''}
                   {stats.documentMatches > 0

@@ -68,7 +68,7 @@ describe('shared UI i18n', () => {
     render(<Sidebar {...sidebarProps} />);
 
     expect(screen.getByText('Nouvelle discussion')).toBeTruthy();
-    expect(screen.getByText('Rechercher')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rechercher' })).toBeTruthy();
     expect(screen.getByText('Aucune conversation')).toBeTruthy();
     expect(screen.queryByText('New Chat')).toBeNull();
   });

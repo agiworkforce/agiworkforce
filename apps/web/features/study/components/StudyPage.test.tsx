@@ -276,7 +276,7 @@ describe('deleting a session', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Eigenvalues for the exam');
     expect(dialog).toHaveTextContent(/and its messages/);
-    expect(dialog).toHaveTextContent(/can’t be undone/);
+    expect(dialog).toHaveTextContent(/Recently deleted/);
     expect(mocks.deleteConversation).not.toHaveBeenCalled();
   });
 

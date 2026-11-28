@@ -99,7 +99,7 @@ function quoted(label: string | null | undefined, fallback: string): string {
 export function conversationDeleteConfirm(title: string | null | undefined) {
   return {
     title: 'Delete chat?',
-    description: `${quoted(title, 'This chat')} and its messages will be removed from your chats. This can’t be undone. Images and videos made here stay in your library.`,
+    description: `${quoted(title, 'This chat')} and its messages move to Recently deleted in Settings, where you can restore them for 30 days. Images and videos made here stay in your library.`,
     confirmLabel: 'Delete chat',
   } satisfies DestructiveConfirmCopy;
 }
