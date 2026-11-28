@@ -68,9 +68,7 @@ describe('describeConnectorSetup', () => {
         'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
       ],
     });
-    expect(requirement?.message).toBe(
-      'Gmail needs CONNECTOR_OAUTH_PROVIDERS_JSON, CONNECTOR_OAUTH_GMAIL_CLIENT_ID and CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET on this deployment.',
-    );
+    expect(requirement?.message).toBe("Connecting Gmail isn't available here yet.");
   });
 
   it('narrows to the client pair once the descriptor exists', () => {
@@ -80,8 +78,7 @@ describe('describeConnectorSetup', () => {
         'CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_ID',
         'CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_SECRET',
       ],
-      message:
-        'Google Drive needs CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_ID and CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_SECRET on this deployment.',
+      message: "Connecting Google Drive isn't available here yet.",
     });
   });
 
@@ -99,8 +96,7 @@ describe('describeConnectorSetup', () => {
     expect(describeConnectorSetup('notion', 'Notion')).toMatchObject({
       kind: 'oauth-redirect-base',
       missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'],
-      message:
-        'Notion needs CONNECTOR_OAUTH_REDIRECT_BASE_URL set to a public HTTPS origin on this deployment.',
+      message: "Connecting Notion isn't available here yet.",
     });
   });
 
@@ -109,7 +105,7 @@ describe('describeConnectorSetup', () => {
     expect(describeConnectorSetup('github', 'GitHub')).toMatchObject({
       kind: 'github-app',
       missingEnv: ['GITHUB_APP_ID', 'GITHUB_APP_PRIVATE_KEY_BASE64'],
-      message: 'GitHub needs GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY_BASE64 on this deployment.',
+      message: "Connecting GitHub isn't available here yet.",
     });
     mocks.missingGithubVars = [];
     expect(describeConnectorSetup('github', 'GitHub')).toBeNull();
@@ -183,7 +179,7 @@ describe('describeConnectorSetup', () => {
     expect(describeDiscoveredConnectorSetup('io.github.someone/tool', 'Tool')).toBeNull();
     delete process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'];
     expect(describeDiscoveredConnectorSetup('io.github.someone/tool', 'Tool')?.message).toBe(
-      'Tool needs CONNECTOR_OAUTH_REDIRECT_BASE_URL set to a public HTTPS origin on this deployment.',
+      "Connecting Tool isn't available here yet.",
     );
   });
 
@@ -194,5 +190,21 @@ describe('describeConnectorSetup', () => {
     const requirement = describeConnectorSetup('slack', 'Slack');
     expect(JSON.stringify(requirement)).not.toContain('super-secret-id');
     expect(requirement?.missingEnv).toEqual(['CONNECTOR_OAUTH_SLACK_CLIENT_SECRET']);
+  });
+
+  it('keeps every server variable name out of the message a person reads', () => {
+    delete process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'];
+    mocks.missingGithubVars = ['GITHUB_APP_ID'];
+    const requirements = ['gmail', 'google-drive', 'notion', 'github', 'slack'].map((id) =>
+      describeConnectorSetup(id, id),
+    );
+    mocks.missingGithubVars = [];
+    for (const requirement of requirements) {
+      expect(requirement?.missingEnv.length).toBeGreaterThan(0);
+      for (const name of requirement?.missingEnv ?? []) {
+        expect(requirement?.message).not.toContain(name);
+      }
+      expect(requirement?.message).not.toMatch(/[A-Z][A-Z0-9]+_[A-Z0-9_]+/);
+    }
   });
 });

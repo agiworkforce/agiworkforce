@@ -937,8 +937,7 @@ describe('WebSettingsModal connectors while connectors are coming soon', () => {
     expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
     expect(screen.queryByText('Connectors are unavailable right now')).toBeNull();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^Add$/ }));
-    expect(await screen.findByRole('menuitem', { name: 'Browse connectors' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Add$/ })).toBeNull();
     expect(screen.queryByRole('menuitem', { name: 'Add custom connector' })).toBeNull();
   }, 15_000);
 });

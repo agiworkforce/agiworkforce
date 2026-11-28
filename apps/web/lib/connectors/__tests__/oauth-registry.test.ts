@@ -5,6 +5,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
+import { logger } from '@/lib/logger';
 import {
   __resetConnectorOAuthRegistryCacheForTests,
   buildAuthorizationUrl,
@@ -190,6 +191,17 @@ describe('connector OAuth registry, redirect URI', () => {
     vi.stubEnv('NODE_ENV', 'production');
     process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'] = 'http://app.example.com';
     expect(getConnectorOAuthRedirectUri()).toBeNull();
+    vi.stubEnv('NODE_ENV', previous ?? 'test');
+  });
+  it('reports an unusable callback origin once, not on every lookup', () => {
+    const previous = process.env.NODE_ENV;
+    vi.stubEnv('NODE_ENV', 'production');
+    process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'] = 'http://once.example.com';
+    vi.mocked(logger.error).mockClear();
+    for (let lookup = 0; lookup < 5; lookup += 1) {
+      expect(getConnectorOAuthRedirectUri()).toBeNull();
+    }
+    expect(logger.error).toHaveBeenCalledTimes(1);
     vi.stubEnv('NODE_ENV', previous ?? 'test');
   });
 });

@@ -2210,7 +2210,7 @@ export function SettingsModal({
         );
       }
       const customAction =
-        activeSection === 'connectors' ? (
+        activeSection === 'connectors' && adapter?.addCustomConnector ? (
           <Menu
             align="end"
             portalled={false}
@@ -2236,11 +2236,9 @@ export function SettingsModal({
                 <MenuItem close={close} onSelect={browseDirectory}>
                   {BROWSE_CONNECTORS_LABEL}
                 </MenuItem>
-                {adapter?.addCustomConnector ? (
-                  <MenuItem close={close} onSelect={() => changeCustomConnectorOpen(true)}>
-                    {ADD_CUSTOM_CONNECTOR_LABEL}
-                  </MenuItem>
-                ) : null}
+                <MenuItem close={close} onSelect={() => changeCustomConnectorOpen(true)}>
+                  {ADD_CUSTOM_CONNECTOR_LABEL}
+                </MenuItem>
               </>
             )}
           </Menu>

@@ -38,6 +38,8 @@ import {
   isConnectorScopeCeilingEnforced,
 } from '@/lib/connectors/oauth-scope-allowlist';
 
+const NO_CALLBACK_ORIGIN_MESSAGE = "Connecting this server isn't available here yet.";
+
 export type McpAuthorizationStart =
   | { status: 'redirect'; authorizationUrl: string; state: string }
   /**
@@ -192,10 +194,7 @@ export async function beginMcpAuthorization(
     return {
       status: 'error',
       reason: 'no-client-identity',
-      message:
-        'This deployment has no public HTTPS origin configured, so it cannot publish a client ' +
-        'identity or receive an OAuth callback. Set CONNECTOR_OAUTH_REDIRECT_BASE_URL to a public ' +
-        'HTTPS URL.',
+      message: NO_CALLBACK_ORIGIN_MESSAGE,
     };
   }
 
@@ -233,9 +232,7 @@ export async function beginMcpAuthorization(
     return {
       status: 'error',
       reason: 'no-client-identity',
-      message:
-        'This deployment has no HTTPS origin configured, so it cannot receive an OAuth callback. ' +
-        'Set CONNECTOR_OAUTH_REDIRECT_BASE_URL.',
+      message: NO_CALLBACK_ORIGIN_MESSAGE,
     };
   }
 

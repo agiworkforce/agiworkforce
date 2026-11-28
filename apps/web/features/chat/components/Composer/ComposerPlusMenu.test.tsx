@@ -247,6 +247,16 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(screen.getByRole('menuitem', { name: 'Add custom connector' })).toBeInTheDocument();
   });
 
+  it('marks the Connectors row Upgrade when the plan does not include connectors', () => {
+    const { unmount } = renderMenu({ connectorsNeedUpgrade: true });
+    const locked = screen.getByRole('button', { name: /^Connectors/ });
+    expect(within(locked).getByText('Upgrade')).toBeInTheDocument();
+    unmount();
+    renderMenu();
+    const open = screen.getByRole('button', { name: /^Connectors/ });
+    expect(within(open).queryByText('Upgrade')).not.toBeInTheDocument();
+  });
+
   it('lists the skills under the Skills row and selects one', () => {
     const { props } = renderMenu();
 

@@ -330,7 +330,8 @@ function DirectorySectionPanel({
     countActiveFilters(selection) > 0 &&
     visible.length === 0 &&
     data.loading !== true &&
-    !data.error;
+    !data.error &&
+    !data.emptyCopy;
   const quickAdd = useMemo(
     () =>
       unfiltered

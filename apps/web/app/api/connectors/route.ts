@@ -159,7 +159,8 @@ function unreachableResponse(serverName: string, error: McpProbeError): NextResp
 function setupEntry(requirement: ConnectorSetupRequirement): ConnectorSetupEntry {
   return {
     kind: requirement.kind,
-    missingEnv: [...requirement.missingEnv],
+    // Server variable names never reach a browser; the key stays for clients whose schema requires it.
+    missingEnv: [],
     message: requirement.message,
   };
 }
