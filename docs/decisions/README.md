@@ -34,6 +34,7 @@ its date; a later record or the code can supersede it):
 - `2026-09-15-founder-decisions.md`
 - `2026-09-27-founder-decisions.md`
 - `2026-11-10-founder-decisions.md`
+- `2026-11-27-founder-decisions.md`
 - `wire-or-cut.md`
 
 Archived source material:

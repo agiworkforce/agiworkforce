@@ -1,9 +1,12 @@
 import 'server-only';
 
 import {
+  ALL_PLATFORM_CAPABILITIES,
+  SELF_SERVE_PAID_PLAN_TIERS,
   SYNCED_APP_SURFACES,
   canUseBillingPlanCapability,
   connectorsReleased,
+  getPlanMaxScheduledTasks,
   type PlatformCapability,
   type SyncedAppSurface,
 } from '@agiworkforce/types';
@@ -53,6 +56,53 @@ export function productCapabilityFacts(
         connectorsReleased() ||
         input.allowSelectiveConnectors === true),
   );
+}
+
+export const SCHEDULES_PLAN_FEATURE = 'schedules';
+
+export const OFFICE_FILES_PLAN_FEATURE = 'officeFiles';
+
+export interface PlanLockedFeaturesInput extends ProductCapabilityFactsInput {
+  readonly schedulesOffered: boolean;
+  /** The turn's file tool makes text files only, where a paid plan makes Office files too. */
+  readonly textFilesOnly?: boolean;
+}
+
+/**
+ * What this account's plan leaves out that a self-serve paid plan includes on
+ * the same surface, so the chat can say a request needs another plan instead
+ * of staying silent or implying the feature is set up. A capability counts only
+ * when the plan is the one layer that denies it; anything a surface, operator,
+ * account or workspace closes, or that no plan offers yet, stays out.
+ */
+export function productPlanLockedFeatures(input: PlanLockedFeaturesInput): readonly string[] {
+  const document = buildMeCapabilityHandshake({
+    userId: input.userId,
+    tier: input.tier,
+    surface: syncedSurface(input.surface),
+    cloudExecutionDeploymentEnabled: input.cloudExecutionDeploymentEnabled,
+    ...input.exclusions,
+  });
+  const paidGrants = SELF_SERVE_PAID_PLAN_TIERS.map(
+    (tier) => new Set(productCapabilityFacts({ ...input, tier })),
+  );
+  const capabilities = ALL_PLATFORM_CAPABILITIES.filter((capability) => {
+    const layers = document.deniedBy[capability];
+    return (
+      layers?.length === 1 &&
+      layers[0] === 'tier' &&
+      paidGrants.some((granted) => granted.has(capability))
+    );
+  });
+  const schedulesLocked =
+    input.schedulesOffered &&
+    getPlanMaxScheduledTasks(input.tier) === 0 &&
+    SELF_SERVE_PAID_PLAN_TIERS.some((tier) => getPlanMaxScheduledTasks(tier) !== 0);
+  return [
+    ...capabilities,
+    ...(schedulesLocked ? [SCHEDULES_PLAN_FEATURE] : []),
+    ...(input.textFilesOnly === true ? [OFFICE_FILES_PLAN_FEATURE] : []),
+  ];
 }
 
 export function productArtifactConnectors(

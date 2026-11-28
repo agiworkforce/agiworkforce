@@ -1,0 +1,5 @@
+{
+  "_comment": "The file formats the file tool offers an account on each plan, as offeredFileFormats in apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts reads them from the tool definitions. The chat-prompt corpus renders the product overview's file line from these; apps/web/lib/prompts/__tests__/chat-system-prompt-v22.test.ts fails when they drift from the product.",
+  "free": ".txt, .md and .csv",
+  "pro": ".docx, .pptx, .xlsx, .pdf and .csv"
+}

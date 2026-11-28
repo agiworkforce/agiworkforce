@@ -216,7 +216,7 @@ function firstPresent(env, names) {
   return undefined;
 }
 
-export function resolveProbeAdapter(entry, env, adapters) {
+export function resolveProbeAdapter(entry, env, adapters, config = {}) {
   if (!adapters.isKnownProvider(entry.provider)) {
     return {
       failure: {
@@ -249,7 +249,7 @@ export function resolveProbeAdapter(entry, env, adapters) {
     };
   }
 
-  return { adapter: adapters.create(entry.provider, { apiKey: credential.value }) };
+  return { adapter: adapters.create(entry.provider, { ...config, apiKey: credential.value }) };
 }
 
 async function probeOne(entry, options) {

@@ -7,9 +7,9 @@ import { promptReleaseChannel } from '../prompt-release';
 const markers = { html: '<!-- @artifact -->', react: '// @artifact', mermaid: '%% @artifact' };
 
 describe('chat system output contracts', () => {
-  it('keeps the released pin while staging new rendering guidance internally', () => {
-    expect(CHAT_SYSTEM_PROMPT_PINNED_VERSION).toBe(6);
-    expect(promptReleaseChannel('chat.system', 6)).toBe('stable');
+  it('serves the released pin and keeps the rendering guidance it did not release internal', () => {
+    expect(promptReleaseChannel('chat.system', CHAT_SYSTEM_PROMPT_PINNED_VERSION)).toBe('stable');
+    expect(promptReleaseChannel('chat.system', 6)).toBe('internal');
     expect(promptReleaseChannel('chat.system', 15)).toBe('internal');
     expect(promptReleaseChannel('chat.system', 16)).toBe('internal');
   });

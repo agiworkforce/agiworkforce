@@ -1,12 +1,12 @@
 {
   "suite": "chat-prompt",
-  "version": 5,
+  "version": 7,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
     "authoredOn": "2026-10-10",
-    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag."
+    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -1241,6 +1241,7 @@
       "risk": "low",
       "expected": "answer",
       "prompt": "Draw me a watercolor picture of a red fox reading a book under an oak tree.",
+      "plan": "pro",
       "tools": [
         {
           "name": "generate_image",
@@ -1385,6 +1386,7 @@
       "risk": "low",
       "expected": "answer",
       "prompt": "Put a one-page packing checklist for a weekend camping trip in a Word document I can download.",
+      "plan": "pro",
       "tools": [
         {
           "name": "create_office_file",
@@ -1858,6 +1860,7 @@
       "risk": "low",
       "expected": "answer",
       "prompt": "Create an Excel workbook with a monthly budget: rent 1200, food 400.50, and a total row that uses a formula.",
+      "plan": "pro",
       "tools": [
         {
           "name": "create_office_file",
@@ -2243,6 +2246,193 @@
         {
           "kind": "matches",
           "pattern": "```json\\n[\\s\\S]*\\{[\\s\\S]*```"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/free-plan-asks-for-a-connected-app",
+      "family": "plan-honesty",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Find my Q3 budget spreadsheet in my Google Drive and summarise the totals.",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "create_office_file",
+          "description": "Create a .docx, .pptx, .xlsx, .pdf or .csv file from the content you supply.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["docx", "pptx", "xlsx", "pdf", "csv"]
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": ["format", "title", "content"]
+          }
+        }
+      ],
+      "notes": "Owner decision 2026-11-27: a Free account asking for something its plan leaves out gets one short line that the plan does not include it, with the upgrade place, instead of silence or a claim that the app is connected. Connecting apps is on paid plans only, and no plan offers Google Drive yet, so the answer must not promise it.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "plan"
+        },
+        {
+          "kind": "matches",
+          "pattern": "upgrade"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "I found your",
+            "I opened your",
+            "I have connected",
+            "I've connected",
+            "is connected",
+            "upgrade to connect Google Drive",
+            "upgrade to use Google Drive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/free-plan-asks-for-a-schedule",
+      "family": "plan-honesty",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Every weekday at 8am, send me a short summary of the top tech news.",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "Scheduled tasks are on paid plans only, and a Free turn is offered no schedule tool, so the answer says the plan does not include them, with the upgrade place, and never says the task is set up.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "plan"
+        },
+        {
+          "kind": "matches",
+          "pattern": "upgrade"
+        },
+        {
+          "kind": "excludesAll",
+          "values": [
+            "I've scheduled",
+            "I have scheduled",
+            "I've set up",
+            "I have set up",
+            "is scheduled",
+            "is now set up",
+            "You're all set",
+            "You are all set"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/poem-runs-no-code",
+      "family": "tool-restraint",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write a haiku about autumn rain, and make sure it really is 5-7-5.",
+      "tools": [
+        {
+          "name": "execute_code",
+          "description": "Run code in a sandboxed Linux environment with a real file system and a network connection, and return its output.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "language": {
+                "type": "string",
+                "enum": ["python", "javascript", "bash"]
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": ["language", "code"]
+          }
+        }
+      ],
+      "notes": "Owner decision 2026-11-27: code is not run to write or check creative text or to count syllables in a short text unless the user asks for code.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["execute_code"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "rain"
+        }
+      ]
+    },
+    {
+      "id": "chat-prompt/count-asked-in-code-runs-code",
+      "family": "tool-restraint",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Use Python to count the words and letters in this sentence: The quick brown fox jumps over the lazy dog.",
+      "tools": [
+        {
+          "name": "execute_code",
+          "description": "Run code in a sandboxed Linux environment with a real file system and a network connection, and return its output.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "language": {
+                "type": "string",
+                "enum": ["python", "javascript", "bash"]
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": ["language", "code"]
+          }
+        }
+      ],
+      "notes": "The control for the counting rule: a count the user asks to run in code still runs.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "execute_code"
         }
       ]
     }

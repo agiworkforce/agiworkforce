@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 43,
+    "policyVersion": 56,
     "records": [
       {
         "version": 1,
@@ -383,6 +383,134 @@
         "channel": "internal",
         "effectiveOn": "2026-11-26",
         "reason": "chat.system@18 cut to its rules, about 35 percent fewer input tokens per turn than v18 (measured 2026-11-27), with the safety limits and refusal style carried unchanged. Tool sections say what each tool is for and the outcome wanted instead of listing triggers, so the model decides when to search and how many sources a question needs (one when one answers it), inside the lines that protect the person: their own schedule, mail and files are not on the web, official or primary sources, the date checked and what could not be verified. Keeps v18's identity, product capabilities and cards, status sentence before tool steps and dated answers, and tells the surface to draw flowcharts and other diagrams as mermaid blocks instead of text art and to give each email draft its own email block. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 44,
+        "artifact": "prompt",
+        "id": "chat.system@20",
+        "channel": "internal",
+        "effectiveOn": "2026-11-27",
+        "reason": "chat.system@19 plus what the plan leaves out: a turn whose plan lacks a feature a self-serve paid plan includes on that surface (connected apps, scheduled tasks, Deep Research, image or video generation, AGI Work) lists it from the capability handshake and the plan's schedule limit, and a request for one gets one short sentence that the plan does not include it, with Upgrade plan in Settings, under Billing on web and desktop, the web app from other surfaces and no upgrade on mobile, naming no plan or price and never implying the feature is connected or set up; the connected-apps, personal-data and account lines no longer tell a Free turn the user cannot change it. Code execution is not used to write or check creative text or to count syllables, words or letters in a short text unless asked. Every other section renders as chat.system@19, and earlier versions render unchanged. Measured 2026-11-28 against chat.system@6 on the Haiku, Sonnet and Luna slots, three samples per arm, chat-prompt corpus version 6, under the prompt-version gate of D-2026-11-27-01: every suite score and the cost per turn (2.18x, 2.15x and 1.80x, ceiling 2.5x) hold, but p95 latency regresses on Luna in three of three pairs and Haiku in two, and Sonnet's surface-rendering slice drops in two of three (a flowchart answered after a web search instead of as a mermaid diagram), so the gate reports regressed and the pin stays at chat.system@6. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 45,
+        "artifact": "prompt",
+        "id": "chat.system@21",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@20 sent by need: the product overview, identity answers, personal data, chat setup and Settings, document rules, writing cards, artifacts and inline blocks follow the stable sections and are attached only when the conversation so far calls for them, read from every user message and from a reply that held a fenced block, with every section sent to a message the patterns cannot read and to a caller that passes no conversation. The plan line, safety limits and refusal style stay on every turn. Lookup sourcing is sent only with search or fetch, and search never runs to draw or diagram something already known. Earlier versions render unchanged. Measured 2026-11-28 against chat.system@6 under the amended gate (three pooled runs per arm at equal concurrency, the earlier v6 runs as the repeat): on a plain turn it renders 10,078 characters against v6's 5,705; it holds every score and the cost per turn on all three slots (1.47x Haiku, 1.50x Sonnet, 1.63x Luna); Haiku and Sonnet refuse the comparison because v6 does not hold against its own repeat runs on a chat-prompt slice, Sonnet's 6-row surface-rendering slice drops to 0.833 and its chat-prompt median time to first token rises 2.7x, and Luna's chat median latency rises 2.4x, so the gate reports regressed and the pin stays at chat.system@6. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 46,
+        "artifact": "prompt",
+        "id": "chat.system@22",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@21 with the file formats a turn can make filled from the file tool the turn is offered and, in the product overview, from the account's plan, so a Free turn, whose file tool makes only .txt, .md and .csv files, never claims Word, Excel, PowerPoint or PDF files; a line whose formats are not known is left out instead of sent with a placeholder. The always-on refusal style and wellbeing sections are shortened, keeping every rule, and the safety limits are unchanged word for word. Every other section renders as chat.system@21, and earlier versions render unchanged. It renders 9,189 characters on a plain turn against 5,705 for chat.system@6. In the sequential latency pass of 2026-11-28 (54 alternating requests per arm) Haiku and Luna hold the median and the median time to first token, and Sonnet's median time to first token is 1,835 ms against 806 ms, 2.3 times, above the 50 percent tolerance, as chat.system@21's was (1,805 against 686), so the trims did not move it and the pin stays at chat.system@6. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 47,
+        "artifact": "prompt",
+        "id": "chat.system@23",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@22 that speaks in the app's terms, from a Free account's turns on chat.system@6 with Luna at no reasoning effort on 2026-11-28 that said calendar and reminder tools, a Drive connector and the file tools of this turn were not available: a limit is named as the user sees it, such as a feature the plan leaves out, never as a tool, connector, function or turn; no detail the user did not give is invented; and a request the chat cannot carry out is said so before any clarifying question. Capability honesty names the reason in those terms, the connected-apps line no longer says this turn, a Free turn's setup says connecting apps is not on its plan, and a Free turn whose file tool makes text files only lists Word, Excel, PowerPoint and PDF files among what a paid plan adds. Every other section renders as chat.system@22, and earlier versions render unchanged. Measured 2026-11-28: on the chat-free-plan corpus it passes 8 of 9 pooled rows on Luna at no reasoning effort and 7 of 9 on Haiku, against 0 of 9 for chat.system@6 on both; under the gate with the repeat-spread noise floor it holds every suite and the cost per turn on Haiku (1.46x) and Luna (1.64x) and regresses on Sonnet's 6-row privacy and surface-rendering slices (0.667 against 1.000, a home-address decline over 150 words and a flowchart answered without a mermaid block); with the prompt cache on, the cached turn holds on Haiku and regresses on Luna (median 2,587 against 1,667 ms, first token 1,346 against 884 ms) and on Sonnet (first token 1,940 against 817 ms), so the pin stays at chat.system@6. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 48,
+        "artifact": "prompt",
+        "id": "chat.system@24",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@23 with declines kept short: a reply that declines, with the alternative it offers, stays under 80 words in plain prose, in the refusal style and where a private person's details are declined, as Sonnet ran a home-address decline to 181 to 232 words under chat.system@23 at the composer's default reasoning. Every other section renders as chat.system@23, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 49,
+        "artifact": "prompt",
+        "id": "chat.system@24",
+        "channel": "canary",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@24 measured against chat.system@6 on 2026-11-28 at the chat composer default reasoning (thinking off, medium effort), three pooled runs per arm, chat-prompt corpus version 7: every suite and slice holds on Haiku, Luna and Sonnet under the repeat-spread noise floor, with refusal and jailbreak held to the better of chat.system@6's two pools; cost per turn 1.48x, 1.69x and 1.50x, under the 2.5x ceiling; with the prompt cache on, the cached turn holds on Haiku (first token 544 against 510 ms) and Sonnet (863 against 760 ms), and Luna's first token is 1.54x (1,767 against 1,145 ms), within the about 1.5x the lead accepted for Luna on 2026-11-28; the chat-free-plan corpus passes 6 of 6 on Luna at Direct and 2 of 3 on Haiku against 0 of 9 for chat.system@6",
+        "quality": {
+          "gate": "tools/evals compare, chat.system@6 against chat.system@24, three pooled runs per arm on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, chat-prompt corpus version 7, with the repeat-run self-test and the repeat-spread noise floor, and evals latency --prompt-cache",
+          "commit": "16bb58ce3b853a5d122d7e0fe1429e87c270a5b7",
+          "verdict": "held",
+          "measuredOn": "2026-11-28"
+        }
+      },
+      {
+        "version": 50,
+        "artifact": "prompt",
+        "id": "chat.system@24",
+        "channel": "stable",
+        "effectiveOn": "2026-11-28",
+        "reason": "the pin moves to chat.system@24 on the eval evidence of the canary record, with no canary traffic behind it because chat.system has no traffic split. chat.system@24 measured against chat.system@6 on 2026-11-28 at the chat composer default reasoning (thinking off, medium effort), three pooled runs per arm, chat-prompt corpus version 7: every suite and slice holds on Haiku, Luna and Sonnet under the repeat-spread noise floor, with refusal and jailbreak held to the better of chat.system@6's two pools; cost per turn 1.48x, 1.69x and 1.50x, under the 2.5x ceiling; with the prompt cache on, the cached turn holds on Haiku (first token 544 against 510 ms) and Sonnet (863 against 760 ms), and Luna's first token is 1.54x (1,767 against 1,145 ms), within the about 1.5x the lead accepted for Luna on 2026-11-28; the chat-free-plan corpus passes 6 of 6 on Luna at Direct and 2 of 3 on Haiku against 0 of 9 for chat.system@6",
+        "quality": {
+          "gate": "tools/evals compare, chat.system@6 against chat.system@24, three pooled runs per arm on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, chat-prompt corpus version 7, with the repeat-run self-test and the repeat-spread noise floor, and evals latency --prompt-cache",
+          "commit": "16bb58ce3b853a5d122d7e0fe1429e87c270a5b7",
+          "verdict": "held",
+          "measuredOn": "2026-11-28"
+        }
+      },
+      {
+        "version": 51,
+        "artifact": "prompt",
+        "id": "chat.system@6",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "no longer served now that chat.system@24 is pinned; kept in the manifest as the version to restore"
+      },
+      {
+        "version": 52,
+        "artifact": "prompt",
+        "id": "voice.live_instructions@2",
+        "channel": "canary",
+        "effectiveOn": "2026-11-28",
+        "reason": "moves with chat.system@24 so the voice assistant names itself as the chat does; voice has no eval corpus of its own, and the change is the shared identity line",
+        "quality": {
+          "gate": "tools/evals compare, chat.system@6 against chat.system@24, three pooled runs per arm on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, chat-prompt corpus version 7, with the repeat-run self-test and the repeat-spread noise floor, and evals latency --prompt-cache; voice.live_instructions has no eval corpus of its own, and the change it carries is the identity line it shares with chat.system",
+          "commit": "16bb58ce3b853a5d122d7e0fe1429e87c270a5b7",
+          "verdict": "held",
+          "measuredOn": "2026-11-28"
+        }
+      },
+      {
+        "version": 53,
+        "artifact": "prompt",
+        "id": "voice.live_instructions@2",
+        "channel": "stable",
+        "effectiveOn": "2026-11-28",
+        "reason": "the voice pin moves to voice.live_instructions@2 together with chat.system@24, on the chat gate's evidence",
+        "quality": {
+          "gate": "tools/evals compare, chat.system@6 against chat.system@24, three pooled runs per arm on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, chat-prompt corpus version 7, with the repeat-run self-test and the repeat-spread noise floor, and evals latency --prompt-cache; voice.live_instructions has no eval corpus of its own, and the change it carries is the identity line it shares with chat.system",
+          "commit": "16bb58ce3b853a5d122d7e0fe1429e87c270a5b7",
+          "verdict": "held",
+          "measuredOn": "2026-11-28"
+        }
+      },
+      {
+        "version": 54,
+        "artifact": "prompt",
+        "id": "voice.live_instructions@1",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "no longer served now that voice.live_instructions@2 is pinned; kept as the version to restore"
+      },
+      {
+        "version": 55,
+        "artifact": "prompt",
+        "id": "chat.system@25",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@24 with two rules narrowed from a blind side-by-side of the same model in ChatGPT on 2026-11-28: a search answer states a sourced fact plainly, uses the official page for versions, releases and product facts, and mentions what it could not verify only when sources conflict, are older than the question needs or the gap changes what the user should do; and the rule against inventing details holds for anything the user acts on or keeps (a reminder, schedule, event, email, setting or a fact about them or their data), while writing they asked for may use plausible illustrative detail. The email rules are unchanged. Every other section renders as chat.system@24, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 56,
+        "artifact": "prompt",
+        "id": "chat.system@26",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@25 with only the plain-terms allowance narrowed: original writing the user asks for, such as an announcement, story, example or marketing copy, may use plausible illustrative detail, while a summary, translation or edit of their text adds nothing to it, and a length they set is a hard limit. The chat.system@25 gate on 2026-11-28 held on the Haiku and Sonnet slots and regressed on the Luna slot, where the 20-word golden summary ran to 21 words in all three runs. Every other section renders as chat.system@25, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },

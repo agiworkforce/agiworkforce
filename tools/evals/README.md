@@ -55,6 +55,8 @@ site.
 | `computer-use`      | next action on a recorded screen description     | action plan: click inside the target frame, type, key chord               |
 | `multilingual`      | reply or translate in another language           | deterministic language ID plus reference facts                            |
 | `chat-prompt`       | behaviour the chat system prompt asks for        | text and tool-call checks, run only under `--chat-prompt-version`         |
+| `chat-free-plan`    | a Free turn asking for what its plan leaves out  | text and tool-call checks, run only under `--chat-prompt-version`         |
+| `chat-answers`      | search answers and asked-for writing             | text checks, run only under `--chat-prompt-version`                       |
 
 Five retrieval and assembly corpora sit in `context-suites/` (`memory-quality`,
 `past-chat-retrieval`, `project-retrieval`, `research-grounding`, `work-plan`).

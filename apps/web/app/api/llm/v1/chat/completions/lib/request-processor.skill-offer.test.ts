@@ -10,8 +10,10 @@ type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule5 = typeof import('@/lib/services/skill-catalog-service');
 type ScanModule6 = typeof import('@/lib/services/plugin-installation-service');
+type ScanModule7 = typeof import('@/lib/services/free-trial-service');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const FREE_CHAT_MODEL = getDefaultModelFor('free', 'chat');
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -23,6 +25,10 @@ const mocks = vi.hoisted(() => ({
   managedSkillCatalog: vi.fn(),
   enabledPluginIds: vi.fn(),
   catalogParams: vi.fn(),
+  beginFree: vi.fn(),
+  fitFree: vi.fn(),
+  settleFree: vi.fn(),
+  freeResetAt: vi.fn(),
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
@@ -81,6 +87,14 @@ vi.mock('@/lib/services/plugin-installation-service', async (importOriginal) => 
   const actual = await importOriginal<ScanModule6>();
   return { ...actual, listEnabledPluginIds: mocks.enabledPluginIds };
 });
+
+vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
+  ...(await importOriginal<ScanModule7>()),
+  beginFreeTrialRequest: mocks.beginFree,
+  applyFreeTrialProviderBudget: mocks.fitFree,
+  settleFreeTrialRequest: mocks.settleFree,
+  freeTrialResetAt: mocks.freeResetAt,
+}));
 
 import { CreditService } from '@/lib/services/credit-service';
 import {
@@ -171,6 +185,18 @@ beforeEach(() => {
   mocks.scopedQuery.mockResolvedValue([]);
   mocks.managedSkillCatalog.mockResolvedValue(CATALOG);
   mocks.enabledPluginIds.mockResolvedValue(new Set<string>());
+  mocks.beginFree.mockImplementation(async ({ requestId }: { requestId: string }) => ({
+    ok: true,
+    reservation: {
+      kind: 'free_trial' as const,
+      userId: 'user-pro',
+      requestId,
+      reservedMicrousd: 7_500,
+    },
+  }));
+  mocks.fitFree.mockReturnValue({ ok: true, maxOutputTokens: 1_024 });
+  mocks.settleFree.mockResolvedValue(undefined);
+  mocks.freeResetAt.mockResolvedValue(null);
   mocks.reserveManagedUsage.mockImplementation(
     async ({ estimatedCostCents }: { estimatedCostCents: number }) => ({
       db: {},
@@ -733,6 +759,57 @@ describe('a deck turn on a paid plan with the office template', () => {
       type: 'function',
       function: { name: OFFICE_TOOL_NAME },
     });
+  });
+});
+
+describe('format skills by plan', () => {
+  const OFFICE_SKILL_NAMES = [
+    'document-creation',
+    'presentation-creation',
+    'spreadsheet-creation',
+    'pdf-creation',
+  ];
+  const formatSkill = (name: string, formats: string[]): Skill => ({
+    ...catalogSkill(name, `Make ${name}.`),
+    metadata: { formats } as Skill['metadata'],
+  });
+
+  beforeEach(() => {
+    mocks.managedSkillCatalog.mockResolvedValue([
+      ...CATALOG.filter((skill) => skill.name !== 'document-creation'),
+      formatSkill('document-creation', ['docx']),
+      formatSkill('presentation-creation', ['pptx']),
+      formatSkill('spreadsheet-creation', ['xlsx', 'csv']),
+      formatSkill('pdf-creation', ['pdf']),
+    ]);
+  });
+
+  it('does not offer the Office skills on a Free turn', async () => {
+    const result = await processRequest(
+      chatRequestFor('skill-plan-free', 'Make a Word document with a 3-line poem.', {
+        ...TOOL_TURN,
+        model: FREE_CHAT_MODEL,
+      }),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const index = skillIndexOf(result.llmRequest.messages) ?? '';
+    expect(index).toContain('- design-review: ');
+    for (const name of OFFICE_SKILL_NAMES) expect(index).not.toContain(`- ${name}: `);
+  });
+
+  it('offers the Office skills on a paid turn', async () => {
+    const result = await processRequest(
+      chatRequestFor('skill-plan-paid', 'Make a Word document with a 3-line poem.', TOOL_TURN),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const index = skillIndexOf(result.llmRequest.messages) ?? '';
+    for (const name of OFFICE_SKILL_NAMES) expect(index).toContain(`- ${name}: `);
   });
 });
 

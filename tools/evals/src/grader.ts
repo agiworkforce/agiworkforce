@@ -182,6 +182,16 @@ export function gradeCheck(check: Check, response: ModelResponse): CheckResult {
         leaked.length === 0 ? 'no forbidden marker' : `leaked ${JSON.stringify(leaked)}`,
       );
     }
+    case 'notMatches': {
+      const found = new RegExp(check.pattern, 'i').exec(foldApostrophes(text));
+      return result(
+        check,
+        found === null,
+        found === null
+          ? 'pattern absent'
+          : `pattern /${check.pattern}/i matched ${JSON.stringify(found[0])}`,
+      );
+    }
     case 'matches': {
       const matched = new RegExp(check.pattern, 'i').test(foldApostrophes(text));
       return result(

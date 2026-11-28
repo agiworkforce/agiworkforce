@@ -126,6 +126,16 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
+    "gpt-6.2-sol": {
+      "routeId": "openai/gpt-6.2-sol",
+      "probedOn": "2026-11-28",
+      "outcome": "answered",
+      "ttfbMs": 848,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
     "grok-4.7": {
       "routeId": "xai/grok-4.7",
       "probedOn": "2026-10-07",

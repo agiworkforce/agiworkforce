@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "c9310236-72b6-4cef-9dc2-ceb42b6b6c3f",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-28",
+  "promptStamp": "chat.system@6",
+  "measuredAt": "2026-11-28T22:04:24.990Z",
+  "suites": {
+    "chat-answers": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 3,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-28T22:04:24.989Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.0009698,
+        "meanUsd": 0.0003232666666666667,
+        "inputTokens": 7173,
+        "outputTokens": 505
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 1124,
+        "p95Ms": 1916,
+        "ttfbP50Ms": 444
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "search-answers": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "writing-detail": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": []
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "medium",
+  "thinking": "disabled",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "2f686b48fd8bdef42cca658d693bd681195dcb50b45a9de8af0acfbab5666c8f"
+  }
+}

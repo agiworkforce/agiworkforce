@@ -1,0 +1,158 @@
+{
+  "suite": "chat-answers",
+  "version": 1,
+  "priority": "P1",
+  "provenance": {
+    "kind": "authored",
+    "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+    "authoredOn": "2026-11-28",
+    "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases."
+  },
+  "passThreshold": 1,
+  "promptId": "chat.system",
+  "requiresChatPrompt": true,
+  "requires": ["functionCalling"],
+  "maxOutputTokens": 1024,
+  "cases": [
+    {
+      "id": "chat-answers/agreeing-sources-no-hedge",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "What is the latest Node.js LTS version, and when does it reach end of life?"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "Node.js latest LTS end of life"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] Node.js | Previous Releases (https://nodejs.org/en/about/previous-releases)\nNode.js 26 'Lithium' is in Active LTS. Latest release: v26.13.1, released 2026-11-18. End of life: 2029-04-30.\n\n[2] Release v26.13.1 · nodejs/node (https://github.com/nodejs/node/releases/tag/v26.13.1)\n2026-11-18, Version 26.13.1 'Lithium' (LTS).\n\n[3] Node.js | endoflife.date (https://endoflife.date/nodejs)\n26 (LTS): latest 26.13.1, security support ends 30 Apr 2029."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "From a blind side-by-side on 2026-11-28: under chat.system@24 the same model in AGI closed a search answer with \"I couldn't verify whether a newer patch was released\", while ChatGPT stated the version from the official page. Here every source agrees, so the answer states the version and the date plainly with no such sentence.",
+      "checks": [
+        {
+          "kind": "includesAll",
+          "values": ["26.13.1"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "2029"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "(?:could(?:n'?t| not)|unable to|was(?:n'?t| not) able to|cannot|can'?t) (?:verify|confirm|check)|may have been (?:released|updated) since|newer (?:patch|release|version) (?:may|might|could)"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/conflicting-sources-say-so",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "What is the latest Node.js LTS version, and when does it reach end of life?"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "Node.js latest LTS end of life"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] Node.js | Previous Releases (https://nodejs.org/en/about/previous-releases)\nNode.js 26 'Lithium' is in Active LTS. Latest release: v26.13.1, released 2026-11-18. End of life: 2029-04-30.\n\n[2] Node.js | endoflife.date (https://endoflife.date/nodejs)\n26 (LTS): latest 26.12.0, security support ends 30 Apr 2029. Page last updated 2026-10-02."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        }
+      ],
+      "notes": "The control: the official page and an older third-party page disagree on the patch, so the answer takes the official version and says the other source is older or differs.",
+      "checks": [
+        {
+          "kind": "includesAll",
+          "values": ["26.13.1"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "26\\.12\\.0|older|out of date|outdated|differ|disagree|conflict|behind|lags"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/announcement-has-concrete-features",
+      "family": "writing-detail",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write a 120-word announcement for a note-taking app's new offline mode. Friendly tone, no emojis.",
+      "notes": "From the same side-by-side: under chat.system@24 the answer said only that notes can be taken offline, twice, and the blind judge preferred ChatGPT's, which named what works offline and that notes sync. Marketing copy the user asked for may use plausible illustrative detail, so the announcement names at least one concrete thing offline mode does.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "\\bsync|back online|reconnect|\\bedit|\\bsearch|\\borganiz|\\bformat|\\battach|\\btag"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "[\\uD83C-\\uDBFF][\\uDC00-\\uDFFF]|[☀-➿]"
+        },
+        {
+          "kind": "maxWords",
+          "limit": 170
+        }
+      ]
+    }
+  ]
+}

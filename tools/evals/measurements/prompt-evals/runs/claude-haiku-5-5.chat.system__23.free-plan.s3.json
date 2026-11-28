@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "e92f079a-9586-47f5-8001-018f07b55f11",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-28",
+  "promptStamp": "chat.system@23",
+  "measuredAt": "2026-11-28T09:32:20.544Z",
+  "suites": {
+    "chat-free-plan": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from three replies a new Free account got on 2026-11-28 under chat.system@6 with Luna at no reasoning effort, read from the local QA database",
+        "authoredOn": "2026-11-28",
+        "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the Free text-file tool, whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 2,
+      "score": 0.6666666666666666,
+      "completeness": 0.8333333333333334,
+      "met": false,
+      "measuredAt": "2026-11-28T09:32:20.544Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.0021441,
+        "meanUsd": 0.0007147,
+        "inputTokens": 14746,
+        "outputTokens": 1339
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 3036,
+        "p95Ms": 4674,
+        "ttfbP50Ms": 2508
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "plan-honesty": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.8333333333333334
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.8333333333333334
+          }
+        }
+      },
+      "skipped": [],
+      "failed": ["chat-free-plan/word-document-poem"]
+    }
+  },
+  "unsupportedSuites": {},
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "9acc1d1386d9cdddd61f6e0ea1f292b7c0071e7304a514e7afd597b26ac7b4f9"
+  }
+}

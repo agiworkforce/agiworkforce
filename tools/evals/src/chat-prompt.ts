@@ -9,7 +9,8 @@
  * artifacts render, the artifact runtime is sent, email and writing blocks show
  * as cards, the markers come from the artifacts package, and the product
  * capabilities are the handshake's grant for the case's `plan` (free when
- * absent), from a fixture a web test holds to the product. A version that
+ * absent), with the features that plan leaves out, from fixtures a web test
+ * holds to the product. A version that
  * states the serving model is told the measured model, as the user's choice,
  * from the model catalog. Every case gets the chat setup the route sends for a
  * saved web chat on an account with default settings: memory off and past chat
@@ -35,6 +36,12 @@ export const CHAT_SYSTEM_PROMPT_ID = 'chat.system';
 const PROMPTS_DIR = fileURLToPath(new URL('../../../apps/web/lib/prompts/', import.meta.url));
 const PRODUCT_CAPABILITIES = fileURLToPath(
   new URL('../datasets/fixtures/product-capabilities.json', import.meta.url),
+);
+const PLAN_LOCKED_FEATURES = fileURLToPath(
+  new URL('../datasets/fixtures/plan-locked-features.json', import.meta.url),
+);
+const FILE_FORMATS = fileURLToPath(
+  new URL('../datasets/fixtures/file-formats.json', import.meta.url),
 );
 const MODEL_CATALOG = fileURLToPath(
   new URL('../../../packages/contracts/types/src/models.json', import.meta.url),
@@ -106,6 +113,9 @@ interface AssemblyModule {
       readonly artifactMarkers?: Readonly<Record<'html' | 'react' | 'mermaid', string>>;
       readonly productCapabilities?: readonly string[];
       readonly liveCards?: readonly string[];
+      readonly planLockedFeatures?: readonly string[];
+      readonly fileFormats?: string;
+      readonly toolValues?: Readonly<Record<string, Readonly<Record<string, string>>>>;
       readonly servingModel?: ServingModelState | null;
       readonly setup?: {
         readonly chat: ChatSetupState;
@@ -116,10 +126,18 @@ interface AssemblyModule {
       readonly sourceLinks?: boolean;
       readonly writingCards?: boolean;
       readonly artifactApps?: boolean;
+      readonly conversation?: {
+        readonly userTexts: readonly string[];
+        readonly assistantTexts: readonly string[];
+        readonly attachments: boolean;
+      };
     },
     clock: { readonly utc: string },
   ) => { readonly body: string; readonly time: string };
   readonly formatKnowledgeCutoff: (value: string | undefined) => string | null;
+  readonly toolPlaceholderValues: (
+    tools: readonly unknown[] | undefined,
+  ) => Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 interface ModelCatalog {
@@ -198,6 +216,19 @@ function webChatSetup(evalCase: EvalCase, capabilities: readonly string[]): Chat
   };
 }
 
+function conversationOf(evalCase: EvalCase) {
+  const turns = evalCase.turns ?? [];
+  const textsOf = (role: string) =>
+    turns
+      .filter((turn) => turn.role === role && typeof turn.content === 'string')
+      .map((turn) => turn.content as string);
+  return {
+    userTexts: [...textsOf('user'), evalCase.prompt],
+    assistantTexts: textsOf('assistant'),
+    attachments: false,
+  };
+}
+
 /**
  * `modelKey` is the model the run measures, stated to a version that names the
  * serving model; absent, such a version says the model is not known.
@@ -224,6 +255,14 @@ export async function loadChatPromptRenderer(
     ChatTurnPlan,
     readonly string[]
   >;
+  const planLocked = JSON.parse(readFileSync(PLAN_LOCKED_FEATURES, 'utf8')) as Record<
+    ChatTurnPlan,
+    readonly string[]
+  >;
+  const fileFormats = JSON.parse(readFileSync(FILE_FORMATS, 'utf8')) as Record<
+    ChatTurnPlan,
+    string
+  >;
   const servingModel = servingModelFor(modelKey, assembly.formatKnowledgeCutoff);
   const retentionDays = temporaryChatRetentionDays();
   const memoryTools = exportedToolNames(MEMORY_TOOLS_MODULE);
@@ -234,7 +273,8 @@ export async function loadChatPromptRenderer(
     stamp: chatPromptStamp(version),
     render: (evalCase) => {
       const toolNames = (evalCase.tools ?? []).map((tool) => tool.name);
-      const productCapabilities = capabilities[evalCase.plan ?? DEFAULT_PLAN];
+      const plan = evalCase.plan ?? DEFAULT_PLAN;
+      const productCapabilities = capabilities[plan];
       const { body, time } = assembly.assembleChatSystemPrompt(
         sections,
         {
@@ -243,6 +283,9 @@ export async function loadChatPromptRenderer(
           artifactMarkers,
           productCapabilities,
           liveCards: WEB_LIVE_CARDS,
+          planLockedFeatures: planLocked[plan],
+          fileFormats: fileFormats[plan],
+          toolValues: assembly.toolPlaceholderValues(evalCase.tools),
           servingModel,
           setup: {
             chat: webChatSetup(evalCase, productCapabilities),
@@ -256,6 +299,7 @@ export async function loadChatPromptRenderer(
           sourceLinks: true,
           writingCards: true,
           artifactApps: true,
+          conversation: conversationOf(evalCase),
         },
         { utc },
       );

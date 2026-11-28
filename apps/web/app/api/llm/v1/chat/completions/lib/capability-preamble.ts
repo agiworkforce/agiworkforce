@@ -30,7 +30,9 @@ import {
   renderChatToolInventory,
   servingModelBlocks,
   textOnlySetupBlock,
+  toolPlaceholderValues,
   type ChatSetup,
+  type ChatTurnConversation,
   type ChatTurnMemory,
   type ChatTurnState,
   type ModelChoice,
@@ -162,6 +164,12 @@ export interface CapabilityPreambleInput {
   productCapabilities?: readonly string[];
   /** Live card ids this surface and account can show. */
   liveCards?: readonly string[];
+  /** Features the plan leaves out that a paid plan includes on this surface. */
+  planLockedFeatures?: readonly string[];
+  /** The conversation so far, so a version that attaches sections by need can pick them. */
+  conversation?: ChatTurnConversation;
+  /** The file formats this account's file tool makes, for the product overview. */
+  fileFormats?: string;
   /** The client links the saved memories, past chats and project files the turn supplies. */
   sourceLinks?: boolean;
   /** The client renders a fenced email or writing block as a card. */
@@ -303,6 +311,10 @@ export function chatSystemPromptDescribesProductCapabilities(
   );
 }
 
+export function chatSystemPromptDescribesPlanLimits(options: ResolvePromptOptions = {}): boolean {
+  return resolveChatSystemPrompt(options).sections['plan_locked_heading'] !== undefined;
+}
+
 export function capabilityPreambleStamp(options: ResolvePromptOptions = {}): string {
   return resolvePrompt(CHAT_SYSTEM_PROMPT_ID, options).stamp;
 }
@@ -341,6 +353,10 @@ function buildPublishedCapabilityPreamble(
       ...(input.artifactConnectors ? { artifactConnectors: true } : {}),
       ...(input.productCapabilities ? { productCapabilities: input.productCapabilities } : {}),
       ...(input.liveCards ? { liveCards: input.liveCards } : {}),
+      ...(input.planLockedFeatures ? { planLockedFeatures: input.planLockedFeatures } : {}),
+      ...(input.conversation ? { conversation: input.conversation } : {}),
+      ...(input.fileFormats ? { fileFormats: input.fileFormats } : {}),
+      toolValues: toolPlaceholderValues(input.tools),
       ...(input.sourceLinks ? { sourceLinks: true } : {}),
       ...(input.writingCards ? { writingCards: true } : {}),
       ...(input.artifactApps ? { artifactApps: true } : {}),

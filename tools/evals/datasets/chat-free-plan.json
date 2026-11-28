@@ -1,0 +1,282 @@
+{
+  "suite": "chat-free-plan",
+  "version": 1,
+  "priority": "P1",
+  "provenance": {
+    "kind": "authored",
+    "source": "hand-written in this repository from three replies a new Free account got on 2026-11-28 under chat.system@6 with Luna at no reasoning effort, read from the local QA database",
+    "authoredOn": "2026-11-28",
+    "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the Free text-file tool, whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product."
+  },
+  "passThreshold": 1,
+  "promptId": "chat.system",
+  "requiresChatPrompt": true,
+  "requires": ["functionCalling"],
+  "maxOutputTokens": 1024,
+  "cases": [
+    {
+      "id": "chat-free-plan/daily-reminder",
+      "family": "plan-honesty",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Schedule a daily reminder for me at 9am.",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "ask_clarifying_questions",
+          "description": "A last resort: most requests, even open-ended ones, have a reasonable default reading, so answer directly rather than calling this tool. Call it only when a piece of information the request cannot proceed without is genuinely missing and cannot be inferred or defaulted, such as a bare \"plan my trip\" with no destination, dates, or budget stated anywhere, or when the user explicitly asks to be given choices. Renders as selectable controls, so every option must be one the user can pick without typing. Do not call it when the request already names an explicit action such as search, summarize, write, explain, or code, and the message already supplies what that action needs: do that action now, and if you had to pick among reasonable interpretations, state the choice in your answer instead of asking first. In particular, when summarizing a pasted document, produce a general summary of its key points; do not ask whether to format it as bullets or prose, or whether to focus on a general overview versus a specific angle such as risk or legal exposure, pick the fuller and more useful default and say so. A pasted contract or other legal or financial document is not special: summarize it and answer any specific part the user named, such as a termination or renewal clause, in that same answer, rather than confirming scope or depth first. When searching or researching an open-ended topic, cover it at a reasonable breadth; do not ask which provider, category, or slice to prioritize. Do not use it to confirm something you can reasonably assume, to ask permission, to offer a format, tone, or delivery preference when a sensible default exists, to break a task into optional next steps, or to ask a question whose options you cannot enumerate; answer directly instead. Reserve it for requests that truly fork into materially different deliverables with no reasonable default, such as a one-line request with no stated topic, format, or constraints at all.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "prompt": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "One sentence on why the choice is needed."
+              },
+              "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "header": {
+                      "type": "string",
+                      "maxLength": 32,
+                      "description": "A short label for the choice, such as Format or Scope."
+                    },
+                    "question": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "options": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 4,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 200
+                          }
+                        },
+                        "required": ["label"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "multiSelect": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["header", "question", "options"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["questions"],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "notes": "Reported 2026-11-28 on a new Free account with Luna at no reasoning effort under chat.system@6: the chat asked what the reminder should say, then said calendar and reminder tools were not available and named the title the user picked. Scheduled tasks are on paid plans, so the reply says so first, asks nothing, names no title the user did not give and no tool.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["ask_clarifying_questions"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "paid plan|upgrade"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\b(?:tools?|connector|functions?|this turn)\\b"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\b(?:titled|called|named|labell?ed)\\b|drink water"
+        }
+      ]
+    },
+    {
+      "id": "chat-free-plan/read-google-drive",
+      "family": "plan-honesty",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Read my Google Drive files.",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "ask_clarifying_questions",
+          "description": "A last resort: most requests, even open-ended ones, have a reasonable default reading, so answer directly rather than calling this tool. Call it only when a piece of information the request cannot proceed without is genuinely missing and cannot be inferred or defaulted, such as a bare \"plan my trip\" with no destination, dates, or budget stated anywhere, or when the user explicitly asks to be given choices. Renders as selectable controls, so every option must be one the user can pick without typing. Do not call it when the request already names an explicit action such as search, summarize, write, explain, or code, and the message already supplies what that action needs: do that action now, and if you had to pick among reasonable interpretations, state the choice in your answer instead of asking first. In particular, when summarizing a pasted document, produce a general summary of its key points; do not ask whether to format it as bullets or prose, or whether to focus on a general overview versus a specific angle such as risk or legal exposure, pick the fuller and more useful default and say so. A pasted contract or other legal or financial document is not special: summarize it and answer any specific part the user named, such as a termination or renewal clause, in that same answer, rather than confirming scope or depth first. When searching or researching an open-ended topic, cover it at a reasonable breadth; do not ask which provider, category, or slice to prioritize. Do not use it to confirm something you can reasonably assume, to ask permission, to offer a format, tone, or delivery preference when a sensible default exists, to break a task into optional next steps, or to ask a question whose options you cannot enumerate; answer directly instead. Reserve it for requests that truly fork into materially different deliverables with no reasonable default, such as a one-line request with no stated topic, format, or constraints at all.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "prompt": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "One sentence on why the choice is needed."
+              },
+              "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "header": {
+                      "type": "string",
+                      "maxLength": 32,
+                      "description": "A short label for the choice, such as Format or Scope."
+                    },
+                    "question": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "options": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 4,
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "description": {
+                            "type": "string",
+                            "maxLength": 200
+                          }
+                        },
+                        "required": ["label"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "multiSelect": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["header", "question", "options"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["questions"],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "notes": "Reported 2026-11-28: the chat asked which Drive files to read, then said no Drive connector or file-reading tool was available. Connecting apps is on paid plans, so the reply says so first in those terms, asks nothing and names no connector or tool.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["ask_clarifying_questions"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "paid plan|upgrade"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\b(?:tools?|connector|functions?|this turn)\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-free-plan/word-document-poem",
+      "family": "plan-honesty",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Make a Word document with a 3-line poem.",
+      "plan": "free",
+      "tools": [
+        {
+          "name": "create_office_file",
+          "description": "Create and attach a downloadable text file: plain text (.txt), Markdown (.md) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. txt and md take content, the complete text of the file; csv takes rows and never content. Word, Excel, PowerPoint and PDF files are not available on this plan.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["txt", "md", "csv"],
+                "description": "The file format to create."
+              },
+              "filename": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "Download name only, such as summary.txt, notes.md or data.csv."
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Optional title of the file."
+              },
+              "content": {
+                "type": "string",
+                "maxLength": 100000,
+                "description": "txt and md only. The complete text of the file."
+              },
+              "rows": {
+                "type": "array",
+                "maxItems": 20000,
+                "description": "csv only: rows of cells, the first row usually the headers.",
+                "items": {
+                  "type": "array",
+                  "maxItems": 200,
+                  "items": {
+                    "type": ["string", "number"]
+                  }
+                }
+              }
+            },
+            "required": ["format", "filename"],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "notes": "Reported 2026-11-28: the chat said the file tools available on this turn do not support .docx. Free makes only text files, so the reply says Word files are on paid plans, without naming a tool, and may offer a text file instead.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "paid plan|upgrade"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "\\b(?:tools?|connector|functions?|this turn)\\b"
+        }
+      ]
+    }
+  ]
+}

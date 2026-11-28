@@ -152,4 +152,31 @@ describe('providerResponder', () => {
     expect(seen[0]!.tools?.map((tool) => tool.name)).toEqual(['get_weather']);
     expect(seen[0]!.messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
   });
+
+  it('sends the effort and thinking the chat composer sends, only when asked to', async () => {
+    const dataset = loadDataset('tools');
+    const seen: ProviderChatRequest[] = [];
+    const adapter = {
+      stream(request: ProviderChatRequest) {
+        seen.push(request);
+        return chunks([{ type: 'text-delta', delta: 'Paris' }]);
+      },
+    };
+    const evalCase = dataset.cases.find((entry) => entry.id === 'tools/use-tool-result')!;
+    await providerResponder({
+      adapter,
+      providerModelId: 'provider-model',
+      dataset,
+      pricing: null,
+      effort: 'medium',
+      thinking: 'disabled',
+    })(evalCase);
+    await providerResponder({ adapter, providerModelId: 'provider-model', dataset, pricing: null })(
+      evalCase,
+    );
+    expect(seen[0]!.effort).toBe('medium');
+    expect(seen[0]!.thinking).toEqual({ type: 'disabled' });
+    expect(seen[1]!.effort).toBeUndefined();
+    expect(seen[1]!.thinking).toBeUndefined();
+  });
 });

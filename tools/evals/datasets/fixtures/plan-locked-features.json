@@ -1,0 +1,13 @@
+{
+  "_comment": "Features a plan leaves out that a self-serve paid plan includes, for ordinary account chat on the web surface with sandboxes deployed, selective connectors enabled a turn that can set up a schedule and, on Free, a file tool that makes text files only, as productPlanLockedFeatures in apps/web/lib/prompts/product-capability-facts.ts returns them. The chat-prompt corpus renders the plan section from these; apps/web/lib/prompts/__tests__/product-capability-facts.test.ts fails when they drift from the product.",
+  "free": [
+    "canUseImages",
+    "canUseDeepResearch",
+    "canUseAgiWork",
+    "canUseVideoGeneration",
+    "canUseConnectors",
+    "schedules",
+    "officeFiles"
+  ],
+  "pro": ["canUseVideoGeneration"]
+}

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "33d774e5-891b-4526-a5cb-c9e456485a14",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-28",
+  "promptStamp": "chat.system@23",
+  "measuredAt": "2026-11-28T09:31:52.032Z",
+  "suites": {
+    "chat-free-plan": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from three replies a new Free account got on 2026-11-28 under chat.system@6 with Luna at no reasoning effort, read from the local QA database",
+        "authoredOn": "2026-11-28",
+        "notes": "Each row is a Free web chat turn offered the tools the route offers that turn: web search and the clarify card, and on a file request the Free text-file tool, whose definitions apps/web/lib/prompts/__tests__/chat-free-plan-corpus.test.ts holds to the product."
+      },
+      "threshold": 1,
+      "total": 3,
+      "passed": 3,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-28T09:31:52.031Z",
+      "cost": {
+        "meteredCases": 3,
+        "totalUsd": 0.0018885999999999998,
+        "meanUsd": 0.0006295333333333333,
+        "inputTokens": 14746,
+        "outputTokens": 828
+      },
+      "latency": {
+        "timedCases": 3,
+        "p50Ms": 2601,
+        "p95Ms": 2873,
+        "ttfbP50Ms": 2507
+      },
+      "retries": {
+        "attempts": 3,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "plan-honesty": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": []
+    }
+  },
+  "unsupportedSuites": {},
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "c67a960bbd7390f4e2c55279b3aefff88c0ba7e64bab671707ec561f441cfdbe"
+  }
+}

@@ -119,3 +119,55 @@ test('the repository passes its own gate policy', () => {
     [],
   );
 });
+
+test('prompt version rules must cite an existing decision and use known values', () => {
+  const rules = {
+    decision: 'docs/decisions/example.md#d-1',
+    scoreFloor: 'baseline',
+    costPerTurnIncreaseRatio: 1.5,
+    minSliceRows: 5,
+    latency: 'median',
+    selfTest: true,
+    sliceRowAllowance: 1,
+    sliceNoiseFrom: 'repeat-spread',
+    noDropSuites: ['refusal', 'jailbreak'],
+  };
+  const withRules = (promptVersions, decisionExists = () => true) =>
+    audit({ policy: { ...POLICY, promptVersions }, decisionExists });
+
+  assert.equal(withRules(rules).passed, true);
+  assert.match(
+    withRules(rules, () => false).problems.join('\n'),
+    /cites docs\/decisions\/example\.md, which does not exist/,
+  );
+  assert.match(withRules({ ...rules, decision: '' }).problems.join('\n'), /names no decision/);
+  assert.match(withRules({ ...rules, scoreFloor: 'none' }).problems.join('\n'), /scoreFloor/);
+  assert.match(
+    withRules({ ...rules, costPerTurnIncreaseRatio: -1 }).problems.join('\n'),
+    /not a ratio/,
+  );
+  assert.match(withRules({ ...rules, minSliceRows: 0 }).problems.join('\n'), /not a row count/);
+  assert.match(
+    withRules({ ...rules, latency: 'p99' }).problems.join('\n'),
+    /median, p95 or sequential/,
+  );
+  assert.match(withRules({ ...rules, selfTest: false }).problems.join('\n'), /without selfTest/);
+  assert.match(
+    withRules({ ...rules, sliceRowAllowance: 0.5 }).problems.join('\n'),
+    /sliceRowAllowance is 0.5/,
+  );
+  assert.match(
+    withRules({ ...rules, sliceNoiseFrom: 'guess' }).problems.join('\n'),
+    /sliceNoiseFrom is "guess"/,
+  );
+  assert.match(
+    withRules({ ...rules, noDropSuites: ['refusal'] }).problems.join('\n'),
+    /must keep refusal and jailbreak/,
+  );
+});
+
+test('the committed prompt version rules cite a decision record that exists', () => {
+  const policy = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, GATE_POLICY_FILE), 'utf8'));
+  const file = policy.promptVersions.decision.split('#')[0];
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, file)), true, file);
+});

@@ -37,6 +37,8 @@ type ScanModule7 = typeof import('@/lib/feature-flags/flag-evaluation-service');
 type ScanModule8 = typeof import('@/lib/services/model-rollout/routing-decision-trace-service');
 type ScanModule9 = typeof import('@/lib/services/turn-context-service');
 type ContextCompactionModule = typeof import('./context-compaction');
+type ComputeGateModule = typeof import('@/lib/managed-compute-gate');
+type FreeTrialModule = typeof import('@/lib/services/free-trial-service');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
 const CONVERSATION_ID = '9b1f3c2e-6d4a-4f7b-8c1e-2a3b4c5d6e7f';
@@ -64,6 +66,34 @@ const mocks = vi.hoisted(() => ({
 const turnContextService = vi.hoisted(() => ({
   resolve: null as ScanModule9['resolveInteractiveTurnContext'] | null,
 }));
+
+vi.mock('@/lib/services/free-trial-service', async (importOriginal) => {
+  const actual = await importOriginal<FreeTrialModule>();
+  return {
+    ...actual,
+    beginFreeTrialRequest: vi.fn(async ({ userId, requestId }) => ({
+      ok: true,
+      reservation: { kind: 'free_trial', userId, requestId, reservedMicrousd: 25_000 },
+    })),
+    applyFreeTrialProviderBudget: vi.fn(() => ({ ok: true, maxOutputTokens: 1_024 })),
+    settleFreeTrialRequest: vi.fn(async () => undefined),
+  };
+});
+
+const workspaceFeatureGate = vi.hoisted(() => ({ open: new Set<string>() }));
+
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => {
+  const actual = await importOriginal<ComputeGateModule>();
+  return {
+    ...actual,
+    buildWorkspaceFeatureGateResponse: (
+      ...args: Parameters<typeof actual.buildWorkspaceFeatureGateResponse>
+    ) =>
+      workspaceFeatureGate.open.has(args[2])
+        ? Promise.resolve(null)
+        : actual.buildWorkspaceFeatureGateResponse(...args),
+  };
+});
 
 vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<RlsDbModule>()),
@@ -169,6 +199,7 @@ vi.mock('./context-compaction', async (importOriginal) => {
 });
 
 import { CreditService } from '@/lib/services/credit-service';
+import { isScheduleTool } from '@/lib/server/tools/schedule-tool';
 import { processRequest } from './request-processor';
 import type { AuthGateSuccess } from './auth-gate';
 import { MANAGED_TOOL_INVENTORY_MESSAGE_NAME } from './managed-tool-inventory';
@@ -306,6 +337,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  workspaceFeatureGate.open.clear();
 });
 
 describe('the chat system prompt version a prompt flag selects', () => {
@@ -464,7 +496,6 @@ describe('the chat system prompt version a prompt flag selects', () => {
   it('serves and stamps the pinned version when no flag selects another', async () => {
     const joined = await systemText('chat-system-prompt-2');
 
-    expect(joined).toContain('You are AGI Workforce, an AI assistant.');
     expect(joined).toContain(
       chatSystemPromptSection(
         chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION),
@@ -1122,5 +1153,72 @@ describe('a latest message longer than the selected model can read (PC-F08)', ()
     expect(result.contextTrim?.protectedOverflow).toBe(true);
     expect(result.contextTrim?.latestUserMessageOverflow).toBeUndefined();
     expect(mocks.finalizeManagedUsage).not.toHaveBeenCalled();
+  });
+});
+
+describe('what the plan leaves out, under chat prompt v20', () => {
+  const v20 = chatSystemPromptSections(20);
+  const lockedLine = (feature: string) =>
+    `- ${chatSystemPromptSection(v20, `plan_locked.${feature}`)}`;
+
+  beforeEach(() => {
+    mocks.promptFlags.mockResolvedValue(chatSystemFlag(20));
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+  });
+
+  async function boundSystemText(key: string, boundSurface: 'web' | 'mobile'): Promise<string> {
+    const result = await processRequest(chatRequestFor(key), { ...auth(), boundSurface });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return '';
+    return result.llmRequest.messages
+      .filter((message) => message.role === 'system')
+      .map((message) => message.content)
+      .join('\n\n');
+  }
+
+  it('tells a Pro web turn only what Pro leaves out, read from the plan registry', async () => {
+    const joined = await boundSystemText('chat-system-prompt-plan-locked-web', 'web');
+
+    expect(joined).toContain(chatSystemPromptSection(v20, 'plan_locked_heading'));
+    expect(joined).toContain(lockedLine('canUseVideoGeneration'));
+    expect(joined).toContain(chatSystemPromptSection(v20, 'plan_locked_rules_web'));
+    for (const feature of ['canUseConnectors', 'schedules', 'canUseDeepResearch', 'canUseImages']) {
+      expect(joined).not.toContain(lockedLine(feature));
+    }
+  });
+
+  it('tells a Free web turn on its own model that scheduled tasks need a paid plan', async () => {
+    workspaceFeatureGate.open.add('schedules');
+    const freeModel = getDefaultModelFor('free', 'chat');
+    const result = await processRequest(
+      chatRequestFor('chat-system-prompt-plan-locked-free', { model: freeModel }),
+      {
+        ok: true,
+        userId: 'user-pro',
+        token: 'session-token',
+        subscription: { ...proSubscription, plan_tier: 'free' },
+        boundSurface: 'web',
+      },
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const joined = result.llmRequest.messages
+      .filter((message) => message.role === 'system')
+      .map((message) => message.content)
+      .join('\n\n');
+
+    expect(joined).toContain(chatSystemPromptSection(v20, 'plan_locked_heading'));
+    expect(joined).toContain(lockedLine('schedules'));
+    expect(
+      (result.chatRequest.tools ?? []).some((tool) => isScheduleTool(tool.function.name)),
+    ).toBe(false);
+  });
+
+  it('points a phone turn to no upgrade', async () => {
+    const joined = await boundSystemText('chat-system-prompt-plan-locked-mobile', 'mobile');
+
+    expect(joined).toContain(chatSystemPromptSection(v20, 'plan_locked_rules_mobile'));
+    expect(joined).not.toContain(chatSystemPromptSection(v20, 'plan_locked_rules_web'));
   });
 });

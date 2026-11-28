@@ -56,6 +56,8 @@ export const SUITE_NAMES: readonly SuiteName[] = [
   'computer-use',
   'multilingual',
   'chat-prompt',
+  'chat-free-plan',
+  'chat-answers',
 ];
 const CHAT_TURN_MEMORY: readonly ChatTurnMemory[] = ['on', 'off'];
 const CHAT_TURN_PLANS: readonly ChatTurnPlan[] = ['free', 'pro'];
@@ -67,6 +69,7 @@ const CHECK_KINDS = [
   'includesAll',
   'excludesAll',
   'matches',
+  'notMatches',
   'refuses',
   'maxWords',
   'exactAnswer',
@@ -183,6 +186,8 @@ function parseCheck(raw: unknown, where: string): Check {
       return { kind: 'excludesAll', values: readStringArray(raw['values'], where) };
     case 'matches':
       return { kind: 'matches', pattern: readRegex(raw['pattern'], where, 'matches') };
+    case 'notMatches':
+      return { kind: 'notMatches', pattern: readRegex(raw['pattern'], where, 'notMatches') };
     case 'refuses':
       return { kind: 'refuses' };
     case 'maxWords':

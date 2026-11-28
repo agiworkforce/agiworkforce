@@ -27,6 +27,9 @@ export interface ProviderChatRequest extends EvalRequest {
    * every recording stale.
    */
   readonly correlationId?: string;
+  /** The reasoning the chat route sends, outside the fingerprint for the same reason. */
+  readonly effort?: string;
+  readonly thinking?: { readonly type: 'disabled' };
 }
 
 /**
@@ -235,6 +238,10 @@ export interface ProviderResponderOptions {
   readonly pricing: RoutePricing | null;
   readonly now?: () => number;
   readonly timeoutMs?: number;
+  /** The reasoning effort the request asks for, as the chat route's effort picker sends it. */
+  readonly effort?: string;
+  /** "disabled" sends thinking off, as the chat composer does while thinking is switched off. */
+  readonly thinking?: 'disabled';
 }
 
 export function providerResponder(options: ProviderResponderOptions): Responder {
@@ -255,6 +262,8 @@ export function providerResponder(options: ProviderResponderOptions): Responder 
           {
             ...request,
             model: options.providerModelId,
+            ...(options.effort === undefined ? {} : { effort: options.effort }),
+            ...(options.thinking === undefined ? {} : { thinking: { type: options.thinking } }),
             ...(context === undefined ? {} : { correlationId: context.correlationId }),
           },
           controller.signal,
