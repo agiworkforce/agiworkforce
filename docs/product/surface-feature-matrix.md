@@ -181,7 +181,7 @@ this document.
 
 ### Files and artifacts
 
-- **web**: present. `apps/web/features/chat/stores/artifacts-store.ts`, reached by `apps/web/app/gallery/GalleryClient.tsx` (import). Ledger: 111 mapped (62 done, 39 missing, 9 n/a, 1 unverified). Verified: no record.
+- **web**: present. `apps/web/features/chat/stores/artifacts-store.ts`, reached by `apps/web/app/gallery/GalleryClient.tsx` (import). Ledger: 111 mapped (62 done, 39 missing, 9 n/a, 1 unverified). Verified: pass on 2026-11-28 at 8c944dbac4.
 - **desktop**: present. `apps/desktop/src/features/v3/AgiWorkArtifacts.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 111 mapped (61 done, 40 missing, 9 n/a, 1 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/artifacts/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 111 mapped (38 done, 66 missing, 6 n/a, 1 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/cloud/artifacts.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Ledger: 111 mapped (16 done, 66 missing, 29 n/a). Verified: no record.
@@ -201,7 +201,7 @@ this document.
 
 ### Memory
 
-- **web**: present. `apps/web/lib/services/memory-write-service.ts`, reached by `apps/web/app/api/memory/route.ts` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: no record.
+- **web**: present. `apps/web/lib/services/memory-write-service.ts`, reached by `apps/web/app/api/memory/route.ts` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: pass on 2026-11-28 at 8c944dbac4.
 - **desktop**: present. `apps/desktop/src/api/cloudMemory.ts`, reached by `apps/desktop/src/features/settings/tabs/Memory.tsx` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/settings/memory.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 62 mapped (42 done, 17 missing, 3 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/cloud/memory.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Ledger: 62 mapped (42 done, 20 missing). Verified: no record.
@@ -231,7 +231,7 @@ this document.
 
 ### Settings
 
-- **web**: present. `apps/web/app/settings/page.tsx`, reached by `apps/web/app/settings/layout.tsx` (route). Ledger: 79 mapped (49 done, 1 partial, 7 missing, 22 n/a). Verified: no record.
+- **web**: present. `apps/web/app/settings/page.tsx`, reached by `apps/web/app/settings/layout.tsx` (route). Ledger: 79 mapped (49 done, 1 partial, 7 missing, 22 n/a). Verified: pass on 2026-11-28 at 8c944dbac4.
 - **desktop**: present. `apps/desktop/src/features/settings/SkillsPluginsSettings.tsx`, reached by `apps/desktop/src/features/settings/tabs/Plugins/index.tsx` (import). Ledger: 78 mapped (56 done, 8 missing, 14 n/a). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/settings/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 78 mapped (37 done, 14 missing, 27 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/config.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 78 mapped (22 done, 18 missing, 38 n/a). Verified: no record.
@@ -291,7 +291,7 @@ this document.
 
 ### Analyze
 
-- **web**: unverified. Settled by: An entry point that names an analyze mode. The checklist names it as a feature; the interaction-mode registry has no analyze member, so either the registry is missing one or the row names a capability that was folded into chat. Ledger: 40 mapped (10 done, 24 missing, 6 n/a). Verified: no record.
+- **web**: unverified. Settled by: An entry point that names an analyze mode. The checklist names it as a feature; the interaction-mode registry has no analyze member, so either the registry is missing one or the row names a capability that was folded into chat. Ledger: 40 mapped (10 done, 24 missing, 6 n/a). Verified: pass on 2026-11-28 at f056551c42.
 - **desktop**: unverified. Settled by: The same registry answer as web. Ledger: 40 mapped (10 done, 24 missing, 6 n/a). Verified: no record.
 - **mobile**: unverified. Settled by: The same registry answer as web. Ledger: 40 mapped (3 done, 25 missing, 12 n/a). Verified: no record.
 - **cli**: unverified. Settled by: The same registry answer as web. Ledger: 40 mapped (38 missing, 2 n/a). Verified: no record.
