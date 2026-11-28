@@ -19,6 +19,7 @@ interface ThinkingState {
   effort: EffortLevel;
   fast: boolean;
   byConversation: Record<string, ThinkingPreference>;
+  choiceTimeByConversation: Record<string, number>;
 }
 
 interface ThinkingActions {
@@ -31,6 +32,11 @@ interface ThinkingActions {
   setConversationEffort: (conversationId: string, effort: EffortLevel) => void;
   clearConversationPreference: (conversationId: string) => void;
   adoptConversationPreference: (fromId: string, toId: string) => void;
+  restoreConversationPreference: (
+    conversationId: string,
+    saved: ThinkingPreference,
+    savedAt: number,
+  ) => void;
 }
 
 export type ThinkingStore = ThinkingState & ThinkingActions;
@@ -43,6 +49,7 @@ export const useThinkingStore = create<ThinkingStore>()(
         effort: DEFAULT_EFFORT,
         fast: false,
         byConversation: {},
+        choiceTimeByConversation: {},
 
         setConversationEnabled: (conversationId, enabled) =>
           set((state) => {
@@ -51,16 +58,19 @@ export const useThinkingStore = create<ThinkingStore>()(
               enabled,
               effort: enabled && current.effort === 'none' ? DEFAULT_EFFORT : current.effort,
             };
+            state.choiceTimeByConversation[conversationId] = Date.now();
           }),
 
         setConversationEffort: (conversationId, effort) =>
           set((state) => {
             state.byConversation[conversationId] = { enabled: effort !== 'none', effort };
+            state.choiceTimeByConversation[conversationId] = Date.now();
           }),
 
         clearConversationPreference: (conversationId) =>
           set((state) => {
             delete state.byConversation[conversationId];
+            delete state.choiceTimeByConversation[conversationId];
           }),
 
         adoptConversationPreference: (fromId, toId) =>
@@ -69,8 +79,19 @@ export const useThinkingStore = create<ThinkingStore>()(
             const preference = state.byConversation[fromId];
             if (preference && !state.byConversation[toId]) {
               state.byConversation[toId] = preference;
+              const choiceTime = state.choiceTimeByConversation[fromId];
+              if (choiceTime !== undefined) state.choiceTimeByConversation[toId] = choiceTime;
             }
             delete state.byConversation[fromId];
+            delete state.choiceTimeByConversation[fromId];
+          }),
+
+        restoreConversationPreference: (conversationId, saved, savedAt) =>
+          set((state) => {
+            const chosenAt = state.choiceTimeByConversation[conversationId] ?? 0;
+            if (state.byConversation[conversationId] && chosenAt > savedAt) return;
+            state.byConversation[conversationId] = saved;
+            state.choiceTimeByConversation[conversationId] = savedAt;
           }),
 
         setFast: (fast) =>

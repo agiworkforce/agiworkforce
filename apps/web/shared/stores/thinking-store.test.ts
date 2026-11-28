@@ -9,6 +9,7 @@ describe('reasoning preference scopes', () => {
       effort: 'medium',
       fast: false,
       byConversation: {},
+      choiceTimeByConversation: {},
     });
   });
 
@@ -81,5 +82,29 @@ describe('reasoning preference scopes', () => {
     });
     expect(useThinkingStore.getState().byConversation['client-placeholder']).toBeUndefined();
     expect(useThinkingStore.getState()).toMatchObject({ enabled: false, effort: 'medium' });
+  });
+
+  it('restores the effort a chat was last sent with when this browser holds no choice for it', () => {
+    useThinkingStore
+      .getState()
+      .restoreConversationPreference('chat-a', { enabled: true, effort: 'high' }, 1_000);
+    expect(useThinkingStore.getState().byConversation['chat-a']).toEqual({
+      enabled: true,
+      effort: 'high',
+    });
+  });
+
+  it('restores over an older local choice and keeps a local choice made after the last send', () => {
+    const state = useThinkingStore.getState();
+    useThinkingStore.setState({
+      byConversation: { 'chat-a': { enabled: true, effort: 'low' } },
+      choiceTimeByConversation: { 'chat-a': 500 },
+    });
+    state.restoreConversationPreference('chat-a', { enabled: true, effort: 'high' }, 1_000);
+    expect(useThinkingStore.getState().byConversation['chat-a']?.effort).toBe('high');
+
+    useThinkingStore.setState({ choiceTimeByConversation: { 'chat-a': 5_000 } });
+    state.restoreConversationPreference('chat-a', { enabled: true, effort: 'max' }, 1_000);
+    expect(useThinkingStore.getState().byConversation['chat-a']?.effort).toBe('high');
   });
 });

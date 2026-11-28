@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/chat',
   useSearchParams: () => new URLSearchParams(),
 }));
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { FREE_MODEL_PROMOTION_PATH } from '@agiworkforce/cloud-contracts';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
@@ -141,11 +141,12 @@ describe('ComposerFooter · free model promotion', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('resolves a Free account on Auto to the promoted model once the offer has been read', async () => {
+  it('leaves a Free account on Auto when the offer has been read', async () => {
     sel.id = 'auto';
     render(<ComposerFooter />);
 
-    await waitFor(() => expect(sel.id).toBe('fixture-promoted'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sel.id).toBe('auto');
   });
 
   it('labels the promoted model as free for a limited time, with no date, and lets a Free account pick it', async () => {

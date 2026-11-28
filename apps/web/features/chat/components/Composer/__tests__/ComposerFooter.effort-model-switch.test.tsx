@@ -68,6 +68,26 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
     });
   });
 
+  it('opens the next new chat on the level last picked', async () => {
+    render(<ComposerFooter conversationId={null} />);
+    act(() => useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID));
+    const slider = screen.getByRole('slider', { name: 'Reasoning effort' });
+    slider.focus();
+    await userEvent.keyboard('{End}');
+    await userEvent.keyboard('{Escape}');
+    expect(useThinkingStore.getState().effort).toBe('max');
+
+    act(() =>
+      useThinkingStore.getState().adoptConversationPreference('__new_conversation__', 'sent-chat'),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Reasoning effort/ })).toHaveAccessibleName(
+        'Reasoning effort: Maximum',
+      ),
+    );
+  });
+
   it('says one thing about the level in use when the model cannot turn reasoning off', () => {
     useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID);
     render(<ComposerFooter conversationId={null} />);

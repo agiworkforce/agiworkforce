@@ -1294,6 +1294,7 @@
       "qualityTier": "best",
       "bestFor": ["Frontier Reasoning", "Complex Agentic Work", "Coding", "Long Documents"],
       "description": "Frontier reasoning for complex agent work.",
+      "pickerRecommended": true,
       "released": "September 1, 2026",
       "deprecation_date": null,
       "pricingNote": "Cache reads bill at 0.025x the base input rate ($0.25/1M), not the 0.1x every other Claude model uses, so any price derived from a 0.1 multiplier is wrong for this model. The full 1M window bills at the standard per-token rate with no long-context tier. Batch is 50% off at $5/$25. No fast mode and no priority tier are offered. Verified against platform.claude.com/docs/en/about-claude/pricing and the prompt-caching guide, retrieved 2026-09-04.",

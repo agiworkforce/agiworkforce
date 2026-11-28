@@ -574,7 +574,8 @@ export function ModelCatalogue({
             {!hardLocked && planLocked && entry.minimumPlanLabel && (
               <span className={`${TAG_CLASS} whitespace-nowrap bg-primary/10 text-primary`}>
                 <Lock className="me-0.5 inline h-4 w-4 align-[-0.1em]" aria-hidden="true" />
-                {`Upgrade to use · ${entry.minimumPlanLabel}`}
+                <span className="max-sm:sr-only">Upgrade to use · </span>
+                {entry.minimumPlanLabel}
               </span>
             )}
             {isSelected && !locked && (
