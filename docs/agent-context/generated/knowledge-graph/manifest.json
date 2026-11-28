@@ -2,19 +2,19 @@
   "$generated": "GENERATED FILE, do not edit. Run `node scripts/generate-agent-context-indexes.mjs` after tracked files change; it renders from git ls-files, so a file that is not committed is not in the graph, and `pnpm check:agent-context-indexes` byte-compares this against a fresh render.",
   "schemaVersion": 1,
   "generatedFrom": "git ls-files, pnpm-workspace.yaml, Cargo.toml members, package and crate manifests, tsconfig paths, docs/agent-context/repo-map.json, docs/agent-context/lanes.json, and the TypeScript and Rust dependency graphs",
-  "trackedFiles": 24061,
-  "fileNodes": 24061,
+  "trackedFiles": 24389,
+  "fileNodes": 24389,
   "units": 195,
-  "routes": 1061,
-  "migrations": 754,
-  "symbols": 48816,
+  "routes": 1063,
+  "migrations": 756,
+  "symbols": 49829,
   "workspaceEdges": 220,
   "generatorEdges": 15,
   "unparsed": {
     "binary": 158,
     "oversize": 58,
     "lockfile": 2,
-    "notCode": 5369,
+    "notCode": 5419,
     "parseError": 0
   },
   "unmappedDependencies": [
@@ -60,7 +60,7 @@
     "migration",
     "stats"
   ],
-  "foldedFiles": 98,
+  "foldedFiles": 116,
   "shards": [
     "knowledge-graph/files/agents.jsonl",
     "knowledge-graph/files/apps__cli.jsonl",
