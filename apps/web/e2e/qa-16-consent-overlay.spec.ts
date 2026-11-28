@@ -76,13 +76,13 @@ for (const [label, width, height] of [
 /**
  * The composer above is on /chat, which has its own layout. Everything else
  * authenticated goes through WebAppShell, and the banner covered those too:
- * measured at 390x844, "Create Your First Schedule" sat at y=699 and the
+ * measured at 390x844, "Create your first schedule" sat at y=699 and the
  * library's Preview, Download and Delete at y=582-643, all inside a banner
  * spanning y=577-844. Two different layouts, so two guards - passing one said
  * nothing about the other.
  */
 for (const [route, control] of [
-  ['/chat/schedules', /Create Your First Schedule/i],
+  ['/chat/schedules', /Create your first schedule/i],
   ['/chat/library', /^\s*Preview/i],
 ] as const) {
   test(`${route} keeps its primary control usable under the banner`, async ({ page }) => {

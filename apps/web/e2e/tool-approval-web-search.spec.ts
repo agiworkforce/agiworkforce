@@ -30,7 +30,7 @@ const COMPOSER_LABEL = /message input/i;
 const CONSENT_DISMISS_LABEL = 'Close and reject non-essential cookies';
 const ASK_EVERY_TIME = /Ask before every action/i;
 const AUTO_APPROVE_READ_ONLY = /Run read-only actions without asking/i;
-const SKIP_APPROVALS = /Skip approvals/i;
+const SKIP_APPROVALS = /Run actions without asking/i;
 const REVIEW_ROW = /Review Web Search action/i;
 const APPROVALS_BADGE = /Approvals/i;
 

@@ -1,4 +1,3 @@
-import { FREE_PLAN_TRAINING_SIGNUP_NOTICE } from '@agiworkforce/compliance';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
@@ -783,9 +782,6 @@ export function MobileSignIn({
             <View style={{ gap: 8, marginTop: 20 }}>
               <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote }}>
                 By continuing, you agree to the Terms of Use and acknowledge the Privacy Policy.
-              </Text>
-              <Text style={{ color: colors.textSecondary, fontSize: typeScale.footnote }}>
-                {FREE_PLAN_TRAINING_SIGNUP_NOTICE}
               </Text>
             </View>
           ) : null}

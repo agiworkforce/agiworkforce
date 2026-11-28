@@ -31,6 +31,7 @@ const SERIES_SHADE_RATIO = 0.45;
 
 const HEX_RE = /^[0-9a-f]{6}$/i;
 const PERCENT = 100;
+const TICK_SIGNIFICANT_DIGITS = 3;
 
 export interface ChartChrome {
   grid: string;
@@ -95,7 +96,7 @@ export function chartSeriesPalette(mode: AgiThemeMode): readonly string[] {
 export function chartChrome(mode: AgiThemeMode): ChartChrome {
   const tokens = agiPalette[mode];
   return {
-    grid: tokens.border.strong,
+    grid: tokens.border.subtle,
     axis: tokens.text.muted,
     label: tokens.text.secondary,
     surface: tokens.surface.overlay,
@@ -116,6 +117,14 @@ export function chartHoverText(label: unknown, value: unknown): string {
   const shown =
     typeof value === 'number' ? value.toLocaleString() : value == null ? '' : String(value);
   return shown ? `${category}: ${shown}` : category;
+}
+
+/** An axis tick in compact form: 1,600 reads 1.6K and 2,500,000 reads 2.5M. */
+export function formatChartTick(value: number, locale?: string): string {
+  return new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumSignificantDigits: TICK_SIGNIFICANT_DIGITS,
+  }).format(value);
 }
 
 export function formatChartShare(share: number): string {

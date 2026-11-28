@@ -662,6 +662,7 @@ type ArtifactsStoreReturn = {
   ) => void;
   upsertArtifact: (artifact: ArtifactInput) => void;
   retainPartialArtifact: (artifact: ArtifactInput) => PartialArtifactRetention;
+  markArtifactInterrupted: (id: string) => boolean;
   removeArtifact: (id: string) => void;
   selectArtifact: (id: string | null) => void;
   openArtifactForEditing: (id: string) => void;
@@ -712,6 +713,14 @@ const actions = {
 
     actions.upsertArtifact(artifact);
     return 'created';
+  },
+
+  markArtifactInterrupted(id: string): boolean {
+    if (!mergedArtifacts().some((visible) => visible.id === id)) return false;
+    if (getSideEntry(id).interrupted === true) return true;
+    setSideEntry(id, { interrupted: true });
+    notifyArtifactSubscribers();
+    return true;
   },
 
   addArtifact(artifact: Omit<Artifact, 'createdAt'> & { createdAt?: Date }): string {

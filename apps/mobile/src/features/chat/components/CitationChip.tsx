@@ -21,6 +21,8 @@ const CHIP_HIT_SLOP = { top: 10, bottom: 10, left: 4, right: 4 };
 export interface CitationSource extends Partial<AgentEventSource> {
   publishedDate?: string;
   retrievedAt?: string;
+  /** The `[n]` this source answers to, when the turn stored one. */
+  citationIndex?: number;
 }
 
 export function canPreviewCitation(source: CitationSource): boolean {

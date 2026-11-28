@@ -333,6 +333,7 @@ describe('reserveSearchCharge', () => {
     expect(held['estimatedCostMicrousd']).toBe(PERPLEXITY_CHARGE_MICROUSD);
     expect(held['quotaFeature']).toBe('search');
     expect(held['provider']).toBe('perplexity');
+    expect(held['parentIdempotencyKey']).toBe('req-1');
     expect(held['model']).toBe('web_search_perplexity');
     expect(held['planTier']).toBe('pro');
     expect(held['isFlagship']).toBe(false);

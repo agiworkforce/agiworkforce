@@ -19,19 +19,26 @@ function selectedCell() {
 }
 
 describe('SpreadsheetArtifact keyboard selection', () => {
-  it('exposes the table as a grid of cells rather than a plain table', () => {
+  it('exposes the sheet as a grid with lettered columns and numbered rows', () => {
     render(<SpreadsheetArtifact artifact={artifact} />);
 
-    expect(grid()).toBeTruthy();
-    expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('gridcell').length).toBe(6);
+    expect(grid().getAttribute('aria-label')).toBe('Quarterly');
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['A', 'B']);
+    expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
+    expect(screen.getAllByRole('gridcell').length).toBe(8);
   });
 
-  it('selects the first cell and moves with the arrow keys, which only the mouse could do', () => {
+  it('starts on A1 and moves with the arrow keys, which only the mouse could do', () => {
     render(<SpreadsheetArtifact artifact={artifact} />);
-    const region = screen.getByRole('group', { name: 'Quarterly' });
+    const region = grid();
 
-    expect(selectedCell()).toBeNull();
+    expect(selectedCell()?.textContent).toBe('region');
+    expect(region.getAttribute('aria-activedescendant')).toBe(selectedCell()?.id);
 
     fireEvent.keyDown(region, { key: 'ArrowDown' });
     expect(selectedCell()?.textContent).toContain('north');
@@ -48,19 +55,18 @@ describe('SpreadsheetArtifact keyboard selection', () => {
 
   it('stops at the edges instead of wrapping to another row', () => {
     render(<SpreadsheetArtifact artifact={artifact} />);
-    const region = screen.getByRole('group', { name: 'Quarterly' });
+    const region = grid();
 
-    fireEvent.keyDown(region, { key: 'ArrowDown' });
     fireEvent.keyDown(region, { key: 'ArrowLeft' });
-    expect(selectedCell()?.textContent).toContain('north');
+    expect(selectedCell()?.textContent).toBe('region');
 
     fireEvent.keyDown(region, { key: 'ArrowUp' });
-    expect(selectedCell()?.textContent).toContain('north');
+    expect(selectedCell()?.textContent).toBe('region');
   });
 
   it('jumps to the last row and column with a modifier', () => {
     render(<SpreadsheetArtifact artifact={artifact} />);
-    const region = screen.getByRole('group', { name: 'Quarterly' });
+    const region = grid();
 
     fireEvent.keyDown(region, { key: 'ArrowDown' });
     fireEvent.keyDown(region, { key: 'ArrowDown', ctrlKey: true });
@@ -72,18 +78,18 @@ describe('SpreadsheetArtifact keyboard selection', () => {
 
   it('clears the selection on Escape', () => {
     render(<SpreadsheetArtifact artifact={artifact} />);
-    const region = screen.getByRole('group', { name: 'Quarterly' });
+    const region = grid();
 
-    fireEvent.keyDown(region, { key: 'ArrowDown' });
     expect(selectedCell()).not.toBeNull();
 
     fireEvent.keyDown(region, { key: 'Escape' });
     expect(selectedCell()).toBeNull();
+    expect(screen.getByTestId('spreadsheet-cell-address').textContent).toBe('');
   });
 
   it('reaches the same cell the mouse reaches, so both paths select one thing', () => {
     render(<SpreadsheetArtifact artifact={artifact} />);
-    const region = screen.getByRole('group', { name: 'Quarterly' });
+    const region = grid();
 
     fireEvent.click(screen.getAllByRole('gridcell')[3]!);
     const byMouse = selectedCell()?.textContent;
@@ -92,6 +98,7 @@ describe('SpreadsheetArtifact keyboard selection', () => {
     fireEvent.keyDown(region, { key: 'ArrowDown' });
     fireEvent.keyDown(region, { key: 'ArrowDown' });
     fireEvent.keyDown(region, { key: 'ArrowRight' });
+    expect(screen.getByTestId('spreadsheet-cell-address').textContent).toBe('B2');
 
     expect(selectedCell()?.textContent).toBe(byMouse);
   });

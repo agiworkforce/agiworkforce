@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { toolStatusPhrase } from '@agiworkforce/provider-protocol';
 import { detectFileDiff, TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
-import { KIND_TO_BADGE } from '@agiworkforce/unified-chat';
-import { AGI_WORK_LABEL } from '@/features/chat/lib/agi-work';
+import { AgentActivityTimeline } from '@agiworkforce/unified-chat';
+import type { AgentActivityState } from '@agiworkforce/client-runtime';
 import { APP_NAV_DESTINATIONS } from '@/shared/components/layout/app-nav-items';
 import { PREVIEW_GEOMETRY, WEB_COMPOSER_PLACEHOLDER } from './AppPreviews';
 import { AgentRunScenePreview, DiffScenePreview, ImageScenePreview } from './WorkScenePreviews';
@@ -86,7 +86,7 @@ describe('the chat scenes are scaled, passive pictures of the web app', () => {
     expect(texts(container, '.agi-app-navrow')).toEqual(destinations);
     expect(texts(container, '.agi-app-navrow[data-active]')).toEqual([destinations[0]]);
     expect(container.querySelectorAll('.agi-app-session[data-active]')).toHaveLength(1);
-    expect(texts(container, '.agi-app-seg span')).toEqual(['Chat', AGI_WORK_LABEL]);
+    expect(container.querySelector('.agi-app-seg')).toBeNull();
     expect(texts(container, '.agi-app-model')).toEqual(['Auto']);
     expect(container.querySelector('.agi-app-model svg')).not.toBeNull();
   });
@@ -192,14 +192,8 @@ describe('Work run in the thread', () => {
         node.getAttribute('data-status'),
       ),
     ).toEqual(['completed', 'running']);
-    expect(
-      container.querySelectorAll('.agi-work-step[data-status="completed"] .agi-work-step-mark svg'),
-    ).toHaveLength(1);
-    expect(
-      container.querySelectorAll(
-        '.agi-work-step[data-status="running"] .agi-work-step-mark img.agi-mark-spin',
-      ),
-    ).toHaveLength(1);
+    for (const step of container.querySelectorAll('.agi-work-step'))
+      expect(step.querySelector('svg, img')).toBeNull();
   });
 
   it('lists the tool calls in order with one still running', () => {
@@ -218,49 +212,72 @@ describe('Work run in the thread', () => {
       'write_file',
     ]);
     expect(texts(container, '.agi-work-tool-name')).toEqual([
-      'Listing files',
-      'Reading file',
-      'Running code',
+      'Listed files',
+      'Read file',
+      'Ran code',
       'Writing file',
     ]);
-    expect(texts(container, '.agi-work-tool-badge')).toEqual(['F', 'F', '>', 'F']);
-    expect(texts(container, '.agi-work-tool-status')).toEqual(['Running']);
     expect(
       Array.from(container.querySelectorAll('.agi-work-tool-bar'), (bar) =>
         bar.getAttribute('data-status'),
       ),
     ).toEqual([null, null, null, 'running']);
-    expect(text(tools[3] as HTMLElement, '.agi-work-tool-status')).toBe('Running');
-    expect(tools[3]?.querySelectorAll('.agi-work-tool-bar svg:not(.agi-mark-ribbon)')).toHaveLength(
-      1,
-    );
-    expect(tools[3]?.querySelectorAll('.agi-work-tool-bar svg.agi-mark-ribbon')).toHaveLength(1);
-    expect(tools[3]?.querySelectorAll('.agi-work-tool-bar img.agi-mark-spin')).toHaveLength(1);
-    for (const done of tools.slice(0, 3))
-      expect(done.querySelectorAll('.agi-work-tool-bar svg')).toHaveLength(1);
-    for (const elapsed of texts(container, '.agi-work-tool-time'))
-      expect(elapsed).toMatch(/^(?:\d{1,3}ms|\d{1,2}\.\ds)$/u);
+    for (const bar of container.querySelectorAll('.agi-work-tool-bar')) {
+      expect(bar.firstElementChild).toHaveClass('agi-work-tool-name');
+      expect(bar.firstElementChild?.nextElementSibling?.tagName.toLowerCase()).toBe('svg');
+      expect(bar.querySelectorAll('svg, img')).toHaveLength(1);
+    }
+    expect(container.textContent).not.toMatch(/\d+ms|\d+\.\ds|Running/u);
     expect(container.querySelector('.agi-work-tool-body')).toBeNull();
   });
 
-  it('writes each row the way the product names that tool', () => {
-    for (const tool of tools) {
+  it('names each row the way the product timeline renders that step', () => {
+    const doneAt = (index: number) => 1_000 + index * 100;
+    const entries = tools.map((tool, index) => {
       const name = tool.getAttribute('data-tool') ?? '';
-      expect(text(tool, '.agi-work-tool-name')).toBe(toolStatusPhrase(name));
-      const badge = name === 'execute_code' ? KIND_TO_BADGE.bash : KIND_TO_BADGE['fs-list'];
-      expect(badge.kind === 'letter' ? badge.letter : null).toBe(
-        text(tool, '.agi-work-tool-badge'),
-      );
-    }
+      const running = tool.querySelector('[data-status="running"]') !== null;
+      return {
+        kind: 'tool' as const,
+        id: `tool:${name}`,
+        toolCallId: name,
+        name,
+        category: name === 'execute_code' ? ('code-execution' as const) : ('filesystem' as const),
+        summary: toolStatusPhrase(name) ?? name,
+        status: running ? ('running' as const) : ('completed' as const),
+        startedAtMs: doneAt(index),
+        ...(running ? {} : { completedAtMs: doneAt(index) + 50 }),
+      };
+    });
+    const activity: AgentActivityState = {
+      schemaVersion: 1,
+      sessionId: 'scene',
+      turnId: 'scene-turn',
+      lastSequence: entries.length,
+      status: 'running',
+      startedAtMs: 1_000,
+      updatedAtMs: 2_000,
+      entries,
+    };
+    const product = render(<AgentActivityTimeline activity={activity} defaultExpanded />);
+    expect(screen.getByTestId('agent-activity-rows')).toBeTruthy();
+    const productNames = Array.from(
+      product.container.querySelectorAll('.inline-tool-call__label'),
+      (node) => node.textContent,
+    );
+    expect(productNames).toEqual(texts(container, '.agi-work-tool-name'));
+    expect(product.container.querySelector('[data-badge-kind]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /hide agent activity/i }));
+    product.unmount();
   });
 
   it('holds the composer in Work with Stop in the send slot', () => {
     const composer = container.querySelector('.agi-work-composer') as HTMLElement;
-    expect(texts(composer, '.agi-app-seg span[data-on]')).toEqual([AGI_WORK_LABEL]);
+    expect(composer.querySelector('.agi-app-seg')).toBeNull();
     expect(text(composer, '.agi-app-placeholder')).toBe('Follow up');
     expect(composer.querySelector('.agi-app-send.agi-app-stop svg')).not.toBeNull();
-    expect(texts(composer, '.agi-work-bar > span')).toEqual(['Project', 'Files', 'Connectors']);
-    expect(composer.querySelectorAll('.agi-work-bar svg')).toHaveLength(3);
+    // Revision 3: the footer keeps the project picker; files and connectors live under +.
+    expect(texts(composer, '.agi-work-bar > span')).toEqual(['Project']);
+    expect(composer.querySelectorAll('.agi-work-bar svg')).toHaveLength(1);
   });
 
   it('the run spine and the composer still ship what the scene shows', () => {
@@ -268,25 +285,7 @@ describe('Work run in the thread', () => {
       "const AGI_WORK_RUNNING_PREFIX = 'Working for';",
       'return `${AGI_WORK_RUNNING_PREFIX} ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;',
       'return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;',
-      '<AgiMark size={14} spinning />',
       'data-testid="agi-work-plan-sentence"',
-      '<Clock3 className="h-3.5 w-3.5" aria-hidden="true" />',
-      'name={traceRowName(entry)}',
-      "startedAt={entry.status === 'running' ? entry.startedAtMs : undefined}",
-      "isOpen && 'rotate-90',",
-    ]);
-    expectSource('packages/ui/unified-chat/src/lib/activity-kinds.ts', [
-      "case 'filesystem':\n      return 'fs-list';",
-      "case 'code-execution':\n      return 'bash';",
-    ]);
-    expectSource('packages/ui/unified-chat/src/components/InlineToolCall.tsx', [
-      "return 'Running';",
-      '<AgiMark\n        spinning',
-      '<ChevronRight',
-    ]);
-    expectSource('packages/ui/unified-chat/src/components/ToolCallCard.tsx', [
-      'if (ms < 1000) return `${ms}ms`;',
-      'if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;',
     ]);
     expectSource('apps/web/app/api/llm/v1/chat/completions/lib/agiwork-plan.ts', [
       'summary: `${index + 1}. ${step.description}`,',
@@ -301,7 +300,6 @@ describe('Work run in the thread', () => {
     ]);
     expectSource('apps/web/features/chat/components/Composer/ChatComposerNew.tsx', [
       "const TURN_ACTIVE_PLACEHOLDER = 'Follow up';",
-      "agiwork: 'Work',",
       "project: 'Project',",
       "files: 'Files',",
       "plugins: 'Connectors',",
@@ -309,9 +307,6 @@ describe('Work run in the thread', () => {
       "const agiWorkActive = canUseAgiWork && workMode === 'agiwork';",
       'const workScopeBarVisible = agiWorkActive;',
       '<Folder className={WORK_BAR_GLYPH_CLASS} />',
-      '<LibraryBig className={WORK_BAR_GLYPH_CLASS} />',
-      '<PluginsGlyph className={WORK_BAR_GLYPH_CLASS} />',
-      'rounded-b-2xl border border-t-0 border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)]',
     ]);
     expectSource('apps/web/features/chat/components/Composer/SendButton.tsx', [
       '<Square className="h-4 w-4" fill="currentColor" aria-hidden="true" />',
@@ -352,18 +347,22 @@ describe('file edit waiting for approval', () => {
     expect(text(container, '.agi-work-run-summary')).toBe(
       'Needs approval · Review Edit File action',
     );
-    expect(container.querySelectorAll('.agi-work-run-head svg')).toHaveLength(2);
+    expect(container.querySelectorAll('.agi-work-run-head svg')).toHaveLength(1);
+    expect(container.querySelector('.agi-work-run-head')?.firstElementChild).toHaveClass(
+      'agi-work-run-summary',
+    );
     expect(container.querySelector('.agi-work-composer')).toBeNull();
-    expect(texts(container, '.agi-app-seg span[data-on]')).toEqual(['Chat']);
+    expect(container.querySelector('.agi-app-seg')).toBeNull();
   });
 
   it('shows the waiting tool row with the three decisions in order', () => {
     expect(container.querySelectorAll('.agi-work-tool')).toHaveLength(1);
     expect(container.querySelector('.agi-work-tool')).toHaveAttribute('data-tool', 'edit_file');
     expect(container.querySelector('.agi-work-tool-card')).toHaveAttribute('data-gated', 'true');
-    expect(text(container, '.agi-work-tool-badge')).toBe('F');
+    expect(container.querySelector('.agi-work-tool-bar')?.firstElementChild).toHaveClass(
+      'agi-work-tool-name',
+    );
     expect(text(container, '.agi-work-tool-name')).toBe('Review Edit File action');
-    expect(text(container, '.agi-work-tool-time')).toBe('');
     expect(text(container, '.agi-work-tool-status')).toBe('Waiting for your approval');
     expect(text(container, '.agi-work-banner-text')).toBe(
       'This tool requires approval before execution.',
@@ -406,7 +405,6 @@ describe('file edit waiting for approval', () => {
   it('the tool card still ships what the scene shows', () => {
     expectSource('packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx', [
       "return active ? `Needs approval · ${active}` : 'Needs approval';",
-      'return <PauseCircle className="h-4 w-4" aria-hidden="true" />;',
     ]);
     expectSource('packages/ui/unified-chat/src/lib/activity-kinds.ts', [
       "case 'filesystem':\n      return 'fs-list';",
@@ -428,7 +426,7 @@ describe('file edit waiting for approval', () => {
       '{TOOL_APPROVAL_ACTION_LABELS.allow}',
       '{TOOL_APPROVAL_ACTION_LABELS.allowForChat}',
       '{TOOL_APPROVAL_ACTION_LABELS.deny}',
-      'Request\n            </p>',
+      'Request\n              </p>',
       'const requestDiff = useMemo(() => (codeBlock ? null : detectFileDiff(args)), [codeBlock, args]);',
       '<FileDiffBlock {...requestDiff} />',
       'data-testid="tool-file-diff"',
@@ -444,8 +442,10 @@ describe('file edit waiting for approval', () => {
       "allowForChat: 'Allow for this chat',",
       "deny: 'Deny',",
     ]);
-    expectSource('apps/web/lib/e2b/execution-tools.ts', [
+    expectSource('apps/web/lib/e2b/execution-tool-names.ts', [
       "export const EDIT_FILE_TOOL = 'edit_file';",
+    ]);
+    expectSource('apps/web/lib/e2b/execution-tools.ts', [
       "old_text: { type: 'string', description: 'Exact text to replace.' },",
       "new_text: { type: 'string', description: 'Replacement text.' },",
     ]);

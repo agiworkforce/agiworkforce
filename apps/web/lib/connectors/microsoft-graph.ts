@@ -24,6 +24,8 @@ import {
 
 export const GRAPH_ADAPTER_CONNECTOR_IDS = ['outlook', 'onedrive', 'sharepoint', 'teams'] as const;
 export type GraphAdapterConnectorId = (typeof GRAPH_ADAPTER_CONNECTOR_IDS)[number];
+export const OUTLOOK_CONNECTOR_ID = 'outlook' satisfies GraphAdapterConnectorId;
+export const OUTLOOK_SEND_MAIL_ACTION = 'send_mail';
 
 export const GRAPH_API_BASE = 'https://graph.microsoft.com/v1.0';
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -99,6 +101,7 @@ const EventWindowArgs = z
 const SendMailArgs = z.object({
   to: EmailListSchema.min(1),
   cc: EmailListSchema.optional(),
+  bcc: EmailListSchema.optional(),
   subject: z.string().trim().min(1).max(MAX_SUBJECT_CHARS),
   body: z.string().min(1).max(MAX_MAIL_BODY_CHARS),
 });
@@ -407,7 +410,7 @@ const OUTLOOK_TOOLS: readonly GraphTool[] = [
     },
   },
   {
-    name: 'send_mail',
+    name: OUTLOOK_SEND_MAIL_ACTION,
     description:
       "Send an email from the user's Outlook account. Write the whole message first and show it to the user; the user approves every send, and a copy is kept in Sent Items.",
     inputSchema: {
@@ -415,6 +418,7 @@ const OUTLOOK_TOOLS: readonly GraphTool[] = [
       properties: {
         to: { ...EMAIL_LIST_PROPERTY, minItems: 1, description: 'Recipient email addresses.' },
         cc: { ...EMAIL_LIST_PROPERTY, description: 'Addresses to copy.' },
+        bcc: { ...EMAIL_LIST_PROPERTY, description: 'Addresses to copy without showing them.' },
         subject: { type: 'string', maxLength: MAX_SUBJECT_CHARS },
         body: { type: 'string', description: 'The message body as plain text.' },
       },
@@ -428,7 +432,7 @@ const OUTLOOK_TOOLS: readonly GraphTool[] = [
           `send_mail needs one to ${MAX_RECIPIENTS} valid recipient addresses, a subject and a body.`,
         );
       }
-      const { to, cc, subject, body } = parsed.data;
+      const { to, cc, bcc, subject, body } = parsed.data;
       await graphRequest(access, '/me/sendMail', {
         method: 'POST',
         body: {
@@ -437,6 +441,7 @@ const OUTLOOK_TOOLS: readonly GraphTool[] = [
             body: { contentType: 'Text', content: body },
             toRecipients: recipients(to),
             ...(cc && cc.length > 0 ? { ccRecipients: recipients(cc) } : {}),
+            ...(bcc && bcc.length > 0 ? { bccRecipients: recipients(bcc) } : {}),
           },
           saveToSentItems: true,
         },

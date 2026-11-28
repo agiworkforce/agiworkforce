@@ -90,7 +90,6 @@ beforeEach(() => {
     codeBlockWrap: false,
     codeTheme: 'github',
     sendWithEnter: true,
-    defaultWorkMode: 'chat',
     followUpSuggestionsEnabled: true,
     followUpBehavior: 'queue',
     dictationEnabled: true,
@@ -134,7 +133,6 @@ describe('signing in', () => {
             codeBlockWrap: true,
             codeTheme: 'github',
             sendWithEnter: true,
-            defaultWorkMode: 'chat',
             followUpSuggestions: false,
             followUpBehavior: 'steer',
             dictationEnabled: false,
@@ -296,7 +294,7 @@ describe('changing a control on web', () => {
       namespace === 'appearance'
         ? {
             theme: 'system',
-            accentColor: 'amber',
+            accentColor: 'blue',
             font: 'default',
             textSize: 'default',
             motion: 'system',
@@ -304,7 +302,6 @@ describe('changing a control on web', () => {
             codeBlockWrap: false,
             codeTheme: 'github',
             sendWithEnter: true,
-            defaultWorkMode: 'chat',
             followUpSuggestions: true,
             followUpBehavior: 'queue',
             dictationEnabled: true,
@@ -318,13 +315,13 @@ describe('changing a control on web', () => {
     await settle();
 
     act(() => {
-      useSettingsStore.getState().setAccentColor('blue');
+      useSettingsStore.getState().setAccentColor('green');
     });
     await flushDebounce();
 
     expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith(
       'appearance',
-      { accentColor: 'blue' },
+      { accentColor: 'green' },
       { merge: true, keepalive: true },
     );
   });
@@ -343,7 +340,6 @@ describe('changing a control on web', () => {
             codeBlockWrap: false,
             codeTheme: 'github',
             sendWithEnter: true,
-            defaultWorkMode: 'chat',
             followUpSuggestions: true,
             followUpBehavior: 'queue',
             dictationEnabled: true,
@@ -361,13 +357,13 @@ describe('changing a control on web', () => {
     expect(useSettingsStore.getState().accentColor).toBe('default');
 
     act(() => {
-      useSettingsStore.getState().setAccentColor('blue');
+      useSettingsStore.getState().setAccentColor('green');
     });
     await flushDebounce();
 
     expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith(
       'appearance',
-      { accentColor: 'blue' },
+      { accentColor: 'green' },
       { merge: true, keepalive: true },
     );
   });
@@ -378,7 +374,7 @@ describe('changing a control on web', () => {
       namespace === 'appearance'
         ? {
             theme: 'system',
-            accentColor: 'amber',
+            accentColor: 'blue',
             font: 'default',
             textSize: 'default',
             motion: 'system',
@@ -386,7 +382,6 @@ describe('changing a control on web', () => {
             codeBlockWrap: false,
             codeTheme: 'github',
             sendWithEnter: true,
-            defaultWorkMode: 'chat',
             followUpSuggestions: true,
             followUpBehavior: 'queue',
             dictationEnabled: true,
@@ -464,7 +459,6 @@ describe('changing a control while the account settings are still being read', (
         codeBlockWrap: false,
         codeTheme: 'github',
         sendWithEnter: true,
-        defaultWorkMode: 'chat',
         followUpSuggestions: true,
         followUpBehavior: 'queue',
         dictationEnabled: true,

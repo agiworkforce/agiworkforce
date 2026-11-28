@@ -71,6 +71,7 @@ describe('DirectoryPanel with a locked section', () => {
 
     const gmail = screen.getByRole('button', { name: 'Gmail, Coming soon' });
     expect((gmail as HTMLButtonElement).disabled).toBe(true);
+    expect(gmail.textContent).toBe('Coming soon');
     fireEvent.click(gmail);
     expect(adapter.install).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /^Connect / })).toBeNull();

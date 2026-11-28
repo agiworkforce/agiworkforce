@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import {
   createSkillToolDefinition,
+  formatAutoLoadedSkill,
   formatSkillsForToolPrompt,
   type Skill,
   type SkillToolFileAccess,
@@ -593,5 +594,124 @@ describe('managed Cloud Skill tool loop', () => {
     expect(
       neonAdapter.query.mock.calls.filter(([sql]) => String(sql).includes('user_settings')),
     ).toHaveLength(1);
+  });
+
+  it('names a loaded skill by its title in the step', async () => {
+    await writeFile(
+      join(root, 'design-review', 'SKILL.md'),
+      [
+        '---',
+        'name: design-review',
+        'description: Review UI for release polish.',
+        '---',
+        '',
+        '# Design review',
+        '',
+        'Inspect the rendered interface and cite concrete defects.',
+      ].join('\n'),
+      'utf-8',
+    );
+    resetManagedSkillCatalogCacheForTests();
+    provider.stream
+      .mockResolvedValueOnce(toolCallStream('design-review'))
+      .mockResolvedValueOnce(finalAnswerStream('Done.'));
+
+    const output = await collect(runToolLoop(makeProcessed(root), { approvalMode: 'auto' }));
+
+    expect(activityEvents(output)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'tool-execution-start',
+          name: 'skill',
+          summary: 'Loading skill Design review',
+          input: { action: 'load', name: 'design-review' },
+        }),
+      ]),
+    );
+  });
+
+  it('returns the body once when the model loads the same skill twice in one turn', async () => {
+    const providerRequests: ProcessedRequest['llmRequest'][] = [];
+    const capture =
+      (stream: ReadableStream<Uint8Array>) =>
+      (...args: unknown[]) => {
+        providerRequests.push(
+          JSON.parse(JSON.stringify(args[2])) as ProcessedRequest['llmRequest'],
+        );
+        return Promise.resolve(stream);
+      };
+    provider.stream
+      .mockImplementationOnce(capture(toolCallStream('design-review')))
+      .mockImplementationOnce(capture(toolCallStream('design-review')))
+      .mockImplementationOnce(capture(finalAnswerStream('Done.')));
+
+    const output = await collect(runToolLoop(makeProcessed(root), { approvalMode: 'auto' }));
+
+    const toolResults = providerRequests[2]!.messages.filter((message) => message.role === 'tool');
+    expect(toolResults).toHaveLength(2);
+    expect(toolResults[0]?.content).toContain('Inspect the rendered interface');
+    expect(toolResults[1]?.content).toContain('design-review skill is already loaded in this turn');
+    expect(toolResults[1]?.content).not.toContain('Inspect the rendered interface');
+    expect(activityEvents(output)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'tool-execution-start',
+          name: 'skill',
+          category: 'skill',
+          summary: 'Loading skill design-review',
+        }),
+      ]),
+    );
+  });
+
+  it('answers a load of a skill the turn already preloaded without sending its body again', async () => {
+    const providerRequests: ProcessedRequest['llmRequest'][] = [];
+    provider.stream
+      .mockImplementationOnce((...args: unknown[]) => {
+        providerRequests.push(
+          JSON.parse(JSON.stringify(args[2])) as ProcessedRequest['llmRequest'],
+        );
+        return Promise.resolve(toolCallStream('design-review'));
+      })
+      .mockImplementationOnce((...args: unknown[]) => {
+        providerRequests.push(
+          JSON.parse(JSON.stringify(args[2])) as ProcessedRequest['llmRequest'],
+        );
+        return Promise.resolve(finalAnswerStream('Done.'));
+      });
+
+    const preloaded = makeProcessed(root);
+    preloaded.llmRequest.messages.unshift({
+      role: 'system',
+      content: formatAutoLoadedSkill(makeSkill(root), 'this turn creates a .docx file'),
+    });
+    const output = await collect(runToolLoop(preloaded, { approvalMode: 'auto' }));
+
+    const toolResult = providerRequests[1]!.messages.find((message) => message.role === 'tool');
+    expect(toolResult?.content).toContain('already loaded in this turn');
+    expect(toolResult?.content).not.toContain('Inspect the rendered interface');
+    expect(output).toContain('"status":"completed"');
+  });
+
+  it('sends the body again when the earlier copy was trimmed out of the history', async () => {
+    const providerRequests: ProcessedRequest['llmRequest'][] = [];
+    provider.stream
+      .mockImplementationOnce(async () => toolCallStream('design-review'))
+      .mockImplementationOnce(async (...args: unknown[]) => {
+        providerRequests.push(
+          JSON.parse(JSON.stringify(args[2])) as ProcessedRequest['llmRequest'],
+        );
+        return finalAnswerStream('Done.');
+      });
+
+    const trimmed = makeProcessed(root);
+    trimmed.llmRequest.messages.unshift({
+      role: 'system',
+      content: 'An earlier note that mentions the design-review skill by name only.',
+    });
+    await collect(runToolLoop(trimmed, { approvalMode: 'auto' }));
+
+    const toolResult = providerRequests[0]!.messages.find((message) => message.role === 'tool');
+    expect(toolResult?.content).toContain('Inspect the rendered interface');
   });
 });

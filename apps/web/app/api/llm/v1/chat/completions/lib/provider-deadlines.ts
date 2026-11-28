@@ -16,6 +16,7 @@ import {
   PROVIDER_FIRST_TOKEN_DEADLINE_MS,
   TURN_FIRST_TOKEN_BUDGET_MS,
   nestedDeadlineMs,
+  reasoningFirstTokenExtensionMs,
 } from '@/lib/deadline-policy';
 import { startProviderStream } from './adapter-factory';
 
@@ -55,20 +56,41 @@ export class ProviderStreamDeadlineError extends Error {
   }
 }
 
-export function firstTokenDeadlineMs(turnElapsedMs: number): number {
-  return nestedDeadlineMs(
-    PROVIDER_FIRST_TOKEN_DEADLINE_MS,
-    TURN_FIRST_TOKEN_BUDGET_MS,
-    turnElapsedMs,
-  );
+export interface FirstTokenDeadlines {
+  providerMs: number;
+  turnMs: number;
 }
 
-export function hasFirstTokenBudgetLeft(turnElapsedMs: number): boolean {
-  return turnElapsedMs < TURN_FIRST_TOKEN_BUDGET_MS;
+/** The first-token deadlines for one request, longer for a model that reasons long before it speaks. */
+export function firstTokenDeadlinesFor(
+  model: string | null | undefined,
+  effort: string | null | undefined,
+): FirstTokenDeadlines {
+  const extensionMs = reasoningFirstTokenExtensionMs(model, effort);
+  return {
+    providerMs: PROVIDER_FIRST_TOKEN_DEADLINE_MS + extensionMs,
+    turnMs: TURN_FIRST_TOKEN_BUDGET_MS + extensionMs,
+  };
+}
+
+export function firstTokenDeadlineMs(
+  turnElapsedMs: number,
+  deadlines: FirstTokenDeadlines = firstTokenDeadlinesFor(undefined, undefined),
+): number {
+  return nestedDeadlineMs(deadlines.providerMs, deadlines.turnMs, turnElapsedMs);
+}
+
+export function hasFirstTokenBudgetLeft(
+  turnElapsedMs: number,
+  deadlines: FirstTokenDeadlines = firstTokenDeadlinesFor(undefined, undefined),
+): boolean {
+  return turnElapsedMs < deadlines.turnMs;
 }
 
 export interface ProviderDeadlineBounds {
   firstTokenMs?: number | undefined;
+  /** The deadlines `firstTokenMs` was granted under; the defaults when absent. */
+  firstTokenDeadlines?: FirstTokenDeadlines | undefined;
   streamMs?: number | undefined;
   model?: string | undefined;
 }
@@ -167,8 +189,12 @@ export function withProviderDeadlines<T>(
  * having to be handed the turn's clock, and without a retry ever being granted
  * more than the single attempt the caller had already paid for.
  */
-function impliedTurnElapsedMs(grantedFirstTokenMs: number, sinceStartMs: number): number {
-  return TURN_FIRST_TOKEN_BUDGET_MS - grantedFirstTokenMs + sinceStartMs;
+function impliedTurnElapsedMs(
+  grantedFirstTokenMs: number,
+  sinceStartMs: number,
+  deadlines: FirstTokenDeadlines,
+): number {
+  return deadlines.turnMs - grantedFirstTokenMs + sinceStartMs;
 }
 
 /**
@@ -192,6 +218,7 @@ interface SameRouteRetryState {
   aborted: boolean;
   grantedFirstTokenMs: number | undefined;
   elapsedMs: number;
+  deadlines: FirstTokenDeadlines;
 }
 
 /** How long to wait before retrying the same route, or `null` to give up. */
@@ -217,11 +244,15 @@ function sameRouteRetryDelayMs(error: unknown, state: SameRouteRetryState): numb
   const delayMs = requestedByProvider ? computedMs : Math.min(computedMs, MAX_BACKOFF_MS);
   if (state.grantedFirstTokenMs === undefined) return delayMs;
 
-  const turnElapsedMs = impliedTurnElapsedMs(state.grantedFirstTokenMs, state.elapsedMs);
-  if (!hasFirstTokenBudgetLeft(turnElapsedMs)) return null;
+  const turnElapsedMs = impliedTurnElapsedMs(
+    state.grantedFirstTokenMs,
+    state.elapsedMs,
+    state.deadlines,
+  );
+  if (!hasFirstTokenBudgetLeft(turnElapsedMs, state.deadlines)) return null;
   // A wait that leaves less than a child deadline behind buys the user nothing
   // but a slower failure, so it is not a retry worth taking.
-  const roomMs = TURN_FIRST_TOKEN_BUDGET_MS - turnElapsedMs - MIN_CHILD_DEADLINE_MS;
+  const roomMs = state.deadlines.turnMs - turnElapsedMs - MIN_CHILD_DEADLINE_MS;
   if (roomMs <= 0) return null;
   if (requestedByProvider && delayMs > roomMs) return null;
   return Math.min(delayMs, roomMs);
@@ -230,6 +261,10 @@ function sameRouteRetryDelayMs(error: unknown, state: SameRouteRetryState): numb
 /**
  * Start a provider stream, retrying the SAME route while nothing has reached
  * the client.
+ *
+ * `bounds.firstTokenMs` is a grant sized on `bounds.firstTokenDeadlines`,
+ * which the caller takes from `firstTokenDeadlinesFor` for the attempt's model
+ * and effort, so a retry here answers to the same turn budget as the grant.
  *
  * `startProviderStream` peeks the first chunk and throws when it is an error,
  * so the catch below is reached only on an attempt that emitted nothing. That
@@ -246,8 +281,9 @@ export async function startProviderStreamWithinTurnDeadlines(
   bounds: ProviderDeadlineBounds,
 ): Promise<AsyncIterable<StreamChunk>> {
   const startedAt = Date.now();
-  const grantedFirstTokenMs = bounds.firstTokenMs;
   const model = bounds.model ?? chatRequest.model;
+  const deadlines = bounds.firstTokenDeadlines ?? firstTokenDeadlinesFor(undefined, undefined);
+  const grantedFirstTokenMs = bounds.firstTokenMs;
 
   for (let attempt = 1; ; attempt++) {
     const sinceStartMs = Date.now() - startedAt;
@@ -259,7 +295,10 @@ export async function startProviderStreamWithinTurnDeadlines(
           ? {
               firstTokenMs: Math.min(
                 grantedFirstTokenMs,
-                firstTokenDeadlineMs(impliedTurnElapsedMs(grantedFirstTokenMs, sinceStartMs)),
+                firstTokenDeadlineMs(
+                  impliedTurnElapsedMs(grantedFirstTokenMs, sinceStartMs, deadlines),
+                  deadlines,
+                ),
               ),
             }
           : {}),
@@ -287,6 +326,7 @@ export async function startProviderStreamWithinTurnDeadlines(
         aborted: signal.aborted,
         grantedFirstTokenMs,
         elapsedMs: Date.now() - startedAt,
+        deadlines,
       });
       if (delayMs === null) throw failure;
       try {

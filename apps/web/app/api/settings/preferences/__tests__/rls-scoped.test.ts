@@ -177,7 +177,7 @@ describe('settings preferences reads through the RLS-scoped client', () => {
   });
 
   // The whole-document read also answers whether the workspace lets this member
-  // choose "Skip approvals", which costs the governing-organization lookup and,
+  // choose "Run actions without asking", which costs the governing-organization lookup and,
   // for a member of one, that workspace's policy row. The settings row itself is
   // still read once, and all of it goes through the one scoped handshake.
   it('reads the settings row once and takes the workspace switch through the same scoped client', async () => {

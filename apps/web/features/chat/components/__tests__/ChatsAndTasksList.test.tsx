@@ -325,13 +325,13 @@ describe('Chats and tasks page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     const confirm = await screen.findByRole('alertdialog');
-    expect(confirm.textContent).toContain('Delete 2 conversations?');
-    expect(confirm.textContent).toContain('This cannot be undone.');
+    expect(confirm.textContent).toContain('Delete 2 chats?');
+    expect(confirm.textContent).toContain('This can’t be undone.');
     expect(state.deleteConversation).not.toHaveBeenCalled();
 
     state.deleteConversation.mockResolvedValueOnce(false);
     await act(async () => {
-      fireEvent.click(within(confirm).getByRole('button', { name: 'Delete conversations' }));
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Delete chats' }));
     });
 
     expect(state.deleteConversation).toHaveBeenCalledTimes(2);

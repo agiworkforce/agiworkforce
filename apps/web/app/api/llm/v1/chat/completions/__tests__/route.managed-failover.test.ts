@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { listCanonicalModels } from '@agiworkforce/types';
+import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@agiworkforce/routing');
@@ -482,7 +483,14 @@ describe('managed failover, non-streaming', () => {
   });
 });
 
-describe('managed failover, streaming', () => {
+describe('managed failover, streaming, on the inline path a turn without loop tools takes', () => {
+  beforeEach(() => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('retries an overloaded configured exact route once before any response bytes', async () => {
     providerControl.openrouterRuns = [
       [

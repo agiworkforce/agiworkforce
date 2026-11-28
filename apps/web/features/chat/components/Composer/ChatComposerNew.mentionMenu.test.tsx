@@ -1,4 +1,3 @@
-import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
@@ -108,7 +107,6 @@ describe('composer @mention menu', () => {
       <ChatComposerNew onSend={vi.fn()} emptyState projectPicker={picker({ onSelectProject })} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
     const textarea = typeInComposer('@Laun');
 
     expect(screen.getByRole('option', { name: 'Launch' })).toBeVisible();

@@ -8,7 +8,7 @@ import {
 } from './toolApprovalPolicy';
 
 describe('parseToolApprovalPolicy', () => {
-  it('uses Skip approvals for an unconfigured website account', () => {
+  it('uses Run actions without asking for an unconfigured website account', () => {
     expect(parseToolApprovalPolicy({})).toBe('autonomous');
     expect(parseToolApprovalPolicy(null)).toBe('autonomous');
     expect(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY).toBe('autonomous');

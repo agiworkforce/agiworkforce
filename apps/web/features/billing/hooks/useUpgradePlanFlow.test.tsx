@@ -32,15 +32,23 @@ vi.mock('@features/billing/hooks/use-upgrade-waitlist', () => ({
 vi.mock('@/features/chat/components/dialogs/UpgradePlanDialog', () => ({
   UpgradePlanDialog: ({
     open,
+    onOpenChange,
+    reason,
     waitlistApplies,
     onUpgrade,
   }: {
     open: boolean;
+    onOpenChange: (open: boolean) => void;
+    reason?: string | null;
     waitlistApplies?: boolean;
     onUpgrade: (plan: 'basic', action: 'checkout' | 'join-waitlist' | 'open-waitlist') => void;
   }) =>
     open ? (
       <div data-testid="plan-dialog" data-waitlist-applies={String(waitlistApplies)}>
+        {reason ? <p data-testid="plan-dialog-reason">{reason}</p> : null}
+        <button type="button" onClick={() => onOpenChange(false)}>
+          Close plans
+        </button>
         <button type="button" onClick={() => onUpgrade('basic', 'checkout')}>
           Upgrade to Basic
         </button>
@@ -90,6 +98,12 @@ function Harness({ subscription }: { subscription: SubscriptionPlan | null }) {
     <>
       <button type="button" onClick={() => openUpgradeDialog()}>
         Upgrade
+      </button>
+      <button
+        type="button"
+        onClick={() => openUpgradeDialog(null, { reason: 'Work is for multi-step tasks.' })}
+      >
+        Upgrade for Work
       </button>
       {upgradeDialogs}
     </>
@@ -207,5 +221,20 @@ describe('useUpgradePlanFlow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
 
     expect(screen.getByTestId('plan-dialog')).toHaveAttribute('data-waitlist-applies', 'false');
+  });
+
+  it('hands the reason a caller gives to the plan dialog, and none on a plain open', () => {
+    render(<Harness subscription={FREE} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade for Work' }));
+    expect(screen.getByTestId('plan-dialog-reason')).toHaveTextContent(
+      'Work is for multi-step tasks.',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close plans' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+
+    expect(screen.getByTestId('plan-dialog')).toBeVisible();
+    expect(screen.queryByTestId('plan-dialog-reason')).toBeNull();
   });
 });

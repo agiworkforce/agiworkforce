@@ -178,7 +178,7 @@
   "max15xFeature3": "Video generation",
   "max15xCta": "Get {{plan}}",
   "heroLede": "Free to start. Local and BYOK have no platform fee. Cloud plans are priced below.",
-  "freeLocalByok": "Local models and your own API keys, always free; {{surface}}: {{status}}",
+  "freeLocalByok": "Local models and your own API keys, always free. {{surface}}: {{status}}",
   "seatTotal": "Seats: {{seats}} · {{total}}/mo",
   "seatTotalAnnual": "Seats: {{seats}} · {{total}}/yr",
   "seatStandardName": "Standard seat",

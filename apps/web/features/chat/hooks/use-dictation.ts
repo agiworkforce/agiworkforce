@@ -27,7 +27,9 @@ import {
 } from '@features/chat/lib/dictation-machine';
 
 const ANNOUNCEMENT = {
+  waiting: 'Waiting for the microphone',
   recording: 'Recording started',
+  nothingRecorded: 'Nothing was recorded; the microphone did not start',
   stopped: 'Recording stopped, transcribing',
   transcribed: 'Transcript ready',
   cancelled: 'Recording discarded',
@@ -64,6 +66,8 @@ function dictationLimit(
 export interface DictationController {
   status: DictationStatus;
   isActive: boolean;
+  /** Recording is on but the microphone has not delivered a stream yet. */
+  waitingForMicrophone?: boolean;
   error: string | null;
   usageLimited: DictationLimit | null;
   bars: readonly number[];
@@ -125,12 +129,15 @@ export function useDictation(options: UseDictationOptions): DictationController 
   const cancel = useCallback(() => {
     const owner = ownerRef.current;
     ownerRef.current = null;
+    const neverStarted = useVoiceInputStore.getState().captureStream === null;
     if (owner) {
       useVoiceInputStore.getState().cancelListening(owner);
       owner.retire();
     }
     dispatch({ type: DICTATION_EVENT.cancel });
-    setAnnouncement(owner ? ANNOUNCEMENT.cancelled : '');
+    setAnnouncement(
+      owner ? (neverStarted ? ANNOUNCEMENT.nothingRecorded : ANNOUNCEMENT.cancelled) : '',
+    );
   }, []);
 
   const interrupt = useCallback((message: string) => {
@@ -172,7 +179,7 @@ export function useDictation(options: UseDictationOptions): DictationController 
       { once: true },
     );
     setWaveform(createWaveform());
-    setAnnouncement(ANNOUNCEMENT.recording);
+    setAnnouncement(ANNOUNCEMENT.waiting);
     void useVoiceInputStore
       .getState()
       .startListening(owner)
@@ -296,9 +303,22 @@ export function useDictation(options: UseDictationOptions): DictationController 
     };
   }, [machine.status, reducedMotion, captureStream]);
 
+  // The microphone answers asynchronously (a permission prompt can hold it);
+  // "Recording started" is announced only once audio is actually flowing.
+  const waitingForMicrophone =
+    machine.status === DICTATION_STATUS.recording && captureStream === null;
+  useEffect(() => {
+    if (machine.status === DICTATION_STATUS.recording && captureStream !== null)
+      setAnnouncement(ANNOUNCEMENT.recording);
+    // The strip states a failure itself as an alert; a stale "waiting" or
+    // "recording" line must not stay behind it.
+    if (machine.status === DICTATION_STATUS.error) setAnnouncement('');
+  }, [machine.status, captureStream]);
+
   return {
     status: machine.status,
     isActive: isDictationActive(machine.status),
+    waitingForMicrophone,
     error: machine.error,
     usageLimited:
       machine.status === DICTATION_STATUS.error

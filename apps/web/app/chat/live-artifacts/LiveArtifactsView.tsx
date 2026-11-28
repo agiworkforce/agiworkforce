@@ -239,7 +239,8 @@ export function LiveArtifactsView() {
         <>
           {state.artifacts.length === 0 ? (
             <p className="text-sm text-muted-foreground" data-testid="live-artifacts-empty">
-              No live artifacts yet. Allow an artifact that reads your connected apps.
+              No live artifacts yet. An artifact becomes live when you let it read your connected
+              apps.
             </p>
           ) : null}
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Live artifacts">

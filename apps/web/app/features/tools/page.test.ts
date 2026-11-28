@@ -52,7 +52,7 @@ describe('/features/tools describes the web approval gate, not the retained desk
     expect(page).toContain(
       'const WITHHELD_FALLBACK = toolApprovalPolicyOption(DEFAULT_TOOL_APPROVAL_POLICY);',
     );
-    expect(page).not.toMatch(/Skip approvals|Ask before every action/u);
+    expect(page).not.toMatch(/Run actions without asking|Ask before every action/u);
     expect(DEFAULT_TOOL_APPROVAL_POLICY).not.toBe(WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY);
   });
 

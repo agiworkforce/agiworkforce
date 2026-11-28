@@ -1,4 +1,3 @@
-import { CLOUD_WORK_MODES, type CloudWorkMode } from '@agiworkforce/types';
 import { isCodeThemeId, type CodeThemeId } from '@agiworkforce/unified-chat/shiki-highlighter';
 import type {
   AccentColor,
@@ -24,7 +23,6 @@ export interface AppearanceSettings {
   codeBlockWrap: boolean;
   codeTheme: CodeThemeId;
   sendWithEnter: boolean;
-  defaultWorkMode: CloudWorkMode;
   followUpSuggestionsEnabled: boolean;
   followUpBehavior: FollowUpBehavior;
   dictationEnabled: boolean;
@@ -42,7 +40,6 @@ export interface AppearanceNamespace {
   codeBlockWrap?: boolean;
   codeTheme?: CodeThemeId;
   sendWithEnter?: boolean;
-  defaultWorkMode?: CloudWorkMode;
   followUpSuggestions?: boolean;
   followUpBehavior?: FollowUpBehavior;
   dictationEnabled?: boolean;
@@ -52,9 +49,9 @@ export interface AppearanceNamespace {
 
 // Mobile's vocabulary (cloudSettingsMapping.ts), so the two surfaces share one
 // copy. Mobile's 'neutral' has no web equivalent and is absent from the reverse
-// map on purpose: hydrating it must leave web alone, not repaint it amber.
+// map on purpose: hydrating it must leave web alone.
 const ACCENT_TO_CLOUD: Readonly<Record<AccentColor, string>> = {
-  default: 'amber',
+  default: 'blue',
   green: 'green',
   blue: 'blue',
   violet: 'violet',
@@ -117,7 +114,6 @@ export function toAppearanceNamespace(settings: AppearanceSettings): Required<Ap
     codeBlockWrap: settings.codeBlockWrap,
     codeTheme: settings.codeTheme,
     sendWithEnter: settings.sendWithEnter,
-    defaultWorkMode: settings.defaultWorkMode,
     followUpSuggestions: settings.followUpSuggestionsEnabled,
     followUpBehavior: settings.followUpBehavior,
     dictationEnabled: settings.dictationEnabled,
@@ -156,9 +152,6 @@ export function fromAppearanceNamespace(stored: unknown): Partial<AppearanceSett
 
   const sendWithEnter = boolean(source['sendWithEnter']);
   if (sendWithEnter !== undefined) patch.sendWithEnter = sendWithEnter;
-
-  const defaultWorkMode = oneOf(CLOUD_WORK_MODES, source['defaultWorkMode']);
-  if (defaultWorkMode) patch.defaultWorkMode = defaultWorkMode;
 
   const followUpSuggestions = boolean(source['followUpSuggestions']);
   if (followUpSuggestions !== undefined) patch.followUpSuggestionsEnabled = followUpSuggestions;

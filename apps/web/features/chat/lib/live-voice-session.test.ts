@@ -537,6 +537,20 @@ describe('LiveVoiceSession', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['NotReadableError', LIVE_SESSION_MESSAGE.microphoneInUse, 'microphone_in_use'],
+    ['AbortError', LIVE_SESSION_MESSAGE.microphoneInUse, 'microphone_in_use'],
+    ['NotFoundError', LIVE_SESSION_MESSAGE.microphoneUnavailable, 'microphone_unavailable'],
+    ['NotSupportedError', LIVE_SESSION_MESSAGE.connectionFailed, 'microphone_failed'],
+  ])('maps a %s microphone failure to its own message and code', async (name, message, code) => {
+    const failure = Object.assign(new Error(name), { name });
+    (navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      failure,
+    );
+    await expect(startSession()).rejects.toMatchObject({ message, code });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('keeps a quiet session alive while its transport still receives bytes, without a ping event', async () => {
     vi.useFakeTimers();
     try {

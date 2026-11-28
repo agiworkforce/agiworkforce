@@ -45,7 +45,8 @@ describe('ResearchReportView', () => {
     expect(screen.getByRole('heading', { name: 'Node.js release status' })).toBeInTheDocument();
     expect(screen.getByText('Node 24 is the active LTS line.')).toBeInTheDocument();
     expect(screen.getByText('v24.18.0 is LTS')).toBeInTheDocument();
-    expect(screen.getByTestId('research-report-content')).toHaveTextContent('Node 24 is LTS [1]');
+    expect(screen.getByTestId('research-report-content')).toHaveTextContent('Node 24 is LTS');
+    expect(screen.getByTestId('research-report-content')).not.toHaveTextContent('**');
     // Regression: the body was rendered with `whitespace-pre-wrap`, so a saved
     // report showed literal markdown syntax instead of formatting.
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
@@ -57,7 +58,9 @@ describe('ResearchReportView', () => {
   it('renders a favicon per citation, matching the Sources tab', () => {
     const { container } = render(<ResearchReportView report={makeReport()} />);
 
-    const favicons = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+    const favicons = [
+      ...container.querySelectorAll('section[aria-labelledby="research-report-sources"] img'),
+    ].map((img) => img.getAttribute('src'));
     expect(favicons).toEqual([
       'https://www.google.com/s2/favicons?domain=nodejs.org&sz=32',
       'https://www.google.com/s2/favicons?domain=nodejs.org&sz=32',
@@ -89,7 +92,8 @@ describe('ResearchReportView', () => {
     const report = makeReport();
     render(<ResearchReportView report={report} exportService={{ exportDocument }} />);
 
-    await userEvent.click(screen.getByTestId('research-report-export-markdown'));
+    await userEvent.click(screen.getByTestId('research-report-download'));
+    await userEvent.click(await screen.findByTestId('research-report-export-markdown'));
 
     await waitFor(() => expect(exportDocument).toHaveBeenCalledTimes(1));
     expect(exportDocument).toHaveBeenCalledWith(
@@ -107,7 +111,8 @@ describe('ResearchReportView', () => {
     const exportDocument = vi.fn().mockResolvedValue(undefined);
     render(<ResearchReportView report={makeReport()} exportService={{ exportDocument }} />);
 
-    await userEvent.click(screen.getByTestId('research-report-export-pdf'));
+    await userEvent.click(screen.getByTestId('research-report-download'));
+    await userEvent.click(await screen.findByTestId('research-report-export-pdf'));
 
     await waitFor(() => expect(exportDocument).toHaveBeenCalledTimes(1));
     expect(exportDocument.mock.calls[0]?.[1]).toBe('pdf');
@@ -117,7 +122,8 @@ describe('ResearchReportView', () => {
     const exportDocument = vi.fn().mockRejectedValue(new Error('disk full'));
     render(<ResearchReportView report={makeReport()} exportService={{ exportDocument }} />);
 
-    await userEvent.click(screen.getByTestId('research-report-export-markdown'));
+    await userEvent.click(screen.getByTestId('research-report-download'));
+    await userEvent.click(await screen.findByTestId('research-report-export-markdown'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('disk full');
   });
@@ -161,12 +167,12 @@ describe('ResearchReportView', () => {
     );
   });
 
-  it('links an inline marker to the source it names', () => {
+  it('turns an inline marker into a chip that opens the source it names', () => {
     render(<ResearchReportView report={makeReport()} />);
 
-    const marker = screen.getByRole('link', { name: '[2]' });
-    expect(marker).toHaveAttribute('href', '#research-source-2');
-    expect(marker).not.toHaveAttribute('target');
+    const chip = screen.getByRole('link', { name: /^Source 2/ });
+    expect(chip).toHaveAttribute('href', 'https://nodejs.org/en/blog');
+    expect(screen.queryByText('[2]')).not.toBeInTheDocument();
     expect(document.getElementById('research-source-2')).toBeInTheDocument();
   });
 });

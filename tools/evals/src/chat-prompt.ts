@@ -81,6 +81,22 @@ interface ChatSetupState {
   readonly skills: 'on';
 }
 
+/**
+ * The cards a web chat turn offers on a deployment with no market-data or
+ * places key, the state the route's liveCardFacts reports for such a turn. A
+ * version without a card list ignores it.
+ */
+const WEB_LIVE_CARDS: readonly string[] = [
+  'weather',
+  'currency',
+  'world_time',
+  'translation',
+  'quiz',
+  'product_comparison',
+  'recipe',
+  'news',
+];
+
 interface AssemblyModule {
   readonly assembleChatSystemPrompt: (
     sections: Sections,
@@ -89,6 +105,7 @@ interface AssemblyModule {
       readonly memory?: ChatTurnMemory;
       readonly artifactMarkers?: Readonly<Record<'html' | 'react' | 'mermaid', string>>;
       readonly productCapabilities?: readonly string[];
+      readonly liveCards?: readonly string[];
       readonly servingModel?: ServingModelState | null;
       readonly setup?: {
         readonly chat: ChatSetupState;
@@ -225,6 +242,7 @@ export async function loadChatPromptRenderer(
           ...(evalCase.memory === undefined ? {} : { memory: evalCase.memory }),
           artifactMarkers,
           productCapabilities,
+          liveCards: WEB_LIVE_CARDS,
           servingModel,
           setup: {
             chat: webChatSetup(evalCase, productCapabilities),

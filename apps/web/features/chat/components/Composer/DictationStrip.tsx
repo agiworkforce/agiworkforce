@@ -19,6 +19,7 @@ const LABEL = {
   dismiss: 'Dismiss voice input error',
   stop: 'Stop recording and edit the transcript',
   transcribing: 'Transcribing',
+  waiting: 'Waiting for the microphone…',
   retry: 'Try again',
   upgrade: 'Upgrade',
 } as const;
@@ -40,6 +41,8 @@ export interface DictationStripProps {
   reducedMotion: boolean;
   emptyState?: boolean;
   usageLimited?: DictationLimit | null;
+  /** Recording was asked for but the microphone has not answered yet. */
+  waitingForMicrophone?: boolean;
   onCancel: () => void;
   onStop: () => void;
   onSend: () => void;
@@ -54,6 +57,7 @@ export function DictationStrip({
   reducedMotion,
   emptyState = false,
   usageLimited = null,
+  waitingForMicrophone = false,
   onCancel,
   onStop,
   onSend,
@@ -61,7 +65,8 @@ export function DictationStrip({
   onUpgrade,
 }: DictationStripProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const recording = status === DICTATION_STATUS.recording;
+  const waiting = status === DICTATION_STATUS.recording && waitingForMicrophone;
+  const recording = status === DICTATION_STATUS.recording && !waitingForMicrophone;
   const transcribing = status === DICTATION_STATUS.transcribing;
   const failed = status === DICTATION_STATUS.error;
 
@@ -119,6 +124,13 @@ export function DictationStrip({
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {waiting && (
+        <div role="status" aria-busy="true" className={cn(MIDDLE_CLASS, 'gap-2')}>
+          <Spinner size="sm" />
+          <span className="truncate text-sm text-[var(--chat-text-muted)]">{LABEL.waiting}</span>
         </div>
       )}
 

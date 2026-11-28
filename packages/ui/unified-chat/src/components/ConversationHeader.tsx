@@ -158,7 +158,7 @@ export function ConversationHeader({
             ) : null}
             {onShare ? (
               <HeaderAction
-                label={t('header.shareConversation', 'Share conversation')}
+                label={t('header.shareConversation', 'Share chat')}
                 onClick={() => void onShare(conversation.id)}
                 icon={Share2}
               />

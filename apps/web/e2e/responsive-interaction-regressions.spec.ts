@@ -107,9 +107,7 @@ test.describe('responsive interaction regressions', () => {
         },
       );
       const copy = (await alert.innerText()).replace(/\s+/g, ' ');
-      expect(copy, 'the offline failure still blamed rendering').not.toMatch(
-        /rendering this conversation/i,
-      );
+      expect(copy, 'the offline failure still blamed rendering').not.toMatch(/didn't display/i);
       expect(copy).toMatch(/offline|reach the server/i);
       await expect(page.getByRole('link', { name: 'Back to chat' })).toBeVisible();
     } finally {

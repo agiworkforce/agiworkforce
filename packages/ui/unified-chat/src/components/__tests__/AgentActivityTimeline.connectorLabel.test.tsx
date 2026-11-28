@@ -58,14 +58,14 @@ describe('AgentActivityTimeline · custom connector badge', () => {
     expect(badgeLetter(container)).toBe('Z');
   });
 
-  it('keeps the generic badge when the server sent no display name', () => {
+  it('draws no letter at all when the server sent no display name', () => {
     const { container } = render(
       <AgentActivityTimeline
         defaultExpanded
         activity={connectorActivity('mcp__custom-a1b2c3d4e5__do_thing', 'Using MCP tool')}
       />,
     );
-    expect(badgeLetter(container)).toBe('M');
+    expect(badgeLetter(container)).toBeUndefined();
   });
 
   it('still falls back to the server id when the summary is an action phrase', () => {

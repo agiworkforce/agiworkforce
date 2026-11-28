@@ -60,7 +60,7 @@ const EXPORT_FORMATS: Array<{
   },
   {
     id: 'docx',
-    name: 'Word Document',
+    name: 'Word document',
     description: 'Microsoft Word format',
     icon: <FileText className="h-5 w-5" />,
     extension: '.docx',
@@ -175,13 +175,13 @@ function EnhancedExportDialogImpl({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Export Chat History</DialogTitle>
-          <DialogDescription>Choose a format to export your conversation</DialogDescription>
+          <DialogTitle>Export chat</DialogTitle>
+          <DialogDescription>Choose a format for this chat.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           <div className="space-y-3">
-            <Label className="text-sm font-semibold">Export Format</Label>
+            <Label className="text-sm font-semibold">Format</Label>
             <div className="grid grid-cols-2 gap-3">
               {EXPORT_FORMATS.map((format) => (
                 <button
@@ -212,7 +212,7 @@ function EnhancedExportDialogImpl({
 
           <div className="space-y-2">
             <Label htmlFor="filename" className="text-sm">
-              Filename (Optional)
+              File name (optional)
             </Label>
             <div className="flex items-center gap-2">
               <Input
@@ -254,10 +254,10 @@ function EnhancedExportDialogImpl({
 
           {session && (
             <div className="rounded-lg bg-muted p-4 text-sm">
-              <p className="mb-2 font-semibold">Export Preview</p>
+              <p className="mb-2 font-semibold">Summary</p>
               <div className="space-y-1 text-muted-foreground">
                 <p>
-                  <span className="font-medium">Session:</span> {session.title}
+                  <span className="font-medium">Chat:</span> {session.title}
                 </p>
                 <p>
                   <span className="font-medium">Messages:</span> {messages.length}

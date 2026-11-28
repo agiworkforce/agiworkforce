@@ -1,5 +1,6 @@
 import { withCloudAgentRunCancellation } from '@/lib/services/cloud-agent-run-cancellation';
 import 'server-only';
+import { addResearchOfferHeader } from '@/lib/research-offer';
 import { agentAllowsConnector } from '@/lib/agents/agent-turn-config';
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,11 +19,7 @@ import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
-import {
-  freeQuotaFallbackReplay,
-  serveFreeQuotaFallback,
-  serveFreeQuotaFirst,
-} from '@/lib/services/free-lane/free-quota-fallback';
+import { addWorkModeHeaders } from './lib/turn-work-mode';
 import {
   observeFreeLaneAttemptFailure,
   recordCredentialCooldownOutcome,
@@ -64,6 +61,7 @@ import { classifyToolLoopInputs, withoutAnswerUiTool } from './lib/tool-loop-rou
 import { createObservedProviderUsage } from '@/lib/services/managed-usage-accounting-service';
 import {
   firstTokenDeadlineMs,
+  firstTokenDeadlinesFor,
   hasFirstTokenBudgetLeft,
   markFirstProviderChunk,
   startProviderStreamWithinTurnDeadlines,
@@ -146,11 +144,19 @@ import type {
   CloudAgentRun,
   CloudAgentWorkMode,
 } from '@agiworkforce/cloud-contracts';
-import { getVerifiedBearerUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
+import { getVerifiedBearerUserScopedDb } from '@/lib/server/rls-db';
 import { runWithPhaseTimer, timePhase } from '@/lib/observability/phase-timer';
 import { annotateActiveSpan, withSpan } from '@/lib/observability/span';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
 import { CHAT_TURN_PHASE, CHAT_TURN_SPAN } from './lib/turn-phases';
+import {
+  createTurnTiming,
+  currentTurnTiming,
+  markTurnTiming,
+  runWithTurnTiming,
+  TURN_TIMING_SEGMENT,
+} from './lib/turn-timing';
+import { createTurnTimingReporter, type TurnTimingReporter } from './lib/turn-timing-report';
 import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { recordManagedAutoMemoryTurn } from '@/lib/services/managed-auto-memory-service';
@@ -396,9 +402,9 @@ function recordResilienceObservation(observation: {
 async function dispatchChatCompletions(
   request: NextRequest,
   authResult: AuthGateSuccess,
-  freeQuotaFirst?: (scopedDb: Promise<UserScopedDb>) => Promise<Response | null>,
 ): Promise<NextResponse | Response> {
   const { userId, token, subscription } = authResult;
+  markTurnTiming(TURN_TIMING_SEGMENT.turnSlot);
 
   // Free-tier (no subscription or plan_tier === 'free') users are on the economy
   // free-trial path. Allow them through the managed-compute gate regardless of the
@@ -452,11 +458,7 @@ async function dispatchChatCompletions(
   if (policyGateResponse) return policyGateResponse;
   if (spendGateResponse) return spendGateResponse;
   if (!workspaceControls.ok) return workspaceControls.response;
-
-  if (freeQuotaFirst) {
-    const answered = await freeQuotaFirst(scopedDbPromise);
-    if (answered) return answered;
-  }
+  markTurnTiming(TURN_TIMING_SEGMENT.gates);
 
   // 2. Parse body, validate, run classifier, resolve model, quota gate, reserve credits
   const processResult = await timePhase(CHAT_TURN_PHASE.processRequest, () =>
@@ -466,6 +468,7 @@ async function dispatchChatCompletions(
     }),
   );
   if (!processResult.ok) return processResult.response;
+  markTurnTiming(TURN_TIMING_SEGMENT.prepare);
 
   const processed = processResult;
   const requestDb = (await scopedDbPromise).db;
@@ -476,9 +479,15 @@ async function dispatchChatCompletions(
     [OBSERVABILITY_ATTRIBUTE.providerName]: processed.provider,
     [OBSERVABILITY_ATTRIBUTE.requestModel]: processed.chatRequest.model,
   });
+  currentTurnTiming()?.identify({
+    turnId: processed.requestId,
+    provider: processed.provider,
+    model: processed.chatRequest.model,
+  });
 
   // Read once, before any attempt: the rotation path consults it synchronously.
   const breakers = await resolveFailoverBreakerView(processed);
+  markTurnTiming(TURN_TIMING_SEGMENT.failoverView);
 
   const secretHandling = await timePhase(CHAT_TURN_PHASE.secretGate, () =>
     applySecretHandlingToRequest(userId, request, processed),
@@ -523,6 +532,7 @@ async function dispatchChatCompletions(
     }
   }
 
+  markTurnTiming(TURN_TIMING_SEGMENT.secretGate);
   // Persist the external-side-effect boundary before any provider/tool loop
   // starts. A crash after this point is recovered customer-favorably by 0056;
   // a concurrent retry cannot acquire a second lease.
@@ -556,6 +566,7 @@ async function dispatchChatCompletions(
     }
   }
 
+  markTurnTiming(TURN_TIMING_SEGMENT.providerStartMark);
   // 3. Dispatch to provider
   if (processed.chatRequest.stream) {
     // Deep Research path: bounded multi-turn research loop (plan -> search
@@ -780,6 +791,7 @@ async function dispatchChatCompletions(
       addAttachmentTruncationHeader(researchHeaders, processed);
       addProjectSourcesHeader(researchHeaders, processed);
       addRouteLaneHeader(researchHeaders, processed);
+      addWorkModeHeaders(researchHeaders, processed);
 
       // The loop is silent for whole search rounds; without the heartbeat
       // intermediaries idle-time out mid-run.
@@ -894,6 +906,7 @@ async function dispatchChatCompletions(
     if (!loopInputs.shouldRun && !isAgiWorkTurn) {
       processed.llmRequest.tools = withoutAnswerUiTool(processed.llmRequest.tools);
     }
+    markTurnTiming(TURN_TIMING_SEGMENT.tools);
 
     if (loopInputs.shouldRun || isAgiWorkTurn) {
       const startedRun = await timePhase(CHAT_TURN_PHASE.agentRunStart, () =>
@@ -901,6 +914,7 @@ async function dispatchChatCompletions(
       );
       if (startedRun instanceof NextResponse) return startedRun;
       const { run, db: runDb } = startedRun;
+      markTurnTiming(TURN_TIMING_SEGMENT.runStart);
 
       const baseAgentHeaders = (): Record<string, string> => {
         const headers: Record<string, string> = {
@@ -923,6 +937,8 @@ async function dispatchChatCompletions(
         addAttachmentTruncationHeader(headers, processed);
         addProjectSourcesHeader(headers, processed);
         addRouteLaneHeader(headers, processed);
+        addWorkModeHeaders(headers, processed);
+        addResearchOfferHeader(headers, processed);
         // Name the connectors whose tools did not fit under this plan's
         // ceiling so the client can surface it. Header-encoded because this is
         // decided before the first SSE frame and applies to the whole turn.
@@ -962,11 +978,13 @@ async function dispatchChatCompletions(
               connectorPermissions: turnConnectorPermissions,
             }),
           );
+          markTurnTiming(TURN_TIMING_SEGMENT.durableStart);
           const live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
             durableBudgetApplies
               ? claimDurableStreamWithinBudget(workflow.readable, durableFirstEventBudgetMs)
               : claimLiveDurableStream(workflow.readable),
           );
+          markTurnTiming(TURN_TIMING_SEGMENT.durableOpen);
           if (!live) {
             // Correctness: the inline turn below must not start until this
             // cancel is issued, or the same turn runs twice and settles twice.
@@ -1261,6 +1279,10 @@ async function dispatchChatCompletions(
       });
       let attemptProcessed: ProcessedRequest = processed;
       let attemptAdapterProvider = adapterProvider;
+      const turnFirstTokenDeadlines = firstTokenDeadlinesFor(
+        processed.llmRequest.model,
+        processed.llmRequest.effort,
+      );
       for (;;) {
         let chunks: AsyncIterable<StreamChunk>;
         try {
@@ -1273,7 +1295,11 @@ async function dispatchChatCompletions(
               request.signal,
               attemptAdapterProvider.mapError,
               {
-                firstTokenMs: firstTokenDeadlineMs(Date.now() - streamStartedAt),
+                firstTokenMs: firstTokenDeadlineMs(
+                  Date.now() - streamStartedAt,
+                  turnFirstTokenDeadlines,
+                ),
+                firstTokenDeadlines: turnFirstTokenDeadlines,
                 streamMs: nestedDeadlineMs(
                   PROVIDER_STREAM_DEADLINE_MS,
                   CHAT_TOOL_LOOP_BUDGET_MS,
@@ -1283,7 +1309,10 @@ async function dispatchChatCompletions(
             ),
           );
         } catch (error) {
-          const budgetLeft = hasFirstTokenBudgetLeft(Date.now() - streamStartedAt);
+          const budgetLeft = hasFirstTokenBudgetLeft(
+            Date.now() - streamStartedAt,
+            turnFirstTokenDeadlines,
+          );
           if (!budgetLeft) {
             logger.warn(
               {
@@ -1373,6 +1402,10 @@ async function dispatchChatCompletions(
     let attemptProcessed: ProcessedRequest = processed;
     let attemptAdapterProvider = nonStreamAdapterProvider;
     const nonStreamStartedAt = Date.now();
+    const nonStreamFirstTokenDeadlines = firstTokenDeadlinesFor(
+      processed.llmRequest.model,
+      processed.llmRequest.effort,
+    );
     for (;;) {
       let llmResponse;
       try {
@@ -1388,7 +1421,7 @@ async function dispatchChatCompletions(
               attemptAdapterProvider.wireMode,
             ),
           {
-            firstTokenMs: firstTokenDeadlineMs(elapsedMs),
+            firstTokenMs: firstTokenDeadlineMs(elapsedMs, nonStreamFirstTokenDeadlines),
             streamMs: nestedDeadlineMs(
               PROVIDER_STREAM_DEADLINE_MS,
               CHAT_TOOL_LOOP_BUDGET_MS,
@@ -1461,13 +1494,19 @@ async function dispatchChatCompletions(
  * rather than having to remember it.
  */
 async function handleChatCompletions(request: NextRequest): Promise<NextResponse | Response> {
+  const turnTiming = createTurnTiming();
   return runWithPhaseTimer((timer) =>
-    withSpan(CHAT_TURN_SPAN, { kind: 'server', domain: 'model' }, async (span) => {
-      try {
-        return await admitAndDispatchTurn(request);
-      } finally {
-        span.setAttributes(timer.attributes());
-      }
+    runWithTurnTiming(turnTiming, () => {
+      const timingReporter: TurnTimingReporter = createTurnTimingReporter(turnTiming, () =>
+        timer.attributes(),
+      );
+      return withSpan(CHAT_TURN_SPAN, { kind: 'server', domain: 'model' }, async (span) => {
+        try {
+          return timingReporter.finish(await admitAndDispatchTurn(request));
+        } finally {
+          span.setAttributes(timer.attributes());
+        }
+      });
     }),
   );
 }
@@ -1475,39 +1514,14 @@ async function handleChatCompletions(request: NextRequest): Promise<NextResponse
 async function admitAndDispatchTurn(request: NextRequest): Promise<NextResponse | Response> {
   // 1. Auth + rate-limit + CSRF + subscription gate
   const authResult = await timePhase(CHAT_TURN_PHASE.authGate, () => runAuthGate(request));
+  markTurnTiming(TURN_TIMING_SEGMENT.auth);
   if (!authResult.ok) return authResult.response;
 
-  const { userId, token } = authResult;
-  const replay = freeQuotaFallbackReplay(request, {
-    planTier: authResult.subscription.plan_tier,
-    viaApiKey: Boolean(authResult.apiKeyId),
-  });
+  const { userId } = authResult;
   const response = await timePhase(CHAT_TURN_PHASE.turnSlot, () =>
-    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, async () => {
-      if (!replay) return dispatchChatCompletions(request, authResult);
-      const quotaLane = { answered: false, tried: null as string | null };
-      const dispatched = await dispatchChatCompletions(request, authResult, async (scopedDb) => {
-        const first = await serveFreeQuotaFirst({
-          request,
-          replay: replay.clone(),
-          userId,
-          scopedDb: () => scopedDb,
-        });
-        quotaLane.answered = first.response !== null;
-        quotaLane.tried = first.tried;
-        return first.response;
-      });
-      if (quotaLane.answered) return dispatched;
-      const fallback = await serveFreeQuotaFallback({
-        request,
-        replay,
-        refusal: dispatched,
-        userId,
-        scopedDb: () => getVerifiedBearerUserScopedDb(request, { userId, token }),
-        tried: quotaLane.tried,
-      });
-      return fallback ?? dispatched;
-    }),
+    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, () =>
+      dispatchChatCompletions(request, authResult),
+    ),
   );
   if (authResult.termsNotice) attachHeaders(response, authResult.termsNotice);
   if (authResult.billingNotice) attachHeaders(response, authResult.billingNotice);

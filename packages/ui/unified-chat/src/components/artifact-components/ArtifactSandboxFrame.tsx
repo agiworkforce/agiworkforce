@@ -145,7 +145,7 @@ export function ArtifactSandboxFrame({
         key={`sandbox-${refreshKey}`}
         src={`${sandboxOrigin}/`}
         title={title}
-        sandbox="allow-scripts allow-same-origin allow-modals"
+        sandbox="allow-scripts allow-same-origin allow-modals allow-forms"
         referrerPolicy="no-referrer"
         className={className}
         style={style}

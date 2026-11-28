@@ -18,6 +18,7 @@ import {
   RotateCw,
   Search,
   FileText,
+  ChevronRight,
   X,
 } from 'lucide-react';
 import {
@@ -37,14 +38,24 @@ import {
 import { normalizeWebDomain } from '@agiworkforce/cloud-contracts';
 import { cn } from '@shared/lib/utils';
 import { useModelStore } from '@shared/stores/model-store';
-import { estimateResearchCredits } from '@/lib/billing/credit-estimates';
+import { estimateResearchCredits, roundedCredits } from '@/lib/billing/credit-estimates';
+import { useSettledResearchCredits } from './useSettledResearchCredits';
+import { RESEARCH_CARD_CLASS, ResearchAskingCard } from './ResearchAskingCard';
+import { faviconFor, formatResearchElapsed, topDomains } from './ResearchActivityView';
+import { useResearchPanelStore } from '../../stores/research-panel-store';
+import { useChatStore } from '@shared/stores/web-chat-store';
+import { useResearchCostOutlook } from './ResearchCostEstimate';
+
 import { ResearchPlan } from './ResearchPlan';
 import { useResearchRunControls } from './research-run-controls';
 import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import { AgiMark, useUiTranslation } from '@agiworkforce/ui';
 import { useBrowserReplyReadyPreference } from '../../hooks/use-browser-reply-ready-preference';
-import { researchAnswersGuidance } from '@agiworkforce/unified-chat/research-plan';
-import { isResearchGuidanceStep } from '../../utils/research-plan';
+import {
+  RESEARCH_PLAN_AUTOSTART_SECONDS,
+  RESEARCH_QUESTIONS_AUTOSKIP_SECONDS,
+  isResearchGuidanceStep,
+} from '../../utils/research-plan';
 
 function formatElapsed(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -63,6 +74,11 @@ const PHASE_FALLBACK_LABELS: Record<MessageResearchState['phase'], string> = {
   error: 'Research failed',
   interrupted: 'Research stopped',
 };
+
+const SUPERSEDED_PLAN_LABEL = 'Plan not started';
+const PLAN_CANCELLED_LABEL = 'Plan cancelled';
+const COMPACT_FAVICONS = 3;
+const START_AGAIN_LABEL = 'Start again';
 
 const GUIDANCE_STEP_LABEL = 'Your guidance';
 
@@ -87,9 +103,7 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
       >
         <MessageSquare className="mt-[2px] h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
         <span className="min-w-0 flex-1 leading-snug text-foreground">{step.description}</span>
-        <span className="shrink-0 text-caption uppercase tracking-wide text-muted-foreground">
-          {GUIDANCE_STEP_LABEL}
-        </span>
+        <span className="shrink-0 text-caption text-muted-foreground">{GUIDANCE_STEP_LABEL}</span>
       </li>
     );
   }
@@ -138,14 +152,14 @@ function PlanStepRow({ step }: { step: ResearchStep }) {
           <span className="block text-caption text-muted-foreground">{step.note}</span>
         ) : null}
       </span>
-      <span className="shrink-0 text-caption uppercase tracking-wide text-muted-foreground">
+      <span className="shrink-0 text-caption text-muted-foreground">
         {STEP_STATUS_LABELS[step.status]}
       </span>
     </li>
   );
 }
 
-export type ResearchPlanDecision = 'start' | 'cancel';
+export type ResearchPlanDecision = 'start' | 'cancel' | 'answer' | 'skip-questions';
 
 /**
  * What the reader chose the run may read, taken at the moment they press Start
@@ -161,14 +175,6 @@ export type ResearchPlanOptions = ResearchSourceRequest & {
   /** The plan's clarifying questions with the reader's answers, as guidance for the run. */
   answers?: string;
 };
-
-function answersOption(
-  questions: readonly string[] | undefined,
-  answers: readonly string[],
-): { answers?: string } {
-  const guidance = researchAnswersGuidance(questions ?? [], answers);
-  return guidance ? { answers: guidance } : {};
-}
 
 const DOMAIN_SEPARATOR = /[\s,;]+/;
 
@@ -279,6 +285,7 @@ export function ResearchActivity({
     rounds: research.maxIterations,
     searches: research.maxSearches,
   };
+  const costOutlook = useResearchCostOutlook(costEstimate);
   const runEstimate =
     isActive && research.maxIterations && research.maxSearches !== undefined
       ? estimateResearchCredits({
@@ -302,13 +309,21 @@ export function ResearchActivity({
       ? Math.max(anchorElapsed, nowMs - startedAtMs)
       : anchorElapsed;
 
-  const label = research.label || PHASE_FALLBACK_LABELS[research.phase];
+  const runControls = useResearchRunControls();
+  const openResearchView = useResearchPanelStore((state) => state.openResearchView);
+  const activeConversationId = useChatStore((state) => state.activeConversationId);
+  const supersededPlan =
+    research.phase === 'awaiting_approval' &&
+    typeof runControls?.latestMessageId === 'string' &&
+    runControls.latestMessageId !== messageId;
+  const label = supersededPlan
+    ? SUPERSEDED_PLAN_LABEL
+    : research.label || PHASE_FALLBACK_LABELS[research.phase];
   const failed = research.phase === 'error';
   const interrupted = research.phase === 'interrupted';
   const paused = research.phase === 'paused';
   const complete = research.phase === 'complete';
 
-  const runControls = useResearchRunControls();
   const runAction = runControls?.act ?? null;
   const availableConnectors = connectorOptions ?? runControls?.connectorOptions ?? [];
   const controllable = Boolean(runAction && messageId);
@@ -365,17 +380,25 @@ export function ResearchActivity({
     void runAction(messageId, guidance ? { kind: 'resume', guidance } : { kind: 'resume' });
   };
 
+  const fetchedCredits = useSettledResearchCredits(
+    research.requestId,
+    !isStreaming && (research.phase === 'complete' || research.phase === 'interrupted'),
+  );
   const counts: string[] = [];
-  if (typeof research.searches === 'number' && research.searches > 0) {
+  const searches =
+    typeof research.searches === 'number' && typeof research.maxSearches === 'number'
+      ? Math.min(research.searches, research.maxSearches)
+      : research.searches;
+  if (typeof searches === 'number' && searches > 0) {
     counts.push(
       isActive && typeof research.maxSearches === 'number' && research.maxSearches > 0
         ? plural(
             'counts.searchesOf',
-            research.searches,
+            searches,
             { one: '{{count}} of {{max}} search', other: '{{count}} of {{max}} searches' },
             { max: research.maxSearches },
           )
-        : plural('counts.searches', research.searches, {
+        : plural('counts.searches', searches, {
             one: '{{count}} search',
             other: '{{count}} searches',
           }),
@@ -389,20 +412,26 @@ export function ResearchActivity({
       }),
     );
   }
-  if (!isActive && typeof research.credits === 'number' && Number.isFinite(research.credits)) {
-    counts.push(formatCredits(research.credits, { maximumFractionDigits: 2 }));
+  const settledCredits =
+    typeof research.credits === 'number' && Number.isFinite(research.credits)
+      ? research.credits
+      : fetchedCredits;
+  if (!isActive && settledCredits !== null) {
+    counts.push(formatCredits(settledCredits, { maximumFractionDigits: 2 }));
   }
   if (runEstimate) {
-    counts.push(`up to ~${formatCredits(runEstimate.total, { maximumFractionDigits: 0 })}`);
+    counts.push(
+      `usually about ${formatCredits(roundedCredits(runEstimate.typical), { maximumFractionDigits: 0 })}`,
+    );
   }
   if (
     isActive &&
-    typeof research.iteration === 'number' &&
-    research.iteration > 0 &&
-    typeof research.maxIterations === 'number' &&
-    research.maxIterations > 0
+    typeof research.round === 'number' &&
+    research.round > 0 &&
+    typeof research.maxRounds === 'number' &&
+    research.maxRounds > 0
   ) {
-    counts.unshift(`round ${research.iteration} of ${research.maxIterations}`);
+    counts.unshift(`round ${research.round} of ${research.maxRounds}`);
   }
 
   const [sources, setSources] = useState<ResearchSource[]>([]);
@@ -456,7 +485,8 @@ export function ResearchActivity({
   const awaitingApproval = research.phase === 'awaiting_approval';
   const canRetry = Boolean(onRetry) && failed;
   const canResume = (Boolean(onRetry) || controllable) && (interrupted || paused) && !isStreaming;
-  const canDecide = Boolean(onPlanDecision) && awaitingApproval && !isStreaming;
+  const canDecide = Boolean(onPlanDecision) && awaitingApproval && !isStreaming && !supersededPlan;
+  const asking = canDecide && (research.clarify?.length ?? 0) > 0;
   const showSteerInput = steerable && steerOpen;
   const showSteerQueued = steerable && steerQueued;
   const showResumeGuidance = canResume && controllable;
@@ -467,6 +497,270 @@ export function ResearchActivity({
     steerQueued &&
     sentGuidance !== null;
   const controlRows = showSteerInput || showSteerQueued || showResumeGuidance || showSteerUnread;
+
+  const neverStarted =
+    interrupted &&
+    steps.some((step) => step.type === 'search') &&
+    steps.every((step) => step.type !== 'search' || step.status === 'pending');
+  if (neverStarted) {
+    return (
+      <p
+        className="mb-3 flex items-center gap-3 text-sm text-[var(--chat-text-secondary)]"
+        data-testid="research-plan-cancelled"
+      >
+        <span>{PLAN_CANCELLED_LABEL}</span>
+        {canResume ? (
+          <button
+            type="button"
+            onClick={resume}
+            disabled={isRetrying}
+            className="font-medium text-[var(--chat-text-primary)] underline-offset-4 hover:underline disabled:opacity-40"
+          >
+            {START_AGAIN_LABEL}
+          </button>
+        ) : null}
+      </p>
+    );
+  }
+
+  if (canDecide) {
+    const sourcesEditor = (
+      <div className="flex flex-col gap-2 text-sm" data-testid="research-plan-sources">
+        <p className="text-muted-foreground">
+          {sources.length === 0
+            ? 'Searching the whole web. Add a source to narrow it.'
+            : 'Sources for this run'}
+        </p>
+        {sources.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" data-testid="research-plan-source-list">
+            {sources.map((source) => {
+              const key = researchSourceKey(source);
+              return (
+                <li
+                  key={key}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md border px-2 py-0.5',
+                    source.excluded
+                      ? 'border-destructive/30 text-danger'
+                      : 'border-border/40 text-foreground',
+                  )}
+                  data-testid="research-plan-source"
+                  data-kind={source.kind}
+                  data-excluded={source.excluded ? 'true' : 'false'}
+                >
+                  {source.excluded ? `Never ${source.label}` : source.label}
+                  <button
+                    type="button"
+                    onClick={() => setSources((current) => removeResearchSource(current, key))}
+                    className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:text-foreground"
+                    data-testid={`research-plan-remove-${key}`}
+                    aria-label={`Remove ${source.label} from this research run`}
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1 text-muted-foreground">
+            Add a source
+            <select
+              value={addKind}
+              onChange={(event) => {
+                setAddKind(event.target.value as AddableKind);
+                setAddValue('');
+              }}
+              className="min-h-7 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-testid="research-plan-add-kind"
+              aria-label="What kind of source to add"
+            >
+              {(['web', 'web-excluded', 'files', 'connector'] as AddableKind[])
+                .filter((kind) => kind !== 'connector' || availableConnectors.length > 0)
+                .map((kind) => (
+                  <option key={kind} value={kind}>
+                    {ADD_KIND_LABELS[kind]}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {addKind === 'connector' ? (
+            <select
+              value={addValue}
+              onChange={(event) => setAddValue(event.target.value)}
+              className="min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-testid="research-plan-add-connector"
+              aria-label="Which connected app to read from"
+            >
+              <option value="">Choose an app</option>
+              {connectorChoices.map((option) => (
+                <option key={option.connectorId} value={option.connectorId}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          ) : addKind === 'files' ? null : (
+            <input
+              type="text"
+              value={addValue}
+              onChange={(event) => setAddValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                addChosenSource();
+              }}
+              placeholder="nature.com, who.int"
+              className="min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-testid="research-plan-add-domain"
+              aria-label="Site to add"
+              aria-invalid={domainRules === null}
+            />
+          )}
+          <button
+            type="button"
+            onClick={addChosenSource}
+            disabled={!canAdd}
+            className={cn(
+              'inline-flex min-h-7 items-center gap-1 rounded-md border border-border/40 px-2 py-0.5',
+              'text-caption font-medium text-foreground transition-colors',
+              'hover:border-border hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60',
+            )}
+            data-testid="research-plan-add-source"
+          >
+            <Plus className="h-3 w-3" aria-hidden="true" />
+            Add
+          </button>
+        </div>
+      </div>
+    );
+    return (
+      <div className="mb-3">
+        {asking ? (
+          <ResearchAskingCard
+            questions={research.clarify ?? []}
+            busy={isRetrying}
+            autoSkipSeconds={RESEARCH_QUESTIONS_AUTOSKIP_SECONDS}
+            countdownActive
+            onAnswer={(guidance) =>
+              onPlanDecision?.('answer', { ...researchSourceRequest(sources), answers: guidance })
+            }
+            onSkip={() => onPlanDecision?.('skip-questions')}
+          />
+        ) : (
+          <ResearchPlan
+            steps={steps}
+            gaps={research.gaps}
+            {...(research.planTitle ? { title: research.planTitle } : {})}
+            editable
+            busy={isRetrying}
+            costEstimate={costEstimate}
+            autoStartSeconds={RESEARCH_PLAN_AUTOSTART_SECONDS}
+            autoStart={costOutlook.affordable}
+            sourcesEditor={sourcesEditor}
+            onStart={(submission) =>
+              onPlanDecision?.('start', {
+                ...researchSourceRequest(sources),
+                steps: submission.steps,
+                deliverable: submission.deliverable,
+              })
+            }
+            onCancel={() => onPlanDecision?.('cancel')}
+          />
+        )}
+      </div>
+    );
+  }
+
+  if ((isActive || complete) && messageId && !controlRows) {
+    const gathered = research.sourcesForRetry ?? [];
+    const icons = topDomains(gathered, COMPACT_FAVICONS).domains;
+    const sourceCount = gathered.length || research.sources || 0;
+    const sourcesText = `${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}`;
+    const facts = complete
+      ? [sourcesText, formatResearchElapsed(liveElapsed)]
+      : [
+          sourceCount > 0 ? `${sourcesText} and counting` : label,
+          formatResearchElapsed(liveElapsed),
+        ];
+    if (complete && settledCredits !== null) {
+      facts.push(formatCredits(settledCredits, { maximumFractionDigits: 2 }));
+    }
+    return (
+      <div className="mb-3 flex flex-col gap-2">
+        <div className={cn(RESEARCH_CARD_CLASS, 'flex items-center gap-3 py-3')}>
+          <button
+            type="button"
+            onClick={() =>
+              openResearchView(activeConversationId, messageId, complete ? 'report' : 'activity')
+            }
+            className="flex min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+            aria-label={`Deep research: ${label}`}
+            data-testid="research-activity"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[length:var(--chat-type-body-size)] font-medium leading-[var(--chat-type-body-height)] text-[var(--chat-text-primary)]">
+                {research.planTitle || label}
+              </span>
+              <span className="mt-0.5 flex min-w-0 items-center gap-2 text-sm text-[var(--chat-text-secondary)]">
+                {icons.length > 0 ? (
+                  <span className="flex shrink-0 -space-x-1" aria-hidden="true">
+                    {icons.map(({ domain }) => (
+                      <img
+                        key={domain}
+                        src={faviconFor(domain)}
+                        alt=""
+                        width={16}
+                        height={16}
+                        className="h-4 w-4 rounded-full bg-[var(--chat-surface-elevated)] ring-1 ring-[var(--chat-surface-elevated)]"
+                      />
+                    ))}
+                  </span>
+                ) : null}
+                <span className="truncate tabular-nums" data-testid="research-activity-facts">
+                  {facts.join(' · ')}
+                </span>
+              </span>
+            </span>
+            <ChevronRight
+              className="h-4 w-4 shrink-0 text-[var(--chat-text-secondary)]"
+              aria-hidden="true"
+            />
+          </button>
+          {steerable ? (
+            <span className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setSteerOpen(true)}
+                disabled={pauseRequested}
+                className={CONTROL_BUTTON_CLASS}
+                data-testid="research-steer"
+              >
+                <MessageSquarePlus className="h-3 w-3" aria-hidden="true" />
+                Steer
+              </button>
+              <button
+                type="button"
+                onClick={() => void requestPause()}
+                disabled={pauseRequested}
+                className={CONTROL_BUTTON_CLASS}
+                data-testid="research-pause"
+                aria-label={
+                  pauseRequested
+                    ? 'Pausing after the current step'
+                    : 'Pause this research after the current step'
+                }
+              >
+                <Pause className="h-3 w-3" aria-hidden="true" />
+                {pauseRequested ? 'Pausing' : 'Pause'}
+              </button>
+            </span>
+          ) : null}
+        </div>
+        {isActive && <ResearchNotifyFooter />}
+      </div>
+    );
+  }
 
   return (
     <div className="mb-3">
@@ -677,160 +971,21 @@ export function ResearchActivity({
         </form>
       )}
 
-      {canDecide && (
-        <div
+      {steps.length > 0 && (
+        <ol
           className={cn(
-            'flex flex-col gap-2 border border-t-0 border-border/30 bg-muted/10 px-3 py-2 text-xs',
-            steps.length === 0 && 'rounded-b-lg',
+            'space-y-0 rounded-b-lg border border-t-0 px-3 py-2 text-xs',
+            failed ? 'border-destructive/30 bg-destructive/5' : 'border-border/30 bg-muted/10',
           )}
-          data-testid="research-plan-sources"
+          aria-label="Research plan"
+          role="status"
+          aria-live="polite"
+          data-testid="research-plan"
         >
-          <p className="text-muted-foreground">
-            {sources.length === 0
-              ? 'Searching the whole web. Add a source to narrow it.'
-              : 'Sources for this run'}
-          </p>
-          {sources.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5" data-testid="research-plan-source-list">
-              {sources.map((source) => {
-                const key = researchSourceKey(source);
-                return (
-                  <li
-                    key={key}
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md border px-2 py-0.5',
-                      source.excluded
-                        ? 'border-destructive/30 text-danger'
-                        : 'border-border/40 text-foreground',
-                    )}
-                    data-testid="research-plan-source"
-                    data-kind={source.kind}
-                    data-excluded={source.excluded ? 'true' : 'false'}
-                  >
-                    {source.excluded ? `Never ${source.label}` : source.label}
-                    <button
-                      type="button"
-                      onClick={() => setSources((current) => removeResearchSource(current, key))}
-                      className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-compact text-muted-foreground transition-colors hover:text-foreground"
-                      data-testid={`research-plan-remove-${key}`}
-                      aria-label={`Remove ${source.label} from this research run`}
-                    >
-                      <X className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-            <label className="flex min-w-0 flex-col gap-1 text-muted-foreground">
-              Add a source
-              <select
-                value={addKind}
-                onChange={(event) => {
-                  setAddKind(event.target.value as AddableKind);
-                  setAddValue('');
-                }}
-                className="min-h-7 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                data-testid="research-plan-add-kind"
-                aria-label="What kind of source to add"
-              >
-                {(['web', 'web-excluded', 'files', 'connector'] as AddableKind[])
-                  .filter((kind) => kind !== 'connector' || availableConnectors.length > 0)
-                  .map((kind) => (
-                    <option key={kind} value={kind}>
-                      {ADD_KIND_LABELS[kind]}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            {addKind === 'connector' ? (
-              <select
-                value={addValue}
-                onChange={(event) => setAddValue(event.target.value)}
-                className="min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                data-testid="research-plan-add-connector"
-                aria-label="Which connected app to read from"
-              >
-                <option value="">Choose an app</option>
-                {connectorChoices.map((option) => (
-                  <option key={option.connectorId} value={option.connectorId}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            ) : addKind === 'files' ? null : (
-              <input
-                type="text"
-                value={addValue}
-                onChange={(event) => setAddValue(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter') return;
-                  event.preventDefault();
-                  addChosenSource();
-                }}
-                placeholder="nature.com, who.int"
-                className="min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                data-testid="research-plan-add-domain"
-                aria-label="Site to add"
-                aria-invalid={domainRules === null}
-              />
-            )}
-            <button
-              type="button"
-              onClick={addChosenSource}
-              disabled={!canAdd}
-              className={cn(
-                'inline-flex min-h-7 items-center gap-1 rounded-md border border-border/40 px-2 py-0.5',
-                'text-caption font-medium text-foreground transition-colors',
-                'hover:border-border hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60',
-              )}
-              data-testid="research-plan-add-source"
-            >
-              <Plus className="h-3 w-3" aria-hidden="true" />
-              Add
-            </button>
-          </div>
-        </div>
-      )}
-
-      {canDecide ? (
-        <div className="rounded-b-lg border border-t-0 border-border/30 bg-muted/10 px-3 py-2">
-          <ResearchPlan
-            steps={steps}
-            gaps={research.gaps}
-            questions={research.questions}
-            editable
-            busy={isRetrying}
-            costEstimate={costEstimate}
-            onStart={(submission) =>
-              onPlanDecision?.('start', {
-                ...researchSourceRequest(sources),
-                steps: submission.steps,
-                deliverable: submission.deliverable,
-                ...answersOption(research.questions, submission.answers),
-              })
-            }
-            onCancel={() => onPlanDecision?.('cancel')}
-          />
-        </div>
-      ) : (
-        steps.length > 0 && (
-          <ol
-            className={cn(
-              'space-y-0 rounded-b-lg border border-t-0 px-3 py-2 text-xs',
-              failed ? 'border-destructive/30 bg-destructive/5' : 'border-border/30 bg-muted/10',
-            )}
-            aria-label="Research plan"
-            role="status"
-            aria-live="polite"
-            data-testid="research-plan"
-          >
-            {steps.map((step) => (
-              <PlanStepRow key={step.id} step={step} />
-            ))}
-          </ol>
-        )
+          {steps.map((step) => (
+            <PlanStepRow key={step.id} step={step} />
+          ))}
+        </ol>
       )}
       {isActive && <ResearchNotifyFooter />}
     </div>

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -40,26 +42,32 @@ function box(): HTMLElement {
 }
 
 describe('composer focus ring', () => {
+  // Focus is drawn by CSS (chat.css): a neutral outline in the primary text
+  // colour, only for keyboard focus. The card itself carries no shadow and no
+  // accent at rest or on focus.
+  const chatCss = readFileSync(
+    resolve(process.cwd(), '../../packages/ui/design-tokens/src/chat.css'),
+    'utf8',
+  );
+
   it('keeps the resting border neutral', () => {
     render(<ChatComposerNew onSend={vi.fn()} />);
-
-    expect(box()).toHaveClass('border-[var(--chat-border-strong)]', 'shadow-none');
+    expect(box()).toHaveClass('border-[var(--chat-border-strong)]', 'chat-composer-focus');
+    expect(box().className).not.toMatch(/\bshadow-(?!none)/);
     expect(box().className).not.toContain('chat-accent-primary');
   });
 
-  it('draws a neutral ring on focus, reserving the accent for the send button', async () => {
+  it('draws a neutral ring on keyboard focus, reserving the accent for the send button', async () => {
     const user = userEvent.setup();
     render(<ChatComposerNew onSend={vi.fn()} />);
-
     await user.click(screen.getByRole('textbox'));
 
-    expect(box()).toHaveClass(
-      'border-[var(--chat-border-strong)]',
-      'shadow-e2',
-      'ring-2',
-      'ring-[var(--chat-focus-ring)]',
-    );
     expect(box().className).not.toContain('chat-accent-primary');
+    const rule = chatCss.match(
+      /\.chat-composer-focus:has\(\[data-composer-textarea\]:focus-visible:not\(\[data-pointer-focus\]\)\)\s*\{([^}]*)\}/,
+    );
+    expect(rule?.[1]).toMatch(/outline:\s*2px solid var\(--chat-text-primary\)/);
+    expect(rule?.[1]).not.toMatch(/accent/);
   });
 });
 

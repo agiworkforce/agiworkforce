@@ -25,6 +25,7 @@ export const SKILL_UPLOAD_BUNDLED_FRONTMATTER_KEYS = [
   'argument-hint',
   'disable-model-invocation',
   'acknowledgments',
+  'formats',
 ] as const;
 
 const SKILL_UPLOAD_FRONTMATTER_KEYS: ReadonlySet<string> = new Set([

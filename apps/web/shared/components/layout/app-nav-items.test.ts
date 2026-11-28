@@ -245,3 +245,22 @@ describe('app rail · Live artifacts', () => {
     expect(ids).not.toContain('live-artifacts');
   });
 });
+
+describe('app rail · main list and More', () => {
+  it('lists Chat, Projects and Library directly and everything else under More', () => {
+    const items = buildAppNavItems({
+      pathname: '/chat',
+      navigate: vi.fn(),
+      healthSpaceAvailable: true,
+    });
+    const direct = items.filter((item) => item.group !== 'more').map((item) => item.id);
+    const more = items.filter((item) => item.group === 'more').map((item) => item.id);
+    expect(direct).toEqual(['chat-home', 'projects', 'library']);
+    expect(more).toEqual(['sites', 'health', 'study', 'schedules', 'live-artifacts', 'agents']);
+  });
+
+  it('puts the admin destination under More too', () => {
+    const items = buildAppNavItems({ pathname: '/chat', navigate: vi.fn(), isAdmin: true });
+    expect(items.find((item) => item.id === 'admin')?.group).toBe('more');
+  });
+});

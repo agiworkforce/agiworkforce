@@ -49,12 +49,11 @@ import {
 import { PageSheetSafeArea } from './ModalSafeArea';
 import { SideScrollerRegistry } from './SideScroller';
 import { SafeArtifactPreview } from './SafeArtifactPreview';
-import { codeFileFor } from '@agiworkforce/unified-chat/code-file-name';
+import { codeFileFor, codeLanguageLabel } from '@agiworkforce/unified-chat/code-file-name';
 import { spreadsheetSafeExport } from '@agiworkforce/unified-chat/tabular';
 
 const PLAIN_TEXT_FENCE_LANGUAGES: ReadonlySet<string> = new Set(['text', 'txt', 'plaintext']);
 const DIFF_FENCE_LANGUAGES: ReadonlySet<string> = new Set(['diff', 'patch', 'udiff']);
-const SHELL_FENCE_LANGUAGES: ReadonlySet<string> = new Set(['bash', 'sh', 'shell', 'zsh']);
 const CODE_BODY_PADDING_TOP = 2;
 
 const CODE_LINE_STYLE = {
@@ -384,7 +383,7 @@ export function CodeCard({
   const [editing, setEditing] = useState<CodeCardEditTarget | null>(null);
   const languageLabel =
     fenceLanguage && fenceLanguage.length > 0 ? fenceLanguage.toLowerCase() : 'Plain text';
-  const shellCommands = SHELL_FENCE_LANGUAGES.has(languageLabel);
+  const displayLanguage = codeLanguageLabel(fenceLanguage ?? '');
   const isDiff = DIFF_FENCE_LANGUAGES.has(fenceLanguage?.toLowerCase() ?? '');
   const tokensOf = (code: string): SyntaxToken[] =>
     expandCodeTabs(
@@ -428,7 +427,7 @@ export function CodeCard({
     <Text
       style={{ ...CODE_LINE_STYLE, fontFamily: codeFont, color: renderColors.textPrimary }}
       selectable={selectable}
-      accessibilityLabel={`${languageLabel} code block`}
+      accessibilityLabel={`${displayLanguage} code block`}
       accessibilityValue={{ text: code }}
     >
       {tokensOf(code).map((token, tokenIdx) =>
@@ -495,7 +494,7 @@ export function CodeCard({
           }}
           numberOfLines={1}
         >
-          {languageLabel}
+          {displayLanguage}
         </Text>
         <View testID="code-card-actions" style={{ flexDirection: 'row', alignItems: 'center' }}>
           {previewsHtml && finished ? (
@@ -573,21 +572,6 @@ export function CodeCard({
           </Text>
         </Pressable>
       ) : null}
-      {shellCommands ? (
-        <Text
-          testID="code-commands-not-run"
-          style={{
-            fontSize: typeScale.caption,
-            color: renderColors.textSecondary,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: renderColors.border,
-          }}
-        >
-          These commands are examples only; they have not been executed.
-        </Text>
-      ) : null}
       {previewsHtml && streaming && hasCode ? (
         <Text
           testID="html-preview-pending"
@@ -618,7 +602,7 @@ export function CodeCard({
           {fullScreen ? (
             <CodeFullScreen
               visible
-              title={languageLabel}
+              title={displayLanguage}
               colors={renderColors}
               onClose={() => setFullScreen(false)}
               actions={

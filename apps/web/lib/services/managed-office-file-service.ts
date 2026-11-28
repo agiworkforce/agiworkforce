@@ -101,6 +101,18 @@ const SheetSchema = z.object({
     .max(31)
     .refine((name) => !/[\\/?*[\]:]/.test(name)),
   rows: z.array(z.array(CellSchema).max(200)).min(1).max(20_000),
+  column_formats: z
+    .array(
+      z.object({
+        column: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z]{1,3}$/),
+        format: z.string().trim().min(1).max(64),
+      }),
+    )
+    .max(200)
+    .optional(),
   chart: ChartSchema.optional(),
 });
 
@@ -357,10 +369,24 @@ export function createManagedOfficeFileToolDefinition(
                   type: 'array',
                   minItems: 1,
                   description:
-                    'Rows of cells from row 1. A string starting with = is written as a real formula, such as =SUM(B2:B5).',
+                    'Rows of cells from row 1, the first row being the header, such as [["Category", "Amount"], ["Rent", "1200.00"], ["Food", "400.50"], ["Total", "=SUM(B2:B3)"]]. A string starting with = is written as a real formula. Write a value as a string in the form it should show: "400.50" keeps two decimals, "$1,200.50" is currency, "15%" a percentage and "2026-11-26" a date; a JSON number drops trailing zeros. A formula shows in the format of the cells it reads.',
                   items: {
                     type: 'array',
                     items: { type: ['string', 'number'] },
+                  },
+                },
+                column_formats: {
+                  type: 'array',
+                  description:
+                    'Optional Excel number format per column for its numbers and formulas, such as [{"column": "B", "format": "#,##0.00"}] or "$#,##0.00" or "0.0%". The header row keeps its text.',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      column: { type: 'string', description: 'Column letter.' },
+                      format: { type: 'string', maxLength: 64, description: 'Excel format code.' },
+                    },
+                    required: ['column', 'format'],
+                    additionalProperties: false,
                   },
                 },
                 chart: {
@@ -396,7 +422,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'array',
             minItems: 1,
             description:
-              'CSV only, and required for csv: rows of cells, the first row being the header, such as [["Fruit", "Price"], ["Apple", 0.5]].',
+              'CSV only, and required for csv: rows of cells, the first row being the header, such as [["Fruit", "Price"], ["Apple", "0.50"]]. Write a value as a string when its exact form matters, such as a price, a leading zero or an ID: a JSON number drops trailing zeros.',
             items: { type: 'array', items: { type: ['string', 'number'] } },
           },
         },
@@ -493,6 +519,15 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
   ];
 
   const lines = content.split(/\r?\n/).map((line) => line.trim());
+  const firstLine = lines.findIndex((line) => line !== '');
+  const leadingHeading = /^#{1,3}\s+(.+)$/.exec(lines[firstLine] ?? '');
+  if (
+    leadingHeading &&
+    stripInlineMarkdown(leadingHeading[1] ?? '').toLocaleLowerCase() ===
+      title.trim().toLocaleLowerCase()
+  ) {
+    lines.splice(0, firstLine + 1);
+  }
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
 
@@ -658,97 +693,128 @@ async function generateDocx(input: Extract<ManagedOfficeFileInput, { format: 'do
   return Packer.toBuffer(document);
 }
 
+const DECK_THEME = {
+  headFont: 'Aptos Display',
+  bodyFont: 'Aptos',
+  accent: '5B5BD6',
+  ink: '16181D',
+  body: '343842',
+  page: 'F7F8FC',
+  titleBackground: '16181D',
+  titleText: 'FFFFFF',
+  titleSubtext: 'C9CCD6',
+} as const;
+
+type DeckSlideSource = Extract<ManagedOfficeFileInput, { format: 'pptx' }>['slides'][number];
+
+function addTitleSlide(presentation: PptxGenJS, source: DeckSlideSource): void {
+  const slide = presentation.addSlide();
+  slide.background = { color: DECK_THEME.titleBackground };
+  slide.addShape(presentation.ShapeType.line, {
+    x: 0.9,
+    y: 4.15,
+    w: 1.4,
+    h: 0,
+    line: { color: DECK_THEME.accent, width: 4 },
+  });
+  slide.addText(source.title, {
+    x: 0.9,
+    y: 1.9,
+    w: 11.5,
+    h: 2.0,
+    fontFace: DECK_THEME.headFont,
+    fontSize: 44,
+    bold: true,
+    color: DECK_THEME.titleText,
+    margin: 0,
+    fit: 'shrink',
+    valign: 'bottom',
+  });
+  if (source.bullets.length > 0) {
+    slide.addText(source.bullets.join('\n'), {
+      x: 0.9,
+      y: 4.45,
+      w: 11.5,
+      h: 1.9,
+      fontFace: DECK_THEME.bodyFont,
+      fontSize: 20,
+      color: DECK_THEME.titleSubtext,
+      margin: 0,
+      fit: 'shrink',
+      valign: 'top',
+    });
+  }
+  if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+}
+
+function addContentSlide(presentation: PptxGenJS, source: DeckSlideSource): void {
+  const slide = presentation.addSlide();
+  slide.background = { color: DECK_THEME.page };
+  slide.addShape(presentation.ShapeType.rect, {
+    x: 0,
+    y: 0,
+    w: 0.18,
+    h: 7.5,
+    line: { color: DECK_THEME.accent, transparency: 100 },
+    fill: { color: DECK_THEME.accent },
+  });
+  slide.addText(source.title, {
+    x: 0.65,
+    y: 0.7,
+    w: 11.8,
+    h: 1.15,
+    fontFace: DECK_THEME.headFont,
+    fontSize: 30,
+    bold: true,
+    color: DECK_THEME.ink,
+    margin: 0,
+    breakLine: false,
+    fit: 'shrink',
+    valign: 'middle',
+  });
+  slide.addShape(presentation.ShapeType.line, {
+    x: 0.65,
+    y: 2.0,
+    w: 1.15,
+    h: 0,
+    line: { color: DECK_THEME.accent, width: 3 },
+  });
+  slide.addText(
+    source.bullets.map((text, bulletIndex) => ({
+      text,
+      options: {
+        bullet: { indent: 24 },
+        breakLine: bulletIndex < source.bullets.length - 1,
+        paraSpaceAfterPt: 16,
+      },
+    })),
+    {
+      x: 0.9,
+      y: 2.4,
+      w: 11.15,
+      h: 4.4,
+      fontFace: DECK_THEME.bodyFont,
+      fontSize: 21,
+      color: DECK_THEME.body,
+      margin: 0.08,
+      breakLine: false,
+      fit: 'shrink',
+      valign: 'top',
+    },
+  );
+  if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+}
+
 async function generatePptx(input: Extract<ManagedOfficeFileInput, { format: 'pptx' }>) {
   const presentation = new PptxGenJS();
   presentation.layout = 'LAYOUT_WIDE';
-  presentation.author = 'AGI';
-  presentation.company = 'AGI Workforce';
   presentation.subject = input.title;
   presentation.title = input.title;
-  presentation.theme = {
-    headFontFace: 'Aptos Display',
-    bodyFontFace: 'Aptos',
-  };
+  presentation.theme = { headFontFace: DECK_THEME.headFont, bodyFontFace: DECK_THEME.bodyFont };
 
   for (const [index, source] of input.slides.entries()) {
-    const slide = presentation.addSlide();
-    slide.background = { color: index % 2 === 0 ? 'F7F8FC' : 'F2F5F9' };
-    slide.addShape(presentation.ShapeType.rect, {
-      x: 0,
-      y: 0,
-      w: 0.18,
-      h: 7.5,
-      line: { color: '5B5BD6', transparency: 100 },
-      fill: { color: '5B5BD6' },
-    });
-    slide.addText(source.title, {
-      x: 0.65,
-      y: 1.05,
-      w: 11.8,
-      h: 1.15,
-      fontFace: 'Aptos Display',
-      fontSize: 30,
-      bold: true,
-      color: '16181D',
-      margin: 0,
-      breakLine: false,
-      fit: 'shrink',
-      valign: 'middle',
-    });
-    slide.addText('AGI', {
-      x: 0.65,
-      y: 0.5,
-      w: 1.2,
-      h: 0.3,
-      fontFace: 'Aptos',
-      fontSize: 11,
-      bold: true,
-      color: '5B5BD6',
-      charSpacing: 2,
-      margin: 0,
-    });
-    slide.addShape(presentation.ShapeType.line, {
-      x: 0.65,
-      y: 2.35,
-      w: 1.15,
-      h: 0,
-      line: { color: '5B5BD6', width: 3 },
-    });
-    slide.addText(
-      source.bullets.map((text, bulletIndex) => ({
-        text,
-        options: {
-          bullet: { indent: 24 },
-          breakLine: bulletIndex < source.bullets.length - 1,
-          paraSpaceAfterPt: 16,
-        },
-      })),
-      {
-        x: 0.9,
-        y: 2.75,
-        w: 11.15,
-        h: 3.75,
-        fontFace: 'Aptos',
-        fontSize: 21,
-        color: '343842',
-        margin: 0.08,
-        breakLine: false,
-        fit: 'shrink',
-        valign: 'top',
-      },
-    );
-    slide.addText(`${index + 1} / ${input.slides.length}`, {
-      x: 11.45,
-      y: 6.95,
-      w: 1.15,
-      h: 0.25,
-      fontFace: 'Aptos',
-      fontSize: 9,
-      color: '777C87',
-      align: 'right',
-      margin: 0,
-    });
-    if (source.speaker_notes) slide.addNotes(source.speaker_notes);
+    if (index === 0) addTitleSlide(presentation, source);
+    else addContentSlide(presentation, source);
   }
 
   const output = await presentation.write({ outputType: 'uint8array', compression: true });
@@ -773,6 +839,7 @@ function generateXlsx(
   const sheets: WorkbookSheet[] = input.sheets.map((sheet) => ({
     name: sheet.name,
     rows: sheet.rows,
+    ...(sheet.column_formats ? { columnFormats: sheet.column_formats } : {}),
     ...(sheet.chart
       ? {
           chart: {

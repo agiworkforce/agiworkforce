@@ -712,7 +712,6 @@ function AssistantSurfaceBody({
         </PanelSection>
         <PanelSection colors={colors} divided>
           <CopyControl label={label} text={fence.copyText} color={colors.textSecondary} />
-          {fence.notice ? <SecondaryText text={fence.notice} colors={colors} /> : null}
         </PanelSection>
       </SurfacePanel>
     );

@@ -84,7 +84,7 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     const { description } = conversationDeleteConfirm('Trip plan');
 
     expect(description).toContain('“Trip plan”');
-    expect(description).toContain('Images and videos generated here stay in your library');
+    expect(description).toContain('Images and videos made here stay in your library');
   });
 
   it('does not claim a permanent erase, because the server only soft-deletes', () => {
@@ -92,7 +92,7 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
   });
 
   it('falls back to a neutral subject for an untitled conversation', () => {
-    expect(conversationDeleteConfirm('   ').description).toMatch(/^This conversation/);
+    expect(conversationDeleteConfirm('   ').description).toMatch(/^This chat/);
   });
 });
 
@@ -114,7 +114,7 @@ describe('both chat shells read their destructive copy from one definition (WEB-
 
   it('keeps the project dialog naming the conversations that are moved, not deleted', () => {
     expect(projectDeleteConfirm('Launch').description).toContain(
-      'Conversations in this project will be moved to “All Chats”',
+      'Chats in this project will move to “All Chats”',
     );
   });
 });

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
+import { BILLING_PERIOD_NOT_RENEWED_CODE, MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 import { BLOCK_APPEAL_PATH } from '@/lib/security-audit';
 
 vi.mock('@/lib/services/usage-limit-promotion-service', async (importOriginal) => ({
@@ -1283,6 +1283,26 @@ describe('resolveManagedQuotaRecovery', () => {
         billedByStripe: true,
       }),
     ).toEqual({ action: 'view_usage', href: USAGE_HREF });
+  });
+
+  it('sends a lapsed plan billed by Stripe to Manage billing', () => {
+    expect(
+      resolveManagedQuotaRecovery({
+        code: BILLING_PERIOD_NOT_RENEWED_CODE,
+        planTier: 'pro',
+        billedByStripe: true,
+      }),
+    ).toEqual({ action: 'manage_billing', href: TOP_UP_HREF });
+  });
+
+  it('sends a lapsed plan with no Stripe subscription to Contact support', () => {
+    expect(
+      resolveManagedQuotaRecovery({
+        code: BILLING_PERIOD_NOT_RENEWED_CODE,
+        planTier: 'max_15x',
+        billedByStripe: false,
+      }),
+    ).toEqual({ action: 'contact_support', href: BLOCK_APPEAL_PATH });
   });
 
   it('returns null for a code the catalog does not classify', () => {

@@ -283,4 +283,16 @@ describe('a readable export keeps the sources its numeric markers point at', () 
     const user = answerWithSources().map((message) => ({ ...message, role: 'user' as const }));
     expect(service.exportAsMarkdown(session('t'), user)).not.toContain('Sources');
   });
+
+  it('exports a sandbox file link as the file name', () => {
+    const service = new ChatExportService();
+    const answer = messages().map((message) =>
+      message.role === 'assistant'
+        ? { ...message, content: 'Created [budget.xlsx](sandbox:/api/files/502365be).' }
+        : message,
+    );
+    const markdown = service.exportAsMarkdown(session('t'), answer);
+    expect(markdown).toContain('Created budget.xlsx.');
+    expect(markdown).not.toContain('sandbox:');
+  });
 });

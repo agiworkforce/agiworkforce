@@ -39,7 +39,11 @@ export {
   isSelfContainedResponseRequest,
   requestsNonImageOutput,
 } from './output-intent';
-export type { ImageToolIntent, ResponseOutputIntent } from './output-intent';
+export type {
+  ImageToolIntent,
+  ImageToolIntentContext,
+  ResponseOutputIntent,
+} from './output-intent';
 export {
   ANSWER_DEPTHS,
   ANSWER_FORMATS,
@@ -330,6 +334,8 @@ export type {
   RoutingProfileWeights,
 } from './profiles';
 export { speedFirstSlots } from './speed-first-slots';
+export { detectWorkTask } from './work-task';
+export type { WorkTaskReason } from './work-task';
 export type {
   ClassifierResult,
   ConversationContext,

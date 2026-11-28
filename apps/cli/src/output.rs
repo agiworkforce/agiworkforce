@@ -1966,3 +1966,26 @@ mod tests {
         assert!(lines[2].starts_with('1'));
     }
 }
+
+/// What a model switch says it did, in the names a person knows: the model's
+/// catalog name and the route's label, never the raw ids.
+pub fn model_switched_notice(model_id: &str, provider: &crate::models::Provider) -> String {
+    format!(
+        "Switched to {} ({})",
+        crate::model_catalog::display_name(model_id),
+        crate::design_system::provider_label(provider)
+    )
+}
+
+#[cfg(test)]
+mod model_switched_notice_tests {
+    #[test]
+    fn a_model_switch_names_the_model_and_route_for_people() {
+        let notice = super::model_switched_notice(
+            "fixture-unlisted-model",
+            &crate::models::Provider::ManagedCloud,
+        );
+        assert_eq!(notice, "Switched to fixture-unlisted-model (AGI Cloud)");
+        assert!(!notice.contains("managed_cloud"));
+    }
+}

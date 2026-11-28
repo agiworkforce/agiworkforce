@@ -1,150 +1,213 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Clock, Users, ChefHat, Printer, Timer, UtensilsCrossed } from 'lucide-react';
-import { Badge, Card, CardContent, CardHeader, Button } from '@agiworkforce/ui';
-import { Checkbox } from '@agiworkforce/ui';
+import { useId, useMemo, useState } from 'react';
+import { Minus, Plus, Printer } from 'lucide-react';
+import { Button, Checkbox } from '@agiworkforce/ui';
 import { cn } from '@shared/lib/utils';
 import { CardExtraSections } from './CardExtras';
-import { parseRecipe } from '@agiworkforce/unified-chat/message-format-cards';
+import { CardMarkdown } from './CardMarkdown';
+import {
+  parseRecipe,
+  recipeBaseServings,
+  scaleIngredient,
+} from '@agiworkforce/unified-chat/message-format-cards';
+
 interface RecipeCardProps {
   content: string;
 }
 
+const MIN_SERVINGS = 1;
+const MAX_SERVINGS = 99;
+
+const STEPPER_BUTTON =
+  'h-8 w-8 p-0 text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] pointer-coarse:h-11 pointer-coarse:w-11';
+
+function clampServings(value: number): number {
+  return Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(value)));
+}
+
 export function RecipeCard({ content }: RecipeCardProps) {
   const recipe = useMemo(() => parseRecipe(content), [content]);
+  const servingsId = useId();
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
+  const baseServings = useMemo(
+    () => recipeBaseServings(recipe.servings, `${recipe.title}\n${content}`),
+    [recipe.servings, recipe.title, content],
+  );
+  const [servings, setServings] = useState<number | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const currentServings = servings ?? recipe.targetServings ?? baseServings;
+  const factor = baseServings && currentServings ? currentServings / baseServings : 1;
 
   const toggleIngredient = (index: number) => {
     setCheckedIngredients((prev) => {
       const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
       return next;
     });
   };
 
-  const handlePrint = () => {
-    window.print();
+  const commitServings = (value: number) => {
+    setServings(clampServings(value));
+    setDraft(null);
   };
 
-  const metaBadges = [
-    { icon: Timer, label: 'Prep', value: recipe.prepTime },
-    { icon: Clock, label: 'Cook', value: recipe.cookTime },
-    { icon: Clock, label: 'Total', value: recipe.totalTime },
-    { icon: Users, label: 'Servings', value: recipe.servings },
-  ].filter((b) => b.value);
+  const times = [
+    { label: 'Prep', value: recipe.prepTime },
+    { label: 'Cook', value: recipe.cookTime },
+    { label: 'Total', value: recipe.totalTime },
+    { label: 'Serves', value: baseServings ? '' : recipe.servings },
+  ].filter((entry) => entry.value);
 
   return (
-    <Card className="recipe-card overflow-hidden border-[var(--chat-border)] print:border print:shadow-none">
-      <CardHeader className="space-y-3 border-b border-[var(--chat-border-subtle)] bg-[var(--chat-surface-hover)] pb-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--chat-surface-elevated)]">
-              <ChefHat className="h-5 w-5 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="text-h3">{recipe.title}</h3>
-              {recipe.description && (
-                <p className="mt-0.5 text-sm text-muted-foreground line-clamp-2">
-                  {recipe.description}
-                </p>
-              )}
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handlePrint}
-            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground print:hidden"
-            aria-label="Print recipe"
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Print
-          </Button>
-        </div>
+    <article
+      aria-labelledby={`${servingsId}-title`}
+      data-testid="recipe-card"
+      className="recipe-card min-w-0 overflow-hidden rounded-[var(--chat-radius-lg)] border border-[var(--chat-border-subtle)] bg-[var(--chat-bg)] print:border"
+    >
+      <header className="flex min-w-0 flex-col gap-1 px-5 pt-5">
+        <h3
+          id={`${servingsId}-title`}
+          className="break-words text-lg font-semibold text-[var(--chat-text-primary)]"
+        >
+          {recipe.title}
+        </h3>
+        {recipe.description ? (
+          <p className="text-sm text-[var(--chat-text-secondary)]">{recipe.description}</p>
+        ) : null}
+        {times.length > 0 ? (
+          <p className="text-sm text-[var(--chat-text-secondary)]">
+            {times.map((entry) => `${entry.label} ${entry.value}`).join(' · ')}
+          </p>
+        ) : null}
+      </header>
 
-        {metaBadges.length > 0 && (
-          <div className="flex flex-wrap gap-2" role="list" aria-label="Recipe details">
-            {metaBadges.map((badge) => (
-              <Badge
-                key={badge.label}
-                variant="secondary"
-                className="gap-1.5 bg-[var(--chat-surface-elevated)] text-xs font-normal"
-              >
-                <badge.icon className="h-3 w-3" aria-hidden="true" />
-                <span className="font-medium">{badge.label}:</span> {badge.value}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </CardHeader>
-
-      <CardContent className="space-y-6 pt-5">
-        {recipe.ingredients.length > 0 && (
-          <section aria-labelledby="recipe-ingredients-heading">
-            <h4
-              id="recipe-ingredients-heading"
-              className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-5 pt-3 print:hidden">
+        {baseServings && currentServings ? (
+          <div className="flex items-center gap-1" data-testid="recipe-servings">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={STEPPER_BUTTON}
+              aria-label="Fewer servings"
+              aria-controls={servingsId}
+              disabled={currentServings <= MIN_SERVINGS}
+              onClick={() => commitServings(currentServings - 1)}
             >
-              <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
+              <Minus className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <label htmlFor={servingsId} className="sr-only">
+              Servings
+            </label>
+            <input
+              id={servingsId}
+              type="number"
+              inputMode="numeric"
+              min={MIN_SERVINGS}
+              max={MAX_SERVINGS}
+              value={draft ?? String(currentServings)}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setDraft(event.target.value);
+                if (event.target.value !== '' && Number.isFinite(next) && next >= MIN_SERVINGS) {
+                  setServings(clampServings(next));
+                }
+              }}
+              onBlur={() => setDraft(null)}
+              className="h-8 w-12 rounded-md border border-[var(--chat-border-subtle)] bg-transparent text-center text-sm tabular-nums text-[var(--chat-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:h-11 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={STEPPER_BUTTON}
+              aria-label="More servings"
+              aria-controls={servingsId}
+              disabled={currentServings >= MAX_SERVINGS}
+              onClick={() => commitServings(currentServings + 1)}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <span aria-hidden="true" className="ps-1 text-sm text-[var(--chat-text-secondary)]">
+              servings
+            </span>
+          </div>
+        ) : (
+          <span />
+        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => window.print()}
+          className={STEPPER_BUTTON}
+          aria-label="Print recipe"
+          title="Print recipe"
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-6 px-5 pb-5 pt-4 text-[var(--chat-text-primary)]">
+        {recipe.ingredients.length > 0 ? (
+          <section aria-labelledby={`${servingsId}-ingredients`}>
+            <h4 id={`${servingsId}-ingredients`} className="mb-2 text-base font-semibold">
               Ingredients
-              <span className="text-xs font-normal normal-case">
-                ({checkedIngredients.size}/{recipe.ingredients.length})
-              </span>
             </h4>
-            <ul className="space-y-2" role="list">
-              {recipe.ingredients.map((ingredient, i) => {
-                const isChecked = checkedIngredients.has(i);
+            <ul className="flex flex-col gap-2">
+              {recipe.ingredients.map((ingredient, index) => {
+                const isChecked = checkedIngredients.has(index);
+                const scaled =
+                  (currentServings !== null
+                    ? recipe.ingredientsByServings[currentServings]?.[index]
+                    : undefined) ?? scaleIngredient(ingredient, factor);
                 return (
-                  <li key={`ingredient-${i}`} className="flex items-start gap-2.5">
+                  <li key={`ingredient-${index}`} className="flex items-start gap-3">
                     <Checkbox
                       checked={isChecked}
-                      onCheckedChange={() => toggleIngredient(i)}
-                      aria-label={`Mark ${ingredient} as gathered`}
-                      className="mt-0.5"
+                      onCheckedChange={() => toggleIngredient(index)}
+                      aria-label={`Mark ${scaled.replace(/\*\*|__/g, '')} as gathered`}
+                      className="mt-1"
                     />
-                    <span
+                    <CardMarkdown
+                      text={scaled}
                       className={cn(
-                        'text-sm leading-relaxed transition-colors',
-                        isChecked && 'line-through text-muted-foreground',
+                        'transition-colors motion-reduce:transition-none',
+                        isChecked && 'text-[var(--chat-text-secondary)] line-through',
                       )}
-                    >
-                      {ingredient}
-                    </span>
+                    />
                   </li>
                 );
               })}
             </ul>
           </section>
-        )}
+        ) : null}
 
-        {recipe.instructions.length > 0 && (
-          <section aria-labelledby="recipe-instructions-heading">
-            <h4
-              id="recipe-instructions-heading"
-              className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-            >
-              Instructions
+        {recipe.instructions.length > 0 ? (
+          <section aria-labelledby={`${servingsId}-steps`}>
+            <h4 id={`${servingsId}-steps`} className="mb-2 text-base font-semibold">
+              Steps
             </h4>
-            <ol className="space-y-3" role="list">
-              {recipe.instructions.map((step, i) => (
-                <li key={`step-${i}`} className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--chat-surface-hover)] text-xs font-semibold text-[var(--chat-text-primary)]">
-                    {i + 1}
+            <ol className="flex flex-col gap-3">
+              {recipe.instructions.map((step, index) => (
+                <li key={`step-${index}`} className="flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--chat-surface-hover)] text-sm text-[var(--chat-text-secondary)]"
+                  >
+                    {index + 1}
                   </span>
-                  <p className="text-sm leading-relaxed pt-0.5">{step}</p>
+                  <CardMarkdown text={step} className="pt-0.5" />
                 </li>
               ))}
             </ol>
           </section>
-        )}
+        ) : null}
 
         <CardExtraSections sections={recipe.extraSections} />
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }

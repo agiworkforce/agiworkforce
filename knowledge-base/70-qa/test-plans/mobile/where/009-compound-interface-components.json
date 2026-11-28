@@ -120,7 +120,7 @@
   "reachable": "yes",
   "steps": [
    "Open Settings and tap \"Capabilities\", then the \"Action approvals\" row.",
-   "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\", \"Skip approvals\".",
+   "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\", \"Run actions without asking\".",
    "In a Cloud chat, ask the assistant to do an action that needs approval.",
    "In the approval card, compare the choices \"Allow once\", \"Allow for this chat\", \"Always allow\" and \"Deny\" with Expected (once versus always)."
   ],

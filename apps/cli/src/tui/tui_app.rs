@@ -405,7 +405,7 @@ fn tool_cell_lines(cell: &ToolCell, spinner_char: &str) -> Vec<Line<'static>> {
             for line in output.lines().take(EXPANDED_TOOL_OUTPUT_LINES) {
                 lines.push(Line::from(vec![
                     Span::raw("    "),
-                    Span::styled(line.to_string(), Style::default().fg(ui_muted())),
+                    Span::styled(line.replace('\t', "  "), Style::default().fg(ui_muted())),
                 ]));
             }
             if total > EXPANDED_TOOL_OUTPUT_LINES {
@@ -1060,12 +1060,24 @@ impl TuiApp {
 
     /// Discard the conversation: what `/clear` does, and what the
     /// `clear_chat` keybinding action does when a config binds it.
-    fn discard_conversation(&mut self) {
-        self.session.clear();
+    /// Leave the conversation for a new one. The one left keeps its saved
+    /// session, so `agi resume` still reopens it; only the screen and the
+    /// model's context start over. Returns the id of the session left, when
+    /// it was saved.
+    fn discard_conversation(&mut self) -> Option<String> {
+        let left = self
+            .session
+            .managed_session
+            .as_ref()
+            .map(|managed| managed.session_id.as_str().to_string());
+        if let Err(error) = self.session.start_fresh_managed_session() {
+            tracing::warn!(%error, "could not open a new session; the conversation was cleared in place");
+        }
         self.chat_messages.clear();
         self.clear_tool_cells();
         self.chat_scroll.jump_to_bottom();
         self.sync_stats();
+        left
     }
 
     fn clear_tool_cells(&mut self) {
@@ -2143,7 +2155,25 @@ fn answer_details(
             crate::output::format_tokens(turn.output_tokens)
         ),
     ];
-    if turn.cost_usd > 0.0 && !turn.via_subscription {
+    // Prompt caching is billed too, so a short turn with a large cache write
+    // otherwise shows a price its in and out counts do not explain.
+    if turn.cache_creation_tokens > 0 {
+        parts.push(format!(
+            "{} cache write",
+            crate::output::format_tokens(turn.cache_creation_tokens)
+        ));
+    }
+    if turn.cache_read_tokens > 0 {
+        parts.push(format!(
+            "{} cache read",
+            crate::output::format_tokens(turn.cache_read_tokens)
+        ));
+    }
+    // A Managed Cloud turn is followed by the amount the account was actually
+    // billed ("This turn: … credits billed"). The catalog estimate here read
+    // as a second, different charge for the same turn, so it is shown only for
+    // turns nothing else prices.
+    if turn.cost_usd > 0.0 && !turn.via_subscription && turn.managed_request_ids.is_empty() {
         parts.push(crate::output::format_session_credits(turn.cost_usd));
     }
     parts.push(crate::output::format_duration_ms(elapsed.as_millis() as u64));
@@ -5281,6 +5311,36 @@ fn handle_theme_picker_key(app: &mut TuiApp, key: KeyEvent) -> InputAction {
 // Natural language mode detection
 // ---------------------------------------------------------------------------
 
+/// The notice after `/clear` or `/new`: where the conversation just left can
+/// be found again.
+fn left_conversation_notice(done: &str, left: Option<&str>) -> String {
+    match left {
+        Some(id) => {
+            format!("{done} The previous conversation is saved; agi resume {id} reopens it.")
+        }
+        None => done.to_string(),
+    }
+}
+
+/// What to do with a plan that waits for approval. Plan mode keeps mutating
+/// tools locked until the user answers, and nothing else on screen says how.
+fn plan_approval_hint(
+    plan_mode: bool,
+    plan_approved: bool,
+    has_plan: bool,
+) -> Option<&'static str> {
+    (plan_mode && !plan_approved && has_plan).then_some(
+        "The plan waits for you. /plan accept carries it out, /plan reject <feedback> asks for a revision, /plan show shows it.",
+    )
+}
+
+/// The mode a message asks for, when it is not the mode already on. A prompt in
+/// plan mode that says "plan before changing anything" changes nothing, so it
+/// must not announce plan mode a second time.
+fn mode_intent_change(text: &str, current: InteractionMode) -> Option<InteractionMode> {
+    detect_mode_intent(text).filter(|mode| *mode != current)
+}
+
 /// Detect if user is asking to switch modes via natural language.
 ///
 /// SECURITY: Permission-*escalating* modes (AcceptEdits, BypassPermissions,
@@ -5545,10 +5605,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
     match cmd.as_str() {
         "/exit" | "/quit" | "/q" => SlashResult::Quit,
 
-        "/clear" => {
-            app.discard_conversation();
-            SlashResult::SystemMessage("Context cleared.".to_string())
-        }
+        "/clear" => SlashResult::SystemMessage(left_conversation_notice(
+            "Context cleared.",
+            app.discard_conversation().as_deref(),
+        )),
 
         "/model" | "/m" => {
             if arg.is_empty() {
@@ -5562,8 +5622,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
                 match app.session.switch_model_by_name(arg) {
                     Ok(()) => {
                         app.sync_stats();
-                        let provider = crate::models::provider_name(&app.session.provider);
-                        SlashResult::SystemMessage(format!("Switched to {} ({})", arg, provider))
+                        SlashResult::SystemMessage(crate::output::model_switched_notice(
+                            &app.session.model,
+                            &app.session.provider,
+                        ))
                     }
                     Err(_) if app.session.privacy_mode == crate::agent::PrivacyMode::Local => {
                         SlashResult::RunLocalModelSwitch(arg.to_string())
@@ -5837,10 +5899,10 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
             }
         }
 
-        "/new" => {
-            app.discard_conversation();
-            SlashResult::SystemMessage("Started new conversation.".to_string())
-        }
+        "/new" => SlashResult::SystemMessage(left_conversation_notice(
+            "Started new conversation.",
+            app.discard_conversation().as_deref(),
+        )),
 
         "/models" if !arg.is_empty() => SlashResult::SystemMessage(
             crate::provider::find_model(arg)
@@ -7410,7 +7472,7 @@ async fn run_event_loop(
                     app.prompt_history.record(&text);
                     // Detect natural language mode switches.
                     let mut handled_as_mode_command = false;
-                    if let Some(new_mode) = detect_mode_intent(&text) {
+                    if let Some(new_mode) = mode_intent_change(&text, app.mode) {
                         if apply_mode(app, new_mode) {
                             let hcfg = app.session.hooks_config().clone();
                             crate::hooks::run_hooks(
@@ -7672,9 +7734,10 @@ async fn run_event_loop(
                                 {
                                     Ok(()) => {
                                         app.sync_stats();
-                                        let provider =
-                                            crate::models::provider_name(&app.session.provider);
-                                        format!("Switched to {} ({})", model, provider)
+                                        crate::output::model_switched_notice(
+                                            &app.session.model,
+                                            &app.session.provider,
+                                        )
                                     }
                                     Err(err) => format!(
                                         "Model switch failed: {}",
@@ -8052,8 +8115,10 @@ fn compact_tool_output_preview(output: &str) -> Option<String> {
         .find(|line| !line.is_empty())?;
     // Strip before truncating: `truncate_cols` measures display width, which
     // would both mis-count an escape and cut one in half.
+    // A tab inside a span renders with no width, which ran a numbered line
+    // into its text ("1def add"); spaces keep the gap.
     Some(truncate_cols(
-        sanitize_terminal_text(line).as_ref(),
+        &sanitize_terminal_text(line).replace('\t', "  "),
         TOOL_PREVIEW_MAX_COLS,
     ))
 }
@@ -8662,6 +8727,17 @@ async fn send_message_with_prompt(
                 });
             }
 
+            if let Some(hint) = plan_approval_hint(
+                app.session.plan_mode,
+                app.session.plan_approved,
+                app.session.current_plan.is_some(),
+            ) {
+                app.chat_messages.push(ChatMessage {
+                    role: ChatRole::System,
+                    text: hint.to_string(),
+                });
+            }
+
             if let Some(footer) = crate::sources::render_footer(&turn.sources) {
                 app.chat_messages.push(ChatMessage {
                     role: ChatRole::System,
@@ -8775,6 +8851,49 @@ fn put_back_in_composer(app: &mut TuiApp, text: &str) {
 
 #[cfg(test)]
 mod tests {
+
+    fn turn_costing(cost_usd: f64, managed_request_ids: Vec<String>) -> crate::agent::TurnResult {
+        crate::agent::TurnResult {
+            response: "Hi".to_string(),
+            input_tokens: 1_000,
+            output_tokens: 10,
+            cache_read_tokens: 0,
+            cache_creation_tokens: 0,
+            cost_usd,
+            via_subscription: false,
+            incomplete: None,
+            managed_request_ids,
+            sources: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_managed_turn_leaves_pricing_to_the_billed_line() {
+        let managed = answer_details(
+            "fixture-model",
+            &turn_costing(0.002, vec!["req_1".to_string()]),
+            std::time::Duration::from_secs(2),
+        );
+        assert!(!managed.contains("credit"), "{managed}");
+        let own_key = answer_details(
+            "fixture-model",
+            &turn_costing(0.002, Vec::new()),
+            std::time::Duration::from_secs(2),
+        );
+        assert!(own_key.contains("credit"), "{own_key}");
+    }
+
+    #[test]
+    fn a_turn_line_names_prompt_cache_tokens_it_was_billed_for() {
+        let mut turn = turn_costing(0.0, vec!["req_1".to_string()]);
+        let plain = answer_details("fixture-model", &turn, std::time::Duration::from_secs(1));
+        assert!(!plain.contains("cache"), "{plain}");
+        turn.cache_creation_tokens = 11_369;
+        turn.cache_read_tokens = 2_000;
+        let cached = answer_details("fixture-model", &turn, std::time::Duration::from_secs(1));
+        assert!(cached.contains("cache write"), "{cached}");
+        assert!(cached.contains("cache read"), "{cached}");
+    }
     use super::*;
     use crate::command_registry::builtin_slash_registry_commands;
     use crate::tui::widgets::interactive::{InteractiveView, KeyAction, ViewAction};
@@ -9424,6 +9543,25 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_waiting_for_approval_says_how_to_answer_it() {
+        let hint = plan_approval_hint(true, false, true).expect("hint");
+        assert!(hint.contains("/plan accept") && hint.contains("/plan reject"));
+        assert_eq!(plan_approval_hint(true, true, true), None);
+        assert_eq!(plan_approval_hint(true, false, false), None);
+        assert_eq!(plan_approval_hint(false, false, true), None);
+    }
+
+    #[test]
+    fn a_mode_request_for_the_mode_already_on_changes_nothing() {
+        let text = "Plan how to fix add. Show me the plan before changing anything.";
+        assert_eq!(
+            mode_intent_change(text, InteractionMode::Chat),
+            Some(InteractionMode::Plan)
+        );
+        assert_eq!(mode_intent_change(text, InteractionMode::Plan), None);
+    }
+
+    #[test]
     fn a_mode_notice_names_the_mode_once() {
         for mode in [
             InteractionMode::Chat,
@@ -9640,6 +9778,10 @@ mod tests {
             Some("first line")
         );
         assert!(compact_tool_output_preview("\n  \n").is_none());
+        assert_eq!(
+            compact_tool_output_preview("     1\tdef add(first, second):").as_deref(),
+            Some("1  def add(first, second):")
+        );
 
         let long = "x".repeat(TOOL_PREVIEW_MAX_COLS + 50);
         let preview = compact_tool_output_preview(&long).expect("preview");

@@ -628,6 +628,66 @@ describe('runCloudCodeAgentTurn provider failures', () => {
     expect(result.errorMessage).not.toBe(message);
   });
 
+  it('reports a stop, not a provider failure, when the stream errors because it was aborted', async () => {
+    const stopped = new AbortController();
+    const adapter = {
+      ...adapterFor([]),
+      stream: (): AsyncIterable<StreamChunk> => ({
+        async *[Symbol.asyncIterator]() {
+          stopped.abort();
+          yield { type: 'error', message: 'Request was aborted.' } as StreamChunk;
+        },
+      }),
+    } as unknown as ProviderAdapter;
+
+    const result = await runCloudCodeAgentTurn({
+      ...baseInput,
+      signal: stopped.signal,
+      adapter,
+      runner: runnerStub(),
+    });
+
+    expect(result.stopReason).toBe('cancelled');
+    expect(result.errorMessage).toBeUndefined();
+  });
+
+  it('reports a stop when the reader stopped the turn while the stream was failing', async () => {
+    let stopRequested = false;
+    const adapter = {
+      ...adapterFor([]),
+      stream: (): AsyncIterable<StreamChunk> => ({
+        async *[Symbol.asyncIterator]() {
+          stopRequested = true;
+          yield { type: 'error', message: 'Request was aborted.' } as StreamChunk;
+        },
+      }),
+    } as unknown as ProviderAdapter;
+
+    const result = await runCloudCodeAgentTurn({
+      ...baseInput,
+      adapter,
+      runner: runnerStub(),
+      isCancelled: () => stopRequested,
+    });
+
+    expect(result.stopReason).toBe('cancelled');
+  });
+
+  it('still fails the turn on an error chunk while the signal is live', async () => {
+    const live = new AbortController();
+    const result = await runCloudCodeAgentTurn({
+      ...baseInput,
+      signal: live.signal,
+      adapter: adapterFor([[{ type: 'error', message: 'Request was aborted.' } as StreamChunk]]),
+      runner: runnerStub(),
+      isCancelled: () => false,
+    });
+
+    expect(live.signal.aborted).toBe(false);
+    expect(result.stopReason).toBe('error');
+    expect(result.errorMessage).toBeTruthy();
+  });
+
   it('fails a turn that produced neither words nor work', async () => {
     const result = await runCloudCodeAgentTurn({
       ...baseInput,

@@ -115,6 +115,8 @@ export interface ClassifiedError {
   status?: number;
   message: string;
   providerHint?: string;
+  /** The request field a provider named when it refused the request over it. */
+  requestField?: string;
 }
 
 /**
@@ -529,6 +531,19 @@ export const MIN_DISCOUNT_UNAVAILABLE_CODE = 'min_discount_unavailable';
  * which would fail identically for as long as the setting stands.
  */
 export const DATA_POLICY_NO_ENDPOINT_CODE = 'data_policy_no_endpoint';
+
+/** A provider refused one field of the request we built: our bug, not a missing model. */
+export const INVALID_REQUEST_FIELD_CODE = 'invalid_request_field';
+
+const PROVIDER_MESSAGE_FIELD = /"message"\s*:\s*"([a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)\s*:/i;
+const PROVIDER_PARAM_FIELD = /"param"\s*:\s*"([a-z_][a-z0-9_.]*)"/i;
+
+function rejectedRequestField(message: string, status: number | undefined): string | null {
+  if (status !== 400 || !message.toLowerCase().includes('invalid_request')) return null;
+  const field =
+    PROVIDER_PARAM_FIELD.exec(message)?.[1] ?? PROVIDER_MESSAGE_FIELD.exec(message)?.[1] ?? null;
+  return field && field !== 'model' ? field : null;
+}
 const DATA_POLICY_MARKERS = ['data policy', 'guardrail restrictions', 'data-retention policy'];
 const NO_ENDPOINT_PATTERN = /\b(?:no|0|zero)\s+endpoints\b|\bendpoints\s+out\s+of\b/;
 
@@ -1045,6 +1060,19 @@ function classifyWithExhaustionEvidence(
       fallbackable: false,
       status: 413,
       message,
+    };
+  }
+
+  const requestField = rejectedRequestField(message, status);
+  if (requestField) {
+    return {
+      category: 'invalid_input',
+      code: INVALID_REQUEST_FIELD_CODE,
+      retryable: false,
+      fallbackable: false,
+      status: 400,
+      message,
+      requestField,
     };
   }
 

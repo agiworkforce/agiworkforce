@@ -611,82 +611,77 @@ describe('dated labels', () => {
 });
 
 describe('where a Free plan chat on the default model is sent', () => {
-  const STATEMENT = 'a chat on the default model goes to a provider AGI chooses, not one you pick';
-  const lane = read('lib/services/free-lane/free-quota-fallback.ts');
-  const pools = read('lib/server/free-pools.ts');
+  const STATEMENT = 'a chat on the default model goes to OpenAI on its direct route';
+  const registry = JSON.parse(
+    readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+      'utf8',
+    ),
+  ) as {
+    governance: Record<string, { trainsOnInputs?: string }>;
+    routes: Record<string, { modelKey: string; provider: string; trustModes: string[] }>;
+    policies: {
+      auto: {
+        tierAllowedSlots: Record<string, string[]>;
+        jurisdictionFallbackSlots: Record<string, string[]>;
+        slots: Record<string, { modelKey: string }>;
+      };
+    };
+  };
 
-  it.each([
-    'app/privacy/page.tsx',
-    'app/terms/page.tsx',
-    'app/privacy/india/page.tsx',
-    'app/data-use/page.tsx',
-    'app/faq/page.tsx',
-  ])('%s names both providers and says AGI chooses', (page) => {
-    const text = prose(page);
+  it('app/faq/page.tsx names OpenAI as the provider of the default model', () => {
+    const text = prose('app/faq/page.tsx');
     expect(text).toContain(STATEMENT);
-    expect(text).toContain('Alibaba Cloud Model Studio');
-    expect(text).toMatch(/Singapore, or\s+OpenAI\./u);
-    expect(text).not.toMatch(/free router/iu);
-    expect(text).not.toMatch(/tried first|goes first|is tried before|falls back to/iu);
+    expect(text).not.toMatch(/a provider AGI chooses/iu);
   });
 
-  it('holds in either order, because the order is a configuration value', () => {
-    expect(pools).toContain(
-      "export const FREE_AUTO_ROUTE_ORDERS = ['router_first', 'quota_first'] as const;",
+  it('sends a Free Auto turn straight to the Free plan model, with no free quota lane first', () => {
+    const route = read('app/api/llm/v1/chat/completions/route.ts');
+    expect(existsSync(path.join(WEB_ROOT, 'lib/services/free-lane/free-quota-fallback.ts'))).toBe(
+      false,
     );
-    expect(pools).toContain("return route?.order === 'quota_first' ? route : null;");
-    expect(lane).toContain('export async function serveFreeQuotaFirst(');
-    expect(lane).toContain('export async function serveFreeQuotaFallback(');
+    expect(route).not.toContain('free-quota-fallback');
+    expect(route).toContain('dispatchChatCompletions(request, authResult),');
+    const pools = JSON.parse(read('config/free-pools.json')) as {
+      inventory?: Record<string, unknown>;
+    };
+    expect(pools.inventory).not.toHaveProperty('freeAutoRoute');
+    expect(pools.inventory).not.toHaveProperty('freeAutoFallback');
   });
 
-  it('keeps the allowance to a provider recorded as never training, as the pages say of Alibaba', () => {
-    expect(lane).toContain('if (!provider || !providerKeepsInputsOutOfTraining(provider)) {');
+  it('serves every Free plan slot on a primary route whose provider is recorded as not training', () => {
+    const auto = registry.policies.auto;
+    const freeSlots = [
+      ...(auto.tierAllowedSlots['free'] ?? []),
+      ...(auto.jurisdictionFallbackSlots['free'] ?? []),
+    ];
+    expect(freeSlots.length).toBeGreaterThan(0);
+    const freeModels = new Set(freeSlots.map((slot) => auto.slots[slot]?.modelKey));
+    const managedRoutes = Object.values(registry.routes).filter(
+      (route) => freeModels.has(route.modelKey) && route.trustModes.includes('managed_cloud'),
+    );
+    expect(managedRoutes.length).toBeGreaterThan(0);
+    for (const route of managedRoutes) {
+      expect(['never', 'opt_in'], `${route.modelKey} on ${route.provider}`).toContain(
+        registry.governance[route.provider]?.trainsOnInputs,
+      );
+    }
+  });
+
+  it('offers a Free account no Experiential Labs free model', () => {
+    expect(existsSync(path.join(WEB_ROOT, 'app/api/models/experiential-free'))).toBe(false);
+    expect(existsSync(path.join(WEB_ROOT, 'lib/server/experiential-free.ts'))).toBe(false);
+  });
+
+  it('keeps the free quota models to a provider recorded as never training, as the pages say of Alibaba', () => {
+    const pools = read('lib/server/free-pools.ts');
     expect(pools).toContain(
       "if (!Object.values(review.terms).every(Boolean)) return 'terms_refused';",
     );
     expect(pools).toContain('promptsExcludedFromTraining: z.boolean(),');
-    const governance = JSON.parse(
-      readFileSync(
-        path.join(
-          WEB_ROOT,
-          '..',
-          '..',
-          'packages/ai/model-registry/catalog/provider-governance.json',
-        ),
-        'utf8',
-      ),
-    ) as { governance: Record<string, { trainsOnInputs?: string }> };
-    const qwen = governance.governance['qwen'];
-    expect(qwen?.trainsOnInputs).toBe('never');
-  });
-
-  it('leaves a Health space chat, or one holding Google data, off the allowance in both orders', () => {
-    expect(lane).toContain('async function conversationStaysOnTheRouter(');
-    expect(lane).toContain('conversationKeepsOutOfTraining(scoped.db, userId, conversationId)');
-    expect(lane).toContain("return toRouter('conversation_handling_rule');");
-    expect(lane).toContain(
-      'if (await conversationStaysOnTheRouter(scoped, input.userId, body)) return null;',
-    );
-    const laneTests = read('lib/services/free-lane/free-quota-first.test.ts');
-    expect(laneTests).toContain(
-      'leaves a Health space chat, or one holding Google account data, on the Free plan model',
-    );
-    expect(laneTests).toContain(
-      'lets the Free plan model refusal stand for a Health space chat instead of answering from the lane',
-    );
+    expect(registry.governance['qwen']?.trainsOnInputs).toBe('never');
     expect(prose('app/privacy/page.tsx')).toContain(
       'A chat in the Health space is sent only to providers we have recorded as not training on what you send',
-    );
-  });
-
-  it('sends a turn that needs tools, search or code to the router and not to the allowance', () => {
-    expect(lane).toContain('tools: z.array(z.unknown()).max(0).optional(),');
-    expect(lane).toContain('search_requested: z.literal(false).optional(),');
-    expect(lane).toContain(
-      'return freeOfferingRequiresWebAccess(turn.data) || freeOfferingRequiresCodeExecution(turn.data)',
-    );
-    expect(prose('app/privacy/page.tsx')).toContain(
-      'A turn that needs tools, web search or code execution is answered by OpenAI.',
     );
   });
 
@@ -749,18 +744,20 @@ describe('where a Free plan chat on the default model is sent', () => {
     );
   });
 
-  it('keeps the Free plan training disclosure true without promising no training', () => {
-    const contract = readFileSync(
-      path.join(
-        WEB_ROOT,
-        '..',
-        '..',
-        'packages/contracts/compliance/src/free-plan-training-disclosure.ts',
+  it('shows a Free account no notice that its free model providers may train', () => {
+    expect(
+      existsSync(
+        path.join(
+          WEB_ROOT,
+          '..',
+          '..',
+          'packages/contracts/compliance/src/free-plan-training-disclosure.ts',
+        ),
       ),
-      'utf8',
-    );
-    expect(contract).toContain('AGI picks the provider for the default model');
-    expect(contract).toContain('terms may allow training on what you send');
-    expect(contract).not.toMatch(/never (?:used|use) (?:for|to) train/iu);
+    ).toBe(false);
+    expect(
+      existsSync(path.join(WEB_ROOT, 'features/chat/components/FreePlanTrainingNotice.tsx')),
+    ).toBe(false);
+    expect(read('app/pricing/page.tsx')).not.toContain('FREE_PLAN_TRAINING');
   });
 });

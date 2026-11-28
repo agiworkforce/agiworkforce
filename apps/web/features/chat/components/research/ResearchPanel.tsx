@@ -5,13 +5,18 @@ import { Brain, Globe, X, ExternalLink, Search, PanelRight, Telescope } from 'lu
 import type { ManagedMemoryCitations, ResearchReport } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import { Button, EmptyState, translateUiPlural } from '@agiworkforce/ui';
-import { citationPublisherDomain } from '@agiworkforce/unified-chat';
+import { citationPublisherDomain, FaviconImage } from '@agiworkforce/unified-chat';
 import { useResearchPanelStore, type ResearchSource } from '../../stores/research-panel-store';
 import { formatSourceDate } from '../../utils/research-sources';
 import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
-import { useChatStore } from '@shared/stores/web-chat-store';
+import {
+  selectConversationMessages,
+  useChatStore,
+  type MessageResearchState,
+} from '@shared/stores/web-chat-store';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 import { ResearchReportView } from './ResearchReportView';
+import { ResearchActivityView } from './ResearchActivityView';
 import type { ReportArtifactInput } from '@agiworkforce/unified-chat/research-report';
 import { ResearchReportsGallery } from './ResearchReportsGallery';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -28,15 +33,9 @@ const TITLE_FALLBACK_MAX_LENGTH = 60;
 const RESEARCH_WINDOW_TITLE = 'Research';
 const RESEARCH_PANEL_LABEL = 'research panel';
 
-function pathTrimmedUrl(url: string): string {
+function siteName(url: string): string {
   try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.replace(/^www\./, '');
-    const path = parsed.pathname.replace(/\/+$/, '');
-    const combined = path && path !== '/' ? `${host}${path}` : host;
-    return combined.length > TITLE_FALLBACK_MAX_LENGTH
-      ? `${combined.slice(0, TITLE_FALLBACK_MAX_LENGTH - 1)}…`
-      : combined;
+    return new URL(url).hostname.replace(/^www\./, '');
   } catch {
     return url.length > TITLE_FALLBACK_MAX_LENGTH
       ? `${url.slice(0, TITLE_FALLBACK_MAX_LENGTH - 1)}…`
@@ -47,6 +46,15 @@ function pathTrimmedUrl(url: string): string {
 const SLUG_EXTENSION_PATTERN = /\.\w{2,5}$/;
 const SLUG_SEPARATOR_PATTERN = /[-_]+/g;
 const WORD_START_PATTERN = /\b\w/g;
+const LETTER_RUN_PATTERN = /[a-z]{3,}/i;
+const MIN_LETTER_SHARE = 0.6;
+
+function readsAsWords(slug: string): boolean {
+  if (slug.includes('%') || !LETTER_RUN_PATTERN.test(slug)) return false;
+  const alphanumeric = slug.replace(/[^a-z0-9]/gi, '');
+  const letters = alphanumeric.replace(/[^a-z]/gi, '');
+  return alphanumeric.length > 0 && letters.length / alphanumeric.length >= MIN_LETTER_SHARE;
+}
 
 export function humanizedPathTitle(url: string): string | undefined {
   try {
@@ -57,7 +65,7 @@ export function humanizedPathTitle(url: string): string | undefined {
       .replace(SLUG_EXTENSION_PATTERN, '')
       .replace(SLUG_SEPARATOR_PATTERN, ' ')
       .trim();
-    if (!words) return undefined;
+    if (!words || !readsAsWords(words)) return undefined;
     return words.replace(WORD_START_PATTERN, (char) => char.toUpperCase());
   } catch {
     return undefined;
@@ -65,8 +73,6 @@ export function humanizedPathTitle(url: string): string | undefined {
 }
 
 function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }) {
-  const [imgError, setImgError] = useState(false);
-
   // The publisher, not the router: a grounded result's own host is the routing
   // vendor, so reading the URL here printed the same vendor under every source
   // in an answer while the favicon beside it already named the real publisher.
@@ -76,7 +82,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
   const displayTitle =
     source.title && source.title !== source.url
       ? source.title
-      : (humanizedPathTitle(source.url) ?? pathTrimmedUrl(source.url));
+      : (humanizedPathTitle(source.url) ?? siteName(source.url));
 
   // A grounded result's title IS its publisher's domain, so printing the host
   // under it repeats the same word twice and says nothing.
@@ -95,11 +101,10 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
   // vendor, so deriving from it drew the same icon for every source in an
   // answer and claimed Google had published all of them.
   const faviconSrc =
-    source.favicon && !imgError
-      ? source.favicon
-      : publisherDomain
-        ? `https://www.google.com/s2/favicons?domain=${publisherDomain}&sz=32`
-        : undefined;
+    source.favicon ??
+    (publisherDomain
+      ? `https://www.google.com/s2/favicons?domain=${publisherDomain}&sz=32`
+      : undefined);
 
   return (
     <a
@@ -120,16 +125,11 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
       )}
 
       <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
-        {faviconSrc ? (
-          <img
-            src={faviconSrc}
-            alt=""
-            className="h-4 w-4 rounded-sm"
-            onError={() => setImgError(true)}
-          />
-        ) : (
-          <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-        )}
+        <FaviconImage
+          src={faviconSrc}
+          className="h-4 w-4 rounded-sm"
+          fallbackClassName="h-3.5 w-3.5 text-muted-foreground"
+        />
       </div>
 
       <div className="min-w-0 flex-1 space-y-0.5">
@@ -150,8 +150,7 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
 }
 
 const MEMORY_SETTINGS_SECTION = 'memory';
-const SECTION_HEADING_CLASS =
-  'px-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION_HEADING_CLASS = 'px-1 text-caption font-semibold text-muted-foreground';
 
 function MemorySources({ memories }: { memories: ManagedMemoryCitations }) {
   const { openSettings } = useSettingsModal();
@@ -211,12 +210,22 @@ function SourcesEmptyState() {
  * one as an artifact-style view. Nothing is rendered optimistically: until the
  * server confirms a persisted report exists, the tab says so plainly.
  */
+function isLiveResearch(research: MessageResearchState): boolean {
+  return (
+    research.phase === 'planning' ||
+    research.phase === 'searching' ||
+    research.phase === 'synthesizing'
+  );
+}
+
 function ReportTab({
   conversationId,
+  requestId,
   onAskFollowUp,
   onRunAgain,
 }: {
   conversationId: string | null;
+  requestId?: string;
   onAskFollowUp?: (prompt: string) => void;
   onRunAgain?: (query: string) => void;
 }) {
@@ -258,12 +267,22 @@ function ReportTab({
       setError(null);
       try {
         const response = await fetch(
-          `/api/research/reports?conversationId=${encodeURIComponent(conversationId)}&limit=1`,
+          requestId
+            ? `/api/research/reports?requestId=${encodeURIComponent(requestId)}`
+            : `/api/research/reports?conversationId=${encodeURIComponent(conversationId)}&limit=1`,
           { signal, credentials: 'same-origin' },
         );
+        if (requestId && response.status === 404) {
+          setReport(null);
+          setState('loaded');
+          return;
+        }
         if (!response.ok) throw new Error(`Could not load reports (${response.status})`);
-        const body = (await response.json()) as { reports?: ResearchReport[] };
-        setReport(body.reports?.[0] ?? null);
+        const body = (await response.json()) as {
+          report?: ResearchReport;
+          reports?: ResearchReport[];
+        };
+        setReport(body.report ?? body.reports?.[0] ?? null);
         setState('loaded');
       } catch (fetchError) {
         if (signal.aborted) return;
@@ -271,7 +290,7 @@ function ReportTab({
         setState('error');
       }
     },
-    [conversationId],
+    [conversationId, requestId],
   );
 
   useEffect(() => {
@@ -338,7 +357,17 @@ export function ResearchPanel({
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const { cited, more, query, memories } = sourcesFor(activeConversationId);
   const sourceCount = cited.length + more.length + (memories?.count ?? 0);
-  const [tab, setTab] = useState<'sources' | 'report' | 'library'>('sources');
+  const usedCount = cited.length + (memories?.count ?? 0);
+  const tab = useResearchPanelStore((s) => s.view);
+  const setTab = useResearchPanelStore((s) => s.setView);
+  const researchMessageId = useResearchPanelStore((s) => s.researchMessageId);
+  const research = useChatStore((s) =>
+    researchMessageId
+      ? selectConversationMessages(activeConversationId ?? null)(s).find(
+          (message) => message.id === researchMessageId,
+        )?.metadata?.research
+      : undefined,
+  );
 
   // The follow-up lands in the transcript behind this panel, so the panel gets
   // out of the way to show it arriving.
@@ -401,6 +430,22 @@ export function ResearchPanel({
           <div className="flex items-center gap-2">
             <PanelRight className="h-4 w-4 text-muted-foreground" />
             <div className="flex items-center gap-1" role="tablist" aria-label="Research views">
+              {research ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'activity'}
+                  onClick={() => setTab('activity')}
+                  className={cn(
+                    'rounded-md px-2 py-0.5 text-sm font-semibold transition-colors',
+                    tab === 'activity'
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  Activity
+                </button>
+              ) : null}
               <button
                 type="button"
                 role="tab"
@@ -444,9 +489,9 @@ export function ResearchPanel({
                 Library
               </button>
             </div>
-            {tab === 'sources' && sourceCount > 0 && (
+            {tab === 'sources' && usedCount > 0 && (
               <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-caption font-medium text-primary">
-                {sourceCount}
+                {usedCount}
               </span>
             )}
           </div>
@@ -470,7 +515,9 @@ export function ResearchPanel({
           </div>
         </div>
 
-        {tab === 'library' ? (
+        {tab === 'activity' && research ? (
+          <ResearchActivityView research={research} live={isLiveResearch(research)} />
+        ) : tab === 'library' ? (
           <div className="flex min-h-0 flex-1 flex-col">
             <ResearchReportsGallery
               {...(askFollowUpAndClose ? { onAskFollowUp: askFollowUpAndClose } : {})}
@@ -480,6 +527,7 @@ export function ResearchPanel({
           <div className="min-h-0 flex-1">
             <ReportTab
               conversationId={activeConversationId}
+              {...(research?.requestId ? { requestId: research.requestId } : {})}
               {...(askFollowUpAndClose ? { onAskFollowUp: askFollowUpAndClose } : {})}
               {...(runAgainAndClose ? { onRunAgain: runAgainAndClose } : {})}
             />
@@ -529,14 +577,12 @@ export function ResearchPanel({
   );
 }
 
-export function ResearchToggleButton({
-  count = 0,
-  onToggle,
-}: {
-  count?: number;
-  onToggle?: () => void;
-}) {
+export function ResearchToggleButton({ onToggle }: { onToggle?: () => void }) {
   const { panelOpen, togglePanel } = useResearchPanelStore();
+  const activeConversationId = useChatStore((s) => s.activeConversationId);
+  const count = useResearchPanelStore((s) =>
+    s.conversationId === activeConversationId ? s.cited.length + (s.memories?.count ?? 0) : 0,
+  );
 
   return (
     <button
@@ -570,26 +616,13 @@ function sourceDisplay(source: ResearchSource): { host: string; favicon?: string
 }
 
 function SourceFavicon({ source }: { source: ResearchSource }) {
-  const [imgError, setImgError] = useState(false);
-  const { favicon } = sourceDisplay(source);
-
-  if (favicon && !imgError) {
-    return (
-      <img
-        src={favicon}
-        alt=""
-        aria-hidden="true"
-        width={20}
-        height={20}
-        className="h-5 w-5 shrink-0 rounded-full bg-card object-contain ring-2 ring-background"
-        onError={() => setImgError(true)}
-      />
-    );
-  }
   return (
-    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted ring-2 ring-background">
-      <Globe className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-    </span>
+    <FaviconImage
+      src={sourceDisplay(source).favicon}
+      size={20}
+      className="h-5 w-5 shrink-0 rounded-full ring-2 ring-background"
+      fallbackClassName="h-5 w-5 shrink-0 rounded-full bg-muted p-1 text-muted-foreground ring-2 ring-background"
+    />
   );
 }
 
@@ -599,14 +632,23 @@ interface SourcesControlProps {
   more: ResearchSource[];
   query?: string;
   memories?: ManagedMemoryCitations | null;
+  countCitedOnly?: boolean;
 }
 
-export function SourcesControl({ messageId, cited, more, query, memories }: SourcesControlProps) {
+export function SourcesControl({
+  messageId,
+  cited,
+  more,
+  query,
+  memories,
+  countCitedOnly = false,
+}: SourcesControlProps) {
   const openPanel = useResearchPanelStore((s) => s.openPanel);
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const total = cited.length + more.length;
+  const shownCount = countCitedOnly ? cited.length : total;
 
-  if (total === 0) return null;
+  if (total === 0 || shownCount === 0) return null;
 
   const preview = (cited.length > 0 ? cited : more).slice(0, 3);
 
@@ -615,7 +657,7 @@ export function SourcesControl({ messageId, cited, more, query, memories }: Sour
       type="button"
       onClick={() => openPanel(activeConversationId, messageId, cited, more, query, memories)}
       className="inline-flex items-center gap-2 rounded-full border border-border/30 bg-muted/20 py-1.5 ps-1.5 pe-3 text-[13px] text-muted-foreground transition-colors hover:border-border/60 hover:bg-muted/50 hover:text-foreground"
-      aria-label={translateUiPlural('chat', 'counts.viewSources', total, {
+      aria-label={translateUiPlural('chat', 'counts.viewSources', shownCount, {
         one: 'View {{count}} source',
         other: 'View {{count}} sources',
       })}
@@ -625,7 +667,7 @@ export function SourcesControl({ messageId, cited, more, query, memories }: Sour
           <SourceFavicon key={`${source.url}-${index}`} source={source} />
         ))}
       </span>
-      <span className="font-medium">Sources{total > 3 ? ` · ${total}` : ''}</span>
+      <span className="font-medium">Sources{shownCount > 1 ? ` · ${shownCount}` : ''}</span>
     </button>
   );
 }

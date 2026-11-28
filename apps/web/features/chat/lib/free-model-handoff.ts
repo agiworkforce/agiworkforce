@@ -2,7 +2,7 @@ import type { ProviderOffering } from '@agiworkforce/types';
 import { getBestAutoModeForTier } from '@shared/config/llm';
 import type { FreeModelHandoffReasonCode } from '@/lib/chat-fallback-reason';
 import { isChatImageMimeType } from '@/lib/chat-attachment-policy';
-import { freeQuotaSelection, isExperientialFreeOffering } from './free-quota-selection';
+import { freeQuotaSelection } from './free-quota-selection';
 
 export type FreeModelAttachmentKind = 'image' | 'file';
 
@@ -25,7 +25,7 @@ export interface FreeModelTurnRoute {
 export function freeQuotaChatOffering(modelId: string | null | undefined): ProviderOffering | null {
   const offering = freeQuotaSelection(modelId);
   if (!modelId || offering?.quotaProbeProtocol !== 'chat') return null;
-  return isExperientialFreeOffering(modelId) ? null : offering;
+  return offering;
 }
 
 export function freeModelAttachmentKind(attachment: {

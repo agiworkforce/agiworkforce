@@ -23,6 +23,15 @@ export function isCloudWorkMode(value: unknown): value is CloudWorkMode {
   return typeof value === 'string' && (CLOUD_WORK_MODES as readonly string[]).includes(value);
 }
 
+/**
+ * Request-only: the server decides chat or Work for the turn and stores the
+ * decision, so this value never appears on a run, a conversation or a message.
+ */
+export const CLOUD_WORK_MODE_AUTO = 'auto' as const;
+export const CLOUD_WORK_MODE_REQUESTS = [...CLOUD_WORK_MODES, CLOUD_WORK_MODE_AUTO] as const;
+
+export type CloudWorkModeRequest = (typeof CLOUD_WORK_MODE_REQUESTS)[number];
+
 export type RuntimeActivityType = 'tool_call' | 'agent_action' | 'system_event' | 'mcp_request';
 
 export type RuntimeActivityStatus = WorkLifecycleStatus;

@@ -257,6 +257,9 @@ export interface ResearchStep {
 
   /** Why a step was dropped, failed, or completed only in part. */
   note?: string;
+
+  /** The search a plain-language step runs, when the two differ. */
+  query?: string;
 }
 
 /**

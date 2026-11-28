@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Globe, RefreshCw } from '@agiworkforce/icons';
 import { Button, SearchInput, Spinner } from '@agiworkforce/ui';
 import { NEW_CHAT_PATH } from '@features/chat/lib/new-chat-entry';
+import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
 import { mergeSiteUpdate, useSiteActions, type SiteUpdate } from '../hooks/useSiteActions';
 import { sortSitesByUpdated } from '../lib/site-format';
@@ -226,7 +227,10 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
               Sites
             </h1>
             <p className="max-w-2xl text-sm text-[var(--chat-text-secondary)] max-md:order-last max-md:basis-full">
-              Your published apps. Search and sorting apply to this page only.
+              Your published apps.
+              {state.status === 'ready' && (state.cursor !== null || state.nextCursor !== null)
+                ? ' Search and sorting apply to this page only.'
+                : null}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -249,7 +253,11 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
         {state.status === 'ready' && sites.length > 0 && (
           <SearchInput
             aria-label="Search sites"
-            placeholder="Search this page"
+            placeholder={
+              state.status === 'ready' && (state.cursor !== null || state.nextCursor !== null)
+                ? 'Search this page'
+                : 'Search sites'
+            }
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             containerClassName="w-full"
@@ -280,7 +288,12 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
                 </Button>
               </div>
             )}
-            <div className="flex gap-2">
+            <div
+              className={cn(
+                'flex gap-2',
+                state.cursor === null && state.nextCursor === null && !state.pageError && 'hidden',
+              )}
+            >
               <Button
                 variant="outline"
                 size="sm"

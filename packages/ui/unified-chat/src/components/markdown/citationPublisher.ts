@@ -78,6 +78,56 @@ export function citationPublisherDomain(citation: {
   return host;
 }
 
+const COUNTRY_CODE_LABEL_LENGTH = 2;
+const ALPHABETIC_LABEL_PATTERN = /^[a-z]+$/i;
+const COUNTRY_SECOND_LEVEL_LABELS: ReadonlySet<string> = new Set([
+  'ac',
+  'co',
+  'com',
+  'edu',
+  'gov',
+  'net',
+  'org',
+]);
+
+const GENERIC_TOP_LEVEL_LABELS: ReadonlySet<string> = new Set([
+  'app',
+  'biz',
+  'com',
+  'dev',
+  'edu',
+  'gov',
+  'info',
+  'int',
+  'mil',
+  'net',
+  'org',
+]);
+
+function registrableLabel(domain: string): string {
+  const labels = domain.split('.').filter(Boolean);
+  if (labels.length < 2) return domain;
+  const last = labels[labels.length - 1] ?? '';
+  const secondLast = labels[labels.length - 2] ?? '';
+  if (!ALPHABETIC_LABEL_PATTERN.test(last)) return domain;
+  if (last.length === COUNTRY_CODE_LABEL_LENGTH) {
+    const twoPartSuffix = labels.length >= 3 && COUNTRY_SECOND_LEVEL_LABELS.has(secondLast);
+    return (twoPartSuffix ? labels[labels.length - 3] : secondLast) ?? domain;
+  }
+  return GENERIC_TOP_LEVEL_LABELS.has(last) ? secondLast : domain;
+}
+
+export function citationShortName(citation: {
+  url: string;
+  title?: string;
+  siteName?: string;
+}): string {
+  const siteName = citation.siteName?.trim();
+  if (siteName && !BARE_DOMAIN_PATTERN.test(siteName)) return siteName;
+  const domain = citationPublisherDomain(citation);
+  return domain ? registrableLabel(domain) : citation.url;
+}
+
 export const CITATION_SNIPPET_MAX_CHARS = 180;
 const CITATION_PUBLISHED_PHRASE_MAX_CHARS = 32;
 const CITATION_DATE_FORMAT: Intl.DateTimeFormatOptions = {

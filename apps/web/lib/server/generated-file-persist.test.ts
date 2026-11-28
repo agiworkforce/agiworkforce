@@ -2,14 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'crypto';
 
 const storeMedia = vi.fn();
+const storePagePreviewObject = vi.fn();
 const deleteStoredMedia = vi.fn();
 const insertMediaAsset = vi.fn();
+const recordGeneratedArtifactBytes = vi.fn();
 let configured = true;
 
 vi.mock('@/lib/server/media-storage', () => ({
   isGeneratedMediaStorageConfigured: () => configured,
   storeMedia: (...args: unknown[]) => storeMedia(...args),
+  storePagePreviewObject: (...args: unknown[]) => storePagePreviewObject(...args),
   deleteStoredMedia: (...args: unknown[]) => deleteStoredMedia(...args),
+}));
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<LibServicesInfrastructureCostModule>()),
+  recordGeneratedArtifactBytes: (...args: unknown[]) => recordGeneratedArtifactBytes(...args),
 }));
 vi.mock('@/lib/server/media-assets', () => ({
   insertMediaAsset: (...args: unknown[]) => insertMediaAsset(...args),
@@ -22,6 +29,7 @@ import {
   classifyGeneratedFile,
   MAX_GENERATED_FILE_BYTES,
 } from './generated-file-persist';
+type LibServicesInfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');
 
 describe('persistGeneratedFileBytes', () => {
   const organizationId = '11111111-1111-4111-8111-111111111111';
@@ -477,5 +485,103 @@ describe('file lineage and versions', () => {
 
     expect(outcome.ok).toBe(true);
     expect(deleteStoredMedia).not.toHaveBeenCalled();
+  });
+});
+
+describe('page previews stored beside a generated file', () => {
+  const organizationId = '11111111-1111-4111-8111-111111111111';
+  const FILE_PATHNAME =
+    'private-media/file/0123456789abcdef0123456789abcdef/11111111-1111-4111-8111-111111111111.pdf';
+  const previews = {
+    data: Buffer.from('pages'),
+    record: {
+      version: 1 as const,
+      contentType: 'image/webp' as const,
+      byteSize: 5,
+      totalPages: 1,
+      sourceSha256: 'a'.repeat(64),
+      pages: [{ page: 1, width: 10, height: 10, offset: 0, length: 5 }],
+    },
+  };
+
+  function persist(withPreviews: boolean) {
+    return persistGeneratedFileBytes({
+      userId: 'user_1',
+      organizationId,
+      data: Buffer.from('%PDF-1.7', 'utf8'),
+      mimeType: 'application/pdf',
+      filename: 'report.pdf',
+      provider: 'e2b',
+      origin: 'e2b-execution',
+      ...(withPreviews ? { pagePreviews: previews } : {}),
+    });
+  }
+
+  beforeEach(() => {
+    configured = true;
+    deleteStoredMedia.mockReset().mockResolvedValue(undefined);
+    recordGeneratedArtifactBytes.mockReset();
+    storePagePreviewObject.mockReset().mockImplementation(async () => ({
+      pathname: FILE_PATHNAME.replace(/\.pdf$/, '.pages'),
+      byteSize: 5,
+    }));
+    storeMedia.mockReset().mockImplementation(async (p: { data: Buffer }) => ({
+      url: FILE_PATHNAME,
+      pathname: FILE_PATHNAME,
+      byteSize: p.data.byteLength,
+      contentType: 'application/pdf',
+    }));
+    insertMediaAsset.mockReset().mockResolvedValue('asset_9');
+  });
+
+  it('stores the pages next to the file, records them on the same row and counts their bytes', async () => {
+    const outcome = await persist(true);
+
+    expect(outcome.ok).toBe(true);
+    expect(storePagePreviewObject).toHaveBeenCalledWith({
+      pathname: FILE_PATHNAME,
+      data: previews.data,
+    });
+    expect(insertMediaAsset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        byteSize: 8,
+        metadata: expect.objectContaining({ pagePreviews: previews.record }),
+      }),
+      expect.anything(),
+    );
+    expect(recordGeneratedArtifactBytes).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'user_1', bytes: 5 }),
+    );
+  });
+
+  it('stores nothing extra for a file that has no previews', async () => {
+    const outcome = await persist(false);
+
+    expect(outcome.ok).toBe(true);
+    expect(storePagePreviewObject).not.toHaveBeenCalled();
+    expect(recordGeneratedArtifactBytes).not.toHaveBeenCalled();
+    const metadata = insertMediaAsset.mock.calls[0]![0].metadata as Record<string, unknown>;
+    expect(metadata).not.toHaveProperty('pagePreviews');
+  });
+
+  it('keeps the file, without a record of pages, when the pages cannot be stored', async () => {
+    storePagePreviewObject.mockRejectedValue(new Error('bucket down'));
+
+    const outcome = await persist(true);
+
+    expect(outcome.ok).toBe(true);
+    const metadata = insertMediaAsset.mock.calls[0]![0].metadata as Record<string, unknown>;
+    expect(metadata).not.toHaveProperty('pagePreviews');
+    expect(recordGeneratedArtifactBytes).not.toHaveBeenCalled();
+  });
+
+  it('removes the file object, which takes its pages with it, when the catalog row is refused', async () => {
+    insertMediaAsset.mockResolvedValue(null);
+
+    const outcome = await persist(true);
+
+    expect(outcome).toEqual({ ok: false, reason: 'storage_error' });
+    expect(deleteStoredMedia).toHaveBeenCalledWith(FILE_PATHNAME);
+    expect(recordGeneratedArtifactBytes).not.toHaveBeenCalled();
   });
 });

@@ -99,8 +99,10 @@ describe('terminal samples are the lines the CLI prints', () => {
   });
 
   it('shows the model swap notice the way /model writes it', () => {
-    expect(readCli('repl/slash_commands.rs')).toContain('"Switched to {} ({})"');
-    expect(readCli('tui/tui_app.rs')).toContain('"Switched to {} ({})"');
+    // Both the REPL and the TUI print the notice through the shared formatter.
+    expect(readCli('output.rs')).toContain('"Switched to {} ({})"');
+    expect(readCli('repl/slash_commands.rs')).toContain('output::model_switched_notice(');
+    expect(readCli('tui/tui_app.rs')).toContain('crate::output::model_switched_notice(');
     expect(providers).toContain('Switched to <model> (<provider>)');
     expect(providers).not.toContain('Same thread, same authority');
   });

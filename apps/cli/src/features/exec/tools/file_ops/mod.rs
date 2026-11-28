@@ -14,9 +14,9 @@ use crate::terminal_text::sanitize_terminal_text;
 use crate::tui::approval_broker::{ApprovalDecision, ApprovalRequest, ApprovalRequestKind};
 
 use super::common::{
-    change_detail, display_path, generate_simple_diff, marked_lines, preview_string,
-    print_tool_status, tool_size_cap, truncate_line, truncate_output_with_save, validate_file_path,
-    validate_file_write_path, MAX_FILE_LINES, MAX_LINE_LENGTH,
+    change_detail, display_path, edit_change_lines, generate_simple_diff, marked_lines,
+    preview_string, print_tool_status, tool_size_cap, truncate_line, truncate_output_with_save,
+    validate_file_path, validate_file_write_path, MAX_FILE_LINES, MAX_LINE_LENGTH,
 };
 use super::{approval_allows, request_approval, ApprovalCallback, ToolResult};
 
@@ -1218,10 +1218,7 @@ pub(super) async fn execute_edit_file(
                         "Allow this edit?",
                         change_detail(
                             &[display_path(file_path)],
-                            marked_lines('-', old_string)
-                                .into_iter()
-                                .chain(marked_lines('+', new_string))
-                                .collect(),
+                            edit_change_lines(old_string, new_string),
                         ),
                     )
                     .with_proposal(new_contents.clone())

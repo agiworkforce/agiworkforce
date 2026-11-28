@@ -7,8 +7,21 @@ import { useStreamingArtifactStore } from '../../stores/streaming-artifact-store
 import { useChatStore } from '@shared/stores/web-chat-store';
 
 vi.mock('./ArtifactPreview', () => ({
-  ArtifactPreview: ({ artifact }: { artifact: { title?: string } }) => (
-    <div data-testid="artifact-preview">{artifact.title}</div>
+  ArtifactPreview: ({
+    artifact,
+    panelMenuItems = [],
+  }: {
+    artifact: { title?: string };
+    panelMenuItems?: { id: string; label: string }[];
+  }) => (
+    <div data-testid="artifact-preview">
+      {artifact.title}
+      <ul data-testid="artifact-preview-menu">
+        {panelMenuItems.map((item) => (
+          <li key={item.id}>{item.label}</li>
+        ))}
+      </ul>
+    </div>
   ),
 }));
 
@@ -118,10 +131,90 @@ describe('ArtifactsPanel · live artifact streaming', () => {
     useArtifactsStore.getState().setCloudSyncStatus('error', 'network unavailable');
     render(<ArtifactsPanel />);
 
-    expect(screen.getByText('Sync retrying')).toHaveAttribute('title', 'network unavailable');
+    expect(screen.getByText('Couldn’t save · retrying')).toHaveAttribute(
+      'title',
+      'network unavailable',
+    );
+  });
+
+  it('folds the panel header into the file header and keeps its actions in More', () => {
+    ['First', 'Second'].forEach((title, index) => {
+      useArtifactsStore.getState().addArtifactForMessage(
+        `msg-${index}`,
+        {
+          id: `artifact-${index}`,
+          type: 'html',
+          language: 'html',
+          title,
+          content: '<h1>x</h1>',
+        },
+        CONVERSATION_ID,
+      );
+    });
+    useArtifactsStore.getState().selectArtifact('artifact-0');
+
+    render(<ArtifactsPanel />);
+
+    expect(screen.queryByRole('heading', { name: 'Artifacts' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Second' })).toBeInTheDocument();
+    const menu = screen.getByTestId('artifact-preview-menu');
+    expect(menu).toHaveTextContent('Download all');
+    expect(menu).toHaveTextContent('Privacy settings');
+  });
+
+  it('keeps the Artifacts heading while no file is open', () => {
+    render(<ArtifactsPanel />);
+
+    expect(screen.getByRole('heading', { name: 'Artifacts' })).toBeInTheDocument();
+  });
+
+  it('keeps the Artifacts heading while a file is still being written', () => {
+    setStreaming('<!DOCTYPE html>');
+    render(<ArtifactsPanel />);
+
+    expect(screen.getByTestId('streaming-artifact')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Artifacts' })).toBeInTheDocument();
+  });
+
+  it('shows no tab strip for a single file', () => {
+    useArtifactsStore
+      .getState()
+      .addArtifactForMessage(
+        MESSAGE_ID,
+        { id: 'only', type: 'html', language: 'html', title: 'Only', content: '<h1>x</h1>' },
+        CONVERSATION_ID,
+      );
+    useArtifactsStore.getState().selectArtifact('only');
+
+    render(<ArtifactsPanel />);
+
+    expect(screen.queryByRole('button', { name: 'Only' })).toBeNull();
+    expect(screen.getByTestId('artifact-preview')).toHaveTextContent('Only');
+    expect(screen.getByTestId('artifact-preview-menu')).not.toHaveTextContent('Download all');
+  });
+
+  it('floats the saved-to-account notice over the panel, outside the content column', () => {
+    window.localStorage.clear();
+    useArtifactsStore
+      .getState()
+      .addArtifactForMessage(
+        MESSAGE_ID,
+        { id: 'only', type: 'html', language: 'html', title: 'Only', content: '<h1>x</h1>' },
+        CONVERSATION_ID,
+      );
+    useArtifactsStore.getState().selectArtifact('only');
+
+    render(<ArtifactsPanel />);
+
+    const notice = screen.getByRole('alert');
+    expect(notice).toHaveTextContent('Saved to your account');
+    expect(notice).toHaveClass('absolute', 'bottom-3');
+    expect(notice.parentElement).toBe(screen.getByTestId('artifacts-panel'));
+    expect(screen.getByTestId('artifact-preview').contains(notice)).toBe(false);
   });
 
   it('sizes the panel header to the panel, not the viewport', () => {
+    setStreaming('<p>');
     ['First', 'Second'].forEach((title, index) => {
       useArtifactsStore.getState().addArtifactForMessage(
         `msg-${index}`,

@@ -45,6 +45,49 @@ export function artifactLineage<T extends LineageCandidate>(
     .map(({ artifact }) => artifact);
 }
 
+export interface LineageTab<T> {
+  /** The newest member: what the tab opens. */
+  artifact: T;
+  memberIds: ReadonlySet<string>;
+}
+
+/**
+ * One tab per lineage for the panel's tab strip, in order of first
+ * appearance. Each tab opens the newest member; the version stepper in the
+ * header reaches the older ones, so four updates of budget.xlsx read as one
+ * file instead of four identical tabs.
+ */
+export function lineageTabs<T extends LineageCandidate>(
+  conversationArtifacts: readonly T[],
+): LineageTab<T>[] {
+  const tabs: Array<{ key: string | null; members: T[] }> = [];
+  const byKey = new Map<string, { key: string | null; members: T[] }>();
+  for (const artifact of conversationArtifacts) {
+    const key = lineageKey(artifact);
+    const existing = key ? byKey.get(key) : undefined;
+    if (existing) {
+      existing.members.push(artifact);
+      continue;
+    }
+    const group = { key, members: [artifact] };
+    tabs.push(group);
+    if (key) byKey.set(key, group);
+  }
+  return tabs.map(({ members }) => {
+    const ordered = members
+      .map((artifact, index) => ({ artifact, index }))
+      .sort(
+        (left, right) =>
+          createdAtMs(left.artifact) - createdAtMs(right.artifact) || left.index - right.index,
+      )
+      .map(({ artifact }) => artifact);
+    return {
+      artifact: ordered[ordered.length - 1] as T,
+      memberIds: new Set(members.map((member) => member.id)),
+    };
+  });
+}
+
 export interface VersionStep {
   artifactId: string;
   versionIndex: number | null;

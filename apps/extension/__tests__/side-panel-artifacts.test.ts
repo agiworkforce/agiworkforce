@@ -446,7 +446,7 @@ describe('live preview through the artifact sandbox', () => {
 
   it('frames the shared renderer origin, never a document of its own', () => {
     expect(frame().getAttribute('src')).toBe(`${SANDBOX}/`);
-    expect(frame().getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
+    expect(frame().getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-forms');
     expect(frame().hasAttribute('srcdoc')).toBe(false);
     expect(live.panelEl.querySelector('[aria-pressed="true"]')?.textContent).toBe('Preview');
   });

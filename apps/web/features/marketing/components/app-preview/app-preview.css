@@ -482,7 +482,6 @@ html[data-theme='light'] [data-design='agi'] figure.agi-dev.agi-app[data-device]
   margin-inline-start: auto;
 }
 
-[data-design='agi'] .agi-app-seg,
 [data-design='agi'] .agi-app-phone-mode {
   display: inline-flex;
   padding: calc(var(--u) * 3);
@@ -490,18 +489,6 @@ html[data-theme='light'] [data-design='agi'] figure.agi-dev.agi-app[data-device]
   border-radius: var(--corner-pill);
   background: var(--chat-surface-hover);
   font-weight: 500;
-}
-
-[data-design='agi'] .agi-app-seg span {
-  padding: calc(var(--u) * 5) calc(var(--u) * 14);
-  border-radius: var(--corner-pill);
-  white-space: nowrap;
-}
-
-[data-design='agi'] .agi-app-seg span[data-on] {
-  background: var(--chat-input-bg);
-  box-shadow: 0 0 0 1px var(--chat-border);
-  color: var(--chat-text-primary);
 }
 
 [data-design='agi'] .agi-app-style,

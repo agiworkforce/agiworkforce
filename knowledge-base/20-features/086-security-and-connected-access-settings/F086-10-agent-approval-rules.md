@@ -71,12 +71,12 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Before you start**
 
 - Web and phone cloud: signed in.
-- Skip approvals is offered only when no workspace the person belongs to forbids it (tool-approval-policy.ts:34-44, 74-88).
+- Run actions without asking is offered only when no workspace the person belongs to forbids it (tool-approval-policy.ts:34-44, 74-88).
 - Per-tool choices need a connected connector.
 
 **Screens and controls**
 
-- Radio group 'Default approval for tool actions': 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts:52-76).
+- Radio group 'Default approval for tool actions': 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts:52-76).
 - Heading 'Tool approvals', helper 'Default for tool actions. Per-tool choices in Connectors win.' (ToolApprovalDefaultsPanel.tsx:101-108).
 - Status text 'Saving...', 'Saved', 'Synced to your account' or 'Save failed: ...' (ToolApprovalDefaultsPanel.tsx:109-120).
 - Per-tool buttons Allow, Ask, Deny; 'Always asks: destructive' tag for critical tools; 'Reset all to default' with confirmation 'Reset every tool permission?' (ToolPermissionsPanel.tsx:52-54, 64-97).
@@ -114,13 +114,13 @@ From reading the code. Not a test result.
 - An unreadable default fails closed to ask every time (tool-approval-policy.ts:63-68).
 - Per-tool verdicts save with a generation bump and revoke session grants in one transaction; deletion removes one tool or the whole connector the same way (route.ts:150-165; apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts:61-96).
 - A standing Allow for a critical tool is refused; an older stored row stays but the tool loop still asks (connector-tool-permissions.ts:45-52, 61-80).
-- Panel offers Skip approvals only when workspace permits (ToolApprovalDefaultsPanel.tsx:66-88, 124-133).
+- Panel offers Run actions without asking only when workspace permits (ToolApprovalDefaultsPanel.tsx:66-88, 124-133).
 - Phone syncs the default with the account in Cloud mode and stores it on the device in Local mode (apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:67, 123-150, 172-190).
 - CLI stores a permission mode and honours an organization pin (apps/cli/src/onboarding.rs:948-969).
 
 **Incomplete**
 
-- A never-configured cloud account resolves to Skip approvals, not Ask: parseToolApprovalPolicy falls back to the web account default, which is autonomous (apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13). Only an unreadable or invalid value falls back to ask. The panel marks Skip approvals 'Default' (ToolApprovalDefaultsPanel.tsx:91-95, 140-143). The test titled 'keeps asking as the default a never-configured account lands on' checks only DEFAULT_TOOL_APPROVAL_POLICY (packages/contracts/types/src/__tests__/tool-approval-policy.test.ts:28-30).
+- A never-configured cloud account resolves to Run actions without asking, not Ask: parseToolApprovalPolicy falls back to the web account default, which is autonomous (apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13). Only an unreadable or invalid value falls back to ask. The panel marks Run actions without asking 'Default' (ToolApprovalDefaultsPanel.tsx:91-95, 140-143). The test titled 'keeps asking as the default a never-configured account lands on' checks only DEFAULT_TOOL_APPROVAL_POLICY (packages/contracts/types/src/__tests__/tool-approval-policy.test.ts:28-30).
 - The CLI and VS Code use different vocabularies (default, auto, plan; ask, auto, plan, bypass) from the three account policies; the mapping was not opened.
 - The product feature matrix says CLI tool approvals are 'unverified' by its crawl (doc: docs/product/surface-feature-matrix.md:397).
 - The draft's cites apps/cli/src/agent/mod.rs:1552 and apps/extension-vscode/src/features/settings/settingsProtocol.ts:76 do not hold approval-default code: they are context-file attachment and local capability types.
@@ -143,7 +143,7 @@ From reading the code. Not a test result.
 - One action withdrawing every optional grant is not applicable. (source: S86.25 (same brief))
 - The default is saved in account settings and read on each turn and on resume. (source: apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:46-70)
 - If the default cannot be read, the agent asks before every action. (source: tool-approval-policy.ts:63-68)
-- Skip approvals is offered only where the workspace allows it; a member cannot skip by switching workspace. (source: tool-approval-policy.ts:34-44, 72-88)
+- Run actions without asking is offered only where the workspace allows it; a member cannot skip by switching workspace. (source: tool-approval-policy.ts:34-44, 72-88)
 - A critical tool cannot get a standing allow; the server answers 422 critical_tool_always_asks. (source: apps/web/app/api/connectors/permissions/route.ts:104-109; connector-tool-permissions.ts:45-80)
 - Removing a per-tool rule advances a generation and revokes that connector's session grants in the same transaction. (source: apps/web/app/api/connectors/permissions/route.ts:149-165)
 - Approval prompts show action, target, tool, risk, scope and choices. (source: doc: docs/product/requirements.md section 9.7)
@@ -153,15 +153,15 @@ From reading the code. Not a test result.
 1. Changing the default on web is visible on the phone in Cloud mode and applies to the next agent turn.
 2. With Ask before every action, a read tool waits for approval.
 3. With read-only auto-approve, a read tool runs and a write tool asks.
-4. A member of a workspace that forbids Skip approvals sees that option disabled with the workspace note and the runtime acts as ask every time.
+4. A member of a workspace that forbids Run actions without asking sees that option disabled with the workspace note and the runtime acts as ask every time.
 5. Setting Allow on a critical tool returns 422 critical_tool_always_asks and stores nothing.
 6. Resetting a connector's permissions removes its saved verdicts and revokes in-conversation grants.
 7. Making the default unreadable (database error) leads to approval being required.
-8. A Deny verdict blocks a tool even under Skip approvals.
+8. A Deny verdict blocks a tool even under Run actions without asking.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- [inferred] The cloud default of Skip approvals for a never-set account conflicts with the fail-closed principle in AGENTS.md section 6; it may be intended or not, so it needs a decision.
+- [inferred] The cloud default of Run actions without asking for a never-set account conflicts with the fail-closed principle in AGENTS.md section 6; it may be intended or not, so it needs a decision.
 - [inferred] Lockdown mode (a separate panel) can force gating regardless of the policy (hostedToolRunsUnasked takes lockedDown, tool-approval-policy.ts:26-32).
 
 **Proposed improvements** (suggestions, not requirements)
@@ -240,7 +240,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | loading default fails | Radios disabled; text 'Your saved default could not be loaded: ...'. | ToolApprovalDefaultsPanel.tsx:118-119, 137 |
 | save fails | Previous value restored and 'Save failed: ...' shown. | ToolApprovalDefaultsPanel.tsx:84-86 |
-| workspace forbids autonomy | Skip approvals disabled; runtime uses ask every time. | ToolApprovalDefaultsPanel.tsx:96-103; tool-approval-policy.ts:59-62 |
+| workspace forbids autonomy | Run actions without asking disabled; runtime uses ask every time. | ToolApprovalDefaultsPanel.tsx:96-103; tool-approval-policy.ts:59-62 |
 | workspace permission unreadable | Autonomy not offered. | tool-approval-policy.ts:82-87 |
 | critical tool | Allow refused; shown as 'Always asks: destructive'. | ToolPermissionsPanel.tsx:94-100 |
 | previously saved critical Allow | Row stays but the tool loop still asks. | connector-tool-permissions.ts:49-52 (comment) |
@@ -279,7 +279,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Workspace blocks Skip**
   1. Set allowAutonomousToolApprovals to false on the workspace.
   2. Open Capabilities as a member.
-  - Expected: Skip approvals disabled with the workspace note; agent asks.
+  - Expected: Run actions without asking disabled with the workspace note; agent asks.
 - **Critical tool**
   1. Try to set Allow on a delete tool.
   - Expected: Refused, 422 critical_tool_always_asks.
@@ -289,7 +289,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Both rows gone; session grants revoked.
 - **Fresh account default**
   1. Create a new account and open Capabilities.
-  - Expected: Shows which option is applied; per code it is Skip approvals (see gaps).
+  - Expected: Shows which option is applied; per code it is Run actions without asking (see gaps).
 
 **Where to look when it fails**
 
@@ -309,7 +309,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **A never-configured cloud account is treated as Skip approvals, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.** Affects: New web, Desktop and phone Cloud accounts.. Evidence: apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13. Work needed: Product decision; if Ask is intended, change the constant and add a test for an unset account.
+- **A never-configured cloud account is treated as Run actions without asking, and the panel labels it Default; this conflicts with the fail-closed rule and the draft's statement that the default is Ask.** Affects: New web, Desktop and phone Cloud accounts.. Evidence: apps/web/shared/types/toolApprovalPolicy.ts:23-45; packages/contracts/types/src/tool-approval-policy.ts:13. Work needed: Product decision; if Ask is intended, change the constant and add a test for an unset account.
 - **No one action withdraws every optional grant.** Affects: All surfaces.. Evidence: S86.25 brief (not applicable). Work needed: Decision on whether to build.
 - **CLI, VS Code and Chrome vocabularies differ and their settings UI was not opened, so parity with the three account policies is unverified.** Affects: CLI, VS Code, Chrome.. Evidence: apps/cli/src/onboarding.rs:737-772; localRuntimeClient.ts:978. Work needed: Map and test each.
 - **The phone history is read-only; removal of remembered approvals on the phone goes through connector detail only.** Affects: Phone.. Evidence: ApprovalHistory.tsx:14-50; ConnectorDetailScreen.tsx:540-547. Work needed: Confirm sufficiency against S86.23.
@@ -344,6 +344,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether VS Code and Chrome expose an approval-default control, and how their modes map to the three policies.
 - How the CLI agent applies permission_mode in the tool loop (not opened).
 - Whether Desktop Electron uses the account default for local tools or only its own decisions.
-- Whether the never-configured Skip approvals default is intended.
+- Whether the never-configured Run actions without asking default is intended.
 - What Lockdown mode does exactly (separate panel, not opened).
 - Behaviour of approval history retention.

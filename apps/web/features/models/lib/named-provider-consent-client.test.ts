@@ -9,7 +9,6 @@ import {
   NAMED_PROVIDER_CONSENT_NAMESPACE,
   readNamedProviderConsent,
 } from '@/lib/named-provider-consent';
-import { isExperientialFreeOffering } from '@/features/chat/lib/free-quota-selection';
 import {
   NAMED_PROVIDER_CONSENT_REQUIRED_EVENT,
   announceNamedProviderConsentRequired,
@@ -29,10 +28,7 @@ vi.mock('@/app/settings/_lib/preferences-client', async (importOriginal) => ({
 
 const notice = composeFreeModelProviderNotice('qwen');
 const served = Object.entries(getProviderOfferings()).filter(
-  ([modelId, offering]) =>
-    offering.identityStatus === 'exact' &&
-    offering.quotaProbeProtocol &&
-    !isExperientialFreeOffering(modelId),
+  ([, offering]) => offering.identityStatus === 'exact' && offering.quotaProbeProtocol,
 );
 
 describe('the agreement as the web client writes it', () => {

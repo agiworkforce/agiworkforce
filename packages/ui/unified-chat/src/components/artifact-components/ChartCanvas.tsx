@@ -16,31 +16,28 @@ import {
   YAxis,
   type PieLabelRenderProps,
 } from 'recharts';
+import { barValueAxis, lineChartDomain } from './chart-domain';
 import {
   chartHoverText,
   formatChartShare,
+  formatChartTick,
   type ChartChrome,
   type ChartRenderSpec,
 } from './chart-spec';
 
-const AXIS_FONT_SIZE_PX = 11;
+const AXIS_FONT_SIZE_PX = 12;
 const LABELED_X_AXIS_HEIGHT_PX = 48;
-const GRID_DASH = '3 3';
 const LINE_STROKE_WIDTH = 2;
 const PIE_OUTER_RADIUS = '75%';
 const DONUT_INNER_RADIUS = '50%';
 const DONUT_LABEL_FONT_SIZE_PX = 14;
 const PIE_CENTER = '50%';
-const BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
+const BAR_RADIUS: [number, number, number, number] = [6, 6, 0, 0];
+const BAR_MAX_WIDTH_PX = 64;
 const TOOLTIP_RADIUS_PX = 8;
 const DEFAULT_SERIES_KEY = 'value';
 const SCATTER_X_KEY = 'x';
 const SCATTER_Y_KEY = 'y';
-
-function yDomain(max: number): number {
-  if (!Number.isFinite(max) || max <= 0) return 1;
-  return Math.ceil(max * 1.1);
-}
 
 function ChartHover({
   active,
@@ -61,7 +58,7 @@ function ChartHover({
   return (
     <div
       data-testid="chart-hover"
-      className="rounded-md border px-3 py-2 text-xs"
+      className="rounded-md border px-3 py-2 text-sm"
       style={{ backgroundColor: chrome.surface, borderColor: chrome.border, color: chrome.text }}
     >
       {payload.length === 1
@@ -84,6 +81,20 @@ export interface ChartCanvasProps {
 
 export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCanvasProps) {
   const { kind, rows, xKey, series, showLegend } = spec;
+  const lineDomain =
+    kind === 'line'
+      ? lineChartDomain(
+          rows as ReadonlyArray<Record<string, unknown>>,
+          series.map((entry) => entry.dataKey),
+        )
+      : null;
+  const barAxis =
+    kind === 'bar'
+      ? barValueAxis(
+          rows as ReadonlyArray<Record<string, unknown>>,
+          series.map((entry) => entry.dataKey),
+        )
+      : null;
   const colorAt = (index: number, override?: string) =>
     override ?? palette[index % palette.length]!;
 
@@ -96,15 +107,7 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
         fontSize: AXIS_FONT_SIZE_PX,
       }
     : undefined;
-  const yLabel = spec.yLabel
-    ? {
-        value: spec.yLabel,
-        position: 'insideLeft' as const,
-        angle: -90,
-        fill: chrome.axis,
-        fontSize: AXIS_FONT_SIZE_PX,
-      }
-    : undefined;
+  const tickFormatter = (value: number) => formatChartTick(value);
   const tooltipStyles = {
     contentStyle: {
       background: chrome.surface,
@@ -134,20 +137,22 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
   const chart =
     kind === 'bar' ? (
       <BarChart data={rows}>
-        <CartesianGrid strokeDasharray={GRID_DASH} stroke={chrome.grid} />
+        <CartesianGrid vertical={false} stroke={chrome.grid} />
         <XAxis
           dataKey={xKey}
           tick={axisTick}
+          tickLine={false}
           stroke={chrome.grid}
           label={xLabel}
           height={xLabel ? LABELED_X_AXIS_HEIGHT_PX : undefined}
         />
         <YAxis
           tick={axisTick}
-          stroke={chrome.grid}
-          label={yLabel}
-          domain={[0, yDomain]}
-          allowDecimals={false}
+          tickLine={false}
+          axisLine={false}
+          tickFormatter={tickFormatter}
+          domain={barAxis?.domain ?? [0, 'auto']}
+          ticks={barAxis?.ticks}
         />
         <Tooltip
           {...tooltipStyles}
@@ -162,26 +167,28 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
             name={entry.name ?? entry.dataKey}
             fill={colorAt(index, entry.color)}
             radius={BAR_RADIUS}
+            maxBarSize={BAR_MAX_WIDTH_PX}
             isAnimationActive={animate}
           />
         ))}
       </BarChart>
     ) : kind === 'line' ? (
       <LineChart data={rows}>
-        <CartesianGrid strokeDasharray={GRID_DASH} stroke={chrome.grid} />
+        <CartesianGrid vertical={false} stroke={chrome.grid} />
         <XAxis
           dataKey={xKey}
           tick={axisTick}
+          tickLine={false}
           stroke={chrome.grid}
           label={xLabel}
           height={xLabel ? LABELED_X_AXIS_HEIGHT_PX : undefined}
         />
         <YAxis
           tick={axisTick}
-          stroke={chrome.grid}
-          label={yLabel}
-          domain={[0, yDomain]}
-          allowDecimals={false}
+          tickLine={false}
+          axisLine={false}
+          domain={lineDomain?.domain ?? [0, 'auto']}
+          allowDecimals={lineDomain?.allowDecimals ?? false}
         />
         <Tooltip {...tooltipStyles} content={<ChartHover chrome={chrome} />} />
         {showLegend && <Legend wrapperStyle={legendStyle} />}
@@ -200,12 +207,13 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
       </LineChart>
     ) : kind === 'scatter' ? (
       <ScatterChart>
-        <CartesianGrid strokeDasharray={GRID_DASH} stroke={chrome.grid} />
+        <CartesianGrid stroke={chrome.grid} />
         <XAxis
           type="number"
           dataKey={SCATTER_X_KEY}
           name={spec.xLabel ?? xKey}
           tick={axisTick}
+          tickLine={false}
           stroke={chrome.grid}
           label={xLabel}
           height={xLabel ? LABELED_X_AXIS_HEIGHT_PX : undefined}
@@ -215,8 +223,8 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
           dataKey={SCATTER_Y_KEY}
           name={spec.yLabel}
           tick={axisTick}
-          stroke={chrome.grid}
-          label={yLabel}
+          tickLine={false}
+          axisLine={false}
         />
         <Tooltip {...tooltipStyles} cursor={{ stroke: chrome.grid }} />
         {showLegend && <Legend wrapperStyle={legendStyle} />}

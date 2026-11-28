@@ -6,6 +6,8 @@ import {
   connectorIdsReadGoogleUserData,
   markConversationGoogleUserData,
 } from '@/lib/connectors/google-user-data';
+import { researchNextRoundMicrousd } from '@/lib/billing/credit-estimates';
+import { getSpendableCredits } from '@/lib/server/spendable-credits';
 import { notifyResearchReportSettled } from '@/lib/services/agent-notification-service';
 import {
   isCloudAgentRunCancellationRequested,
@@ -156,6 +158,12 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
       return cancelled;
     },
     isPauseRequested: () => isCloudAgentRunPauseRequested(db, { userId, runId }),
+    hasCreditForNextRound: async () => {
+      const nextRound = researchNextRoundMicrousd(processed.chatRequest.model);
+      if (nextRound === null) return true;
+      const { availableMicrousd, overageEnabled } = await getSpendableCredits(db, userId);
+      return overageEnabled || availableMicrousd === null || availableMicrousd >= nextRound;
+    },
     takeSteerMessages: () =>
       takeCloudAgentRunSteers(db, {
         userId,

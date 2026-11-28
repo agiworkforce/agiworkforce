@@ -71,6 +71,17 @@ function selectOccurrence(index: number) {
   });
 }
 
+function openMoreMenu() {
+  if (!screen.queryByRole('menu', { name: 'More artifact actions' })) {
+    fireEvent.click(screen.getByRole('button', { name: 'More artifact actions' }));
+  }
+}
+
+function moreItem(testId: string): HTMLElement {
+  openMoreMenu();
+  return screen.getByTestId(testId);
+}
+
 describe('artifact comment selection identity', () => {
   beforeEach(() => {
     server = [];
@@ -173,9 +184,7 @@ describe('artifact comment selection identity', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Comment' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     await waitFor(() =>
-      expect(screen.getByTestId('artifact-comments-toggle')).toHaveAccessibleName(
-        'Comments, 1 open',
-      ),
+      expect(moreItem('artifact-comments-menu')).toHaveAccessibleName('Hide comments, 1 open'),
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Close comments' }));

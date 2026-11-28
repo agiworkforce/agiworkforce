@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readPersistedInteractiveCards } from '../interactive-cards';
 
 import {
   MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
@@ -307,5 +308,62 @@ describe('projectPersistedMessageMetadata', () => {
     expect(managedCloudMetadataLength(projected)).toBeLessThanOrEqual(
       MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
     );
+  });
+});
+
+describe('interactive cards in a saved message', () => {
+  function stockCard(cardId: string, points: number) {
+    return {
+      schemaVersion: 1,
+      cardId,
+      kind: 'stock-quote.v1',
+      createdAt: '2026-11-26T00:00:00.000Z',
+      fallback: { headline: 'NVIDIA (NVDA)', text: 'NVDA $149.30' },
+      producedBy: { toolCallId: cardId, toolName: 'get_stock_quote' },
+      body: {
+        symbol: 'NVDA',
+        name: 'NVIDIA Corporation',
+        currency: 'USD',
+        price: 149.3,
+        change: -6.08,
+        changePercent: -3.91,
+        asOf: '2026-11-25T21:00:00.000Z',
+        session: 'closed',
+        chart: {
+          range: '1D',
+          timeZone: 'America/New_York',
+          points: Array.from({ length: points }, (_, i) => [
+            1795600800 + i * 300,
+            140 + (i % 17) / 3,
+          ]),
+        },
+        stats: [{ label: 'Market cap', value: '$3.6T' }],
+        source: { name: 'Financial Modeling Prep', url: 'https://financialmodelingprep.com' },
+      },
+    };
+  }
+
+  it('keeps a card larger than a few thousand characters readable after saving', () => {
+    const card = stockCard('call_big', 190);
+    expect(JSON.stringify(card).length).toBeGreaterThan(3_000);
+    const projected = projectPersistedMessageMetadata({ interactiveCards: [card] });
+    const cards = readPersistedInteractiveCards(projected);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.recognized).toBe(true);
+  });
+
+  it('drops a trailing card whole rather than leaving a broken one', () => {
+    const projected = projectPersistedMessageMetadata({
+      interactiveCards: [
+        stockCard('call_a', 190),
+        stockCard('call_b', 190),
+        stockCard('call_c', 190),
+      ],
+    });
+    const raw = (projected?.['interactiveCards'] ?? []) as unknown[];
+    const cards = readPersistedInteractiveCards(projected);
+    expect(cards.length).toBe(raw.length);
+    expect(cards.length).toBeGreaterThanOrEqual(1);
+    expect(cards.every((card) => card.recognized)).toBe(true);
   });
 });

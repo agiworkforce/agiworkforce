@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as vscode from 'vscode';
 import {
   CloudRunTreeItem,
+  CloudTasksGroupItem,
   CloudTasksTreeProvider,
 } from '../../features/cloud-tasks/cloudTasksTree';
 import {
@@ -75,8 +76,11 @@ suite('AGI Code cloud tasks', () => {
 
     const provider = new CloudTasksTreeProvider(() => Promise.resolve({ status: 'ready', client }));
     try {
-      const children = await provider.getChildren();
-      const item = children[0];
+      const groups = await provider.getChildren();
+      const group = groups[0];
+      assert.ok(group instanceof CloudTasksGroupItem, 'runs are grouped by stage');
+      assert.strictEqual(group.label, 'Needs you', 'a pending approval files under Needs you');
+      const item = (await provider.getChildren(group))[0];
       assert.ok(item instanceof CloudRunTreeItem, 'the view must render the run as a tree item');
       assert.strictEqual(item.label, 'Migrate the billing ledger');
       assert.strictEqual(item.description, 'Running · updated 2m ago · quiet 1m');
@@ -86,7 +90,7 @@ suite('AGI Code cloud tasks', () => {
       const actions = buildCloudRunDetailItems(RUN, []).map((entry) => entry.action);
       assert.deepStrictEqual(
         actions.filter((action) => action !== undefined),
-        ['approve', 'reject', 'cancel', 'open-web'],
+        ['approve', 'reject', 'steer', 'cancel', 'rename', 'open-web'],
       );
 
       const sent = await decideCloudRunApproval(client, RUN, 'approved');

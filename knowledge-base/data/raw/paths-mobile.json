@@ -3955,7 +3955,7 @@
             "where": "Settings > Capabilities > Action approvals (scope of tool approvals); the approval card in chat shows \"Allow once\", \"Allow for this chat\" and \"Always allow\"",
             "steps": [
               "Open Settings and tap \"Capabilities\", then the \"Action approvals\" row.",
-              "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\", \"Skip approvals\".",
+              "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\", \"Run actions without asking\".",
               "In a Cloud chat, ask the assistant to do an action that needs approval.",
               "In the approval card, compare the choices \"Allow once\", \"Allow for this chat\", \"Always allow\" and \"Deny\" with Expected (once versus always)."
             ],
@@ -19588,7 +19588,7 @@
             "where": "Settings > Capabilities > Action approvals",
             "steps": [
               "Open Settings, tap Capabilities, then tap Action approvals.",
-              "Read the three choices: Ask before every action, Run read-only actions without asking, Skip approvals.",
+              "Read the three choices: Ask before every action, Run read-only actions without asking, Run actions without asking.",
               "Tap each choice in turn; a Recommended tag sits on Ask before every action.",
               "Look: the selected choice moves, and the Safety default card below updates to match."
             ],
@@ -19603,11 +19603,11 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
-            "note": "Skip approvals is disabled when the workspace blocks it. The short composer labels (Ask, Auto, Skip) are defined in the same file, but I did not find the composer control."
+            "note": "Run actions without asking is disabled when the workspace blocks it. The short composer labels (Ask, Auto, Skip) are defined in the same file, but I did not find the composer control."
           },
           {
             "id": "S59.10",
@@ -26354,7 +26354,7 @@
             "steps": [
               "Open Settings and tap \"Capabilities\".",
               "Tap \"Action approvals\".",
-              "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\" and \"Skip approvals\".",
+              "Read the three choices: \"Ask before every action\", \"Run read-only actions without asking\" and \"Run actions without asking\".",
               "Tap one choice and check that it is marked as selected.",
               "Ask chat to run a connector action and compare what AGI asks before doing it with Expected."
             ],
@@ -26369,11 +26369,11 @@
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               },
               {
-                "text": "Skip approvals",
+                "text": "Run actions without asking",
                 "file": "packages/contracts/types/src/tool-approval-policy.ts"
               }
             ],
-            "note": "The \"Skip approvals\" choice is disabled when the workspace does not allow it; Expected names \"auto-approve safe\", but the middle choice is \"Run read-only actions without asking\"."
+            "note": "The \"Run actions without asking\" choice is disabled when the workspace does not allow it; Expected names \"auto-approve safe\", but the middle choice is \"Run read-only actions without asking\"."
           },
           {
             "id": "S86.26",

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { agiWorkPlanProgress, buildAgiWorkGoalInput, parseAgiWorkPlanEvent } from './agiwork-plan';
+import {
+  agiWorkPlanProgress,
+  buildAgiWorkGoalInput,
+  parseAgiWorkPlanEvent,
+  stripAgiWorkStepMarkers,
+} from './agiwork-plan';
 
 describe('parseAgiWorkPlanEvent', () => {
   it('reduces a well-formed whole-plan payload (last-write-wins replace)', () => {
@@ -68,5 +73,38 @@ describe('buildAgiWorkGoalInput', () => {
 
   it('returns undefined for empty content so an empty send carries no goal', () => {
     expect(buildAgiWorkGoalInput('   ')).toBeUndefined();
+  });
+});
+
+describe('stripAgiWorkStepMarkers', () => {
+  const steps = [
+    {
+      id: 's1',
+      description: "Find the three models on Apple's US online store.",
+      status: 'completed' as const,
+    },
+    {
+      id: 's2',
+      description: 'Verify each starting price in US dollars.',
+      status: 'completed' as const,
+    },
+  ];
+
+  it('drops the marker lines that name the plan steps', () => {
+    const text =
+      'Step 1: Find the three models on Apple\u2019s US online store.\n\n' +
+      'Step 2: Verify each starting price in US dollars.\n\n' +
+      'The workbook is attached.';
+    expect(stripAgiWorkStepMarkers(text, steps)).toBe('The workbook is attached.');
+  });
+
+  it('keeps numbered steps that are part of the answer', () => {
+    const text = 'Step 1: Open Settings.\nStep 2: Choose Network.';
+    expect(stripAgiWorkStepMarkers(text, steps)).toBe(text);
+  });
+
+  it('leaves text alone when the turn had no plan', () => {
+    const text = 'Step 1: Find the three models on Apple\u2019s US online store.';
+    expect(stripAgiWorkStepMarkers(text, undefined)).toBe(text);
   });
 });

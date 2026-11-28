@@ -168,6 +168,7 @@ describe('parseCloudAgentToolResult', () => {
       source: { url: 'https://example.com', title: 'Example', snippet: 'a snippet' },
       sources: [{ url: 'https://example.com', title: 'Example', snippet: 'a snippet' }],
       pngResults: ['base64data'],
+      pageImages: [{ page: 1, mimeType: 'image/png', base64: 'base64data' }],
       generatedFiles: [
         {
           id: 'file-1',

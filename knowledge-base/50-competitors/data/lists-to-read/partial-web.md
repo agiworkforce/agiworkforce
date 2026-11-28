@@ -197,7 +197,7 @@ revision: "f51d16e747"
 - WP161 What a cloud session carries over from the repository (instructions, skills, agents, rules, MCP config) (Claude): Not repository skills, agents, rules, hooks or MCP configuration
 
 **Connectors, apps, plugins and skills** (37)
-- WP162 Account-wide default for tool approvals (ask, read-only, low-risk) ★: Tool approvals default is Ask before every action, Run read-only actions without asking, or Skip approvals
+- WP162 Account-wide default for tool approvals (ask, read-only, low-risk) ★: Tool approvals default is Ask before every action, Run read-only actions without asking, or Run actions without asking
 - WP163 Admin-held shared connections members use without signing in ★: There is no per-role choice between individual and managed sign-in
 - WP164 Connect GitHub from chat ★: As a chat connector it is not in the released list
 - WP165 Connectors directory: browse, search, categories, tool list and trust notice ★: A directory from the MCP registry and first-party list browses with categories, tools and a trust notice, but Connect i…

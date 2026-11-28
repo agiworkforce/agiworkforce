@@ -274,7 +274,7 @@ class SettingsService {
       return {};
     } catch (error) {
       return {
-        error: toUserMessage(error, 'Something went wrong. Try again.'),
+        error: toUserMessage(error, "Couldn't save your profile. Try again."),
       };
     }
   }
@@ -308,7 +308,7 @@ class SettingsService {
     } catch (error) {
       return {
         data: hardcodedDefaults,
-        error: toUserMessage(error, 'Something went wrong. Try again.'),
+        error: toUserMessage(error, "Couldn't load your settings. Try again."),
       };
     }
   }
@@ -347,7 +347,7 @@ class SettingsService {
       return {};
     } catch (error) {
       return {
-        error: toUserMessage(error, 'Something went wrong. Try again.'),
+        error: toUserMessage(error, "Couldn't save your settings. Try again."),
       };
     }
   }
@@ -407,7 +407,7 @@ class SettingsService {
     } catch (error) {
       return {
         data: '',
-        error: toUserMessage(error, 'Something went wrong. Try again.'),
+        error: toUserMessage(error, "Couldn't upload the photo. Try again."),
       };
     }
   }
@@ -446,7 +446,7 @@ class SettingsService {
     } catch (error) {
       return {
         data: [],
-        error: toUserMessage(error, 'Something went wrong. Try again.'),
+        error: toUserMessage(error, "Couldn't load your API keys. Try again."),
       };
     }
   }
@@ -481,7 +481,7 @@ class SettingsService {
       return {};
     } catch (error) {
       return {
-        error: toUserMessage(error, 'Something went wrong. Try again.'),
+        error: toUserMessage(error, "Couldn't delete the key. Try again."),
       };
     }
   }

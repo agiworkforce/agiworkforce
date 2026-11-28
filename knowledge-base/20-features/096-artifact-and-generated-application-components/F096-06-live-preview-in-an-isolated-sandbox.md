@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. With a sandbox origin set, the preview iframe src is that origin and sandbox attribute is 'allow-scripts allow-same-origin'
+1. With a sandbox origin set, the preview iframe src is that origin and sandbox attribute is 'allow-scripts allow-same-origin allow-forms'
 2. With the origin unset or equal to the app, the fallback frame is used with 'allow-scripts allow-modals'
 3. An artifact that calls fetch() to any host is blocked
 4. A script reading parent.document or the app's cookies fails

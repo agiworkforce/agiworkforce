@@ -21,8 +21,10 @@ import {
   isAutoPickerModelId,
 } from '../features/model-picker/modelConstants';
 import {
+  CLI_NOT_FOUND_MARKER,
   LocalRuntimeClient,
   LocalRuntimeProtocolError,
+  cliAcquisitionHint,
   type LocalRuntimeEvent,
 } from '../integrations/localRuntimeClient';
 import { LocalRuntimePool } from '../integrations/localRuntimePool';
@@ -2143,6 +2145,45 @@ describe('ChatStateManager local turn lifecycle', () => {
     expect(afterClear.some((message) => message.type === 'toolCallStart')).toBe(false);
   });
 
+  it('marks the reply stopped when Stop finishes before the CLI reports it', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write an essay' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({ type: 'output_delta', threadId: 'thread-1', turnId: 'turn-1', delta: 'Light' });
+    await harness.manager.handleMessage({ type: 'cancel' });
+    await send;
+
+    const dones = harness.posted.filter((message) => message.type === 'done');
+    expect(dones.length).toBeGreaterThan(0);
+    expect(dones[0]).toEqual({ type: 'done', payload: { stopped: true } });
+  });
+
+  it('drops text the CLI flushes after the user stopped the turn', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write an essay' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({ type: 'output_delta', threadId: 'thread-1', turnId: 'turn-1', delta: 'Light' });
+    harness.emit({
+      type: 'turn_interrupted',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+    } as LocalRuntimeEvent);
+    harness.emit({ type: 'output_delta', threadId: 'thread-1', turnId: 'turn-1', delta: ' late' });
+    await send;
+
+    const tokens = harness.posted
+      .filter((message) => message.type === 'token')
+      .map((message) => (message as { payload: { text: string } }).payload.text);
+    expect(tokens).toEqual(['Light']);
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { stopped: true } });
+  });
+
   it('fails closed when a Local session is aimed at catalog or Auto routing', async () => {
     const harness = makeHarness({
       localModels: [{ id: SYNTHETIC_LOCAL_MODEL_ID, provider: 'ollama' }],
@@ -3539,6 +3580,30 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   });
 
+  it('says the CLI is missing, not to sign in, when no CLI could start', async () => {
+    const harness = makeHarness({
+      localModelError: new Error(
+        `${CLI_NOT_FOUND_MARKER}: The AGI CLI could not be started. "agi" was not found on PATH. ${cliAcquisitionHint()}`,
+      ),
+    });
+    await harness.manager.handleMessage({ type: 'ready' });
+    await harness.context.globalState.update('tierStatus.cachedTier', 'local');
+    const lockedModel = buildGroupedQuickPickItems('local').find(
+      (item) => item.modelId !== undefined && item.disabled === true,
+    );
+    harness.posted.length = 0;
+
+    await harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Explain this function', model: lockedModel!.modelId! },
+    });
+
+    const errors = harness.posted.filter((message) => message.type === 'error');
+    expect(errors).toHaveLength(1);
+    expect(JSON.stringify(errors[0])).toContain('Install AGI CLI');
+    expect(JSON.stringify(errors[0])).not.toContain('Sign in to AGI to run');
+  });
+
   it('continues a web chat in this workspace when the CLI can import it, else opens it on the web', async () => {
     vscode.workspace.workspaceFolders = [
       { name: 'workspace', index: 0, uri: vscode.Uri.file('/workspace') },
@@ -3627,6 +3692,65 @@ describe('ChatStateManager local turn lifecycle', () => {
       type: 'done',
       payload: expect.objectContaining({ turnId: 'turn-1', changedFiles: 1 }),
     });
+  });
+
+  it('updates the changed-file count to the saved checkpoint, which includes files a command changed', async () => {
+    const harness = makeHarness();
+    Object.assign(harness.runtime, {
+      offers: vi.fn(async (capability: string) => capability === 'checkpoints'),
+      listReviewableTurnFiles: vi
+        .fn()
+        .mockResolvedValue(new Map([['turn-1', ['sum.py', '__pycache__/sum.cpython-315.pyc']]])),
+    });
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Fix the bug' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'call-1',
+      name: 'edit_file',
+      category: 'filesystem',
+      summary: 'Edit sum.py',
+      input: { path: 'sum.py', old_string: 'a', new_string: 'b' },
+    });
+    harness.emit({
+      type: 'tool_execution_end',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 2,
+      emittedAtMs: 2,
+      toolCallId: 'call-1',
+      name: 'edit_file',
+      output: 'Edited',
+      isError: false,
+    });
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'Done.',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await send;
+
+    expect(harness.posted).toContainEqual({
+      type: 'done',
+      payload: expect.objectContaining({ turnId: 'turn-1', changedFiles: 1 }),
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted).toContainEqual({
+        type: 'turnChangeCount',
+        payload: { turnId: 'turn-1', changedFiles: 2 },
+      }),
+    );
   });
 
   it('reports no changed files when every edit failed', async () => {
@@ -4067,7 +4191,7 @@ describe('ChatStateManager local turn lifecycle', () => {
     await vi.waitFor(() => expect(settled).toBe(true));
 
     expect(harness.runtime.interruptTurn).toHaveBeenCalledOnce();
-    expect(harness.posted).toContainEqual({ type: 'done' });
+    expect(harness.posted).toContainEqual({ type: 'done', payload: { stopped: true } });
     await send;
   });
 

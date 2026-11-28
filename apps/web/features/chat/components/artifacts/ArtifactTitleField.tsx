@@ -80,22 +80,27 @@ export function ArtifactTitleField({
 
   if (!canRename) {
     return (
-      <span className="min-w-0 truncate text-sm font-semibold leading-5 text-foreground">
+      <h2
+        className="min-w-0 truncate text-sm font-semibold leading-5 text-foreground"
+        title={title}
+      >
         {title}
-      </span>
+      </h2>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={onStartEditing}
-      className="min-w-0 truncate rounded-compact text-start text-sm font-semibold leading-5 text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      title={RENAME_ARTIFACT_LABEL}
-      aria-label={`${title}. ${RENAME_ARTIFACT_LABEL}`}
-      data-testid="artifact-title"
-    >
-      {title}
-    </button>
+    <h2 className="flex min-w-0 flex-col">
+      <button
+        type="button"
+        onClick={onStartEditing}
+        className="min-h-5 min-w-0 truncate rounded-compact text-start text-sm font-semibold leading-5 text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        title={`${title} (click to ${RENAME_ARTIFACT_LABEL.toLowerCase()})`}
+        aria-label={`${title}. ${RENAME_ARTIFACT_LABEL}`}
+        data-testid="artifact-title"
+      >
+        {title}
+      </button>
+    </h2>
   );
 }

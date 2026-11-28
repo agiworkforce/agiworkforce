@@ -42,7 +42,7 @@ async function exportMarkdown(uncheckMetadata: boolean): Promise<string> {
   render(
     <EnhancedExportDialog open onOpenChange={vi.fn()} session={session} messages={messages} />,
   );
-  await user.type(screen.getByLabelText(/filename/i), 'neutral');
+  await user.type(screen.getByLabelText(/file name/i), 'neutral');
   if (uncheckMetadata) {
     await user.click(screen.getByRole('checkbox', { name: /include metadata/i }));
   }

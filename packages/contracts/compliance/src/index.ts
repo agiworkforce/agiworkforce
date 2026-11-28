@@ -114,28 +114,7 @@ export {
   isLlmGateOpen,
 } from './llm-gate';
 
-export {
-  FREE_PLAN_TRAINING_DATA_DISCLOSURE,
-  FREE_PLAN_TRAINING_SIGNUP_STATEMENT,
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE,
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL,
-  FREE_PLAN_TRAINING_NOTICE_TITLE,
-  FREE_PLAN_TRAINING_NOTICE_LEAD,
-  FREE_PLAN_TRAINING_NOTICE_TAIL,
-  FREE_PLAN_TRAINING_CHAT_NOTICE_LEAD,
-  FREE_PLAN_TRAINING_CHAT_NOTICE_TAIL,
-  FREE_PLAN_TRAINING_NOTICE_LINK_LABEL,
-  FREE_PLAN_TRAINING_NOTICE_DISMISS_LABEL,
-} from './free-plan-training-disclosure';
-
-export {
-  FREE_MODEL_PROMOTION_PICKER_LABEL,
-  FREE_MODEL_PROMOTION_NOTICE_TITLE,
-  FREE_MODEL_PROMOTION_DISMISS_LABEL,
-  freeModelPromotionHeadline,
-} from './free-model-promotion-copy';
-
-export { noticeAccountFingerprint } from './notice-account-fingerprint';
+export { FREE_MODEL_PROMOTION_PICKER_LABEL } from './free-model-promotion-copy';
 
 import {
   composeFirstRunDisclosure,

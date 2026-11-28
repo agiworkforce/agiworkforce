@@ -231,6 +231,9 @@ export function projectPublicHistoryMessage(message: ManagedCloudMessage): Histo
     ...(message.role === 'assistant' && metadata['agiWorkPlanDeclined'] === true
       ? { agiWorkPlanDeclined: true }
       : {}),
+    ...(message.role === 'assistant' && metadata['finishReason'] === 'stopped'
+      ? { stoppedByUser: true }
+      : {}),
     ...(message.role === 'assistant' && metadata['error'] === true
       ? {
           error: true,

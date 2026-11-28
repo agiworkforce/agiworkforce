@@ -255,7 +255,7 @@ describe('the approval-mode menu beside +', () => {
     option('Full access').click();
     await vi.waitFor(() => expect(fullAccessNotice().classList.contains('visible')).toBe(true));
     expect(fullAccessNotice().textContent).toContain(
-      'Full access is on. AGI acts on your approved sites without asking. It never completes a purchase and hands it back to you. It still asks before uploads, downloads, sign-ins and sensitive input.',
+      'Full access: AGI acts on approved sites without asking and never completes a purchase. It still asks before uploads, downloads, sign-ins and sensitive input.',
     );
     expect(chip().getAttribute('data-mode')).toBe('full');
 

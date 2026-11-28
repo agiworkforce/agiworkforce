@@ -36,7 +36,32 @@ describe('inline citation markers', () => {
     expect(link.getAttribute('href')).toBe('https://www.anthropic.com/news/one');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
-    expect(link.textContent).toContain('anthropic.com');
+    expect(link.textContent).toBe('anthropic');
+  });
+
+  it('draws one pill when the same source is cited twice in a row', () => {
+    render(<MarkdownContent content="A release landed [1] [1]." citations={sources} />);
+    expect(screen.getAllByRole('link', { name: 'Source 1: Anthropic ships a model' })).toHaveLength(
+      1,
+    );
+  });
+
+  it('draws one pill when the same source link is repeated inline', () => {
+    const url = 'https://www.anthropic.com/news/one';
+    render(
+      <MarkdownContent
+        content={`A release landed. [anthropic.com](${url}) [anthropic.com](${url}) Then more.`}
+        citations={sources}
+      />,
+    );
+    expect(screen.getAllByRole('link', { name: /Anthropic ships a model/ })).toHaveLength(1);
+  });
+
+  it('keeps two pills for the same source cited in separate sentences', () => {
+    render(<MarkdownContent content="One [1]. Two [1]." citations={sources} />);
+    expect(screen.getAllByRole('link', { name: 'Source 1: Anthropic ships a model' })).toHaveLength(
+      2,
+    );
   });
 
   it('groups adjacent markers into one pill naming the first source plus a count', () => {
@@ -44,12 +69,33 @@ describe('inline citation markers', () => {
       <MarkdownContent content="Three shipped the same week [1][2][3]." citations={sources} />,
     );
     expect(screen.queryByRole('link', { name: /^Source 1:/ })).toBeNull();
-    const link = screen.getByRole('link', {
+    const chip = screen.getByRole('button', {
       name: 'Sources 1, 2, 3: anthropic.com, blog.google, x.ai',
     });
-    expect(link.getAttribute('href')).toBe('https://www.anthropic.com/news/one');
-    expect(link.textContent).toContain('anthropic.com');
-    expect(link.textContent).toContain('+2');
+    expect(chip.textContent).toBe('anthropic+2');
+  });
+
+  it('groups adjacent source links in one sentence into one pill with a count', () => {
+    const { container } = render(
+      <MarkdownContent
+        content={`Both shipped. [anthropic.com](${sources[0]?.url}) [blog.google](${sources[1]?.url}) [anthropic.com](${sources[0]?.url})`}
+        citations={sources}
+      />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    screen.getByRole('button', { name: 'Sources 1, 2: anthropic.com, blog.google' });
+    expect(container.textContent).toBe('Both shipped. anthropic+1');
+  });
+
+  it('keeps separate pills for source links in separate sentences', () => {
+    render(
+      <MarkdownContent
+        content={`One. [anthropic.com](${sources[0]?.url}). Two. [blog.google](${sources[1]?.url}).`}
+        citations={sources}
+      />,
+    );
+    expect(screen.getAllByRole('link')).toHaveLength(2);
   });
 
   it('shows a marker past the source list as plain text that links to no source', () => {
@@ -84,21 +130,21 @@ describe('parentheses around a citation', () => {
     const { container } = render(
       <MarkdownContent content="Released today ([1])." citations={sources} />,
     );
-    expect(container.textContent).toBe('Released today anthropic.com.');
+    expect(container.textContent).toBe('Released today anthropic.');
   });
 
   it('swallows parentheses with inner whitespace around a marker', () => {
     const { container } = render(
       <MarkdownContent content="Released today ( [1] )." citations={sources} />,
     );
-    expect(container.textContent).toBe('Released today anthropic.com.');
+    expect(container.textContent).toBe('Released today anthropic.');
   });
 
   it('swallows parentheses around a grouped run of markers', () => {
     const { container } = render(
       <MarkdownContent content="Shipped the same week ([1][2])." citations={sources} />,
     );
-    expect(container.textContent).toBe('Shipped the same week anthropic.com+1.');
+    expect(container.textContent).toBe('Shipped the same week anthropic+1.');
   });
 
   it('swallows parentheses around a plain link matched by domain', () => {
@@ -111,17 +157,27 @@ describe('parentheses around a citation', () => {
     expect(container.textContent).toBe('It shipped an update blog.google.');
   });
 
+  it('swallows parentheses around a run of adjacent source links', () => {
+    const { container } = render(
+      <MarkdownContent
+        content="Shipped ([anthropic.com](https://www.anthropic.com/news/one) [blog.google](https://blog.google/technology/two))."
+        citations={sources}
+      />,
+    );
+    expect(container.textContent).toBe('Shipped anthropic+1.');
+  });
+
   it('keeps a trailing character other than the closing paren', () => {
     const { container } = render(
       <MarkdownContent content="Confirmed here ([1]), reportedly." citations={sources} />,
     );
-    expect(container.textContent).toBe('Confirmed here anthropic.com, reportedly.');
+    expect(container.textContent).toBe('Confirmed here anthropic, reportedly.');
   });
 
   it('leaves parentheses alone when they do not touch the citation', () => {
     const { container } = render(
       <MarkdownContent content="(See details) claim [1]." citations={sources} />,
     );
-    expect(container.textContent).toBe('(See details) claim anthropic.com.');
+    expect(container.textContent).toBe('(See details) claim anthropic.');
   });
 });

@@ -377,27 +377,18 @@ describe('the public chat window composer', () => {
     vi.unstubAllGlobals();
   });
 
-  it('keeps the typed draft when Chat and AGI Work switch on the public chat page', () => {
+  it('keeps the typed draft when the task row is turned on, with no Chat or Work switch', () => {
     openConversation();
     render(<WebChatPage />, { wrapper: PublicComposer });
 
     const draft = screen.getByRole('textbox', { name: /message input/i });
     fireEvent.change(draft, { target: { value: 'Keep this draft' } });
 
+    expect(screen.queryByTestId('composer-work-mode')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: PRODUCT_NAMES.chat })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
     fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.work }));
 
-    expect(screen.getByRole('button', { name: PRODUCT_NAMES.work })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('Keep this draft');
-
-    fireEvent.click(screen.getByRole('button', { name: PRODUCT_NAMES.chat }));
-
-    expect(screen.getByRole('button', { name: PRODUCT_NAMES.chat })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('Keep this draft');
     expect(mocks.sendMessage).not.toHaveBeenCalled();
   });

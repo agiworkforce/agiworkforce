@@ -271,14 +271,12 @@ describe('deleting a session', () => {
       />,
     );
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Delete conversation: Eigenvalues' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'Delete chat: Eigenvalues' }));
 
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Eigenvalues for the exam');
-    expect(dialog).toHaveTextContent(/every message in it/);
-    expect(dialog).toHaveTextContent(/cannot be undone/);
+    expect(dialog).toHaveTextContent(/and its messages/);
+    expect(dialog).toHaveTextContent(/can’t be undone/);
     expect(mocks.deleteConversation).not.toHaveBeenCalled();
   });
 
@@ -291,9 +289,7 @@ describe('deleting a session', () => {
       />,
     );
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Delete conversation: Eigenvalues' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'Delete chat: Eigenvalues' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(mocks.deleteConversation).not.toHaveBeenCalled();
@@ -309,10 +305,8 @@ describe('deleting a session', () => {
       />,
     );
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Delete conversation: Eigenvalues' }),
-    );
-    await user.click(await screen.findByRole('button', { name: 'Delete conversation' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete chat: Eigenvalues' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete chat' }));
 
     await waitFor(() =>
       expect(mocks.deleteConversation).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111'),
@@ -330,10 +324,8 @@ describe('deleting a session', () => {
       />,
     );
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Delete conversation: Eigenvalues' }),
-    );
-    await user.click(await screen.findByRole('button', { name: 'Delete conversation' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete chat: Eigenvalues' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete chat' }));
 
     await waitFor(() => expect(mocks.deleteConversation).toHaveBeenCalled());
     expect(screen.getByText('Eigenvalues')).toBeVisible();

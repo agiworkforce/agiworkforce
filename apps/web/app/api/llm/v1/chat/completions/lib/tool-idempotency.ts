@@ -152,6 +152,11 @@ export interface GuardedToolExecution {
   retrySafety: CloudAgentToolRetrySafety;
   toolName: string;
   execute: () => Promise<ToolLoopToolResult>;
+  /**
+   * False for a result that certainly did nothing, so a retry with the same key
+   * may run the call again. Without it every result settles the key.
+   */
+  settles?: (result: ToolLoopToolResult) => boolean;
 }
 
 /**
@@ -198,7 +203,8 @@ export async function runToolCallOnce(
   const result = await execution.execute();
   // A call that paused for input has not settled: recording it here would make
   // the resume round replay the pause instead of finishing the call.
-  if (result.inputRequired) await releaseClaim(store, idempotencyKey);
-  else await recordSettled(store, idempotencyKey, result, windowMs);
+  if (result.inputRequired || execution.settles?.(result) === false) {
+    await releaseClaim(store, idempotencyKey);
+  } else await recordSettled(store, idempotencyKey, result, windowMs);
   return result;
 }

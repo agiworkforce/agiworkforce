@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export const STREAM_ANNOUNCE_INTERVAL_MS = 2000;
+// Once the last words have been read, the live region is emptied. Left in place,
+// its hidden copy of the closing sentence is found a second time by find in page
+// and rides along when the reply is selected and copied.
+export const STREAM_ANNOUNCE_CLEAR_MS = 5000;
 
 // A token is not a word. Announcing up to the last whitespace keeps a screen
 // reader from reading half a word and then the same word again a moment later.
@@ -34,15 +38,21 @@ export function useStreamAnnouncement(
   text: string,
   isStreaming: boolean,
   intervalMs: number = STREAM_ANNOUNCE_INTERVAL_MS,
+  flushTail: boolean = true,
 ): string {
   const [announcement, setAnnouncement] = useState('');
   const latestRef = useRef(text);
   const consumedRef = useRef(0);
   const wasStreamingRef = useRef(false);
+  const flushTailRef = useRef(flushTail);
 
   useEffect(() => {
     latestRef.current = text;
   }, [text]);
+
+  useEffect(() => {
+    flushTailRef.current = flushTail;
+  }, [flushTail]);
 
   useEffect(() => {
     if (!isStreaming) return;
@@ -67,7 +77,9 @@ export function useStreamAnnouncement(
     wasStreamingRef.current = false;
     const tail = latestRef.current.slice(consumedRef.current).trim();
     consumedRef.current = latestRef.current.length;
-    if (tail) setAnnouncement(announcementPlainText(tail));
+    if (tail && flushTailRef.current) setAnnouncement(announcementPlainText(tail));
+    const clearId = setTimeout(() => setAnnouncement(''), STREAM_ANNOUNCE_CLEAR_MS);
+    return () => clearTimeout(clearId);
   }, [isStreaming]);
 
   return announcement;
@@ -78,6 +90,11 @@ export interface StreamAnnouncerProps {
   text: string;
   isStreaming: boolean;
   announceIntervalMs?: number;
+  /**
+   * False when the surface already announces that the answer stopped, so the
+   * unread tail of a stopped answer is not read out after that announcement.
+   */
+  flushTail?: boolean;
   children: React.ReactNode;
 }
 
@@ -85,9 +102,10 @@ export function StreamAnnouncer({
   text,
   isStreaming,
   announceIntervalMs,
+  flushTail,
   children,
 }: StreamAnnouncerProps) {
-  const announcement = useStreamAnnouncement(text, isStreaming, announceIntervalMs);
+  const announcement = useStreamAnnouncement(text, isStreaming, announceIntervalMs, flushTail);
   const [hasStreamed, setHasStreamed] = useState(isStreaming);
   if (isStreaming && !hasStreamed) setHasStreamed(true);
   return (
@@ -96,7 +114,7 @@ export function StreamAnnouncer({
       {hasStreamed && (
         <span
           data-testid="stream-announcer"
-          className="sr-only"
+          className="sr-only select-none"
           role="status"
           aria-live="polite"
           aria-atomic="true"

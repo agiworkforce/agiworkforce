@@ -70,6 +70,8 @@ export interface SidePanelChatMessage {
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
+  /** The user stopped this reply before any text arrived; synced as finishReason 'stopped'. */
+  stoppedByUser?: boolean;
   model?: string;
   provider?: string;
   autoRouteReason?: string;
@@ -112,6 +114,8 @@ export interface StoredSidePanelChatMessage {
   cloudApprovalError?: string;
   managedQuickMode?: boolean;
   agiWorkPlanDeclined?: boolean;
+  /** The user stopped this reply before any text arrived; synced as finishReason 'stopped'. */
+  stoppedByUser?: boolean;
   model?: string;
   provider?: string;
   autoRouteReason?: string;
@@ -206,6 +210,28 @@ export function applyBrowserActivityEvent(
   );
 }
 
+/**
+ * The last thing a browser task asked of the user before it paused, such as
+ * finishing a purchase themselves. A reply stopped during that pause has no
+ * other text, and this is what the user last read from the agent.
+ */
+export function lastBrowserHandBackText(
+  message: SidePanelChatMessage,
+  staleSuffix = '',
+): string | null {
+  const events = message.browserEvents ?? [];
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]?.event;
+    if (event?.type !== 'task-state-changed' || event.state !== 'paused') continue;
+    let summary = event.summary?.trim() ?? '';
+    // The hand-back deadline no longer applies once the task is stopped.
+    const suffix = staleSuffix.trim();
+    if (suffix && summary.endsWith(suffix)) summary = summary.slice(0, -suffix.length).trim();
+    if (summary) return summary;
+  }
+  return null;
+}
+
 export function settleBrowserActivity(
   message: SidePanelChatMessage,
   reason: Extract<AgentEventStopReason, 'end-turn' | 'error' | 'cancelled'>,
@@ -228,11 +254,12 @@ export function reopenBrowserActivity(message: SidePanelChatMessage): void {
 export function settleFailedAgentActivity(
   message: SidePanelChatMessage,
   completedAtMs = Date.now(),
+  status: 'failed' | 'cancelled' = 'failed',
 ): void {
   const activity = message.agentActivity;
   if (!activity || isAgentActivityTerminal(activity.status)) return;
   message.agentActivity = finishAgentActivityLocally(activity, {
-    status: 'failed',
+    status,
     completedAtMs: Math.max(activity.updatedAtMs, completedAtMs),
   });
 }
@@ -298,6 +325,7 @@ export function hydrateStoredChatMessage(
     ...(message.cloudApprovalError ? { cloudApprovalError: message.cloudApprovalError } : {}),
     ...(message.managedQuickMode ? { managedQuickMode: true } : {}),
     ...(message.agiWorkPlanDeclined ? { agiWorkPlanDeclined: true } : {}),
+    ...(message.stoppedByUser ? { stoppedByUser: true } : {}),
     ...(message.model ? { model: message.model } : {}),
     ...(message.provider ? { provider: message.provider } : {}),
     ...(message.autoRouteReason ? { autoRouteReason: message.autoRouteReason } : {}),
@@ -589,13 +617,46 @@ export function applyStreamFailure(
   });
 }
 
+const MAX_CREATED_FILE_REFERENCES = 10;
+
+function singleLine(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * The file card is not part of a reply's text, so without this turn a later
+ * model sees "Created fruit.csv" with no file behind it, and a model that
+ * checks its own claims tells the user it never made the file. Same wording as
+ * the web chat's createdFilesHistoryTurn, sent as a turn of its own after the
+ * reply so the model does not learn to write it into replies.
+ */
+function createdFilesTurn(message: SidePanelChatMessage): { role: 'user'; content: string } | null {
+  if (message.role !== 'assistant') return null;
+  const files = message.generatedFiles ?? [];
+  if (files.length === 0) return null;
+  const listed = files.slice(0, MAX_CREATED_FILE_REFERENCES).map((file) => {
+    const format = file.kind && file.kind !== 'other' ? file.kind : file.mime_type;
+    return `${JSON.stringify(singleLine(file.file_name))} (format: ${singleLine(format)}, file id: ${singleLine(file.id)})`;
+  });
+  const unlisted = files.length - listed.length;
+  if (unlisted > 0) listed.push(`and ${unlisted} more`);
+  return {
+    role: 'user',
+    content: `The previous assistant reply created these files: ${listed.join('; ')}.`,
+  };
+}
+
 export function selectModelHistory(
   messages: readonly SidePanelChatMessage[],
   excludedMessageId?: string,
 ): Array<{ role: 'user' | 'assistant'; content: string }> {
   return messages
     .filter((message) => !message.error && message.id !== excludedMessageId)
-    .map((message) => ({ role: message.role, content: message.content }));
+    .flatMap((message) => {
+      const turn = { role: message.role, content: message.content };
+      const created = createdFilesTurn(message);
+      return created ? [turn, created] : [turn];
+    });
 }
 
 export function shouldRebuildMessageDom(input: {

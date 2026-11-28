@@ -28,7 +28,7 @@ describe('effective reasoning settings', () => {
     expect(policy).toMatchObject({ thinkingEnabled: false, effort: 'none', offUnsupported: false });
   });
 
-  it('uses the lowest supported value and reports that Off cannot be honored', () => {
+  it("uses the model's default effort and reports that Off cannot be honored", () => {
     const preference = Object.freeze({ enabled: false, effort: 'high' });
     const policy = resolveThinkingSendPolicy({
       modelId: required.id,
@@ -37,11 +37,23 @@ describe('effective reasoning settings', () => {
     });
     expect(policy).toMatchObject({
       thinkingEnabled: true,
-      effort: required.reasoning?.supportedEfforts?.[0],
+      effort: required.reasoning?.defaultEffort,
       offUnsupported: true,
       alwaysOn: true,
     });
     expect(preference).toEqual({ enabled: false, effort: 'high' });
+  });
+
+  it('keeps an explicit choice of the lowest stop on a model that always reasons', () => {
+    const lowest = required.reasoning?.supportedEfforts?.[0];
+    expect(lowest).not.toBe(required.reasoning?.defaultEffort);
+    expect(
+      resolveThinkingSendPolicy({
+        modelId: required.id,
+        requestedThinking: true,
+        requestedEffort: lowest,
+      }),
+    ).toMatchObject({ effort: lowest, offUnsupported: false });
   });
 
   it('recomputes from the unchanged preference when switching models', () => {

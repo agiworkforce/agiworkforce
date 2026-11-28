@@ -168,6 +168,7 @@ import {
 import { MessageEditModal } from './MessageEditModal';
 import { SelectTextSheet } from './SelectTextSheet';
 import { renderMarkdownContent } from './MessageContentRenderer';
+import { webImageRowBodies } from './cards/webImages';
 import { parseAssistantThinking } from '@/stores/chat/chatExecutionStore';
 import { useChatMessageStore } from '@/stores/chat/chatMessageStore';
 import { ProvenanceFooter } from './ProvenanceFooter';
@@ -2038,6 +2039,7 @@ export const MessageBubble = memo(function MessageBubble({
         : null,
     [isAssistant, isStreamingRow, hasResearch, preparedAnswer.markdown, interactiveCards],
   );
+  const webImageRows = useMemo(() => webImageRowBodies(interactiveCards), [interactiveCards]);
   const trustedImageUrls = useMemo(() => {
     const unlinkedCitations = preparedAnswer.canLinkNumericCitations ? [] : (inlineCitations ?? []);
     const urls = [
@@ -2117,6 +2119,7 @@ export const MessageBubble = memo(function MessageBubble({
       ...(stoppedByUser ? { stopped: true } : {}),
       ...(answerCitations ? { citations: answerCitations } : {}),
       ...(trustedImageUrls ? { trustedImageUrls } : {}),
+      ...(webImageRows.length > 0 ? { webImageRows } : {}),
       ...(onFollowUp ? { onFollowUp } : {}),
       ...(canJumpToSection ? { onHeadingLayout: handleHeadingLayout } : {}),
     });
@@ -2132,6 +2135,7 @@ export const MessageBubble = memo(function MessageBubble({
     stoppedByUser,
     answerCitations,
     trustedImageUrls,
+    webImageRows,
     onFollowUp,
     canJumpToSection,
     handleHeadingLayout,

@@ -1,3 +1,5 @@
+import { useWindowDimensions } from 'react-native';
+import { Zap } from 'lucide-react-native';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/Text';
@@ -10,6 +12,8 @@ import { useThemeColors, radii } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { HEADER_TEXT_SCALE_LIMIT } from './WorkModeSwitch';
 
+export const COMPACT_FAST_MAX_WIDTH = 400;
+
 interface ModelSelectorButtonProps {
   onPress: () => void;
 }
@@ -21,6 +25,8 @@ interface ModelSelectorButtonProps {
  */
 export function ModelSelectorButton({ onPress }: ModelSelectorButtonProps) {
   const colors = useThemeColors();
+  const { width: windowWidth } = useWindowDimensions();
+  const compact = windowWidth < COMPACT_FAST_MAX_WIDTH;
   const selectedModel = useModelStore((s) => s.selectedModel);
   const hapticsEnabled = useSettingsStore((s) => s.hapticsEnabled);
   const subscriptionTier = useTierStore((s) => s.tier);
@@ -69,7 +75,16 @@ export function ModelSelectorButton({ onPress }: ModelSelectorButtonProps) {
       >
         {label}
       </Text>
-      {fastOn ? (
+      {fastOn && compact ? (
+        <Zap
+          testID="chat.composer.fast-icon"
+          size={16}
+          color={colors.textMuted}
+          fill={colors.textMuted}
+          accessible={false}
+        />
+      ) : null}
+      {fastOn && !compact ? (
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={HEADER_TEXT_SCALE_LIMIT}

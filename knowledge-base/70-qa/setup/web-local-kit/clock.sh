@@ -5,7 +5,7 @@
 D=$HOME/.cache/agi-audit/web-lane
 case "${1:-start}" in
   start)
-    SECRET=$(grep -E '^CRON_SECRET=' "${AGI_CHECKOUT:-$HOME/Desktop/agiworkforce}/apps/web/.env.local" | tail -1 | cut -d= -f2- | tr -d '"')
+    SECRET=$(grep -E '^CRON_SECRET=' "${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}/apps/web/.env.local" | tail -1 | cut -d= -f2- | tr -d '"')
     (
       while true; do
         code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SECRET" http://localhost:3000/api/cron/run-schedules)

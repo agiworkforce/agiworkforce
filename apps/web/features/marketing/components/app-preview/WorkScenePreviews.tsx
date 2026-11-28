@@ -5,13 +5,9 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronRight,
-  Clock3,
   Folder,
-  Grid2x2Plus,
-  LibraryBig,
   Mic,
   Palette,
-  PauseCircle,
   Play,
   Plus,
 } from 'lucide-react';
@@ -22,7 +18,6 @@ import {
   productNameWithArticle,
   TOOL_APPROVAL_ACTION_LABELS,
 } from '@agiworkforce/types';
-import { AGI_WORK_LABEL } from '@/features/chat/lib/agi-work';
 import {
   EDIT_FILE_TOOL,
   EXECUTE_CODE_TOOL,
@@ -86,10 +81,6 @@ function WorkComposer() {
         <span className="agi-app-placeholder">{WEB_COMPOSER_PLACEHOLDER.turnActive}</span>
         <div className="agi-app-composer-row">
           <Plus className="agi-app-icon agi-app-icon--lg" />
-          <span className="agi-app-seg">
-            <span>Chat</span>
-            <span data-on="true">{AGI_WORK_LABEL}</span>
-          </span>
           <span className="agi-app-style agi-app-end">
             <Palette className="agi-app-icon" />
             Style
@@ -108,45 +99,22 @@ function WorkComposer() {
           <Folder className="agi-app-icon" />
           Project
         </span>
-        <span>
-          <LibraryBig className="agi-app-icon" />
-          Files
-        </span>
-        <span>
-          <Grid2x2Plus className="agi-app-icon" />
-          Connectors
-        </span>
       </div>
     </div>
   );
 }
 
-function ToolBar({
-  badge,
-  name,
-  elapsed,
-  status,
-}: {
-  badge: string;
-  name: string;
-  elapsed?: string;
-  status?: 'running' | 'awaiting-approval';
-}) {
+function ToolBar({ name, status }: { name: string; status?: 'running' | 'awaiting-approval' }) {
   return (
     <div className="agi-work-tool-bar" data-status={status}>
-      <span className="agi-work-tool-badge">{badge}</span>
       <span className="agi-work-tool-name">{name}</span>
-      <span className="agi-work-tool-time">{elapsed}</span>
-      {status === 'running' ? <span className="agi-work-tool-status">Running</span> : null}
       {status === 'awaiting-approval' ? (
         <span className="agi-work-tool-status">Waiting for your approval</span>
       ) : null}
-      {status === 'running' ? <AgiMark spinning className="agi-work-icon agi-app-quiet" /> : null}
-      {status === 'awaiting-approval' ? <PauseCircle className="agi-work-icon" /> : null}
       {status === 'awaiting-approval' ? (
-        <ChevronDown className="agi-work-icon agi-app-quiet" />
+        <ChevronDown className="agi-work-icon" />
       ) : (
-        <ChevronRight className="agi-work-icon agi-app-quiet" />
+        <ChevronRight className="agi-work-icon" />
       )}
     </div>
   );
@@ -163,29 +131,15 @@ const RUN_PLAN = [
 
 type RunRow =
   | { kind: 'step'; planIndex: number; running?: boolean }
-  | {
-      kind: 'tool';
-      tool: string;
-      badge: string;
-      summary: string;
-      elapsed: string;
-      running?: boolean;
-    };
+  | { kind: 'tool'; tool: string; summary: string; running?: boolean };
 
 const RUN_ROWS: readonly RunRow[] = [
-  { kind: 'tool', tool: LIST_FILES_TOOL, badge: 'F', summary: 'Listing files', elapsed: '240ms' },
-  { kind: 'tool', tool: READ_FILE_TOOL, badge: 'F', summary: 'Reading file', elapsed: '1.1s' },
+  { kind: 'tool', tool: LIST_FILES_TOOL, summary: 'Listed files' },
+  { kind: 'tool', tool: READ_FILE_TOOL, summary: 'Read file' },
   { kind: 'step', planIndex: 1 },
-  { kind: 'tool', tool: EXECUTE_CODE_TOOL, badge: '>', summary: 'Running code', elapsed: '3.6s' },
+  { kind: 'tool', tool: EXECUTE_CODE_TOOL, summary: 'Ran code' },
   { kind: 'step', planIndex: 2, running: true },
-  {
-    kind: 'tool',
-    tool: WRITE_FILE_TOOL,
-    badge: 'F',
-    summary: 'Writing file',
-    elapsed: '4.2s',
-    running: true,
-  },
+  { kind: 'tool', tool: WRITE_FILE_TOOL, summary: 'Writing file', running: true },
 ];
 
 export function AgentRunScenePreview({ className }: { className?: string }) {
@@ -202,7 +156,7 @@ export function AgentRunScenePreview({ className }: { className?: string }) {
         <div className="agi-work-run" data-status="running">
           <div className="agi-work-run-head">
             <span className="agi-work-run-summary">Working for {RUN_ELAPSED}</span>
-            <ChevronDown className="agi-app-icon" />
+            <ChevronDown className="agi-work-icon" />
           </div>
           <span className="agi-work-run-plan">{RUN_PLAN[0]}</span>
           <div className="agi-work-run-rows">
@@ -213,13 +167,6 @@ export function AgentRunScenePreview({ className }: { className?: string }) {
                   className="agi-work-step"
                   data-status={row.running ? 'running' : 'completed'}
                 >
-                  <span className="agi-work-step-mark">
-                    {row.running ? (
-                      <AgiMark spinning className="agi-work-icon" />
-                    ) : (
-                      <Clock3 className="agi-work-icon" />
-                    )}
-                  </span>
                   <span className="agi-work-step-text">
                     {row.planIndex + 1}. {RUN_PLAN[row.planIndex]}
                   </span>
@@ -227,12 +174,7 @@ export function AgentRunScenePreview({ className }: { className?: string }) {
               ) : (
                 <div key={row.tool} className="agi-work-tool" data-tool={row.tool}>
                   <div className="agi-work-tool-card">
-                    <ToolBar
-                      badge={row.badge}
-                      name={row.summary}
-                      elapsed={row.elapsed}
-                      status={row.running ? 'running' : undefined}
-                    />
+                    <ToolBar name={row.summary} status={row.running ? 'running' : undefined} />
                   </div>
                 </div>
               ),
@@ -280,14 +222,13 @@ export function DiffScenePreview({ className }: { className?: string }) {
       <div className="agi-app-reply">
         <div className="agi-work-run" data-status="awaiting-approval">
           <div className="agi-work-run-head">
-            <PauseCircle className="agi-app-icon" />
             <span className="agi-work-run-summary">Needs approval · {DIFF_ACTION}</span>
-            <ChevronDown className="agi-app-icon" />
+            <ChevronDown className="agi-work-icon" />
           </div>
           <div className="agi-work-run-rows">
             <div className="agi-work-tool" data-tool={EDIT_FILE_TOOL}>
               <div className="agi-work-tool-card" data-gated="true">
-                <ToolBar badge="F" name={DIFF_ACTION} status="awaiting-approval" />
+                <ToolBar name={DIFF_ACTION} status="awaiting-approval" />
                 <div className="agi-work-tool-body">
                   <div className="agi-work-banner">
                     <AlertCircle className="agi-work-icon" />

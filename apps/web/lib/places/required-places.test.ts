@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLACES_SEARCH_TOOL_NAME } from '@agiworkforce/types';
-
 import { placesSearchToolDef } from './places-tool';
 import {
   isRequiredPlacesToolChoice,
@@ -63,7 +61,7 @@ describe('resolvePlacesRequirement', () => {
 describe('resolveRequiredPlacesEnforcement', () => {
   const tools = [placesSearchToolDef()];
 
-  it('forces the places tool on the first step', () => {
+  it('steers the first step by prompt and leaves the tool choice to the model', () => {
     const enforcement = resolveRequiredPlacesEnforcement({
       required: true,
       requestedToolChoice: undefined,
@@ -71,12 +69,7 @@ describe('resolveRequiredPlacesEnforcement', () => {
       tools,
     });
 
-    expect(enforcement.mode).toBe('tool-choice');
-    expect(enforcement.toolChoice).toEqual({
-      type: 'function',
-      function: { name: PLACES_SEARCH_TOOL_NAME },
-    });
-    expect(isRequiredPlacesToolChoice(enforcement.toolChoice)).toBe(true);
+    expect(enforcement).toEqual({ mode: 'nudge' });
   });
 
   it('never overrides a tool choice the caller sent', () => {

@@ -1502,7 +1502,21 @@
 {"path":"knowledge-base/70-qa/defects/root-causes/WORK-FREE-AND-RELOAD.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/defects/root-causes/XLSX.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/defects/web-problems-seen-in-browser.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/design-revision-3.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/evidence/README.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/fable-architecture-2026-11-25.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/fable-r3-review.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/CAPABILITY_MATRIX.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/CHAT_SYSTEM_PROMPT_PLAN.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/CHATGPT_SELF_REPORT_2026-11-26.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/CLAUDE_CAPABILITIES.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/CLAUDE_CODE_PROMPTS.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/FRONTEND_AUDIT_AND_FIXES.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/FRONTEND_REFERENCE_REQUESTS.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/OFFICE_SKILLS_REFERENCE.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/PARITY_BAR.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/frontend-audit/PROVIDER_PLAN.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/product-improvement-plan.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/README.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/basics/fixtures/code-bench/keep.txt","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/basics/fixtures/code-bench/README.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
@@ -1513,6 +1527,7 @@
 {"path":"knowledge-base/70-qa/results/basics/fixtures/route-brief.pdf","unit":"knowledge-base","role":"asset","unparsed":"binary"}
 {"path":"knowledge-base/70-qa/results/basics/fixtures/tiles.png","unit":"knowledge-base","role":"asset","unparsed":"binary"}
 {"path":"knowledge-base/70-qa/results/basics/README.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/results/basics/reruns/web-20261125-qa-web.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/basics/scorecards/chrome.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/basics/scorecards/cli.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/basics/scorecards/desktop.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
@@ -1531,7 +1546,9 @@
 {"path":"knowledge-base/70-qa/results/mobile/results.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/README.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/vscode/results.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/results/web/coverage.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/web/results.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/screenshots-needed.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/setup/accounts.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/setup/chrome.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/setup/cli.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
@@ -2573,6 +2590,7 @@
 {"path":"knowledge-base/90-meta/maintenance-guide.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/90-meta/no-interference.json","unit":"knowledge-base","role":"config","unparsed":"notCode"}
 {"path":"knowledge-base/90-meta/outdated-documents.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
+{"path":"knowledge-base/90-meta/pages-found-wrong.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/90-meta/retrieval-proposal.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/90-meta/review.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/data/area-briefs/002-public-website-and-acquisition-screens.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}

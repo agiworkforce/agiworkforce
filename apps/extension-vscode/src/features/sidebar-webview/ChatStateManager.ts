@@ -559,6 +559,7 @@ export type ExtToWebviewMessage =
     }
   | { type: 'subagents'; payload: { tasks: SubagentViewTask[] } }
   | { type: 'reviewableTurns'; payload: { turns: Array<{ turnId: string; changedFiles: number }> } }
+  | { type: 'turnChangeCount'; payload: { turnId: string; changedFiles: number } }
   | {
       type: 'transcriptRefreshed';
       payload: {
@@ -1080,6 +1081,11 @@ export class ChatStateManager {
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
   private readonly _writtenFilesByTurn = new Map<string, Set<string>>();
+  /**
+   * Turns the user stopped. The CLI can still flush text it had in flight; shown
+   * after the stopped reply it would start a new answer with no header.
+   */
+  private readonly _interruptedTurns = new Set<string>();
   private readonly _pendingWritesByToolCall = new Map<
     string,
     { turnId: string; filePath: string }
@@ -1094,6 +1100,8 @@ export class ChatStateManager {
   private readonly _localModelProviders = new Map<string, LocalModelSummary['provider']>();
   private _localServers: NonNullable<LocalModelListResponse['localServers']> = [];
   private _runtimeReady = false;
+  /** Why the CLI could not start, kept so a refusal can say so before a plan check. */
+  private _cliMissingMessage: string | undefined;
   private readonly _cliCapabilities: CliCapabilityAdapter;
   private _slashEntries: ReadonlyMap<string, SlashMenuEntry> | undefined;
   private _latestPlan: { threadId: string; plan: PlanVisualization } | undefined;
@@ -3246,6 +3254,30 @@ export class ChatStateManager {
    * classification that decides when a thread must be restarted on a boundary
    * change, and never from a fixed literal.
    */
+  /**
+   * The count shown when a turn ends covers the files the edit tools wrote, but
+   * Review changes opens the turn checkpoint, which also holds files a command
+   * changed. Show the checkpoint's count once it is saved.
+   */
+  private async _refreshTurnChangeCount(
+    threadId: string,
+    turnId: string,
+    shown: number,
+  ): Promise<void> {
+    const thread = this._thread;
+    if (!thread || thread.id !== threadId || !vscode.workspace.isTrusted) return;
+    const epoch = this._conversationEpoch;
+    try {
+      if (!(await thread.runtime.offers('checkpoints'))) return;
+      const files = (await thread.runtime.listReviewableTurnFiles(thread.id)).get(turnId);
+      if (this._thread !== thread || this._conversationEpoch !== epoch) return;
+      if (!files || files.length === shown) return;
+      this._post({ type: 'turnChangeCount', payload: { turnId, changedFiles: files.length } });
+    } catch {
+      // The count from the edit tools stays; Review changes still opens the checkpoint.
+    }
+  }
+
   private async _reviewTurnChanges(turnId: string): Promise<void> {
     const changed = this._changedTurns.get(turnId);
     const thread = this._thread;
@@ -3348,6 +3380,12 @@ export class ChatStateManager {
    * session. Without an account the remedy is signing in, never an upgrade.
    */
   private async _refuseModelOffPlan(): Promise<void> {
+    // Without the CLI no model runs at all, so signing in or changing plan
+    // would not help; say what would.
+    if (this._cliMissingMessage !== undefined) {
+      this._postError(this._cliMissingMessage, RUNTIME_REFUSAL);
+      return;
+    }
     if ((await getAccountToken(this._secrets)) === undefined) {
       this._postError(t('chatError.signInToRun'), SIGN_IN_REFUSAL);
       return;
@@ -4484,6 +4522,7 @@ export class ChatStateManager {
       this._localServers = response.localServers ?? [];
       const wasReady = this._runtimeReady;
       this._runtimeReady = true;
+      this._cliMissingMessage = undefined;
       this._post({ type: 'runtimeStatus', payload: { status: 'ready' } });
       if (!wasReady && (await getAccountAuthState(this._secrets)).status !== 'signed-in') {
         forgetSharedCredentialRefusal();
@@ -4496,14 +4535,16 @@ export class ChatStateManager {
         return [];
       }
       this._runtimeReady = false;
+      const setupMessage = this._describeLocalRuntimeSetupError(error);
+      const cliMissing =
+        error instanceof Error && error.message.startsWith(`${CLI_NOT_FOUND_MARKER}: `);
+      this._cliMissingMessage = cliMissing ? setupMessage : undefined;
       this._post({
         type: 'runtimeStatus',
         payload: {
           status: 'unavailable',
-          message: this._describeLocalRuntimeSetupError(error),
-          ...(error instanceof Error && error.message.startsWith(`${CLI_NOT_FOUND_MARKER}: `)
-            ? { cliMissing: true }
-            : {}),
+          message: setupMessage,
+          ...(cliMissing ? { cliMissing: true } : {}),
         },
       });
       return [];
@@ -6603,6 +6644,7 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'output_delta') {
+      if (this._interruptedTurns.has(event.turnId)) return;
       this._post({ type: 'token', payload: { text: event.delta } });
       return;
     }
@@ -6846,6 +6888,8 @@ export class ChatStateManager {
             : {}),
         },
       });
+      if (writtenFiles.length > 0)
+        void this._refreshTurnChangeCount(event.threadId, event.turnId, writtenFiles.length);
       if (event.contextTokens === undefined) {
         this._forgetContextUsage(event.threadId);
       } else {
@@ -6868,6 +6912,11 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'turn_interrupted') {
+      this._interruptedTurns.add(event.turnId);
+      if (this._interruptedTurns.size > 64) {
+        const oldest = this._interruptedTurns.values().next().value;
+        if (oldest !== undefined) this._interruptedTurns.delete(oldest);
+      }
       this._expirePendingApprovals(event.turnId);
       this._servedModelByTurn.delete(event.turnId);
       this._clearTurnWrites(event.turnId);
@@ -6917,7 +6966,9 @@ export class ChatStateManager {
     this._expirePendingApprovals(active.turnId);
     try {
       await active.runtime.interruptTurn({ threadId: active.threadId, turnId: active.turnId });
-      if (ownsView()) this._post({ type: 'done' });
+      // This can reach the view before the CLI's turn_interrupted event, so it
+      // carries the stop too; whichever arrives first marks the reply.
+      if (ownsView()) this._post({ type: 'done', payload: { stopped: true } });
     } catch (error) {
       if (ownsView()) {
         this._postError(

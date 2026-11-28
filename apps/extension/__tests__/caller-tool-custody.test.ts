@@ -730,6 +730,26 @@ describe('managed handler with real durable custody', () => {
     expect(JSON.parse(saved.entries[0]!.toolsJson)).toEqual(tools);
   });
 
+  it('reports a declined site as the user declining, not a fault', async () => {
+    const { CallerToolCustodyError } =
+      await import('../src/features/cloud-bridge/callerToolCustody');
+    const memory = memoryStorage();
+    const deps = managedDependencies({
+      callerCustody: createChromeCallerToolCustody(binding, () => undefined, memory.storage),
+      beforeCallerAction: vi.fn(async () => {
+        throw new CallerToolCustodyError('Site access was not granted.', { declinedByUser: true });
+      }),
+      onToolHandoff: vi.fn(),
+      streamChat: vi.fn(() => stream(run, handoff, { type: 'done' })),
+    });
+    expect(await executeChromeManagedChat(request, deps)).toMatchObject({
+      status: 'error',
+      code: 'declined',
+      message: 'Site access was not granted.',
+    });
+    expect(deps.onToolHandoff).not.toHaveBeenCalled();
+  });
+
   it('does not claim or dispatch an individual action when live authority fails', async () => {
     const memory = memoryStorage();
     const deps = managedDependencies({

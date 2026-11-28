@@ -2,10 +2,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Text } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import {
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE,
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL,
-} from '@agiworkforce/compliance';
 
 const mockReplace = jest.fn();
 const mockClerkSetActive = jest.fn(async () => undefined);
@@ -244,7 +240,9 @@ describe('LoginScreen', () => {
   });
 
   it('offers a provider-first mobile account creation form matching the website', async () => {
-    const { findByTestId, getByText, getByTestId } = render(<LoginScreen />);
+    const { findByTestId, getByText, getByTestId, queryByTestId, queryByText } = render(
+      <LoginScreen />,
+    );
 
     expect(getByTestId('mobile-custom-sign-in')).toBeTruthy();
     expect(getByText('Log in or sign up')).toBeTruthy();
@@ -255,9 +253,8 @@ describe('LoginScreen', () => {
     fireEvent.press(getByTestId('mobile-sign-in-native-options'));
     fireEvent.press(getByTestId('cloud-auth-signUp'));
     expect(getByText('Already have an account?')).toBeTruthy();
-    expect(getByTestId('cloud-sign-up-data-use')).toBeTruthy();
-    expect(getByText(FREE_PLAN_TRAINING_SIGNUP_NOTICE)).toBeTruthy();
-    expect(getByText(FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL)).toBeTruthy();
+    expect(queryByTestId('cloud-sign-up-data-use')).toBeNull();
+    expect(queryByText(/train AI models/)).toBeNull();
     expect(getByTestId('mobile-custom-sign-up')).toBeTruthy();
     expect(getByText('Create an account')).toBeTruthy();
     expect(await findByTestId('mobile-sign-up-google')).toBeTruthy();

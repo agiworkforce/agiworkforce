@@ -5,21 +5,36 @@ export type ResearchReportDocument = Pick<
   'title' | 'summary' | 'content' | 'citations' | 'keyFindings'
 >;
 
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * The report as one self-contained markdown document: title, summary, key
  * findings, body, and a numbered Sources list whose numbers match the report's
  * inline `[n]` citations.
  */
+export function researchReportBodyMarkdown(report: ResearchReportDocument): string {
+  const parts: string[] = [];
+  const content = report.content.trim();
+  const body = collapseWhitespace(content);
+  const absentFromBody = (text: string): boolean =>
+    text.trim().length > 0 && !body.includes(collapseWhitespace(text));
+  if (absentFromBody(report.summary)) parts.push(report.summary.trim());
+  const findings = (report.keyFindings ?? []).filter(absentFromBody);
+  if (findings.length > 0) {
+    parts.push(['## Key findings', ...findings.map((finding) => `- ${finding}`)].join('\n'));
+  }
+  if (content) parts.push(content);
+  return parts.join('\n\n');
+}
+
 export function researchReportToMarkdown(report: ResearchReportDocument): string {
   const parts: string[] = [];
-  if (report.title.trim()) parts.push(`# ${report.title.trim()}`);
-  if (report.summary.trim()) parts.push(report.summary.trim());
-  if (report.keyFindings && report.keyFindings.length > 0) {
-    parts.push(
-      ['## Key findings', ...report.keyFindings.map((finding) => `- ${finding}`)].join('\n'),
-    );
-  }
-  if (report.content.trim()) parts.push(report.content.trim());
+  const title = report.title.trim();
+  if (title && !/^#\s/.test(report.content.trim())) parts.push(`# ${title}`);
+  const body = researchReportBodyMarkdown(report);
+  if (body) parts.push(body);
   if (report.citations.length > 0) {
     parts.push(
       [

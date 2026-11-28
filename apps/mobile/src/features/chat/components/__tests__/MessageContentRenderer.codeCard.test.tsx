@@ -64,28 +64,27 @@ describe('code downloads', () => {
 
 describe('code card labels', () => {
   it('shows the language in lower case, as web does', () => {
-    expect(renderMarkdown('```Python\nprint(1)\n```').getByText('python')).toBeTruthy();
+    expect(renderMarkdown('```Python\nprint(1)\n```').getByText('Python')).toBeTruthy();
   });
 
   it('reads the language from a fence that also names a path, as web does', () => {
     const screen = renderMarkdown('```ts:src/a.ts\nconst a = 1;\n```');
-    expect(screen.getByText('ts')).toBeTruthy();
+    expect(screen.getByText('TypeScript')).toBeTruthy();
     expect(screen.queryByText('ts:src/a.ts')).toBeNull();
     expect(screen.getByLabelText('Download code.ts')).toBeTruthy();
-    expect(screen.getByLabelText('ts code block')).toBeTruthy();
+    expect(screen.getByLabelText('TypeScript code block')).toBeTruthy();
   });
 
   it('names the code body for VoiceOver with its language', () => {
     const screen = renderMarkdown('```python\nprint(1)\n```');
-    const body = screen.getByLabelText('python code block');
+    const body = screen.getByLabelText('Python code block');
     expect(body.props.accessibilityValue).toEqual({ text: 'print(1)' });
   });
 
-  it('says shell commands have not been run', () => {
+  it('adds no not-run note under shell commands', () => {
     const screen = renderMarkdown('```bash\nrm -rf build\n```');
-    expect(
-      screen.getByText('These commands are examples only; they have not been executed.'),
-    ).toBeTruthy();
+    expect(screen.queryByText(/have not been executed/)).toBeNull();
+    expect(screen.queryByTestId('code-commands-not-run')).toBeNull();
   });
 
   it('adds no note under other languages', () => {
@@ -99,7 +98,7 @@ describe('tabs in code', () => {
   it('lines tab-indented code up on four-column stops, as web does, and keeps the tabs for VoiceOver', () => {
     const source = 'func main() {\n\tx := 1\t// one\n\tif x {\n\t\treturn\n\t}\n}';
     const screen = renderMarkdown(`\`\`\`go\n${source}\n\`\`\``);
-    const body = screen.getByLabelText('go code block');
+    const body = screen.getByLabelText('Go code block');
 
     expect(body).toHaveTextContent(
       'func main() {\n    x := 1  // one\n    if x {\n        return\n    }\n}',

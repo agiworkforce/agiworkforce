@@ -539,6 +539,7 @@ impl AgentSession {
     pub fn finalize_cancelled_turn(&mut self, partial: &str) {
         self.close_unanswered_tool_calls();
         if self.messages.last().map(|m| m.role.as_str()) == Some("user") {
+            let partial = self.uncommitted_turn_text(partial);
             let text = if partial.trim().is_empty() {
                 "[stopped]".to_string()
             } else {
@@ -546,6 +547,43 @@ impl AgentSession {
             };
             self.messages.push(Message::text("assistant", text));
         }
+    }
+
+    /// The part of a stopped turn's streamed text that history does not hold.
+    ///
+    /// The stream buffer carries the whole turn, but text the model wrote
+    /// before a tool call is already saved with that call, so saving the buffer
+    /// again would show that narration twice when the conversation reopens.
+    fn uncommitted_turn_text<'a>(&self, partial: &'a str) -> &'a str {
+        let turn_start = self
+            .messages
+            .iter()
+            .rposition(|message| {
+                message.role == "user"
+                    && match &message.content {
+                        models::MessageContent::Text(_) => true,
+                        models::MessageContent::Blocks(blocks) => !blocks
+                            .iter()
+                            .any(|block| matches!(block, ContentBlock::ToolResult { .. })),
+                    }
+            })
+            .map_or(0, |index| index + 1);
+        let mut rest = partial;
+        for message in &self.messages[turn_start..] {
+            if message.role != "assistant" {
+                continue;
+            }
+            let committed = message.text_content();
+            let committed = committed.trim();
+            if committed.is_empty() {
+                continue;
+            }
+            match rest.trim_start().strip_prefix(committed) {
+                Some(after) => rest = after.trim_start(),
+                None => return rest,
+            }
+        }
+        rest
     }
 
     /// Answer every tool call of the last assistant message that has no
@@ -1317,7 +1355,8 @@ team, not from the user:\n",
             prefix.push_str(
                 "[plan-mode] You must call the `update_plan` tool with a complete, ordered plan \
 of steps before any mutating action (run_command, edit_file, write_file, apply_patch, MCP tools, \
-task subagents). The user reviews and approves the plan; only then can you execute mutating \
+task subagents). Read-only tools work now: read the files the task touches first, so each step \
+names the actual file and change. The user reviews and approves the plan; only then can you execute mutating \
 tools. If your plan is rejected, the rejection feedback will be prefixed to the next user \
 message -- revise and call `update_plan` again.\n\n",
             );
@@ -4778,6 +4817,49 @@ mod tests {
         let logged = std::fs::read_to_string(&marker).unwrap();
         assert_eq!(logged.matches("\"event\":\"TurnCancelled\"").count(), 1);
         assert!(logged.contains("\"message\":\"partial\""), "{logged}");
+    }
+
+    #[test]
+    fn a_turn_stopped_after_a_tool_call_does_not_save_its_narration_twice() {
+        let mut session = make_local_session();
+        session.messages.push(Message::text("user", "fix sum.py"));
+        session.messages.push(Message::blocks(
+            "assistant",
+            vec![
+                ContentBlock::Text {
+                    text: "I'll inspect sum.py.".to_string(),
+                },
+                ContentBlock::ToolUse {
+                    id: "call-1".to_string(),
+                    name: "edit_file".to_string(),
+                    input: serde_json::json!({ "path": "sum.py" }),
+                },
+            ],
+        ));
+
+        session.finalize_cancelled_turn("I'll inspect sum.py.");
+        assert_eq!(session.messages.last().unwrap().text_content(), "[stopped]");
+
+        let mut session = make_local_session();
+        session.messages.push(Message::text("user", "fix sum.py"));
+        session.messages.push(Message::blocks(
+            "assistant",
+            vec![
+                ContentBlock::Text {
+                    text: "I'll inspect sum.py.".to_string(),
+                },
+                ContentBlock::ToolUse {
+                    id: "call-1".to_string(),
+                    name: "read_file".to_string(),
+                    input: serde_json::json!({ "path": "sum.py" }),
+                },
+            ],
+        ));
+        session.finalize_cancelled_turn("I'll inspect sum.py.\n\nThe loop is off");
+        assert_eq!(
+            session.messages.last().unwrap().text_content(),
+            "The loop is off\n\n[stopped]"
+        );
     }
 
     #[test]

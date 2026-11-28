@@ -18,7 +18,7 @@ describe('GlobalSearchDialog accessibility (a11y regression)', () => {
     render(<GlobalSearchDialog open onOpenChange={() => {}} />);
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAccessibleDescription(
-      'Search sessions, Code, artifacts, projects, and schedules.',
+      'Search chats, code, artifacts, projects and schedules.',
     );
     expect(dialog).toHaveAccessibleName('Search');
   });

@@ -112,7 +112,7 @@
       "id": "website-default-skips-eligible-approvals",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "**Website account default:** every unconfigured website account with readable settings and a workspace that permits Skip approvals resolves to `autonomous` (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in `apps/web/shared/types/toolApprovalPolicy.ts`).",
+      "sentence": "**Website account default:** every unconfigured website account with readable settings and a workspace that permits Run actions without asking resolves to `autonomous` (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in `apps/web/shared/types/toolApprovalPolicy.ts`).",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
@@ -126,7 +126,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         }
       ]
     },
@@ -445,6 +445,23 @@
           "kind": "test",
           "file": "apps/web/lib/e2b/__tests__/gate.test.ts",
           "name": "e2bProvisioningReady"
+        }
+      ]
+    },
+    {
+      "id": "artifact-preview-forms-post-nowhere",
+      "section": "1.6a Artifact preview frame",
+      "kind": "prose",
+      "sentence": "The renderer's response header (`infrastructure/sandbox/vercel.json`, served the same by `dev.mjs`) and its own policy both set `form-action 'none'`, and the artifact's `about:srcdoc` document inherits them, so a submission never leaves the page.",
+      "implementation": [
+        "apps/web/features/chat/components/SandboxedIframe.tsx",
+        "infrastructure/sandbox/vercel.json"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/SandboxedIframe.test.tsx",
+          "name": "lets the renderer frame run form submission only under a response header that forbids every form target"
         }
       ]
     },
@@ -1473,7 +1490,7 @@
       "id": "approval-precedence-and-tool-table",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "rows",
-      "rows": 86,
+      "rows": 94,
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
@@ -2139,6 +2156,91 @@
           "kind": "test",
           "file": "apps/web/lib/connectors/__tests__/connector-selective-release.test.ts",
           "name": "does not bypass paid-plan eligibility for selective chat or individual admission"
+        }
+      ]
+    },
+    {
+      "id": "mail-send-refuses-local-byok-and-temporary-chats",
+      "section": "1.1c Person-initiated email send",
+      "kind": "prose",
+      "sentence": "The route refuses a Local, BYOK, temporary or unknown-origin chat at the trust boundary, whatever the client sends.",
+      "implementation": [
+        "apps/web/lib/connectors/mail-send.ts#conversationIsManagedCloud",
+        "apps/web/app/api/chat/conversations/[id]/mail/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "refuses a %s chat (temporary %#) at the trust boundary"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "offers nothing when %s"
+        }
+      ]
+    },
+    {
+      "id": "mail-send-needs-a-released-allowed-connector",
+      "section": "1.1c Person-initiated email send",
+      "kind": "prose",
+      "sentence": "It offers and sends only through a released, connected mail connector that the workspace policy allows and the account has not blocked.",
+      "implementation": ["apps/web/lib/connectors/mail-send.ts#resolveCapability"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "refuses when no released mail connector is connected"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "offers nothing when the workspace policy refuses the connector"
+        }
+      ]
+    },
+    {
+      "id": "mail-send-confirm-is-the-recorded-approval",
+      "section": "1.1c Person-initiated email send",
+      "kind": "prose",
+      "sentence": "The person's confirm in the card is the approval and is recorded as `tool_approval_decided` with source `mail_card`; a workspace redaction refuses the send rather than sending text the person did not confirm.",
+      "implementation": [
+        "apps/web/lib/connectors/mail-send.ts#auditApproval",
+        "apps/web/lib/user-connector-tools.ts#refuseRedactedContent"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "sends through the gated executor and records the person’s approval and the send"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "does not send a draft the workspace would have redacted"
+        }
+      ]
+    },
+    {
+      "id": "mail-send-never-sends-twice-for-one-key",
+      "section": "1.1c Person-initiated email send",
+      "kind": "prose",
+      "sentence": "A retry with the same Idempotency-Key inside the tool idempotency window (`AGI_TOOL_IDEMPOTENCY_WINDOW_MS`, 15 minutes by default) never sends twice, and the route refuses to send without a key-value store to hold that key.",
+      "implementation": [
+        "apps/web/lib/connectors/mail-send.ts#runToolCallOnce",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-idempotency.ts#settles"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "sends a retried request once and replays the first answer"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
+          "name": "refuses to send without a store that rules out a second send"
         }
       ]
     }

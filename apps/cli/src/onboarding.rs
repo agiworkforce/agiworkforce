@@ -377,11 +377,20 @@ enum AuthChoice {
     ApiKey,
     OtherProviders,
     Skip,
+    /// Already signed in to AGI Cloud from an earlier `agi login`; nothing to
+    /// choose and nothing to sign in to again.
+    SignedIn,
 }
 
 /// Pure mapping for the primary login menu (`select_auth_provider`). Index 0 is
 /// "Local model, no account required" and resolves to a LOCAL provider, not a
 /// cloud login (the v1 local-only first-run must not demand an account).
+fn already_signed_in_to_agi(entries: &[crate::auth::AuthStatusEntry]) -> bool {
+    entries
+        .iter()
+        .any(|entry| entry.provider == "agiworkforce" && entry.status == "active")
+}
+
 fn auth_choice_for_index(selection: usize) -> AuthChoice {
     match selection {
         0 => AuthChoice::Local("auto"),
@@ -809,8 +818,17 @@ pub async fn run_onboarding() -> Result<bool> {
         }
     }
 
-    // Step 3: Auth selection
-    let auth_choice = match select_auth_provider() {
+    // Step 3: Auth selection. A config root that already holds an AGI Cloud
+    // session (an earlier `agi login`) is not asked to connect again.
+    let signed_in = crate::auth::auth_status()
+        .ok()
+        .is_some_and(|entries| already_signed_in_to_agi(&entries));
+    let auth_choice = if signed_in {
+        Ok(AuthChoice::SignedIn)
+    } else {
+        select_auth_provider()
+    };
+    let auth_choice = match auth_choice {
         Ok(choice) => choice,
         Err(_) => {
             // Ctrl+C or error, don't write marker, re-run next time
@@ -884,6 +902,13 @@ pub async fn run_onboarding() -> Result<bool> {
                 );
             }
         },
+        AuthChoice::SignedIn => {
+            eprintln!("\n  {} Signed in to AGI Cloud.", ts::success_header("✓"));
+            eprintln!(
+                "  {}",
+                ts::muted("`agi logout` signs out; /login connects another provider.")
+            );
+        }
         AuthChoice::OtherProviders | AuthChoice::Skip => {
             eprintln!("\n  {} Skipped authentication.", ts::muted("→"));
             eprintln!(
@@ -978,7 +1003,7 @@ pub async fn run_onboarding() -> Result<bool> {
     }
 
     eprintln!(
-        "\n  {} {}",
+        "\n  {}\n  {}",
         ts::accent_header("Memory"),
         ts::muted(format!(
             "Lasting instructions live in {} (one file per mode: Local, BYOK and Managed) and a project's AGENTS.md or CLAUDE.md. Ask the agent to remember something and it saves it there; /memory shows what this session loads.",
@@ -1055,7 +1080,30 @@ mod trust_prompt_tests {
 
 #[cfg(test)]
 mod local_first_run_tests {
-    use super::{auth_choice_for_index, other_provider_choice_for_index, AuthChoice};
+    use super::{
+        already_signed_in_to_agi, auth_choice_for_index, other_provider_choice_for_index,
+        AuthChoice,
+    };
+
+    #[test]
+    fn an_active_agi_session_skips_the_connect_menu() {
+        let entry = |provider: &str, status: &str| crate::auth::AuthStatusEntry {
+            provider: provider.to_string(),
+            auth_type: "AGI OAuth".to_string(),
+            status: status.to_string(),
+            expires_in: None,
+            has_refresh_token: true,
+            permissions_secure: true,
+            last_used: None,
+        };
+        assert!(already_signed_in_to_agi(&[entry("agiworkforce", "active")]));
+        assert!(!already_signed_in_to_agi(&[entry(
+            "agiworkforce",
+            "expired"
+        )]));
+        assert!(!already_signed_in_to_agi(&[entry("anthropic", "active")]));
+        assert!(!already_signed_in_to_agi(&[]));
+    }
 
     #[test]
     fn local_model_choice_resolves_to_local_not_cloud_login() {

@@ -326,9 +326,9 @@ export function getWebviewContent(
       flex-shrink: 0;
     }
     /* Trust boundary carried on the pill as data-boundary, so the colour lives
-       in CSS rather than in inline styles the script has to write. Managed
-       cloud is the only boundary whose prompts leave the machine, so it is the
-       only one tinted as a warning. */
+       in CSS rather than in inline styles the script has to write. Cloud is
+       tinted with the product's blue rather than a warning colour: it is a
+       normal plan route, and the pill's label and title say where prompts go. */
     .session-identity[data-boundary='local'] .session-identity-dot {
       background: var(--success);
     }
@@ -336,12 +336,12 @@ export function getWebviewContent(
       background: var(--accent-teal);
     }
     .session-identity[data-boundary='cloud'] .session-identity-dot {
-      background: var(--warning);
+      background: var(--link);
     }
     .session-identity[data-boundary='cloud'] {
-      color: var(--warning);
-      border-color: var(--warning-border);
-      background: var(--warning-bg);
+      color: var(--link);
+      border-color: color-mix(in srgb, var(--link) 45%, transparent);
+      background: color-mix(in srgb, var(--link) 12%, transparent);
     }
     .session-identity[data-boundary='none'] .session-identity-dot {
       background: var(--text-secondary);
@@ -1986,6 +1986,7 @@ export function getWebviewContent(
     }
     .tool-call__open-diff:hover { background: var(--hover); }
 
+    .message-stopped { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--type-label-size); line-height: var(--type-label-height); }
     .turn-changes {
       display: flex;
       flex-wrap: wrap;
@@ -3883,7 +3884,7 @@ export function getWebviewContent(
     var SESSION_IDENTITY_BY_SOURCE = {
       'unbounded': { label: 'Local', boundary: 'local', showProvider: false, title: 'Workspace-local runtime - nothing leaves this machine' },
       'user-api-key': { label: 'Your key', boundary: 'byok', showProvider: true, title: 'Your own API key - requests go straight to the provider' },
-      'managed-plan': { label: 'Managed', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
+      'managed-plan': { label: 'Cloud', boundary: 'cloud', showProvider: false, title: 'AGI Managed Cloud - prompts are sent to AGI infrastructure' },
       'managed-unavailable': { label: 'Cloud unavailable', boundary: 'none', showProvider: false, title: 'The signed-in AGI plan does not currently include Managed Cloud developer access' },
       'runtime-unavailable': { label: 'Runtime unavailable', boundary: 'none', showProvider: false, title: 'Connect the workspace-scoped AGI CLI before selecting a Local, your-key, or Managed Cloud boundary' },
     };
@@ -3920,7 +3921,10 @@ export function getWebviewContent(
       sessionIdentitySeparator.hidden = !showProviderIdentity || !activeProviderIdentity;
       sessionIdentity.setAttribute('data-boundary', spec.boundary);
       var title = spec.title;
-      if (activeProviderIdentity && activeRuntimeSource !== 'runtime-unavailable') {
+      // On a Cloud route the provider is the route's own internal id
+      // (managed_cloud), which says nothing the label does not.
+      if (activeProviderIdentity && activeRuntimeSource !== 'runtime-unavailable' &&
+          spec.boundary !== 'cloud') {
         title += ' · Provider: ' + activeProviderIdentity;
       }
       if (activeAccountIdentity &&
@@ -7886,6 +7890,14 @@ export function getWebviewContent(
             appendTurnChanges(currentAssistantEl, msg.payload.turnId, msg.payload.changedFiles);
           }
         }
+        // A stopped answer otherwise ends mid-sentence and reads as complete.
+        if (currentAssistantEl && msg.payload && msg.payload.stopped) {
+          var stoppedNote = document.createElement('p');
+          stoppedNote.className = 'message-stopped';
+          stoppedNote.setAttribute('role', 'status');
+          stoppedNote.textContent = 'Response stopped.';
+          currentAssistantEl.appendChild(stoppedNote);
+        }
         turnSources = [];
         finalizeToolCallStack();
         if (msg.payload && msg.payload.providerLabel) {
@@ -8333,6 +8345,15 @@ export function getWebviewContent(
           }
         });
         followTranscriptEnd();
+      }
+
+      else if (msg.type === 'turnChangeCount') {
+        messagesEl.querySelectorAll('.turn-changes').forEach(function(row) {
+          if (row.dataset.turnId !== msg.payload.turnId) return;
+          var summary = row.querySelector('.turn-changes__summary');
+          var count = msg.payload.changedFiles;
+          if (summary) summary.textContent = count === 1 ? '1 file changed' : count + ' files changed';
+        });
       }
 
       else if (msg.type === 'subagents') {
@@ -8988,11 +9009,13 @@ export function getWebviewContent(
 
     function updateActivitySummary(latestSummary, terminal) {
       if (!toolCallStack || !activityMeta || !activityIcon || !toolCallList) return;
-      var total = toolCallList.querySelectorAll('.tool-call').length;
-      var running = toolCallList.querySelectorAll('.tool-call--pending').length;
-      var errors = toolCallList.querySelectorAll('.tool-call--error').length;
+      // The turn's own "Working on your request" row is status, not an action.
+      var ACTION_ROW = ':not([data-id="turn-work"])';
+      var total = toolCallList.querySelectorAll('.tool-call' + ACTION_ROW).length;
+      var running = toolCallList.querySelectorAll('.tool-call--pending' + ACTION_ROW).length;
+      var errors = toolCallList.querySelectorAll('.tool-call--error' + ACTION_ROW).length;
       var completed = Math.max(0, total - running - errors);
-      var parts = [pluralText(L10N.actions, total)];
+      var parts = total > 0 || terminal ? [pluralText(L10N.actions, total)] : [];
       if (terminal) {
         parts.push(
           errors > 0
@@ -9007,7 +9030,7 @@ export function getWebviewContent(
         if (errors > 0) parts.push(pluralText(L10N.errors, errors));
       }
       if (latestSummary) parts.push(latestSummary);
-      activityMeta.textContent = parts.join(' · ');
+      activityMeta.textContent = parts.length ? parts.join(' · ') : L10N.starting;
       var status = terminal ? (errors > 0 || toolCallStackHasError ? 'error' : 'done') : 'working';
       toolCallStack.dataset.status = status;
       activityIcon.className = 'activity-group__icon codicon codicon-' +
@@ -9282,6 +9305,23 @@ export function getWebviewContent(
 
     function finalizeToolCallStack() {
       if (!toolCallStack) return;
+      // A plain answer ran no actions; its only row is the turn's own status,
+      // and "1 action · Completed" would claim work that did not happen.
+      if (
+        toolCallList &&
+        !toolCallStackHasError &&
+        toolCallList.querySelectorAll('.tool-call:not([data-id="turn-work"])').length === 0 &&
+        toolCallList.querySelectorAll('.tool-call--error').length === 0
+      ) {
+        toolCallStack.remove();
+        toolCallStack = null;
+        toolCallList = null;
+        activityIcon = null;
+        activityMeta = null;
+        toolCallMap = {};
+        progressMap = {};
+        return;
+      }
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;

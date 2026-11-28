@@ -48,8 +48,8 @@ vi.mock('@/features/desktop-host', async (importOriginal) => ({
 }));
 
 vi.mock('./LocalBrowserPanel', () => ({
-  LocalBrowserPanel: ({ onClose }: { onClose: () => void }) => (
-    <aside aria-label="Browser">
+  LocalBrowserPanel: ({ onClose, visible = true }: { onClose: () => void; visible?: boolean }) => (
+    <aside aria-label="Browser" hidden={!visible}>
       <button type="button" onClick={onClose}>
         Close the browser
       </button>
@@ -59,6 +59,7 @@ vi.mock('./LocalBrowserPanel', () => ({
 
 vi.mock('./LocalSimulatorPane', () => ({
   LocalSimulatorPane: ({
+    visible = true,
     expanded,
     onToggleExpanded,
     floating,
@@ -66,6 +67,7 @@ vi.mock('./LocalSimulatorPane', () => ({
     onClose,
     onAttachImage,
   }: {
+    visible?: boolean;
     expanded: boolean;
     onToggleExpanded: () => void;
     floating: boolean;
@@ -73,7 +75,12 @@ vi.mock('./LocalSimulatorPane', () => ({
     onClose: () => void;
     onAttachImage?: (file: File) => void;
   }) => (
-    <aside aria-label="iOS Simulator" data-floating={floating} data-expanded={expanded}>
+    <aside
+      aria-label="iOS Simulator"
+      data-floating={floating}
+      data-expanded={expanded}
+      hidden={!visible}
+    >
       <button type="button" onClick={onToggleExpanded}>
         Expand the simulator
       </button>
@@ -179,8 +186,7 @@ describe('the iOS Simulator pane of a local session', () => {
     await user.click(shortcuts.getByRole('button', { name: 'Browser' }));
     expect(screen.getByRole('complementary', { name: 'Browser' })).toBeInTheDocument();
 
-    await user.click(sidePanel);
-    await user.click(sidePanel);
+    await user.click(screen.getByRole('button', { name: 'Close the browser' }));
     await user.click(
       within(screen.getByRole('complementary', { name: 'Panel shortcuts' })).getByRole('button', {
         name: 'iOS Simulator',

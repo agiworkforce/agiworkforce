@@ -2,7 +2,7 @@
 # Objective checks for the web-lane branch. Run through scripts/dev/heavy-job.sh.
 # Usage: checks.sh [steps...]   steps: typecheck webtests pkgtests mobiletests lint cargo  (default: all)
 set -u
-W=${AGI_CHECKOUT:-$HOME/Desktop/agiworkforce}
+W=${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}
 L=$HOME/.cache/agi-audit/web-lane/logs
 mkdir -p "$L"
 cd "$W" || exit 2

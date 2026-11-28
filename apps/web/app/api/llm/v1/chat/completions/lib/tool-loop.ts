@@ -81,6 +81,7 @@ import {
   classifyError,
   DATA_POLICY_NO_ENDPOINT_CODE,
   EmptyProviderResponseError,
+  INVALID_REQUEST_FIELD_CODE,
   type ClassifiedError,
 } from '@agiworkforce/provider-runtime';
 import { paragraphBreakBetween, toolStatusPhrase } from '@agiworkforce/provider-protocol';
@@ -99,8 +100,11 @@ import {
   isBrowserCommand,
   isImageChatToolName,
   isPhoneWriteStep,
+  isEffort,
   isReplayableReasoningBlock,
   resolveMaxOutputTokens,
+  resolveModelOutputTokenLimit,
+  resolveOutputLimitRetryCeiling,
   skillLoadActivitySummary,
 } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -137,9 +141,11 @@ import {
 import {
   FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
   FREE_USAGE_LIMIT_REACHED_MESSAGE,
+  TURN_TIME_BUDGET_CODE,
   mapClassifiedUpstreamError,
   streamErrorFrame,
   toolFailureMessage,
+  turnTimeBudgetStopError,
 } from './upstream-error-copy';
 import {
   classifyEmptyTurn,
@@ -152,6 +158,7 @@ import {
   FIRST_PROVIDER_STEP,
   isFreePostToolSameRouteRetryEligible,
   retargetMessagesToModel,
+  retargetToolsToProvider,
   type FailoverStepContext,
 } from './managed-failover';
 import {
@@ -241,6 +248,7 @@ import {
   MANAGED_OFFICE_FILE_TOOL_NAME,
   MAX_DEVICE_STEPS_PER_PAUSE,
   MAX_HOSTED_TOOL_CALLS_PER_STEP,
+  cloudAgentRunNarrationProgressId,
   cloudAgentRunSteerProgressId,
   createCallerToolHandoffDelta,
   type CallerToolResultWire,
@@ -294,11 +302,28 @@ import {
 } from './tool-turn-governor';
 import { prohibitedToolResultMessage, turnProhibitsTool } from './turn-tool-prohibition';
 import { turnWithholdsTool, withheldToolResultMessage } from './turn-tool-offer';
+import { markTurnTiming, TURN_TIMING_SEGMENT } from './turn-timing';
 import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
+import { TIME_LIMIT_FINISH_REASON } from '@agiworkforce/unified-chat/continue-generation';
 import { resolveNativeSearchMaxUses } from './request-processor';
 import { e2bCutoverEnabled } from '@/lib/e2b/gate';
 import { managedCloudE2BSessionScope, type E2BSessionScope } from '@/lib/e2b/session-store';
-import type { E2BExecutor } from '@/lib/e2b/types';
+import type { E2BExecutor, RenderedPageImage } from '@/lib/e2b/types';
+import {
+  createDocumentTurnState,
+  createRenderPageBudget,
+  dropStaleRenderedPages,
+  markDocumentRendered,
+  noteSavedDocuments,
+  pageImagesNotViewableNote,
+  recordDocumentBaseline,
+  RENDER_PAGES_TOOL,
+  renderedPagesMessage,
+  SANDBOX_FILE_TOOL_HELD_MESSAGE,
+  unrenderedDocumentsReminder,
+  type DocumentTurnState,
+  type RenderPageBudget,
+} from '@/lib/e2b/page-render';
 import {
   snapshotSandboxFiles,
   harvestGeneratedFiles,
@@ -386,6 +411,8 @@ import {
 } from './agent-event-stream';
 import {
   executeSkillToolWithFiles,
+  skillAlreadyLoadedResult,
+  skillBodyOpening,
   SKILL_TOOL_NAME,
   type SkillToolResult,
   type SkillWithFileAccess,
@@ -424,8 +451,13 @@ import {
   executeManagedSkillTool,
   executeManagedSkillToolForPlugins,
   findManagedSkillWithFiles,
+  getManagedSkillCatalog,
+  managedSkillTitle,
+  skillFolderMayEnterSandbox,
+  skillRequiredTools,
   type SkillInstallOverrides,
 } from '@/lib/services/skill-catalog-service';
+import { executionRunDescription } from '@/lib/e2b/run-description';
 import { getSkillInstallOverrides } from '@/lib/services/skill-install-service';
 import {
   listPermittedPluginIds,
@@ -434,12 +466,20 @@ import {
 import { findUserSkillWithFiles } from '@/lib/services/user-skill-service';
 import { findInstalledDirectorySkillWithFiles } from '@/features/plugins/server/directory/installed-skills';
 import {
-  stageSkillScripts,
+  stageSkillFolder,
   writeSandboxSeedFiles,
   type SandboxSeedFile,
   type SandboxSeedQueue,
 } from '@/lib/e2b/skill-staging';
+import {
+  asksForOfficeFileTool,
+  preflightOfferedOfficeFileTool,
+  preflightReportsMissing,
+  type SkillPreflightOutcome,
+  type SkillPreflightRunner,
+} from '@/lib/e2b/skill-preflight';
 import { functionToolName } from './tool-loop-routing';
+import { modelNeedsPreloadedFormatSkill } from './skill-offer';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from './tool-argument-validation';
 import {
   generateManagedOfficeFile,
@@ -465,6 +505,15 @@ import {
   SAVE_MEMORY_TOOL_NAME,
 } from '@/lib/server/tools/memory-tools';
 import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connectors';
+import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
+import {
+  executeStockQuoteTool,
+  isStockQuoteTool,
+} from '@/lib/services/stock-quote/stock-quote-tool-service';
+import { executeQuizTool, isQuizTool } from '@/lib/services/quiz-tool-service';
+import { executeCurrencyTool, isCurrencyTool } from '@/lib/services/currency-tool-service';
+import { executeTimeTool, isTimeTool } from '@/lib/services/time-tool-service';
+import { executeTranslationTool, isTranslationTool } from '@/lib/services/translation-tool-service';
 import {
   executeMapSearchTool,
   isMapSearchNoPlacesResult,
@@ -472,13 +521,14 @@ import {
   MAP_SEARCH_TOOL_NAME,
 } from '@/lib/services/map-search-tool-service';
 import { buildPlacesCard } from '@/lib/places/places-card';
+import { executeImageSearchTool, isImageSearchTool } from '@/lib/web-search/image-search-tool';
 import {
   executePlacesSearch,
   formatPlacesResultForModel,
   isPlacesSearchTool,
 } from '@/lib/places/places-tool';
 import { isRequiredPlacesToolChoice } from '@/lib/places/required-places';
-import { isForcedToolChoiceFor } from '@/lib/required-tool-call';
+import { dispatchableToolChoice, isForcedToolChoiceFor } from '@/lib/required-tool-call';
 import { executeItineraryTool, isItineraryTool } from '@/lib/places/itinerary-tool';
 import type { PlacesSearchBilling } from '@/lib/places/places-cost';
 import { executeClarifyTool, isClarifyTool } from '@/lib/services/clarify-tool-service';
@@ -500,6 +550,7 @@ import {
   freeModelPromotionToolResultHistoryChars,
 } from './free-model-promotion-turn';
 import { trimMessagesToContextWindow } from './context-window';
+import { createNarrationHold, type NarrationDecision } from './narration-hold';
 import {
   applyFreeTrialProviderBudget,
   createFreeTrialToolSpend,
@@ -521,10 +572,10 @@ import {
   PROVIDER_STREAM_DEADLINE_MS,
   TOOL_CALL_DEADLINE_MS,
   nestedDeadlineMs,
-  PROVIDER_FIRST_TOKEN_DEADLINE_MS,
 } from '@/lib/deadline-policy';
 import {
   ProviderStreamDeadlineError as SharedProviderStreamDeadlineError,
+  firstTokenDeadlinesFor,
   withProviderDeadlines,
 } from './provider-deadlines';
 
@@ -554,6 +605,21 @@ const TRUNCATED_TOOL_RESULT_MARKER =
  */
 export function isReadOnlyTool(toolName: string): boolean {
   return isParallelSafeTool(toolName);
+}
+
+/**
+ * A sandbox read (render_pages, read_file, list_files) in the same step as a
+ * sandbox write reads what that write produced, so those reads run with the
+ * writes in the order the model called them instead of ahead of them in the
+ * parallel read batch. Reads outside the sandbox stay parallel.
+ */
+export function sandboxReadsWaitForWrites(
+  calls: readonly Pick<PendingToolCall, 'qualifiedName'>[],
+): (call: Pick<PendingToolCall, 'qualifiedName'>) => boolean {
+  const writesSandbox = calls.some(
+    (call) => isExecutionTool(call.qualifiedName) && !isReadOnlyTool(call.qualifiedName),
+  );
+  return (call) => writesSandbox && isExecutionTool(call.qualifiedName);
 }
 
 export type ApprovalMode = 'auto' | 'manual';
@@ -793,6 +859,7 @@ export interface ToolLoopToolResult {
   source?: FetchedSource;
   sources?: FetchedSource[];
   pngResults?: string[];
+  pageImages?: RenderedPageImage[];
   generatedFiles?: GeneratedFileWire[];
   /** Set when a connector call paused for additional input (MCP input_required). */
   inputRequired?: McpInputRequiredState;
@@ -932,7 +999,14 @@ export function toolSpanStatus(result: ToolLoopToolResult): string {
 export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySafety {
   return isUrlFetchTool(toolName) ||
     isMapSearchTool(toolName) ||
+    isWeatherTool(toolName) ||
+    isStockQuoteTool(toolName) ||
+    isQuizTool(toolName) ||
+    isCurrencyTool(toolName) ||
+    isTimeTool(toolName) ||
+    isTranslationTool(toolName) ||
     isPlacesSearchTool(toolName) ||
+    isImageSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
     isClarifyTool(toolName) ||
@@ -1000,7 +1074,14 @@ function canonicalToolCategory(
   if (isUrlFetchTool(toolName)) return 'web-fetch';
   if (isManagedOfficeFileTool(toolName)) return 'artifact';
   if (isMapSearchTool(toolName)) return 'web-search';
+  if (isWeatherTool(toolName)) return 'other';
+  if (isStockQuoteTool(toolName)) return 'other';
+  if (isQuizTool(toolName)) return 'other';
+  if (isCurrencyTool(toolName)) return 'other';
+  if (isTimeTool(toolName)) return 'other';
+  if (isTranslationTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
+  if (isImageSearchTool(toolName)) return 'other';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
   if (isClarifyTool(toolName)) return 'other';
@@ -1043,6 +1124,7 @@ export function canonicalToolSummary(
   category: AgentEventToolCategory,
   args?: Record<string, unknown>,
   serverLabel?: string,
+  skillTitle?: string,
 ): string {
   // The connector's display name reaches the client only inside this sentence, and the
   // phrase table guesses from substrings of a remote server's tool name ("review" contains
@@ -1059,8 +1141,12 @@ export function canonicalToolSummary(
   }
 
   const phrase =
-    (category === 'skill' ? skillLoadActivitySummary(args, 'running') : undefined) ??
+    (toolName === EXECUTE_CODE_TOOL ? executionRunDescription(args) : null) ??
+    (category === 'skill'
+      ? skillLoadActivitySummary(skillTitle ? { ...args, name: skillTitle } : args, 'running')
+      : undefined) ??
     (isUrlFetchTool(toolName) ? urlFetchDomainPhrase(args) : undefined) ??
+    fileCreationPhrase(toolName, args) ??
     toolStatusPhrase(toolName);
   return phrase ?? `Running ${humanizeIdentifier(toolName)}`;
 }
@@ -1118,6 +1204,39 @@ function publicTextOf(result: ToolLoopProviderStepResult): string {
   return projector.push(result.textContent) + projector.flush();
 }
 
+/**
+ * The answer ceiling, or, on a turn the processor gave reasoning room, the
+ * ceiling the attempt's own model and effort allow once reasoning ran it out.
+ */
+export function outputLimitRetryCeiling(
+  processed: Pick<ProcessedRequest, 'requestedModel' | 'reasoningRoomInOutputCap'>,
+  attemptRequest: Pick<ProcessedRequest['llmRequest'], 'model' | 'effort' | 'thinking'>,
+): number {
+  const answerCeiling = resolveMaxOutputTokens(processed.requestedModel);
+  if (processed.reasoningRoomInOutputCap !== true) return answerCeiling;
+  return Math.max(
+    answerCeiling,
+    resolveOutputLimitRetryCeiling(attemptRequest.model, {
+      effort: isEffort(attemptRequest.effort) ? attemptRequest.effort : undefined,
+      thinkingType: attemptRequest.thinking?.type,
+      thinkingBudgetTokens: attemptRequest.thinking?.budget_tokens,
+    }),
+  );
+}
+
+/** Which web search an attempt was offered, so a latency line says which path it timed. */
+function offeredSearchPath(tools: readonly unknown[] | undefined): 'hosted' | 'function' | 'none' {
+  if ((tools ?? []).some((tool) => nativeSearchToolName(tool).length > 0)) return 'hosted';
+  if ((tools ?? []).some((tool) => isWebSearchTool(functionToolName(tool)))) return 'function';
+  return 'none';
+}
+
+/** A rotated attempt keeps the step's cap only as far as its own model accepts it. */
+function boundedAttemptOutputTokens(requested: number, model: string): number {
+  if (getModelMetadataById(model)?.maxOutputTokens === undefined) return requested;
+  return Math.min(requested, resolveModelOutputTokenLimit(model));
+}
+
 function isEmptyProviderStep(result: ToolLoopProviderStepResult): boolean {
   return isEmptyTurnOutput({
     text: publicTextOf(result),
@@ -1148,7 +1267,12 @@ function parseTextualCodeCall(text: string): { code: string; language: string } 
 }
 
 function spentTheTurnThinking(result: ToolLoopProviderStepResult): boolean {
-  return result.textContent.trim().length > 0 && publicTextOf(result).trim().length === 0;
+  if (publicTextOf(result).trim().length > 0) return false;
+  return (
+    result.textContent.trim().length > 0 ||
+    result.thinkingBlocks.length > 0 ||
+    (result.usage.reasoningTokens ?? 0) > 0
+  );
 }
 
 function validCanonicalSources(sources: FetchedSource[]): FetchedSource[] {
@@ -1170,6 +1294,33 @@ function urlHostOf(args: Record<string, unknown> | undefined): string | undefine
   } catch {
     return undefined;
   }
+}
+
+const FILE_CREATION_TOOL_PATTERN = /\b(?:create_office_file|write_file|create_file)\b/i;
+const STATUS_FILENAME_MAX = 60;
+
+/**
+ * Design revision 3, R3-5: the running line names the file being made
+ * ("Creating fruit-prices.csv"), not the tool. Only the base name is shown,
+ * with the requested format added when the name has no extension. Tool names
+ * can arrive qualified, so they are matched like the status phrases.
+ */
+export function fileCreationPhrase(
+  toolName: string,
+  args: Record<string, unknown> | undefined,
+): string | undefined {
+  if (!FILE_CREATION_TOOL_PATTERN.test(toolName)) return undefined;
+  const raw = args?.['filename'] ?? args?.['path'];
+  if (typeof raw !== 'string') return undefined;
+  let name = raw.trim().split(/[\\/]/).pop()?.trim();
+  if (!name) return undefined;
+  const format = args?.['format'];
+  if (!name.includes('.') && typeof format === 'string' && /^[a-z0-9]{1,5}$/i.test(format)) {
+    name = `${name}.${format.toLowerCase()}`;
+  }
+  const shown =
+    name.length > STATUS_FILENAME_MAX ? `${name.slice(0, STATUS_FILENAME_MAX - 1)}…` : name;
+  return `Creating ${shown}`;
 }
 
 function urlFetchDomainPhrase(args: Record<string, unknown> | undefined): string | undefined {
@@ -1204,8 +1355,10 @@ export function toolStatusEvent(
   };
   if (status === 'running') {
     const phrase =
+      (toolName === EXECUTE_CODE_TOOL ? executionRunDescription(args) : null) ??
       (toolName === SKILL_TOOL_NAME ? skillLoadActivitySummary(args, 'running') : undefined) ??
       (isUrlFetchTool(toolName) ? urlFetchDomainPhrase(args) : undefined) ??
+      fileCreationPhrase(toolName, args) ??
       toolStatusPhrase(toolName);
     if (phrase) statusPayload['status_phrase'] = phrase;
     if (args && Object.keys(args).length > 0) statusPayload['args'] = args;
@@ -2255,12 +2408,27 @@ async function withSkillSandboxNote(
   loaded: SkillWithFileAccess | null,
   availableTools: ReadonlySet<string>,
   queueSandboxFiles: SandboxSeedQueue | undefined,
+  runPreflight: SkillPreflightRunner,
 ): Promise<ToolLoopToolResult> {
   const note =
     loaded && result.code === 'skill_loaded'
-      ? await stageSkillScripts(loaded, availableTools.has(EXECUTE_CODE_TOOL), queueSandboxFiles)
+      ? await stageSkillFolder(loaded, {
+          codeExecutionOffered: availableTools.has(EXECUTE_CODE_TOOL),
+          pageRenderingOffered: availableTools.has(RENDER_PAGES_TOOL),
+          queue: queueSandboxFiles,
+          mayEnterSandbox: await skillFolderMayEnterSandbox(loaded.skill),
+          runPreflight,
+        })
       : null;
   return { content: note ? `${result.content}\n${note}` : result.content, isError: result.isError };
+}
+
+function alreadyLoadedSkill(
+  args: Record<string, unknown>,
+  bodyInContext: ((name: string) => boolean) | undefined,
+): string | null {
+  const name = args['action'] === SKILL_LOAD_ACTION ? skillRequestedName(args) : null;
+  return name && bodyInContext?.(name) ? name : null;
 }
 
 function readSkillInstallOverrides(userId: string): Promise<SkillInstallOverrides> {
@@ -2377,6 +2545,7 @@ async function runMcpTool(
     planTier?: string | null;
     usageAttribution?: UsageAttribution;
     webSearchMaxResults?: number;
+    webSearchDefaultResults?: number;
     webSearchRequired?: boolean;
     webSearchDomainPolicy?: ResearchDomainPolicy | null;
     surface?: string | null;
@@ -2403,6 +2572,12 @@ async function runMcpTool(
     healthSpaceProjectId?: string | null;
     latestUserMessage?: string;
     largeFileTurn?: LargeFileToolTurn;
+    skillBodyInContext?: (name: string) => boolean;
+    renderPageBudget?: RenderPageBudget;
+    documentTurn?: DocumentTurnState;
+    servingModel?: string;
+    officeFileToolHidden?: () => boolean;
+    offerOfficeFileTool?: () => void;
   },
 ): Promise<ToolLoopToolResult> {
   executionContext?.signal?.throwIfAborted();
@@ -2410,9 +2585,56 @@ async function runMcpTool(
     if (!availableTools.has(SKILL_TOOL_NAME)) {
       return { content: `Unknown tool: ${SKILL_TOOL_NAME}`, isError: true };
     }
+    const alreadyLoaded = alreadyLoadedSkill(toolCall.args, executionContext?.skillBodyInContext);
+    if (alreadyLoaded) {
+      const repeat = skillAlreadyLoadedResult(alreadyLoaded);
+      return { content: repeat.content, isError: repeat.isError };
+    }
     const userId = executionContext?.userId;
     const queueSandboxFiles = executionContext?.queueSandboxFiles;
     const requestedSkillName = skillRequestedName(toolCall.args);
+    let preflightReady = false;
+    // The preflight goes through the execute_code branch below, so it passes
+    // the same cutover and account gates and runs in the turn's one metered sandbox.
+    const runPreflight: SkillPreflightRunner = async (cell) => {
+      const run = await runMcpTool(
+        {
+          id: `${toolCall.id}:preflight`,
+          qualifiedName: EXECUTE_CODE_TOOL,
+          args: { language: 'python', code: cell },
+        },
+        e2bExecutor,
+        availableTools,
+        undefined,
+        executionContext,
+      );
+      const outcome: SkillPreflightOutcome = run.isError
+        ? { ran: false, reason: run.content }
+        : { ran: true, output: run.content, missing: preflightReportsMissing(run.content) };
+      preflightReady = outcome.ran && !outcome.missing;
+      return outcome;
+    };
+    const loadedWithSandboxNote = async (
+      loadResult: SkillToolResult,
+      loaded: SkillWithFileAccess | null,
+    ): Promise<ToolLoopToolResult> => {
+      const noted = await withSkillSandboxNote(
+        loadResult,
+        loaded,
+        availableTools,
+        queueSandboxFiles,
+        runPreflight,
+      );
+      if (
+        loaded &&
+        loadResult.code === 'skill_loaded' &&
+        !preflightReady &&
+        skillRequiredTools(loaded.skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME)
+      ) {
+        executionContext?.offerOfficeFileTool?.();
+      }
+      return noted;
+    };
     const enabledPluginIds = userId
       ? await listPermittedPluginIds(callerScopedDb(executionContext, userId), userId)
       : null;
@@ -2428,11 +2650,9 @@ async function runMcpTool(
           ...(allowSkill ? { allowSkill } : {}),
         });
     if (result.code === 'skill_loaded' && requestedSkillName) {
-      return withSkillSandboxNote(
+      return loadedWithSandboxNote(
         result,
         await findManagedSkillWithFiles(requestedSkillName, enabledPluginIds),
-        availableTools,
-        queueSandboxFiles,
       );
     }
     if (
@@ -2449,7 +2669,7 @@ async function runMcpTool(
         pluginsAllowed &&
         (await findInstalledDirectorySkillWithFiles(getNeonDb(), userId, requestedSkillName));
       if (directorySkill) {
-        return withSkillSandboxNote(
+        return loadedWithSandboxNote(
           await executeSkillToolWithFiles(
             [directorySkill.skill],
             toolCall.args,
@@ -2457,13 +2677,11 @@ async function runMcpTool(
             directorySkill.access,
           ),
           directorySkill,
-          availableTools,
-          queueSandboxFiles,
         );
       }
       const userSkill = await findUserSkillWithFiles(getNeonDb(), userId, requestedSkillName);
       if (userSkill) {
-        return withSkillSandboxNote(
+        return loadedWithSandboxNote(
           await executeSkillToolWithFiles(
             [userSkill.skill],
             toolCall.args,
@@ -2471,8 +2689,6 @@ async function runMcpTool(
             userSkill.access,
           ),
           userSkill,
-          availableTools,
-          queueSandboxFiles,
         );
       }
     }
@@ -2563,6 +2779,9 @@ async function runMcpTool(
     if (!availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME)) {
       return { content: `Unknown tool: ${MANAGED_OFFICE_FILE_TOOL_NAME}`, isError: true };
     }
+    if (executionContext?.officeFileToolHidden?.() === true) {
+      return { content: SANDBOX_FILE_TOOL_HELD_MESSAGE, isError: false };
+    }
     if (!executionContext?.userId) {
       return { content: 'An authenticated file owner is required.', isError: true };
     }
@@ -2601,6 +2820,9 @@ async function runMcpTool(
           mime_type: persisted.file.mime_type,
           byte_count: persisted.file.byte_count,
         },
+        // Models trained on hosted interpreters write such files as sandbox:
+        // links, which the chat drops and leaves "Download the file" as bare text.
+        note: 'The file is already attached to your reply as a download card. Refer to it by name; do not write a link to it.',
       }),
       isError: false,
       generatedFiles: [persisted.file],
@@ -2612,6 +2834,80 @@ async function runMcpTool(
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
     }
     const outcome = await executeMapSearchTool(toolCall.args, { toolCallId: toolCall.id });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
+  if (isTranslationTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = executeTranslationTool(toolCall.args, { toolCallId: toolCall.id });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
+  if (isTimeTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = executeTimeTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      ...(executionContext?.clientTimeZone
+        ? { userTimeZone: executionContext.clientTimeZone }
+        : {}),
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
+  if (isCurrencyTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = await executeCurrencyTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      signal: executionContext?.signal,
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
+  if (isQuizTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = executeQuizTool(toolCall.args, { toolCallId: toolCall.id });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
+  if (isStockQuoteTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = await executeStockQuoteTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      signal: executionContext?.signal,
+    });
+    return outcome.ok
+      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+      : { content: outcome.content, isError: true };
+  }
+
+  if (isWeatherTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const outcome = await executeWeatherTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      signal: executionContext?.signal,
+    });
     return outcome.ok
       ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
       : { content: outcome.content, isError: true };
@@ -2638,6 +2934,29 @@ async function runMcpTool(
     }
     const card = buildPlacesCard(outcome.payload, { toolCallId: toolCall.id });
     return card ? { content, isError: false, interactiveCard: card } : { content, isError: false };
+  }
+
+  if (isImageSearchTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const billing = placesSearchBilling(executionContext);
+    const outcome = await executeImageSearchTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      turnRef: executionContext?.turnRef ?? executionContext?.requestId,
+      signal: executionContext?.signal,
+      ...(billing ? { billing } : {}),
+    });
+    if (outcome.ok) {
+      return { content: outcome.content, isError: false, interactiveCard: outcome.card };
+    }
+    return outcome.withoutPhotos
+      ? { content: outcome.content, isError: false }
+      : {
+          content: outcome.content,
+          isError: true,
+          ...(outcome.unaffordable ? { unavailable: true } : {}),
+        };
   }
 
   if (isItineraryTool(toolCall.qualifiedName)) {
@@ -2738,8 +3057,12 @@ async function runMcpTool(
     if (!outcome.ok) {
       return { content: `Fetch failed (${outcome.errorCode}): ${outcome.error}`, isError: true };
     }
+    // A fetched page takes its number from the same ledger as a search result,
+    // and the model is told it, or it can only guess which [n] names the page.
+    const position = executionContext?.sourcePositionFor?.(outcome.url);
+    const fenced = fenceFetchedPage(outcome.url, outcome.title, outcome.content);
     return {
-      content: fenceFetchedPage(outcome.url, outcome.title, outcome.content),
+      content: position === undefined ? fenced : `Source [${position}]\n${fenced}`,
       isError: false,
       source: {
         url: outcome.url,
@@ -2766,6 +3089,9 @@ async function runMcpTool(
     }
     const outcome = await executeWebSearch(toolCall.args, {
       maxResults: executionContext?.webSearchMaxResults,
+      ...(executionContext?.webSearchDefaultResults !== undefined
+        ? { defaultResults: executionContext.webSearchDefaultResults }
+        : {}),
       domainPolicy: executionContext?.webSearchDomainPolicy ?? null,
       ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
     });
@@ -2837,6 +3163,11 @@ async function runMcpTool(
       };
     }
     const { executor, cause } = await e2bExecutor();
+    const documentTurn = availableTools.has(RENDER_PAGES_TOOL)
+      ? executionContext?.documentTurn
+      : undefined;
+    const runsCode = toolCall.qualifiedName === EXECUTE_CODE_TOOL;
+    if (documentTurn && executor && runsCode) await recordDocumentBaseline(executor, documentTurn);
     const result = await routeExecutionTool(
       executor,
       toolCall.qualifiedName,
@@ -2844,7 +3175,26 @@ async function runMcpTool(
       undefined,
       cause,
       executionContext?.signal,
+      executionContext?.renderPageBudget,
     );
+    let documentReminder: string | null = null;
+    if (documentTurn && executor && !result.unavailable) {
+      if (runsCode) {
+        await noteSavedDocuments(executor, documentTurn);
+        documentReminder = unrenderedDocumentsReminder(documentTurn);
+      } else if (
+        toolCall.qualifiedName === RENDER_PAGES_TOOL &&
+        result.ok &&
+        typeof toolCall.args['path'] === 'string'
+      ) {
+        markDocumentRendered(documentTurn, toolCall.args['path']);
+      }
+    }
+    const pageImages = result.pageImages ?? [];
+    const pagesViewable =
+      pageImages.length > 0 &&
+      getModelMetadataById(executionContext?.servingModel ?? executionContext?.model)?.capabilities
+        ?.vision === true;
     const referenced =
       result.ok && result.overflow
         ? await referenceOversizedToolResult({
@@ -2858,13 +3208,14 @@ async function runMcpTool(
         : null;
     return {
       content: result.ok
-        ? (referenced?.content ?? (result.output || '(no output)'))
+        ? `${referenced?.content ?? (result.output || '(no output)')}${pageImages.length > 0 && !pagesViewable ? pageImagesNotViewableNote(pageImages.length) : ''}${documentReminder ?? ''}`
         : toolCall.qualifiedName === EXECUTE_CODE_TOOL && !result.unavailable
-          ? `Notebook cell failed. No process exit code is available for a notebook cell. An exception traceback is a cell error, not stderr.\n${result.error ?? 'Execution error'}`
+          ? `Notebook cell failed. No process exit code is available for a notebook cell. An exception traceback is a cell error, not stderr.\n${result.error ?? 'Execution error'}${documentReminder ?? ''}`
           : (result.error ?? 'Execution error'),
       isError: !result.ok,
       ...(referenced?.reference ? { retainedReference: referenced.reference } : {}),
       pngResults: result.pngResults,
+      ...(pagesViewable ? { pageImages } : {}),
       ...(result.unavailable ? { unavailable: true, unavailableFamily: 'execution' as const } : {}),
     };
   }
@@ -3149,7 +3500,14 @@ export function isToolOffered(
     isUrlFetchTool(qualifiedName) ||
     isWebSearchTool(qualifiedName) ||
     isMapSearchTool(qualifiedName) ||
+    isWeatherTool(qualifiedName) ||
+    isStockQuoteTool(qualifiedName) ||
+    isQuizTool(qualifiedName) ||
+    isCurrencyTool(qualifiedName) ||
+    isTimeTool(qualifiedName) ||
+    isTranslationTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
+    isImageSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||
     isClarifyTool(qualifiedName) ||
@@ -3332,6 +3690,14 @@ function recordProviderStepSuccess(input: {
         model: input.attemptRequest.model,
         routeId,
         ttftMs,
+        effort: input.attemptRequest.effort ?? null,
+        requestedEffort: input.processed.requestedEffort ?? null,
+        maxOutputTokens: input.attemptRequest.max_tokens,
+        promptIds: input.processed.promptIds ?? [],
+        usedFallback: input.attemptProcessed.usedFallback,
+        fallbackReason: input.attemptProcessed.fallbackReason ?? null,
+        rotated: input.attemptProcessed !== input.processed,
+        searchPath: offeredSearchPath(input.attemptRequest.tools),
         observationPoint: 'first_provider_line',
         sloTargetMs: TTFT_SLO_TARGET_MS,
         sloBreachMs: TTFT_SLO_BREACH_MS,
@@ -3595,7 +3961,8 @@ async function persistSandboxOutputs(input: {
     }
   }
 
-  const charts = executionChartsToPersist(input.pngResults);
+  const savedImageCount = files.filter((file) => file.mime_type.startsWith('image/')).length;
+  const charts = executionChartsToPersist(input.pngResults, { savedImageCount });
   for (const [index, png] of charts.entries()) {
     try {
       const outcome = await persistGeneratedFileBytes({
@@ -3927,6 +4294,12 @@ export async function* runToolLoop(
   // Schemas are admitted against a byte budget rather than sent whole, so the
   // prompt payload stays bounded as the connected count grows. Nothing is
   // hidden: what is left out is listed on TOOL_DIRECTORY_TOOL_NAME.
+  const toolResultOwner = toolResultOwnerForTurn({
+    userId: options.userId,
+    conversationId: processed.conversationId,
+    requestId: callerContinuation ? turnId : processed.requestId,
+  });
+  const earlierStoredResultsLoaded = listConversationToolResults(toolResultOwner);
   const toolAccessMode =
     schemaTools.length > 0
       ? await accountToolAccessMode(
@@ -3956,12 +4329,7 @@ export async function* runToolLoop(
   const loadedToolNames = new Set(toolSchemaSelection.tools.map((tool) => tool.qualifiedName));
   processed.toolSchemaState = createToolSchemaState(loadedToolNames);
   let deferredToolSchemas = toolSchemaSelection.deferred;
-  const toolResultOwner = toolResultOwnerForTurn({
-    userId: options.userId,
-    conversationId: processed.conversationId,
-    requestId: callerContinuation ? turnId : processed.requestId,
-  });
-  const earlierStoredResults = await listConversationToolResults(toolResultOwner);
+  const earlierStoredResults = await earlierStoredResultsLoaded;
   const offeredMcpToolDefs = (): WebMcpToolDef[] => {
     const loaded = schemaTools.filter((tool) => loadedToolNames.has(tool.qualifiedName));
     const directory = toolDirectoryToolDef(deferredToolSchemas);
@@ -4032,6 +4400,10 @@ export async function* runToolLoop(
     ...(processed.llmRequest.tools ?? []).map(functionToolName).filter(Boolean),
     ...(deferredToolSchemas.length > 0 ? [TOOL_DIRECTORY_TOOL_NAME] : []),
   ]);
+  logger.debug(
+    { requestId: processed.requestId, offeredTools: [...availableTools].sort() },
+    '[tool-loop] tools offered this turn',
+  );
   const externalToolSchemas = new Map<string, unknown>(
     mcpTools.map((tool) => [tool.qualifiedName, tool.inputSchema]),
   );
@@ -4074,6 +4446,20 @@ export async function* runToolLoop(
 
   const messages: ProcessedRequest['llmRequest']['messages'] = [...llmRequest.messages];
   const declinedTools = toolNamesWithResult(messages, (content) => content === TOOL_DENIED_MESSAGE);
+  // Hidden from the model, not removed from availableTools: the document
+  // skills declare create_office_file as a requirement and load only while it is granted.
+  let officeFileToolHidden =
+    availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME) &&
+    availableTools.has(EXECUTE_CODE_TOOL) &&
+    availableTools.has(RENDER_PAGES_TOOL) &&
+    availableTools.has(SKILL_TOOL_NAME) &&
+    !modelNeedsPreloadedFormatSkill(getModelMetadataById(llmRequest.model)?.capabilities) &&
+    !messages.some(
+      (message) =>
+        message.role === 'tool' &&
+        typeof message.content === 'string' &&
+        preflightOfferedOfficeFileTool(message.content),
+    );
   const toolsDeclinedThisTurn = new Set([
     ...declinedTools,
     ...toolNamesWithResult(messages, (content) => content === TOOL_DENIED_WITH_GUIDANCE_MESSAGE),
@@ -4222,6 +4608,7 @@ export async function* runToolLoop(
     let releasedLinesToClient = false;
     let attempt = 0;
     let outputLimitRetryTokens: number | undefined;
+    let toolChoiceReleased = false;
     let identity = beginOperation({ requestId: operationRequestId, parentTaskId: taskId });
     for (;;) {
       const attemptProcessed = servingProcessed;
@@ -4235,10 +4622,33 @@ export async function* runToolLoop(
                 processed,
                 attemptProcessed.chatRequest.model,
               ),
+        tools:
+          attemptProcessed === processed
+            ? stepRequest.tools
+            : retargetToolsToProvider(
+                stepRequest.tools,
+                processed.provider,
+                attemptProcessed.provider,
+                attemptProcessed.llmRequest.model,
+              ),
         model: attemptProcessed.llmRequest.model,
         effort: attemptProcessed.llmRequest.effort,
         thinking: attemptProcessed.llmRequest.thinking,
-        ...(outputLimitRetryTokens !== undefined ? { max_tokens: outputLimitRetryTokens } : {}),
+        max_tokens: boundedAttemptOutputTokens(
+          outputLimitRetryTokens ?? stepRequest.max_tokens,
+          attemptProcessed.llmRequest.model,
+        ),
+        ...(stepRequest.tool_choice !== undefined
+          ? {
+              tool_choice: toolChoiceReleased
+                ? 'auto'
+                : dispatchableToolChoice(
+                    stepRequest.tool_choice,
+                    attemptProcessed.llmRequest.model,
+                    attemptProcessed.llmRequest.thinking?.type,
+                  ),
+            }
+          : {}),
       };
       const attemptStartedAtMs = now();
       let firstProviderLineAtMs: number | undefined;
@@ -4279,6 +4689,7 @@ export async function* runToolLoop(
       };
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
+          markTurnTiming(TURN_TIMING_SEGMENT.providerDispatch);
           const streamDeadlineMs = nestedDeadlineMs(
             PROVIDER_STREAM_DEADLINE_MS,
             maxDurationMs,
@@ -4294,13 +4705,16 @@ export async function* runToolLoop(
                 stepSink,
                 signal,
               );
+              markTurnTiming(TURN_TIMING_SEGMENT.providerConnect);
               return collectProviderStream(
                 providerStream,
                 (entry) => {
                   if (firstProviderLineAtMs === undefined) {
                     firstProviderLineAtMs = now();
                     markFirstToken();
+                    markTurnTiming(TURN_TIMING_SEGMENT.providerFirstLine);
                   }
+                  if (entry.publicTextDelta) markTurnTiming(TURN_TIMING_SEGMENT.providerFirstText);
                   if (holdLeadingLines) {
                     if (heldLeadingChars + entry.line.length > MAX_RETRY_HELD_PROVIDER_CHARS) {
                       releaseHeldLines();
@@ -4326,7 +4740,11 @@ export async function* runToolLoop(
             },
             streamDeadlineMs,
             options.signal,
-            nestedDeadlineMs(PROVIDER_FIRST_TOKEN_DEADLINE_MS, streamDeadlineMs, 0),
+            nestedDeadlineMs(
+              firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs,
+              streamDeadlineMs,
+              0,
+            ),
           );
           if (collected.providerError) {
             const { message, code, retryAfterSeconds } = collected.providerError;
@@ -4410,7 +4828,7 @@ export async function* runToolLoop(
         const currentOutputTokens = attemptRequest.max_tokens;
         const expandedOutputTokens =
           typeof currentOutputTokens === 'number' && Number.isSafeInteger(currentOutputTokens)
-            ? Math.min(resolveMaxOutputTokens(processed.requestedModel), currentOutputTokens * 2)
+            ? Math.min(outputLimitRetryCeiling(processed, attemptRequest), currentOutputTokens * 2)
             : undefined;
         const canExpandPostToolOutput =
           attempt === 0 &&
@@ -4457,9 +4875,9 @@ export async function* runToolLoop(
           result.canonicalText.trim().length === 0;
         if (
           attempt === 0 &&
-          step === FIRST_PROVIDER_STEP &&
+          ((step === FIRST_PROVIDER_STEP && sameRouteEmptyRetryConfigured) ||
+            processed.reasoningRoomInOutputCap === true) &&
           processed.chatSurface === 'web' &&
-          sameRouteEmptyRetryConfigured &&
           processed.chatRequest.max_tokens === undefined &&
           processed.chatRequest.max_completion_tokens === undefined &&
           emptyProviderStep &&
@@ -4480,7 +4898,7 @@ export async function* runToolLoop(
               originalOutputTokens: currentOutputTokens,
               retryOutputTokens: expandedOutputTokens,
             },
-            '[tool-loop] retrying one pre-answer output-limit stop with a larger Free response budget',
+            '[tool-loop] retrying one pre-answer output-limit stop with a larger response budget',
           );
           attempt += 1;
           identity = nextOperationAttempt(identity);
@@ -4536,6 +4954,29 @@ export async function* runToolLoop(
           rootQuotaExhaustedError = err;
         }
         if (
+          !toolChoiceReleased &&
+          classified.code === INVALID_REQUEST_FIELD_CODE &&
+          classified.requestField === 'tool_choice' &&
+          attemptRequest.tool_choice !== undefined &&
+          attemptRequest.tool_choice !== 'auto'
+        ) {
+          toolChoiceReleased = true;
+          logger.error(
+            {
+              requestId: processed.requestId,
+              provider: attemptProcessed.provider,
+              model: attemptRequest.model,
+              step,
+              requestField: classified.requestField,
+              providerMessage: classified.message,
+            },
+            '[tool-loop] provider refused a request field; resending once with tool_choice auto',
+          );
+          attempt += 1;
+          identity = nextOperationAttempt(identity);
+          continue;
+        }
+        if (
           !freePostToolAvailabilityRetryUsed &&
           attempt === 0 &&
           step > FIRST_PROVIDER_STEP &&
@@ -4582,6 +5023,44 @@ export async function* runToolLoop(
   let paragraphBreakPending = false;
   const nativeSourceKeys = new Set<string>();
 
+  let narrationCount = 0;
+  let liveNarrationId: string | null = null;
+  let toolCalledThisTurn = false;
+  const narrationSurface = processed.chatSurface === 'web' || processed.chatSurface === 'desktop';
+
+  function narrationProgressId(): string {
+    if (liveNarrationId) return liveNarrationId;
+    narrationCount += 1;
+    liveNarrationId = cloudAgentRunNarrationProgressId(turnId, narrationCount);
+    return liveNarrationId;
+  }
+
+  async function* emitNarrationDecision(decision: NarrationDecision): AsyncGenerator<Uint8Array> {
+    if (decision.live) {
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'progress-update',
+          progressId: narrationProgressId(),
+          summary: decision.live,
+          status: 'running',
+        }),
+      );
+    }
+    if (decision.narration) {
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'progress-update',
+          progressId: narrationProgressId(),
+          summary: decision.narration,
+          status: 'completed',
+        }),
+      );
+      liveNarrationId = null;
+    }
+    if (decision.withdrawn) liveNarrationId = null;
+    for (const line of decision.emit) yield* emitProviderLine(line);
+  }
+
   async function* emitProviderLine(entry: CollectedProviderLine): AsyncGenerator<Uint8Array> {
     if (paragraphBreakPending && entry.publicTextDelta) {
       paragraphBreakPending = false;
@@ -4609,7 +5088,10 @@ export async function* runToolLoop(
         domainPolicy: processed.webSearchDomainPolicy ?? null,
       }),
     );
-    if (entry.publicTextDelta) publicTextEmitted = true;
+    if (entry.publicTextDelta) {
+      publicTextEmitted = true;
+      markTurnTiming(TURN_TIMING_SEGMENT.firstAnswerLine);
+    }
     if (entry.reasoningDelta) {
       yield encoder.encode(
         eventStream.emit({ type: 'reasoning-delta', delta: entry.reasoningDelta }),
@@ -4666,16 +5148,19 @@ export async function* runToolLoop(
   const turnHistory = readTurnToolHistory(messages, isWebSearchTool, isUrlFetchTool);
   const agiWorkTurn = processed.chatRequest?.work_mode === 'agiwork';
   let webSearchCallsUsed = turnHistory.searchCalls;
-  const webSearchCallBudget = agiWorkTurn
-    ? WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN
-    : WEB_SEARCH_MAX_CALLS_PER_TURN;
+  const webSearchCallBudget = Math.max(
+    processed.webAllowance?.functionSearches ?? 0,
+    agiWorkTurn ? WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN : WEB_SEARCH_MAX_CALLS_PER_TURN,
+  );
   const includedSearchCallsForTurn = includedMonthlySearchCalls(processed.subscriptionTier ?? null);
   let urlFetchCallsUsed = turnHistory.fetchCalls;
-  const urlFetchCallBudget = agiWorkTurn
-    ? URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN
-    : URL_FETCH_MAX_CALLS_PER_TURN;
+  const urlFetchCallBudget = Math.max(
+    processed.webAllowance?.pageFetches ?? 0,
+    agiWorkTurn ? URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN : URL_FETCH_MAX_CALLS_PER_TURN,
+  );
   const turnSourceBudget = webSearchCallBudget * WEB_SEARCH_MAX_RESULTS + urlFetchCallBudget;
   const sourcePositions = new Map<string, number>();
+  let nextSourcePosition = 1;
   const deliveredSourceKeys = new Set<string>();
   /**
    * Numbering a source IS admitting it: a result the turn's source budget will
@@ -4688,22 +5173,34 @@ export async function* runToolLoop(
     const known = sourcePositions.get(key);
     if (known !== undefined) return known;
     if (sourcePositions.size >= turnSourceBudget) return undefined;
-    const next = sourcePositions.size + 1;
+    const next = nextSourcePosition;
+    nextSourcePosition += 1;
     sourcePositions.set(key, next);
     return next;
   };
-  for (const url of turnHistory.deliveredUrls) {
-    sourcePositionFor(url);
-    deliveredSourceKeys.add(normalizeSourceUrlKey(url));
+  // A resumed request keeps the numbers the model was already shown; only a
+  // transcript that printed none is numbered again, after them.
+  for (const { url, position } of turnHistory.deliveredSources) {
+    const key = normalizeSourceUrlKey(url);
+    deliveredSourceKeys.add(key);
+    if (position === undefined || sourcePositions.has(key)) continue;
+    sourcePositions.set(key, position);
+    nextSourcePosition = Math.max(nextSourcePosition, position + 1);
   }
+  for (const { url } of turnHistory.deliveredSources) sourcePositionFor(url);
   const isRetrievedSource = (url: string): boolean => {
     const key = normalizeSourceUrlKey(url);
     return deliveredSourceKeys.has(key) || nativeSourceKeys.has(key);
   };
-  const toolGovernor = createToolTurnGovernor(resolveTurnToolCallCap(agiWorkTurn));
+  const toolGovernor = createToolTurnGovernor(
+    Math.max(resolveTurnToolCallCap(agiWorkTurn), webSearchCallBudget + urlFetchCallBudget),
+  );
   // Provider-native grounding is the model's own decision, so it is counted per
   // step from what the stream reports rather than from a tool call we made.
-  const nativeSearchCap = resolveNativeSearchMaxUses(processed.researchMode === true);
+  const nativeSearchCap = Math.max(
+    processed.webAllowance?.nativeSearches ?? 0,
+    resolveNativeSearchMaxUses(processed.researchMode === true),
+  );
   let nativeSearchUses = 0;
   let nativeSearchSpendSettled = false;
   const nativeSearchSettlementRef = Math.max(0, Math.trunc(options.initialCompletedSteps ?? 0));
@@ -4777,6 +5274,9 @@ export async function* runToolLoop(
           releaseByMs: Date.now() + maxDurationMs + FUNCTION_TEARDOWN_RESERVE_MS,
           ...(processed.freeTrial && freeTrialSpend
             ? { freeTurnHold: { reservation: processed.freeTrial, spend: freeTrialSpend } }
+            : {}),
+          ...(processed.managedUsage
+            ? { parentManagedUsageKey: processed.managedUsage.idempotencyKey }
             : {}),
         }
       : undefined;
@@ -4897,6 +5397,32 @@ export async function* runToolLoop(
     largeFileStagingNotes = [];
     return { ...result, content: `${notes}\n\n${result.content}` };
   }
+  const skillBodyInContext = (name: string): boolean =>
+    messages.some(
+      (message) =>
+        (message.role === 'tool' || message.role === 'system') &&
+        typeof message.content === 'string' &&
+        message.content.includes(skillBodyOpening(name)),
+    );
+  let skillTitles: Promise<ReadonlyMap<string, string>> | undefined;
+  const skillTitleFor = async (args: Record<string, unknown>): Promise<string | undefined> => {
+    const name = typeof args['name'] === 'string' ? args['name'] : null;
+    if (!name) return undefined;
+    skillTitles ??= getManagedSkillCatalog()
+      .then(
+        (catalog) =>
+          new Map(
+            catalog.flatMap((skill) => {
+              const title = managedSkillTitle(skill);
+              return title ? [[skill.name, title] as const] : [];
+            }),
+          ),
+      )
+      .catch(() => new Map<string, string>());
+    return (await skillTitles).get(name);
+  };
+  const turnRenderPageBudget = createRenderPageBudget();
+  const turnDocumentState = createDocumentTurnState();
   const pendingSandboxFiles: SandboxSeedFile[] = [];
   async function flushSandboxSeedFiles(executor: E2BExecutor): Promise<void> {
     const files = pendingSandboxFiles.splice(0);
@@ -5297,6 +5823,16 @@ export async function* runToolLoop(
             prompt_tokens: observedUsage.inputTokens,
             completion_tokens: observedUsage.outputTokens,
             total_tokens: observedUsage.inputTokens + observedUsage.outputTokens,
+            // Prompt caching is billed too; without these a client cannot
+            // explain a short turn's price.
+            ...(observedUsage.cacheReadTokens > 0 || observedUsage.cacheWriteTokens > 0
+              ? {
+                  prompt_tokens_details: {
+                    cached_tokens: observedUsage.cacheReadTokens,
+                    cache_write_tokens: observedUsage.cacheWriteTokens,
+                  },
+                }
+              : {}),
           },
           model: responseModel,
         }),
@@ -5391,8 +5927,9 @@ export async function* runToolLoop(
       processed.toolExecutionObserved = true;
       declinedWithNothingRunSince = false;
     }
-    const readOnly = calls.filter((tc) => isReadOnlyTool(tc.qualifiedName));
-    const mutating = calls.filter((tc) => !isReadOnlyTool(tc.qualifiedName));
+    const runsInCallOrder = sandboxReadsWaitForWrites(calls);
+    const readOnly = calls.filter((tc) => isReadOnlyTool(tc.qualifiedName) && !runsInCallOrder(tc));
+    const mutating = calls.filter((tc) => !isReadOnlyTool(tc.qualifiedName) || runsInCallOrder(tc));
     const servingHarnessId = getRegistryRoute(
       servedRouteId ??
         buildServingRouteId(servingProcessed.provider, servingProcessed.llmRequest.model),
@@ -5419,7 +5956,9 @@ export async function* runToolLoop(
           'running',
           responseModel,
           tc.args,
-          parallelGroup && isReadOnlyTool(tc.qualifiedName) ? parallelGroup : undefined,
+          parallelGroup && isReadOnlyTool(tc.qualifiedName) && !runsInCallOrder(tc)
+            ? parallelGroup
+            : undefined,
         ),
       );
       const category = canonicalToolCategory(tc.qualifiedName, mcpTools);
@@ -5435,6 +5974,7 @@ export async function* runToolLoop(
             category,
             tc.args,
             offeredServerLabel(tc.qualifiedName, mcpTools),
+            tc.qualifiedName === SKILL_TOOL_NAME ? await skillTitleFor(tc.args) : undefined,
           ),
           input: toAgentEventJson(tc.args),
         }),
@@ -5593,6 +6133,9 @@ export async function* runToolLoop(
               planTier: processed.subscriptionTier ?? null,
               usageAttribution: processed.managedUsage?.attribution,
               webSearchMaxResults: processed.freeTrial ? WEB_SEARCH_FREE_MAX_RESULTS : undefined,
+              ...(processed.webAllowance
+                ? { webSearchDefaultResults: processed.webAllowance.resultsPerSearch }
+                : {}),
               webSearchDomainPolicy: processed.webSearchDomainPolicy ?? null,
               surface: processed.chatSurface,
               temporaryChat: processed.conversationIsTemporary === true,
@@ -5613,6 +6156,14 @@ export async function* runToolLoop(
               allowSkill: (skillName) =>
                 agentAllowsSkill(processed.agentTurn?.config ?? null, skillName),
               queueSandboxFiles,
+              skillBodyInContext,
+              renderPageBudget: turnRenderPageBudget,
+              documentTurn: turnDocumentState,
+              servingModel: servingProcessed.llmRequest.model,
+              officeFileToolHidden: () => officeFileToolHidden,
+              offerOfficeFileTool: () => {
+                officeFileToolHidden = false;
+              },
               ...(processed.chatRequest?.client_timezone
                 ? { clientTimeZone: processed.chatRequest.client_timezone }
                 : {}),
@@ -5749,9 +6300,13 @@ export async function* runToolLoop(
     // A tool that could not run is not a tool the model should try again: it
     // leaves the offered set here so the remaining steps go to the answer.
     for (const r of results) {
+      if (r.tc.qualifiedName === EXECUTE_CODE_TOOL && asksForOfficeFileTool(r.content)) {
+        officeFileToolHidden = false;
+      }
       if (!r.unavailable) continue;
       toolGovernor.withdraw(r.tc.qualifiedName, 'unavailable');
       if (r.unavailableFamily !== 'execution') continue;
+      officeFileToolHidden = false;
       for (const tool of llmRequest.tools ?? []) {
         const name = functionToolName(tool);
         if (name && isExecutionTool(name)) toolGovernor.withdraw(name, 'unavailable');
@@ -5902,22 +6457,6 @@ export async function* runToolLoop(
         serverSearchWithoutSources =
           canonicalSources.length === 0 && !requiredSearchNoResults && !serverSearchUnavailable;
       }
-      if (canonicalSources.length > 0) {
-        const queryValue = isWebSearchTool(tc.qualifiedName)
-          ? tc.args['query']
-          : isUrlFetchTool(tc.qualifiedName)
-            ? tc.args['url']
-            : undefined;
-        yield encoder.encode(
-          eventStream.emit({
-            type: 'source-list',
-            toolCallId: tc.id,
-            ...(typeof queryValue === 'string' ? { query: queryValue } : {}),
-            sources: canonicalSources,
-          }),
-        );
-      }
-
       // Searched before fetched, and the two events below go out in that same
       // order, because the browser lists sources in the order they arrive. A
       // ledger position the model was handed has to be the position the reader
@@ -5938,6 +6477,28 @@ export async function* runToolLoop(
           fetchedSources.push(source);
           sourcesAdded = true;
         }
+      }
+
+      // The journal keeps only this event, so a page carries its ledger number
+      // here too: a turn rebuilt from the journal has no other record of which
+      // page each `[n]` names. Read only, never allocated: numbering is above.
+      if (canonicalSources.length > 0) {
+        const queryValue = isWebSearchTool(tc.qualifiedName)
+          ? tc.args['query']
+          : isUrlFetchTool(tc.qualifiedName)
+            ? tc.args['url']
+            : undefined;
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'source-list',
+            toolCallId: tc.id,
+            ...(typeof queryValue === 'string' ? { query: queryValue } : {}),
+            sources: canonicalSources.map((canonical) => {
+              const position = sourcePositions.get(normalizeSourceUrlKey(canonical.url));
+              return position === undefined ? canonical : { ...canonical, position };
+            }),
+          }),
+        );
       }
 
       messages.push({
@@ -5962,6 +6523,12 @@ export async function* runToolLoop(
       if (!isError && interactiveCard && isClarifyTool(tc.qualifiedName)) {
         clarifyTurnCompleted = true;
       }
+    }
+
+    const renderedPages = results.flatMap((r) => r.pageImages ?? []);
+    if (renderedPages.length > 0 && !results.some((r) => r.inputRequired)) {
+      dropStaleRenderedPages(messages);
+      messages.push(renderedPagesMessage(renderedPages));
     }
 
     if (searchSourcesAdded) {
@@ -6655,9 +7222,10 @@ export async function* runToolLoop(
         if (
           !options.resume.guidance?.trim() &&
           toRun.length === settledOnResume.length &&
-          ((mapSearchBatchCompleted &&
-            toRun.every((call) => isMapSearchTool(call.qualifiedName))) ||
-            (clarifyTurnCompleted && toRun.every((call) => isClarifyTool(call.qualifiedName))))
+          // A map card answers its part of the request, not the request: the
+          // model gets one more step (without the map tool) to finish the rest.
+          clarifyTurnCompleted &&
+          toRun.every((call) => isClarifyTool(call.qualifiedName))
         ) {
           yield* flushTerminal('end-turn');
           return;
@@ -6689,17 +7257,23 @@ export async function* runToolLoop(
     }
 
     let step = Math.max(0, Math.trunc(options.initialCompletedSteps ?? 0));
+    const firstStepOfInvocation = step + 1;
     // A resume that carried the spent step count forward WITHOUT raising
     // `maxSteps` cannot advance: the loop test below fails on entry. Pausing
     // such a run again would hand the caller the same dead resume forever, so
     // it falls through to the terminal error instead of checkpointing twice.
     const resumedWithoutStepBudget = step >= maxSteps;
+    markTurnTiming(TURN_TIMING_SEGMENT.loopSetup);
     while (step < maxSteps) {
+      const pauseRequested = options.onPauseCheckpoint
+        ? Promise.resolve().then(() => options.isPauseRequested?.())
+        : undefined;
+      pauseRequested?.catch(() => undefined);
       if (await shouldStopForCancellation()) {
         yield* flushTerminal('cancelled');
         return;
       }
-      if (options.onPauseCheckpoint && (await options.isPauseRequested?.()) === true) {
+      if (options.onPauseCheckpoint && pauseRequested && (await pauseRequested) === true) {
         const pauseChunks: Uint8Array[] = [];
         const pauseEvents: AgentEventEnvelope[] = [];
         for (const line of await harvestGeneratedFilesEvents()) {
@@ -6761,7 +7335,7 @@ export async function* runToolLoop(
             type: 'error',
             message:
               "AGI Work reached this invocation's time limit. Continue in the conversation to resume from the visible results.",
-            code: 'agent_time_budget_reached',
+            code: TURN_TIME_BUDGET_CODE,
             retryable: true,
           }),
         );
@@ -6804,6 +7378,7 @@ export async function* runToolLoop(
       const stepTools = turnTools?.filter(
         (tool) =>
           !declinedTools.has(offeredToolName(tool)) &&
+          !(officeFileToolHidden && offeredToolName(tool) === MANAGED_OFFICE_FILE_TOOL_NAME) &&
           !(mapSearchFoundNoPlaces && isMapSearchTool(offeredToolName(tool))) &&
           (!nativeSearchToolName(tool) || !toolGovernor.isWithdrawn(offeredToolName(tool))),
       );
@@ -6881,6 +7456,7 @@ export async function* runToolLoop(
         }
       }
 
+      markTurnTiming(TURN_TIMING_SEGMENT.stepChecks);
       if (processed.managedUsage) {
         try {
           await reserveManagedUsageProviderStep({
@@ -6907,6 +7483,7 @@ export async function* runToolLoop(
         }
       }
 
+      markTurnTiming(TURN_TIMING_SEGMENT.stepReservation);
       const progressId = `provider-step:${step}`;
       if (showWorkPhases) {
         yield encoder.encode(
@@ -6928,6 +7505,19 @@ export async function* runToolLoop(
       const holdUntilSearchSeen =
         !searchObserved && (searchRetryEligible() || freeWebSearchMustFailClosed);
       const heldProviderLines: CollectedProviderLine[] = [];
+      const turnPredictsToolWork =
+        processed.chatRequest?.work_mode === 'agiwork' ||
+        processed.chatRequest?.office_creation === true ||
+        Boolean(processed.chatRequest?.skill_name) ||
+        processed.researchMode === true ||
+        executionRequirement.required ||
+        searchRequired ||
+        isForcedToolChoice(llmRequest.tool_choice);
+      const narrationHold = createNarrationHold(
+        narrationSurface &&
+          (stepTools?.length ?? 0) > 0 &&
+          (toolCalledThisTurn || turnPredictsToolWork),
+      );
       let heldProviderChars = 0;
       let heldProviderOverflow = false;
       let releasedProviderLines = !holdUntilSearchSeen && !holdForRequiredFreeExecution;
@@ -6953,6 +7543,7 @@ export async function* runToolLoop(
           if (options.signal?.aborted) {
             const completed = await stepPromise.catch(() => undefined);
             if (completed) mergeObservedProviderUsage(observedUsage, completed.usage);
+            yield* emitNarrationDecision(narrationHold.release());
             yield* flushTerminal('cancelled');
             return;
           }
@@ -7005,11 +7596,13 @@ export async function* runToolLoop(
             if (holdForRequiredFreeExecution || heldProviderOverflow) continue;
             if (!searchObserved) continue;
             releasedProviderLines = true;
-            for (const held of heldProviderLines) yield* emitProviderLine(held);
+            for (const held of heldProviderLines) {
+              yield* emitNarrationDecision(narrationHold.accept(held));
+            }
             heldProviderLines.length = 0;
             continue;
           }
-          yield* emitProviderLine(entry);
+          yield* emitNarrationDecision(narrationHold.accept(entry));
         }
         providerStep = await stepPromise;
         mergeObservedProviderUsage(observedUsage, providerStep.usage);
@@ -7044,11 +7637,70 @@ export async function* runToolLoop(
         );
       } catch (err) {
         if (options.shouldPropagateExecutionError?.(err)) throw err;
+        yield* emitNarrationDecision(narrationHold.release());
         if (options.signal?.aborted) {
           yield* flushTerminal('cancelled');
           return;
         }
         const msg = err instanceof Error ? err.message : String(err);
+        if (err instanceof SharedProviderStreamDeadlineError && publicTextEmitted) {
+          logger.warn(
+            {
+              provider: servingProcessed.provider,
+              model: servingProcessed.chatRequest.model,
+              step,
+            },
+            '[tool-loop] turn time ran out mid-answer; the answer stays continuable',
+          );
+          yield encoder.encode(
+            sseData({
+              choices: [{ delta: {}, finish_reason: TIME_LIMIT_FINISH_REASON, index: 0 }],
+              model: responseModel,
+            }),
+          );
+          yield* flushTerminal('max-tokens');
+          return;
+        }
+        if (
+          err instanceof SharedProviderStreamDeadlineError &&
+          options.onInvocationCheckpoint &&
+          step > firstStepOfInvocation
+        ) {
+          logger.warn(
+            {
+              provider: servingProcessed.provider,
+              model: servingProcessed.chatRequest.model,
+              step,
+            },
+            '[tool-loop] provider step outran the invocation budget; rerunning it in a fresh invocation',
+          );
+          if (showWorkPhases) {
+            yield encoder.encode(
+              eventStream.emit({
+                type: 'progress-update',
+                progressId,
+                summary: 'Continuing with more time',
+                status: 'completed',
+              }),
+            );
+          }
+          for (const line of await harvestGeneratedFilesEvents()) {
+            yield encoder.encode(line);
+          }
+          await recordGroundingSpend(true);
+          // The cut step counts as spent: its provider operation is journaled
+          // as failed under `provider:<step>`, and reusing that key would
+          // replay the failure instead of running the step again.
+          await options.onInvocationCheckpoint({
+            toolSchemaState: createToolSchemaState(loadedToolNames),
+            sessionId,
+            turnId,
+            nextEventSequence: eventStream.nextSequence(),
+            completedSteps: step,
+            messages: messages.map((message) => ({ ...message })),
+          });
+          return;
+        }
         const classified: ClassifiedError =
           err instanceof SharedProviderStreamDeadlineError
             ? {
@@ -7059,11 +7711,14 @@ export async function* runToolLoop(
                 message: msg,
               }
             : classifyError(err);
-        const mappedUpstream = mapClassifiedUpstreamError(classified, servingProcessed.provider, {
-          requestedModel: processed.requestedModel,
-          isolatedCredential: servedOnIsolatedPromotionCredential(servingProcessed),
-          answerStarted: publicTextEmitted,
-        });
+        const mappedUpstream =
+          err instanceof SharedProviderStreamDeadlineError
+            ? turnTimeBudgetStopError()
+            : mapClassifiedUpstreamError(classified, servingProcessed.provider, {
+                requestedModel: processed.requestedModel,
+                isolatedCredential: servedOnIsolatedPromotionCredential(servingProcessed),
+                answerStarted: publicTextEmitted,
+              });
         const streamError = streamErrorFrame(mappedUpstream, classified.retryable);
         logger.error(
           {
@@ -7248,9 +7903,15 @@ export async function* runToolLoop(
           return;
         }
         releasedProviderLines = true;
-        for (const held of heldProviderLines) yield* emitProviderLine(held);
+        for (const held of heldProviderLines) {
+          yield* emitNarrationDecision(narrationHold.accept(held));
+        }
         heldProviderLines.length = 0;
       }
+
+      const stepEndsInToolCall = finishReason === 'tool_calls' && pendingToolCalls.length > 0;
+      yield* emitNarrationDecision(narrationHold.finish(stepEndsInToolCall));
+      if (stepEndsInToolCall || narrationHold.narrated) toolCalledThisTurn = true;
 
       if (
         !callerContinuation &&
@@ -7323,7 +7984,7 @@ export async function* runToolLoop(
         );
       }
 
-      if (publicTextTail) {
+      if (publicTextTail && !narrationHold.narrated) {
         deliveredTextTail = (deliveredTextTail + publicTextTail).slice(-DELIVERED_TEXT_TAIL_CHARS);
         yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: publicTextTail }));
       }
@@ -7648,9 +8309,8 @@ export async function* runToolLoop(
         }
 
         if (
-          (mapSearchBatchCompleted &&
-            callsToSettle.every((call) => isMapSearchTool(call.qualifiedName))) ||
-          (clarifyTurnCompleted && callsToSettle.every((call) => isClarifyTool(call.qualifiedName)))
+          clarifyTurnCompleted &&
+          callsToSettle.every((call) => isClarifyTool(call.qualifiedName))
         ) {
           yield* flushTerminal('end-turn');
           return;

@@ -92,7 +92,7 @@ class ChatErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundary
             Something went wrong in the chat.
           </p>
           <p className="text-xs text-[var(--chat-text-muted)]">
-            {toUserMessage(this.state.error, 'An unexpected error occurred. Try again.')}
+            {toUserMessage(this.state.error, 'Try again.')}
           </p>
           <button
             type="button"

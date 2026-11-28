@@ -9,7 +9,11 @@ import {
   MAP_SEARCH_MAX_ZOOM,
   MAP_SEARCH_MIN_ZOOM,
   cardLeadsProse,
+  currencyPairCardBody,
+  groupCurrencyCards,
   isResolvedPlace,
+  legacyTranslationCardBody,
+  weatherCardView,
   walkAnswerUiBlocks,
   type AnswerUiCardBody,
   type AnswerUiValue,
@@ -40,6 +44,11 @@ import { openItineraryRoute } from './cards/mapHandoff';
 import { PlacesCard } from './cards/PlacesCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { McpAppCard } from './cards/McpAppCard';
+import { TranslationCard } from './cards/TranslationCard';
+import { CurrencyCard } from './cards/CurrencyCard';
+import { WeatherCard } from './cards/WeatherCard';
+import { WebImageRow } from './cards/WebImageRow';
+import { placedWebImageCardIds } from './cards/webImages';
 import {
   FRAME_HEIGHT,
   SINGLE_STOP_ZOOM,
@@ -1024,15 +1033,15 @@ export function InteractiveCardBlock({
   placement?: 'before-prose' | 'after-prose';
 } & CardMessage) {
   const colors = useThemeColors();
-  const placedCards = useMemo(
-    () =>
-      placement === undefined
-        ? cards
-        : cards.filter(
-            (card) => cardLeadsProse(card, textOffsets) === (placement === 'before-prose'),
-          ),
-    [cards, placement, textOffsets],
-  );
+  const placedCards = useMemo(() => {
+    const inlineRows = placedWebImageCardIds(cards, assistantText);
+    const separate = cards.filter((card) => !inlineRows.has(card.cardId));
+    return placement === undefined
+      ? separate
+      : separate.filter(
+          (card) => cardLeadsProse(card, textOffsets) === (placement === 'before-prose'),
+        );
+  }, [cards, placement, textOffsets, assistantText]);
   const wantsMapTiles = useMemo(
     () =>
       placedCards.some(
@@ -1064,6 +1073,7 @@ export function InteractiveCardBlock({
     },
     [onSendMessage, canLoadManagedCloudTiles, savedChat, canRespond, conversationId, messageId],
   );
+  const cardRuns = useMemo(() => groupCurrencyCards(placedCards), [placedCards]);
   if (!placedCards.length) return null;
 
   return (
@@ -1073,7 +1083,11 @@ export function InteractiveCardBlock({
         setCardWidth((current) => (current === nextWidth ? current : nextWidth));
       }}
     >
-      {placedCards.map((card) => {
+      {cardRuns.map((run) => {
+        if (run.type === 'currency-table') {
+          return <CurrencyCard key={run.key} view={run.view} />;
+        }
+        const { card } = run;
         if (card.recognized && card.kind === 'clarify.v1') {
           return (
             <ClarifyCard
@@ -1086,7 +1100,37 @@ export function InteractiveCardBlock({
             />
           );
         }
+        if (card.recognized && card.kind === 'web-images.v1') {
+          return <WebImageRow key={card.cardId} body={card.body} />;
+        }
+        if (card.recognized && card.kind === 'translation.v1') {
+          return <TranslationCard key={card.cardId} body={card.body} />;
+        }
         if (card.recognized && card.kind === 'answer-ui.v1') {
+          const legacyTranslation = legacyTranslationCardBody(card);
+          if (legacyTranslation) {
+            return <TranslationCard key={card.cardId} body={legacyTranslation} />;
+          }
+          const weather = weatherCardView(card);
+          if (weather) {
+            return <WeatherCard key={card.cardId} view={weather} />;
+          }
+          const currency = currencyPairCardBody(card);
+          if (currency) {
+            return (
+              <AnswerUiCard
+                key={card.cardId}
+                cardId={card.cardId}
+                body={currency}
+                label={card.fallback.headline}
+                send={answerUiSend(card.cardId)}
+                tileBaseUrl={tileBaseUrl}
+                tileAccess={tileAccess}
+                messageId={messageId}
+                groupNumberInputs
+              />
+            );
+          }
           return (
             <AnswerUiCard
               key={card.cardId}

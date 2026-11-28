@@ -137,7 +137,7 @@ describe('real document editor bindings to Preview recovery', () => {
     seedDocument('# Notes\n\n$x$');
     const panel = render(<RealDocumentPanel />);
     fireEvent.click(screen.getByTestId('artifact-edit-document'));
-    await screen.findByText(/This document uses formatting the document editor cannot keep/);
+    await screen.findByText(/Opens as Markdown because the editor can't keep/);
     await waitFor(() => expect(screen.getByTestId('artifact-source-editor')).toBeInTheDocument());
     expect(screen.queryByTestId('artifact-document-editor')).not.toBeInTheDocument();
     expect(localStorage.getItem(documentKey)).toBeNull();

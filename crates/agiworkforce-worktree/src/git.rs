@@ -517,7 +517,7 @@ pub fn set_host_git_config_dir(dir: PathBuf) {
 }
 
 /// The directory host git's own configuration file lives in: the one the
-/// host named with [`set_host_git_config_dir`], else `~/.agiworkforce/git`.
+/// host named with [`set_host_git_config_dir`], else `$AGIWORKFORCE_HOME/git`, else `~/.agiworkforce/git`.
 /// Every sandbox the CLI and the desktop build keeps
 /// it read-only (the CLI's `protected_paths_for`, the desktop's
 /// `protected_config_paths`), so no sandboxed command can rewrite what host
@@ -526,11 +526,33 @@ pub fn host_git_config_dir() -> Option<PathBuf> {
     if let Some(dir) = HOST_GIT_CONFIG_DIR.get() {
         return Some(dir.clone());
     }
-    std::env::var_os("HOME")
-        .filter(|home| !home.is_empty())
-        .or_else(|| std::env::var_os("USERPROFILE").filter(|home| !home.is_empty()))
-        .map(PathBuf::from)
-        .filter(|home| home.is_absolute())
+    fallback_git_config_dir(
+        std::env::var_os("AGIWORKFORCE_HOME"),
+        std::env::var_os("HOME"),
+        std::env::var_os("USERPROFILE"),
+    )
+}
+
+/// A CLI run with its own config root (`AGIWORKFORCE_HOME`) can reach host git,
+/// `agi doctor` for one, before it names the directory. Falling back to the
+/// default root then put that run's hook setting in the user's real
+/// `~/.agiworkforce`, outside the root it was started with.
+fn fallback_git_config_dir(
+    agiworkforce_home: Option<OsString>,
+    home: Option<OsString>,
+    user_profile: Option<OsString>,
+) -> Option<PathBuf> {
+    let absolute = |value: Option<OsString>| {
+        value
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    if let Some(root) = absolute(agiworkforce_home) {
+        return Some(root.join("git"));
+    }
+    absolute(home)
+        .or_else(|| absolute(user_profile))
         .map(|home| home.join(".agiworkforce").join("git"))
 }
 
@@ -1074,6 +1096,30 @@ pub(crate) mod test_support {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_own_config_root_keeps_host_git_settings_inside_it() {
+        assert_eq!(
+            fallback_git_config_dir(
+                Some(OsString::from("/tmp/agi-root")),
+                Some(OsString::from("/Users/someone")),
+                None,
+            ),
+            Some(PathBuf::from("/tmp/agi-root/git")),
+        );
+        assert_eq!(
+            fallback_git_config_dir(None, Some(OsString::from("/Users/someone")), None),
+            Some(PathBuf::from("/Users/someone/.agiworkforce/git")),
+        );
+        assert_eq!(
+            fallback_git_config_dir(
+                Some(OsString::from("relative")),
+                Some(OsString::from("/Users/someone")),
+                None,
+            ),
+            Some(PathBuf::from("/Users/someone/.agiworkforce/git")),
+        );
+    }
     use super::*;
     use agiworkforce_sandbox_policy::host_path::trusted_path_entries;
 

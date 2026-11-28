@@ -23,6 +23,7 @@ import {
   isPrivateObjectStorageConfigured,
 } from './object-storage';
 import { OBJECT_STORAGE_REQUEST_TIMEOUT_MS } from './object-storage-timeouts';
+import { FILE_PAGE_PREVIEW_MIME_TYPES } from '@agiworkforce/cloud-contracts';
 
 export interface StoredMedia {
   url: string;
@@ -337,6 +338,55 @@ export async function storeMediaFile(params: {
   return { url: pathname, pathname, byteSize, contentType };
 }
 
+const PAGE_PREVIEW_OBJECT_EXTENSION = 'pages';
+const PAGE_PREVIEW_OBJECT_CONTENT_TYPE = 'application/octet-stream';
+const PAGE_PREVIEWED_EXTENSIONS: ReadonlySet<string> = new Set(
+  FILE_PAGE_PREVIEW_MIME_TYPES.map(extForMime),
+);
+
+/**
+ * The object that holds a file's rendered page previews lives beside the file
+ * and shares its key, so deleting the file deletes it and nothing else has to
+ * remember it. Only the document types that get previews have one.
+ */
+export function pagePreviewPathname(pathname: string): string | null {
+  const match =
+    /^((?:private-media|local-dev-media)\/file\/[a-f0-9]{32}\/[0-9a-f-]{36})\.([a-z0-9]+)$/i.exec(
+      pathname,
+    );
+  if (!match || !PAGE_PREVIEWED_EXTENSIONS.has(match[2]!.toLowerCase())) return null;
+  return `${match[1]}.${PAGE_PREVIEW_OBJECT_EXTENSION}`;
+}
+
+export async function storePagePreviewObject(params: {
+  pathname: string;
+  data: Buffer;
+}): Promise<{ pathname: string; byteSize: number } | null> {
+  const sibling = pagePreviewPathname(params.pathname);
+  if (!sibling) return null;
+  if (sibling.startsWith(LOCAL_MEDIA_PREFIX)) {
+    const localPath = localPathForStoragePathname(sibling);
+    if (!localPath) throw new Error('Could not resolve the local media storage path.');
+    await mkdir(path.dirname(localPath), { recursive: true });
+    await writeFile(localPath, params.data);
+  } else {
+    await putPrivateObject({
+      key: sibling,
+      data: params.data,
+      contentType: PAGE_PREVIEW_OBJECT_CONTENT_TYPE,
+    });
+  }
+  return { pathname: sibling, byteSize: params.data.byteLength };
+}
+
+export async function streamPagePreviewRange(
+  pathname: string,
+  range: { start: number; end: number },
+): ReturnType<typeof streamStoredMedia> {
+  const sibling = pagePreviewPathname(pathname);
+  return sibling ? streamStoredMedia(sibling, range) : null;
+}
+
 export function authenticatedMediaUrl(mediaAssetId: string): string {
   return `/api/files/${mediaAssetId}`;
 }
@@ -520,7 +570,24 @@ export async function streamStoredMedia(
   };
 }
 
+async function deletePagePreviewObject(pathname: string): Promise<void> {
+  const sibling = pagePreviewPathname(pathname);
+  if (!sibling) return;
+  if (sibling.startsWith(LOCAL_MEDIA_PREFIX)) {
+    const localPath = localPathForStoragePathname(sibling);
+    if (!localPath) throw new Error('Invalid local media storage path.');
+    try {
+      await unlink(localPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    return;
+  }
+  await deletePrivateObject(sibling);
+}
+
 export async function deleteStoredMedia(pathname: string): Promise<void> {
+  await deletePagePreviewObject(pathname);
   if (pathname.startsWith(LOCAL_MEDIA_PREFIX)) {
     const localPath = localPathForStoragePathname(pathname);
     if (!localPath) throw new Error('Invalid local media storage path.');

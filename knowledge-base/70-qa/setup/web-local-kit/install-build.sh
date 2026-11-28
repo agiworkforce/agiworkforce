@@ -2,7 +2,7 @@
 # Install dependencies and make one compiled web build in the checkout named by AGI_CHECKOUT.
 # Usage: install-build.sh [skip-install]
 set -u
-W=${AGI_CHECKOUT:-$HOME/Desktop/agiworkforce}
+W=${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}
 L=$HOME/.cache/agi-audit/web-lane/logs
 mkdir -p "$L"
 cd "$W" || exit 2

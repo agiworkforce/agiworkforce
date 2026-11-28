@@ -71,6 +71,7 @@ export type IncompleteTurnCause =
   | 'accountLimit'
   | 'sharedFreeAllowance'
   | 'interrupted'
+  | 'timeBudget'
   | 'emptyResponse';
 
 /**
@@ -85,6 +86,7 @@ export const INCOMPLETE_TURN_CAUSE_BY_ERROR_CODE: Readonly<Record<string, Incomp
   provider_quota_exhausted: 'rateLimit',
   free_allowance_exhausted: 'sharedFreeAllowance',
   stream_interrupted: 'interrupted',
+  agent_time_budget_reached: 'timeBudget',
   provider_overloaded: 'providerOutage',
   provider_unreachable: 'providerOutage',
   provider_error: 'providerOutage',
@@ -147,6 +149,8 @@ const INCOMPLETE_TURN_MESSAGE_BY_CAUSE: Readonly<Record<IncompleteTurnCause, str
     "The free model has used up the allowance everyone on the Free plan shares, so this is not a limit on your account. It resets on the provider's schedule. Try again later, or use your own provider key.",
   interrupted:
     'The response stopped part way through. The part that arrived is kept above. Retry to get a complete answer.',
+  timeBudget:
+    'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.',
   emptyResponse: 'The model returned no response for this turn. Retry, or rephrase your message.',
 };
 

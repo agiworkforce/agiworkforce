@@ -20,7 +20,7 @@ The chat turn pipeline is everything between the user pressing Send in a Cloud-m
 - The same route serves Web, Desktop (Electron loads the hosted web app), Mobile, the Chrome extension and the VS Code extension. [code] (apps/mobile/services/streaming.ts:402; apps/desktop/src/api/cloudApi.ts:903; apps/extension-vscode/src/utils/api.ts:1115). The surface is read from the `X-AGI-Surface` header and the credential (lib/request-surface.ts) [code].
 - Model and provider agnostic: callers send a model id or an Auto alias; routing resolves it against the generated catalog (packages/ai/model-registry/catalog/*, packages/contracts/types/src/models.json). No model identifier is named on this page on purpose. [requirement] (AGENTS.md section 4; docs/architecture/provider-routing.md)
 
-There is a separate free-quota path for promotional offerings: the web client sends those to /api/models/free-quota/completions (or /api/models/experiential-free/completions) instead. [code] (apps/web/features/chat/lib/free-quota-selection.ts:40-46). Its internals are out of scope here.
+There is a separate free-quota path for promotional offerings: the web client sends those to /api/models/free-quota/completions instead. [code] (apps/web/features/chat/lib/free-quota-selection.ts:9-14). Its internals are out of scope here.
 
 ## How it works today
 
@@ -105,7 +105,7 @@ One reservation (`reserveManagedUsageRequest`) is taken in request processing, k
 | Run control endpoints | api:POST /api/llm/v1/chat/completions/approve, /resume-input, /resume-caller, /resume-device, api:GET and POST /api/llm/v1/chat/completions/runs/{runId} (GET status, POST cancel), .../runs/{runId}/pause, /resume, /steer, /archive, /resume/stream | [code] (directory listing; runs/[runId]/route.ts:111-112) |
 | Guest route | api:POST /api/llm/v1/chat/completions/guest (not read) | [unknown] behaviour |
 | Other apps' clients | file:apps/mobile/services/streaming.ts; file:apps/desktop/src/api/cloudApi.ts and runtime/CloudRuntime.ts (Tauri build only); file:apps/extension-vscode/src/utils/api.ts; shared hook file:packages/ui/unified-chat/src/hooks/useChat.ts with ChatRuntime interface (packages/ui/unified-chat/src/lib/runtime.ts:127) | [code] |
-| Tests (exist; not run by this author) | test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts; route.first-token-deadline.test.ts; route.free-quota-first.test.ts; stream-transform.byte-parity.test.ts; stream-transform.upstream-error.test.ts; test:.../lib/request-processor.memory.test.ts; turn-context.test.ts; assistant-turn-persistence.finish-reason.test.ts; test:apps/web/lib/hooks/useChatStream.local.test.ts | [code] |
+| Tests (exist; not run by this author) | test:apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts; route.first-token-deadline.test.ts; stream-transform.byte-parity.test.ts; stream-transform.upstream-error.test.ts; test:.../lib/request-processor.memory.test.ts; turn-context.test.ts; assistant-turn-persistence.finish-reason.test.ts; test:apps/web/lib/hooks/useChatStream.local.test.ts | [code] |
 
 ## Data and state
 

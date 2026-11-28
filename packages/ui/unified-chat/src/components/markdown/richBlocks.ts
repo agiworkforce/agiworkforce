@@ -276,3 +276,119 @@ export function richBlocksAsPlainText(markdown: string): string {
   }
   return output.join('\n');
 }
+
+const PROSE_SUBJECT_LINE = /^\s*(?:\*\*|__)?Subject:(?:\*\*|__)?\s*(.+?)\s*(?:\*\*|__)?\s*$/i;
+const PROSE_GREETING_LINE =
+  /^\s*(?:hi|hello|hey|dear|good (?:morning|afternoon|evening)|greetings)\b[^\n]{0,80}[,!:]?\s*$/i;
+const PROSE_SIGN_OFF_LINE =
+  /^\s*(?:thanks(?: so much| again)?|thank you(?: so much| again)?|many thanks|with thanks|best|best regards|best wishes|kind regards|warm regards|warmest regards|regards|sincerely|sincerely yours|yours sincerely|yours truly|yours faithfully|respectfully yours|cheers|all the best|warmly|respectfully|take care)[,.!]?\s*$/i;
+
+const PROSE_LABEL_LINE =
+  /^\s*(?:#{1,6}\s|(?:\*\*|__)[^*_]+(?:\*\*|__)\s*:?\s*$|\d+\.\s+(?:\*\*|__))/;
+const PROSE_NAME_MAX_LENGTH = 60;
+const PROSE_NAME_MAX_LINES = 4;
+const PROSE_GREETING_LOOKAHEAD = 3;
+
+function linesInsideFences(lines: readonly string[]): boolean[] {
+  const inside: boolean[] = [];
+  let fence: OpenFence | null = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (fence === null) {
+      fence = opensFence(line, index);
+      inside.push(fence !== null);
+      continue;
+    }
+    inside.push(true);
+    if (closesFence(line, fence)) fence = null;
+  }
+  return inside;
+}
+
+function proseDraftAt(
+  lines: readonly string[],
+  subjectAt: number,
+  inFence: readonly boolean[],
+): { fence: string; end: number } | null {
+  let greetingAt = -1;
+  for (
+    let i = subjectAt + 1;
+    i < Math.min(lines.length, subjectAt + PROSE_GREETING_LOOKAHEAD + 1);
+    i += 1
+  ) {
+    if (inFence[i]) return null;
+    if (lines[i]!.trim() === '') continue;
+    if (PROSE_GREETING_LINE.test(lines[i]!)) greetingAt = i;
+    break;
+  }
+  if (greetingAt < 0) return null;
+  let limit = lines.length;
+  for (let i = greetingAt + 1; i < lines.length; i += 1) {
+    if (inFence[i] || PROSE_SUBJECT_LINE.test(lines[i]!)) {
+      limit = i;
+      break;
+    }
+  }
+  let signOffAt = -1;
+  for (let i = greetingAt + 2; i < limit; i += 1) {
+    if (PROSE_SIGN_OFF_LINE.test(lines[i]!)) {
+      signOffAt = i;
+      break;
+    }
+  }
+  if (signOffAt < 0) return null;
+  let nameLimit = limit;
+  if (limit < lines.length && PROSE_SUBJECT_LINE.test(lines[limit]!)) {
+    while (nameLimit > signOffAt + 1 && lines[nameLimit - 1]!.trim() === '') nameLimit -= 1;
+    nameLimit -= 1;
+  }
+  let end = signOffAt;
+  for (
+    let i = signOffAt + 1;
+    i < Math.min(nameLimit, signOffAt + PROSE_NAME_MAX_LINES + 1);
+    i += 1
+  ) {
+    const line = lines[i]!.trim();
+    if (line === '' || line.length > PROSE_NAME_MAX_LENGTH || PROSE_LABEL_LINE.test(line)) break;
+    end = i;
+  }
+  const subject = PROSE_SUBJECT_LINE.exec(lines[subjectAt]!)![1]!
+    .replace(/\*\*|__/g, '')
+    .trim();
+  const body = lines
+    .slice(greetingAt, end + 1)
+    .map((line) => line.replace(/\s+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n');
+  if (body.includes('```')) return null;
+  return { fence: ['```email', 'To:', `Subject: ${subject}`, '', body, '```'].join('\n'), end };
+}
+
+/**
+ * An email the model drafted as plain prose ("Subject: ..." then a greeting,
+ * the body and a sign-off) is rewritten as an ```email fence, so it shows as
+ * the email card the user can edit, copy or open in their mail app. Every such
+ * draft in the answer is promoted, beside any the model already fenced, and
+ * the label lines between drafts ("Formal", "Friendly") stay as written.
+ */
+export function promoteProseEmailDraft(markdown: string): string {
+  if (!/Subject:/i.test(markdown)) return markdown;
+  const lines = markdown.split('\n');
+  const inFence = linesInsideFences(lines);
+  const output: string[] = [];
+  let promoted = false;
+  for (let index = 0; index < lines.length; index += 1) {
+    const draft =
+      !inFence[index] && PROSE_SUBJECT_LINE.test(lines[index]!)
+        ? proseDraftAt(lines, index, inFence)
+        : null;
+    if (draft) {
+      output.push(draft.fence);
+      index = draft.end;
+      promoted = true;
+      continue;
+    }
+    output.push(lines[index]!);
+  }
+  return promoted ? output.join('\n').trim() : markdown;
+}

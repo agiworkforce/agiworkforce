@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { classifyImageToolIntent, imageToolIntentAllows } from '@agiworkforce/routing';
 import {
   isChatImageMimeType,
   parseInteractiveCardDelta,
@@ -131,7 +130,7 @@ function generateImageToolDefinition(aspectRatios: readonly string[]) {
     function: {
       name: GENERATE_IMAGE_TOOL_NAME,
       description:
-        "Create one image resource from a description and show it to the user in the chat. Use it only when the user's requested output is a picture: a photo-style image, illustration, artwork, logo, poster or icon, or asks you to draw one. For multiple distinct images, call once per requested item in the user's order, with one subject per call. Render those returned image URLs in separate rows of a gallery fence (caption | image URL | description); a gallery layout is rendered by the chat, not generated as a picture. Never substitute one collage for separately requested images. Make a collage only when the user explicitly asks for a collage. Writing, emails, documents, reusable prompts and copyable snippets are text, even when they describe images. Functional interfaces, screens, apps, web page mockups, dashboards, charts, graphs, diagrams, tables, forms, cards, carousels and rendering galleries use inline blocks or live artifacts. An explicit picture request may depict interface concepts. Words such as render, visual, gallery or artifact do not request a generated picture. Write the prompt as a complete, specific description of this one image, including subject, setting, style, composition and any text that must appear in it. The image appears in the chat by itself, so afterwards reply briefly without describing it at length or repeating a standalone link. Each image uses the account's credits.",
+        "Make a new picture (photo, illustration, artwork, logo, poster or icon) and show it in the chat. Use it when the person asks you to create, draw or generate a picture. Do not use it to describe, critique or answer a question about a picture, to write text or prompts, or for diagrams, charts, interfaces and tables, which use inline blocks or artifacts. To change a picture that is already in this chat, use the edit tool instead. For several distinct pictures, call it once per picture in the person's order, then lay the returned URLs out in a gallery fence (caption | image URL | description); make a collage only if asked. Write the prompt as a complete description of the one picture: subject, setting, style, composition and any text in it. The picture appears in the chat by itself, so reply in a sentence or two. Each picture uses the account's credits.",
       parameters: {
         type: 'object',
         properties: {
@@ -161,7 +160,7 @@ function editImageToolDefinition() {
     function: {
       name: EDIT_IMAGE_TOOL_NAME,
       description:
-        "Change an existing image and show the result to the user in the chat. Use it when the user asks to change, restyle, fix, extend or add to an image they attached or one made earlier in this conversation. Write the prompt as the full intended result, saying what should change and what should stay the same. The result appears in the chat by itself, so afterwards reply briefly. Each edit uses the account's credits.",
+        "Change a picture that is already in this chat, one the person attached or one made earlier, and show the result. Use it when the person asks for a change to that picture, such as another colour, background, style, object or framing. Do not use it to describe, critique or answer a question about the picture, or to make a new, unrelated picture. Say in the prompt what should change and what should stay the same. If there is no picture in this chat, the call returns an error you should explain to the person. The result appears in the chat by itself, so reply in a sentence or two. Each edit uses the account's credits.",
       parameters: {
         type: 'object',
         properties: {
@@ -356,24 +355,11 @@ export async function executeImageChatTool(
 ): Promise<ImageChatToolOutcome> {
   const surface = context.surface ? IMAGE_TOOL_SURFACES[context.surface] : undefined;
   if (!surface) return refused('Images cannot be made in this app.', true);
-  const intent = classifyImageToolIntent(context.userMessage);
-  if (intent === null) {
-    return refused(
-      'The user did not request a generated picture or an image edit. Answer with text, inline blocks or a complete artifact. No image was generated and no image credits were used.',
-    );
-  }
-
   const operation: ImageCardOperation = toolName === EDIT_IMAGE_TOOL_NAME ? 'edit' : 'generate';
   let prompt: string;
   let request: Record<string, unknown>;
   let aspectRatio: string | undefined;
   if (operation === 'generate') {
-    const hasSourceImage = intent === 'continuation' && (await imageChatSourceAvailable(context));
-    if (!imageToolIntentAllows(intent, operation, hasSourceImage)) {
-      return refused(
-        'This image call is not authorized by the user request and an available source image. No image was generated and no image credits were used.',
-      );
-    }
     const parsed = GenerateImageInputSchema.safeParse(args);
     if (!parsed.success) {
       return refused(
@@ -389,11 +375,6 @@ export async function executeImageChatTool(
     };
   } else {
     const parsed = EditImageInputSchema.safeParse(args);
-    if (!imageToolIntentAllows(intent, operation, true)) {
-      return refused(
-        'The user requested a new picture rather than an edit. No source image was read or sent to the image service.',
-      );
-    }
     if (!parsed.success) {
       return refused(
         `${EDIT_IMAGE_TOOL_NAME} needs a non-empty "prompt" of at most ${IMAGE_TOOL_PROMPT_MAX_LENGTH} characters, and "image_asset_id" when given must be an asset_id from an earlier image result.`,
@@ -402,7 +383,7 @@ export async function executeImageChatTool(
     const source = await editSource(context, parsed.data.image_asset_id);
     if (!source) {
       return refused(
-        'The requested source image is not available in this turn or conversation. Use the attached image without image_asset_id, or a verified image from this conversation. No image was generated and no image credits were used.',
+        'There is no picture in this chat to change: none is attached and none was made here, or the asset_id given is not one from this chat. Tell the user, and offer to make a new picture instead. No image was generated and no image credits were used.',
       );
     }
     prompt = parsed.data.prompt;

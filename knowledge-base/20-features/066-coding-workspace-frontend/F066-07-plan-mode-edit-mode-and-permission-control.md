@@ -62,7 +62,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Where to find it**
 
-- Web Code page, cloud environment: the composer control labelled 'Approval mode' (apps/web/features/code/code-surface.ts:170) opens a menu titled 'Mode' (code-surface.ts:242). Rows: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts) and 'Plan' (code-surface.ts:243). The Plan row is shown only when the page can take a turn mode (apps/web/features/code/components/CodeComposer.tsx:1457-1468).
+- Web Code page, cloud environment: the composer control labelled 'Approval mode' (apps/web/features/code/code-surface.ts:170) opens a menu titled 'Mode' (code-surface.ts:242). Rows: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts) and 'Plan' (code-surface.ts:243). The Plan row is shown only when the page can take a turn mode (apps/web/features/code/components/CodeComposer.tsx:1457-1468).
 - Web Code page, local environment (desktop only, needs the Electron host): a chip labelled 'Agent mode: <label>' with a menu of Plan, Ask, Auto and 'Bypass permissions' (apps/web/features/code/components/LocalTurnControls.tsx:57-110, packages/contracts/local-runtime/src/developer-session.ts:54-59). The composer also shows a lock hint 'Permissions: <label>' (apps/web/features/code/local-code.ts:359 area; CodeComposer.tsx:2117-2130).
 - Desktop: the same hosted web page inside the Electron window [inferred from doc: AGENTS.md section 5 'The public Desktop shows the hosted web app'].
 - Mobile: a pill in the chat composer labelled 'Tool approvals: <policy>' opening a sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:15-45). It is mounted in apps/mobile/app/(app)/chat/[id].tsx and apps/mobile/app/(app)/(tabs)/chat.tsx. No mode control was found in the mobile code-session view (apps/mobile/src/features/companion/components/CodeSessionView.tsx).
@@ -74,7 +74,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Cloud web: signed-in account; cloud Code sessions also need the managed environment switched on (apps/web/lib/e2b/gate.ts:16, per the brief).
 - Local session: the desktop app with a folder opened and the AGI CLI runtime available (apps/web/features/code/hooks/use-local-session.ts; apps/desktop/electron/runtime/developerSessionService.ts).
 - Mobile control: signed in and not in Local app mode; it renders nothing otherwise (ComposerApprovalModeControl.tsx:23, apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:67,123).
-- Skip approvals is hidden on mobile when the workspace forbids it (ComposerApprovalModeControl.tsx:27-29).
+- Run actions without asking is hidden on mobile when the workspace forbids it (ComposerApprovalModeControl.tsx:27-29).
 
 **Screens and controls**
 
@@ -155,7 +155,7 @@ From reading the code. Not a test result.
 1. Cloud web: with no saved policy the 'Approval mode' control shows 'Skip'; choosing 'Ask before every action' persists it and survives a reload.
 2. Cloud web: in Plan mode no file-edit tool is offered to the model and an edit attempt is refused with the plan-mode text.
 3. Cloud web: with 'Ask before every action' even a read-only tool call produces an approval request.
-4. Cloud web: when the workspace forbids autonomy, a stored 'Skip approvals' behaves as ask-every-time on the server.
+4. Cloud web: when the workspace forbids autonomy, a stored 'Run actions without asking' behaves as ask-every-time on the server.
 5. Local session: choosing Bypass requires a confirmation at the computer; the Ctrl/Cmd+Shift+M shortcut never lands on Bypass.
 6. Local approval card offers 'Always allow' only when a command prefix is proposed; 'Deny and stop' ends the turn.
 7. CLI: in plan permission mode a mutating tool call is refused with 'plan_mode_unapproved' until the plan is approved.
@@ -232,7 +232,7 @@ From reading the code. Not a test result.
 | Rule | What the code does |
 |---|---|
 | Account | Cloud policy and mobile control need a signed-in account. Local sessions on the desktop need the desktop host; sign-in for local model use is a separate question and is not decided by this feature [inferred]. |
-| Permissions | A workspace can forbid 'Skip approvals' with allowAutonomousToolApprovals; forbidden autonomy resolves to ask-every-time (tool-approval-policy.ts; loadToolApprovalPolicy). Phone turns cannot name Bypass (developer-session.ts:46-52). |
+| Permissions | A workspace can forbid 'Run actions without asking' with allowAutonomousToolApprovals; forbidden autonomy resolves to ask-every-time (tool-approval-policy.ts; loadToolApprovalPolicy). Phone turns cannot name Bypass (developer-session.ts:46-52). |
 | Subscription | The mode control itself has no plan check in the code read. Cloud Code sessions are gated elsewhere (apps/web/lib/e2b/gate.ts:16). Local sessions with the account's models need the plan capability developer_surfaces, available to pro, max, max_15x, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts, PRO_TIERS; apps/web/features/code/local-code.ts:703-710). |
 | Limits and metering | none found in the code for the mode control itself; the turn it governs is metered by the managed usage system (SYS-subscriptions-entitlements-and-usage). |
 | Feature flags | Cloud sessions depend on AGI_E2B_EXECUTION and E2B_API_KEY (names only, per the brief and apps/web/lib/e2b/gate.ts:16-30). |
@@ -291,7 +291,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: No edit tool runs; the agent proposes changes; any edit attempt is refused with the plan-mode text.
 - **Workspace forbids autonomy**
   1. Set allowAutonomousToolApprovals false on the workspace policy.
-  2. As a member with 'Skip approvals' stored, run a cloud turn that edits a file.
+  2. As a member with 'Run actions without asking' stored, run a cloud turn that edits a file.
   - Expected: The edit waits for approval.
 - **Local Bypass confirmation**
   1. On the desktop open a local session.
@@ -328,7 +328,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Cloud Plan mode has no plan-approval step; edits stay refused until the person changes mode.** Affects: Web and desktop cloud sessions. Evidence: cloud-code-agent-tools.ts:336-337; S66.24 Should. Work needed: Add an approve-plan action that switches the turn mode and starts editing.
 - **Mobile has no Plan mode or per-session mode control in the code-session view.** Affects: surface:mobile. Evidence: Brief S66.24-26 mobile missing; CodeSessionView.tsx has no mode control. Work needed: Add mode display and selection to the remote code session.
 - **The brief's cited line numbers for this item mostly point at unrelated code (for example dispatcher.ts:231 and :1055, chat.rs:1107 is the browser bridge).** Affects: Anyone using the brief as a map. Evidence: Files opened during this write-up. Work needed: Refresh the brief's code references.
-- **Cloud default is 'Skip approvals' when nothing is stored, which differs from the contract default of ask-every-time.** Affects: New cloud accounts. Evidence: tool-approval-policy.ts:11,13; apps/web/shared/types/toolApprovalPolicy.ts. Work needed: Confirm with the owner that this difference is intended and document it.
+- **Cloud default is 'Run actions without asking' when nothing is stored, which differs from the contract default of ask-every-time.** Affects: New cloud accounts. Evidence: tool-approval-policy.ts:11,13; apps/web/shared/types/toolApprovalPolicy.ts. Work needed: Confirm with the owner that this difference is intended and document it.
 - **Cloud web save failure shows no message, only a label rollback.** Affects: surface:web. Evidence: CodeComposer.tsx:1398-1412. Work needed: Show an error like mobile's 'Not synced'.
 
 **Depends on**

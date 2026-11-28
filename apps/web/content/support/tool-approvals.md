@@ -20,7 +20,7 @@ Settings carries one **Default approval for tool actions** with three settings:
   Anything that writes, deletes, sends, spends money, changes credentials, or runs on
   your own machine still asks, and so does every connector tool AGI does not
   know.
-- **Skip approvals.** This is the website default for an unconfigured account.
+- **Run actions without asking.** This is the website default for an unconfigured account.
   Eligible reads, searches, sandboxed code, and reversible actions run without
   asking. Destructive or unknown actions still ask. Saved per-tool Ask and Deny
   choices and workspace restrictions still apply.

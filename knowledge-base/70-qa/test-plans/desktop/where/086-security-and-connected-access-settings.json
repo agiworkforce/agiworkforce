@@ -445,15 +445,15 @@
    },
    {
     "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Skip approvals"
+    "text": "Run actions without asking"
    }
   ],
-  "needs": "none; Skip approvals needs a workspace that allows it",
-  "note": "Skip approvals is disabled with Your workspace does not allow skipping approvals. when the workspace blocks it.",
+  "needs": "none; Run actions without asking needs a workspace that allows it",
+  "note": "Run actions without asking is disabled with Your workspace does not allow skipping approvals. when the workspace blocks it.",
   "reachable": "yes",
   "steps": [
    "Open Settings > Capabilities and find Tool approvals.",
-   "Read the radio group Default approval for tool actions: Ask before every action, Run read-only actions without asking, Skip approvals.",
+   "Read the radio group Default approval for tool actions: Ask before every action, Run read-only actions without asking, Run actions without asking.",
    "Select Run read-only actions without asking, then start an agent action and check it runs without a prompt for read-only steps.",
    "Select Ask before every action and check it asks again."
   ],

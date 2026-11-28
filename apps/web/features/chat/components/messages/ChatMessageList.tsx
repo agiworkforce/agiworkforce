@@ -22,8 +22,12 @@ import {
 } from 'react-window';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
 import type { AssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence';
-import { settledActivityStatus } from '@agiworkforce/unified-chat';
-import { hasUnavailableWebSearch, type AgentActivityState } from '@agiworkforce/client-runtime';
+import { hasUnavailableWebSearch } from '@agiworkforce/client-runtime';
+import {
+  buildStreamAnnouncement,
+  readAgentActivityStatus,
+  RESPONSE_STOPPED_MESSAGE,
+} from './stream-announcement';
 import {
   formatUsageResetIn,
   getPlanMaxScheduledTasks,
@@ -36,6 +40,7 @@ import {
   type ScheduleFromTurn,
 } from '@/features/schedules/components/schedule-from-turn';
 import { isAccountWideUsageBlock } from '@features/chat/stores/account-usage-block';
+import { useChatStore } from '@shared/stores/web-chat-store';
 import type { MessageMetadata, MessageToolEntry } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import type { VariantInfo, VariantInfoByMessageId } from '@/features/chat/lib/messageThread';
@@ -86,6 +91,7 @@ import {
   type IncompleteTurnCause,
 } from '../../lib/turn-error-notice';
 import { translateUi } from '@agiworkforce/ui/translate';
+import { suggestedConnectorsFor } from '@/lib/web-search/personal-data-intent';
 
 const STREAM_ERROR_CONNECTION_DETAIL = 'the connection to the model was interrupted.';
 
@@ -117,6 +123,7 @@ const STREAM_ERROR_REASON_BY_CAUSE: Readonly<Record<IncompleteTurnCause, string>
   interrupted: 'the response stopped part way through; the part that arrived is kept above.',
   sharedFreeAllowance:
     'the free model has used up the allowance everyone on the Free plan shares, which is not a limit on your account.',
+  timeBudget: 'this answer needed more time than one run allows and stopped before it was written.',
   emptyResponse: 'no response was returned.',
 };
 
@@ -294,6 +301,29 @@ export function firstChangedGroupIndex(previous: MessageGroup[], next: MessageGr
   return previous.length > next.length ? shared : -1;
 }
 
+/**
+ * For each reply to a question about the user's own schedule, mail or files,
+ * the connectors that would answer it. The card under the reply offers the
+ * ones the user has not connected.
+ */
+export function connectorSuggestionsForTranscript(
+  messages: readonly ChatMessage[],
+): Readonly<Record<string, readonly string[]>> {
+  const suggestions: Record<string, readonly string[]> = {};
+  let question = '';
+  for (const message of messages) {
+    if (message.role === 'user') {
+      question = typeof message.content === 'string' ? message.content : '';
+      continue;
+    }
+    if (message.role !== 'assistant' || question.length === 0) continue;
+    const ids = suggestedConnectorsFor(question);
+    if (ids.length > 0) suggestions[message.id] = ids;
+    question = '';
+  }
+  return suggestions;
+}
+
 export function groupMessages(messages: ChatMessage[]): MessageGroup[] {
   if (messages.length === 0) return [];
 
@@ -414,6 +444,7 @@ interface MessageGroupRowProps {
   onBranch?: (messageId: string) => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfoByMessageId?: VariantInfoByMessageId;
+  connectorSuggestionsByMessageId?: Readonly<Record<string, readonly string[]>>;
   onSelectVariant?: (messageId: string) => void;
   isConversationStreaming: boolean;
   onPaywallUpgrade?: (
@@ -466,6 +497,7 @@ interface MessageRowProps {
   onBranch?: (messageId: string) => void;
   onSwitchBranch?: (conversationId: string) => void;
   variantInfo?: VariantInfo;
+  connectorSuggestions?: readonly string[];
   onSelectVariant?: (messageId: string) => void;
   isConversationStreaming: boolean;
   onPaywallUpgrade?: (
@@ -666,6 +698,7 @@ const MessageRow = memo(function MessageRow({
   onBranch,
   onSwitchBranch,
   variantInfo,
+  connectorSuggestions,
   onSelectVariant,
   isConversationStreaming,
   onPaywallUpgrade,
@@ -851,6 +884,7 @@ const MessageRow = memo(function MessageRow({
       isBranching={isBranching}
       branchNavigation={branchNavigation}
       variantInfo={variantInfo}
+      {...(connectorSuggestions ? { connectorSuggestions } : {})}
       onSelectVariant={onSelectVariant}
       isConversationStreaming={isConversationStreaming}
       onRegenerateImage={onRegenerateImage ? handleRegenerateImage : undefined}
@@ -914,6 +948,7 @@ const MessageGroupRow = memo(
     onBranch,
     onSwitchBranch,
     variantInfoByMessageId,
+    connectorSuggestionsByMessageId,
     onSelectVariant,
     isConversationStreaming,
     onPaywallUpgrade,
@@ -962,6 +997,7 @@ const MessageGroupRow = memo(
             onBranch={onBranch}
             onSwitchBranch={onSwitchBranch}
             variantInfo={variantInfoByMessageId?.[message.id]}
+            connectorSuggestions={connectorSuggestionsByMessageId?.[message.id]}
             onSelectVariant={onSelectVariant}
             isConversationStreaming={isConversationStreaming}
             onPaywallUpgrade={onPaywallUpgrade}
@@ -1006,6 +1042,7 @@ const MessageGroupRow = memo(
       // its content is unchanged, so comparing by reference is enough here and
       // still catches the regenerate that turns 1/1 into 2/2.
       prev.variantInfoByMessageId === next.variantInfoByMessageId &&
+      prev.connectorSuggestionsByMessageId === next.connectorSuggestionsByMessageId &&
       prev.onSelectVariant === next.onSelectVariant &&
       prev.isConversationStreaming === next.isConversationStreaming &&
       prev.onPaywallUpgrade === next.onPaywallUpgrade &&
@@ -1058,10 +1095,13 @@ function transcriptRowPropsEqual(
   return groupContentEqual(prev.groups[next.index - 1], next.groups[next.index - 1]);
 }
 
+// react-window marks each row as a listitem with its position, for a List whose
+// container is role=list. This one is role=log, where listitem has no list
+// parent (axe aria-required-parent, critical), and the count would include the
+// spacer and footer rows, so the rows stay plain.
 const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
   index,
   style,
-  ariaAttributes,
   groups,
   groupProps,
   topSpacerHeight,
@@ -1070,7 +1110,6 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
   if (index === 0) {
     return (
       <div
-        {...ariaAttributes}
         role="presentation"
         style={{ ...style, height: topSpacerHeight }}
         data-testid="transcript-top-spacer"
@@ -1083,14 +1122,14 @@ const VirtualizedTranscriptRow = memo(function VirtualizedTranscriptRow({
 
   if (!group) {
     return (
-      <div {...ariaAttributes} style={style} className="min-w-0 pb-24" data-testid="transcript-end">
+      <div style={style} className="min-w-0 pb-24" data-testid="transcript-end">
         {footer}
       </div>
     );
   }
 
   return (
-    <div {...ariaAttributes} style={style} className="min-w-0">
+    <div style={style} className="min-w-0">
       <MessageGroupRow
         group={group}
         isLastGroup={groupIndex === groups.length - 1}
@@ -1133,41 +1172,6 @@ const TRANSCRIPT_SCROLL_KEYS = new Set([
   'End',
   ' ',
 ]);
-
-function readAgentActivityStatus(message: ChatMessage | undefined | null): unknown {
-  const activity = message?.metadata?.['agentActivity'];
-  if (!activity || typeof activity !== 'object' || !('status' in activity)) return undefined;
-  const state = activity as Pick<AgentActivityState, 'entries' | 'status'>;
-  return Array.isArray(state.entries) ? settledActivityStatus(state) : state.status;
-}
-
-export function buildStreamAnnouncement(message: ChatMessage | undefined): string {
-  // Reached when a turn ends without ever producing an assistant message - a
-  // rate limit, a rejected request, a dropped connection. Announcing the
-  // default here told a screen-reader user the response was complete when
-  // nothing had been written at all.
-  if (!message || message.role !== 'assistant') return 'No response was generated';
-  const activityStatus = readAgentActivityStatus(message);
-  if (activityStatus === 'awaiting-approval') {
-    return 'Response paused, waiting for your approval';
-  }
-  if (activityStatus === 'paused') return 'Response paused';
-  if (activityStatus === 'cancelled') {
-    return message.content.trim()
-      ? 'Response cancelled. Partial response saved.'
-      : 'Response cancelled';
-  }
-  if (activityStatus === 'failed' || message.error) {
-    return 'Response failed';
-  }
-  if (activityStatus === 'partial') {
-    return 'Response finished with errors';
-  }
-  if (message.metadata?.['finishReason'] === 'stopped') {
-    return 'Response cancelled. Partial response saved.';
-  }
-  return 'Response complete';
-}
 
 function subscribeToPrintScope(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
@@ -1258,10 +1262,43 @@ const ChatMessageListComponent = ({
     [messages, transcriptPatch],
   );
 
+  // Recomputed as the transcript streams, but handed down with the same
+  // identity while its content is unchanged, so memoized rows stay put.
+  const connectorSuggestionsRef = useRef<{
+    key: string;
+    map: Readonly<Record<string, readonly string[]>>;
+  }>({ key: '{}', map: {} });
+  const connectorSuggestionsByMessageId = useMemo(() => {
+    const map = connectorSuggestionsForTranscript(messages);
+    const key = JSON.stringify(map);
+    if (key !== connectorSuggestionsRef.current.key) connectorSuggestionsRef.current = { key, map };
+    return connectorSuggestionsRef.current.map;
+  }, [messages]);
+
   // Only a different transcript invalidates every measurement. A re-order
   // inside one transcript invalidates the rows it rewrote, and those alone: see
   // firstChangedGroupIndex and the effect that seeds them below.
-  const virtualizationKey = conversationId ?? groups[0]?.firstId ?? 'empty-transcript';
+  const firstGroupId = groups[0]?.firstId;
+  const transcriptIdentityRef = useRef({
+    conversationId,
+    firstGroupId,
+    key: conversationId ?? firstGroupId ?? 'empty-transcript',
+  });
+  if (
+    transcriptIdentityRef.current.conversationId !== conversationId ||
+    transcriptIdentityRef.current.firstGroupId !== firstGroupId
+  ) {
+    const renamedTranscript =
+      firstGroupId !== undefined && transcriptIdentityRef.current.firstGroupId === firstGroupId;
+    transcriptIdentityRef.current = {
+      conversationId,
+      firstGroupId,
+      key: renamedTranscript
+        ? transcriptIdentityRef.current.key
+        : (conversationId ?? firstGroupId ?? 'empty-transcript'),
+    };
+  }
+  const virtualizationKey = transcriptIdentityRef.current.key;
   const dynamicRowHeight = useDynamicRowHeight({
     defaultRowHeight: DEFAULT_TRANSCRIPT_ROW_HEIGHT,
     key: virtualizationKey,
@@ -1480,10 +1517,16 @@ const ChatMessageListComponent = ({
       : undefined;
   }, [lastMessage]);
 
-  const { suggestions: generatedFollowUps, pending: followUpsPending } = useGeneratedFollowUps({
+  const {
+    suggestions: generatedFollowUps,
+    pending: followUpsPending,
+    revealed: followUpsRevealed,
+  } = useGeneratedFollowUps({
     conversationId,
     messageId: lastMessage?.id,
-    enabled: showFollowUps && !temporaryChat,
+    enabled: showFollowUps,
+    generate: !temporaryChat,
+    typing: isUserTyping,
     cached: cachedFollowUps,
   });
   const searchUnavailable = useMemo(() => {
@@ -1752,7 +1795,9 @@ const ChatMessageListComponent = ({
     announcedPhaseRef.current = phase;
     setStreamAnnouncement(
       phase === 'settled'
-        ? buildStreamAnnouncement(lastMessage)
+        ? useChatStore.getState().accountUsageBlock
+          ? ''
+          : buildStreamAnnouncement(lastMessage)
         : phase === 'awaiting'
           ? 'Response paused, waiting for your approval'
           : 'Generating response',
@@ -1875,6 +1920,7 @@ const ChatMessageListComponent = ({
       onBranch,
       onSwitchBranch,
       variantInfoByMessageId,
+      connectorSuggestionsByMessageId,
       onSelectVariant,
       isConversationStreaming,
       onPaywallUpgrade: handlePaywallUpgrade,
@@ -1919,6 +1965,7 @@ const ChatMessageListComponent = ({
       onRetryVideo,
       onSwitchBranch,
       variantInfoByMessageId,
+      connectorSuggestionsByMessageId,
       onSelectVariant,
       isConversationStreaming,
       speakingMessageId,
@@ -1954,7 +2001,7 @@ const ChatMessageListComponent = ({
             <TranscriptNotice
               tone="neutral"
               icon={Square}
-              message="Response stopped."
+              message={RESPONSE_STOPPED_MESSAGE}
               action={{
                 label: 'Try again',
                 icon: RefreshCw,
@@ -2010,7 +2057,7 @@ const ChatMessageListComponent = ({
           )}
         </AnimatePresence>
 
-        {showFollowUps && lastMessage && !followUpsPending && (
+        {showFollowUps && followUpsRevealed && lastMessage && !followUpsPending && (
           <div
             className="mx-auto w-full max-w-3xl px-gutter-compact"
             data-testid="follow-up-suggestions-shell"
@@ -2047,6 +2094,7 @@ const ChatMessageListComponent = ({
       messages.length,
       generatedFollowUps,
       followUpsPending,
+      followUpsRevealed,
       searchUnavailable,
     ],
   );

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
@@ -16,7 +16,13 @@ vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: () => mocks.authTok
 
 import { ProjectArtifactsPanel } from '../ProjectArtifactsPanel';
 import { ProjectWorkPanel } from '../ProjectWorkPanel';
-import { PRODUCT_NAMES } from '@agiworkforce/types';
+import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
+import {
+  billingPlanCapabilityUpgradeMessage,
+  type CapabilityDocumentWireView,
+} from '@agiworkforce/types';
+import { CapabilityProvider } from '@agiworkforce/unified-chat';
+import { useBillingStore, type SubscriptionPlan } from '@shared/stores/web-auth-store';
 
 const PROJECT = '44444444-4444-4444-8444-444444444444';
 
@@ -92,6 +98,25 @@ describe('ProjectArtifactsPanel', () => {
 });
 
 describe('ProjectWorkPanel', () => {
+  let originalSubscription: ReturnType<typeof useBillingStore.getState>['subscription'];
+
+  beforeEach(() => {
+    originalSubscription = useBillingStore.getState().subscription;
+    useBillingStore.setState({
+      subscription: {
+        tier: 'pro',
+        display_name: 'Pro',
+        status: 'active',
+        current_period_end: null,
+        plan_name: 'Pro',
+      },
+    });
+  });
+
+  afterEach(() => {
+    useBillingStore.setState({ subscription: originalSubscription });
+  });
+
   it('asks for this project and for every run state, not only the active ones', async () => {
     mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
 
@@ -186,8 +211,143 @@ describe('ProjectWorkPanel', () => {
     render(<ProjectWorkPanel projectId={PROJECT} projectName="Launch" />);
 
     expect(await screen.findByText('No work yet')).toBeInTheDocument();
-    expect(
-      screen.getByText(new RegExp(`chat in Launch to ${PRODUCT_NAMES.work}`, 'i')),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Tasks in Launch show up here.')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectWorkPanel on a plan without Work', () => {
+  const planOf = (tier: SubscriptionPlan['tier']): SubscriptionPlan => ({
+    tier,
+    display_name: tier,
+    status: 'active',
+    current_period_end: null,
+    plan_name: tier,
+  });
+  const run = {
+    id: 'run-3',
+    userId: 'user-1',
+    requestId: 'req-3',
+    conversationId: 'conv-11',
+    conversationTitle: 'Earlier brief',
+    originSurface: 'web',
+    workMode: 'agiwork',
+    state: 'completed',
+    provider: 'anthropic',
+    model: 'model-a',
+    lastEventSequence: 3,
+    cancellationRequestedAt: null,
+    completedAt: '2026-09-13T00:00:00.000Z',
+    createdAt: '2026-09-13T00:00:00.000Z',
+    updatedAt: '2026-09-13T00:00:00.000Z',
+  };
+  let original: ReturnType<typeof useBillingStore.getState>['subscription'];
+
+  beforeEach(() => {
+    original = useBillingStore.getState().subscription;
+  });
+
+  afterEach(() => {
+    useBillingStore.setState({ subscription: original });
+  });
+
+  function renderWithWorkGrant(
+    tier: SubscriptionPlan['tier'],
+    onUpgradeRequest?: () => void,
+    granted = false,
+  ) {
+    useBillingStore.setState({ subscription: planOf(tier) });
+    const document: CapabilityDocumentWireView = {
+      granted: granted ? ['canUseAgiWork'] : [],
+      deniedBy: {},
+      sources: { model: 'test', tier: 'test', surface: 'test', settings: 'test' },
+    };
+    return render(
+      <CapabilityProvider platform="web" document={document}>
+        <ProjectWorkPanel
+          projectId={PROJECT}
+          projectName="Launch"
+          {...(onUpgradeRequest ? { onUpgradeRequest } : {})}
+        />
+      </CapabilityProvider>,
+    );
+  }
+
+  it.each(['free', 'basic'] as const)(
+    'says Work is not on the %s plan, with Upgrade, instead of promising a switch',
+    async (tier) => {
+      mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
+      const onUpgradeRequest = vi.fn();
+
+      renderWithWorkGrant(tier, onUpgradeRequest);
+
+      expect(await screen.findByText('Work is not on your plan')).toBeInTheDocument();
+      expect(screen.getByText(billingPlanCapabilityUpgradeMessage('agi_work'))).toBeInTheDocument();
+      expect(screen.queryByText('No work yet')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Switch a chat/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
+      expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
+      expect(onUpgradeRequest).toHaveBeenCalledWith(agiWorkLowestPlan(), {
+        reason: agiWorkUpgradeReason(),
+      });
+    },
+  );
+
+  it('says Work is not on the plan for a Free account when no capability document has arrived', async () => {
+    mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
+    useBillingStore.setState({ subscription: planOf('free') });
+
+    render(
+      <ProjectWorkPanel projectId={PROJECT} projectName="Launch" onUpgradeRequest={vi.fn()} />,
+    );
+
+    expect(await screen.findByText('Work is not on your plan')).toBeInTheDocument();
+    expect(screen.queryByText(/Switch a chat/i)).not.toBeInTheDocument();
+  });
+
+  it('says the plan message even when the run list could not be read', async () => {
+    mocks.fetchImpl.mockResolvedValue({ ok: false, status: 403, json: async () => ({}) });
+
+    renderWithWorkGrant('free', vi.fn());
+
+    expect(await screen.findByText('Work is not on your plan')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('offers no Upgrade button when the surface gives no way to upgrade', async () => {
+    mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
+
+    renderWithWorkGrant('free');
+
+    await screen.findByText('Work is not on your plan');
+    expect(screen.queryByRole('button', { name: 'Upgrade' })).not.toBeInTheDocument();
+  });
+
+  it('keeps listing the runs a project already has after a downgrade', async () => {
+    mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [run] }) });
+
+    renderWithWorkGrant('free', vi.fn());
+
+    expect(await screen.findByRole('button', { name: /Earlier brief/ })).toBeInTheDocument();
+    expect(screen.queryByText('Work is not on your plan')).not.toBeInTheDocument();
+  });
+
+  it('keeps the empty state for a plan that has Work', async () => {
+    mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
+
+    renderWithWorkGrant('pro', vi.fn(), true);
+
+    expect(await screen.findByText('No work yet')).toBeInTheDocument();
+    expect(screen.getByText('Tasks in Launch show up here.')).toBeInTheDocument();
+    expect(screen.queryByText(/Switch a chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Work is not on your plan')).not.toBeInTheDocument();
+  });
+
+  it('shows no upgrade for a plan that has Work but is denied for another reason', async () => {
+    mocks.fetchImpl.mockResolvedValue({ ok: true, json: async () => ({ runs: [] }) });
+
+    renderWithWorkGrant('pro', vi.fn(), false);
+
+    expect(await screen.findByText('No work yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upgrade' })).not.toBeInTheDocument();
   });
 });

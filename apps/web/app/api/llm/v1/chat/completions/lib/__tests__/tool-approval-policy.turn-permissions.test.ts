@@ -46,7 +46,7 @@ describe('loadToolApprovalPolicy', () => {
     organizations.readOrganizationPolicy.mockReset();
   });
 
-  it('uses Skip approvals for a website account with no stored choice', async () => {
+  it('uses Run actions without asking for a website account with no stored choice', async () => {
     permitAutonomy(true);
     const db = { query: vi.fn(async () => []) } as unknown as DatabaseAdapter;
 

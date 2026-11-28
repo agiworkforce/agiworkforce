@@ -55,7 +55,7 @@ describe('getToolDisplayLabel, mcp name parsing parity', () => {
       .trim()
       .replace(/\b\w/g, (c) => c.toUpperCase());
     const actual = getToolDisplayLabel(name).displayName;
-    expect(actual).toBe(expected || 'Working');
+    expect(actual).toBe(expected || 'Thinking');
   });
 
   it('answers immediately on the input that made the old expression quadratic', () => {

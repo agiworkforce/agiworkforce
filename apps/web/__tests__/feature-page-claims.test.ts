@@ -194,7 +194,7 @@ describe('/agi-work, the plan', () => {
 
   /**
    * app/acceptable-use/page.tsx and app/agent-permissions/page.tsx: the website
-   * default is Skip approvals for eligible actions; destructive or unknown
+   * default is Run actions without asking for eligible actions; destructive or unknown
    * actions still ask. The headline may not promise a question before every action.
    */
   it('names which actions ask instead of promising to ask before acting', () => {

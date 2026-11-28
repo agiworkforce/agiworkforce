@@ -205,4 +205,29 @@ describe('memory sheet', () => {
       );
     },
   );
+
+  it('disables Add and says memory is off when the account has it turned off', async () => {
+    const send = vi.fn(async (request: Record<string, unknown>) =>
+      request['type'] === 'LIST_MEMORIES'
+        ? { success: true, status: 'ready', memories: [], hasMore: false, memoryEnabled: false }
+        : { success: true, status: 'ready' },
+    );
+    const sheet = buildMemorySheet({ send, openWeb: vi.fn() });
+    document.body.appendChild(sheet.element);
+    sheet.open(document.body.appendChild(document.createElement('button')));
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('.sp-memory-status')?.textContent).toBe(message('spMemoryOff')),
+    );
+    const input = document.querySelector<HTMLInputElement>('.sp-memory-add input')!;
+    expect(input.disabled).toBe(true);
+    expect(button(document, message('spMemoryAdd')).disabled).toBe(true);
+  });
+
+  it('keeps Add available when the server does not say memory is off', async () => {
+    setup([]);
+    await vi.waitFor(() => expect(document.querySelector('.sp-memory-empty')).toBeTruthy());
+    expect(document.querySelector<HTMLInputElement>('.sp-memory-add input')!.disabled).toBe(false);
+    expect(document.querySelector('.sp-memory-status')?.textContent).toBe('');
+  });
 });

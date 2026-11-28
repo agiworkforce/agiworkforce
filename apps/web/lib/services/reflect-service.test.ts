@@ -64,6 +64,28 @@ describe('managed Reflect recap aggregation', () => {
     expect(JSON.stringify(recap)).not.toContain('launch email with a warmer tone');
   });
 
+  it('counts one chat on one day in the singular', () => {
+    const recap = buildManagedReflectRecap({
+      range: '30d',
+      timezone: 'UTC',
+      now: new Date('2026-07-18T18:00:00.000Z'),
+      totalConversations: 1,
+      conversations: [
+        {
+          id: 'conversation-1',
+          title: 'Draft launch email',
+          messageSample: 'Please write a launch email.',
+          userMessageCount: 1,
+          createdAt: '2026-07-10T15:00:00.000Z',
+          updatedAt: '2026-07-10T15:05:00.000Z',
+        },
+      ],
+    });
+
+    expect(recap.summary.body).toContain('1 chat on 1 day in the past 30 days.');
+    expect(recap.summary.headline).toBe('Writing was your most common topic');
+  });
+
   it('returns an honest empty recap instead of generic praise', () => {
     const recap = buildManagedReflectRecap({
       range: '30d',

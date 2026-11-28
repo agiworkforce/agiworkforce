@@ -7,9 +7,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ProviderLogo, providerBrandColor, toProviderId } from '../ProviderLogo';
 
-const OFFERING_PROVIDERS_WITHOUT_DISPLAY_IDENTITY: Readonly<Record<string, string>> = {
-  experientiallabs: 'experiential free offerings carry no licensed mark or brand colour yet',
-};
 const PROVIDER_ASSET_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../../../../../public/providers',
@@ -56,14 +53,10 @@ describe('every selectable model resolves a display identity', () => {
     },
   );
 
-  it('resolves every free-quota offering the store accepts, except the named exceptions', () => {
+  it('resolves every free-quota offering the store accepts', () => {
     for (const offeringKey of Object.keys(getProviderOfferings())) {
       const selection = findSelectableModel(offeringKey);
       if (!selection) continue;
-      if (selection.providerKey in OFFERING_PROVIDERS_WITHOUT_DISPLAY_IDENTITY) {
-        expect(toProviderId(selection.providerKey)).toBeNull();
-        continue;
-      }
       expect(
         toProviderId(selection.providerKey),
         `offering ${offeringKey} has no display identity`,

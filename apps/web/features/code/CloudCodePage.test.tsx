@@ -9,6 +9,7 @@ import {
   NOTEBOOK_TEMPLATE_ID,
   PRODUCT_NAMES,
   type BillingPlanTier,
+  type CloudCodeAgentTurnRecord,
   type CloudCodeSession,
 } from '@agiworkforce/types';
 import {
@@ -1675,6 +1676,236 @@ describe('CloudCodePage', () => {
     expect(api.cancelAgentTurn).toHaveBeenCalledTimes(1);
   });
 
+  it('follows the first task of a new session across the page change and shows its steps as they land', async () => {
+    const user = userEvent.setup();
+    const goal = 'Write sum.js with a test and run it';
+    const turnId = '55555555-5555-4555-8555-555555555555';
+    const completion = codeDeferred<CloudCodeAgentTurn>();
+    const testStep = {
+      index: 1,
+      toolName: 'run_command',
+      label: 'node --test',
+      output: 'pass 1',
+      isError: false,
+    };
+    let storedTurns: CloudCodeAgentTurnRecord[] = [];
+    const api = createApi({
+      startAgentTurn: vi.fn(() => completion.promise),
+      get: vi.fn(async () => ({
+        session: { ...session, state: 'running' as const },
+        terminalEntries: [],
+        turns: storedTurns,
+      })),
+    });
+
+    const home = render(<CloudCodePage api={api} />);
+    await user.type(await enabledComposer(), `${goal}{Enter}`);
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/code/${session.id}`));
+    await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalledTimes(1));
+    home.unmount();
+
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+    expect(await screen.findByText(goal)).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Stop the task' })).toBeVisible();
+
+    const now = new Date().toISOString();
+    storedTurns = [
+      {
+        turnId,
+        goal,
+        mode: 'agent',
+        stopReason: null,
+        stepsUsed: 1,
+        inputTokens: 0,
+        outputTokens: 0,
+        cancelRequestedAt: null,
+        finalMessage: '',
+        errorMessage: null,
+        createdAt: now,
+        updatedAt: now,
+        steps: [testStep],
+      },
+    ];
+    expect(
+      await screen.findByRole('button', { name: testStep.label }, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop the task' })).toBeVisible();
+    expect(screen.getAllByText(goal)).toHaveLength(1);
+
+    storedTurns = [{ ...storedTurns[0]!, stopReason: 'done', finalMessage: 'sum(2, 3) is 5.' }];
+    await act(async () => {
+      completion.resolve({
+        turnId,
+        stopReason: 'done',
+        stepsUsed: 1,
+        finalMessage: 'sum(2, 3) is 5.',
+        steps: [testStep],
+      });
+    });
+
+    expect(await screen.findByText('sum(2, 3) is 5.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Stop the task' })).toBeNull();
+    expect(api.startAgentTurn).toHaveBeenCalledTimes(1);
+  }, 20_000);
+
+  it('shows the approval a followed turn stopped for without a reload', async () => {
+    const turn: CloudCodeAgentTurnRecord = {
+      turnId: '66666666-6666-4666-8666-666666666666',
+      goal: 'Install the dependencies',
+      mode: 'agent',
+      stopReason: null,
+      stepsUsed: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      cancelRequestedAt: null,
+      finalMessage: '',
+      errorMessage: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      steps: [],
+    };
+    const approval = {
+      turnId: turn.turnId,
+      stepIndex: 0,
+      command: 'pnpm install',
+      reason: 'Installing dependencies writes to the workspace.',
+      goal: turn.goal,
+      expiresAt: '2026-11-26T11:00:00.000Z',
+      createdAt: '2026-11-26T10:00:00.000Z',
+    };
+    let paused = false;
+    const api = createApi({
+      get: vi.fn(async () => ({
+        session: { ...session, state: paused ? ('ready' as const) : ('running' as const) },
+        terminalEntries: [],
+        turns: [{ ...turn, stopReason: paused ? ('awaiting_approval' as const) : null }],
+      })),
+      listApprovals: vi.fn(async () => (paused ? [approval] : [])),
+    });
+
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+    expect(await screen.findByRole('button', { name: 'Stop the task' })).toBeVisible();
+    paused = true;
+
+    expect(
+      await screen.findByText(approval.reason, undefined, { timeout: 6000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Stop the task' })).toBeNull();
+  }, 20_000);
+
+  it('starts the first task of a provisioning session once it is ready, across the page change', async () => {
+    const user = userEvent.setup();
+    const goal = 'Clone the repository and run the tests';
+    const readiness = codeDeferred<Awaited<ReturnType<CloudCodeApi['get']>>>();
+    const provisioning = {
+      ...session,
+      state: 'provisioning' as const,
+      repositoryUrl: 'https://github.com/owner/repository.git',
+    };
+    let ready = false;
+    const api = createApi({
+      create: vi.fn(async () => ({ session: provisioning, terminalEntries: [], turns: [] })),
+      get: vi.fn(async (...args: Parameters<CloudCodeApi['get']>) => {
+        if (args.length === 1) return readiness.promise;
+        return {
+          session: ready ? { ...provisioning, state: 'ready' as const } : provisioning,
+          terminalEntries: [],
+          turns: [],
+        };
+      }),
+      startAgentTurn: vi.fn(async () => ({
+        turnId: '88888888-8888-4888-8888-888888888888',
+        stopReason: 'done' as const,
+        stepsUsed: 1,
+        finalMessage: 'The tests pass.',
+        steps: [],
+      })),
+    });
+
+    const home = render(<CloudCodePage api={api} />);
+    await user.type(await enabledComposer(), `${goal}{Enter}`);
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/code/${session.id}`));
+    home.unmount();
+
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+    expect(await screen.findByText(goal)).toBeVisible();
+    expect(await screen.findByText(/Cloning repository/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop the task' })).toBeVisible();
+    expect(api.startAgentTurn).not.toHaveBeenCalled();
+
+    ready = true;
+    await act(async () =>
+      readiness.resolve({
+        session: { ...provisioning, state: 'ready' },
+        terminalEntries: [],
+        turns: [],
+      }),
+    );
+
+    await waitFor(() => expect(api.startAgentTurn).toHaveBeenCalledTimes(1));
+    expect(api.startAgentTurn).toHaveBeenCalledWith(session.id, expect.objectContaining({ goal }));
+  });
+
+  it('cancels a queued first task with Stop and gives the task back', async () => {
+    const user = userEvent.setup();
+    const goal = 'Run the tests once the workspace is ready';
+    const readiness = codeDeferred<Awaited<ReturnType<CloudCodeApi['get']>>>();
+    const provisioning = { ...session, state: 'provisioning' as const };
+    const api = createApi({
+      create: vi.fn(async () => ({ session: provisioning, terminalEntries: [], turns: [] })),
+      get: vi.fn(async (...args: Parameters<CloudCodeApi['get']>) =>
+        args.length === 1
+          ? readiness.promise
+          : { session: provisioning, terminalEntries: [], turns: [] },
+      ),
+    });
+
+    render(<CloudCodePage api={api} />);
+    await user.type(await enabledComposer(), `${goal}{Enter}`);
+    expect(await screen.findByText(/Preparing the environment/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Stop the task' }));
+
+    expect(api.cancelAgentTurn).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Preparing the environment/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: CODE_COPY.composerPlaceholder })).toHaveValue(goal);
+    await act(async () => readiness.resolve({ session, terminalEntries: [], turns: [] }));
+    expect(api.startAgentTurn).not.toHaveBeenCalled();
+  });
+
+  it('does not show a turn whose run was killed long ago as still working', async () => {
+    const longAgo = new Date(Date.now() - 20 * 60_000).toISOString();
+    const api = createApi({
+      get: vi.fn(async () => ({
+        session,
+        terminalEntries: [],
+        turns: [
+          {
+            turnId: '77777777-7777-4777-8777-777777777777',
+            goal: 'A task whose run was killed',
+            mode: 'agent' as const,
+            stopReason: null,
+            stepsUsed: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            cancelRequestedAt: null,
+            finalMessage: '',
+            errorMessage: null,
+            createdAt: longAgo,
+            updatedAt: longAgo,
+            steps: [],
+          },
+        ],
+      })),
+    });
+
+    render(<CloudCodePage api={api} sessionId={session.id} />);
+
+    expect(await screen.findByText('A task whose run was killed')).toBeInTheDocument();
+    await enabledComposer();
+    expect(screen.queryByRole('button', { name: 'Stop the task' })).toBeNull();
+  });
+
   it('rebuilds the transcript of a session it did not run in this tab', async () => {
     const user = userEvent.setup();
     const api = createApi({
@@ -2979,7 +3210,7 @@ describe('CloudCodePage', () => {
     );
     render(<CloudCodePage api={createApi()} />);
 
-    const trigger = await screen.findByRole('button', { name: 'Approval mode' });
+    const trigger = await screen.findByRole('button', { name: /^Approval mode/ });
     expect(trigger).toHaveAttribute('aria-busy', 'true');
     expect(trigger).not.toHaveTextContent('Ask');
     expect(trigger).not.toHaveTextContent('Auto');
@@ -2988,7 +3219,7 @@ describe('CloudCodePage', () => {
       resolvePolicy({ defaultPolicy: 'auto_approve_read_only' });
     });
 
-    await waitFor(() => expect(trigger).toHaveTextContent('Auto'));
+    await waitFor(() => expect(trigger).toHaveTextContent('Ask for changes'));
     expect(trigger).toHaveAttribute('aria-busy', 'false');
   });
 
@@ -3213,7 +3444,7 @@ describe('CloudCodePage', () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Approval mode' }));
+    await user.click(await screen.findByRole('button', { name: /^Approval mode/ }));
 
     expect(await screen.findByText('Mode')).toBeInTheDocument();
     expect(screen.getByText('Ask before every action')).toBeInTheDocument();
@@ -3719,7 +3950,7 @@ describe('CloudCodePage', () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Approval mode' }));
+    await user.click(await screen.findByRole('button', { name: /^Approval mode/ }));
 
     const rows = (await screen.findAllByRole('menuitemradio')).filter((row) =>
       TOOL_APPROVAL_POLICY_OPTIONS.some((option) => row.textContent?.includes(option.label)),
@@ -3875,7 +4106,7 @@ describe('the environment the composer starts a session in', () => {
       'title',
       'Edits files without asking. Asks before commands and git hook or MCP changes.',
     );
-    expect(screen.queryByRole('button', { name: 'Approval mode' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Approval mode/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Ask before every action')).not.toBeInTheDocument();
   });
 

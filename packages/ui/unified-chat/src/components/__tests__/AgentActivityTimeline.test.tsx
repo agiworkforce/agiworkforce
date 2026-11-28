@@ -40,7 +40,7 @@ function activity(overrides: Partial<AgentActivityState> = {}): AgentActivitySta
 }
 
 describe('AgentActivityTimeline', () => {
-  it('ticks a live Thinking label while a reasoning-delta run is in progress', () => {
+  it('keeps the live Thinking label bare, then adds a spaced counter after five seconds', () => {
     vi.useFakeTimers();
     vi.setSystemTime(4_000);
     try {
@@ -59,18 +59,19 @@ describe('AgentActivityTimeline', () => {
 
       render(<AgentActivityTimeline activity={reasoning} />);
       const trigger = screen.getByRole('button', { name: /agent activity/i });
-      expect(trigger.textContent).toContain('Thinking · 3s');
+      expect(trigger.textContent).toBe('Thinking');
 
       act(() => {
         vi.advanceTimersByTime(4_000);
       });
-      expect(trigger.textContent).toContain('Thinking · 7s');
+      expect(trigger.textContent).toBe('Thinking 7s');
+      expect(trigger.textContent).not.toContain('·');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('switches off the Thinking label the moment a real content token arrives', () => {
+  it('drops the status line once the answer itself is streaming and no step ran', () => {
     const writing = activity({
       entries: [
         {
@@ -84,10 +85,9 @@ describe('AgentActivityTimeline', () => {
       ],
     });
 
-    render(<AgentActivityTimeline activity={writing} />);
-    const trigger = screen.getByRole('button', { name: /agent activity/i });
-    expect(trigger.textContent).toContain('Writing response');
-    expect(trigger.textContent).not.toMatch(/Thinking/);
+    const { container } = render(<AgentActivityTimeline activity={writing} />);
+    expect(container.querySelector('section')).toBeNull();
+    expect(screen.queryByText(/Writing response|Thinking/)).toBeNull();
   });
 
   it('keeps the local pre-provider status compact until real activity arrives', () => {
@@ -111,7 +111,7 @@ describe('AgentActivityTimeline', () => {
 
     const trigger = screen.getByRole('button', { name: /show agent activity/i });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(trigger.textContent).toContain('Working');
+    expect(trigger.textContent).toContain('Thinking');
     expect(screen.queryByText('Starting AGI Work')).toBeNull();
 
     fireEvent.click(trigger);
@@ -175,7 +175,8 @@ describe('AgentActivityTimeline', () => {
     const trigger = screen.getByRole('button', { name: /agent activity/i });
     expect(trigger.hasAttribute('aria-expanded')).toBe(false);
     expect((trigger as HTMLButtonElement).disabled).toBe(true);
-    expect(trigger.textContent).toContain('Reading 1 source');
+    expect(trigger.textContent).toContain('Searching official sources');
+    expect(trigger.textContent).not.toMatch(/\d+ sources?/);
     expect(trigger.textContent).not.toMatch(/Working for|\bs\b · |Done in/i);
     expect(screen.queryByText(/Searching official sources · agent documentation/)).toBeNull();
     expect(screen.queryByText('Official agent documentation')).toBeNull();
@@ -190,17 +191,21 @@ describe('AgentActivityTimeline', () => {
     const completed = screen.getByRole('button', { name: /show agent activity/i });
     expect((completed as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(completed);
-    expect(screen.getByText(/Searching official sources · agent documentation/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Searched official sources' })).toBeTruthy();
     expect(completed.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('keeps search results out of the transcript, naming the query on the trace row', () => {
+  it('keeps search results out of the transcript and the query inside the opened step', () => {
     render(
       <AgentActivityTimeline activity={activity({ status: 'completed', completedAtMs: 2_000 })} />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /show agent activity/i }));
-    expect(screen.getByText(/Searching official sources · agent documentation/)).toBeTruthy();
+    expect(screen.queryByText(/ · agent documentation/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Searched official sources' }));
+    expect(
+      screen.getByRole('region', { name: 'Searched official sources details' }).textContent,
+    ).toContain('agent documentation');
     expect(screen.queryByText('Official agent documentation')).toBeNull();
     expect(screen.queryByRole('link', { name: /Official agent documentation/ })).toBeNull();
     expect(screen.queryByLabelText('Sources')).toBeNull();
@@ -247,20 +252,25 @@ describe('AgentActivityTimeline', () => {
     expect(trigger.textContent).toContain('Searched the web');
     expect(trigger.textContent).not.toContain('Searching the web');
     fireEvent.click(trigger);
-    const searchRow = screen.getByRole('button', { name: 'Searching the web, Done' });
-    expect(searchRow.textContent).toContain('Done');
-    expect(screen.getByTestId('agent-activity-rows').textContent?.match(/Done/g)).toHaveLength(1);
-    expect(searchRow.parentElement?.className).toContain('grid');
-    expect(searchRow.nextElementSibling?.className).toContain('inline-tool-call__action');
-    expect(searchRow.querySelector('.inline-tool-call__chevron')).toBeTruthy();
+    const searchRow = screen.getByRole('button', { name: 'Searched the web' });
+    expect(searchRow.textContent).toBe('Searched the web');
+    expect(screen.getByTestId('agent-activity-rows').textContent).not.toContain('Done');
+    const favicons = searchRow.querySelector('[data-testid="source-favicon-stack"]');
+    expect(favicons).toBeTruthy();
+    expect(searchRow.firstElementChild?.contains(favicons)).toBe(true);
+    expect(searchRow.querySelectorAll('[data-testid="source-favicon-stack"] > *')).toHaveLength(1);
+    const label = searchRow.querySelector('.inline-tool-call__label');
+    expect(label?.nextElementSibling?.classList.contains('inline-tool-call__chevron')).toBe(true);
+    expect(
+      searchRow.querySelector('[data-badge-kind="glyph"], [data-badge-kind="letter"]'),
+    ).toBeNull();
     expect(searchRow.className).toContain('focus-visible:ring-2');
     expect(searchRow.className).toContain('pointer-coarse:min-h-11');
-    const copy = screen.getByRole('button', { name: 'Copy' });
-    expect(copy.className).toContain('pointer-coarse:h-11');
-    expect(copy.parentElement?.className).toContain('[@media(hover:none)]:opacity-100');
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+    expect(screen.queryByText(/\d+(\.\d+)?m?s$/)).toBeNull();
   });
 
-  it('places Done beside the search icon when the completed run retains a running child', () => {
+  it('names a search still marked running in a finished run as searched, with its favicons', () => {
     render(
       <AgentActivityTimeline
         activity={activity({
@@ -285,11 +295,11 @@ describe('AgentActivityTimeline', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /show agent activity/i }));
-    const searchRow = screen.getByRole('button', { name: 'Searching the web, Done' });
-    expect(searchRow.querySelector('[data-badge-kind="glyph"]')).toBeTruthy();
-    expect(searchRow.textContent).toContain('Done');
+    const searchRow = screen.getByRole('button', { name: 'Searched the web' });
+    expect(searchRow.querySelector('[data-testid="source-favicon-stack"]')).toBeTruthy();
+    expect(searchRow.querySelector('.chat-activity-shimmer')).toBeNull();
     expect(searchRow.textContent).not.toContain('Running');
-    expect(screen.getByTestId('agent-activity-rows').textContent?.match(/Done/g)).toHaveLength(1);
+    expect(screen.getByTestId('agent-activity-rows').textContent).not.toContain('Done');
   });
 
   it('phrases a stuck-running search entry as searched once the turn has stopped, even outcome-partial', () => {
@@ -443,9 +453,9 @@ describe('AgentActivityTimeline', () => {
     expect(screen.getByRole('button', { name: /hide agent activity/i }).textContent).toContain(
       'Needs approval',
     );
-    const completedStep = screen.getByRole('button', { name: 'Running code' });
+    const completedStep = screen.getByRole('button', { name: 'Ran code' });
     fireEvent.click(completedStep);
-    expect(screen.getByRole('region', { name: 'Running code details' }).textContent).toContain(
+    expect(screen.getByRole('region', { name: 'Ran code details' }).textContent).toContain(
       'rows: 42',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
@@ -652,7 +662,7 @@ describe('AgentActivityTimeline', () => {
     expect(screen.queryByRole('button', { name: /show .* earlier steps/i })).toBeNull();
   });
 
-  it('shows a generic Working label for the first second after send', () => {
+  it('shows a generic Thinking label for the first second after send', () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_500);
     try {
@@ -674,33 +684,33 @@ describe('AgentActivityTimeline', () => {
 
       render(<AgentActivityTimeline activity={starting} />);
       const trigger = screen.getByRole('button', { name: /agent activity/i });
-      expect(trigger.textContent).toContain('Working');
+      expect(trigger.textContent).toContain('Thinking');
       expect(trigger.textContent).not.toContain('Searching');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('holds a phase label for about 400ms before replacing it with the next one', () => {
+  it('holds a phase label for a second before replacing it with the next one', () => {
     vi.useFakeTimers();
     vi.setSystemTime(5_000);
     try {
-      const writing = activity({
+      const reading = activity({
         startedAtMs: 1_000,
         entries: [
           {
             kind: 'progress',
-            id: 'progress:generation:1',
-            progressId: 'generation',
-            summary: 'Writing response',
+            id: 'progress:step-1',
+            progressId: 'step-1',
+            summary: 'Reading the brief',
             status: 'running',
             startedAtMs: 4_000,
           },
         ],
       });
-      const { rerender } = render(<AgentActivityTimeline activity={writing} />);
+      const { rerender } = render(<AgentActivityTimeline activity={reading} />);
       const trigger = () => screen.getByRole('button', { name: /agent activity/i });
-      expect(trigger().textContent).toContain('Writing response');
+      expect(trigger().textContent).toContain('Reading the brief');
 
       const searching = activity({
         startedAtMs: 1_000,
@@ -718,12 +728,12 @@ describe('AgentActivityTimeline', () => {
         ],
       });
       rerender(<AgentActivityTimeline activity={searching} />);
-      expect(trigger().textContent).toContain('Writing response');
+      expect(trigger().textContent).toContain('Reading the brief');
 
       act(() => {
-        vi.advanceTimersByTime(399);
+        vi.advanceTimersByTime(999);
       });
-      expect(trigger().textContent).toContain('Writing response');
+      expect(trigger().textContent).toContain('Reading the brief');
 
       act(() => {
         vi.advanceTimersByTime(50);
@@ -734,7 +744,7 @@ describe('AgentActivityTimeline', () => {
     }
   });
 
-  it('collapses a completed run with no tools to a worked-for duration', () => {
+  it('renders no row for a completed run that only wrote its answer', () => {
     const completed = activity({
       status: 'completed',
       startedAtMs: 1_000,
@@ -752,9 +762,8 @@ describe('AgentActivityTimeline', () => {
       ],
     });
 
-    render(<AgentActivityTimeline activity={completed} />);
-    const trigger = screen.getByRole('button', { name: /show agent activity/i });
-    expect(trigger.textContent).toContain('Worked for 5s');
+    const { container } = render(<AgentActivityTimeline activity={completed} />);
+    expect(container.querySelector('section')).toBeNull();
   });
 
   it('folds the local connecting placeholder into the generic label once the window closes', () => {
@@ -778,7 +787,7 @@ describe('AgentActivityTimeline', () => {
 
       render(<AgentActivityTimeline activity={connecting} />);
       const trigger = screen.getByRole('button', { name: /agent activity/i });
-      expect(trigger.textContent).toContain('Working');
+      expect(trigger.textContent).toContain('Thinking');
       expect(trigger.textContent).not.toContain('Connecting');
     } finally {
       vi.useRealTimers();
@@ -918,12 +927,11 @@ describe('AgentActivityTimeline connector badges', () => {
       <AgentActivityTimeline activity={connectorActivity('mcp__custom-a1b2c3d4e5__do_thing')} />,
     );
     fireEvent.click(screen.getByRole('button', { name: /show agent activity/i }));
-    const badge = container.querySelector('[data-badge-kind="letter"]');
-    expect(badge?.getAttribute('data-badge-letter')).not.toBe('C');
-    expect(badge?.getAttribute('data-badge-letter')).toBe('M');
+    expect(container.querySelector('[data-badge-letter="C"]')).toBeNull();
+    expect(container.querySelector('[data-badge-kind="letter"]')).toBeNull();
   });
 
-  it('renders skill activity with a book glyph instead of an unknown badge', () => {
+  it('renders a finished skill step as a past-tense row with no glyph or unknown badge', () => {
     const skillActivity = activity({
       status: 'completed',
       entries: [
@@ -945,8 +953,8 @@ describe('AgentActivityTimeline connector badges', () => {
       <AgentActivityTimeline activity={skillActivity} defaultExpanded />,
     );
 
-    expect(screen.getAllByText('Reading skill').length).toBeGreaterThan(0);
-    expect(container.querySelector('[data-badge-kind="glyph"]')).not.toBeNull();
+    expect(screen.getAllByText('Read skill').length).toBeGreaterThan(0);
+    expect(container.querySelector('[data-badge-kind="glyph"]')).toBeNull();
     expect(container.querySelector('[data-badge-letter="?"]')).toBeNull();
   });
 });
@@ -1141,8 +1149,61 @@ describe('AgentActivityTimeline failure row', () => {
     );
 
     const trigger = screen.getByRole('button', { name: /agent activity/i });
-    expect(trigger.textContent).toContain(`Response failed: ${REASON}`);
+    expect(trigger.textContent).toContain(REASON);
+    expect(trigger.textContent).not.toContain('Response failed');
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('shows a turn-level reason alone, never the label of the step that was running', () => {
+    const timeBudgetReason =
+      'This answer needed more time than one run allows and stopped before it was written. Retry to start it again.';
+    const run = activity({
+      status: 'failed',
+      completedAtMs: 3_000,
+      entries: [
+        {
+          kind: 'tool',
+          id: 'tool:skill',
+          toolCallId: 'skill',
+          name: 'read_skill',
+          category: 'other',
+          summary: 'Reading skill',
+          status: 'running',
+          startedAtMs: 1_000,
+        },
+      ],
+    });
+
+    render(<AgentActivityTimeline activity={run} failureReason={timeBudgetReason} />);
+
+    const trigger = screen.getByRole('button', { name: /agent activity/i });
+    expect(trigger.textContent).toContain(timeBudgetReason);
+    expect(trigger.textContent).not.toContain('Reading skill');
+  });
+
+  it('keeps the step label in front of the reason when a tool itself failed', () => {
+    const run = activity({
+      status: 'failed',
+      completedAtMs: 3_000,
+      entries: [
+        {
+          kind: 'tool',
+          id: 'tool:fetch',
+          toolCallId: 'fetch',
+          name: 'web_fetch',
+          category: 'other',
+          summary: 'Fetching the page',
+          status: 'failed',
+          startedAtMs: 1_000,
+          completedAtMs: 2_000,
+        },
+      ],
+    });
+
+    render(<AgentActivityTimeline activity={run} failureReason="The site refused the request." />);
+
+    const trigger = screen.getByRole('button', { name: /agent activity/i });
+    expect(trigger.textContent).toContain('Fetching the page: The site refused the request.');
   });
 
   it('does not append a generic failure to a precise unavailable-tool summary', () => {
@@ -1197,9 +1258,9 @@ describe('AgentActivityTimeline failure row', () => {
       entries: [
         {
           kind: 'progress',
-          id: 'progress:generation:1',
-          progressId: 'generation',
-          summary: 'Writing response',
+          id: 'progress:step-1',
+          progressId: 'step-1',
+          summary: 'Reading the brief',
           status: 'running',
           startedAtMs: 1_000,
         },
@@ -1219,18 +1280,23 @@ describe('AgentActivityTimeline failure row', () => {
       entries: [
         {
           kind: 'progress',
-          id: 'progress:generation:1',
-          progressId: 'generation',
-          summary: 'Writing response',
+          id: 'progress:step-1',
+          progressId: 'step-1',
+          summary: 'Reading the brief',
           status: 'running',
           startedAtMs: 1_000,
         },
       ],
     });
 
-    render(<AgentActivityTimeline activity={lone} />);
-
-    expect(screen.getAllByText('Writing response')).toHaveLength(1);
+    vi.useFakeTimers();
+    vi.setSystemTime(2_000);
+    try {
+      render(<AgentActivityTimeline activity={lone} />);
+      expect(screen.getAllByText('Reading the brief')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('still shows a child row when the run has more than one step', () => {
@@ -1260,8 +1326,8 @@ describe('AgentActivityTimeline failure row', () => {
     render(<AgentActivityTimeline activity={two} />);
     fireEvent.click(screen.getByRole('button', { name: /show agent activity/i }));
 
-    expect(screen.getByText('Reading the brief')).toBeTruthy();
-    expect(screen.getAllByText('Writing response').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Read the brief')).toBeTruthy();
+    expect(screen.queryByText('Writing response')).toBeNull();
   });
 });
 

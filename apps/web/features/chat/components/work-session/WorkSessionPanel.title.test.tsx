@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { WorkSessionPanel } from './WorkSessionPanel';
 import { buildTaskDockSummary } from './taskDockSummary';
@@ -18,6 +18,10 @@ vi.mock('../../utils/downloadArtifacts', () => ({
   downloadGeneratedFile: vi.fn().mockResolvedValue(undefined),
   downloadArtifactFile: vi.fn().mockResolvedValue(undefined),
 }));
+
+afterEach(() => {
+  useChatStore.setState({ conversations: [], activeConversationId: null });
+});
 
 const GOAL = 'Draft the Q3 investor update';
 
@@ -83,14 +87,73 @@ describe('WorkSessionPanel header (agentic-modes-gap-04)', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(TASK_DOCK_FALLBACK_TITLE);
   });
 
-  it('keeps the work labels and the three work sections, with Sources only once filled', () => {
+  it('shows no Work caption, keeps Progress and Used in this session, and hides empty Outputs and Sources', () => {
     render(<WorkSessionPanel messages={messages(true)} open onClose={vi.fn()} agiWork />);
 
-    expect(screen.getByText(AGI_WORK_LABEL)).toBeTruthy();
+    expect(screen.queryByText(AGI_WORK_LABEL)).toBeNull();
     expect(screen.getByText(TASK_DOCK_PROGRESS_LABEL)).toBeTruthy();
     expect(screen.queryByText(TASK_DOCK_SOURCES_LABEL)).toBeNull();
-    expect(screen.getByText(TASK_DOCK_OUTPUTS_LABEL)).toBeTruthy();
+    expect(screen.queryByText(TASK_DOCK_OUTPUTS_LABEL)).toBeNull();
     expect(screen.getByText(TASK_DOCK_CONTEXT_LABEL)).toBeTruthy();
+  });
+});
+
+describe('WorkSessionPanel header title in Work mode', () => {
+  const LONG_GOAL =
+    'Make a CSV file listing three fruits with their prices: apple 1.20, banana 0.90, cherry 2.10.';
+
+  function longGoalMessages(): Message[] {
+    const [message] = messages(true);
+    if (!message) throw new Error('fixture has no message');
+    const activity = (message.metadata as { agentActivity: { entries: { summary: string }[] } })
+      .agentActivity;
+    const [firstEntry] = activity.entries;
+    if (!firstEntry) throw new Error('fixture has no activity entry');
+    firstEntry.summary = LONG_GOAL;
+    return [message];
+  }
+
+  function seedConversation(title: string) {
+    useChatStore.setState({
+      conversations: [
+        {
+          id: 'conv-1',
+          title,
+          createdAt: '2026-07-30T12:00:00.000Z',
+          updatedAt: '2026-07-30T12:00:00.000Z',
+        },
+      ],
+      activeConversationId: 'conv-1',
+    });
+  }
+
+  it('uses the conversation title the sidebar shows instead of the full prompt', () => {
+    seedConversation('CSV file of fruit prices');
+    render(<WorkSessionPanel messages={longGoalMessages()} open onClose={vi.fn()} agiWork />);
+
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('CSV file of fruit prices');
+  });
+
+  it('replaces the first line with the title the moment it lands in the store', () => {
+    seedConversation('New Chat');
+    render(<WorkSessionPanel messages={longGoalMessages()} open onClose={vi.fn()} agiWork />);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Make a CSV file');
+
+    act(() => {
+      useChatStore.getState().updateConversation('conv-1', { title: 'CSV file of fruit prices' });
+    });
+
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('CSV file of fruit prices');
+  });
+
+  it('shows a truncated first line of the goal until the chat has a title', () => {
+    seedConversation('New Chat');
+    render(<WorkSessionPanel messages={longGoalMessages()} open onClose={vi.fn()} agiWork />);
+
+    const heading = screen.getByRole('heading', { level: 2 }).textContent ?? '';
+    expect(heading.length).toBeLessThanOrEqual(60);
+    expect(heading.endsWith('…')).toBe(true);
+    expect(LONG_GOAL.startsWith(heading.slice(0, -1))).toBe(true);
   });
 });
 

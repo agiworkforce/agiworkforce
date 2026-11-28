@@ -313,7 +313,7 @@ describe('WebChatPage conversation export (WEB-42)', () => {
 
     await user.click(await screen.findByTestId('conversation-export'));
 
-    expect(await screen.findByText('Export Chat History')).toBeInTheDocument();
+    expect(await screen.findByText('Export chat')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Export Markdown/i }));
 

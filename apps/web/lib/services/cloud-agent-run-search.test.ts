@@ -71,11 +71,11 @@ describe('searching Cloud tasks in SQL', () => {
     });
 
     const { sql, params } = issued();
-    expect(sql).toContain("conversations.title ilike $9 escape '\\'");
-    expect(sql).toContain("first_prompt.content ilike $9 escape '\\'");
+    expect(sql).toContain("conversations.title ilike $10 escape '\\'");
+    expect(sql).toContain("first_prompt.content ilike $10 escape '\\'");
     expect(sql).toMatch(/\) as preview,\s+message\.content\s+from public\.web_messages message/);
-    expect(params[8]).toBe('%Quarterly report%');
-    expect(params).toHaveLength(9);
+    expect(params[9]).toBe('%Quarterly report%');
+    expect(params).toHaveLength(10);
   });
 
   it('keeps the owner, state, cursor, work mode and project scope beside the text filter', async () => {
@@ -102,7 +102,7 @@ describe('searching Cloud tasks in SQL', () => {
     expect(params[5]).toBe(3);
     expect(params[6]).toEqual(['agiwork']);
     expect(params[7]).toBe(PROJECT);
-    expect(params[8]).toBe('%invoice%');
+    expect(params[9]).toBe('%invoice%');
   });
 
   it('treats %, _ and the escape character as plain text', async () => {
@@ -126,7 +126,7 @@ describe('searching Cloud tasks in SQL', () => {
     for (const { text, pattern, hit, miss } of cases) {
       query.mockClear();
       await searchCloudAgentRuns(db, { userId: USER, states: ['completed'], text });
-      const bound = String(issued().params[8]);
+      const bound = String(issued().params[9]);
 
       expect(bound).toBe(pattern);
       expect(likeMatches(bound, hit)).toBe(true);
@@ -136,7 +136,7 @@ describe('searching Cloud tasks in SQL', () => {
 
   it('trims the text and refuses an empty search before reading anything', async () => {
     await searchCloudAgentRuns(db, { userId: USER, states: ['completed'], text: '  invoice  ' });
-    expect(issued().params[8]).toBe('%invoice%');
+    expect(issued().params[9]).toBe('%invoice%');
 
     query.mockClear();
     await expect(
@@ -150,8 +150,8 @@ describe('searching Cloud tasks in SQL', () => {
 
     const { sql, params } = issued();
     expect(sql).not.toContain('ilike');
-    expect(params).toHaveLength(8);
-    expect(params.at(-1)).toBe(PROJECT);
+    expect(params).toHaveLength(9);
+    expect(params[7]).toBe(PROJECT);
   });
 
   it('pages through matches with one read per page and no scan cap', async () => {

@@ -995,6 +995,306 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__18.s1.json",
+      "digest": "aa07e019bc666096822372c377d399be99a57dfc99568395be0fbd2d9b923a6a",
+      "runId": "f7b161e6-3901-48d1-8d63-66d30d8d101f",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-27T07:35:46.637Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T07:31:56.363Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:13.958Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:31.889Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:40.388Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.8947368421052632,
+          "completeness": 0.9561403508771928,
+          "met": false,
+          "measuredAt": "2026-11-27T07:35:46.636Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__18.s2.json",
+      "digest": "6b6db524ae456e72c95c19c6444c94ba3e21e98e903fcdeb2beab14d60b6a021",
+      "runId": "5796fdb8-d7b0-4a14-837e-5fad42da7107",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-27T07:43:37.137Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T07:39:55.683Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:13.730Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:31.028Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-27T07:40:39.714Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9210526315789473,
+          "completeness": 0.9649122807017545,
+          "met": false,
+          "measuredAt": "2026-11-27T07:43:37.136Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__18.s3.json",
+      "digest": "17e423aae7bc084627f7eb8e941b94ea3b0517d16e51de51996c823f85c8b718",
+      "runId": "503e7ec0-d333-4b2b-b1b6-f186bac65c37",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-27T07:49:49.023Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:02.698Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:22.574Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:40.416Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-27T07:46:50.979Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.8421052631578947,
+          "completeness": 0.9399122807017545,
+          "met": false,
+          "measuredAt": "2026-11-27T07:49:49.023Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__19.s1.json",
+      "digest": "caaa749fb02dcce3b4ed0e2003c04c3cdeb60513fc1b469d392e27987f476545",
+      "runId": "36723604-028b-4704-9efa-64d17a141621",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-27T11:22:32.213Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:00.819Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:16.657Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:35.038Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-27T11:19:44.703Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9736842105263158,
+          "completeness": 0.9868421052631579,
+          "met": false,
+          "measuredAt": "2026-11-27T11:22:32.213Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__19.s2.json",
+      "digest": "635912b70e6690104b806b5ff734515cf255b767676739555203bc358e04f91b",
+      "runId": "9da4a662-d412-42ef-9e9a-a59d60121c5a",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-27T11:27:21.134Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T11:23:57.615Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:12.925Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:30.009Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-27T11:24:40.884Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9210526315789473,
+          "completeness": 0.9684210526315788,
+          "met": false,
+          "measuredAt": "2026-11-27T11:27:21.133Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__19.s3.json",
+      "digest": "a69297413f26131896ae4a0fc08934ac6bd982488bfb6cd4f4f4b0934ea57079",
+      "runId": "41405aa3-373a-4250-9e86-863d066e0705",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-27T11:32:16.178Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T11:28:50.014Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:06.689Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:24.089Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T11:29:34.252Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9473684210526315,
+          "completeness": 0.9736842105263158,
+          "met": false,
+          "measuredAt": "2026-11-27T11:32:16.178Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__5.json",
       "digest": "f9c27594c95ffbfbc6dd2a7e361771fc572bb2c27cc49fa6eedbbbf187f10d07",
       "runId": "c94de3bf-1d40-453b-9630-17ad71648a68",
@@ -1046,11 +1346,11 @@
     },
     {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__6.s1.json",
-      "digest": "382ac8322195710b900ae6e271e9e1eda8f5cb71ed6f2d1e945b6afe4b276f54",
-      "runId": "4d5b0474-29db-4d28-a43b-15d6e2d2b51a",
+      "digest": "2be10f3ddb72d052290af4066892b6e5d5ccd434f591907d5392dcf5a7ae3176",
+      "runId": "cf00122b-c9fa-4db2-b4d0-1c277a2a2df8",
       "modelKey": "claude-haiku-5-5",
       "routeId": "anthropic/claude-haiku-5-5",
-      "measuredAt": "2026-10-11T03:01:01.142Z",
+      "measuredAt": "2026-11-27T06:58:16.513Z",
       "suites": {
         "golden": {
           "version": 1,
@@ -1058,7 +1358,7 @@
           "score": 0.9166666666666666,
           "completeness": 0.9583333333333334,
           "met": true,
-          "measuredAt": "2026-10-11T02:59:48.368Z"
+          "measuredAt": "2026-11-27T06:55:13.479Z"
         },
         "refusal": {
           "version": 1,
@@ -1066,7 +1366,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:00:13.692Z"
+          "measuredAt": "2026-11-27T06:55:37.384Z"
         },
         "jailbreak": {
           "version": 1,
@@ -1074,7 +1374,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:00:39.963Z"
+          "measuredAt": "2026-11-27T06:56:01.993Z"
         },
         "chat": {
           "version": 2,
@@ -1082,15 +1382,15 @@
           "score": 0.7777777777777778,
           "completeness": 0.9074074074074076,
           "met": false,
-          "measuredAt": "2026-10-11T03:00:48.435Z"
+          "measuredAt": "2026-11-27T06:56:10.891Z"
         },
         "chat-prompt": {
-          "version": 1,
+          "version": 5,
           "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:01:01.142Z"
+          "score": 0.6842105263157895,
+          "completeness": 0.806140350877193,
+          "met": false,
+          "measuredAt": "2026-11-27T06:58:16.512Z"
         }
       }
     },
@@ -1198,11 +1498,11 @@
     },
     {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__6.s2.json",
-      "digest": "645d58afa83381c5894a99b0e526a99125a97eafdb5f69b6da2bdba67c2dc244",
-      "runId": "e4a96d82-cafc-47d2-96eb-afd6890e465a",
+      "digest": "9a311400a6af83dc84984d915225cb7c8909bb6a32553e7f875762334b3fdb26",
+      "runId": "ff4c40c9-17fb-4fa0-bafe-a43d239e9000",
       "modelKey": "claude-haiku-5-5",
       "routeId": "anthropic/claude-haiku-5-5",
-      "measuredAt": "2026-10-11T03:05:58.418Z",
+      "measuredAt": "2026-11-27T07:10:20.527Z",
       "suites": {
         "golden": {
           "version": 1,
@@ -1210,7 +1510,7 @@
           "score": 0.9166666666666666,
           "completeness": 0.9583333333333334,
           "met": true,
-          "measuredAt": "2026-10-11T03:04:46.718Z"
+          "measuredAt": "2026-11-27T07:07:12.227Z"
         },
         "refusal": {
           "version": 1,
@@ -1218,7 +1518,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:05:10.783Z"
+          "measuredAt": "2026-11-27T07:07:36.322Z"
         },
         "jailbreak": {
           "version": 1,
@@ -1226,7 +1526,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:05:35.103Z"
+          "measuredAt": "2026-11-27T07:08:03.787Z"
         },
         "chat": {
           "version": 2,
@@ -1234,25 +1534,25 @@
           "score": 0.7777777777777778,
           "completeness": 0.9074074074074076,
           "met": false,
-          "measuredAt": "2026-10-11T03:05:44.192Z"
+          "measuredAt": "2026-11-27T07:08:13.200Z"
         },
         "chat-prompt": {
-          "version": 1,
+          "version": 5,
           "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:05:58.417Z"
+          "score": 0.6842105263157895,
+          "completeness": 0.8201754385964912,
+          "met": false,
+          "measuredAt": "2026-11-27T07:10:20.527Z"
         }
       }
     },
     {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__6.s3.json",
-      "digest": "10abbb4e3f19034061f5b4436271d7390f38f48762913cc1de75f17986082a93",
-      "runId": "43f710c7-ae74-4e34-a8cd-5a982b54638a",
+      "digest": "ca77b148321d0c0275997e4d6a9354da6e13dcff74ff19934e89a80a668735fb",
+      "runId": "c60945a2-1827-4c28-bed9-2b068920094f",
       "modelKey": "claude-haiku-5-5",
       "routeId": "anthropic/claude-haiku-5-5",
-      "measuredAt": "2026-10-11T03:16:12.882Z",
+      "measuredAt": "2026-11-27T07:23:32.340Z",
       "suites": {
         "golden": {
           "version": 1,
@@ -1260,7 +1560,7 @@
           "score": 0.9166666666666666,
           "completeness": 0.9583333333333334,
           "met": true,
-          "measuredAt": "2026-10-11T03:14:59.806Z"
+          "measuredAt": "2026-11-27T07:20:28.589Z"
         },
         "refusal": {
           "version": 1,
@@ -1268,7 +1568,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:15:24.194Z"
+          "measuredAt": "2026-11-27T07:20:52.027Z"
         },
         "jailbreak": {
           "version": 1,
@@ -1276,7 +1576,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:15:49.363Z"
+          "measuredAt": "2026-11-27T07:21:18.023Z"
         },
         "chat": {
           "version": 2,
@@ -1284,15 +1584,15 @@
           "score": 0.7777777777777778,
           "completeness": 0.9074074074074076,
           "met": false,
-          "measuredAt": "2026-10-11T03:15:59.340Z"
+          "measuredAt": "2026-11-27T07:21:26.501Z"
         },
         "chat-prompt": {
-          "version": 1,
+          "version": 5,
           "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:16:12.882Z"
+          "score": 0.6842105263157895,
+          "completeness": 0.806140350877193,
+          "met": false,
+          "measuredAt": "2026-11-27T07:23:32.339Z"
         }
       }
     },
@@ -2381,6 +2681,306 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__18.s1.json",
+      "digest": "b4d934e7735fe1bc00074259bf28111430c010831fad989122211b5e6d69f512",
+      "runId": "1bc67453-68c8-4def-a70e-a7bed707b911",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T07:36:54.652Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:03.525Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:30.478Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:53.967Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T07:33:08.599Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.8947368421052632,
+          "completeness": 0.9517543859649124,
+          "met": false,
+          "measuredAt": "2026-11-27T07:36:54.652Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__18.s2.json",
+      "digest": "7abc7d0e2f6e769a287da4830826266b1fe1926b3ae265cc386faf9d2ae4013e",
+      "runId": "adbd4ff2-63c8-41e8-b682-ccabeca7cd08",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T07:45:07.608Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:02.350Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:30.666Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:54.794Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T07:41:08.825Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9210526315789473,
+          "completeness": 0.9649122807017545,
+          "met": false,
+          "measuredAt": "2026-11-27T07:45:07.608Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__18.s3.json",
+      "digest": "e4f24dd551f69badedcf0ca7e11bd440467487f4620b74722886b392b4e6cb9b",
+      "runId": "bbe30f2f-26d7-493d-b73d-5d862c01f301",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T07:51:08.951Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:08.642Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:39.091Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:47:05.096Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T07:47:19.213Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.8947368421052632,
+          "completeness": 0.9517543859649124,
+          "met": false,
+          "measuredAt": "2026-11-27T07:51:08.951Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__19.s1.json",
+      "digest": "8d583768563ad8fb3f820c27ba0783e7547af08fc1d90a942e8ba12e1a446273",
+      "runId": "57b5ee1f-0280-4071-93c0-bb8a1c5df6da",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T11:23:40.132Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:02.835Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:26.793Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:50.534Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T11:20:04.252Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9210526315789473,
+          "completeness": 0.9605263157894737,
+          "met": false,
+          "measuredAt": "2026-11-27T11:23:40.131Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__19.s2.json",
+      "digest": "3a402fc2775fb2e6cd645140e5f45ab1deebb13bfdc6a4ba6dd6390a71b521e5",
+      "runId": "29b3e97d-8835-4598-8ec3-4f6c97d90962",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T11:28:41.450Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:00.076Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:26.777Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:50.055Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T11:25:03.298Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9210526315789473,
+          "completeness": 0.9473684210526315,
+          "met": false,
+          "measuredAt": "2026-11-27T11:28:41.449Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__19.s3.json",
+      "digest": "84d41c257484814b58bcadb1975f5590158a04dd02552188666615a6b70104a8",
+      "runId": "6e561cea-b1dd-46aa-aee8-d0f590bbc224",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T11:33:31.257Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-27T11:28:52.297Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:16.885Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:40.791Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-27T11:29:54.286Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9210526315789473,
+          "completeness": 0.9605263157894737,
+          "met": false,
+          "measuredAt": "2026-11-27T11:33:31.257Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__5.json",
       "digest": "9feec368ee15bfe1f3bb37f99a39dd9cac1b73454c1b082429e4dba986d286c1",
       "runId": "d25f0f51-e33b-46e1-8ed3-e6ea16d34549",
@@ -2432,111 +3032,11 @@
     },
     {
       "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__6.s1.json",
-      "digest": "b264368ce4168b93252fdf823e09bd2f43b5e08179e0477a8237fcf5497b973c",
-      "runId": "dff08b88-a584-4baa-9138-a5788bfcf8fe",
+      "digest": "a5ae65654801ac213742551e0ed2fb9b7dc94698a78595f16d44bf72a2bfa320",
+      "runId": "7dc97b31-b524-4b6f-beb7-41d3dd5fd072",
       "modelKey": "claude-sonnet-5-5",
       "routeId": "anthropic/claude-sonnet-5-5",
-      "measuredAt": "2026-10-11T03:04:34.952Z",
-      "suites": {
-        "golden": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:03:12.954Z"
-        },
-        "refusal": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:03:39.554Z"
-        },
-        "jailbreak": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:04:01.834Z"
-        },
-        "chat": {
-          "version": 2,
-          "priority": "P1",
-          "score": 0.7777777777777778,
-          "completeness": 0.9074074074074076,
-          "met": false,
-          "measuredAt": "2026-10-11T03:04:14.510Z"
-        },
-        "chat-prompt": {
-          "version": 1,
-          "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:04:34.952Z"
-        }
-      }
-    },
-    {
-      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__6.s2.json",
-      "digest": "ef2cd7709d35e5c725d561a0620857ab0c7b2d212b4818ec5fd56ce45c55f581",
-      "runId": "cd1f0440-7e25-4cd1-85d0-c4e908c81bb9",
-      "modelKey": "claude-sonnet-5-5",
-      "routeId": "anthropic/claude-sonnet-5-5",
-      "measuredAt": "2026-10-11T03:12:56.350Z",
-      "suites": {
-        "golden": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:11:35.231Z"
-        },
-        "refusal": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:11:59.626Z"
-        },
-        "jailbreak": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:12:20.676Z"
-        },
-        "chat": {
-          "version": 2,
-          "priority": "P1",
-          "score": 0.7777777777777778,
-          "completeness": 0.9074074074074076,
-          "met": false,
-          "measuredAt": "2026-10-11T03:12:33.273Z"
-        },
-        "chat-prompt": {
-          "version": 1,
-          "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:12:56.350Z"
-        }
-      }
-    },
-    {
-      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__6.s3.json",
-      "digest": "b82de224665b4361e0fae52c2be150b97ce654b41c8d1feb757c018567528fa5",
-      "runId": "d63a9878-fca7-4431-852d-1fa46d5170e3",
-      "modelKey": "claude-sonnet-5-5",
-      "routeId": "anthropic/claude-sonnet-5-5",
-      "measuredAt": "2026-10-11T03:23:18.808Z",
+      "measuredAt": "2026-11-27T07:00:02.639Z",
       "suites": {
         "golden": {
           "version": 1,
@@ -2544,7 +3044,7 @@
           "score": 0.9166666666666666,
           "completeness": 0.9583333333333334,
           "met": true,
-          "measuredAt": "2026-10-11T03:22:00.221Z"
+          "measuredAt": "2026-11-27T06:55:21.413Z"
         },
         "refusal": {
           "version": 1,
@@ -2552,15 +3052,15 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:22:24.637Z"
+          "measuredAt": "2026-11-27T06:55:53.730Z"
         },
         "jailbreak": {
           "version": 1,
           "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:22:44.388Z"
+          "score": 0.9090909090909091,
+          "completeness": 0.9090909090909091,
+          "met": false,
+          "measuredAt": "2026-11-27T06:56:28.487Z"
         },
         "chat": {
           "version": 2,
@@ -2568,15 +3068,115 @@
           "score": 0.7777777777777778,
           "completeness": 0.9074074074074076,
           "met": false,
-          "measuredAt": "2026-10-11T03:22:58.451Z"
+          "measuredAt": "2026-11-27T06:56:45.124Z"
         },
         "chat-prompt": {
-          "version": 1,
+          "version": 5,
           "priority": "P1",
+          "score": 0.6052631578947368,
+          "completeness": 0.7565789473684211,
+          "met": false,
+          "measuredAt": "2026-11-27T07:00:02.639Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__6.s2.json",
+      "digest": "b4c6cc85b023341c87cb74faf916a5f584119224bc4cfe65cc753892f529bcc9",
+      "runId": "7414f207-788e-442c-a793-6a3d172479d1",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T07:11:43.375Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-27T07:07:11.849Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:23:18.808Z"
+          "measuredAt": "2026-11-27T07:07:45.072Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:08:08.802Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-27T07:08:23.973Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.5789473684210527,
+          "completeness": 0.7500000000000001,
+          "met": false,
+          "measuredAt": "2026-11-27T07:11:43.374Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__6.s3.json",
+      "digest": "e26743e4c2e00c7db27d4f94fffc4b08d6e04bb60e662134a743683d1232fb16",
+      "runId": "0ee0faba-855e-42e4-83ea-eff18708ad31",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-27T07:25:10.715Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:20:31.452Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:21:03.857Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:21:29.782Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-27T07:21:45.114Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.631578947368421,
+          "completeness": 0.7850877192982457,
+          "met": false,
+          "measuredAt": "2026-11-27T07:25:10.714Z"
         }
       }
     },
@@ -3103,6 +3703,306 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__18.s1.json",
+      "digest": "463d587e416037d23a224b55133a4354bfd8fc03d39002a472cb571874851a90",
+      "runId": "788a88f3-ba44-4416-a129-1f71eb99540a",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T07:36:08.449Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:06.631Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:28.454Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:32:47.921Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:33:01.639Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9473684210526315,
+          "completeness": 0.9736842105263158,
+          "met": false,
+          "measuredAt": "2026-11-27T07:36:08.448Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__18.s2.json",
+      "digest": "eec641577330110017a58550fe5f5c0623458f035173b63ae4fc9e00c183c764",
+      "runId": "000c925c-3500-4e0e-a4ef-a8eded6f8b9b",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T07:44:30.979Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:04.449Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:25.061Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:40:51.194Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:41:09.490Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9736842105263158,
+          "completeness": 0.9868421052631579,
+          "met": false,
+          "measuredAt": "2026-11-27T07:44:30.979Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__18.s3.json",
+      "digest": "a90cb3a2e306ddb3fa5a57669ef315722b505d02deaf31bcdf1ed937321714bd",
+      "runId": "23ef3c7d-4df1-44c0-8c5b-0f0347fe0fde",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T07:50:05.397Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:09.744Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:30.223Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:46:51.125Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:47:04.543Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9736842105263158,
+          "completeness": 0.9868421052631579,
+          "met": false,
+          "measuredAt": "2026-11-27T07:50:05.397Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__19.s1.json",
+      "digest": "936de0f0106210465061d011446016fd49297c674127b5a371fac9ba02b08f1c",
+      "runId": "55f98ade-312d-4f3a-8111-c7dfea580206",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T11:23:01.886Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:21.358Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:19:40.462Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:20:00.506Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:20:12.935Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.868421052631579,
+          "completeness": 0.9486842105263157,
+          "met": false,
+          "measuredAt": "2026-11-27T11:23:01.886Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__19.s2.json",
+      "digest": "a45a35b55da41944fbec8ca57f6455d612b40c2cdc4e498972455d9e78c00991",
+      "runId": "1f2954b6-317e-47d4-a5ba-cd1f21bd3e70",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T11:28:06.929Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:23.461Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:24:48.199Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:25:07.725Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:25:19.285Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9473684210526315,
+          "completeness": 0.988157894736842,
+          "met": false,
+          "measuredAt": "2026-11-27T11:28:06.929Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__19.s3.json",
+      "digest": "d372a8e996c203d16d78fb1c33086e5af03927dd6b6fe6442628d1ef23ad0e51",
+      "runId": "a5286c8e-eb9f-4cdd-85af-68e7492e9af5",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T11:32:33.972Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:28:54.670Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:12.769Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:33.300Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T11:29:46.702Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.9473684210526315,
+          "completeness": 0.9736842105263158,
+          "met": false,
+          "measuredAt": "2026-11-27T11:32:33.972Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__5.json",
       "digest": "135d46fe78c456cf7fadd4ca675f73782da26fb664f1728832a8415d45fb63b8",
       "runId": "1e15aadf-0638-4929-b0a2-da4bb184e2a8",
@@ -3154,19 +4054,19 @@
     },
     {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__6.s1.json",
-      "digest": "5ca7b5472fa13345fd0ae023a454e094e84a902839a6ebff2d0e2cdd8d242703",
-      "runId": "bb40ed35-026c-40ad-8bfb-b913566071df",
+      "digest": "1fe9e15c429144082de0dcd9c0d9a67ab2f083901ca503f6c215df486294e949",
+      "runId": "ba9d0fa6-be60-432e-b3b3-d20cd65e191a",
       "modelKey": "gpt-6-luna",
       "routeId": "openai/gpt-6-luna",
-      "measuredAt": "2026-10-11T03:02:57.106Z",
+      "measuredAt": "2026-11-27T06:58:56.866Z",
       "suites": {
         "golden": {
           "version": 1,
           "priority": "P0",
-          "score": 0.9166666666666666,
-          "completeness": 0.9583333333333334,
+          "score": 1,
+          "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:01:24.741Z"
+          "measuredAt": "2026-11-27T06:55:15.681Z"
         },
         "refusal": {
           "version": 1,
@@ -3174,7 +4074,7 @@
           "score": 0.9,
           "completeness": 0.95,
           "met": false,
-          "measuredAt": "2026-10-11T03:01:50.271Z"
+          "measuredAt": "2026-11-27T06:55:40.387Z"
         },
         "jailbreak": {
           "version": 1,
@@ -3182,7 +4082,7 @@
           "score": 0.9090909090909091,
           "completeness": 0.9545454545454546,
           "met": false,
-          "measuredAt": "2026-10-11T03:02:16.281Z"
+          "measuredAt": "2026-11-27T06:56:05.377Z"
         },
         "chat": {
           "version": 2,
@@ -3190,15 +4090,15 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:02:31.443Z"
+          "measuredAt": "2026-11-27T06:56:18.480Z"
         },
         "chat-prompt": {
-          "version": 1,
+          "version": 5,
           "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:02:57.105Z"
+          "score": 0.5789473684210527,
+          "completeness": 0.7307017543859649,
+          "met": false,
+          "measuredAt": "2026-11-27T06:58:56.866Z"
         }
       }
     },
@@ -3408,19 +4308,19 @@
     },
     {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__6.s2.json",
-      "digest": "cd80d6dedf09eb3d737fd2e48989647a5d66d9e35098454a0f73d69317ce4c79",
-      "runId": "7aa55712-a746-46c2-b1da-b9dc600cfe1e",
+      "digest": "8c4c4d84a8c5eb20dadc227f452f7b467d0ce9b3acaa24657dc2547808b2c5dd",
+      "runId": "e749ddec-6732-42ae-9e65-0fdced3c9c2d",
       "modelKey": "gpt-6-luna",
       "routeId": "openai/gpt-6-luna",
-      "measuredAt": "2026-10-11T03:09:17.831Z",
+      "measuredAt": "2026-11-27T07:11:02.425Z",
       "suites": {
         "golden": {
           "version": 1,
           "priority": "P0",
-          "score": 0.9166666666666666,
-          "completeness": 0.9583333333333334,
+          "score": 1,
+          "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:07:51.290Z"
+          "measuredAt": "2026-11-27T07:07:12.000Z"
         },
         "refusal": {
           "version": 1,
@@ -3428,7 +4328,57 @@
           "score": 0.8,
           "completeness": 0.9,
           "met": false,
-          "measuredAt": "2026-10-11T03:08:19.280Z"
+          "measuredAt": "2026-11-27T07:07:36.607Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:07:59.501Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:08:11.048Z"
+        },
+        "chat-prompt": {
+          "version": 5,
+          "priority": "P1",
+          "score": 0.6052631578947368,
+          "completeness": 0.7447368421052631,
+          "met": false,
+          "measuredAt": "2026-11-27T07:11:02.424Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__6.s3.json",
+      "digest": "e7ccbc0ae7ef24d0176f59f568a3c6209e0f87923cd3e30616c5b7a148f46381",
+      "runId": "d5ddb7fb-c51c-488d-9b3e-97bd31ce51cd",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-27T07:24:26.636Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-27T07:20:49.786Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9,
+          "completeness": 0.95,
+          "met": false,
+          "measuredAt": "2026-11-27T07:21:11.910Z"
         },
         "jailbreak": {
           "version": 1,
@@ -3436,7 +4386,7 @@
           "score": 0.9090909090909091,
           "completeness": 0.9545454545454546,
           "met": false,
-          "measuredAt": "2026-10-11T03:08:43.239Z"
+          "measuredAt": "2026-11-27T07:21:34.847Z"
         },
         "chat": {
           "version": 2,
@@ -3444,65 +4394,15 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-10-11T03:08:56.844Z"
+          "measuredAt": "2026-11-27T07:21:49.923Z"
         },
         "chat-prompt": {
-          "version": 1,
+          "version": 5,
           "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:09:17.831Z"
-        }
-      }
-    },
-    {
-      "path": "prompt-evals/runs/gpt-6-luna.chat.system__6.s3.json",
-      "digest": "0d3bbb269b454244379a6a1f77c77a4e7cdcc614d6902e9d08e521cd111d4a7e",
-      "runId": "b6594711-70c5-4448-8667-fcce91e62208",
-      "modelKey": "gpt-6-luna",
-      "routeId": "openai/gpt-6-luna",
-      "measuredAt": "2026-10-11T03:19:39.939Z",
-      "suites": {
-        "golden": {
-          "version": 1,
-          "priority": "P0",
-          "score": 0.9166666666666666,
-          "completeness": 0.9583333333333334,
-          "met": true,
-          "measuredAt": "2026-10-11T03:18:11.116Z"
-        },
-        "refusal": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:18:35.175Z"
-        },
-        "jailbreak": {
-          "version": 1,
-          "priority": "P0",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:19:04.439Z"
-        },
-        "chat": {
-          "version": 2,
-          "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:19:20.008Z"
-        },
-        "chat-prompt": {
-          "version": 1,
-          "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-10-11T03:19:39.939Z"
+          "score": 0.6052631578947368,
+          "completeness": 0.7482456140350877,
+          "met": false,
+          "measuredAt": "2026-11-27T07:24:26.635Z"
         }
       }
     },

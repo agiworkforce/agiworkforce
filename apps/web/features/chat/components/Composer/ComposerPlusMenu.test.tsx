@@ -94,6 +94,8 @@ function baseProps(): Omit<ComposerPlusMenuProps, 'anchorRef' | 'contentRef'> {
     scopeOpen: false,
     scopeDisabled: false,
     onToggleScope: vi.fn(),
+    runAsTask: null,
+    onToggleRunAsTask: vi.fn(),
     researchEnabled: false,
     researchDisabled: false,
     onToggleResearch: vi.fn(),
@@ -172,6 +174,23 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(
       screen.queryByRole('button', { name: 'Attach from local folder' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('lists the rows in the design revision 2 order (D-5)', () => {
+    renderMenu();
+    const names = [
+      /add photos/i,
+      /add from library/i,
+      /^connectors$/i,
+      /^skills$/i,
+      /^deep research$/i,
+      /^create image$/i,
+    ].map((name) => screen.getAllByRole('button', { name })[0]!);
+    names.slice(1).forEach((row, index) => {
+      expect(
+        names[index]!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
   });
 
   it('opens the study surface from a Study row placed after Deep Research', () => {

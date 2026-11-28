@@ -11,10 +11,6 @@ import { AgiMark } from '@/components/ui/AgiMark';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { FEATURES } from '@/lib/v1FeatureFlags';
 import { CLERK_NATIVE_AUTH_OPTIONS } from '@/src/integrations/clerk';
-import {
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE,
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL,
-} from '@agiworkforce/compliance';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import {
@@ -384,32 +380,6 @@ export default function LoginScreen() {
           <AuthView key={authMode} mode={authMode} isDismissible={false} />
         )}
       </View>
-      {authMode === 'signUp' && nativeSignUpFallback ? (
-        <View
-          testID="cloud-sign-up-data-use"
-          style={{ paddingHorizontal: 24, paddingTop: 6, alignItems: 'center', gap: 4 }}
-        >
-          <Text
-            style={{
-              color: colors.textSecondary,
-              fontSize: typeScale.footnote,
-              lineHeight: 20,
-              textAlign: 'center',
-            }}
-          >
-            {FREE_PLAN_TRAINING_SIGNUP_NOTICE}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => void openWebContentPage('/data-use')}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={{ color: colors.teal, fontSize: typeScale.footnote, fontWeight: '600' }}>
-              {FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL}
-            </Text>
-          </Pressable>
-        </View>
-      ) : null}
       {(authMode === 'signIn' && nativeSignInFallback) || nativeSignUpFallback ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
           <Text style={{ color: colors.textSecondary, fontSize: typeScale.subhead }}>

@@ -17,6 +17,7 @@ const TOOL_STATUS_PHRASES: [pattern: RegExp, phrase: string][] = [
   [/\bweb_search|search_web|browser_search|perplexity/i, 'Searching the web'],
   [/\bweb_fetch|url_fetch|fetch_url|http_request/i, 'Fetching page'],
   [/\bcode_execut|execute_code|run_code|jupyter/i, 'Running code'],
+  [/\brender_pages\b/i, 'Checking document pages'],
   [/\blist_files|list_dir/i, 'Listing files'],
   [/\bfile_read|view|read_file/i, 'Reading file'],
   [/\bfile_write|write_file|create_file/i, 'Writing file'],
@@ -26,7 +27,7 @@ const TOOL_STATUS_PHRASES: [pattern: RegExp, phrase: string][] = [
   [/\bgit_/i, 'Running git'],
   [/\bdb_query|sql_query|database/i, 'Querying database'],
   [/\bskill/i, 'Reading skill'],
-  [/\bcreate_office_file\b/i, 'Creating Office file'],
+  [/\bcreate_office_file\b/i, 'Creating file'],
   [/\bsearch_maps\b/i, 'Preparing map'],
   [/\bmemory|relevant_chat/i, 'Retrieving project context'],
 ];

@@ -25,6 +25,8 @@ AGI Code is a VS Code extension (publisher agiworkforce, version 0.0.2, public p
 - A trusted VS Code workspace folder. In a restricted workspace the local app-server is not started, so chat waits (apps/extension-vscode/README.md:30-34).
 - Heavy local work goes through scripts/dev/heavy-job.sh, one job at a time on this 16 GB machine (scripts/dev/heavy-job.sh:1-5; CLAUDE.md Delegation section). The docs do not say whether pnpm install or pnpm dev:accounts count as heavy.
 
+**Before launching VS Code (verified 2026-11-26):** the extension's `agiWorkforce.apiEndpoint` defaults to production (`https://agiworkforce.com/api/llm/v1`), and its own sign-in, cloud tasks and usage calls use that endpoint directly, not the CLI. Set `"agiWorkforce.apiEndpoint": "http://localhost:3000/api/llm/v1"` in the test profile's `settings.json` before the first launch, and point `agiWorkforce.cliPath` at a CLI wrapper that sets `AGIWORKFORCE_API_BASE=http://localhost:3000`. Keep the owner's own `~/.local/bin/agi` off the PATH of the test window, so the extension cannot pick up the owner's real CLI profile.
+
 ## Steps
 
 1. Install the repository dependencies from the repository root.  (from `docs/agent-context/commands.json:5 (repoWide.install)`)

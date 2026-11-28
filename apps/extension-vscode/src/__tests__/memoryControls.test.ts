@@ -27,11 +27,14 @@ function makeWorkspaceState() {
  * The account memory, standing in for the hosted store. `signedOut` drives the
  * boundary the commands must state rather than fake success over.
  */
-function installAccountMemory(options: { signedOut?: boolean; facts?: MemoryFact[] } = {}) {
+function installAccountMemory(
+  options: { signedOut?: boolean; facts?: MemoryFact[]; accountMemoryOff?: boolean } = {},
+) {
   let facts = [...(options.facts ?? [])];
   const store = {
     cachedFacts: () => facts,
     signedOut: vi.fn(async () => options.signedOut === true),
+    accountMemoryOff: vi.fn(async () => options.accountMemoryOff === true),
     contains: (text: string) =>
       facts.some((fact) => fact.text.trim().toLowerCase() === text.trim().toLowerCase()),
     refresh: vi.fn(async (): Promise<AccountMemoryState> =>
@@ -205,6 +208,20 @@ describe('memory enable/disable controls', () => {
     expect(account.facts()).toHaveLength(0);
     expect(vi.mocked(vscode.window.showInformationMessage).mock.calls[0]?.[0]).toContain(
       'Sign in to AGI Cloud',
+    );
+  });
+
+  it('says memory is off for the account before asking for a fact it would refuse', async () => {
+    mockConfiguration({ 'memory.enabled': true });
+    const { handlers } = registerMemoryCommands(makeWorkspaceState());
+    const account = installAccountMemory({ accountMemoryOff: true });
+
+    await handlers.get('agi-workforce.memory.create')?.();
+
+    expect(vscode.window.showInputBox).not.toHaveBeenCalled();
+    expect(account.store.add).not.toHaveBeenCalled();
+    expect(vi.mocked(vscode.window.showInformationMessage).mock.calls[0]?.[0]).toContain(
+      'Memory is off for your account',
     );
   });
 

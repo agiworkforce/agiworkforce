@@ -63,7 +63,7 @@ const SUMMARY: readonly LedgerRow[] = [
   {
     label: 'Tool approvals',
     value:
-      'Your Tool Approvals setting decides, and it governs our own tools as well as connectors. The website starts with Skip approvals for eligible actions, including reads inside AGI, web search, page fetch and code in the AGI sandbox. Destructive or unknown actions still ask, as do tools you marked Needs approval; blocked tools stay blocked. You can switch to Ask before every action or read-only auto-approval. Workspace restrictions may require more approval. See the full authority map on agent permissions.',
+      'Your Tool Approvals setting decides, and it governs our own tools as well as connectors. The website starts with Run actions without asking for eligible actions, including reads inside AGI, web search, page fetch and code in the AGI sandbox. Destructive or unknown actions still ask, as do tools you marked Needs approval; blocked tools stay blocked. You can switch to Ask before every action or read-only auto-approval. Workspace restrictions may require more approval. See the full authority map on agent permissions.',
   },
   {
     label: 'A block is absolute',

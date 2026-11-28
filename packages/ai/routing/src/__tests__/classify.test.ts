@@ -863,6 +863,30 @@ describe('applyConversationContext, long-context guard', () => {
   });
 });
 
+describe('applyConversationContext, image intent is per turn', () => {
+  it.each(['make the wall green', 'thanks', 'what colour is the bicycle?'])(
+    'does not pull %s to image_generation after an image turn',
+    (message) => {
+      const local = classifyTaskLocally(message, []);
+      const result = applyConversationContext(local, ctx(1_000, ['image_generation']));
+      expect(result).toEqual(local);
+      expect(result.type).not.toBe('image_generation');
+    },
+  );
+
+  it('still lets a new image request through after an image turn', () => {
+    const local = classifyTaskLocally('Create an image of a red kite', []);
+    expect(applyConversationContext(local, ctx(1_000, ['image_generation'])).type).toBe(
+      'image_generation',
+    );
+  });
+
+  it('still carries the other modes across weak turns', () => {
+    const local = { type: 'simple_chat' as const, confidence: 0.7 };
+    expect(applyConversationContext(local, ctx(1_000, ['coding', 'coding'])).type).toBe('coding');
+  });
+});
+
 describe('applyConversationContext, sticky pivot mode boost', () => {
   it('boosts confidence when running mode matches new turn', () => {
     const local = { type: 'coding' as const, confidence: 0.85 };

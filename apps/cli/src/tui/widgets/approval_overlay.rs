@@ -312,6 +312,12 @@ impl ApprovalOverlayState {
             .map(|target| sanitize_terminal_text(&target).into_owned())
             .filter(|target| !target.trim().is_empty())
             .collect();
+        // A pinned row already names its target; the same line again in the
+        // detail is noise, as with a git tool whose first detail line is the
+        // command it names as its target.
+        let targets = &self.targets;
+        self.detail
+            .retain(|line| !targets.iter().any(|target| target.trim() == line.trim()));
     }
 
     pub fn note(&self) -> Option<String> {
@@ -1398,6 +1404,22 @@ mod tests {
         state.handle_key(KeyAction::Home);
         assert_eq!(position(&state), "lines 1-16");
         assert!(state.result.is_none() && state.visible);
+    }
+
+    #[test]
+    fn a_detail_line_that_repeats_a_target_is_shown_once() {
+        let mut state = ApprovalOverlayState::default();
+        state.open(
+            "Run git_stage in /repo?",
+            vec![
+                "git add -- wordcount.py".to_string(),
+                "git add -- wordcount.py".to_string(),
+            ],
+        );
+        state.set_targets(vec!["git add -- wordcount.py".to_string()]);
+        assert!(state.detail.is_empty(), "{:?}", state.detail);
+        let text = painted(&state, 90, 24);
+        assert_eq!(text.matches("git add -- wordcount.py").count(), 1, "{text}");
     }
 
     #[test]

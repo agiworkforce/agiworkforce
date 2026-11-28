@@ -8,6 +8,7 @@ import {
   getStreamErrorReference,
   CONTINUE_GENERATION_INSTRUCTION,
   looksTruncated,
+  TIME_LIMIT_FINISH_REASON,
 } from '../continue-generation';
 
 function assistantMessage(overrides: Record<string, unknown> = {}) {
@@ -31,6 +32,21 @@ describe('isContinuableFinishReason', () => {
 
   it('accepts a provider-paused turn, which is suspended rather than finished', () => {
     expect(isContinuableFinishReason('pause_turn')).toBe(true);
+  });
+
+  it('accepts an answer the turn time limit cut after it had started', () => {
+    expect(isContinuableFinishReason(TIME_LIMIT_FINISH_REASON)).toBe(true);
+    expect(
+      isMessageContinuable(
+        assistantMessage({ metadata: { finishReason: TIME_LIMIT_FINISH_REASON } }),
+      ),
+    ).toBe(true);
+    expect(hasStreamError({ metadata: { finishReason: TIME_LIMIT_FINISH_REASON } })).toBe(false);
+    expect(
+      isMessageContinuable(
+        assistantMessage({ content: '', metadata: { finishReason: TIME_LIMIT_FINISH_REASON } }),
+      ),
+    ).toBe(false);
   });
 
   it('rejects normal completion and every other reason', () => {

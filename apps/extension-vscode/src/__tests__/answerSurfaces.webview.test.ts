@@ -112,7 +112,7 @@ describe('vscode mixed assistant reply', () => {
 
     expect(doc.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(doc.querySelector('button[aria-label="Run"]')).toBeNull();
-    expect(doc.body.textContent).toContain('have not been executed');
+    expect(doc.body.textContent).not.toContain('have not been executed');
     expect(doc.body.textContent).not.toContain('Send');
     const tool = doc.querySelector('.answer-surface-tool');
     expect(tool?.textContent).toContain('Failed');

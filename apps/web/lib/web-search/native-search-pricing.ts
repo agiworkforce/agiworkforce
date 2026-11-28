@@ -1,17 +1,12 @@
 import 'server-only';
 
-import { resolveFeatureRate, type RateCardFeature } from '@agiworkforce/types';
+import { resolveFeatureRate } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
 
-export type NativeServerTool = 'web_search' | 'web_fetch';
+import { NATIVE_SERVER_TOOL_FEATURES, type NativeServerTool } from './native-search-features';
 
-const NATIVE_SERVER_TOOL_FEATURES: Readonly<
-  Record<string, Readonly<Record<NativeServerTool, RateCardFeature | null>>>
-> = {
-  anthropic: { web_search: 'web_search_anthropic', web_fetch: null },
-  openai: { web_search: 'web_search_openai', web_fetch: null },
-};
+export type { NativeServerTool } from './native-search-features';
 
 const NATIVE_WEB_TOOL_TYPE = /^web_(?:search|fetch)_(\d{8})$/;
 const DYNAMIC_FILTERING_TOOL_VERSION = 20260209;

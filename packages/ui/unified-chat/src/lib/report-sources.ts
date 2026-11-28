@@ -97,7 +97,7 @@ function numberedSourceLines(lines: readonly string[]): NumberedSourceLine[] {
 
 function mapNumberedSources(
   entries: readonly NumberedSourceLine[],
-  citations: readonly { url: string }[],
+  citations: readonly { url: string; citationIndex?: number }[],
 ): Map<number, number> | null {
   const mapping = new Map<number, number>();
   for (const entry of entries) {
@@ -105,8 +105,9 @@ function mapNumberedSources(
       withoutTrailingCharacters(match[0] ?? '', URL_TRAILING_PUNCTUATION),
     );
     if (urls.length !== 1) return null;
-    const resolved = findCitationIndexForUrl(urls[0]!, citations);
-    if (resolved === undefined) return null;
+    const at = findCitationIndexForUrl(urls[0]!, citations);
+    if (at === undefined) return null;
+    const resolved = citations[at - 1]?.citationIndex ?? at;
     if (mapping.has(entry.declared) && mapping.get(entry.declared) !== resolved) return null;
     mapping.set(entry.declared, resolved);
   }
@@ -120,7 +121,7 @@ export interface ReconciledCitationMarkers {
 
 export function reconcileCitationMarkersFromSourceList(
   markdown: string,
-  citations: readonly { url: string }[],
+  citations: readonly { url: string; citationIndex?: number }[],
 ): ReconciledCitationMarkers {
   if (citations.length === 0) return { markdown, canLinkNumericCitations: true };
   const lines = markdown.split('\n');

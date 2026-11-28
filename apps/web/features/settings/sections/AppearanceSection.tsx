@@ -92,7 +92,8 @@ function AccentColorRow() {
     <SettingsPreferenceRow label="Accent colour">
       <div className="flex gap-1.5 pointer-coarse:gap-4" role="group" aria-label="Accent colour">
         {ACCENT_COLORS.map((accent) => {
-          const isActive = accentColor === accent.value;
+          const isActive =
+            accentColor === accent.value || (accent.value === 'default' && accentColor === 'blue');
           return (
             <button
               key={accent.value}

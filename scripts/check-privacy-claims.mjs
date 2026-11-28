@@ -13,15 +13,7 @@ export const COOKIES_PAGE = 'apps/web/app/cookies/page.tsx';
 export const CONSENT_SIGNALS = 'apps/web/lib/consent-signals.ts';
 export const COOKIE_CONSENT = 'apps/web/shared/lib/cookie-consent.ts';
 export const CONSENT_CENTRE = 'apps/web/app/privacy/requests/ConsentCentre.tsx';
-export const DISCLOSURE = 'apps/web/lib/compliance/free-plan-training-disclosure.ts';
-export const SHARED_DISCLOSURE =
-  'packages/contracts/compliance/src/free-plan-training-disclosure.ts';
-export const COMPLIANCE_ENTRYPOINT = 'packages/contracts/compliance/src/index.ts';
-export const PRICING_PAGE = 'apps/web/app/pricing/page.tsx';
-export const CHAT_NOTICE = 'apps/web/features/chat/components/FreePlanTrainingNotice.tsx';
 export const STORAGE_TABLE_TEST = 'apps/web/app/cookies/device-storage-table.test.ts';
-
-const DISCLOSURE_CONSTANT = 'FREE_PLAN_TRAINING_DATA_DISCLOSURE';
 
 /**
  * Published copy, with JSX entities resolved and whitespace flattened, so a
@@ -35,14 +27,6 @@ export function publishedCopy(source) {
     .replace(/\{'\s*'\}/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
-}
-
-/** The single-quoted value a module assigns to a `const NAME = '...'`. */
-export function readStringConstant(source, name) {
-  const match = new RegExp(`\\b${name}\\s*(?::\\s*string\\s*)?=\\s*'((?:[^'\\\\]|\\\\.)*)'`).exec(
-    source,
-  );
-  return match ? match[1].replace(/\\'/g, "'") : null;
 }
 
 function read(root, relative, failures) {
@@ -161,56 +145,6 @@ export function runPrivacyClaimsCheck(root) {
           );
         }
       }
-    }
-  }
-
-  const disclosure = read(root, SHARED_DISCLOSURE, failures);
-  const shared = disclosure ? readStringConstant(disclosure, DISCLOSURE_CONSTANT) : null;
-  if (disclosure && !shared) {
-    failures.push(`${SHARED_DISCLOSURE} no longer exports a ${DISCLOSURE_CONSTANT} string`);
-  }
-  const entrypoint = read(root, COMPLIANCE_ENTRYPOINT, failures);
-  if (entrypoint && !entrypoint.includes(DISCLOSURE_CONSTANT)) {
-    failures.push(`${COMPLIANCE_ENTRYPOINT} no longer exports ${DISCLOSURE_CONSTANT}`);
-  }
-  const webDisclosure = read(root, DISCLOSURE, failures);
-  if (
-    webDisclosure &&
-    (!webDisclosure.includes(DISCLOSURE_CONSTANT) ||
-      !webDisclosure.includes("from '@agiworkforce/compliance'"))
-  ) {
-    failures.push(
-      `${DISCLOSURE} no longer re-exports ${DISCLOSURE_CONSTANT} from the shared package`,
-    );
-  }
-
-  if (shared) {
-    const pricing = read(root, PRICING_PAGE, failures);
-    if (pricing) {
-      const pricingValue = readStringConstant(pricing, DISCLOSURE_CONSTANT);
-      const usesShared = pricing.includes(`from '@/lib/compliance/free-plan-training-disclosure'`);
-      if (!usesShared && pricingValue === null) {
-        failures.push(
-          `${PRICING_PAGE} neither imports ${DISCLOSURE_CONSTANT} from ${DISCLOSURE} nor states it, so the plan comparison no longer discloses free-model training`,
-        );
-      } else if (!usesShared && pricingValue !== shared) {
-        failures.push(
-          `${PRICING_PAGE} states "${pricingValue}" where ${SHARED_DISCLOSURE} states "${shared}"; one sentence changed without the other`,
-        );
-      }
-    }
-
-    const notice = read(root, CHAT_NOTICE, failures);
-    if (notice && !notice.includes(DISCLOSURE_CONSTANT)) {
-      failures.push(
-        `${CHAT_NOTICE} no longer uses ${DISCLOSURE_CONSTANT}, so the notice a Free account sees can drift from the plan comparison`,
-      );
-    }
-    if (
-      notice &&
-      new RegExp(`=\\s*'${shared.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`).test(notice)
-    ) {
-      failures.push(`${CHAT_NOTICE} restates the disclosure instead of importing it`);
     }
   }
 

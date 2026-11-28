@@ -310,6 +310,21 @@ describe('useDictation', () => {
     expect(result.current.isActive).toBe(false);
   });
 
+  it('says it is waiting while the microphone has not answered, and that nothing was recorded on cancel', async () => {
+    const pending = new Promise<MediaStream>(() => undefined);
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValue(pending);
+    const { result } = mount();
+    act(() => result.current.start());
+
+    expect(result.current.status).toBe(DICTATION_STATUS.recording);
+    expect(result.current.waitingForMicrophone).toBe(true);
+    expect(result.current.announcement).toBe('Waiting for the microphone');
+    expect(result.current.announcement).not.toContain('Recording started');
+
+    act(() => result.current.cancel());
+    expect(result.current.announcement).toContain('Nothing was recorded');
+  });
+
   it('records once capture starts and announces it', async () => {
     const { result } = mount();
 
@@ -320,6 +335,7 @@ describe('useDictation', () => {
     expect(result.current.status).toBe(DICTATION_STATUS.recording);
     expect(result.current.isActive).toBe(true);
     expect(result.current.announcement).toContain('Recording started');
+    expect(result.current.waitingForMicrophone).toBe(false);
     expect(useVoiceInputStore.getState().captureStream).not.toBeNull();
   });
 
@@ -415,6 +431,8 @@ describe('useDictation', () => {
     await waitFor(() => expect(result.current.status).toBe(DICTATION_STATUS.error));
     expect(result.current.error).toContain('denied');
     expect(result.current.isActive).toBe(true);
+    // The strip shows the error; no stale "waiting" line stays in the live region.
+    expect(result.current.announcement).toBe('');
   });
 
   it('surfaces a transcription failure as an inline error and keeps nothing', async () => {

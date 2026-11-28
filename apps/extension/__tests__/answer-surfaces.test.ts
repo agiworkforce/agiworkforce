@@ -100,7 +100,7 @@ describe('chrome mixed assistant reply', () => {
     expect(root.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(root.querySelector('[aria-label="Run"]')).toBeNull();
     expect(root.textContent).not.toContain('Send');
-    expect(root.textContent).toContain('have not been executed');
+    expect(root.textContent).not.toContain('have not been executed');
     const tool = root.querySelector('section[data-lang="surface:tool"]');
     expect(tool?.textContent).toContain('Failed');
     expect(tool?.textContent).not.toContain('Completed');

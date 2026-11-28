@@ -321,10 +321,6 @@ export function AppComposer({
       <div className="agi-app-composer-row">
         <div className="agi-app-composer-modes">
           <Plus className="agi-app-icon agi-app-icon--lg" />
-          <span className="agi-app-seg">
-            <span data-on="true">Chat</span>
-            <span>Work</span>
-          </span>
           {children}
         </div>
         <div className="agi-app-composer-controls">
@@ -687,7 +683,7 @@ export function EditorAppPreview({ className }: { className?: string }) {
             </div>
           </div>
           <div className="agi-app-view-composer">
-            <span className="agi-app-view-placeholder">Ask AGI to do anything…</span>
+            <span className="agi-app-view-placeholder">Describe a task…</span>
             <div className="agi-app-view-bar">
               <Plus className="agi-app-icon" />
               <Slash className="agi-app-icon" />

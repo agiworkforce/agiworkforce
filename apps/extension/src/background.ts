@@ -1063,6 +1063,27 @@ function endTakeoverAfterLimit(lease: ComputerUseRunLease, takeover: ComputerUse
   lease.controller.signal.addEventListener('abort', clear, { once: true });
 }
 
+// Pages the user was already asked to act on, per conversation, so a second
+// browser task the model starts for the same request does not ask again.
+const HANDED_BACK_PAGES_TTL_MS = 10 * 60_000;
+const handedBackPagesByConversation = new Map<string, { pages: Set<string>; expiresAt: number }>();
+
+function handedBackPagesFor(message: StartComputerUseMessage): Set<string> | undefined {
+  const key = message.callerHandoff?.streamId ?? message.historyConversationId;
+  if (!key) return undefined;
+  const now = Date.now();
+  for (const [entryKey, entry] of handedBackPagesByConversation) {
+    if (entry.expiresAt <= now) handedBackPagesByConversation.delete(entryKey);
+  }
+  const entry = handedBackPagesByConversation.get(key) ?? {
+    pages: new Set<string>(),
+    expiresAt: 0,
+  };
+  entry.expiresAt = now + HANDED_BACK_PAGES_TTL_MS;
+  handedBackPagesByConversation.set(key, entry);
+  return entry.pages;
+}
+
 function handComputerUseTabToUser(lease: ComputerUseRunLease, reason: string): Promise<void> {
   const takeover = computerUseRuns.beginTakeover(
     lease,
@@ -6094,6 +6115,7 @@ async function handleMessageAsync(
         memories: listed.memories,
         fromCache: listed.fromCache,
         hasMore: listed.hasMore === true,
+        memoryEnabled: listed.memoryEnabled,
         error: listed.error,
       } as ExtensionResponse;
     }
@@ -6697,6 +6719,7 @@ async function handleMessageAsync(
           : undefined;
       const guidanceQueue: PendingRunGuidance[] = [];
       computerUseGuidance.set(lease.runId, guidanceQueue);
+      const handedBackPages = handedBackPagesFor(cuMsg);
       const completion = runAgentLoop(cuGoal, cuTabId, {
         unattended: permissionMode === 'yolo',
         captureReviewFrames: true,
@@ -6746,6 +6769,7 @@ async function handleMessageAsync(
           void notifyBrowserTask('needs-input', notificationTarget);
           return handComputerUseTabToUser(lease, reason);
         },
+        ...(handedBackPages ? { handedBackPages } : {}),
         pendingTakeover: () => (lease.takeover ? untilHandedBack(lease, lease.takeover) : null),
         isTakenOver: () => lease.takeover !== null,
         takeUserGuidance: () =>
@@ -8451,7 +8475,12 @@ async function assertOwnedCallerBrowserAction(
     });
     assertCurrent();
     if (granted !== true)
-      throw new CallerToolCustodyError('Site access was not granted. No browser action was taken.');
+      throw new CallerToolCustodyError(
+        'Site access was not granted. No browser action was taken.',
+        {
+          declinedByUser: true,
+        },
+      );
     await readCallerBrowserContext(browserContext, assertCurrent);
     authorized = await authorizeBrowserToolTab(browserContext.tabId);
   }

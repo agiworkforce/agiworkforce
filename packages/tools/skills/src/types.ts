@@ -8,6 +8,12 @@ export interface SkillMetadata {
   emoji?: string;
   homepage?: string;
   os?: string[];
+  /**
+   * File formats this skill builds, lower case without the dot, such as
+   * `pptx`. A turn that creates one of these formats loads the skill before
+   * the model's first call instead of waiting for it to ask.
+   */
+  formats?: string[];
   requires?: {
     bins?: string[];
     anyBins?: string[];

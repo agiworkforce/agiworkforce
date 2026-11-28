@@ -117,6 +117,10 @@
     "newChatInProject": "Nuevo chat en el proyecto",
     "newChatInProjectNamed": "Nuevo chat en {{name}}",
     "newProject": "Nuevo proyecto",
+    "navMore": "Más",
+    "navMoreUpdates": "Novedades",
+    "pinNavItem": "Fijar {{label}}",
+    "unpinNavItem": "Dejar de fijar {{label}}",
     "noArchivedConversations": "No hay conversaciones archivadas",
     "noConversations": "Aún no hay conversaciones",
     "noConversationsFound": "No se encontraron conversaciones",
@@ -342,6 +346,12 @@
     "sources_other": "{{count}} fuentes",
     "intermediateSteps_one": "{{count}} paso intermedio",
     "intermediateSteps_other": "{{count}} pasos intermedios",
+    "createdFiles_one": "creó un archivo",
+    "createdFiles_other": "creó {{count}} archivos",
+    "sharedFiles_one": "compartió un archivo",
+    "sharedFiles_other": "compartió {{count}} archivos",
+    "moreSteps_one": "{{count}} paso más",
+    "moreSteps_other": "{{count}} pasos más",
     "conversations_one": "{{count}} conversación",
     "conversations_other": "{{count}} conversaciones",
     "tools_one": "{{count}} herramienta",
@@ -526,7 +536,8 @@
   },
   "streaming": {
     "reconnecting": "Reconectando…",
-    "stopping": "Deteniendo la tarea en la nube…"
+    "stopping": "Deteniendo…",
+    "stoppingTask": "Deteniendo la tarea de {{product}}…"
   },
   "toolSummary": {
     "list": "{{items}} y {{last}}",

@@ -424,6 +424,7 @@ describe('a reply that failed before streaming keeps the answered model', () => 
     };
     const dependencies = {
       taskSiteGrants: new BrowserTaskSiteGrants(),
+      dismissPendingSiteGrants: vi.fn(),
       _ctx: context,
       resolvedRouteFrom,
       applyResolvedRoute,

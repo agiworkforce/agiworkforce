@@ -124,9 +124,9 @@ describe('what the host does to a conversation reaches its row', () => {
 
     update({ sessions: [{ ...loaded[0]!, archived: true }, loaded[1]!] });
     expect(screen.queryByText('Quarterly revenue model')).toBeNull();
-    expect(screen.getByLabelText('Archived (1)')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Archived (1)' })).toBeTruthy();
 
-    fireEvent.click(screen.getByLabelText('Archived (1)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }));
     expect(screen.getByText('Quarterly revenue model')).toBeTruthy();
     expect(screen.queryByText('Hiring plan')).toBeNull();
   });

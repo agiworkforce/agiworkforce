@@ -16,6 +16,12 @@ import { MARKDOWN_SANITIZE_SCHEMA, SANITIZED_ID_PREFIX } from './markdownSanitiz
 import { preprocessMath } from './preprocessMath';
 import { completeInlineTokens, dropOpenLinkDestination } from './completeInlineTokens';
 import { reactNodeText } from './reactNodeText';
+import {
+  rehypeStreamReveal,
+  STREAM_REVEAL_ATTRIBUTE,
+  type StreamRevealChunk,
+} from './rehypeStreamReveal';
+import { StreamRevealSpan } from './StreamRevealSpan';
 import { MarkdownTable } from './MarkdownTable';
 import { restoreHyphenatedLabels } from './checklistLabels';
 import { CodeBlock } from './CodeBlock';
@@ -51,12 +57,20 @@ import {
   stripTrackingParams,
 } from './citationMarkers';
 import { CitationChip, CitationsContext, useMarkdownCitations } from './CitationChip';
+import { citationForMarker } from '../../lib/message-sources';
 import type { CitationItem, MarkdownCitation } from './CitationChip';
 import type { Components } from 'react-markdown';
 import { ArrowUpRight, Check, Image as ImageIcon, ImageOff } from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import './math-layout.css';
 import { approvedImageKeys, NO_TRUSTED_IMAGES, TrustedImagesContext } from './ImageTrust';
+import { AnswerImageRendererContext } from './AnswerImage';
+import { useHostBridge } from '../../lib/hostBridge';
+import {
+  remarkGeneratedFileLinks,
+  useGeneratedFileLinks,
+  type GeneratedFileLink,
+} from './generatedFileLinks';
 
 const IMAGE_LOADING_PLACEHOLDER_CLASS = 'aspect-[4/3] w-full max-w-sm';
 const IMAGE_NOTICE_CLASS =
@@ -157,6 +171,7 @@ const MarkdownImage = ({ src, alt, title }: { src?: string; alt?: string; title?
   const [approvedKey, setApprovedKey] = useState<string | null>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const focusAfterApproval = useRef(false);
+  const renderAnswerImage = useContext(AnswerImageRendererContext);
 
   useEffect(() => {
     if (!approvedKey || !focusAfterApproval.current) return;
@@ -165,6 +180,8 @@ const MarkdownImage = ({ src, alt, title }: { src?: string; alt?: string; title?
   }, [approvedKey]);
 
   if (!src) return null;
+  const placed = insideLink ? undefined : renderAnswerImage?.({ src, alt: alt ?? '' });
+  if (placed) return placed;
   if (!source) return <UnavailableImage alt={alt} />;
   if (status === 'error') {
     return (
@@ -268,7 +285,7 @@ function citationItemsForIndices(
 ): CitationItem[] {
   const items: CitationItem[] = [];
   for (const index of indices) {
-    const citation = citations[index - 1];
+    const citation = citationForMarker(citations, index);
     if (citation) items.push({ index, citation });
   }
   return items;
@@ -287,14 +304,14 @@ function citationChipItems(
   const citationMatch = CITATION_HREF_PATTERN.exec(href);
   if (citationMatch) {
     const index = Number(citationMatch[1]);
-    const citation = citations[index - 1];
+    const citation = citationForMarker(citations, index);
     return citation ? [{ index, citation }] : [];
   }
   if (!isCitationOnlyLinkText(reactNodeText(children), href)) return [];
   const inlineIndex = findCitationIndexForUrl(href, citations);
   if (inlineIndex === undefined) return [];
   const citation = citations[inlineIndex - 1];
-  return citation ? [{ index: inlineIndex, citation }] : [];
+  return citation ? [{ index: citation.citationIndex ?? inlineIndex, citation }] : [];
 }
 
 function isCitationLinkElement(
@@ -307,25 +324,87 @@ function isCitationLinkElement(
   return citationChipItems(props.href, props.children, citations).length > 0;
 }
 
+function citationLinkItems(
+  node: React.ReactNode,
+  citations: readonly MarkdownCitation[],
+): CitationItem[] {
+  if (!React.isValidElement(node) || node.type !== MarkdownLink) return [];
+  const props = node.props as { href?: unknown; children?: React.ReactNode };
+  if (typeof props.href !== 'string') return [];
+  return citationChipItems(props.href, props.children, citations);
+}
+
+function mergeCitationItems(
+  earlier: readonly CitationItem[],
+  later: readonly CitationItem[],
+): CitationItem[] {
+  const seen = new Set(earlier.map((item) => item.citation.url));
+  return [...earlier, ...later.filter((item) => !seen.has(item.citation.url))];
+}
+
 function unwrapCitationParens(
   children: React.ReactNode,
   citations: readonly MarkdownCitation[],
 ): React.ReactNode {
   const nodes = React.Children.toArray(children);
   const out: React.ReactNode[] = [];
+  let lastItems: CitationItem[] = [];
+  let lastAt = -1;
+  let openParenAt = -1;
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
     if (isCitationLinkElement(node, citations)) {
-      const prev = out[out.length - 1];
+      const items = citationLinkItems(node, citations);
       const next = nodes[i + 1];
-      if (typeof prev === 'string' && typeof next === 'string') {
-        const openMatch = PAREN_OPEN_TAIL.exec(prev);
-        const closeMatch = PAREN_CLOSE_HEAD.exec(next);
-        if (openMatch && closeMatch) {
+      const closeMatch = typeof next === 'string' ? PAREN_CLOSE_HEAD.exec(next) : null;
+      const onlySpaceSince = out
+        .slice(lastAt + 1)
+        .every((between) => typeof between === 'string' && between.trim() === '');
+      if (lastItems.length > 0 && lastAt >= 0 && onlySpaceSince) {
+        const merged = mergeCitationItems(lastItems, items);
+        const anchor = out[lastAt];
+        out.length = lastAt;
+        out.push(
+          merged.length === lastItems.length ? (
+            anchor
+          ) : (
+            <CitationChip
+              key={React.isValidElement(anchor) ? (anchor.key ?? undefined) : undefined}
+              items={merged}
+            />
+          ),
+        );
+        lastItems = merged;
+        const opener = out[openParenAt];
+        if (closeMatch && typeof next === 'string' && typeof opener === 'string') {
+          const openMatch = PAREN_OPEN_TAIL.exec(opener);
+          if (openMatch) {
+            out[openParenAt] = opener.slice(0, opener.length - openMatch[0].length);
+            nodes[i + 1] = next.slice(closeMatch[0].length);
+            openParenAt = -1;
+          }
+        }
+        continue;
+      }
+      openParenAt = -1;
+      const prev = out[out.length - 1];
+      const openMatch = typeof prev === 'string' ? PAREN_OPEN_TAIL.exec(prev) : null;
+      if (openMatch && typeof prev === 'string') {
+        if (closeMatch && typeof next === 'string') {
           out[out.length - 1] = prev.slice(0, prev.length - openMatch[0].length);
           nodes[i + 1] = next.slice(closeMatch[0].length);
+        } else {
+          openParenAt = out.length - 1;
         }
       }
+      lastItems = items;
+      lastAt = out.length;
+      out.push(node);
+      continue;
+    }
+    if (!(typeof node === 'string' && node.trim() === '')) {
+      lastItems = [];
+      openParenAt = -1;
     }
     out.push(node);
   }
@@ -342,6 +421,60 @@ function sanitizedFragmentHref(href: string): string {
   return `${FRAGMENT_PREFIX}${SANITIZED_ID_PREFIX}${fragment}`;
 }
 
+const LINK_CLASS =
+  'wrap-anywhere text-primary underline decoration-dotted decoration-[color-mix(in_srgb,currentColor_50%,transparent)] underline-offset-4 hover:decoration-solid hover:decoration-current';
+
+function saveBlob(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(objectUrl);
+}
+
+// A host whose page is not on the API origin reads the file through its own
+// bridge, as the file card does; elsewhere the browser downloads it directly.
+const GeneratedFileMarkdownLink = ({
+  file,
+  children,
+}: {
+  file: GeneratedFileLink;
+  children?: React.ReactNode;
+}) => {
+  const { t } = useUiTranslation('chat');
+  const fetchCloudFile = useHostBridge()?.fetchCloudFile;
+  const [failed, setFailed] = useState(false);
+  const saveThroughHost = fetchCloudFile
+    ? (event: React.MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+        setFailed(false);
+        fetchCloudFile(file.uri).then(
+          (blob) => saveBlob(blob, file.fileName),
+          () => setFailed(true),
+        );
+      }
+    : undefined;
+  return (
+    <>
+      <a
+        href={file.uri}
+        download={file.fileName}
+        className={LINK_CLASS}
+        data-generated-file-id={file.id}
+        {...(saveThroughHost ? { onClick: saveThroughHost } : {})}
+      >
+        <LinkContentContext.Provider value={true}>{children}</LinkContentContext.Provider>
+      </a>
+      {failed ? (
+        <span role="alert" className="ms-2 text-caption text-[var(--chat-destructive-text)]">
+          {t('bubble.downloadFailed', 'Download failed. Try again.')}
+        </span>
+      ) : null}
+    </>
+  );
+};
+
 const MarkdownLink = ({
   href,
   id,
@@ -356,11 +489,16 @@ const MarkdownLink = ({
   'data-footnote-backref'?: unknown;
 }) => {
   const citations = useMarkdownCitations();
+  const generatedFiles = useGeneratedFileLinks();
   // The sanitizer strips an href it refuses (javascript:, data:) but leaves
   // the anchor behind, and a protocol-relative href passes it untouched while
   // resolving to another origin. Neither may reach the reader as a link.
   if (typeof href !== 'string' || href.startsWith(PROTOCOL_RELATIVE_PREFIX)) {
     return <>{children}</>;
+  }
+  const generatedFile = generatedFiles.find((file) => file.uri === href);
+  if (generatedFile) {
+    return <GeneratedFileMarkdownLink file={generatedFile}>{children}</GeneratedFileMarkdownLink>;
   }
   const chipItems = citationChipItems(href, children, citations);
   if (chipItems.length > 0) return <CitationChip items={chipItems} />;
@@ -374,13 +512,13 @@ const MarkdownLink = ({
     <a
       href={samePage && footnoteLink ? sanitizedFragmentHref(cleanHref) : cleanHref}
       id={id}
-      className="wrap-anywhere text-primary underline decoration-[color-mix(in_srgb,currentColor_40%,transparent)] underline-offset-[3px] hover:decoration-current"
+      className={LINK_CLASS}
       {...(samePage ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
     >
       <LinkContentContext.Provider value={true}>{children}</LinkContentContext.Provider>
       {samePage ? null : (
         <ArrowUpRight
-          className="ms-0.5 inline h-3.5 w-3.5 align-[-0.125em]"
+          className="ms-1 inline h-3 w-3 align-baseline"
           aria-hidden="true"
           data-external-link-icon=""
         />
@@ -389,8 +527,24 @@ const MarkdownLink = ({
   );
 };
 
+function soleMarkdownImage(children: React.ReactNode): { src: string; alt: string } | null {
+  const parts = React.Children.toArray(children).filter(
+    (child) => !(typeof child === 'string' && child.trim() === ''),
+  );
+  const only = parts.length === 1 ? parts[0] : undefined;
+  if (!React.isValidElement<{ src?: unknown; alt?: unknown }>(only) || only.type !== MarkdownImage)
+    return null;
+  return typeof only.props.src === 'string'
+    ? { src: only.props.src, alt: typeof only.props.alt === 'string' ? only.props.alt : '' }
+    : null;
+}
+
 const MarkdownParagraph = ({ children }: { children?: React.ReactNode }) => {
   const citations = useMarkdownCitations();
+  const renderAnswerImage = useContext(AnswerImageRendererContext);
+  const image = renderAnswerImage ? soleMarkdownImage(children) : null;
+  const placed = image ? renderAnswerImage?.(image) : undefined;
+  if (placed) return placed;
   return (
     <p className="mb-3 wrap-anywhere leading-relaxed">
       {unwrapCitationParens(children, citations)}
@@ -542,9 +696,12 @@ function markdownTableAlignmentClass(
 ): string {
   const value = align ?? textAlign;
   if (value === 'center') return 'text-center';
-  if (value === 'right') return 'text-end';
+  if (value === 'right') return 'text-end tabular-nums';
   return 'text-start';
 }
+
+const TABLE_CELL_FRAME_CLASS =
+  'border-b border-[var(--chat-border)] px-3 py-2 align-top first:ps-0 last:pe-0';
 
 const MarkdownTableCell = ({
   children,
@@ -559,7 +716,7 @@ const MarkdownTableCell = ({
   return (
     <td
       className={cn(
-        'border border-border px-3 py-2 align-top',
+        TABLE_CELL_FRAME_CLASS,
         markdownTableWrapClass(children),
         TABLE_INLINE_WRAP_CLASS,
         markdownTableAlignmentClass(align, style?.textAlign),
@@ -581,7 +738,8 @@ const MarkdownTableHeader = ({
 }) => (
   <th
     className={cn(
-      'sticky top-0 z-[var(--z-content-raised)] border border-border bg-muted px-3 py-2 align-top font-semibold',
+      TABLE_CELL_FRAME_CLASS,
+      'font-semibold',
       markdownTableWrapClass(children),
       TABLE_INLINE_WRAP_CLASS,
       markdownTableAlignmentClass(align, style?.textAlign),
@@ -740,6 +898,10 @@ const MarkdownPre = ({
 
 const MarkdownSpan: Components['span'] = ({ node: _node, className, children, ...rest }) => {
   const streaming = useIsStreamTail();
+  const revealedAt = (rest as Record<string, unknown>)[STREAM_REVEAL_ATTRIBUTE];
+  if (typeof revealedAt === 'number' && !className) {
+    return <StreamRevealSpan at={revealedAt}>{children}</StreamRevealSpan>;
+  }
   const names = Array.isArray(className)
     ? className
     : typeof className === 'string'
@@ -773,17 +935,17 @@ const markdownComponents: Components = {
   pre: MarkdownPre as Components['pre'],
   img: MarkdownImage as Components['img'],
   h1: ({ children }) => (
-    <h1 data-markdown-heading="" className="mb-4 mt-6 wrap-anywhere text-h1">
+    <h1 data-markdown-heading="" className="mb-3 mt-7 wrap-anywhere text-h1 first:mt-0">
       {children}
     </h1>
   ),
   h2: ({ children }) => (
-    <h2 data-markdown-heading="" className="mb-3 mt-5 wrap-anywhere text-h2">
+    <h2 data-markdown-heading="" className="mb-3 mt-7 wrap-anywhere text-h2 first:mt-0">
       {children}
     </h2>
   ),
   h3: ({ children }) => (
-    <h3 data-markdown-heading="" className="mb-2 mt-4 wrap-anywhere text-h3">
+    <h3 data-markdown-heading="" className="mb-2 mt-5 wrap-anywhere text-h3 first:mt-0">
       {children}
     </h3>
   ),
@@ -836,6 +998,7 @@ export interface MarkdownContentProps {
   onFenceEdit?: AssistantFenceEditHandler;
   fenceIndexOffset?: number;
   finishedAnswer?: FinishedAnswer;
+  revealChunks?: readonly StreamRevealChunk[];
 }
 
 export type FinishedAnswer = 'complete' | 'stopped';
@@ -885,7 +1048,22 @@ function MarkdownContentImpl({
   onFenceEdit,
   fenceIndexOffset = 0,
   finishedAnswer,
+  revealChunks,
 }: MarkdownContentProps) {
+  const generatedFiles = useGeneratedFileLinks();
+  const remarkPlugins = useMemo<React.ComponentProps<typeof ReactMarkdown>['remarkPlugins']>(() => {
+    const base = literalHtml ? LITERAL_HTML_REMARK_PLUGINS : REMARK_PLUGINS;
+    return generatedFiles.length > 0
+      ? [...base, [remarkGeneratedFileLinks, { files: generatedFiles }]]
+      : base;
+  }, [literalHtml, generatedFiles]);
+  const rehypePlugins = useMemo<React.ComponentProps<typeof ReactMarkdown>['rehypePlugins']>(
+    () =>
+      revealChunks?.length
+        ? [...REHYPE_PLUGINS, [rehypeStreamReveal, { chunks: revealChunks }]]
+        : REHYPE_PLUGINS,
+    [revealChunks],
+  );
   // The sanitizer prefixes every id itself, so footnote ids are generated
   // without that prefix; MarkdownLink adds it to in-page hrefs.
   const remarkRehypeOptions = useMemo(
@@ -913,7 +1091,10 @@ function MarkdownContentImpl({
   const processedContent = useMemo(
     () =>
       !isStreaming && linkifyNumericCitations && citations && citations.length > 0
-        ? linkifyCitationMarkers(svgSlides.markdown, citations.length)
+        ? linkifyCitationMarkers(
+            svgSlides.markdown,
+            (marker) => citationForMarker(citations, marker) !== undefined,
+          )
         : svgSlides.markdown,
     [svgSlides.markdown, isStreaming, citations, linkifyNumericCitations],
   );
@@ -941,9 +1122,9 @@ function MarkdownContentImpl({
                 ) : null}
                 <RichBlockEditContext.Provider value={editHandler}>
                   <ReactMarkdown
-                    remarkPlugins={literalHtml ? LITERAL_HTML_REMARK_PLUGINS : REMARK_PLUGINS}
+                    remarkPlugins={remarkPlugins}
                     remarkRehypeOptions={remarkRehypeOptions}
-                    rehypePlugins={REHYPE_PLUGINS}
+                    rehypePlugins={rehypePlugins}
                     urlTransform={markdownUrlTransform}
                     components={markdownComponents}
                   >

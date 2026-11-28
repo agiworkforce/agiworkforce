@@ -1,4 +1,4 @@
-import { getModelMetadataById } from '@agiworkforce/types';
+import { getModelMetadataById, getProviderConfig } from '@agiworkforce/types';
 
 export type ForcedFunctionToolChoice = { type: 'function'; function: { name: string } };
 
@@ -10,9 +10,28 @@ export function forcedFunctionToolChoice(name: string): ForcedFunctionToolChoice
  * A provider that documents forced tool choice as unsupported errors on one
  * rather than ignoring it, so the caller has to fall back to a prompt line.
  */
-export function modelAcceptsForcedToolChoice(model: string | undefined): boolean {
+export function modelAcceptsForcedToolChoice(
+  model: string | undefined,
+  thinkingType?: string | undefined,
+): boolean {
   if (!model) return true;
-  return getModelMetadataById(model)?.providerCompatibility?.forcedToolChoice !== false;
+  const metadata = getModelMetadataById(model);
+  if (metadata?.providerCompatibility?.forcedToolChoice === false) return false;
+  if (thinkingType !== 'enabled' || !metadata) return true;
+  return getProviderConfig(metadata.provider)?.forcedToolChoiceWithManualThinking !== false;
+}
+
+/**
+ * The tool choice an attempt may actually send: a forced one only where the
+ * serving model accepts it, otherwise `auto`, and the prompt does the steering.
+ */
+export function dispatchableToolChoice<T>(
+  choice: T,
+  model: string,
+  thinkingType: string | undefined,
+): T | 'auto' {
+  const forced = choice === 'required' || (typeof choice === 'object' && choice !== null);
+  return forced && !modelAcceptsForcedToolChoice(model, thinkingType) ? 'auto' : choice;
 }
 
 /**

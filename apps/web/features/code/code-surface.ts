@@ -215,7 +215,7 @@ export const CODE_COPY = {
   upgradeBody: 'Give tasks to an agent that works in its own cloud environment.',
   upgradeFromPlan: 'It is included from the {plan} plan.',
   upgradeAction: 'Upgrade',
-  loadFailed: 'Something went wrong. Please retry.',
+  loadFailed: 'Something went wrong. Try again.',
   sessionNotFound: 'That session is not available. It may have been deleted.',
 
   collapseRail: 'Collapse the session list',
@@ -347,6 +347,7 @@ export const CODE_COPY = {
   stepAgentSkipped: 'No coding agent was installed',
   stepFailed: 'Provisioning did not finish',
   cloningRepository: 'Cloning repository',
+  preparingEnvironment: 'Preparing the environment',
   transcriptNormal: 'Normal',
   transcriptVerbose: 'Verbose',
   transcriptView: 'Transcript view',

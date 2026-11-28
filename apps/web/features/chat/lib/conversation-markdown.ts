@@ -3,6 +3,17 @@ export interface MarkdownMessage {
   content: string;
 }
 
+const SANDBOX_LINK = /\[([^\]\n]+)\]\(sandbox:[^)\s]*\)/g;
+
+/**
+ * Models write files they made as sandbox: links, which the chat shows as plain
+ * names beside the file card. Outside the app the address leads nowhere, so a
+ * copy or export keeps the name only.
+ */
+export function withoutSandboxLinks(content: string): string {
+  return content.replace(SANDBOX_LINK, '$1');
+}
+
 export function conversationAsMarkdown(
   title: string,
   messages: readonly MarkdownMessage[],
@@ -10,7 +21,7 @@ export function conversationAsMarkdown(
   const body = messages
     .map((message) => {
       const heading = message.role === 'user' ? 'You' : 'Assistant';
-      return `## ${heading}\n\n${message.content}`;
+      return `## ${heading}\n\n${withoutSandboxLinks(message.content)}`;
     })
     .join('\n\n');
   return [`# ${title}`, '', body].join('\n').trim();

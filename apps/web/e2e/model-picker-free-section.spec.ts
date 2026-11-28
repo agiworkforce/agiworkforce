@@ -16,10 +16,11 @@ const [unavailableKey] = chatOfferings.find(
 const [imageKey] = Object.entries(getProviderOfferings()).find(
   ([, offering]) => offering.category === 'image' && offering.quotaProbeProtocol === 'image-sync',
 )!;
-const experientialKeys = Object.entries(getProviderOfferings())
+const sameFamilyKeys = chatOfferings
   .filter(
     ([, offering]) =>
-      offering.provider === 'experientiallabs' && offering.quotaProbeProtocol === 'chat',
+      FAMILY.exec(offering.providerModelId ?? '')?.[0] ===
+      FAMILY.exec(readyOffering.providerModelId ?? '')?.[0],
   )
   .map(([key]) => key);
 
@@ -59,9 +60,6 @@ async function stubFreeModels(page: Page, delayMs = 0) {
     if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     await route.fulfill({ json: catalogue() });
   });
-  await page.route('**/api/models/experiential-free', (route) =>
-    route.fulfill({ status: 403, json: { error: 'Available on the Free plan.' } }),
-  );
 }
 
 const LAYOUTS = [
@@ -116,17 +114,9 @@ test.describe('model picker free section (coarse pointer)', () => {
     await page.route('**/api/models/free-quota', (route) =>
       route.fulfill({
         json: freeCatalogue('Fixture Cloud', [
-          [readyKey, 'ready'],
+          ...sameFamilyKeys.map((key) => [key, 'ready'] as const),
           [imageKey, 'ready'],
         ]),
-      }),
-    );
-    await page.route('**/api/models/experiential-free', (route) =>
-      route.fulfill({
-        json: freeCatalogue(
-          'Experiential Labs',
-          experientialKeys.map((key) => [key, 'ready'] as const),
-        ),
       }),
     );
     await page.goto('/chat', { waitUntil: 'domcontentloaded' });
@@ -135,8 +125,8 @@ test.describe('model picker free section (coarse pointer)', () => {
     const panel = page.getByRole('dialog', { name: 'Models' });
     await panel.getByRole('button', { name: /More models/ }).click();
 
+    await expect(panel.getByRole('link', { name: 'Data use' })).toHaveCount(0);
     for (const control of [
-      panel.getByRole('link', { name: 'Data use' }).first(),
       panel.getByRole('combobox', { name: 'Free model category' }),
       panel.getByRole('searchbox', { name: 'Search free models' }),
     ]) {

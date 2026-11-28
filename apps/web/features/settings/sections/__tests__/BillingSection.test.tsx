@@ -791,6 +791,32 @@ describe('BillingSection credit history', () => {
     expect(release).toHaveTextContent('+20 credits');
     expect(reserve).toHaveTextContent('-20 credits');
   });
+
+  it('shows a charge of less than a cent at its exact credits', async () => {
+    const history = {
+      transactions: [
+        {
+          id: 'tx-usage',
+          transaction_type: 'deduction',
+          amount_cents: 0,
+          balance_effect_cents: 0,
+          credits: -0.2006,
+          description: 'Managed usage reservation: provider/model',
+          label: 'Usage: A model',
+          created_at: '2026-11-26T04:28:33.961Z',
+        },
+      ],
+    };
+    global.fetch = vi.fn(async (url: RequestInfo | URL) => ({
+      ok: true,
+      json: async () => (String(url).includes('credit-history') ? history : {}),
+    })) as unknown as typeof fetch;
+
+    render(<BillingSection />);
+
+    const usage = (await screen.findByText('Usage: A model')).closest('tr');
+    expect(usage).toHaveTextContent('-0.2 credits');
+  });
 });
 
 describe('past-due payment notice', () => {

@@ -7,12 +7,7 @@ import {
 } from '@agiworkforce/search';
 import { PLACES_SEARCH_TOOL_NAME } from '@agiworkforce/types';
 
-import {
-  forcedFunctionToolChoice,
-  hasGenericFunctionTool,
-  isForcedToolChoiceFor,
-  modelAcceptsForcedToolChoice,
-} from '@/lib/required-tool-call';
+import { hasGenericFunctionTool, isForcedToolChoiceFor } from '@/lib/required-tool-call';
 
 export type PlacesRequirement = {
   offered: boolean;
@@ -86,10 +81,9 @@ export const REQUIRED_PLACES_SYSTEM_NUDGE =
   'returns nothing usable, say so plainly.';
 
 /**
- * How to make the first model step search places: a tool choice where the
- * provider honours one, a system line where it does not. A caller-supplied
- * `tool_choice` always wins, overriding it would break an API client's own
- * contract.
+ * How to make the first model step search places: a system line, never a
+ * forced tool choice, so the model decides when to call the tool. A
+ * caller-supplied `tool_choice` always wins.
  */
 export function resolveRequiredPlacesEnforcement(input: {
   required: boolean;
@@ -101,9 +95,7 @@ export function resolveRequiredPlacesEnforcement(input: {
   if (input.requestedToolChoice !== undefined) return NO_ENFORCEMENT;
   if (!hasGenericFunctionTool(input.tools, PLACES_SEARCH_TOOL_NAME)) return NO_ENFORCEMENT;
 
-  return modelAcceptsForcedToolChoice(input.model)
-    ? { mode: 'tool-choice', toolChoice: forcedFunctionToolChoice(PLACES_SEARCH_TOOL_NAME) }
-    : { mode: 'nudge' };
+  return { mode: 'nudge' };
 }
 
 export function isRequiredPlacesToolChoice(choice: unknown): boolean {

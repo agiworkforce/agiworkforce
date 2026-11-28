@@ -71,7 +71,6 @@ export function CloudSettingsSync() {
   const codeBlockWrap = useSettingsStore((state) => state.codeBlockWrap);
   const codeTheme = useSettingsStore((state) => state.codeTheme);
   const sendWithEnter = useSettingsStore((state) => state.sendWithEnter);
-  const defaultWorkMode = useSettingsStore((state) => state.defaultWorkMode);
   const followUpSuggestionsEnabled = useSettingsStore((state) => state.followUpSuggestionsEnabled);
   const followUpBehavior = useSettingsStore((state) => state.followUpBehavior);
   const dictationEnabled = useSettingsStore((state) => state.dictationEnabled);
@@ -102,7 +101,6 @@ export function CloudSettingsSync() {
     codeBlockWrap,
     codeTheme,
     sendWithEnter,
-    defaultWorkMode,
     followUpSuggestionsEnabled,
     followUpBehavior,
     dictationEnabled,
@@ -130,7 +128,6 @@ export function CloudSettingsSync() {
       codeBlockWrap,
       codeTheme,
       sendWithEnter,
-      defaultWorkMode,
       followUpSuggestionsEnabled,
       followUpBehavior,
       dictationEnabled,
@@ -151,7 +148,6 @@ export function CloudSettingsSync() {
     codeBlockWrap,
     codeTheme,
     sendWithEnter,
-    defaultWorkMode,
     dictationEnabled,
     followUpBehavior,
     followUpSuggestionsEnabled,
@@ -283,7 +279,6 @@ export function CloudSettingsSync() {
     codeBlockWrap,
     codeTheme,
     sendWithEnter,
-    defaultWorkMode,
     dictationEnabled,
     followUpBehavior,
     followUpSuggestionsEnabled,

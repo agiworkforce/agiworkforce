@@ -1,4 +1,4 @@
-import { isEffort, type Effort } from '@agiworkforce/types';
+import { CLOUD_WORK_MODE_REQUESTS, isEffort, type Effort } from '@agiworkforce/types';
 import { z } from 'zod';
 
 import type { ComposerSendMeta } from '@/features/chat/components/Composer/ChatComposerNew';
@@ -26,7 +26,7 @@ const ProjectChatHandoffSchema = z.object({
   skillId: z.string().min(1).max(200).optional(),
   modelId: z.string().min(1).max(200).optional(),
   meta: z.object({
-    workMode: z.enum(['chat', 'agiwork']),
+    workMode: z.enum(CLOUD_WORK_MODE_REQUESTS),
     projectId: z.string().min(1).max(200).nullable(),
     webSearchEnabled: z.boolean().optional(),
     thinkingEnabled: z.boolean().optional(),

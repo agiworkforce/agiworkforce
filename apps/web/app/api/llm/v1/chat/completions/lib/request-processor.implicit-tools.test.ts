@@ -25,6 +25,7 @@ import { webSearchToolDef } from '@/lib/web-search/web-search-tool';
 
 const EXECUTION_PLAN_TIER = 'pro';
 
+import { parseChatRequest } from './__fixtures__/chat-request';
 import * as requestProcessor from './request-processor';
 import type { ChatCompletionRequest } from './request-processor';
 
@@ -69,7 +70,7 @@ function resolveToolAwareTaskType(): ResolveToolAwareTaskType {
 }
 
 function request(overrides: Partial<ChatCompletionRequest> = {}): ChatCompletionRequest {
-  return requestProcessor.ChatCompletionRequestSchema.parse({
+  return parseChatRequest({
     model: getRoutingSlotModel('coding_fast'),
     messages: [{ role: 'user', content: 'Hello' }],
     stream: true,
@@ -223,6 +224,12 @@ describe('implicit managed-tool intent', () => {
     'Build a spreadsheet of the regional totals and attach the .xlsx file.',
     'Generate a PDF of the quarterly summary.',
     'Make a CSV of these rows.',
+    'Update the budget.xlsx you made earlier: add a row Utilities 150 above Total.',
+    'Edit the Word document to fix the second heading.',
+    'Add a slide to the presentation about pricing.',
+    'Find the current prices of the three cheapest Mac Studio configurations and put them in a spreadsheet with a total.',
+    'Plan a 3-day trip to Tokyo and give me a Word document itinerary.',
+    'Summarise the meeting notes as a PDF.',
   ])('offers file creation for explicit deliverable intent: %s', (prompt) => {
     const chatRequest = request();
 
@@ -234,6 +241,19 @@ describe('implicit managed-tool intent', () => {
 
     expect(chatRequest.office_creation).toBe(true);
   });
+
+  it.each(['What is a spreadsheet?', 'How do pivot tables in Excel work?'])(
+    'does not offer an Office tool for a question about files: %s',
+    (prompt) => {
+      const chatRequest = request();
+      applyImplicitManagedToolIntent()(chatRequest, {
+        prompt,
+        taskType: 'general',
+        planTier: 'free',
+      });
+      expect(chatRequest.office_creation).toBeUndefined();
+    },
+  );
 
   it('does not offer an Office tool for ordinary prose drafting', () => {
     const chatRequest = request();
@@ -465,7 +485,24 @@ describe('forced tool choice compatibility', () => {
     ).toEqual({ mode: 'nudge', attachedTool: 'generic-function' });
   });
 
-  it('still forces the call for a model that accepts a forced tool choice', () => {
+  it('still forces a required code run on a model that accepts a forced tool choice', () => {
+    const compatible = getModels().find(
+      (model) =>
+        model.providerCompatibility?.forcedToolChoice !== false && model.capabilities?.tools,
+    );
+    expect(
+      resolveRequiredExecutionEnforcement({
+        required: true,
+        requestedToolChoice: undefined,
+        stream: true,
+        model: compatible?.id,
+        tools: e2bExecutionToolDefs(),
+        planTier: EXECUTION_PLAN_TIER,
+      }).mode,
+    ).toBe('tool-choice');
+  });
+
+  it('leaves a required search to the model on every provider', () => {
     const compatible = getModels().find(
       (model) =>
         model.providerCompatibility?.forcedToolChoice !== false && model.capabilities?.tools,
@@ -477,8 +514,8 @@ describe('forced tool choice compatibility', () => {
         stream: true,
         model: compatible?.id,
         tools: [webSearchToolDef()],
-      }).mode,
-    ).toBe('tool-choice');
+      }),
+    ).toEqual({ mode: 'nudge', attachedTool: 'generic-function' });
   });
 });
 
@@ -519,7 +556,7 @@ describe('managed code tool choice', () => {
 });
 
 describe('managed web-search tool choice', () => {
-  it('forces the search tool when the turn requires a search and one is attached', () => {
+  it('steers a required search with the prompt line, not a forced choice', () => {
     expect(
       resolveRequiredSearchEnforcement({
         required: true,
@@ -527,8 +564,8 @@ describe('managed web-search tool choice', () => {
         stream: true,
         model: undefined,
         tools: [webSearchToolDef()],
-      }).toolChoice,
-    ).toEqual({ type: 'function', function: { name: 'web_search' } });
+      }),
+    ).toEqual({ mode: 'nudge', attachedTool: 'generic-function' });
   });
 
   it('preserves caller choice and does not force unavailable search', () => {

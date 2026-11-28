@@ -363,26 +363,28 @@ describe('More popover', () => {
     expect(moreMenu().hidden).toBe(true);
   });
 
-  it('links Extension settings, Shortcuts and Help to Options destinations', () => {
+  it('links Extension settings, Shortcuts and Help to Options destinations', async () => {
     const targets = optionsDestinations().map((destination) => destination.target);
     byId('sp-menu-btn')!.click();
-    const open = (label: string): string => {
+    // With no settings tab open, each item opens one; the open looks for an
+    // existing settings tab first, so the new tab arrives after that query.
+    const open = async (label: string): Promise<string> => {
       chromeMock.tabs.create.mockClear();
       Array.from(moreMenu().querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
         .find((item) => item.textContent?.trim() === label)!
         .click();
-      const url = (chromeMock.tabs.create.mock.calls[0]![0] as { url: string }).url;
-      return url;
+      await vi.waitFor(() => expect(chromeMock.tabs.create).toHaveBeenCalled());
+      return (chromeMock.tabs.create.mock.calls[0]![0] as { url: string }).url;
     };
-    const settings = open(catalogMessage('spExtensionSettings', []));
+    const settings = await open(catalogMessage('spExtensionSettings', []));
     expect(settings).toBe(`chrome-extension://test/src/options.html#opt-permissions`);
     expect(targets).toContain('opt-permissions');
     byId('sp-menu-btn')!.click();
-    const shortcuts = open(catalogMessage('spMoreShortcuts', []));
+    const shortcuts = await open(catalogMessage('spMoreShortcuts', []));
     expect(shortcuts).toBe(`chrome-extension://test/src/options.html#opt-shortcuts`);
     expect(targets).toContain('opt-shortcuts');
     byId('sp-menu-btn')!.click();
-    open(catalogMessage('spMoreHelp', []));
+    await open(catalogMessage('spMoreHelp', []));
     expect(chromeMock.tabs.create).toHaveBeenCalledOnce();
     expect(moreMenu().hidden).toBe(true);
   });

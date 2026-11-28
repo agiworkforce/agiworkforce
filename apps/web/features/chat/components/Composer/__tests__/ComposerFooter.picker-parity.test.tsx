@@ -516,3 +516,77 @@ describe('ComposerFooter · picker keyboard', () => {
     expect(comingSoon).toHaveTextContent('Coming soon');
   });
 });
+
+describe('ComposerFooter · picker placement', () => {
+  const realInnerHeight = window.innerHeight;
+  const realRect = HTMLElement.prototype.getBoundingClientRect;
+
+  const rectOf = (top: number, bottom: number, width: number) =>
+    ({
+      top,
+      bottom,
+      width,
+      height: bottom - top,
+      left: 0,
+      right: width,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    }) as DOMRect;
+
+  const placeComposer = (
+    viewportHeight: number,
+    card: [number, number],
+    trigger: [number, number],
+  ) => {
+    window.innerHeight = viewportHeight;
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      if (this.id === 'chat-composer') return rectOf(card[0], card[1], 700);
+      if (this.getAttribute('aria-label')?.endsWith(', change model')) {
+        return rectOf(trigger[0], trigger[1], 120);
+      }
+      return rectOf(0, 0, 0);
+    };
+    const cardElement = document.createElement('div');
+    cardElement.id = 'chat-composer';
+    document.body.appendChild(cardElement);
+    return cardElement;
+  };
+
+  beforeEach(() => {
+    sel.id = 'fixture-primary-model';
+    useRoster(BASE_MODELS);
+  });
+
+  afterEach(() => {
+    window.innerHeight = realInnerHeight;
+    HTMLElement.prototype.getBoundingClientRect = realRect;
+    document.getElementById('chat-composer')?.remove();
+  });
+
+  it('opens below a composer sitting high on the page and caps the menu to the room under it', () => {
+    placeComposer(600, [120, 200], [160, 192]);
+    const dialog = mountAndOpen();
+    expect(dialog).toHaveAttribute('data-picker-side', 'bottom');
+    expect(dialog.style.getPropertyValue('--picker-max-height')).toBe('376px');
+    expect(dialog.style.getPropertyValue('--picker-shift')).toBe('10px');
+  });
+
+  it('opens above a bottom-docked composer, clear of the card, within the room above it', () => {
+    placeComposer(600, [480, 560], [520, 552]);
+    const dialog = mountAndOpen();
+    expect(dialog).toHaveAttribute('data-picker-side', 'top');
+    expect(dialog.style.getPropertyValue('--picker-max-height')).toBe('456px');
+    expect(dialog.style.getPropertyValue('--picker-shift')).toBe('-42px');
+  });
+
+  it('never lets the menu run past the room on the side it chose', () => {
+    placeComposer(400, [150, 230], [190, 222]);
+    const dialog = mountAndOpen();
+    const side = dialog.getAttribute('data-picker-side');
+    const maxHeight = parseFloat(dialog.style.getPropertyValue('--picker-max-height'));
+    const room = side === 'top' ? 150 - 8 - 16 : 400 - 230 - 8 - 16;
+    expect(maxHeight).toBeLessThanOrEqual(room);
+    expect(maxHeight).toBe(Math.max(150 - 24, 400 - 230 - 24));
+  });
+});

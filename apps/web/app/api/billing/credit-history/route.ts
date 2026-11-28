@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
 import { handleCorsPreflightRequest } from '@/lib/cors';
-import { creditsFromCents, getModelMetadataById } from '@agiworkforce/types';
+import { creditsFromCents, creditsFromMicrousd, getModelMetadataById } from '@agiworkforce/types';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -28,6 +28,8 @@ interface CreditHistoryRow {
   id: string;
   transaction_type: string;
   amount_cents: number;
+  /** Exact amount, when every grouped row carries one; pg returns bigint as text. */
+  amount_microusd?: number | string | null;
   description: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
@@ -62,6 +64,19 @@ function labelForRow(row: CreditHistoryRow): string | null {
  */
 function balanceEffectCents(row: CreditHistoryRow): number {
   return row.transaction_type === 'deduction' ? -row.amount_cents : row.amount_cents;
+}
+
+/**
+ * A turn's metered usage settles in micro-dollars, often a fraction of a cent,
+ * so its credits come from the exact amount when the row has one.
+ */
+function creditsForRow(row: CreditHistoryRow, balanceEffectCents: number): number {
+  const exact =
+    row.amount_microusd === null || row.amount_microusd === undefined
+      ? Number.NaN
+      : Number(row.amount_microusd);
+  if (!Number.isFinite(exact)) return creditsFromCents(balanceEffectCents);
+  return creditsFromMicrousd(row.transaction_type === 'deduction' ? -exact : exact);
 }
 
 function readMetadataString(row: CreditHistoryRow, key: string): string | null {
@@ -101,12 +116,32 @@ async function handleGetCreditHistory(request: NextRequest) {
   const offset = parsePositiveInt(url.searchParams.get('offset'), 0);
 
   try {
+    // One managed request writes a reservation and then its actual-cost
+    // reconciliation. They are one charge to the user, so they are listed as
+    // one entry, named by the reservation and worth the two together.
     const rows = await db.query<CreditHistoryRow>(
-      `select id, transaction_type, amount_cents, description, metadata, created_at::text as created_at
-       from public.credit_transactions
-       where user_id = $1
-         and transaction_type in (${TRANSACTION_TYPE_IN_LIST})
-       order by created_at desc
+      `with ledger as (
+         select id, transaction_type, amount_cents, amount_microusd, description, metadata, created_at,
+                coalesce(
+                  case when transaction_type = 'deduction'
+                       then metadata->>'managed_usage_request_id' end,
+                  id::text
+                ) as entry_key
+         from public.credit_transactions
+         where user_id = $1
+           and transaction_type in (${TRANSACTION_TYPE_IN_LIST})
+       )
+       select (array_agg(id order by created_at, id))[1] as id,
+              (array_agg(transaction_type order by created_at, id))[1] as transaction_type,
+              sum(amount_cents)::integer as amount_cents,
+              case when bool_and(amount_microusd is not null)
+                   then sum(amount_microusd) end as amount_microusd,
+              (array_agg(description order by created_at, id))[1] as description,
+              (array_agg(metadata order by created_at, id))[1] as metadata,
+              min(created_at)::text as created_at
+       from ledger
+       group by entry_key
+       order by min(created_at) desc
        limit $2 offset $3`,
       [userId, limit, offset],
     );
@@ -123,7 +158,7 @@ async function handleGetCreditHistory(request: NextRequest) {
         description: row.description,
         created_at: row.created_at,
         label: labelForRow(row),
-        credits: creditsFromCents(balanceEffect),
+        credits: creditsForRow(row, balanceEffect),
         feature: readMetadataString(row, 'quotaFeature'),
         model: modelLabelForRow(row),
       };

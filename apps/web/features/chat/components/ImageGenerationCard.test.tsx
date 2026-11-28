@@ -614,6 +614,74 @@ describe('ImageGenerationCard revision requests', () => {
   });
 });
 
+describe('ImageGenerationCard on a model that cannot edit', () => {
+  const SOURCE_BYTES = 'source-image-bytes';
+  const SOURCE_BASE64 = Buffer.from(SOURCE_BYTES).toString('base64');
+
+  const drawOnlyModel = IMAGE_MODELS.find((model) => model.id !== OPENAI_IMAGE_MODEL_ID);
+
+  beforeEach(() => {
+    admissionFor.mockReset();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob([SOURCE_BYTES], { type: 'image/png' }),
+    } as unknown as Response);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function renderOnDrawOnlyModel() {
+    if (!drawOnlyModel) throw new Error('Canonical model catalog must expose a second image model');
+    admissionFor.mockImplementation((id: string) => ({
+      model_id: id,
+      kind: 'image',
+      state: 'enabled',
+      supports_edit: id === OPENAI_IMAGE_MODEL_ID,
+    }));
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/next');
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/original"
+        isGenerating={false}
+        prompt="Draw a star"
+        aspectRatio="1:1"
+        modelId={drawOnlyModel.id}
+        onRegenerate={onRegenerate}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /new version/i }));
+    return onRegenerate;
+  }
+
+  it('names the model that will do the edit before anything is submitted', () => {
+    renderOnDrawOnlyModel();
+    const editModel = IMAGE_MODELS.find((model) => model.id === OPENAI_IMAGE_MODEL_ID);
+
+    expect(screen.getByText(new RegExp(`Edits use ${editModel!.label}`))).toBeVisible();
+    expect(screen.queryByText('This model cannot edit an existing image')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Variation' })).toBeEnabled();
+  });
+
+  it('edits the picture on screen with the edit-capable model instead of regenerating from text', async () => {
+    const onRegenerate = renderOnDrawOnlyModel();
+
+    fireEvent.change(screen.getByPlaceholderText('Describe a change to this image...'), {
+      target: { value: 'make the wall green' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /apply this change/i }));
+
+    await waitFor(() => expect(onRegenerate).toHaveBeenCalledTimes(1));
+    expect(onRegenerate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modelId: OPENAI_IMAGE_MODEL_ID,
+        edit: { operation: 'edit', sourceImageBase64: SOURCE_BASE64 },
+      }),
+    );
+  });
+});
+
 describe('ImageGenerationCard load failure', () => {
   it('offers a bounded retry and keeps the download action after the image fails to load', () => {
     const { container } = render(

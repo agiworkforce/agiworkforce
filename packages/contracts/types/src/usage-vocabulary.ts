@@ -173,12 +173,19 @@ export interface ManagedUsageWarning {
   severity: 'warning' | 'critical';
   percentRemaining: number;
   headline: string;
+  /** A short second line, such as replies now drawing on extra usage. */
+  note?: string;
   resetLabel: string | null;
 }
 
 export interface UsageWarningOptions {
   /** The account's plan. Free is told it reached its limit, never a credit or percentage figure. */
   planTier?: string | null;
+  /**
+   * Extra usage credits left, when extra usage is on. A used-up window then
+   * does not stop replies, so the warning says they now draw on these.
+   */
+  extraUsageCredits?: number | null;
 }
 
 export const FREE_USAGE_LIMIT_REACHED_HEADLINE = "You've reached the Free limit for now";
@@ -206,6 +213,23 @@ export function selectUsageWarning(
   if (!binding || bindingRemaining > USAGE_WARNING_REMAINING_PERCENT) return null;
 
   const used = Math.round(100 - bindingRemaining);
+  const extra = options.extraUsageCredits;
+  if (
+    bindingRemaining <= 0 &&
+    !isFreeBillingPlanTier(options.planTier) &&
+    typeof extra === 'number' &&
+    Number.isFinite(extra) &&
+    extra > 0
+  ) {
+    return {
+      bucket: binding.bucket,
+      severity: 'warning',
+      percentRemaining: bindingRemaining,
+      headline: usageWarningHeadline(binding, bindingRemaining, used),
+      note: `Now using extra usage · ${creditAmount(extra)} credits left`,
+      resetLabel: formatUsageResetIn(binding.resetAt, now),
+    };
+  }
   return {
     bucket: binding.bucket,
     severity: bindingRemaining <= USAGE_CRITICAL_REMAINING_PERCENT ? 'critical' : 'warning',

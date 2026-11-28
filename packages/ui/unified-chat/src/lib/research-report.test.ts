@@ -58,6 +58,25 @@ describe('researchReportToMarkdown', () => {
   });
 });
 
+describe('researchReportToMarkdown on a report whose outline came from its body', () => {
+  it('writes the title, summary and findings once', () => {
+    const content =
+      '# Food waste\n\nLists and freezer labels cut waste [1].\n\n## Key findings\n\n- **Plan meals.** It works [1].';
+    const markdown = researchReportToMarkdown(
+      makeReport({
+        title: 'Food waste',
+        summary: 'Lists and freezer labels cut waste [1].',
+        keyFindings: ['**Plan meals.** It works [1].'],
+        content,
+      }),
+    );
+    expect(markdown.split('# Food waste')).toHaveLength(2);
+    expect(markdown.split('Lists and freezer labels')).toHaveLength(2);
+    expect(markdown.split('Plan meals')).toHaveLength(2);
+    expect(markdown.startsWith(content)).toBe(true);
+  });
+});
+
 describe('researchReportFilename', () => {
   it('slugifies the report title and falls back when it is empty', () => {
     expect(researchReportFilename(makeReport())).toBe('node-js-release-status');
