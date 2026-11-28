@@ -1,4 +1,11 @@
+import type { AgentActivityEntry } from '@agiworkforce/client-runtime';
 import type { CloudWorkMode, Effort } from '@agiworkforce/types';
+
+import {
+  isAgiWorkGoalEntry,
+  isAgiWorkPlanEntry,
+  isAgiWorkPlanOverviewEntry,
+} from './agi-work-progress';
 
 // Only a turn recorded before the skill's name was carried in the replay. A
 // turn that names its skill regenerates with that skill.
@@ -48,6 +55,29 @@ function hasLegacyToolAssistedOutput<R extends SendReplayMetadataLike>(
   );
 }
 
+function isWorkPlannerEntry(entry: unknown): boolean {
+  if (!entry || typeof entry !== 'object') return false;
+  const candidate = entry as { kind?: unknown; progressId?: unknown };
+  if (candidate.kind !== 'progress' || typeof candidate.progressId !== 'string') return false;
+  const progress = entry as AgentActivityEntry;
+  return (
+    isAgiWorkGoalEntry(progress) ||
+    isAgiWorkPlanEntry(progress) ||
+    isAgiWorkPlanOverviewEntry(progress)
+  );
+}
+
+/**
+ * Every managed turn, chat included, runs as a cloud agent run and carries
+ * agent activity, so neither says the turn was Work. Only the Work planner's
+ * goal and plan steps do.
+ */
+function ranWorkPlanner(activity: unknown): boolean {
+  if (!activity || typeof activity !== 'object') return false;
+  const entries = (activity as { entries?: unknown }).entries;
+  return Array.isArray(entries) && entries.some(isWorkPlannerEntry);
+}
+
 export function getRegenerateReplayDecision<
   R extends SendReplayMetadataLike = SendReplayMetadataLike,
 >(params: {
@@ -55,15 +85,16 @@ export function getRegenerateReplayDecision<
   assistantMetadata?: RegenerateReplayMetadata<R>;
 }): RegenerateReplayDecision<R> {
   const replay = params.userMetadata?.sendReplay;
+  const managedRun = Boolean(
+    params.assistantMetadata?.agentActivity || params.assistantMetadata?.cloudAgentRun,
+  );
   const inferredWorkMode =
-    params.assistantMetadata?.agentActivity || params.assistantMetadata?.cloudAgentRun
-      ? 'agiwork'
-      : undefined;
+    !replay && ranWorkPlanner(params.assistantMetadata?.agentActivity) ? 'agiwork' : undefined;
   if (replay?.hasSkillInstruction && !replay.skillName) {
     return { ok: false, message: UNIDENTIFIED_SKILL_REGENERATE_MESSAGE };
   }
 
-  if (!replay && !inferredWorkMode && hasLegacyToolAssistedOutput(params.assistantMetadata)) {
+  if (!replay && !managedRun && hasLegacyToolAssistedOutput(params.assistantMetadata)) {
     return { ok: false, message: LEGACY_TOOL_REGENERATE_MESSAGE };
   }
 
