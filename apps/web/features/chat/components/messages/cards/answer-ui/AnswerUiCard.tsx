@@ -24,6 +24,7 @@ import {
 import { Spinner } from '@agiworkforce/ui';
 import {
   answerUiChecklistText,
+  answerUiClockAngles,
   answerUiControls,
   answerUiInitialValues,
   formatAnswerUiSliderValue,
@@ -33,6 +34,7 @@ import {
   type AnswerUiActionButton,
   type AnswerUiBlock,
   type AnswerUiCalloutTone,
+  type AnswerUiClockBlock,
   type AnswerUiCopyBlock,
   type AnswerUiFilesBlock,
   type AnswerUiKeyValueBlock,
@@ -518,6 +520,65 @@ function Steps({ block, scope }: { block: AnswerUiStepsBlock; scope: BlockScope 
         ))}
       </ol>
     </section>
+  );
+}
+
+const CLOCK_SIZE = 96;
+const CLOCK_CENTER = CLOCK_SIZE / 2;
+const CLOCK_RADIUS = CLOCK_CENTER - 2;
+const CLOCK_TICK_COUNT = 12;
+const CLOCK_TICK_DEGREES = 360 / CLOCK_TICK_COUNT;
+const CLOCK_HANDS = [
+  { key: 'hour', length: 0.5, width: 3 },
+  { key: 'minute', length: 0.75, width: 2 },
+] as const;
+
+function ClockFace({ block }: { block: AnswerUiClockBlock }) {
+  const angles = answerUiClockAngles(Date.parse(block.at), block.timeZone);
+  return (
+    <svg
+      role="img"
+      aria-label={block.label}
+      data-testid="answer-ui-clock"
+      viewBox={`0 0 ${CLOCK_SIZE} ${CLOCK_SIZE}`}
+      className="mx-auto size-24 text-[color:var(--chat-text-primary)]"
+    >
+      <circle
+        cx={CLOCK_CENTER}
+        cy={CLOCK_CENTER}
+        r={CLOCK_RADIUS}
+        fill="none"
+        stroke="var(--chat-border)"
+        strokeWidth="2"
+      />
+      {Array.from({ length: CLOCK_TICK_COUNT }, (_, tick) => (
+        <line
+          key={tick}
+          x1={CLOCK_CENTER}
+          y1={CLOCK_CENTER - CLOCK_RADIUS + 3}
+          x2={CLOCK_CENTER}
+          y2={CLOCK_CENTER - CLOCK_RADIUS + (tick % 3 === 0 ? 9 : 6)}
+          stroke="var(--chat-text-secondary)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          transform={`rotate(${tick * CLOCK_TICK_DEGREES} ${CLOCK_CENTER} ${CLOCK_CENTER})`}
+        />
+      ))}
+      {CLOCK_HANDS.map((hand) => (
+        <line
+          key={hand.key}
+          x1={CLOCK_CENTER}
+          y1={CLOCK_CENTER}
+          x2={CLOCK_CENTER}
+          y2={CLOCK_CENTER - CLOCK_RADIUS * hand.length}
+          stroke="currentColor"
+          strokeWidth={hand.width}
+          strokeLinecap="round"
+          transform={`rotate(${angles[hand.key]} ${CLOCK_CENTER} ${CLOCK_CENTER})`}
+        />
+      ))}
+      <circle cx={CLOCK_CENTER} cy={CLOCK_CENTER} r="3" fill="currentColor" />
+    </svg>
   );
 }
 
@@ -1069,6 +1130,8 @@ function Block({ block, scope }: { block: AnswerUiBlock; scope: BlockScope }) {
       return <StatusList block={block} scope={scope} />;
     case 'steps':
       return <Steps block={block} scope={scope} />;
+    case 'clock':
+      return <ClockFace block={block} />;
     case 'keyvalue':
       return <KeyValue block={block} scope={scope} />;
     case 'copy':

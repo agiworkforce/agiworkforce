@@ -49,7 +49,7 @@ const TOOL_DESCRIPTION = [
   'Call it once per reply with everything in one call. Write at most one short sentence before it. It renders below your text, so do not repeat what it shows.',
   'Every control needs a short id (letters, digits, underscores). Readouts, button messages and copy text are templates: {id} inserts that control\'s current value, and {= expression} computes with + - * / ( ) over slider and number ids, such as "Left each month: ${= income - rent - food}". A chart value may be a formula string such as "=rent" so the chart follows a slider.',
   "A send button posts its message template, with the current values, as the user's next message, so word it as the user would; a suggestions block sends the chosen item the same way.",
-  'A text block is chat markdown: fenced code (bash, diff, json, sql and others), math, and ```email or ```writing drafts render as their own components inside it. A card with text and buttons is an action panel. Files are illustrative unless given an https url.',
+  'A text block is chat markdown: fenced code (bash, diff, json, sql and others), math, and ```email or ```writing drafts render as their own components inside it. A card with text and buttons is an action panel. A files block lists only files that have an https url; a file you write is attached by the file tool, never listed here.',
 ].join(' ');
 
 const CHILD_BLOCKS_DESCRIPTION =
@@ -642,7 +642,21 @@ function chartValue(value: unknown): number | string | undefined {
   return parseAnswerUiExpression(trimmed) ? `=${trimmed}` : undefined;
 }
 
-function seriesPoints(rawSeries: Raw, labels: string[], scatter: boolean): AnswerUiChartPoint[] {
+function thinPoints(points: AnswerUiChartPoint[], limit: number): AnswerUiChartPoint[] {
+  if (points.length <= limit) return points;
+  const last = points.length - 1;
+  return Array.from({ length: limit }, (_, slot) => {
+    const index = Math.round((slot * last) / (limit - 1));
+    return points[index] as AnswerUiChartPoint;
+  });
+}
+
+function seriesPoints(
+  rawSeries: Raw,
+  labels: string[],
+  scatter: boolean,
+  continuous: boolean,
+): AnswerUiChartPoint[] {
   const entries = list(rawSeries, ['points', 'values', 'data']) ?? [];
   const points: AnswerUiChartPoint[] = [];
   entries.forEach((entry, index) => {
@@ -663,7 +677,9 @@ function seriesPoints(rawSeries: Raw, labels: string[], scatter: boolean): Answe
     const x = scatter ? index + 1 : (labels[index] ?? String(index + 1));
     if (y !== undefined) points.push({ x, y });
   });
-  return points.slice(0, ANSWER_UI_LIMITS.chartPoints);
+  return continuous
+    ? thinPoints(points, ANSWER_UI_LIMITS.chartPoints)
+    : points.slice(0, ANSWER_UI_LIMITS.chartPoints);
 }
 
 function chartBlock(raw: Raw, builder: Builder, typeHint: string): AnswerUiBlock | null {
@@ -672,6 +688,7 @@ function chartBlock(raw: Raw, builder: Builder, typeHint: string): AnswerUiBlock
   ).toLowerCase();
   const chart = CHART_TYPE_ALIASES[declared] ?? 'bar';
   const scatter = chart === 'scatter';
+  const continuous = scatter || chart === 'line';
   const labels = (list(raw, ['labels', 'categories', 'x']) ?? [])
     .map((label) => text(label, ANSWER_UI_LIMITS.labelLength))
     .filter((label): label is string => Boolean(label));
@@ -682,7 +699,7 @@ function chartBlock(raw: Raw, builder: Builder, typeHint: string): AnswerUiBlock
       name:
         firstText(entry, ['name', 'label', 'title'], ANSWER_UI_LIMITS.labelLength) ??
         `Series ${index + 1}`,
-      points: seriesPoints(entry, labels, scatter),
+      points: seriesPoints(entry, labels, scatter, continuous),
     }));
   } else {
     const single = list(raw, ['data', 'values', 'points']);
@@ -692,7 +709,7 @@ function chartBlock(raw: Raw, builder: Builder, typeHint: string): AnswerUiBlock
           name:
             firstText(raw, ['yLabel', 'seriesName', 'title'], ANSWER_UI_LIMITS.labelLength) ??
             'Value',
-          points: seriesPoints({ values: single }, labels, scatter),
+          points: seriesPoints({ values: single }, labels, scatter, continuous),
         },
       ];
     }
@@ -1257,6 +1274,7 @@ function filesBlock(raw: Raw, builder: Builder): AnswerUiBlock | null {
         typeof (entry['url'] ?? entry['href']) === 'string'
           ? String(entry['url'] ?? entry['href']).trim()
           : '';
+      if (!isAnswerUiHttpsUrl(url)) return null;
       return {
         name,
         fileType: fileType(
@@ -1268,7 +1286,7 @@ function filesBlock(raw: Raw, builder: Builder): AnswerUiBlock | null {
           ['description', 'text', 'note', 'detail'],
           ANSWER_UI_LIMITS.labelLength,
         ),
-        ...(isAnswerUiHttpsUrl(url) ? { url } : {}),
+        url,
       };
     })
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
@@ -1725,6 +1743,9 @@ export function answerUiFallbackText(body: AnswerUiCardBody): string {
           break;
         case 'readout':
           add(`${block.label}: ${renderAnswerUiTemplate(block.value, controls, values)}`);
+          break;
+        case 'clock':
+          add(`${block.label}: ${block.at}`);
           break;
         case 'gallery':
           add(...block.images.map((image) => `${image.caption ?? image.alt}: ${image.url}`));

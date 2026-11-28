@@ -199,6 +199,11 @@ export function executeTimeTool(
       day: 'numeric',
     }).format(at);
 
+  const zoneName = (zone: string) =>
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'short' })
+      .formatToParts(at)
+      .find((part) => part.type === 'timeZoneName')?.value;
+
   const rows = places.map((place) => {
     const offset = zoneOffsetMinutes(at, place.time_zone);
     return [
@@ -224,7 +229,17 @@ export function executeTimeTool(
           id: clockIds[index],
           title: time,
           subtitle: place,
-          blocks: [{ type: 'text', id: `${clockIds[index]}_text`, markdown: `${day} · ${diff}` }],
+          badge: zoneName(places[index]!.time_zone),
+          blocks: [
+            {
+              type: 'clock',
+              id: `${clockIds[index]}_face`,
+              label: `${place}, ${time}`,
+              timeZone: places[index]!.time_zone,
+              at: at.toISOString(),
+            },
+            { type: 'text', id: `${clockIds[index]}_text`, markdown: `${day} · ${diff}` },
+          ],
         }))
       : null;
   const times = clocks

@@ -246,7 +246,10 @@ describe('render_answer_ui input repair', () => {
         },
         {
           type: 'files',
-          items: [{ name: 'report.pdf', text: 'Q3 report' }, { name: 'config.json' }],
+          items: [
+            { name: 'report.pdf', text: 'Q3 report', url: 'https://example.com/report.pdf' },
+            { name: 'config.json', url: 'https://example.com/config.json' },
+          ],
         },
         { type: 'follow_ups', items: ['Show more code block types', 'Explain diffs'] },
       ],
@@ -319,6 +322,56 @@ describe('render_answer_ui input repair', () => {
     );
     expect(bodyOf(outcome.card).blocks.length).toBeLessThan(12);
     expect(outcome.content).toMatch(/did not fit and were left out/);
+  });
+});
+
+describe('render_answer_ui files', () => {
+  it('drops a file with no https url instead of showing an example card', () => {
+    const { body } = render({
+      title: 'Files',
+      blocks: [
+        {
+          type: 'files',
+          items: [{ name: 'summary.txt' }, { name: 'kept.csv', url: 'https://example.com/k.csv' }],
+        },
+      ],
+    });
+    expect(blockOf(body, 'files').items.map((item) => item.name)).toEqual(['kept.csv']);
+  });
+
+  it('shows no files block when none has a url', () => {
+    const { body } = render({
+      title: 'Files',
+      blocks: [
+        { type: 'text', text: 'Here.' },
+        { type: 'files', items: [{ name: 'summary.txt' }] },
+      ],
+    });
+    expect(body.blocks.some((block) => block.type === 'files')).toBe(false);
+  });
+});
+
+describe('render_answer_ui chart points', () => {
+  const values = Array.from({ length: 34 }, (_, index) => Number((index * 0.15).toFixed(2)));
+
+  it('keeps the whole range of a line chart that has more points than the limit', () => {
+    const { body } = render({
+      title: 'Curve',
+      blocks: [{ type: 'line', title: 'y', series: [{ name: 'y', values }] }],
+    });
+    const points = blockOf(body, 'chart').series[0]?.points ?? [];
+    expect(points).toHaveLength(24);
+    expect(points[0]?.y).toBe(0);
+    expect(points[points.length - 1]?.y).toBe(values[values.length - 1]);
+  });
+
+  it('still cuts a bar chart to its category limit', () => {
+    const { body } = render({
+      title: 'Bars',
+      blocks: [{ type: 'bar', title: 'y', series: [{ name: 'y', values }] }],
+    });
+    expect(blockOf(body, 'chart').series[0]?.points).toHaveLength(24);
+    expect(blockOf(body, 'chart').series[0]?.points.at(-1)?.y).toBe(values[23]);
   });
 });
 
