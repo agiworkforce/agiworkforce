@@ -263,3 +263,63 @@ function usageWarningHeadline(
     ? `You've used all of ${MANAGED_USAGE_BUCKET_COPY[reading.bucket].limitPhrase}`
     : `You've used ${usedPercent}% of ${MANAGED_USAGE_BUCKET_COPY[reading.bucket].limitPhrase}`;
 }
+
+export type UsageWarningLevel = 0 | 1 | 2;
+
+export interface UsageWarningDismissal {
+  level: UsageWarningLevel;
+  until: number;
+}
+
+export type UsageWarningDismissals = Partial<Record<ManagedUsageBucket, UsageWarningDismissal>>;
+
+export const USAGE_WARNING_DISMISSAL_FALLBACK_MS = DAY_MS;
+
+export function usageWarningLevel(warning: ManagedUsageWarning): UsageWarningLevel {
+  if (warning.percentRemaining <= 0) return 2;
+  return warning.severity === 'critical' ? 1 : 0;
+}
+
+export function isUsageWarningDismissed(
+  dismissals: UsageWarningDismissals,
+  warning: ManagedUsageWarning,
+  now: number = Date.now(),
+): boolean {
+  const dismissal = dismissals[warning.bucket];
+  return (
+    dismissal !== undefined &&
+    now < dismissal.until &&
+    usageWarningLevel(warning) <= dismissal.level
+  );
+}
+
+export function dismissUsageWarning(
+  dismissals: UsageWarningDismissals,
+  warning: ManagedUsageWarning,
+  readings: readonly ManagedUsageBucketReading[],
+  now: number = Date.now(),
+): UsageWarningDismissals {
+  const resetAt = readings.find((reading) => reading.bucket === warning.bucket)?.resetAt;
+  const resetMs =
+    resetAt === null || resetAt === undefined ? Number.NaN : new Date(resetAt).getTime();
+  const until =
+    Number.isFinite(resetMs) && resetMs > now ? resetMs : now + USAGE_WARNING_DISMISSAL_FALLBACK_MS;
+  return { ...dismissals, [warning.bucket]: { level: usageWarningLevel(warning), until } };
+}
+
+export function parseUsageWarningDismissals(
+  raw: unknown,
+  now: number = Date.now(),
+): UsageWarningDismissals {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const parsed: UsageWarningDismissals = {};
+  for (const bucket of MANAGED_USAGE_BUCKET_ORDER) {
+    const entry = (raw as Record<string, unknown>)[bucket];
+    if (typeof entry !== 'object' || entry === null) continue;
+    const { level, until } = entry as Record<string, unknown>;
+    if (level !== 0 && level !== 1 && level !== 2) continue;
+    if (typeof until !== 'number' || !Number.isFinite(until) || until <= now) continue;
+    parsed[bucket] = { level, until };
+  }
+  return parsed;
+}

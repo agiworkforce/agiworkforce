@@ -6,7 +6,10 @@ import {
   resolveExhaustedUsageRecovery,
   resolvePlanUsageRecovery,
   workUsageRecoveryActionLabel,
+  dismissUsageWarning,
+  isUsageWarningDismissed,
   type ManagedUsageWarning,
+  type UsageWarningDismissals,
   type WorkUsageRecovery,
 } from '@agiworkforce/types';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
@@ -16,6 +19,10 @@ import {
   usageReadingsFromSnapshot,
   usageWarningFromSnapshot,
 } from '@/src/features/chat/components/UsageLimitBanner';
+import {
+  readUsageWarningDismissals,
+  writeUsageWarningDismissals,
+} from '@/src/features/chat/usageWarningDismissals';
 import type { UsageSnapshot } from '@/services/usage';
 
 export const USAGE_RECOVERY_ROUTE = '/(app)/settings/cloud-billing';
@@ -62,7 +69,14 @@ export function useWorkUsageLimit({
   );
   const usageError = useCloudUsageStore((s) => s.error);
   const refresh = useCloudUsageStore((s) => s.refresh);
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [dismissalsOwner, setDismissalsOwner] = useState(clerkUserId);
+  const [dismissals, setDismissals] = useState<UsageWarningDismissals>(() =>
+    readUsageWarningDismissals(clerkUserId),
+  );
+  if (dismissalsOwner !== clerkUserId) {
+    setDismissalsOwner(clerkUserId);
+    setDismissals(readUsageWarningDismissals(clerkUserId));
+  }
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -111,7 +125,6 @@ export function useWorkUsageLimit({
     return () => clearTimeout(timer);
   }, [nextResetAt, now, refresh]);
 
-  const warningKey = liveWarning ? `${liveWarning.bucket}:${liveWarning.severity}` : null;
   const recovery =
     exhaustedRecovery ?? (snapshot ? resolvePlanUsageRecovery(snapshot.planTier) : null);
 
@@ -120,12 +133,15 @@ export function useWorkUsageLimit({
   }, [router]);
 
   const dismissWarning = useCallback(() => {
-    setDismissedKey(warningKey);
-  }, [warningKey]);
+    if (!liveWarning || !snapshot) return;
+    const next = dismissUsageWarning(dismissals, liveWarning, usageReadingsFromSnapshot(snapshot));
+    setDismissals(next);
+    writeUsageWarningDismissals(clerkUserId, next);
+  }, [clerkUserId, dismissals, liveWarning, snapshot]);
 
   return {
     snapshot,
-    warning: warningKey !== null && warningKey !== dismissedKey ? liveWarning : null,
+    warning: liveWarning && !isUsageWarningDismissed(dismissals, liveWarning) ? liveWarning : null,
     exhaustedRecovery,
     actionLabel:
       NATIVE_PURCHASES_AVAILABLE && recovery ? workUsageRecoveryActionLabel(recovery) : null,

@@ -838,6 +838,15 @@ export function ChatInterface({
       );
     }
 
+    const usageWarningBanner = (attached: boolean) => (
+      <UsageWarningBanner
+        attached={attached}
+        warning={usageWarning ?? null}
+        {...(onUpgradeUsage ? { onUpgrade: onUpgradeUsage } : {})}
+        {...(onDismissUsageWarning ? { onDismiss: onDismissUsageWarning } : {})}
+      />
+    );
+
     return (
       <div className={cn('relative flex h-full flex-col', !hasMessages && 'justify-center')}>
         {/* Header, only rendered when a conversation with messages is active */}
@@ -919,14 +928,10 @@ export function ChatInterface({
             user got was a refused message mid-task. This sits where they are
             already looking and where both reference products put it; a toast
             would disappear and a settings meter is somewhere the user is not.
-            Rendered outside the composerSlot branch so a host supplying its own
-            composer still gets the warning.
+            Inside the input card it is the card's top section; a host supplying
+            its own composer gets it as a standalone notice.
           */}
-          <UsageWarningBanner
-            warning={usageWarning ?? null}
-            {...(onUpgradeUsage ? { onUpgrade: onUpgradeUsage } : {})}
-            {...(onDismissUsageWarning ? { onDismiss: onDismissUsageWarning } : {})}
-          />
+          {composerSlot !== undefined ? usageWarningBanner(false) : null}
           {activeInterruptedTurn && (
             <InterruptedTurnNotice
               turn={activeInterruptedTurn}
@@ -950,6 +955,7 @@ export function ChatInterface({
           ) : (
             <>
               <ChatInput
+                notice={usageWarningBanner(true)}
                 onSend={handleSend}
                 onStop={stopGeneration}
                 onModelSelectorClick={onModelSelectorClickProp}

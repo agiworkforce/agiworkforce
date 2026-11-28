@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   MANAGED_USAGE_BUCKET_COPY,
   MANAGED_USAGE_BUCKET_ORDER,
+  USAGE_WARNING_DISMISSAL_FALLBACK_MS,
+  dismissUsageWarning,
   formatCreditWindowUsage,
   formatPlanCreditAllowanceLine,
   formatUsageRemaining,
   formatUsageResetIn,
+  isUsageWarningDismissed,
   managedUsageBucketLabel,
+  parseUsageWarningDismissals,
   selectUsageWarning,
+  usageWarningLevel,
 } from '../usage-vocabulary';
 
 describe('managed usage vocabulary', () => {
@@ -258,5 +263,67 @@ describe('usage warnings on the Free plan', () => {
     );
 
     expect(warning?.headline).toBe('You have used your 25 credits for this 5-hour window');
+  });
+});
+
+describe('usage warning dismissals', () => {
+  const now = Date.UTC(2026, 10, 28, 12, 0, 0);
+  const resetAt = new Date(now + 3 * 24 * 60 * 60_000).toISOString();
+  const warnAt = (percentRemaining: number) => ({
+    readings: [{ bucket: 'weekly' as const, percentRemaining, resetAt }],
+    warning: selectUsageWarning([{ bucket: 'weekly', percentRemaining, resetAt }], now)!,
+  });
+
+  it('keeps a dismissed warning hidden until its window resets', () => {
+    const { readings, warning } = warnAt(20);
+    const dismissals = dismissUsageWarning({}, warning, readings, now);
+
+    expect(isUsageWarningDismissed(dismissals, warning, now + 60_000)).toBe(true);
+    expect(isUsageWarningDismissed(dismissals, warning, new Date(resetAt).getTime() + 1)).toBe(
+      false,
+    );
+  });
+
+  it('shows the warning again when usage crosses the next threshold', () => {
+    const first = warnAt(20);
+    const dismissals = dismissUsageWarning({}, first.warning, first.readings, now);
+
+    const critical = warnAt(8).warning;
+    const exhausted = warnAt(0).warning;
+    expect([first.warning, critical, exhausted].map(usageWarningLevel)).toEqual([0, 1, 2]);
+    expect(isUsageWarningDismissed(dismissals, first.warning, now)).toBe(true);
+    expect(isUsageWarningDismissed(dismissals, critical, now)).toBe(false);
+    expect(isUsageWarningDismissed(dismissals, exhausted, now)).toBe(false);
+  });
+
+  it('keeps one bucket dismissed without hiding another', () => {
+    const { readings, warning } = warnAt(20);
+    const dismissals = dismissUsageWarning({}, warning, readings, now);
+    const session = selectUsageWarning([{ bucket: 'session', percentRemaining: 20 }], now)!;
+
+    expect(isUsageWarningDismissed(dismissals, session, now)).toBe(false);
+  });
+
+  it('falls back to a day when the window has no known reset', () => {
+    const warning = selectUsageWarning([{ bucket: 'weekly', percentRemaining: 20 }], now)!;
+    const dismissals = dismissUsageWarning({}, warning, [], now);
+
+    expect(dismissals.weekly?.until).toBe(now + USAGE_WARNING_DISMISSAL_FALLBACK_MS);
+  });
+
+  it('drops expired or malformed stored entries', () => {
+    expect(
+      parseUsageWarningDismissals(
+        {
+          weekly: { level: 1, until: now + 1000 },
+          session: { level: 1, until: now - 1 },
+          period: { level: 7, until: now + 1000 },
+          weeklyFlagship: 'x',
+        },
+        now,
+      ),
+    ).toEqual({ weekly: { level: 1, until: now + 1000 } });
+    expect(parseUsageWarningDismissals(null, now)).toEqual({});
+    expect(parseUsageWarningDismissals('x', now)).toEqual({});
   });
 });

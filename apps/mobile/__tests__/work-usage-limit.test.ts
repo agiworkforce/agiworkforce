@@ -21,6 +21,8 @@ jest.mock('../services/usage', () => ({
   fetchUsageSnapshot: () => mockFetchUsageSnapshot(),
 }));
 
+const mockStoredStrings = new Map<string, string>();
+
 jest.mock('../lib/mmkv', () => ({
   whenMmkvReady: jest.fn((cb: () => void) => cb()),
   rehydrateWhenMmkvReady: jest.fn(),
@@ -29,7 +31,11 @@ jest.mock('../lib/mmkv', () => ({
     setItem: jest.fn(),
     removeItem: jest.fn(),
   },
-  storage: { getString: jest.fn(), set: jest.fn(), delete: jest.fn() },
+  storage: {
+    getString: (key: string) => mockStoredStrings.get(key),
+    set: (key: string, value: string) => mockStoredStrings.set(key, value),
+    delete: (key: string) => mockStoredStrings.delete(key),
+  },
 }));
 
 import {
@@ -112,6 +118,7 @@ describe('useWorkUsageLimit', () => {
     activateCloudAccount(OWNER);
     useAuthStore.setState({ isClerkLoaded: true, isClerkSignedIn: true, clerkUserId: OWNER });
     useCloudUsageStore.getState().clear();
+    mockStoredStrings.clear();
     appStateListener = undefined;
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
       appStateListener = listener as (state: AppStateStatus) => void;
@@ -176,5 +183,36 @@ describe('useWorkUsageLimit', () => {
     });
     expect(mockFetchUsageSnapshot).not.toHaveBeenCalled();
     expect(appStateListener).toBeUndefined();
+  });
+
+  describe('dismissing the usage warning', () => {
+    const resetAt = () => new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString();
+    const nearLimit = (weeklyUsagePercentage: number) =>
+      snapshot({
+        hasUsageRemaining: true,
+        sessionUsagePercentage: 10,
+        weeklyUsagePercentage,
+        weeklyResetAt: resetAt(),
+      });
+
+    it('stays hidden after the app restarts until usage reaches the next threshold', async () => {
+      mockFetchUsageSnapshot.mockResolvedValue(nearLimit(80));
+      const first = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(first.result.current.warning).not.toBeNull());
+      act(() => first.result.current.dismissWarning());
+      expect(first.result.current.warning).toBeNull();
+      first.unmount();
+      useCloudUsageStore.getState().clear();
+
+      const restarted = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(restarted.result.current.snapshot).not.toBeNull());
+      expect(restarted.result.current.warning).toBeNull();
+      restarted.unmount();
+      useCloudUsageStore.getState().clear();
+
+      mockFetchUsageSnapshot.mockResolvedValue(nearLimit(95));
+      const escalated = renderHook(() => useWorkUsageLimit({ metered: true }));
+      await waitFor(() => expect(escalated.result.current.warning?.severity).toBe('critical'));
+    });
   });
 });
