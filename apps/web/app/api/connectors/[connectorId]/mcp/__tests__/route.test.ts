@@ -159,7 +159,9 @@ beforeEach(() => {
     organizationId: 'org-1',
   });
   mocks.loadConnectorToolPermissions.mockResolvedValue({
+    entries: [],
     levelForConnectorTool: mocks.levelForConnectorTool,
+    isConnectorDenied: () => false,
   });
   mocks.levelForConnectorTool.mockReturnValue('allow');
   mocks.withReachableMcpHandle.mockImplementation(
@@ -239,6 +241,66 @@ describe('POST /api/connectors/[connectorId]/mcp', () => {
 
     expect(response.status).toBe(403);
     expect(mocks.callTool).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { operation: 'readResource', uri: 'ui://notion/app' },
+    { operation: 'getPrompt', name: 'brief' },
+    { operation: 'taskGet', taskId: 't-1' },
+    { operation: 'callTool', name: 'search', approved: true },
+  ])(
+    'refuses $operation on a connector the account turned off, without contacting it',
+    async (body) => {
+      mocks.loadConnectorToolPermissions.mockResolvedValue({
+        entries: [],
+        levelForConnectorTool: mocks.levelForConnectorTool,
+        isConnectorDenied: (connectorId: string) => connectorId === CONNECTOR,
+      });
+
+      const response = await call(body);
+
+      expect(response.status).toBe(403);
+      expect(mocks.withReachableMcpHandle).not.toHaveBeenCalled();
+      expect(mocks.readResource).not.toHaveBeenCalled();
+      expect(mocks.getPrompt).not.toHaveBeenCalled();
+      expect(mocks.taskGet).not.toHaveBeenCalled();
+      expect(mocks.callTool).not.toHaveBeenCalled();
+      expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a resource read when the connector resolves to one that is turned off', async () => {
+    mocks.loadConnectorToolPermissions.mockResolvedValue({
+      entries: [],
+      levelForConnectorTool: mocks.levelForConnectorTool,
+      isConnectorDenied: (connectorId: string) => connectorId === 'custom:abc123',
+    });
+    mocks.withReachableMcpHandle.mockImplementation(
+      async (_userId: string, _ref: string, run: (c: typeof connection) => Promise<unknown>) =>
+        run({ ...connection, connectorId: 'custom:abc123' }),
+    );
+
+    const response = await call({ operation: 'readResource', uri: 'ui://custom/app' });
+
+    expect(response.status).toBe(403);
+    expect(mocks.readResource).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { operation: 'readResource', uri: 'ui://notion/app' },
+    { operation: 'getPrompt', name: 'brief' },
+  ])('refuses $operation when reading from the connector is blocked', async (body) => {
+    mocks.loadConnectorToolPermissions.mockResolvedValue({
+      entries: [{ connectorId: CONNECTOR, toolName: '*read_only', level: 'deny' }],
+      levelForConnectorTool: mocks.levelForConnectorTool,
+      isConnectorDenied: () => false,
+    });
+
+    const response = await call(body);
+
+    expect(response.status).toBe(403);
+    expect(mocks.readResource).not.toHaveBeenCalled();
+    expect(mocks.getPrompt).not.toHaveBeenCalled();
   });
 
   it('asks for approval for an ask-level tool and audits nothing', async () => {

@@ -8,7 +8,10 @@ import {
   type ConnectorMcpOperationResponse,
 } from '@agiworkforce/cloud-contracts';
 
-import { loadConnectorToolPermissions } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
+import {
+  isConnectorReadDenied,
+  loadConnectorToolPermissions,
+} from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -39,11 +42,23 @@ async function handlePost(
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
   const permissions = await loadConnectorToolPermissions(db, userId, organizationId ?? null);
+  if (permissions.isConnectorDenied(connectorRef)) {
+    throw createError.forbidden('This connector is turned off');
+  }
   const output = await withReachableMcpHandle(
     userId,
     connectorRef,
     async (connection) => {
       const { handle } = connection;
+      if (permissions.isConnectorDenied(connection.connectorId)) {
+        throw createError.forbidden('This connector is turned off');
+      }
+      if (
+        (body.operation === 'readResource' || body.operation === 'getPrompt') &&
+        isConnectorReadDenied(permissions, connection.connectorId)
+      ) {
+        throw createError.forbidden('Reading from this connector is denied');
+      }
       switch (body.operation) {
         case 'callTool': {
           const level = permissions.levelForConnectorTool(connection.connectorId, body.name);

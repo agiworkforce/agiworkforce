@@ -746,23 +746,45 @@ describe('POST /api/llm/v1/audio/transcriptions, adult eligibility', () => {
   });
 
   it.each([
-    ['unconfirmed', null, null],
-    ['legacy', 'eligible', LEGACY_MINIMUM_AGE],
-    ['ineligible', 'ineligible', 18],
+    ['unconfirmed', null, null, 'age_confirmation_required'],
+    ['legacy', 'eligible', LEGACY_MINIMUM_AGE, 'age_confirmation_required'],
+    ['ineligible', 'ineligible', 18, 'age_ineligible'],
   ])(
-    'does not ask a developer API key caller, whose owner agreed to the commercial terms (%s)',
-    async (_l, o, m) => {
+    'refuses a developer API key whose account is %s, reserving and sending nothing',
+    async (_l, o, m, code) => {
       ageDecision.row = { adult_eligibility_outcome: o, adult_eligibility_minimum_age: m };
       vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
       providerReturns({ text: 'hello' });
 
       const response = await POST(transcriptionRequest({ authorization: 'Bearer sk_live_abc123' }));
 
-      expect(response.status).toBe(200);
-      expect(ageDecision.asked).toEqual([]);
-      expect(mocks.reserve).toHaveBeenCalledTimes(1);
+      expect(response.status).toBe(403);
+      expect(((await response.json()) as { error: { code: string } }).error.code).toBe(code);
+      expect(ageDecision.asked).toEqual(['user-1']);
+      expectNothingReservedOrSent();
     },
   );
+
+  it('refuses a developer API key with 503 when the decision cannot be read', async () => {
+    ageDecision.unreadable = true;
+    vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
+
+    const response = await POST(transcriptionRequest({ authorization: 'Bearer sk_live_abc123' }));
+
+    expect(response.status).toBe(503);
+    expectNothingReservedOrSent();
+  });
+
+  it('serves a developer API key whose account has a current 18 and over decision', async () => {
+    vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
+    providerReturns({ text: 'hello' });
+
+    const response = await POST(transcriptionRequest({ authorization: 'Bearer sk_live_abc123' }));
+
+    expect(response.status).toBe(200);
+    expect(ageDecision.asked).toEqual(['user-1']);
+    expect(mocks.reserve).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('POST /api/llm/v1/audio/transcriptions, outside the proxy', () => {
