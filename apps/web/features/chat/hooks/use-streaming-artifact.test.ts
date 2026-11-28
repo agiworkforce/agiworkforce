@@ -9,6 +9,7 @@ import {
 import { useStreamingArtifactSync } from './use-streaming-artifact';
 import { useStreamingArtifactStore } from '../stores/streaming-artifact-store';
 import { _sharedArtifactStore, useArtifactsStore } from '../stores/artifacts-store';
+import { INLINE_ARTIFACT_MAX_CHARS } from '../components/artifacts/artifact-inline';
 
 const toastMock = vi.hoisted(() => ({ message: vi.fn() }));
 vi.mock('sonner', () => ({ toast: toastMock }));
@@ -28,8 +29,49 @@ describe('useStreamingArtifactSync', () => {
     useStreamingArtifactStore.getState().clearStreamingArtifact();
   });
 
+  const LARGE_BODY = 'x'.repeat(INLINE_ARTIFACT_MAX_CHARS);
+
+  it('keeps a small interactive artifact out of the panel while it streams', () => {
+    const { rerender } = renderHook(
+      ({ block }: { block: TrailingUnclosedBlock | null }) =>
+        useStreamingArtifactSync({
+          messageId: MESSAGE_ID,
+          conversationId: CONVERSATION_ID,
+          isStreaming: true,
+          block,
+        }),
+      { initialProps: { block: blockFor('```html\n<!DOCTYPE html>\n<html>') } },
+    );
+    rerender({ block: blockFor('```html\n<!DOCTYPE html>\n<html><body>small game') });
+
+    const expectedId = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 0);
+    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+    expect(useArtifactsStore.getState().selectedArtifactId).toBe(expectedId);
+  });
+
+  it('opens the panel once a streamed artifact outgrows the inline size, and not again after it is closed', () => {
+    const { rerender } = renderHook(
+      ({ block }: { block: TrailingUnclosedBlock | null }) =>
+        useStreamingArtifactSync({
+          messageId: MESSAGE_ID,
+          conversationId: CONVERSATION_ID,
+          isStreaming: true,
+          block,
+        }),
+      { initialProps: { block: blockFor('```html\n<html>') } },
+    );
+    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+
+    rerender({ block: blockFor(`\`\`\`html\n<html>${LARGE_BODY}`) });
+    expect(useArtifactsStore.getState().panelOpen).toBe(true);
+
+    useArtifactsStore.getState().setPanelOpen(false);
+    rerender({ block: blockFor(`\`\`\`html\n<html>${LARGE_BODY}more`) });
+    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+  });
+
   it('publishes the partial block, auto-opens the panel, and selects the deterministic id', () => {
-    const block = blockFor('Sure!\n\n```html\n<!DOCTYPE html>\n<html>');
+    const block = blockFor(`Sure!\n\n\`\`\`html\n<!DOCTYPE html>\n<html>${LARGE_BODY}`);
     renderHook(() =>
       useStreamingArtifactSync({
         messageId: MESSAGE_ID,
@@ -42,7 +84,7 @@ describe('useStreamingArtifactSync', () => {
     const expectedId = computeDerivedArtifactId(CONVERSATION_ID, MESSAGE_ID, 0);
     const streaming = useStreamingArtifactStore.getState().streaming;
     expect(streaming?.artifactId).toBe(expectedId);
-    expect(streaming?.content).toBe('<!DOCTYPE html>\n<html>');
+    expect(streaming?.content).toBe(`<!DOCTYPE html>\n<html>${LARGE_BODY}`);
     expect(streaming?.language).toBe('html');
     expect(useArtifactsStore.getState().panelOpen).toBe(true);
     expect(useArtifactsStore.getState().selectedArtifactId).toBe(expectedId);

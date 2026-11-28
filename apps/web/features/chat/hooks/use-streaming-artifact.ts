@@ -11,6 +11,7 @@ import {
 import { useStreamingArtifactStore } from '../stores/streaming-artifact-store';
 import { useArtifactsStore } from '../stores/artifacts-store';
 import type { ArtifactData } from '../components/artifacts/ArtifactPreview';
+import { fitsInline } from '../components/artifacts/artifact-inline';
 
 const GENERATING_ARTIFACT_TITLE = 'Generating artifact';
 export const INTERRUPTED_ARTIFACT_TITLE = 'Stopped artifact';
@@ -49,12 +50,14 @@ export function useStreamingArtifactSync({
   settledPartial = false,
 }: UseStreamingArtifactSyncParams): void {
   const openedForRef = useRef<string | null>(null);
+  const panelOpenedForRef = useRef<string | null>(null);
   const autoOpenDismissedRef = useRef(false);
   const streamedRef = useRef<StreamedArtifactSnapshot | null>(null);
 
   useEffect(() => {
     autoOpenDismissedRef.current = false;
     openedForRef.current = null;
+    panelOpenedForRef.current = null;
     streamedRef.current = null;
   }, [messageId]);
 
@@ -129,14 +132,26 @@ export function useStreamingArtifactSync({
       content: block.content,
     });
 
+    const artifacts = useArtifactsStore.getState();
     if (openedForRef.current !== artifactId) {
-      const artifacts = useArtifactsStore.getState();
-      if (openedForRef.current !== null && !artifacts.panelOpen) {
+      if (
+        openedForRef.current !== null &&
+        panelOpenedForRef.current === openedForRef.current &&
+        !artifacts.panelOpen
+      ) {
         autoOpenDismissedRef.current = true;
       }
       openedForRef.current = artifactId;
+      panelOpenedForRef.current = null;
       artifacts.selectArtifact(artifactId);
-      if (!autoOpenDismissedRef.current) artifacts.autoOpenPanel();
+    }
+    if (
+      panelOpenedForRef.current !== artifactId &&
+      !autoOpenDismissedRef.current &&
+      !fitsInline(type, block.content)
+    ) {
+      panelOpenedForRef.current = artifactId;
+      artifacts.autoOpenPanel();
     }
   }, [messageId, conversationId, isStreaming, block, settledPartial]);
 

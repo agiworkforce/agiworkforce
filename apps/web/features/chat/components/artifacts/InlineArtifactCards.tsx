@@ -10,6 +10,8 @@ import { downloadAllArtifacts } from '../../utils/downloadArtifacts';
 import type { ArtifactData } from './ArtifactPreview';
 import { ArtifactCard } from './ArtifactCard';
 import { rememberArtifactOpener } from './artifact-panel-focus';
+import { InlineInteractiveArtifact } from './InlineInteractiveArtifact';
+import { rendersInline } from './artifact-inline';
 
 const DOWNLOAD_ALL_ACTION = 'Download all';
 const MAX_VISIBLE = 3;
@@ -20,13 +22,10 @@ interface InlineArtifactCardsProps {
   className?: string;
 }
 
-export function InlineArtifactCards({ artifacts, onOpen, className }: InlineArtifactCardsProps) {
+function useOpenArtifact(onOpen?: (artifactId: string) => void) {
   const selectArtifact = useArtifactsStore((state) => state.selectArtifact);
   const setPanelOpen = useArtifactsStore((state) => state.setPanelOpen);
-  const panelOpen = useArtifactsStore((state) => state.panelOpen);
-  const selectedArtifactId = useArtifactsStore((state) => state.selectedArtifactId);
-
-  const openArtifact = useCallback(
+  return useCallback(
     (id: string, opener?: HTMLElement) => {
       if (opener) rememberArtifactOpener(opener);
       selectArtifact(id);
@@ -35,6 +34,32 @@ export function InlineArtifactCards({ artifacts, onOpen, className }: InlineArti
     },
     [selectArtifact, setPanelOpen, onOpen],
   );
+}
+
+export function InlineArtifactCards({ artifacts, onOpen, className }: InlineArtifactCardsProps) {
+  const framed = artifacts.filter(rendersInline);
+  const cards = artifacts.filter((artifact) => !rendersInline(artifact));
+  const openArtifact = useOpenArtifact(onOpen);
+
+  return (
+    <>
+      {framed.map((artifact) => (
+        <InlineInteractiveArtifact
+          key={artifact.id}
+          artifact={artifact}
+          onOpen={(opener) => openArtifact(artifact.id, opener)}
+          className={cn('mt-3', className)}
+        />
+      ))}
+      <ArtifactCardList artifacts={cards} onOpen={onOpen} className={className} />
+    </>
+  );
+}
+
+function ArtifactCardList({ artifacts, onOpen, className }: InlineArtifactCardsProps) {
+  const panelOpen = useArtifactsStore((state) => state.panelOpen);
+  const selectedArtifactId = useArtifactsStore((state) => state.selectedArtifactId);
+  const openArtifact = useOpenArtifact(onOpen);
 
   if (artifacts.length === 0) return null;
 

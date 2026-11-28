@@ -193,8 +193,19 @@ describe('ArtifactsPanel · live artifact streaming', () => {
     expect(screen.getByTestId('artifact-preview-menu')).not.toHaveTextContent('Download all');
   });
 
-  it('floats the saved-to-account notice over the panel, outside the content column', () => {
+  const NOTICE_CONVERSATION = {
+    id: CONVERSATION_ID,
+    title: 'Chat',
+    createdAt: '2026-11-28T00:00:00.000Z',
+    updatedAt: '2026-11-28T00:00:00.000Z',
+  };
+
+  function openOnlyArtifact(conversation: Record<string, unknown>, messages: unknown[] = []) {
     window.localStorage.clear();
+    useChatStore.setState({
+      conversations: [{ ...NOTICE_CONVERSATION, ...conversation }],
+      messagesByConversation: { [CONVERSATION_ID]: messages },
+    } as never);
     useArtifactsStore
       .getState()
       .addArtifactForMessage(
@@ -203,14 +214,44 @@ describe('ArtifactsPanel · live artifact streaming', () => {
         CONVERSATION_ID,
       );
     useArtifactsStore.getState().selectArtifact('only');
+  }
+
+  it('gives the saved-to-account notice its own row in the panel, never over the content', () => {
+    openOnlyArtifact({});
 
     render(<ArtifactsPanel />);
 
     const notice = screen.getByRole('alert');
     expect(notice).toHaveTextContent('Saved to your account');
-    expect(notice).toHaveClass('absolute', 'bottom-3');
+    expect(notice).toHaveClass('shrink-0');
+    expect(notice).not.toHaveClass('absolute');
+    expect(notice).not.toHaveClass('fixed');
     expect(notice.parentElement).toBe(screen.getByTestId('artifacts-panel'));
     expect(screen.getByTestId('artifact-preview').contains(notice)).toBe(false);
+  });
+
+  it('does not show the saved-to-account notice in a temporary chat', () => {
+    openOnlyArtifact({ isTemporary: true });
+
+    render(<ArtifactsPanel />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('does not show the saved-to-account notice in a chat that used a local model', () => {
+    openOnlyArtifact({}, [
+      {
+        id: 'm1',
+        role: 'assistant',
+        content: 'hi',
+        createdAt: '2026-11-28T00:00:00.000Z',
+        metadata: { privacyMode: 'local' },
+      },
+    ]);
+
+    render(<ArtifactsPanel />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('sizes the panel header to the panel, not the viewport', () => {

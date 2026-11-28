@@ -56,11 +56,13 @@ import {
 import { toast } from 'sonner';
 import { usePublicationView } from './usePublicationView';
 import { toUserMessage } from '@/lib/user-error-message';
+import { conversationHoldsLocalTurns } from '../../lib/local-origin';
 import { ArtifactPrivacyNotice } from '@/features/onboarding/components/ArtifactPrivacyNotice';
 import { useUIStore } from '@shared/stores/layout-store';
 import { TASK_DOCK_ARTIFACTS_LABEL, TASK_DOCK_LABEL } from '../../lib/agi-work';
 import { useOverlayDialog } from '../../hooks/use-overlay-dialog';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
+import { MIN_CHAT_COLUMN_WIDTH, useRoomToDock } from '../useRoomToDock';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL } from '@/features/onboarding/lib/artifact-storage-notice-copy';
 import type { ArtifactMenuItem } from './ArtifactMoreMenu';
@@ -334,6 +336,7 @@ export function ArtifactsPanel({
   const panelWidth = useSidePanelWidth();
   const layout = useOverlayLayout();
   const panelRef = useRef<HTMLDivElement>(null);
+  const roomToDock = useRoomToDock(panelRef, panelOpen);
 
   const conversationMessages = useChatStore((s) =>
     activeConversationId
@@ -672,7 +675,8 @@ export function ArtifactsPanel({
     store.setPanelOpen(true);
   }, [deepLinkId, artifactCount]);
 
-  const isModalOverlay = layout === 'mobile' && panelOpen;
+  const docked = layout === 'desktop' && roomToDock;
+  const isModalOverlay = !docked && layout !== 'unknown' && panelOpen;
   const closeModalOverlay = useCallback(() => setPanelOpen(false), [setPanelOpen]);
   useOverlayDialog(panelRef, isModalOverlay, closeModalOverlay);
   const requestEdits = useCallback(
@@ -736,11 +740,18 @@ export function ArtifactsPanel({
   const viewingArtifact = Boolean(selectedArtifact) && !showStreamingView;
   const tabCount = tabs.length + (streamingArtifact ? 1 : 0);
   const saveProblem = persistenceDegraded || cloudSyncStatus === 'error';
+  const savedToAccount =
+    activeConversation !== null &&
+    !activeConversation.isTemporary &&
+    !conversationHoldsLocalTurns(conversationMessages);
 
   return (
     <>
       <div
-        className="fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm sm:hidden"
+        className={cn(
+          'fixed inset-0 z-[var(--z-panel-backdrop)] bg-black/50 backdrop-blur-sm',
+          layout !== 'mobile' && 'sm:hidden',
+        )}
         onClick={() => setPanelOpen(false)}
         aria-hidden="true"
       />
@@ -752,16 +763,22 @@ export function ArtifactsPanel({
         aria-modal={isModalOverlay ? true : undefined}
         aria-label={isModalOverlay ? 'Artifacts' : undefined}
         tabIndex={isModalOverlay ? -1 : undefined}
-        style={layout === 'desktop' ? { width: panelWidth } : undefined}
+        style={
+          docked
+            ? { width: panelWidth, maxWidth: `calc(100% - ${MIN_CHAT_COLUMN_WIDTH}px)` }
+            : undefined
+        }
         className={cn(
           'flex flex-col border-s border-border/30 outline-none',
           'bg-card/95 backdrop-blur-xl',
           'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
-          'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:min-w-[280px] sm:shrink',
+          layout === 'unknown' || docked
+            ? 'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:min-w-[280px] sm:shrink'
+            : null,
           'animate-in slide-in-from-right duration-moved',
         )}
       >
-        {layout === 'desktop' && <SidePanelResizeHandle label="Resize artifacts panel" />}
+        {docked && <SidePanelResizeHandle label="Resize artifacts panel" />}
         {/* @container: this strip lives inside the split pane, which can be
             dragged down to MIN_SIDE_PANEL_WIDTH while the window stays wide, so
             viewport breakpoints would reveal labels at a width it never has. */}
@@ -945,7 +962,7 @@ export function ArtifactsPanel({
             </div>
           </>
         )}
-        <ArtifactPrivacyNotice className="absolute inset-x-3 bottom-3 z-[var(--z-content-raised)] shadow-e2" />
+        {savedToAccount && <ArtifactPrivacyNotice className="m-3 shrink-0" />}
       </div>
     </>
   );
