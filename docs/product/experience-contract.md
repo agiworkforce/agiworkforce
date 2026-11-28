@@ -2,7 +2,7 @@
 
 Status: Current target; implementation incomplete
 Owner: Product + frontend platform
-Last updated: 2026-11-11
+Last updated: 2026-11-28
 
 This is the canonical frontend architecture and experience contract for AGI across Web, Desktop, Mobile, CLI, VS Code, and Chrome. It converts the current Claude/ChatGPT product evidence into AGI-owned behavior, component boundaries, screen ownership, and completion rules.
 
@@ -84,6 +84,8 @@ host protocol.
 10. **AGI has its own visual identity.** Competitive references set quality and behavior, not brand imitation.
 11. **One account and entitlement span the suite.** Free access and any paid plan resolve through one canonical entitlement regardless of the surface or billing channel; a surface must not invent a separate subscription.
 12. **Continuity is a release behavior.** A mutation on one connected surface converges on every other eligible surface, and offline edits, conflicts, revocation, deletion, and account switching have explicit deterministic outcomes.
+13. **One-line notices and minimal chrome.** The owner set on 2026-11-27 that in-product disclaimers and notices are less than one line on every product surface (chat, composer, panels, cards, settings banners, extension and mobile screens); help, support, docs, legal and marketing pages keep their full text. On 2026-11-14 the owner's corrections to the mobile chat each removed decoration: no lock or Cloud badge on attachments, bare Download and Copy symbols on code blocks without boxes, an image shown as its picture without its file name, one closed status line while streaming, and a single collapsed Sources control.
+14. **Relative update dates on help pages.** Help, support, FAQ and feature pages say when they were updated as a relative phrase ("Updated over a week ago") computed at view time, with the exact date on hover; legal and policy pages keep exact effective dates.
 
 ## 3. Canonical ownership
 
