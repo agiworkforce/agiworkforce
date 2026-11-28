@@ -1470,7 +1470,7 @@ export function ArtifactPreview({
       default: {
         // "Download source (.<language>)" writes the raw body, so a model-chosen
         // language of csv/tsv lands a formula in a spreadsheet file just as the CSV item would
-        const extension = artifact.language || 'txt';
+        const extension = artifact.language || (artifact.type === 'html' ? 'html' : 'txt');
         const source = spreadsheetSafeExport(content, extension);
         blob = new Blob([source.body], { type: source.mimeType });
         filename = appendFilenameExtension(artifact.title || 'artifact', extension);
@@ -1875,6 +1875,8 @@ export function ArtifactPreview({
 
   const isTabular = ['spreadsheet', 'table', 'csv'].includes(artifact.type);
   const isPresentation = artifact.type === 'presentation';
+  const htmlIsSource = artifact.type === 'html';
+  const sourceExtension = (artifact.language || (htmlIsSource ? 'html' : 'txt')).toLowerCase();
   const isEmail = artifact.type === 'email';
   // A chart artifact carries a JSON spec, not markup: the sandbox iframe only
   // ever printed the escaped JSON.
@@ -2538,11 +2540,17 @@ export function ArtifactPreview({
       if (isMermaid && mermaidSvg) {
         downloads.push({ id: 'svg', label: 'Download as SVG', run: handleDownloadMermaidSvg });
       }
+      if (!htmlIsSource) {
+        downloads.push({
+          id: 'html',
+          label: 'Download as HTML',
+          run: () => handleDownload('html'),
+        });
+      }
       downloads.push(
-        { id: 'html', label: 'Download as HTML', run: () => handleDownload('html') },
         {
           id: 'source',
-          label: `Download source (.${(artifact.language || 'txt').toLowerCase()})`,
+          label: `Download source (.${sourceExtension})`,
           run: () => handleDownload('txt'),
         },
         { id: 'md', label: 'Download as Markdown', run: () => handleDownload('md') },
@@ -3481,9 +3489,11 @@ export function ArtifactPreview({
           )}
           {hasGeneratedFileManifest && (
             <>
-              <span className="hidden shrink-0 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground @[28rem]:inline">
-                {generatedFileSummary.statusLabel}
-              </span>
+              {generatedFileSummary.statusLabel.trim().toLowerCase() !== 'unknown' && (
+                <span className="hidden shrink-0 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground @[28rem]:inline">
+                  {generatedFileSummary.statusLabel}
+                </span>
+              )}
               {generatedFileSummary.privacyShortLabel && (
                 <span className="hidden shrink-0 items-center gap-1 rounded-compact bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground @[28rem]:inline-flex">
                   <Shield className="h-3 w-3" />
@@ -3552,11 +3562,13 @@ export function ArtifactPreview({
                     Download as SVG
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => handleDownload('html')}>
-                  Download as HTML
-                </DropdownMenuItem>
+                {!htmlIsSource && (
+                  <DropdownMenuItem onClick={() => handleDownload('html')}>
+                    Download as HTML
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => handleDownload('txt')}>
-                  Download source (.{(artifact.language || 'txt').toLowerCase()})
+                  Download source (.{sourceExtension})
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => handleDownload('md')}>
                   Download as Markdown

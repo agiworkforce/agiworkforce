@@ -190,7 +190,11 @@ export function parseArtifactPreviewError(data: string): ArtifactPreviewError | 
   return { type: 'error', message: firstLine.slice(0, MAX_FAILURE_REASON_LENGTH) };
 }
 
-export function buildSandboxedArtifactHtml(content: string, kind: PreviewableKind): string {
+export function buildSandboxedArtifactHtml(
+  content: string,
+  kind: PreviewableKind,
+  fitViewport = false,
+): string {
   if (kind === 'react') {
     return buildReactPreviewDocument(
       content,
@@ -211,6 +215,7 @@ export function buildSandboxedArtifactHtml(content: string, kind: PreviewableKin
     `html,body{margin:0;padding:12px;background:${PREVIEW_SURFACE};color:${PREVIEW_TEXT};`,
     'font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;line-height:1.5;}',
     'img,svg,video,table{max-width:100%;height:auto;}',
+    fitViewport && kind === 'svg' ? 'svg{max-height:calc(100vh - 24px);}' : '',
     'pre{white-space:pre-wrap;word-break:break-word;}',
     '</style></head><body>',
     body,

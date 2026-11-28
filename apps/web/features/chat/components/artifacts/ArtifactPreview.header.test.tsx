@@ -108,9 +108,10 @@ describe('artifact panel header', () => {
     ]) {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
-    expect(within(menu).getByRole('menuitem', { name: 'Download as HTML' })).toHaveClass(
+    expect(within(menu).getByRole('menuitem', { name: 'Download source (.html)' })).toHaveClass(
       '@[26rem]:hidden',
     );
+    expect(within(menu).queryByRole('menuitem', { name: 'Download as HTML' })).toBeNull();
   });
 
   it('refreshes the artifact preview from the public artifact menu', () => {
@@ -175,7 +176,8 @@ describe('artifact panel header', () => {
     renderPanel();
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Download artifact' }), { key: 'Enter' });
-    expect(screen.getByRole('menuitem', { name: 'Download as HTML' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Download source (.html)' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Download as HTML' })).toBeNull();
   });
 
   it('offers Share only when there is something to share', () => {

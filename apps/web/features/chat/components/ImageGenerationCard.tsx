@@ -613,7 +613,7 @@ function EditPanel({
   return (
     <>
       <div
-        className="fixed inset-0 z-[var(--z-overlay)] bg-black/50 backdrop-blur-sm sm:hidden"
+        className="fixed inset-0 z-[var(--z-overlay)] bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -626,8 +626,7 @@ function EditPanel({
         className={cn(
           'flex flex-col border-s border-border/30',
           'bg-card/95 backdrop-blur-xl',
-          'fixed inset-y-0 end-0 z-[var(--z-overlay-panel)] w-full',
-          'sm:relative sm:inset-auto sm:z-auto sm:w-full md:w-1/2 lg:w-[480px] sm:shrink-0',
+          'fixed inset-y-0 end-0 z-[var(--z-overlay-panel)] w-full sm:max-w-[480px]',
           'animate-in slide-in-from-right duration-moved',
         )}
       >
@@ -1044,15 +1043,13 @@ function ResultCard({
         ) : null}
 
         {!imgError && (
-          <div className="absolute inset-0 flex flex-col justify-end opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-quick">
-            <div className="absolute bottom-0 start-0 end-0 h-20 bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
-
+          <div className="absolute inset-0 hidden flex-col justify-end opacity-0 transition-opacity duration-quick [@media(hover:hover)]:flex [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100">
             <div className="relative flex items-center justify-between px-3 pb-3">
               {onEdit ? (
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                  className="flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/75"
                   title="Revise this image"
                 >
                   <Pencil className="h-3 w-3" />
@@ -1063,7 +1060,7 @@ function ResultCard({
               <button
                 type="button"
                 onClick={onShare}
-                className="ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                className="ms-auto flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/75"
                 aria-label="Share image"
               >
                 <Share2 className="h-4 w-4" />
@@ -1134,6 +1131,20 @@ function ResultCard({
                 <Share2 className="h-3.5 w-3.5" />
                 Share
               </button>
+              {onEdit && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onEdit();
+                    setShowMore(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs transition-colors hover:bg-muted/60"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  New version
+                </button>
+              )}
               {onKeep && (
                 <button
                   type="button"

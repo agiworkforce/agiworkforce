@@ -1,6 +1,7 @@
 import { FileSpreadsheet } from 'lucide-react';
 import React, { useCallback, useId, useMemo, useState } from 'react';
 import { cn } from '../../lib/utils';
+import { ScrollEdgeCues, useScrollEdges } from '../ScrollEdgeCue';
 import {
   columnLetters,
   isNumericCell,
@@ -152,6 +153,7 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
   const look = activeSheet?.look ?? null;
   const grid = useMemo(() => parseSheetGrid(content), [content]);
 
+  const { ref: scrollRef, edges: scrollEdges } = useScrollEdges<HTMLDivElement>();
   const [selected, setSelected] = useState<CellPosition | null>(FIRST_CELL);
   const [copiedCell, setCopiedCell] = useState(false);
 
@@ -317,237 +319,242 @@ export function SpreadsheetArtifact({ artifact, sheets, className }: Spreadsheet
         </span>
       </div>
 
-      <div
-        className={cn(
-          'relative min-h-0 flex-1 overflow-auto',
-          look ? 'bg-white text-black' : 'bg-background',
-        )}
-        data-testid={look ? 'spreadsheet-styled-sheet' : undefined}
-      >
-        <table
-          role="grid"
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
-          aria-label={artifact.title || 'Spreadsheet'}
-          aria-activedescendant={activeCell ? cellId(activeCell) : undefined}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={scrollRef}
           className={cn(
-            'border-separate border-spacing-0 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            look && 'table-fixed',
+            'relative min-h-0 flex-1 overflow-auto',
+            look ? 'bg-white text-black' : 'bg-background',
           )}
-          style={
-            look && layout
-              ? {
-                  width: layout.tableWidth,
-                  fontSize: pointsToPx(look.font.size),
-                  fontFamily: sheetFontFamily(look.font.family),
-                  lineHeight: 1.2,
-                }
-              : undefined
-          }
-          data-testid="spreadsheet-table"
+          data-testid={look ? 'spreadsheet-styled-sheet' : undefined}
         >
-          {look && (
-            <colgroup>
-              <col style={{ width: ROW_HEADER_PX }} />
-              {columns.map((column) => (
-                <col key={column} style={{ width: columnPx(look, column) }} />
-              ))}
-            </colgroup>
-          )}
-          <thead className="sticky top-0 z-[var(--z-control)]">
-            <tr role="row">
-              <td
-                aria-hidden="true"
-                className="sticky start-0 z-[var(--z-control)] w-10 min-w-10 border-b border-e border-border bg-muted"
-              />
-              {columns.map((column) => (
-                <th
-                  key={column}
-                  role="columnheader"
-                  scope="col"
-                  className={cn(
-                    'h-6 border-b border-e border-border bg-muted px-2 text-center font-normal text-muted-foreground select-none',
-                    !look && 'min-w-20',
-                    activeCell?.c === column &&
-                      (look
-                        ? 'bg-border text-foreground'
-                        : 'bg-muted-foreground/15 text-foreground'),
-                  )}
-                  style={
-                    layout && column < layout.frozen.columns
-                      ? {
-                          position: 'sticky',
-                          left: ROW_HEADER_PX + (layout.frozen.columnOffsets[column] ?? 0),
-                          zIndex: sheetLayer(SHEET_LAYER.frozenColumn),
-                        }
-                      : undefined
+          <table
+            role="grid"
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            aria-label={artifact.title || 'Spreadsheet'}
+            aria-activedescendant={activeCell ? cellId(activeCell) : undefined}
+            className={cn(
+              'border-separate border-spacing-0 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+              look && 'table-fixed',
+            )}
+            style={
+              look && layout
+                ? {
+                    width: layout.tableWidth,
+                    fontSize: pointsToPx(look.font.size),
+                    fontFamily: sheetFontFamily(look.font.family),
+                    lineHeight: 1.2,
                   }
-                >
-                  {columnLetters(column)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shownRows.map((row, rowIndex) => (
-              <tr key={rowIndex} role="row">
-                <th
-                  role="rowheader"
-                  scope="row"
-                  className={cn(
-                    'sticky start-0 border-b border-e border-border bg-muted px-1 text-center font-normal tabular-nums text-muted-foreground select-none',
-                    !look && 'h-6',
-                    activeCell?.r === rowIndex &&
-                      (look
-                        ? 'bg-border text-foreground'
-                        : 'bg-muted-foreground/15 text-foreground'),
-                  )}
-                  style={
-                    look
-                      ? {
-                          height: rowPx(look, rowIndex),
-                          zIndex: sheetLayer(SHEET_LAYER.rowHeader),
-                          ...(layout && rowIndex < layout.frozen.rows
-                            ? {
-                                zIndex: sheetLayer(SHEET_LAYER.frozenRowHeader),
-                                top: COLUMN_HEADER_PX + (layout.frozen.rowOffsets[rowIndex] ?? 0),
-                              }
-                            : null),
-                        }
-                      : undefined
-                  }
-                >
-                  {firstRow + rowIndex}
-                </th>
-                {columns.map((column) => {
-                  const value = row[column] ?? '';
-                  const isSelected = activeCell?.r === rowIndex && activeCell.c === column;
-                  if (!look || !layout) {
+                : undefined
+            }
+            data-testid="spreadsheet-table"
+          >
+            {look && (
+              <colgroup>
+                <col style={{ width: ROW_HEADER_PX }} />
+                {columns.map((column) => (
+                  <col key={column} style={{ width: columnPx(look, column) }} />
+                ))}
+              </colgroup>
+            )}
+            <thead className="sticky top-0 z-[var(--z-control)]">
+              <tr role="row">
+                <td
+                  aria-hidden="true"
+                  className="sticky start-0 z-[var(--z-control)] w-10 min-w-10 border-b border-e border-border bg-muted"
+                />
+                {columns.map((column) => (
+                  <th
+                    key={column}
+                    role="columnheader"
+                    scope="col"
+                    className={cn(
+                      'h-6 border-b border-e border-border bg-muted px-2 text-center font-normal text-muted-foreground select-none',
+                      !look && 'min-w-20',
+                      activeCell?.c === column &&
+                        (look
+                          ? 'bg-border text-foreground'
+                          : 'bg-muted-foreground/15 text-foreground'),
+                    )}
+                    style={
+                      layout && column < layout.frozen.columns
+                        ? {
+                            position: 'sticky',
+                            left: ROW_HEADER_PX + (layout.frozen.columnOffsets[column] ?? 0),
+                            zIndex: sheetLayer(SHEET_LAYER.frozenColumn),
+                          }
+                        : undefined
+                    }
+                  >
+                    {columnLetters(column)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shownRows.map((row, rowIndex) => (
+                <tr key={rowIndex} role="row">
+                  <th
+                    role="rowheader"
+                    scope="row"
+                    className={cn(
+                      'sticky start-0 border-b border-e border-border bg-muted px-1 text-center font-normal tabular-nums text-muted-foreground select-none',
+                      !look && 'h-6',
+                      activeCell?.r === rowIndex &&
+                        (look
+                          ? 'bg-border text-foreground'
+                          : 'bg-muted-foreground/15 text-foreground'),
+                    )}
+                    style={
+                      look
+                        ? {
+                            height: rowPx(look, rowIndex),
+                            zIndex: sheetLayer(SHEET_LAYER.rowHeader),
+                            ...(layout && rowIndex < layout.frozen.rows
+                              ? {
+                                  zIndex: sheetLayer(SHEET_LAYER.frozenRowHeader),
+                                  top: COLUMN_HEADER_PX + (layout.frozen.rowOffsets[rowIndex] ?? 0),
+                                }
+                              : null),
+                          }
+                        : undefined
+                    }
+                  >
+                    {firstRow + rowIndex}
+                  </th>
+                  {columns.map((column) => {
+                    const value = row[column] ?? '';
+                    const isSelected = activeCell?.r === rowIndex && activeCell.c === column;
+                    if (!look || !layout) {
+                      return (
+                        <td
+                          key={column}
+                          id={cellId({ r: rowIndex, c: column })}
+                          role="gridcell"
+                          aria-selected={isSelected || undefined}
+                          onClick={() => setSelected({ r: rowIndex, c: column })}
+                          className={cn(
+                            'h-6 max-w-80 cursor-default truncate whitespace-nowrap border-b border-e border-border px-2 text-foreground',
+                            isNumericCell(value) && 'text-end tabular-nums',
+                            isSelected && 'outline outline-2 -outline-offset-2 outline-primary',
+                          )}
+                        >
+                          {value}
+                        </td>
+                      );
+                    }
+                    const key = lookKey(rowIndex, column);
+                    if (layout.merges.covered.has(key)) return null;
+                    const span = layout.merges.anchors.get(key);
+                    const styleIndex = look.cells.get(key);
+                    const style = styleIndex === undefined ? undefined : look.styles[styleIndex];
+                    const paint = cellPaint(
+                      look,
+                      style,
+                      cellEdges(look, layout.merges, rowIndex, column),
+                      look.gridlines,
+                    );
+                    const spill = layout.spill.get(key);
+                    const frozenRow = rowIndex < layout.frozen.rows;
+                    const frozenColumn = column < layout.frozen.columns;
+                    const sticky: React.CSSProperties = {};
+                    if (frozenRow || frozenColumn) {
+                      sticky.position = 'sticky';
+                      sticky.zIndex = sheetLayer(
+                        (frozenRow && frozenColumn
+                          ? SHEET_LAYER.frozenCorner
+                          : frozenRow
+                            ? SHEET_LAYER.frozenRow
+                            : SHEET_LAYER.frozenColumn) + (spill ? 1 : 0),
+                      );
+                      if (frozenRow) {
+                        sticky.top = COLUMN_HEADER_PX + (layout.frozen.rowOffsets[rowIndex] ?? 0);
+                      }
+                      if (frozenColumn) {
+                        sticky.left = ROW_HEADER_PX + (layout.frozen.columnOffsets[column] ?? 0);
+                      }
+                    }
+                    const numeric = isNumericCell(value);
+                    const light = paint.fill !== null && readableInk(paint.fill) === 'light';
+                    const choices = choiceCells.has(key);
+                    const endPadding = paint.style.paddingRight;
                     return (
                       <td
                         key={column}
                         id={cellId({ r: rowIndex, c: column })}
                         role="gridcell"
                         aria-selected={isSelected || undefined}
+                        aria-describedby={choices ? listHintId : undefined}
+                        colSpan={span?.columns}
+                        rowSpan={span?.rows}
                         onClick={() => setSelected({ r: rowIndex, c: column })}
                         className={cn(
-                          'h-6 max-w-80 cursor-default truncate whitespace-nowrap border-b border-e border-border px-2 text-foreground',
-                          isNumericCell(value) && 'text-end tabular-nums',
+                          'cursor-default px-[3px]',
+                          spill
+                            ? 'relative z-[var(--z-content)] overflow-visible'
+                            : 'overflow-hidden',
+                          choices && 'relative',
+                          paint.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-nowrap',
+                          look.gridlines && 'border-b border-r border-neutral-300',
+                          (frozenRow || frozenColumn) && 'bg-white',
+                          light && 'text-white',
+                          !paint.align && numeric && 'text-end tabular-nums',
                           isSelected && 'outline outline-2 -outline-offset-2 outline-primary',
                         )}
+                        style={{
+                          ...paint.style,
+                          ...(choices
+                            ? {
+                                paddingRight:
+                                  (typeof endPadding === 'number' ? endPadding : 3) +
+                                  LIST_MARKER_PX,
+                              }
+                            : null),
+                          ...sticky,
+                          ...(span && span.rows > 1 ? null : { height: rowPx(look, rowIndex) }),
+                        }}
                       >
-                        {value}
+                        {spill ? (
+                          <span
+                            className="block overflow-hidden whitespace-nowrap"
+                            style={{ width: Number.isFinite(spill) ? spill : 'max-content' }}
+                          >
+                            {value}
+                          </span>
+                        ) : paint.wrap && look.rowHeights.has(rowIndex) ? (
+                          <span
+                            className="block overflow-hidden"
+                            style={{ maxHeight: rowPx(look, rowIndex) }}
+                          >
+                            {value}
+                          </span>
+                        ) : (
+                          value
+                        )}
+                        {choices && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 right-0 flex w-3.5 items-center justify-center opacity-60 select-none"
+                            data-testid="spreadsheet-list-marker"
+                          >
+                            ▾
+                          </span>
+                        )}
                       </td>
                     );
-                  }
-                  const key = lookKey(rowIndex, column);
-                  if (layout.merges.covered.has(key)) return null;
-                  const span = layout.merges.anchors.get(key);
-                  const styleIndex = look.cells.get(key);
-                  const style = styleIndex === undefined ? undefined : look.styles[styleIndex];
-                  const paint = cellPaint(
-                    look,
-                    style,
-                    cellEdges(look, layout.merges, rowIndex, column),
-                    look.gridlines,
-                  );
-                  const spill = layout.spill.get(key);
-                  const frozenRow = rowIndex < layout.frozen.rows;
-                  const frozenColumn = column < layout.frozen.columns;
-                  const sticky: React.CSSProperties = {};
-                  if (frozenRow || frozenColumn) {
-                    sticky.position = 'sticky';
-                    sticky.zIndex = sheetLayer(
-                      (frozenRow && frozenColumn
-                        ? SHEET_LAYER.frozenCorner
-                        : frozenRow
-                          ? SHEET_LAYER.frozenRow
-                          : SHEET_LAYER.frozenColumn) + (spill ? 1 : 0),
-                    );
-                    if (frozenRow) {
-                      sticky.top = COLUMN_HEADER_PX + (layout.frozen.rowOffsets[rowIndex] ?? 0);
-                    }
-                    if (frozenColumn) {
-                      sticky.left = ROW_HEADER_PX + (layout.frozen.columnOffsets[column] ?? 0);
-                    }
-                  }
-                  const numeric = isNumericCell(value);
-                  const light = paint.fill !== null && readableInk(paint.fill) === 'light';
-                  const choices = choiceCells.has(key);
-                  const endPadding = paint.style.paddingRight;
-                  return (
-                    <td
-                      key={column}
-                      id={cellId({ r: rowIndex, c: column })}
-                      role="gridcell"
-                      aria-selected={isSelected || undefined}
-                      aria-describedby={choices ? listHintId : undefined}
-                      colSpan={span?.columns}
-                      rowSpan={span?.rows}
-                      onClick={() => setSelected({ r: rowIndex, c: column })}
-                      className={cn(
-                        'cursor-default px-[3px]',
-                        spill
-                          ? 'relative z-[var(--z-content)] overflow-visible'
-                          : 'overflow-hidden',
-                        choices && 'relative',
-                        paint.wrap ? 'whitespace-pre-wrap break-words' : 'whitespace-nowrap',
-                        look.gridlines && 'border-b border-r border-neutral-300',
-                        (frozenRow || frozenColumn) && 'bg-white',
-                        light && 'text-white',
-                        !paint.align && numeric && 'text-end tabular-nums',
-                        isSelected && 'outline outline-2 -outline-offset-2 outline-primary',
-                      )}
-                      style={{
-                        ...paint.style,
-                        ...(choices
-                          ? {
-                              paddingRight:
-                                (typeof endPadding === 'number' ? endPadding : 3) + LIST_MARKER_PX,
-                            }
-                          : null),
-                        ...sticky,
-                        ...(span && span.rows > 1 ? null : { height: rowPx(look, rowIndex) }),
-                      }}
-                    >
-                      {spill ? (
-                        <span
-                          className="block overflow-hidden whitespace-nowrap"
-                          style={{ width: Number.isFinite(spill) ? spill : 'max-content' }}
-                        >
-                          {value}
-                        </span>
-                      ) : paint.wrap && look.rowHeights.has(rowIndex) ? (
-                        <span
-                          className="block overflow-hidden"
-                          style={{ maxHeight: rowPx(look, rowIndex) }}
-                        >
-                          {value}
-                        </span>
-                      ) : (
-                        value
-                      )}
-                      {choices && (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 right-0 flex w-3.5 items-center justify-center opacity-60 select-none"
-                          data-testid="spreadsheet-list-marker"
-                        >
-                          ▾
-                        </span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {choiceCells.size > 0 && (
-          <span id={listHintId} className="sr-only">
-            Has a list of choices
-          </span>
-        )}
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {choiceCells.size > 0 && (
+            <span id={listHintId} className="sr-only">
+              Has a list of choices
+            </span>
+          )}
+        </div>
+        {look ? null : <ScrollEdgeCues edges={scrollEdges} />}
       </div>
 
       {note && (

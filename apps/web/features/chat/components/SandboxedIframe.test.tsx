@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
+import { ThemeProvider } from 'next-themes';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ARTIFACT_RENDER_FAILURE_MESSAGE, SandboxedIframe } from './SandboxedIframe';
@@ -9,6 +10,7 @@ import { ARTIFACT_RENDER_FAILURE_MESSAGE, SandboxedIframe } from './SandboxedIfr
 describe('SandboxedIframe', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('preserves the dedicated sandbox origin for a verifiable postMessage handshake', () => {
@@ -27,6 +29,37 @@ describe('SandboxedIframe', () => {
     expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
     expect(iframe).not.toHaveAttribute('srcdoc');
   });
+
+  it.each(['dark', 'light'] as const)(
+    'gives the frame the %s color scheme the app is showing',
+    (theme) => {
+      vi.stubEnv('NEXT_PUBLIC_SANDBOX_ORIGIN', '');
+      vi.stubGlobal('matchMedia', () => ({
+        matches: false,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+
+      render(
+        <ThemeProvider
+          defaultTheme={theme}
+          enableSystem={false}
+          storageKey={`frame-${theme}`}
+          attribute="class"
+        >
+          <SandboxedIframe
+            title="Artifact preview"
+            payload={{ type: 'render', kind: 'html', html: '<h1>Verified</h1>' }}
+            fallbackSrcDoc="<!doctype html><h1>Fallback</h1>"
+          />
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByTitle('Artifact preview').style.colorScheme).toBe(theme);
+    },
+  );
 
   it('keeps the same-origin srcDoc fallback on an opaque origin', () => {
     vi.stubEnv('NEXT_PUBLIC_SANDBOX_ORIGIN', '');

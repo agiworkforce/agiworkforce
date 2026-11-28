@@ -10,6 +10,7 @@ import {
 } from '@agiworkforce/ui';
 import { toCsv, toTsv, type TabularData } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
+import { ScrollEdgeCues, useScrollEdges } from '../ScrollEdgeCue';
 import { downloadTextFile } from './downloadTextFile';
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -97,6 +98,7 @@ function TableActions({
 export function MarkdownTable({ children }: { children?: React.ReactNode }) {
   const { t } = useUiTranslation('chat');
   const tableRef = useRef<HTMLTableElement>(null);
+  const { ref: scrollRef, edges } = useScrollEdges<HTMLDivElement>();
   const [expanded, setExpanded] = useState(false);
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -132,10 +134,10 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
   const expandLabel = t('markdownTable.expand', 'Expand table');
 
   return (
-    <div className="group/table relative my-3">
+    <div className="group/table relative mt-1 mb-3">
       <div
         data-markdown-table-actions=""
-        className="absolute end-0 bottom-full z-[var(--z-content-raised)] flex justify-end pointer-events-none rounded-lg bg-background opacity-0 transition-opacity group-focus-within/table:pointer-events-auto group-focus-within/table:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:mb-1 [@media(hover:none)]:opacity-100"
+        className="flex justify-end pointer-events-none opacity-0 transition-opacity group-focus-within/table:pointer-events-auto group-focus-within/table:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none [@media(hover:none)]:opacity-100"
       >
         <TableActions onCopy={handleCopy} onDownload={handleDownload} copyState={copyState}>
           <Button
@@ -151,16 +153,20 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
           </Button>
         </TableActions>
       </div>
-      <div
-        data-markdown-table-scroll=""
-        className="max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
-        role="region"
-        aria-label={tableLabel}
-        tabIndex={0}
-      >
-        <table ref={tableRef} className={TABLE_CLASS}>
-          {children}
-        </table>
+      <div className="relative">
+        <div
+          ref={scrollRef}
+          data-markdown-table-scroll=""
+          className="max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+          role="region"
+          aria-label={tableLabel}
+          tabIndex={0}
+        >
+          <table ref={tableRef} className={TABLE_CLASS}>
+            {children}
+          </table>
+        </div>
+        <ScrollEdgeCues edges={edges} />
       </div>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent

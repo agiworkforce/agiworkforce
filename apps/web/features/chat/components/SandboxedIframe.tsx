@@ -9,6 +9,7 @@ import React, {
   useCallback,
   useSyncExternalStore,
 } from 'react';
+import { useTheme } from 'next-themes';
 
 import {
   findOpeningTags,
@@ -148,12 +149,20 @@ export function SandboxedIframe({
   fallbackSrcDoc,
   title,
   className,
-  style,
+  style: styleProp,
   refreshKey = 0,
   onRenderError,
   runtime,
   picker,
 }: SandboxedIframeProps) {
+  const { resolvedTheme } = useTheme();
+  const style = useMemo<React.CSSProperties | undefined>(
+    () =>
+      resolvedTheme === 'dark' || resolvedTheme === 'light'
+        ? { ...styleProp, colorScheme: resolvedTheme }
+        : styleProp,
+    [styleProp, resolvedTheme],
+  );
   const pickerRef = useRef(picker);
   useLayoutEffect(() => {
     pickerRef.current = picker;
