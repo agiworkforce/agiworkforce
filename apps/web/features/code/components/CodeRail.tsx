@@ -327,7 +327,7 @@ export interface CodeRailProps {
   loading: boolean;
   filters: CodeSessionFilters;
   onFiltersChange: (patch: Partial<CodeSessionFilters>) => void;
-  onNewSession: () => void;
+  onNewSession: (() => void) | null;
   onSelectSession: (sessionId: string, options?: { split: boolean }) => void;
   onCollapse?: () => void;
   collapseButtonRef?: Ref<HTMLButtonElement>;
@@ -420,16 +420,18 @@ export function CodeRail({
         />
       )}
 
-      <button
-        type="button"
-        className={`${styles['railRow']} ${styles['railRowPrimary']}`}
-        onClick={onNewSession}
-      >
-        <span className={styles['railRowGlyph']}>
-          <Plus size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-        </span>
-        <span className={styles['railRowLabel']}>{CODE_COPY.newSession}</span>
-      </button>
+      {onNewSession && (
+        <button
+          type="button"
+          className={`${styles['railRow']} ${styles['railRowPrimary']}`}
+          onClick={onNewSession}
+        >
+          <span className={styles['railRowGlyph']}>
+            <Plus size={RAIL_GLYPH_SIZE} aria-hidden="true" />
+          </span>
+          <span className={styles['railRowLabel']}>{CODE_COPY.newSession}</span>
+        </button>
+      )}
 
       <button
         type="button"

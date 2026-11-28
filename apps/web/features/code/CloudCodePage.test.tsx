@@ -1309,6 +1309,20 @@ describe('CloudCodePage', () => {
     expect(useSettingsStore.getState().codeFirstRunCompleted).toBe(false);
   });
 
+  it('offers no New row while the home view is the upgrade notice', async () => {
+    const api = createApi({
+      list: vi.fn(async () => ({
+        availability: { ...availability, planEntitled: false },
+        sessions: [],
+        runtimes: [],
+      })),
+    });
+    render(<CloudCodePage api={api} />);
+
+    expect(await screen.findByTestId('code-upgrade')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New' })).not.toBeInTheDocument();
+  });
+
   it('says there are no sessions yet rather than showing an empty list', async () => {
     render(<CloudCodePage api={createApi()} />);
 
@@ -3619,6 +3633,25 @@ describe('CloudCodePage', () => {
     expect(screen.getByRole('textbox', { name: 'Describe a task or ask a question' })).toHaveValue(
       'run the tests',
     );
+  });
+
+  it('names a typed but unapplied repository URL on the chip after the picker closes', async () => {
+    const user = userEvent.setup();
+    const api = createApi();
+    render(<CloudCodePage api={api} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Select repository' }));
+    await user.click(await screen.findByRole('button', { name: 'Use a repository URL instead' }));
+    await user.type(await screen.findByLabelText('Repository URL'), 'not a url');
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByLabelText('Repository URL')).not.toBeInTheDocument());
+    const chip = screen.getByRole('button', { name: 'not a url' });
+    expect(chip).toHaveAttribute(
+      'title',
+      'Only public HTTPS GitHub repository URLs in owner/repository form are supported.',
+    );
+    expect(screen.queryByRole('button', { name: 'Select repository' })).not.toBeInTheDocument();
   });
 
   it('uses a newly typed URL instead of a repository chosen earlier', async () => {

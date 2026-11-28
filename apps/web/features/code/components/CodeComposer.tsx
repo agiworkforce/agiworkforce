@@ -84,6 +84,8 @@ import {
   useManagedUsageSummary,
 } from '@/lib/hooks/useManagedUsageSummary';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
+import { useSession } from '@/lib/identity/client';
+import { useUsageWarningDismissals } from '@/features/chat/hooks/use-usage-warning-dismissals';
 import { openUpgrade } from '@shared/lib/app-commands';
 import {
   listLocalBranches,
@@ -1306,17 +1308,20 @@ function RepositoryChips({
   draft,
   onDraftChange,
   onEntryChange,
+  pendingUrl,
   api,
 }: {
   draft: CodeDraft;
   onDraftChange: (patch: Partial<CodeDraft>) => void;
   onEntryChange: (entry: CodeRepositoryEntry) => void;
+  pendingUrl: string;
   api: CloudCodeApi;
 }) {
   const [open, setOpen] = useState(false);
   const selected = draftHasRepository(draft);
 
   if (!selected) {
+    const pendingInvalid = pendingUrl.length > 0 && !canonicalGitHubRepositoryUrl(pendingUrl).ok;
     return (
       <RepositoryPicker
         draft={draft}
@@ -1326,9 +1331,15 @@ function RepositoryChips({
         onOpenChange={setOpen}
         api={api}
         trigger={
-          <button type="button" className={styles['chip']}>
+          <button
+            type="button"
+            className={styles['chip']}
+            {...(pendingInvalid ? { title: CODE_COPY.repositoryUrlInvalid } : {})}
+          >
             <Plus size={CHIP_GLYPH_SIZE} aria-hidden="true" />
-            <span>{CODE_COPY.repositoryChip}</span>
+            <span>
+              {pendingUrl ? cloudCodeRepositoryLabel(pendingUrl) : CODE_COPY.repositoryChip}
+            </span>
           </button>
         }
       />
@@ -1660,7 +1671,8 @@ export function UsageRing({
 export function CodeUsageWarning() {
   const router = useGuardedRouter();
   const { usage } = useManagedUsageSummary();
-  const [dismissed, setDismissed] = useState(false);
+  const { userId } = useSession();
+  const dismissals = useUsageWarningDismissals(userId);
   const warning = useMemo(
     () =>
       selectUsageWarning(readManagedUsageBuckets(usage), Date.now(), {
@@ -1674,12 +1686,15 @@ export function CodeUsageWarning() {
 
   return (
     <UsageWarningBanner
-      warning={dismissed ? null : warning}
+      attached
+      warning={warning && !dismissals.isDismissed(warning) ? warning : null}
       {...(isFreeBillingPlanTier(usage?.plan_tier)
         ? { upgradeLabel: CODE_COPY.upgradeAction }
         : {})}
       onUpgrade={() => openUpgrade((href) => router.push(href))}
-      onDismiss={() => setDismissed(true)}
+      onDismiss={() => {
+        if (warning) dismissals.dismiss(warning, readManagedUsageBuckets(usage));
+      }}
     />
   );
 }
@@ -1754,6 +1769,7 @@ export function CodeComposer({
   const focusComposerAfterSend = useRef(false);
   const imagePicker = useRef<HTMLInputElement>(null);
   const repositoryEntry = useRef<CodeRepositoryEntry>({ url: '', branch: '' });
+  const [pendingRepositoryUrl, setPendingRepositoryUrl] = useState('');
   const localDraft = showChips && draft.environment === 'local';
   const [imageNotice, setImageNotice] = useState<string | null>(null);
   const images = useCodeImages(
@@ -1903,8 +1919,6 @@ export function CodeComposer({
           </div>
         )}
 
-        <CodeUsageWarning />
-
         {imageNotice && (
           <div className={styles['notice']} role="status">
             {imageNotice}
@@ -1916,6 +1930,7 @@ export function CodeComposer({
           className={styles['field']}
           {...(localDraft ? images.dropTarget : {})}
         >
+          <CodeUsageWarning />
           {localDraft && images.previews.length > 0 && (
             <AttachmentPreview
               previews={images.previews}
@@ -2107,7 +2122,9 @@ export function CodeComposer({
                   onDraftChange={onDraftChange}
                   onEntryChange={(entry) => {
                     repositoryEntry.current = entry;
+                    setPendingRepositoryUrl(entry.url.trim());
                   }}
+                  pendingUrl={pendingRepositoryUrl}
                   api={api}
                 />
               )}
