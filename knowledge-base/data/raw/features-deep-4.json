@@ -20642,7 +20642,7 @@
                 },
                 {
                   "statement": "Release and retirement notices must be checked for every app, and a bug found on one surface is searched on the others.",
-                  "source": "doc: docs/product/requirements.md (release notes and changelog updated at line 1688); owner memory bug-sweep rule"
+                  "source": "doc: docs/product/requirements.md (release notes and changelog updated at line 1688); R-12 in docs/decisions/2026-11-28-recorded-founder-instructions.md"
                 }
               ],
               "acceptance_criteria": [
@@ -82839,7 +82839,7 @@
                 },
                 {
                   "statement": "Free usage screens show only Upgrade, never meters.",
-                  "source": "owner memory entry free-usage-upgrade-only (not a project file)"
+                  "source": "R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md"
                 }
               ],
               "acceptance_criteria": [
@@ -143934,7 +143934,7 @@
               "Whether the desktop and VS Code point the CLI app server at the same session directory in every install.",
               "How the web app on desktop reacts when the CLI binary is missing.",
               "Whether desktop-to-web chat sync for the Electron window differs from the browser (it shows the hosted web app).",
-              "The relay's rate and approval behaviour (relay not deployed per owner memory; not a repo fact).",
+              "The relay's rate and approval behaviour (relay not deployed per R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md).",
               "Empty and error states of the VS Code session list.",
               "Whether the chat sync route enforces any plan limit beyond workspace policy."
             ]

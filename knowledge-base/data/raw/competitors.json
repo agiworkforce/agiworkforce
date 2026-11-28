@@ -30393,7 +30393,7 @@
               "requirement": {
                 "statement": "Users can report a generated image. Admins can switch image generation off. All surfaces are 18 and over.",
                 "basis": "requirement",
-                "source": "docs/decisions: 18 and over on every surface with a server-held decision (2026-11-20, per owner memory index); admin switch inferred",
+                "source": "docs/decisions: 18 and over on every surface with a server-held decision (2026-11-20, R-08 in docs/decisions/2026-11-28-recorded-founder-instructions.md); admin switch inferred",
                 "fit_with_models_providers_subscription": "Checks run in AGI before and after provider calls, whichever model is used. Applies to Local uploads only on the device."
               },
               "current": {
@@ -48816,7 +48816,7 @@
                   "apps/mobile/src/features/settings/account-security/index.tsx"
                 ]
               },
-              "gap": "Mobile reset is unverified in the ledger. Review accounts need password sign-in (owner memory, 2026-11-20); not re-checked.",
+              "gap": "Mobile reset is unverified in the ledger. Review accounts need password sign-in (R-09 in docs/decisions/2026-11-28-recorded-founder-instructions.md); not re-checked.",
               "acceptance_criteria": [
                 "From Security, set a password on an account made with a social login.",
                 "Sign out; sign in with email and password.",
@@ -49348,7 +49348,7 @@
               "requirement": {
                 "statement": "Sessions have a stated lifetime and a quiet recovery when they end; the owner kept the identity vendor's 7-day limit and wants phone sessions to last until sign-out.",
                 "basis": "inferred",
-                "source": "competitor parity; owner decisions 2026-11-11 recorded in owner memory, not in docs/decisions",
+                "source": "competitor parity; owner decision 2026-11-11, R-10 in docs/decisions/2026-11-28-recorded-founder-instructions.md",
                 "fit_with_models_providers_subscription": "Same session rules for every provider route; Local chat never needs a session."
               },
               "current": {
@@ -49700,7 +49700,7 @@
               "requirement": {
                 "statement": "Every surface requires 18 or over, and Cloud opens only when the server holds an adult decision for the account.",
                 "basis": "inferred",
-                "source": "competitor parity; owner decision 2026-11-20 recorded in owner memory (not found in docs/product or docs/decisions)",
+                "source": "competitor parity; owner decision 2026-11-20, R-08 in docs/decisions/2026-11-28-recorded-founder-instructions.md",
                 "fit_with_models_providers_subscription": "Applies to Cloud and sign-in. Local on-device chat on a phone or desktop needs no account, so no age gate by account; whether Local needs an age notice is not decided."
               },
               "current": {
@@ -50443,7 +50443,7 @@
             "Whether Claude documents passkeys, two-step sign-in methods, new-device login checks or sign-in without an account: the catalogue has no such lines, so has is unknown.",
             "Whether ChatGPT has a documented session lifetime: none in the catalogue.",
             "Production value of AGI_AUTH_PROVIDERS and whether the authenticator plan is live: not visible in the code or the scorecards.",
-            "The 18-and-over owner decision (2026-11-20) and the 7-day session decision appear only in the owner's memory file and the comparison CSV, not in docs/product or docs/decisions.",
+            "The 18-and-over decision (2026-11-20) and the session decision (2026-11-11) are R-08 and R-10 in docs/decisions/2026-11-28-recorded-founder-instructions.md.",
             "Ledger S3.20 (age check missing on web) conflicts with the comparison CSV and the web scorecard; not reconciled.",
             "docs/decisions/wire-or-cut.md line 47 defers first-party SSO runtime, while the comparison marks SSO as built; not reconciled.",
             "Comparison CSV line numbers have drifted from the current tree; only paths cited with a line number here were checked on 2026-11-24.",

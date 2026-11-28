@@ -751,7 +751,7 @@ Decisions the product needs that nobody has made. Nothing on this page is decide
 - Does the manual deploy run the same gates (canary, env reconcile, release-gate) as the workflow? No document says; the manual procedure is only described in outline.
 - Where is the staging origin served from, since no persistent origin or custom domain is required and the staging URL is only a hand-made alias?
 - Product choice: whether to re-enable the automatic workflows or keep manual owner-run deploys is undecided in the code.
-- The Vercel author-email block and fix are only in owner memory; the repo has no document for it.
+- The Vercel author-email block and its fix are in docs/development/troubleshooting.md (R-04 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 
 ### [Database migrations](../60-engineering/migrations.md)
 

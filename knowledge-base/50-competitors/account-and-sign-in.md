@@ -99,7 +99,7 @@ Sign in with email and password, reset a forgotten password by email, and add or
 - Comparison list ids: none matched; rows without an id: web:Sign in with email and password; web:Add a password to an account made with a social login; web:Forgot password: reset by an emailed link; web:Set or change a password in the app (mobile)
 - Code: `apps/web/app/auth/reset-password/layout.tsx`; `apps/web/features/settings/components/Settings/PasswordEditor.tsx`; `apps/mobile/src/features/settings/account-security/index.tsx`
 
-**Gap.** Mobile reset is unverified in the ledger. Review accounts need password sign-in (owner memory, 2026-11-20); not re-checked.
+**Gap.** Mobile reset is unverified in the ledger. Review accounts need password sign-in (R-09 in docs/decisions/2026-11-28-recorded-founder-instructions.md); not re-checked.
 
 **Acceptance criteria**
 
@@ -373,7 +373,7 @@ How long a sign-in lasts and how it renews, including idle timeout and expiry ha
 - **ChatGPT: unknown**
   - no page found in the saved documentation
 
-**AGI requirement** (inferred; source: competitor parity; owner decisions 2026-11-11 recorded in owner memory, not in docs/decisions). Sessions have a stated lifetime and a quiet recovery when they end; the owner kept the identity vendor's 7-day limit and wants phone sessions to last until sign-out.
+**AGI requirement** (inferred; source: competitor parity; owner decision 2026-11-11, R-10 in docs/decisions/2026-11-28-recorded-founder-instructions.md). Sessions have a stated lifetime and a quiet recovery when they end; the owner kept the identity vendor's 7-day limit and wants phone sessions to last until sign-out.
 
 **With different models, providers and the one subscription.** Same session rules for every provider route; Local chat never needs a session.
 
@@ -535,7 +535,7 @@ A minimum age (18 for Claude; 13 with parental consent for ChatGPT) confirmed be
 - **ChatGPT: yes**
   - [https://help.openai.com/en/articles/8313401-is-chatgpt-safe-for-all-ages](https://help.openai.com/en/articles/8313401-is-chatgpt-safe-for-all-ages): Not meant for under-13s; 13 to 18 need parent or guardian permission.
 
-**AGI requirement** (inferred; source: competitor parity; owner decision 2026-11-20 recorded in owner memory (not found in docs/product or docs/decisions)). Every surface requires 18 or over, and Cloud opens only when the server holds an adult decision for the account.
+**AGI requirement** (inferred; source: competitor parity; owner decision 2026-11-20, R-08 in docs/decisions/2026-11-28-recorded-founder-instructions.md). Every surface requires 18 or over, and Cloud opens only when the server holds an adult decision for the account.
 
 **With different models, providers and the one subscription.** Applies to Cloud and sign-in. Local on-device chat on a phone or desktop needs no account, so no age gate by account; whether Local needs an age notice is not decided.
 
@@ -922,7 +922,7 @@ Decisions this topic needs from the owner. Nothing here has been decided.
 - Whether Claude documents passkeys, two-step sign-in methods, new-device login checks or sign-in without an account: the catalogue has no such lines, so has is unknown.
 - Whether ChatGPT has a documented session lifetime: none in the catalogue.
 - Production value of AGI_AUTH_PROVIDERS and whether the authenticator plan is live: not visible in the code or the scorecards.
-- The 18-and-over owner decision (2026-11-20) and the 7-day session decision appear only in the owner's memory file and the comparison CSV, not in docs/product or docs/decisions.
+- The 18-and-over decision (2026-11-20) and the session decision (2026-11-11) are R-08 and R-10 in docs/decisions/2026-11-28-recorded-founder-instructions.md.
 - Ledger S3.20 (age check missing on web) conflicts with the comparison CSV and the web scorecard; not reconciled.
 - docs/decisions/wire-or-cut.md line 47 defers first-party SSO runtime, while the comparison marks SSO as built; not reconciled.
 - Comparison CSV line numbers have drifted from the current tree; only paths cited with a line number here were checked on 2026-11-24.

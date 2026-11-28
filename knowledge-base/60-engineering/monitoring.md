@@ -41,7 +41,7 @@ This page says what the AGI Workforce platform watches, where each signal lands,
 4. **Open the trace** in Sentry by `trace_id`, or in the OTLP backend, if either is configured. If neither is configured, the logs are the only record [inferred] from the opt-in config above.
 5. **Check the release.** Log lines carry `version` (commit SHA), `region` and `deploy_env` [code] (apps/web/lib/logger.ts:36-46). Sentry events carry release and environment from the same variables [code] (apps/web/lib/sentry-shared.ts:42-63).
 
-**Reading Vercel request logs from outside the dashboard.** The owner's working notes describe an HTTP call to the Vercel request-logs API with a CLI token, 50 rows per call, filtered by `requestPath` [unknown to the repo]. No document in the repository states this. Only the private memory note does, so treat it as unverified here.
+**Reading Vercel request logs from outside the dashboard.** The owner's working notes describe an HTTP call to the Vercel request-logs API with a CLI token, 50 rows per call, filtered by `requestPath` [unknown to the repo]. No document in the repository states this. Treat it as unverified here.
 
 ### B. Follow a request across a queue
 

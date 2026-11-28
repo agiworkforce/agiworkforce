@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 - Free usage screens show only Upgrade, never meters (owner decision, held by the UsageSection test). (source: memory: free-usage-upgrade-only; apps/web/features/settings/sections/__tests__/UsageSection.test.tsx:249)
 - One account and entitlement span the suite; a surface must not invent a separate one. (source: doc: docs/product/experience-contract.md:85)
 - The overage switch is saved at once and rolled back if saving fails; a top-up result is announced after checkout. (source: task brief 'Should' lines for F004-13)
-- Sales of subscriptions on any surface are held until 2027-01-01 and mobile v1 sells nothing. (source: owner memory (owner-product-decisions); apps/mobile/src/features/billing/storePurchases.json)
+- Sales of subscriptions on any surface are held until 2027-01-01 and mobile v1 sells nothing. (source: docs/product/commercial.md and R-07 in docs/decisions/2026-11-28-recorded-founder-instructions.md; apps/mobile/src/features/billing/storePurchases.json)
 
 **Acceptance criteria**
 

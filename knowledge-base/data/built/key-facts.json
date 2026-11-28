@@ -7382,7 +7382,7 @@
   "fact": "Per owner instruction, nothing is deployed unless the owner says so in that message, and no Fly or relay deploy happens until told.",
   "basis": "requirement",
   "evidence": [
-   "owner memory files deploy-and-release.md and no-fly-until-told.md (not in repo)"
+   "docs/decisions/2026-11-28-recorded-founder-instructions.md (R-01, R-02)"
   ]
  },
  {

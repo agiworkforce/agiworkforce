@@ -702,7 +702,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F037-12](../../20-features/037-notebook-and-knowledge-workspace-product/F037-12-notebook-allowance-storage-and-export.md)
 - Detail: Affects: Free plan on Web. Work needed: Owner confirms.
-- Evidence: owner memory note, relation unknown
+- Evidence: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md, relation unknown
 
 ## GAP-F037-12-NOTBUILT
 

@@ -133,7 +133,7 @@ From reading the code. Not a test result.
 - Usage reporting aggregates the ledger by time, model and feature for accounts and workspaces, with export. (source: capability ledger `audit/ledger/ecosystem-capability-ledger.jsonl`, item S100.24)
 - API callers need the usage:read scope for usage history. (source: apps/web/app/api/usage/history/route.ts:29)
 - Local inference on mobile and desktop is free of any paid subscription. (source: task product context)
-- Free usage screens show only Upgrade, never meters. (source: owner memory entry free-usage-upgrade-only (not a project file))
+- Free usage screens show only Upgrade, never meters. (source: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md)
 
 **Acceptance criteria**
 

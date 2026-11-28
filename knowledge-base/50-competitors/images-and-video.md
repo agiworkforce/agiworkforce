@@ -561,7 +561,7 @@ Controls that detect abuse imagery, let users report generated images, and restr
   - [https://help.openai.com/en/articles/11084440-images-in-chatgpt](https://help.openai.com/en/articles/11084440-images-in-chatgpt): Report generated images; a parent of a linked teen may disable image create and edit.
   - [https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md](https://learn.chatgpt.com/docs/enterprise/higher-education-roles-and-permissions.md): Role toggle for using image generation (Edu). Plans: Edu. Apps: web.
 
-**AGI requirement** (stated requirement; source: docs/decisions: 18 and over on every surface with a server-held decision (2026-11-20, per owner memory index); admin switch inferred). Users can report a generated image. Admins can switch image generation off. All surfaces are 18 and over.
+**AGI requirement** (stated requirement; source: docs/decisions: 18 and over on every surface with a server-held decision (2026-11-20, R-08 in docs/decisions/2026-11-28-recorded-founder-instructions.md); admin switch inferred). Users can report a generated image. Admins can switch image generation off. All surfaces are 18 and over.
 
 **With different models, providers and the one subscription.** Checks run in AGI before and after provider calls, whichever model is used. Applies to Local uploads only on the device.
 
