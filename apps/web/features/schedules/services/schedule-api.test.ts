@@ -217,6 +217,17 @@ describe('schedule API client', () => {
     });
   });
 
+  it('keeps the chat a run wrote into, so Open chat can reach it', async () => {
+    const withChat = { ...run, conversationId: '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f' };
+    fetchImpl.mockResolvedValueOnce(
+      response({ runs: [withChat], pagination: { limit: 1, offset: 0 } }),
+    );
+
+    const page = await api.listRuns(schedule.id, { limit: 1, offset: 0 });
+
+    expect(page.runs[0]?.conversationId).toBe('5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f');
+  });
+
   it('refreshes one canonical schedule after a synchronous manual run', async () => {
     fetchImpl.mockResolvedValueOnce(response({ schedule }));
 

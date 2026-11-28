@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describeSweepCadence, SWEEP_INTERVAL_MS } from '@/lib/schedules/schedule-time';
+import { IN_FLIGHT_TURN_SETTLED_EVENT } from '@/lib/hooks/inFlightTurnRecovery';
 import { SchedulesPage as ProductionSchedulesPage } from './SchedulesPage';
 
 vi.mock('@/features/connectors/hooks/use-connectors', () => ({
@@ -996,8 +997,9 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
     expect(items).toEqual(['Run now', 'Share', 'Pause', 'Notification settings', 'Delete']);
   });
 
-  it('opens the result panel with the latest run and starts a chat about it', async () => {
-    const listRuns = vi.fn(async () => runsPage([successfulRun]));
+  it('opens the chat the latest run wrote its answer into', async () => {
+    const conversationId = '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f';
+    const listRuns = vi.fn(async () => runsPage([{ ...successfulRun, conversationId }]));
     const onOpenChat = vi.fn();
     const api = createApi({ listSchedules: vi.fn(async () => page([schedule])), listRuns });
     const user = userEvent.setup();
@@ -1008,7 +1010,46 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
 
     expect(await screen.findByText('Three priorities are ready.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open chat' }));
-    expect(onOpenChat).toHaveBeenCalledWith(schedule);
+    expect(onOpenChat).toHaveBeenCalledTimes(1);
+    expect(onOpenChat).toHaveBeenCalledWith(conversationId);
+  });
+
+  it('tells an open copy of the task chat to read itself again after Run now writes into it', async () => {
+    const conversationId = '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f';
+    const runNow = vi.fn(async () => ({
+      run: { ...successfulRun, conversationId },
+      replay: false,
+    }));
+    const api = createApi({ listSchedules: vi.fn(async () => page([schedule])), runNow });
+    const settled = vi.fn();
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+    const user = userEvent.setup();
+
+    render(
+      <SchedulesPage api={api} createIdempotencyKey={() => 'request-key'} onOpenChat={vi.fn()} />,
+    );
+    await screen.findByRole('heading', { name: 'Morning brief' });
+    await user.click(screen.getByRole('button', { name: 'More actions for Morning brief' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Run now' }));
+
+    await waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
+    window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+    expect((settled.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ conversationId });
+  });
+
+  it('offers no Open chat for a run that wrote no chat, instead of starting an empty one', async () => {
+    const listRuns = vi.fn(async () => runsPage([{ ...successfulRun, conversationId: null }]));
+    const onOpenChat = vi.fn();
+    const api = createApi({ listSchedules: vi.fn(async () => page([schedule])), listRuns });
+    const user = userEvent.setup();
+
+    render(<SchedulesPage api={api} onOpenChat={onOpenChat} />);
+    await screen.findByRole('heading', { name: 'Morning brief' });
+    await user.click(screen.getByRole('button', { name: 'View latest result for Morning brief' }));
+
+    expect(await screen.findByText('Three priorities are ready.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open chat' })).not.toBeInTheDocument();
+    expect(onOpenChat).not.toHaveBeenCalled();
   });
 
   it('creates a share link and copies it when Share is chosen', async () => {

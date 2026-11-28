@@ -6,6 +6,7 @@ import {
   ManagedCloudScheduleNotificationSettingsSchema,
   MANAGED_CLOUD_SCHEDULE_MAX_CONNECTORS,
   MANAGED_CLOUD_SCHEDULE_MAX_CREDIT_CAP,
+  MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS,
   ManagedCloudScheduleRunApprovalToolCallSchema,
   ManagedCloudScheduleSourcesSchema,
   type ManagedCloudScheduleSources,
@@ -70,6 +71,7 @@ import { executeScheduledAgent } from './scheduled-agent-executor';
 import { loadAgentTurnConfig } from '@/lib/agents/agent-turn-config';
 import { runWithinScheduleRun } from '@/lib/schedules/schedule-run-scope';
 import { evaluateScheduleCondition } from './schedule-condition-service';
+import { writeScheduleRunIntoChat } from './schedule-run-chat';
 
 const DEFAULT_LEASE_SECONDS = 45;
 const MAX_BATCH_SIZE = 100;
@@ -327,6 +329,7 @@ interface RunRow extends Record<string, unknown> {
   approval_request?: Record<string, unknown> | null;
   approval_requested_at?: DatabaseTimestamp | null;
   approval_expires_at?: DatabaseTimestamp | null;
+  answer_conversation_id?: string | null;
 }
 
 type ClaimRow = TaskRow & {
@@ -417,9 +420,7 @@ export function mapScheduleTask(row: TaskRow): ScheduleTask {
         : creditsFromMicrousd(Number(row.credit_cap_microusd)),
     creditsUsed: creditsFromMicrousd(Number(row.credits_used_microusd ?? 0)),
     pausedReason:
-      row.paused_reason === 'credit_cap_reached' || row.paused_reason === 'approval_required'
-        ? row.paused_reason
-        : null,
+      MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS.find((reason) => reason === row.paused_reason) ?? null,
     notificationSettings: ManagedCloudScheduleNotificationSettingsSchema.parse(
       row.metadata?.['notificationSettings'] ?? {},
     ),
@@ -469,6 +470,7 @@ export function mapScheduleRun(row: RunRow): ScheduleRun {
     leaseExpiresAt: timestampString(row.lease_expires_at),
     attemptCount: row.attempt_count,
     pendingApproval: pendingApprovalOf(row),
+    conversationId: row.answer_conversation_id ?? null,
     ...(row.credits_used_microusd === undefined
       ? {}
       : {
@@ -1418,6 +1420,20 @@ export async function claimDueScheduleRuns(
 
 export type RecentScheduleRun = ScheduleRun & { taskName: string };
 
+function openRunConversationSql(runAlias: string, userParam: string): string {
+  return `(select conversation.id
+             from public.web_conversations conversation
+            where conversation.id = ${runAlias}.answer_conversation_id
+              and conversation.user_id = ${userParam}
+              and conversation.deleted_at is null) as open_conversation_id`;
+}
+
+function withOpenConversation<T extends RunRow & { open_conversation_id: string | null }>(
+  row: T,
+): T {
+  return { ...row, answer_conversation_id: row.open_conversation_id ?? null };
+}
+
 const RECENT_RUN_SORT_COLUMN = 'page_sort_key';
 const RECENT_RUN_SORT_KEY_FORMAT = `'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`;
 
@@ -1432,7 +1448,9 @@ export async function listRecentScheduleRuns(
     cursor: page.cursor,
     firstParamIndex: 3,
   });
-  const rows = await db.query<RunRow & { task_name: string; page_sort_key: string }>(
+  const rows = await db.query<
+    RunRow & { task_name: string; page_sort_key: string; open_conversation_id: string | null }
+  >(
     `select * from (
        select run.*, task.name as task_name,
               to_char(run.started_at at time zone 'utc', ${RECENT_RUN_SORT_KEY_FORMAT})
@@ -1442,7 +1460,8 @@ export async function listRecentScheduleRuns(
                 where charge.user_id = $1
                   and charge.scheduled_task_id = run.task_id
                   and charge.scheduled_task_run_id = run.id
-                  and charge.status = 'completed') as credits_used_microusd
+                  and charge.status = 'completed') as credits_used_microusd,
+              ${openRunConversationSql('run', '$1')}
          from scheduled_task_runs as run
          join scheduled_tasks as task on task.id = run.task_id
         where task.user_id = $1
@@ -1454,7 +1473,10 @@ export async function listRecentScheduleRuns(
   );
   const built = buildPage(rows, limit, (row) => ({ sortValue: row.page_sort_key, id: row.id }));
   return {
-    runs: built.items.map((row) => ({ ...mapScheduleRun(row), taskName: row.task_name })),
+    runs: built.items.map((row) => ({
+      ...mapScheduleRun(withOpenConversation(row)),
+      taskName: row.task_name,
+    })),
     nextCursor: built.nextCursor,
   };
 }
@@ -1467,7 +1489,9 @@ export async function listScheduleRuns(
 ): Promise<ScheduleRun[]> {
   const limit = clampInteger(page.limit, 1, MAX_PAGE_SIZE);
   const offset = clampInteger(page.offset, 0, 10_000);
-  const rows = await db.query<RunRow & { owner_task_id: string }>(
+  const rows = await db.query<
+    RunRow & { owner_task_id: string; open_conversation_id: string | null }
+  >(
     `with owner as (
        select id from scheduled_tasks where id = $1 and user_id = $2
      ), paged_runs as (
@@ -1483,13 +1507,16 @@ export async function listScheduleRuns(
               where charge.user_id = $2
                 and charge.scheduled_task_id = $1
                 and charge.scheduled_task_run_id = paged_runs.id
-                and charge.status = 'completed') as credits_used_microusd
+                and charge.status = 'completed') as credits_used_microusd,
+            ${openRunConversationSql('paged_runs', '$2')}
      from owner
      left join paged_runs on true`,
     [taskId, userId, limit, offset],
   );
   if (rows.length === 0) throw new ScheduleNotFoundError();
-  return rows.filter((row) => Boolean(row.id)).map(mapScheduleRun);
+  return rows
+    .filter((row) => Boolean(row.id))
+    .map((row) => mapScheduleRun(withOpenConversation(row)));
 }
 
 function validateIdempotencyKey(key: string): void {
@@ -1823,6 +1850,21 @@ export async function finalizeScheduleRun(
 
 function errorMessage(error: unknown): string {
   return boundedError(error instanceof Error ? error.message : String(error)) ?? 'Unknown error';
+}
+
+async function withRunChat(
+  db: DatabaseAdapter,
+  claim: ClaimedScheduleRun,
+  run: ScheduleRun,
+): Promise<ScheduleRun> {
+  if (run.status !== 'success') return run;
+  const conversationId = await writeScheduleRunIntoChat(db, {
+    userId: claim.task.userId,
+    organizationId: claim.scope.organizationId,
+    taskId: claim.task.id,
+    runId: run.id,
+  });
+  return conversationId ? { ...run, conversationId } : run;
 }
 
 async function announceScheduleRun(
@@ -2314,12 +2356,13 @@ async function runClaimedSchedule(
             ...(conditionCheck ? { conditionWatch: conditionCheck } : {}),
           }
         : executed;
-    const run = await finalizeScheduleRun(db, claim, {
+    const finalized = await finalizeScheduleRun(db, claim, {
       status: executed.cancellation ? 'cancelled' : 'success',
       result,
       error: executed.cancellation?.message,
       completedAt: now(),
     });
+    const run = await withRunChat(db, claim, finalized);
     await announceScheduleRun(db, claim, run.status);
     return run;
   } catch (error) {

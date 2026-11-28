@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE } from '@agiworkforce/cloud-contracts';
 import { ScheduleCard } from './ScheduleCard';
 import type { ScheduleHistoryState } from './ScheduleRunHistory';
 import type { ScheduleTask } from '../types';
@@ -125,6 +126,20 @@ describe('ScheduleCard once a one-time run has finished', () => {
 
     expect(screen.queryByText('Paused')).not.toBeInTheDocument();
     expect(screen.getByText('Next run').nextElementSibling).toHaveTextContent('None');
+  });
+});
+
+describe('ScheduleCard paused because its chat was removed', () => {
+  it('says so in one line, and only for that reason', () => {
+    renderCard({
+      ...baseSchedule,
+      status: 'paused',
+      isEnabled: false,
+      nextExecutionAt: null,
+      pausedReason: 'chat_removed',
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE);
   });
 });
 

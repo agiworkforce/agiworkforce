@@ -29,6 +29,7 @@ import {
   loadSchedulePreferences,
   notifyScheduleCompleted,
   scheduleNoticeKey,
+  scheduleNoticeUrl,
   scheduleQuietHoursType,
 } from '@/lib/services/schedule-notification-service';
 import { QuietHoursUnreadableError, quietHoursEndFor } from '@/lib/services/quiet-hours-service';
@@ -203,6 +204,7 @@ async function sendScheduleCompletionEmailJob(
     to: preferences.email_address,
     taskName: notice.taskName,
     status: notice.status,
+    scheduleUrl: scheduleNoticeUrl(notice.taskId, preferences.chatId ?? null),
     idempotencyKey: scheduleNoticeKey('schedule-email', notice),
     ...(notice.approvalSummary ? { approvalSummary: notice.approvalSummary } : {}),
   });

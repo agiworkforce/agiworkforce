@@ -25,3 +25,15 @@ file's checksum, and production had already applied the original. The result was
 a drift the deploy gate refused to promote past, discovered on 2026-08-24 with
 nine migrations queued behind it. The file has been restored to the bytes that
 ran; do not edit it again.
+
+## Draft headers on applied migrations
+
+143 migrations numbered up to 0425, `0182_managed_usage_microusd_ledger.sql`
+among them, still open with "NOT YET APPLIED : draft only, pending explicit
+approval before running." The header was written when each file was drafted and
+was never removed after it ran. Production has applied every migration through
+`appliedThrough` in `scripts/config/production-migrations-applied.json` (0425
+on 2026-11-21), with each file's checksum in
+`scripts/config/applied-migration-checksums.json`. For any numbered file at or
+below that value the header is stale and the schema it describes exists. Leave
+the files as they are.

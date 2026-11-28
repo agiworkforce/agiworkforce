@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
-import { getScheduleActionAvailability } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  getScheduleActionAvailability,
+} from '@agiworkforce/cloud-contracts';
 import { View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -322,6 +325,11 @@ export function ScheduleCard({ schedule, index, onPress, onToggle, onDelete }: S
           {hasLegacyCadence ? (
             <Text className="mb-2.5 text-sm leading-5 text-amber-400">
               Edit this cadence on Web, or switch to Once, Daily, Weekly or Monthly.
+            </Text>
+          ) : null}
+          {schedule.pausedReason === 'chat_removed' ? (
+            <Text className="mb-2.5 text-sm leading-5" style={{ color: colors.textMuted }}>
+              {SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE}
             </Text>
           ) : null}
           {schedule.pausedReason === 'approval_required' ? (

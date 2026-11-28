@@ -40,11 +40,12 @@ import {
   ChevronDown,
   Copy,
   LayoutTemplate,
-  MessageSquarePlus,
+  MessageSquare,
   Plus,
   RotateCcw,
   X,
 } from 'lucide-react';
+import { announceInFlightTurnSettled } from '@/lib/hooks/inFlightTurnRecovery';
 import { ScheduleCard, scheduleCardElementId, type ScheduleOperation } from './ScheduleCard';
 import { ScheduleForm, type ScheduleAgentOption } from './ScheduleForm';
 import { RecentScheduleResults } from './RecentScheduleResults';
@@ -180,7 +181,7 @@ interface SchedulesPageProps {
   scope?: ScheduleProjectScope | null;
   projects?: ScheduleProjectOption[];
   subscriptionTier: BillingPlanTier;
-  onOpenChat: (schedule: ScheduleTask) => void;
+  onOpenChat: (conversationId: string) => void;
 }
 
 const NO_AGENTS: readonly ScheduleAgentOption[] = [];
@@ -638,6 +639,7 @@ export function SchedulesPage({
     try {
       const result = await api.runNow(schedule.id, key);
       delete manualRunKeys.current[schedule.id];
+      if (result.run.conversationId) announceInFlightTurnSettled(result.run.conversationId);
       setHistoryById((all) => {
         const current = all[schedule.id] ?? EMPTY_HISTORY;
         return {
@@ -864,13 +866,6 @@ export function SchedulesPage({
       }
     },
     [api],
-  );
-
-  const openChatAboutSchedule = useCallback(
-    (schedule: ScheduleTask) => {
-      onOpenChat(schedule);
-    },
-    [onOpenChat],
   );
 
   const sortedSchedules = useMemo(
@@ -1501,16 +1496,16 @@ export function SchedulesPage({
               <p className="text-sm text-muted-foreground">This schedule has not run yet.</p>
             ))}
 
-          {resultTarget && (
+          {resultStatus === 'success' && resultRun?.conversationId ? (
             <Button
               type="button"
               className="mt-auto"
-              onClick={() => openChatAboutSchedule(resultTarget)}
+              onClick={() => resultRun.conversationId && onOpenChat(resultRun.conversationId)}
             >
-              <MessageSquarePlus className="me-2 h-4 w-4" aria-hidden="true" />
+              <MessageSquare className="me-2 h-4 w-4" aria-hidden="true" />
               Open chat
             </Button>
-          )}
+          ) : null}
         </SheetContent>
       </Sheet>
 

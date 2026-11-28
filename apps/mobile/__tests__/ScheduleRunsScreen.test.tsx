@@ -116,6 +116,34 @@ describe('Scheduled runs screen', () => {
     });
   });
 
+  it('opens the chat a run wrote its answer into, and offers no chat for a run that wrote none', async () => {
+    mockApiGet.mockResolvedValueOnce({
+      runs: [
+        apiRun('run-2', 'Morning briefing', {
+          conversationId: '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f',
+        }),
+        apiRun('run-1', 'Inbox triage', { status: 'failed', result: null }),
+      ],
+      nextCursor: null,
+    });
+
+    const { getAllByLabelText, getByTestId, getByText, queryByTestId } = render(
+      <ScheduledRunsScreen />,
+    );
+    await waitFor(() => expect(getByText('Morning briefing')).toBeTruthy());
+
+    expect(getAllByLabelText('Open chat')).toHaveLength(1);
+    expect(queryByTestId('recent-run-chat-run-1')).toBeNull();
+
+    fireEvent.press(getByTestId('recent-run-chat-run-2'));
+
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/(app)/chat/[id]',
+      params: { id: '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f' },
+    });
+  });
+
   it('reports what a run wrote from its row, naming the run and its schedule', async () => {
     mockApiGet.mockResolvedValueOnce({
       runs: [

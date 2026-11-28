@@ -356,3 +356,96 @@ describe('per-routine notification policy', () => {
 });
 
 type ImportedModule0 = typeof import('../push-notification-service');
+
+describe('notifyScheduleCompleted, where a notice opens', () => {
+  const CHAT = '5f2d9c1e-8a4b-4c3d-9e2f-1a2b3c4d5e6f';
+
+  function taskChat(chat: string | null) {
+    mocks.query.mockResolvedValue([
+      { notifications: {}, email: 'user@example.test', schedule_chat_id: chat },
+    ]);
+  }
+
+  it('opens the task chat from the feed, the push and the email while the chat is live', async () => {
+    taskChat(CHAT);
+
+    await notifyScheduleCompleted(callerDb, { ...notice, runId: 'run-1' });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({ target: { kind: 'chat', id: CHAT } }),
+    );
+    expect(mocks.sendPush.mock.calls[0]?.[1]).toMatchObject({
+      data: { type: 'schedule_run', taskId: 'task-1', conversationId: CHAT },
+    });
+    expect(mocks.sendEmail.mock.calls[0]?.[0]).toMatchObject({
+      scheduleUrl: expect.stringMatching(new RegExp(`/open/chat/${CHAT}$`)),
+    });
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+    const [sql] = mocks.query.mock.calls[0] as [string];
+    expect(sql).toContain(
+      'join public.web_conversations chat on chat.id = st.answer_conversation_id',
+    );
+    expect(sql).toContain('chat.deleted_at is null and chat.archived = false');
+  });
+
+  it('opens a failed run in the task chat too', async () => {
+    taskChat(CHAT);
+
+    await notifyScheduleCompleted(callerDb, { ...notice, status: 'failed', runId: 'run-2' });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({ target: { kind: 'chat', id: CHAT } }),
+    );
+  });
+
+  it('falls back to the schedule when the task has no live chat', async () => {
+    taskChat(null);
+
+    await notifyScheduleCompleted(callerDb, { ...notice, runId: 'run-3' });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({ target: { kind: 'schedule', id: 'task-1' } }),
+    );
+    expect(mocks.sendPush.mock.calls[0]?.[1]).toMatchObject({
+      data: { type: 'schedule_run', taskId: 'task-1' },
+    });
+    expect(mocks.sendPush.mock.calls[0]?.[1].data).not.toHaveProperty('conversationId');
+    expect(mocks.sendEmail.mock.calls[0]?.[0]).toMatchObject({
+      scheduleUrl: expect.stringMatching(/\/open\/schedule\/task-1$/),
+    });
+  });
+
+  it('sends an approval notice to the schedule, where Approve and Deny are', async () => {
+    taskChat(CHAT);
+
+    await notifyScheduleCompleted(callerDb, {
+      ...notice,
+      status: 'awaiting_approval',
+      runId: 'run-5',
+      approvalStep: 1,
+    });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({ target: { kind: 'schedule', id: 'task-1' } }),
+    );
+    expect(mocks.sendPush.mock.calls[0]?.[1].data).not.toHaveProperty('conversationId');
+  });
+
+  it('uses the chat in preferences the caller already read', async () => {
+    mocks.query.mockRejectedValue(new Error('db down'));
+
+    await notifyScheduleCompleted(callerDb, notice, {
+      email: false,
+      preferences: { push: true, email: false, email_address: null, enabled: true, chatId: CHAT },
+    });
+
+    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.sendPush.mock.calls[0]?.[1]).toMatchObject({
+      data: { conversationId: CHAT },
+    });
+  });
+});

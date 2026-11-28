@@ -80,6 +80,7 @@ export interface RecentScheduleRun {
   startedAt: string;
   completedAt: string | null;
   summary: string | null;
+  conversationId: string | null;
 }
 
 export type CreateScheduleInput = Omit<
@@ -110,6 +111,7 @@ function toRecentRun(run: ManagedCloudScheduleRecentRun): RecentScheduleRun {
     startedAt: run.startedAt,
     completedAt: run.completedAt,
     summary: recentRunSummary(run),
+    conversationId: run.conversationId ?? null,
   };
 }
 

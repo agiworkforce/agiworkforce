@@ -32,6 +32,7 @@ jest.mock('../src/features/schedules/components/ScheduleRunHistory', () => {
   return { ScheduleRunHistory: () => <Text>Run on Nov 14</Text> };
 });
 
+import { SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE } from '@agiworkforce/cloud-contracts';
 import * as service from '../src/features/schedules/service';
 import { ScheduleCard } from '../src/features/schedules/components/ScheduleCard';
 import type { Schedule } from '../src/features/schedules/store';
@@ -190,6 +191,12 @@ describe('Schedule card controls', () => {
 
     expect(menuKeys()).toEqual(['toggle-active', 'toggle-history', 'edit', 'delete']);
     expect(screen.queryByText('Resume this schedule to run it now.')).toBeNull();
+  });
+
+  it('says in one line that the schedule paused because its chat was removed', () => {
+    renderCard({ ...PAUSED, pausedReason: 'chat_removed' });
+
+    expect(screen.getByText(SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE)).toBeTruthy();
   });
 
   it('reaches the menu through a VoiceOver action on the card, leaving a double tap to open the editor', () => {

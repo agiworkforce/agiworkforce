@@ -25,7 +25,10 @@ import {
   X,
 } from 'lucide-react';
 import { formatCredits } from '@agiworkforce/types';
-import { getScheduleActionAvailability } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  getScheduleActionAvailability,
+} from '@agiworkforce/cloud-contracts';
 import { describeCronCadence } from '@agiworkforce/utils/cron';
 import { describeRecurrenceRule } from '@/lib/schedules/recurrence-rule';
 import ScheduleTriggersPanel from './ScheduleTriggersPanel';
@@ -352,6 +355,12 @@ export function ScheduleCard({
               <p role="status" className="break-words rounded-lg bg-muted px-3 py-2 text-xs">
                 Paused: it used its {formatCredits(schedule.creditCap)} cap. Raise the cap in Edit
                 to run it again.
+              </p>
+            ) : null}
+
+            {schedule.pausedReason === 'chat_removed' ? (
+              <p role="status" className="break-words rounded-lg bg-muted px-3 py-2 text-xs">
+                {SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE}
               </p>
             ) : null}
 
