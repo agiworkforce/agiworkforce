@@ -1,6 +1,12 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 
+const mockWindowWidth = { current: 750 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWindowWidth.current, height: 900, scale: 2, fontScale: 1 }),
+}));
+
 const mockFetchUsageSnapshot = jest.fn();
 jest.mock('@/services/usage', () => ({
   fetchUsageSnapshot: (...args: unknown[]) => mockFetchUsageSnapshot(...args),
@@ -109,6 +115,7 @@ describe('composer model label', () => {
 
   describe('fast mode token', () => {
     beforeEach(() => {
+      mockWindowWidth.current = 750;
       __resetCloudAccountSessionForTests();
       activateCloudAccount('user-1');
       mockFetchUsageSnapshot
@@ -127,6 +134,28 @@ describe('composer model label', () => {
       await waitFor(() => expect(getByText('Fast')).toBeTruthy());
       expect(getByTestId('chat.composer.model').props.accessibilityLabel).toContain('fast mode on');
       expect(getByText('Fast').props.maxFontSizeMultiplier).toBe(HEADER_TEXT_SCALE_LIMIT);
+    });
+
+    it('swaps the Fast word for a lightning icon on a narrow screen', async () => {
+      useFastModeStore.setState({ enabled: true });
+      mockWindowWidth.current = 390;
+
+      const { queryByText, getByTestId, getAllByTestId } = renderLabel();
+
+      await waitFor(() =>
+        expect(getAllByTestId('chat.composer.fast-icon').length).toBeGreaterThan(0),
+      );
+      expect(queryByText('Fast')).toBeNull();
+      expect(getByTestId('chat.composer.model').props.accessibilityLabel).toContain('fast mode on');
+    });
+
+    it('keeps the Fast word on a wide screen', async () => {
+      useFastModeStore.setState({ enabled: true });
+
+      const { getByText, queryAllByTestId } = renderLabel();
+
+      await waitFor(() => expect(getByText('Fast')).toBeTruthy());
+      expect(queryAllByTestId('chat.composer.fast-icon')).toHaveLength(0);
     });
 
     it('shows no Fast token while fast mode is off', async () => {
