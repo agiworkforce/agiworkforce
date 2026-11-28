@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { normalizeBillingPlanTier, type RateCardFeature } from '@agiworkforce/types';
 
@@ -13,6 +14,7 @@ import {
 } from '@/lib/services/cogs-ledger-service';
 import { CreditService, ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { isFreePlanTier } from '@/lib/services/free-trial-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 import {
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
@@ -166,14 +168,27 @@ export type SearchChargeReservationOutcome =
  */
 export type SearchChargeScope = 'tool' | 'grounding' | 'places' | 'images';
 
+const SEARCH_KEY_DIGEST_CHARS = 48;
+
 export function searchChargeIdempotencyKey(
   requestId: string,
   callRef: number | string,
   scope: SearchChargeScope = 'tool',
 ): string {
-  return scope === 'tool'
-    ? `search:${requestId}:${callRef}`
-    : `search:${requestId}:${scope}:${callRef}`;
+  const key =
+    scope === 'tool' ? `search:${requestId}:${callRef}` : `search:${requestId}:${scope}:${callRef}`;
+  if (isManagedUsageIdempotencyKey(key)) return key;
+  const digest = createHash('sha256').update(key).digest('hex').slice(0, SEARCH_KEY_DIGEST_CHARS);
+  return `search.${digest}`;
+}
+
+/**
+ * Grounding is priced after the model already ran it, so a hold that cannot be
+ * placed queues the charge; every other scope is held before the call runs and
+ * is refused instead.
+ */
+function callRunsBeforeHold(scope: SearchChargeScope): boolean {
+  return scope === 'grounding';
 }
 
 export interface SearchReservationInput {
@@ -257,6 +272,29 @@ export async function reserveSearchCharge(
       );
       return { outcome: 'refused', error: managed };
     }
+    if (!callRunsBeforeHold(scope)) {
+      logger.error(
+        {
+          event: 'search_charge_unheld',
+          error,
+          userId: input.userId,
+          code: managed?.code ?? null,
+          feature: input.feature,
+          chargeMicrousd,
+        },
+        '[web-search] search charge could not be held; the call will not run',
+      );
+      return {
+        outcome: 'refused',
+        error:
+          managed ??
+          new ManagedUsageRequestError(
+            'Search billing is unavailable right now.',
+            503,
+            'search_billing_unavailable',
+          ),
+      };
+    }
     logger.error(
       {
         event: 'search_charge_deferred',
@@ -266,7 +304,7 @@ export async function reserveSearchCharge(
         feature: input.feature,
         chargeMicrousd,
       },
-      '[web-search] search charge could not be held; the call runs and its charge is queued',
+      '[web-search] grounding charge could not be held; its charge is queued',
     );
     return { outcome: 'admitted', admission: { kind: 'deferred', charge } };
   }

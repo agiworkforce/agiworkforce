@@ -356,14 +356,50 @@ describe('reserveSearchCharge', () => {
     expect((await reserveSearchCharge(reserveInput)).outcome).toBe('refused');
   });
 
-  it('lets the call run and queues its charge when billing itself is unreachable', async () => {
+  it('keeps the key inside the ledger bound however long the request key is', () => {
+    const requestId = `r${'x'.repeat(127)}`;
+    const keys = [
+      searchChargeIdempotencyKey(requestId, 1),
+      searchChargeIdempotencyKey(requestId, 2),
+      searchChargeIdempotencyKey(requestId, 'call_abc', 'places'),
+      searchChargeIdempotencyKey(`${requestId.slice(0, -1)}y`, 1),
+    ];
+    for (const key of keys) expect(key).toMatch(/^[A-Za-z0-9._:-]{8,128}$/);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(searchChargeIdempotencyKey(requestId, 1)).toBe(searchChargeIdempotencyKey(requestId, 1));
+  });
+
+  it('holds a search whose request key is at the ledger limit instead of skipping admission', async () => {
+    const requestId = `r${'x'.repeat(127)}`;
+    const outcome = await reserveSearchCharge({ ...reserveInput, requestId });
+    expect(outcome.outcome).toBe('admitted');
+    if (outcome.outcome === 'admitted') expect(outcome.admission.kind).toBe('reserved');
+    const held = reserveManagedUsageRequest.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(held['idempotencyKey']).toMatch(/^[A-Za-z0-9._:-]{8,128}$/);
+  });
+
+  it('refuses a search whose hold fails for any other reason, never running it unheld', async () => {
     reserveManagedUsageRequest.mockRejectedValue(new Error('billing down'));
-    await expect(reserveSearchCharge(reserveInput)).resolves.toEqual({
+    expect((await reserveSearchCharge(reserveInput)).outcome).toBe('refused');
+    reserveManagedUsageRequest.mockRejectedValue(
+      new TestManagedUsageRequestError('bad key', 400, 'invalid_idempotency_key'),
+    );
+    expect((await reserveSearchCharge({ ...reserveInput, scope: 'places' })).outcome).toBe(
+      'refused',
+    );
+    expect((await reserveSearchCharge({ ...reserveInput, scope: 'images' })).outcome).toBe(
+      'refused',
+    );
+  });
+
+  it('queues the charge of grounding the model already ran when its hold cannot be placed', async () => {
+    reserveManagedUsageRequest.mockRejectedValue(new Error('billing down'));
+    await expect(reserveSearchCharge({ ...reserveInput, scope: 'grounding' })).resolves.toEqual({
       outcome: 'admitted',
       admission: {
         kind: 'deferred',
         charge: {
-          idempotencyKey: 'search:req-1:1',
+          idempotencyKey: 'search:req-1:grounding:1',
           chargeMicrousd: PERPLEXITY_CHARGE_MICROUSD,
           provider: 'perplexity',
           feature: 'web_search_perplexity',
@@ -455,9 +491,9 @@ describe('settleSearchCall', () => {
     expect(resolveCogsUnits('tool', usage)).toEqual({ unitBasis: 'request', units: 2 });
   });
 
-  it('queues the charge of a call whose hold could not be placed', async () => {
+  it('queues the charge of a grounding call whose hold could not be placed', async () => {
     reserveManagedUsageRequest.mockRejectedValue(new Error('billing down'));
-    const outcome = await reserveSearchCharge(reserveInput);
+    const outcome = await reserveSearchCharge({ ...reserveInput, scope: 'grounding' });
     if (outcome.outcome !== 'admitted') throw new Error('expected an admission');
 
     await settleSearchCall(settlement(outcome.admission));
@@ -467,7 +503,7 @@ describe('settleSearchCall', () => {
       expect.objectContaining({
         userId: 'user-1',
         amountMicrousd: PERPLEXITY_CHARGE_MICROUSD,
-        idempotencyKey: 'user-1:reconciliation:search:req-1:1:deferred',
+        idempotencyKey: 'user-1:reconciliation:search:req-1:grounding:1:deferred',
       }),
       db,
     );

@@ -155,28 +155,10 @@ export async function generateManagedImage(
   const entitlement = await resolveEntitlementBundle((await input.scope()).db, userId);
   const subscription = entitlement.subscription;
 
-  if (!subscription) {
-    return NextResponse.json(
-      {
-        error: {
-          message: 'No active subscription found. Please subscribe to use image generation.',
-          type: 'invalid_request_error',
-          code: 'subscription_required',
-        },
-      },
-      {
-        status: 403,
-        headers,
-      },
-    );
-  }
-
-  const subscriptionAccess = await evaluateManagedComputeSubscriptionAccess(
-    (await input.scope()).db,
-    userId,
-    subscription,
-  );
-  if (!subscriptionAccess.allowed) {
+  const subscriptionAccess = subscription
+    ? await evaluateManagedComputeSubscriptionAccess((await input.scope()).db, userId, subscription)
+    : null;
+  if (subscriptionAccess && !subscriptionAccess.allowed) {
     return NextResponse.json(
       {
         error: {

@@ -326,6 +326,11 @@ export const rateLimitConfigs = {
     window: '1 m',
     failClosed: false,
   },
+  'source-favicon': {
+    limit: 600,
+    window: '1 m',
+    failClosed: false,
+  },
   'code-provider-proxy': {
     limit: 120,
     window: '1 m', // one managed sandbox's coding-agent LLM calls, generous for an active turn
@@ -1055,6 +1060,9 @@ async function resolveVerifiedUserBucket(request: NextRequest): Promise<string |
     if (!token || token.startsWith('sk_live_') || token.startsWith('sk_test_')) return null;
 
     try {
+      const { verifyDeveloperTokenSignature } = await import('./server/developer-token');
+      const developer = verifyDeveloperTokenSignature(token);
+      if (developer) return `user:${developer.userId}`;
       const { verifyRequestSessionToken } = await import('./server/native-session-token');
       const claims = await verifyRequestSessionToken(request, token);
       return claims ? `user:${claims.subject}` : null;

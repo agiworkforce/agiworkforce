@@ -156,7 +156,7 @@ describe('Credits Balance API', () => {
     });
 
     describe('Subscription Check', () => {
-      it('should return 403 when no subscription found', async () => {
+      it('answers a Free account that has no subscription row as Free, not as forbidden', async () => {
         vi.mocked(SubscriptionService.getSubscription).mockResolvedValue(null);
 
         const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
@@ -164,10 +164,15 @@ describe('Credits Balance API', () => {
         });
 
         const response = await GET(request);
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(200);
 
         const data = await response.json();
-        expect(data.error.code).toBe('subscription_required');
+        expect(data.subscription).toMatchObject({
+          plan_tier: 'free',
+          status: 'active',
+          current_period_end: null,
+        });
+        expect(data.credits.usage_visible).toBe(false);
       });
     });
 
@@ -281,7 +286,7 @@ describe('Credits Balance API', () => {
     });
 
     describe('Error Handling', () => {
-      it('should handle subscription service errors gracefully', async () => {
+      it('answers unavailable, never forbidden, when the subscription service fails', async () => {
         vi.mocked(SubscriptionService.getSubscription).mockRejectedValue(
           new Error('Service error'),
         );
@@ -291,7 +296,8 @@ describe('Credits Balance API', () => {
         });
 
         const response = await GET(request);
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(503);
+        expect((await response.json()).error.code).toBe('entitlement_unavailable');
       });
 
       it('should handle balance service errors gracefully', async () => {
