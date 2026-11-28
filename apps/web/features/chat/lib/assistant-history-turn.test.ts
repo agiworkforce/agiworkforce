@@ -4,7 +4,6 @@ import {
   EMPTY_ASSISTANT_TURN_HISTORY_TEXT,
   cardOnlyAssistantTurnContent,
   fillEmptyAssistantTurns,
-  shownCardsHistoryTurn,
 } from './assistant-history-turn';
 
 const PLACEHOLDER = String.fromCharCode(0x200b);
@@ -64,75 +63,6 @@ describe('cardOnlyAssistantTurnContent', () => {
         role: 'assistant',
         content: 'Here they are.',
         metadata: { interactiveCards: [{ fallback: { headline: 'Map', text: 'x' } }] },
-      }),
-    ).toBeNull();
-    expect(
-      shownCardsHistoryTurn({
-        role: 'assistant',
-        content: 'A few questions first.',
-        metadata: {
-          interactiveCards: [
-            { kind: 'clarify.v1', fallback: { headline: 'Trip questions', text: '' } },
-          ],
-        },
-      }),
-    ).toBeNull();
-  });
-});
-
-describe('shownCardsHistoryTurn', () => {
-  it('tells the next turn which card a reply with text showed', () => {
-    expect(
-      shownCardsHistoryTurn({
-        role: 'assistant',
-        content: 'Your DNS quiz is ready above.',
-        metadata: {
-          interactiveCards: [
-            {
-              kind: 'quiz.v1',
-              fallback: { headline: 'DNS Resolution Quiz', text: '' },
-              producedBy: { toolCallId: 'call_1', toolName: 'create_quiz' },
-            },
-          ],
-        },
-      }),
-    ).toEqual({
-      role: 'user',
-      content:
-        'The previous assistant reply called "create_quiz", which succeeded, and showed the user ' +
-        'this card: "DNS Resolution Quiz". It is still on screen above.',
-    });
-  });
-
-  it('adds nothing for a reply without cards or a text-free reply', () => {
-    expect(shownCardsHistoryTurn({ role: 'assistant', content: 'Plain answer.' })).toBeNull();
-    expect(
-      shownCardsHistoryTurn({
-        role: 'assistant',
-        content: '',
-        metadata: {
-          interactiveCards: [{ kind: 'quiz.v1', fallback: { headline: 'Quiz', text: '' } }],
-        },
-      }),
-    ).toBeNull();
-    expect(
-      shownCardsHistoryTurn({
-        role: 'user',
-        content: 'Make a quiz',
-        metadata: {
-          interactiveCards: [{ kind: 'quiz.v1', fallback: { headline: 'Quiz', text: '' } }],
-        },
-      }),
-    ).toBeNull();
-    expect(
-      shownCardsHistoryTurn({
-        role: 'assistant',
-        content: 'A few questions first.',
-        metadata: {
-          interactiveCards: [
-            { kind: 'clarify.v1', fallback: { headline: 'Trip questions', text: '' } },
-          ],
-        },
       }),
     ).toBeNull();
   });
