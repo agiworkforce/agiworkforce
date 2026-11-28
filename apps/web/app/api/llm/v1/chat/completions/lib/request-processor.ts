@@ -1012,6 +1012,10 @@ const RE_OFFICE_CREATION_ACTION =
   /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat|put|save|write|give|turn|compile|organi[sz]e|draft|fill|format|send)\b/i;
 const RE_OFFICE_CREATION_ARTIFACT =
   /\.(docx|pptx|xlsx|pdf|csv)\b|\b(word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
+// "Word" names the app only when capitalised before a document noun ("a one-page Word
+// summary"); a lowercase "one-word summary" asks for no file.
+const RE_OFFICE_CREATION_WORD_FILE =
+  /\bWord (?:docs?|documents?|files?|summary|report|memo|letter|brief|handout|version|copy)\b|\b(?:MS|Microsoft) Word\b/;
 // A file named as where the answer goes ("put them in a spreadsheet", "as a
 // Word document") asks for the file whatever the verb. Without the tool the
 // model can only say it cannot attach one.
@@ -1099,7 +1103,8 @@ export function applyImplicitManagedToolIntent(
     request.office_creation === undefined &&
     ((RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
       (RE_OFFICE_CREATION_ARTIFACT.test(context.prompt) ||
-        RE_TEXT_FILE_ARTIFACT.test(context.prompt))) ||
+        RE_TEXT_FILE_ARTIFACT.test(context.prompt) ||
+        RE_OFFICE_CREATION_WORD_FILE.test(context.prompt))) ||
       RE_OFFICE_CREATION_DELIVERY.test(context.prompt))
   ) {
     request.office_creation = true;
@@ -1738,7 +1743,6 @@ export function applyItineraryToolCapability(
     surface: CloudChatSurface;
     toolsCapable: boolean;
     userMessage: string;
-    placesAvailable: boolean;
     stableTools?: boolean;
   },
 ): TurnToolOffer {
@@ -1746,7 +1750,6 @@ export function applyItineraryToolCapability(
     !CARD_TOOL_SURFACES.has(params.surface) ||
     !params.toolsCapable ||
     !request.stream ||
-    !params.placesAvailable ||
     !request.x_interactive_cards?.supported.includes(ITINERARY_CARD_KIND) ||
     !offeredForConversation(params.stableTools === true, () => asksForItinerary(params.userMessage))
   ) {
@@ -6254,7 +6257,6 @@ async function processAdmittedRequest(
     surface: chatSurface,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
-    placesAvailable,
     stableTools: stableCardTools,
   });
   const itineraryOffered =

@@ -3122,6 +3122,9 @@
     "admitFreeModelPromotionTurn": [
       "apps/web/app/api/llm/v1/chat/completions/lib/free-model-promotion-turn.ts"
     ],
+    "admitInteractiveCard": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "admitLiveDeveloperProjectForKey": [
       "apps/web/lib/services/developer-project-service.ts"
     ],
@@ -3372,6 +3375,9 @@
     ],
     "AFFECTED_TESTS_COMMAND": [
       "scripts/check-model-change-suites.mjs"
+    ],
+    "affectedClosure": [
+      "scripts/evidence-affected.mjs"
     ],
     "affects_turn_status": [
       "crates/agiworkforce-protocol/src/protocol.rs"
@@ -9970,9 +9976,15 @@
     "assertWritable": [
       "apps/desktop/electron/runtime/pathGuard.ts"
     ],
+    "assess": [
+      "scripts/evidence-affected.mjs"
+    ],
     "assessModelSwitchCache": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/model-switch-cache.ts"
+    ],
+    "assessRecord": [
+      "scripts/lib/verification-records.mjs"
     ],
     "assessRisk": [
       "apps/web/lib/server/risk-signals.ts"
@@ -17450,6 +17462,9 @@
     "CapabilityUnavailable": [
       "apps/mobile/src/lib/Capabilities.tsx"
     ],
+    "capInteractiveCards": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "CapModal": [
       "apps/desktop/src/features/v3/CapModal.tsx",
       "apps/desktop/src/features/v3/index.ts"
@@ -23017,6 +23032,9 @@
       "apps/desktop/electron/runtime/developerSessionService.ts",
       "apps/web/features/desktop-host/index.ts",
       "apps/web/features/desktop-host/lib/runtime-client.ts"
+    ],
+    "closedFlawIds": [
+      "scripts/flaw-closure-message.mjs"
     ],
     "closeErasureTombstone": [
       "apps/web/lib/server/account-erasure.ts"
@@ -29227,7 +29245,8 @@
       "packages/contracts/types/src/index.ts"
     ],
     "CONCEPT_REGISTRY_PATH": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "CONCEPT_SOURCE": [
       "scripts/check-domain-ownership.mjs"
@@ -32464,6 +32483,9 @@
     ],
     "ContextFileResolver": [
       "apps/extension-vscode/src/data/contextExclusion.ts"
+    ],
+    "contextFingerprint": [
+      "scripts/lib/verification-records.mjs"
     ],
     "ContextHandoffActionResult": [
       "apps/extension/src/features/context-handoff/index.ts"
@@ -36515,6 +36537,9 @@
     "currentConnectorReturnPath": [
       "apps/web/features/connectors/hooks/use-connectors.ts"
     ],
+    "currentEnvironment": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "currentLifecycleStage": [
       "packages/contracts/types/src/lifecycle-status.ts"
     ],
@@ -37819,7 +37844,8 @@
       "scripts/check-security-helpers.mjs"
     ],
     "declaredMaturity": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "declaredMemberSize": [
       "apps/web/lib/security/archive-bounds.ts"
@@ -37975,6 +38001,9 @@
     ],
     "decorateCitations": [
       "apps/extension/src/features/side-panel/sources.ts"
+    ],
+    "DECORATIVE_INTERACTIVE_CARD_KINDS": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "decrypt": [
       "apps/desktop/src-tauri/src/sys/security/master_password_encryption.rs"
@@ -39214,6 +39243,9 @@
     "DEFAULT_REASONING_TOKEN_BILLING_CLASS": [
       "packages/ai/model-registry/generated/registry.ts"
     ],
+    "DEFAULT_RECHECK_DAYS": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "default_remote_url": [
       "apps/cli/src/repo/layout.rs"
     ],
@@ -40401,6 +40433,9 @@
     "DependencyCategory": [
       "apps/web/lib/config/dependency-readiness.ts"
     ],
+    "dependencyClosure": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "DependencyContext": [
       "apps/web/features/plugins/server/directory/dependencies.ts"
     ],
@@ -40577,6 +40612,9 @@
     "DeriveArtifactsOptions": [
       "packages/platform/artifacts/src/artifact-derivation.ts"
     ],
+    "deriveCell": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "deriveChildContext": [
       "packages/client/client-runtime/src/context/agentContext.ts",
       "packages/client/client-runtime/src/context/index.ts",
@@ -40655,6 +40693,9 @@
     "deriveManagedFile": [
       "packages/contracts/types/src/file-model.ts",
       "packages/platform/files/src/index.ts"
+    ],
+    "deriveMatrix": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "DeriveMessageArtifacts": [
       "packages/ui/unified-chat/src/lib/types.ts"
@@ -42528,6 +42569,9 @@
     "DeveloperModelUnreachable": [
       "packages/contracts/local-runtime/src/developer-sessions.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "developerNames": [
+      "scripts/check-developer-paths.mjs"
     ],
     "DeveloperPlanStep": [
       "crates/agiworkforce-protocol/bindings/DeveloperPlanStep.ts",
@@ -50104,6 +50148,9 @@
       "apps/web/lib/connectors/org-shared-catalog-cache.ts",
       "apps/web/lib/user-connector-tools.ts"
     ],
+    "EVIDENCE_KEYS": [
+      "scripts/check-surface-feature-matrix.mjs"
+    ],
     "EvidenceSpan": [
       "apps/web/features/security-scan/server/findings.ts"
     ],
@@ -52544,7 +52591,8 @@
     ],
     "FEATURE_REGISTRY_PATH": [
       "scripts/check-interaction-modes.mjs",
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "FEATURE_RELEASE_BLOCKERS": [
       "packages/contracts/types/src/feature-release.ts"
@@ -54345,6 +54393,9 @@
     "findDevAccountUserId": [
       "apps/web/scripts/dev-accounts/clerk.ts"
     ],
+    "findDeveloperPaths": [
+      "scripts/check-developer-paths.mjs"
+    ],
     "findDevtoolsActivation": [
       "apps/desktop/scripts/check-no-devtools.mjs"
     ],
@@ -54777,6 +54828,9 @@
     ],
     "findWriteOnlyStorageKeys": [
       "scripts/check-surface-invariants.mjs"
+    ],
+    "fingerprint": [
+      "scripts/lib/verification-records.mjs"
     ],
     "fingerprintCloudAgentOperation": [
       "apps/web/lib/services/cloud-agent-execution-service.ts"
@@ -58342,7 +58396,8 @@
       "apps/cli/src/cloud/image.rs",
       "apps/desktop/src-tauri/src/core/embeddings/generator.rs",
       "apps/desktop/src-tauri/src/sys/api/oauth.rs",
-      "apps/web/scripts/generate-third-party-notices.mjs"
+      "apps/web/scripts/generate-third-party-notices.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "generate_agent_id": [
       "apps/cli/src/features/a2a/mod.rs"
@@ -58797,6 +58852,9 @@
     ],
     "generator": [
       "apps/desktop/src-tauri/src/core/embeddings/mod.rs"
+    ],
+    "GENERATOR_PATH": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "GENERIC_CODE_EXECUTION_UNAVAILABLE": [
       "apps/web/lib/e2b/unavailability.ts"
@@ -66435,6 +66493,9 @@
     "ids_for_close": [
       "apps/desktop/gpui/src/terminal.rs"
     ],
+    "idsMissingFromMessage": [
+      "scripts/flaw-closure-message.mjs"
+    ],
     "IF_MATCH_HEADER": [
       "apps/web/lib/server/workspace-revision.ts"
     ],
@@ -67179,6 +67240,9 @@
     ],
     "ImportedTextFormat": [
       "packages/contracts/types/src/memory-import.ts"
+    ],
+    "importersOf": [
+      "scripts/evidence-affected.mjs"
     ],
     "importFromJsonString": [
       "apps/desktop/src/api/memory.ts"
@@ -68177,6 +68241,9 @@
     ],
     "InputWatchLease": [
       "apps/extension/src/features/computer-use/inputWatch.ts"
+    ],
+    "inScope": [
+      "scripts/check-developer-paths.mjs"
     ],
     "inSeedOrder": [
       "apps/web/scripts/dev-accounts/catalog.ts"
@@ -72497,6 +72564,9 @@
     "isPriceIdRegistered": [
       "apps/web/lib/price-tier-mapping.ts"
     ],
+    "isPrimaryInteractiveCardKind": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "isPrivacyMode": [
       "packages/contracts/types/src/trust-mode-contract.ts"
     ],
@@ -73730,6 +73800,9 @@
     "ITINERARY_CARD_KIND": [
       "apps/web/lib/places/itinerary-tool.ts"
     ],
+    "ITINERARY_DAY_LABEL_MAX_LENGTH": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "ITINERARY_MAP_UNAVAILABLE_MESSAGE": [
       "apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx"
     ],
@@ -73760,13 +73833,28 @@
     "ItineraryCardProps": [
       "apps/web/features/chat/components/messages/cards/ItineraryCard.tsx"
     ],
+    "ItineraryDay": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "itineraryDays": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "ItineraryExecutionContext": [
       "apps/web/lib/places/itinerary-tool.ts"
+    ],
+    "itineraryPlaceNotice": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "ItineraryPlaceNotice": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "ItineraryRoute": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
     "ItineraryRouteLeg": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "itineraryRouteNotice": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
     "ItineraryStop": [
@@ -75202,12 +75290,18 @@
     "ledger_items": [
       "knowledge-base/tools/kb_lib.py"
     ],
+    "LEDGER_PATH": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "LEDGER_REPLAY_SCENARIOS": [
       "apps/web/lib/services/__tests__/billing-ledger-replay-scenarios.ts"
     ],
     "LEDGER_SCHEMA_VERSION": [
       "tools/evals/scripts/measurement-integrity.d.mts",
       "tools/evals/scripts/measurement-integrity.mjs"
+    ],
+    "LEDGER_STATUSES": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "LEDGER_TABLE": [
       "scripts/check-ledger-postings.mjs"
@@ -75217,6 +75311,9 @@
     ],
     "ledgerCentsFromMicrousd": [
       "apps/web/lib/services/credit-service.ts"
+    ],
+    "ledgerContradiction": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "ledgerDigest": [
       "scripts/lib/neon-migrations.mjs"
@@ -75234,6 +75331,9 @@
     "ledgerPromptStamps": [
       "packages/ai/routing/src/promotion/index.ts",
       "packages/ai/routing/src/promotion/prompt-release.ts"
+    ],
+    "ledgerRollup": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "LedgerRow": [
       "apps/web/features/marketing/components/LandingSections.tsx",
@@ -78438,6 +78538,9 @@
     "loadGaps": [
       "scripts/check-capability-advertisement.mjs"
     ],
+    "loadGraph": [
+      "scripts/evidence-affected.mjs"
+    ],
     "loadImageDataUrl": [
       "apps/extension/src/features/side-panel/generatedFiles.ts"
     ],
@@ -78477,6 +78580,9 @@
     ],
     "loadLabels": [
       "tools/evals/semantic-decisions/suites/score.mts"
+    ],
+    "loadLedgerCells": [
+      "scripts/evidence-affected.mjs"
     ],
     "loadLegacyWorkspaceFacts": [
       "apps/extension-vscode/src/memory/memoryStore.ts"
@@ -78575,6 +78681,9 @@
     "loadPendingLocalDataReset": [
       "apps/mobile/storage/localDataReset.ts"
     ],
+    "loadPlaceholders": [
+      "scripts/check-developer-paths.mjs"
+    ],
     "loadPluginCatalog": [
       "apps/web/features/plugins/server/registry-source.ts"
     ],
@@ -78607,6 +78716,12 @@
     ],
     "loadReadAloudSettings": [
       "apps/extension/src/features/read-aloud/index.ts"
+    ],
+    "loadRecordedResults": [
+      "scripts/evidence-affected.mjs"
+    ],
+    "loadRecords": [
+      "scripts/lib/verification-records.mjs"
     ],
     "loadRegistry": [
       "scripts/check-concept-registry.mjs",
@@ -83619,6 +83734,10 @@
     "MAP_FOCUS_ZOOM": [
       "apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx"
     ],
+    "MAP_PATH": [
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "MAP_PROVIDER_LABEL": [
       "apps/mobile/src/features/settings/general/MapProviderScreen.tsx"
     ],
@@ -84566,7 +84685,8 @@
       "packages/ui/unified-chat/src/lib/math-markup.ts"
     ],
     "MATRIX_PATH": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "MATRIX_PROVIDERS": [
       "scripts/check-capability-consumption.mjs"
@@ -89416,6 +89536,9 @@
     "methods": [
       "crates/agiworkforce-mcp/tests/support/mod.rs"
     ],
+    "METHODS": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "METRIC_LABEL_BOUND": [
       "apps/web/lib/observability/cardinality.ts"
     ],
@@ -93955,6 +94078,9 @@
     "not_found": [
       "crates/agiworkforce-app-server/src/developer_sessions.rs"
     ],
+    "NOT_IN_REGISTRY": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "NOT_INCLUDED_IN_PLAN": [
       "apps/mobile/services/failureCopy.ts"
     ],
@@ -97385,6 +97511,9 @@
       "apps/web/lib/prompts/instruction-precedence.ts",
       "packages/contracts/context/src/instruction-precedence.ts"
     ],
+    "orderInteractiveCards": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "orderLoadersByBudgetPriority": [
       "packages/platform/context-engine/src/engine.ts"
     ],
@@ -97957,6 +98086,9 @@
     ],
     "outcomeOf": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
+    ],
+    "OUTCOMES": [
+      "scripts/lib/verification-records.mjs"
     ],
     "outcomeUnknownMessage": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-idempotency.ts"
@@ -106902,6 +107034,9 @@
     "primary_display": [
       "apps/desktop/src-tauri/src/automation/computer_use/control.rs"
     ],
+    "PRIMARY_INTERACTIVE_CARD_KINDS": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "PRIMARY_OWNER_DEFINITION": [
       "apps/web/features/workspace-console/components/WorkspaceRoles.tsx"
     ],
@@ -111960,6 +112095,7 @@
       "crates/agiworkforce-protocol/src/code_drafts.rs",
       "scripts/check-attachment-class-coverage.mjs",
       "scripts/collect-linux-sandbox-metadata.py",
+      "scripts/generate-surface-feature-matrix.mjs",
       "scripts/lib/managed-safety-floor.mjs",
       "scripts/lib/ui-systems.mjs"
     ],
@@ -112923,7 +113059,7 @@
       "apps/web/lib/feature-flags/flag-config.ts"
     ],
     "readFeatureRegistry": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "readFieldPath": [
       "apps/web/lib/automation/field-conditions.ts"
@@ -113166,6 +113302,9 @@
     "readJobQueueStats": [
       "apps/web/lib/jobs/job-service.ts"
     ],
+    "readJson": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "readJsonBody": [
       "apps/web/lib/read-json-body.ts"
     ],
@@ -113200,6 +113339,7 @@
       "apps/web/lib/services/organization-policy-service.ts"
     ],
     "readLedger": [
+      "scripts/generate-surface-feature-matrix.mjs",
       "tools/evals/scripts/measurement-integrity.d.mts",
       "tools/evals/scripts/measurement-integrity.mjs"
     ],
@@ -113799,6 +113939,9 @@
     "readRecordKeys": [
       "scripts/check-feature-maturity.mjs"
     ],
+    "readRecords": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "readRedisWithinBudget": [
       "apps/web/lib/server/bounded-redis-read.ts"
     ],
@@ -114258,7 +114401,8 @@
     "readSurfaces": [
       "scripts/check-capability-consumption.mjs",
       "scripts/check-client-handshake.mjs",
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "readSuspensionAppeal": [
       "apps/web/features/support/lib/ticket-client.ts"
@@ -115656,6 +115800,9 @@
       "apps/web/lib/server/chat-file-preparation/index.ts",
       "apps/web/lib/server/chat-file-preparation/progress-store.ts"
     ],
+    "recordProblems": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "recordProductAnalyticsEvents": [
       "apps/web/lib/server/product-analytics.ts"
     ],
@@ -115705,6 +115852,9 @@
     "recordRoutingDecision": [
       "apps/web/lib/observability/metrics.ts",
       "apps/web/lib/services/model-rollout/routing-decision-trace-service.ts"
+    ],
+    "RECORDS": [
+      "scripts/lib/verification-records.mjs"
     ],
     "recordScanAttempt": [
       "apps/web/lib/server/chat-file-intake/store.ts"
@@ -116765,6 +116915,9 @@
       "apps/cli/src/features/exec/tools/registry.rs",
       "apps/desktop/src-tauri/src/core/agent/triggers.rs",
       "apps/web/instrumentation.ts"
+    ],
+    "REGISTER": [
+      "scripts/flaw-closure-message.mjs"
     ],
     "register_additional_workspace_root": [
       "apps/cli/src/path_security.rs"
@@ -118911,7 +119064,8 @@
       "apps/web/lib/e2b/page-render.ts"
     ],
     "RENDERED_PATH": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "RenderedBody": [
       "packages/ui/ui/src/directory/index.ts",
@@ -119046,7 +119200,11 @@
       "scripts/generate-doc-matrices.mjs"
     ],
     "renderMatrix": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
+    "renderMatrixJson": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "renderMcpServerDetails": [
       "apps/extension-vscode/src/features/surfaces/mcpServerDetails.ts"
@@ -119476,6 +119634,7 @@
       "scripts/check-voice-session-parity.mjs",
       "scripts/check-workflow-hardening.mjs",
       "scripts/compliance/collect-soc2-evidence.mjs",
+      "scripts/generate-surface-feature-matrix.mjs",
       "scripts/lib/comment-scan.mjs",
       "scripts/lib/project-context-boundary.mjs",
       "scripts/lib/research-run-bounds.mjs",
@@ -131730,6 +131889,9 @@
     "seedPublicFixtures": [
       "scripts/public-runtime/database.mjs"
     ],
+    "seedsFor": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "seedText": [
       "packages/ui/unified-chat/src/composer-editor/__tests__/harness.ts"
     ],
@@ -131758,7 +131920,8 @@
       "packages/ui/ui/src/primitives/SegmentedControl.tsx"
     ],
     "segments": [
-      ".agents/skills/pdf-creation/scripts/pdfbuild.py"
+      ".agents/skills/pdf-creation/scripts/pdfbuild.py",
+      ".claude/hooks/heavy-job-gate.py"
     ],
     "segmentsForPlans": [
       "apps/web/lib/support/doc-metadata.ts"
@@ -141208,7 +141371,8 @@
       "apps/desktop/gpui/src/ui/ext_updates.rs"
     ],
     "STATE_LABELS": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "state_path": [
       "apps/cli/src/cloud/state.rs"
@@ -144717,7 +144881,8 @@
       "apps/web/lib/marketing-constants.ts"
     ],
     "SURFACES": [
-      "apps/web/features/marketing/components/landing/landing-content.ts"
+      "apps/web/features/marketing/components/landing/landing-content.ts",
+      "scripts/lib/verification-records.mjs"
     ],
     "SURFACES_SECTION": [
       "apps/web/features/marketing/components/landing/landing-content.ts"
@@ -158676,6 +158841,9 @@
     ],
     "verification": [
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx"
+    ],
+    "verificationFor": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "verificationLifetimeSeconds": [
       "apps/web/lib/server/account-security/gate.ts"

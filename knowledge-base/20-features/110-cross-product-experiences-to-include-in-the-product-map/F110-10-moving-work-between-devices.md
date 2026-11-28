@@ -323,6 +323,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - Whether the desktop and VS Code point the CLI app server at the same session directory in every install.
 - How the web app on desktop reacts when the CLI binary is missing.
 - Whether desktop-to-web chat sync for the Electron window differs from the browser (it shows the hosted web app).
-- The relay's rate and approval behaviour (relay not deployed per owner memory; not a repo fact).
+- The relay's rate and approval behaviour (relay not deployed per R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 - Empty and error states of the VS Code session list.
 - Whether the chat sync route enforces any plan limit beyond workspace policy.

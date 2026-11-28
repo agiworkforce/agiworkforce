@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install dependencies and make one compiled web build in the web-lane worktree.
+# Install dependencies and make one compiled web build in the checkout named by AGI_CHECKOUT.
 # Usage: install-build.sh [skip-install]
 set -u
 W=${AGI_CHECKOUT:-$(git -C "$(dirname "$0")" rev-parse --show-toplevel)}

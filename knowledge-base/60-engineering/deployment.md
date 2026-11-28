@@ -81,11 +81,11 @@ Vercel build settings (pnpm version, build via `apps/web/scripts/build-with-chat
 
 ## Rules and traps
 
-**Never without the owner saying so in that message** [requirement] (memory deploy-and-release, owner instruction; AGENTS.md §9 for irreversible actions):
+**Never without the owner saying so in that message** [requirement] (AGENTS.md section 6; R-01 in docs/decisions/2026-11-28-recorded-founder-instructions.md):
 
 - Deploy to production or staging (Vercel CLI, workflow dispatch, rollback).
 - Apply a production migration. The runner needs `--confirm-production`.
-- Deploy or change Fly or the relay. Owner instruction: no Fly or relay deploy until told. [requirement] (owner memory no-fly-until-told). Note the web release gate wants a verified relay, so this can block an enabled production workflow. [inferred] from deploy-gates.json.
+- Deploy or change Fly or the relay. Owner instruction: no Fly or relay deploy until told. [requirement] (R-02 in docs/decisions/2026-11-28-recorded-founder-instructions.md). Note the web release gate wants a verified relay, so this can block an enabled production workflow. [inferred] from deploy-gates.json.
 - Push with `SKIP_PRE_PUSH=1` without disclosing it. [requirement] (docs/development/ci-and-deploys.md)
 - Hand-edit lockfiles or edit an applied migration. [requirement] (AGENTS.md §5, §12)
 
@@ -101,8 +101,8 @@ Vercel build settings (pnpm version, build via `apps/web/scripts/build-with-chat
 8. Staging is a preview build in the same Vercel project with its own Neon database, never a branch of production, and its own Clerk dev keys, Stripe test keys and Redis. `OPENROUTER_API_KEY` is Production only. Do not mark `NEXT_PUBLIC_*` values Sensitive. [requirement] (docs/development/ci-and-deploys.md). Nothing in the migrate tool checks that the staging database is not production. [requirement] (same file)
 9. A commit trailer `Deployment: hold` runs CI but blocks automatic deploys. Unknown directives fail closed. [requirement] (docs/development/ci-and-deploys.md); implemented in `scripts/production-deploy-scope.mjs --automatic-deployment` [requirement]
 10. There is no path that skips CI; a hotfix is a normal commit. Emergency levers are rollback, feature kill switches (`/api/admin/feature-flags/kill-switches`), or the laptop rollback script. [requirement] (docs/architecture/release-architecture.md:189-204)
-11. Build must happen before migrating (owner memory), so the migration is not applied for code that does not build. [requirement] (owner memory deploy-and-release)
-12. Vercel author-email block: a commit whose author email Vercel does not accept can be refused; the owner's memory records a fix. Details [unknown] from the repo.
+11. Build must happen before migrating, so the migration is not applied for code that does not build. [requirement] (R-03 in docs/decisions/2026-11-28-recorded-founder-instructions.md; docs/runbooks/release-rollback.md step 0e)
+12. Vercel author-email block: a commit whose author address is not verified on the deploying Vercel account is refused; the fix is in docs/development/troubleshooting.md (R-04 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 13. `vercel-ignore-build.sh` skips builds for docs, `.github`, other apps, `crates`, `services` etc. and fails open. It only matters if Git deployments are on, and `git.deploymentEnabled` is false. [code] (vercel-ignore-build.sh, vercel.json)
 14. Web-only coupling: the public Desktop shows the hosted web app, so a web deploy changes Desktop's renderer at once; mobile and extensions are older than the server for as long as users do not update. [requirement] (AGENTS.md §5; docs/architecture/release-architecture.md:130-139)
 15. Mobile rollback levers: server rollback, kill switch, version disable, `expo-updates` OTA, new store binary, raising minimum contract version (mobile does not show the update message; recorded gap). [requirement] (docs/runbooks/release-rollback.md:149-171)
@@ -128,7 +128,7 @@ Vercel build settings (pnpm version, build via `apps/web/scripts/build-with-chat
 - `docs/architecture/release-architecture.md` says signaling's artifact is 'A Fly.io deployment'. The code deploys Railway automatically after CI and Fly only by manual dispatch. [code] (.github/workflows/deploy-signaling-server.yml:224-243,292-309)
 - `scripts/neon-migrate.mjs` error message and help text list targets `local|ci|branch|production` and omit `staging`, but the allowed list includes staging. [code] (scripts/neon-migrate.mjs:111,126 vs scripts/lib/neon-migrations.mjs:16)
 - `docs/runbooks/release-rollback.md` says the rollback is 'approved' through the `production-web` environment; the architecture doc says approval is only 'where configured'. Whether any reviewer rule is actually applied is [unknown].
-- No document states who may deploy beyond 'a release operator'; the owner-only rule is in owner memory, not in a repo document.
+- Who may deploy: docs/development/ci-and-deploys.md, "Who may deploy" (R-01 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 - The 'executed' state is not recorded in the repo: no document records a real run of the staging gate, the canary, or the rollback drill result, so none of it is verified here.
 - Whether the `Deploy Production Surfaces` disable date is 2026-11-11 (runbook) or a different one (ci-and-deploys says only 'disabled_manually') is a minor inconsistency in dating.
 
@@ -158,7 +158,7 @@ Vercel build settings (pnpm version, build via `apps/web/scripts/build-with-chat
 | Client apps (CLI, Desktop Electron, mobile, VS Code, Chrome) are released by their own tags and cannot be rolled back; the only remedy is a new version, a kill switch or a version disable. | stated requirement | `docs/architecture/release-architecture.md:34-46,117-118`; `docs/runbooks/release-rollback.md:149-171` |
 | The release audit trail is table public.release_events (migration 0263), append-only and hash-chained, readable at /admin/releases and GET /api/admin/releases. | stated requirement | `docs/runbooks/release-rollback.md:15-28,128-140` |
 | api:GET /api/version reports the serving commit, deployment id, environment, region, migration state and a model registry digest. | read in the code | `apps/web/app/api/version/route.ts:1-45` |
-| Per owner instruction, nothing is deployed unless the owner says so in that message, and no Fly or relay deploy happens until told. | stated requirement | `owner memory files deploy-and-release.md and no-fly-until-told.md (not in repo)` (not found) |
+| Per owner instruction, nothing is deployed unless the owner says so in that message, and no Fly or relay deploy happens until told. | stated requirement | `docs/decisions/2026-11-28-recorded-founder-instructions.md` (R-01, R-02) |
 | vercel-ignore-build.sh skips builds when only docs, .github, other apps, crates, services or similar change, and builds on any doubt. | read in the code | `vercel-ignore-build.sh`; `vercel.json ignoreCommand` |
 | Pre-push hook runs the guard chain and affected lint and typecheck in a detached clean worktree of HEAD; SKIP_PRE_PUSH=1 is emergency only and must be disclosed. | stated requirement | `docs/development/ci-and-deploys.md local fast gate section` |
 | A separate artifact-sandbox origin is deployed by the same production workflow (deploy-sandbox) and its isolation headers are checked after promotion. | read in the code | `.github/workflows/deploy-production.yml:600-737`; `scripts/config/deploy-gates.json sandbox-isolation-headers` |
@@ -171,7 +171,7 @@ Vercel build settings (pnpm version, build via `apps/web/scripts/build-with-chat
 - Does the manual deploy run the same gates (canary, env reconcile, release-gate) as the workflow? No document says; the manual procedure is only described in outline.
 - Where is the staging origin served from, since no persistent origin or custom domain is required and the staging URL is only a hand-made alias?
 - Product choice: whether to re-enable the automatic workflows or keep manual owner-run deploys is undecided in the code.
-- The Vercel author-email block and fix are only in owner memory; the repo has no document for it.
+- The Vercel author-email block and its fix are in docs/development/troubleshooting.md (R-04 in docs/decisions/2026-11-28-recorded-founder-instructions.md).
 
 ## Project documents found out of date
 

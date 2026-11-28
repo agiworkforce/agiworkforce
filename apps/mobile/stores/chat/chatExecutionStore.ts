@@ -60,7 +60,12 @@ import {
   CONNECTION_LOST_FAILURE,
   StreamConnectionLostError,
 } from '@/services/streamConnectionLost';
-import type { InteractiveCard, InteractiveCardResponsePayload } from '@agiworkforce/types';
+import {
+  admitInteractiveCard,
+  INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+  type InteractiveCard,
+  type InteractiveCardResponsePayload,
+} from '@agiworkforce/types';
 import {
   parseInteractiveCardDelta,
   parseGeneratedFilesDelta,
@@ -3687,10 +3692,20 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
 
             if (delta.x_interactive_card) {
               const card = parseInteractiveCardDelta(delta.x_interactive_card);
-              if (card) {
-                const existing = turnInteractiveCards.findIndex((c) => c.cardId === card.cardId);
-                if (existing >= 0) turnInteractiveCards[existing] = card;
-                else turnInteractiveCards.push(card);
+              const admitted = card
+                ? admitInteractiveCard(
+                    turnInteractiveCards,
+                    card,
+                    INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+                  )
+                : turnInteractiveCards;
+              if (card && admitted !== turnInteractiveCards) {
+                for (const dropped of turnInteractiveCards) {
+                  if (!admitted.some((kept) => kept.cardId === dropped.cardId)) {
+                    delete turnCardTextOffsets[dropped.cardId];
+                  }
+                }
+                turnInteractiveCards.splice(0, turnInteractiveCards.length, ...admitted);
                 recordCardTextOffset(turnCardTextOffsets, card.cardId, newContent);
                 liveInteractiveCards = [...turnInteractiveCards];
               }

@@ -12,6 +12,10 @@ import {
   currencyPairCardBody,
   groupCurrencyCards,
   isResolvedPlace,
+  itineraryDays,
+  itineraryPlaceNotice,
+  itineraryRouteNotice,
+  orderInteractiveCards,
   legacyTranslationCardBody,
   weatherCardView,
   walkAnswerUiBlocks,
@@ -541,21 +545,23 @@ const ITINERARY_DIRECTIONS: Record<ItineraryTravelMode, string> = {
   bicycling: 'Cycling directions in Google Maps',
 };
 
-function unresolvedStopLabel(place: PlaceIdentity | undefined): string {
-  return place?.status === 'unresolved' &&
-    (place.reason === 'provider_error' || place.reason === 'rate_limited')
+function unresolvedStopLabel(place: PlaceIdentity | undefined): string | null {
+  const notice = itineraryPlaceNotice(place);
+  return notice === 'lookup_failed'
     ? 'Could not be looked up'
-    : 'Not found on the map';
+    : notice === 'not_found'
+      ? 'Not found on the map'
+      : null;
 }
 
 function itineraryRouteMessage(route: ItineraryCardBody['route']): string | null {
-  if (route.status === 'available' || route.reason === 'too_few_stops') return null;
-  if (route.reason === 'unresolved_stops') {
+  const notice = itineraryRouteNotice(route);
+  if (notice === 'missing_places' && route.status === 'unavailable') {
     return route.unresolvedStopCount === 1
       ? 'No route, because one place is missing from the map.'
       : `No route, because ${route.unresolvedStopCount} places are missing from the map.`;
   }
-  return 'No route is available for this plan.';
+  return notice === 'unavailable' ? 'No route is available for this plan.' : null;
 }
 
 export const ITINERARY_MAP_UNAVAILABLE_MESSAGE =
@@ -822,109 +828,134 @@ function ItineraryCard({
           </View>
         ) : null}
 
-        {body.stops.map((stop) => {
-          const place = body.places[stop.placeIndex];
-          const resolved = place && isResolvedPlace(place) ? place : null;
-          const selected = selectedPlace === stop.placeIndex;
-          return (
-            <View key={stop.id} testID="itinerary-stop" style={{ flexDirection: 'row', gap: 10 }}>
-              <View
+        {itineraryDays(body.stops).map((day) => (
+          <View key={day.stops[0]!.id} testID="itinerary-day" style={{ gap: 12 }}>
+            {day.label ? (
+              <Text
+                selectable
+                accessibilityRole="header"
                 style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  borderWidth: selected ? 2 : 0,
-                  borderColor: colors.textPrimary,
-                  backgroundColor: colors.teal,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  fontSize: typeScale.subhead,
+                  fontWeight: '600',
+                  color: colors.textPrimary,
                 }}
               >
-                <Text
-                  style={{
-                    color: colors.accentText,
-                    fontSize: typeScale.caption,
-                    fontWeight: '700',
-                  }}
+                {day.label}
+              </Text>
+            ) : null}
+            {day.stops.map((stop) => {
+              const place = body.places[stop.placeIndex];
+              const resolved = place && isResolvedPlace(place) ? place : null;
+              const selected = selectedPlace === stop.placeIndex;
+              const unresolved = unresolvedStopLabel(place);
+              return (
+                <View
+                  key={stop.id}
+                  testID="itinerary-stop"
+                  style={{ flexDirection: 'row', gap: 10 }}
                 >
-                  {stop.pin}
-                </Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                {stop.startTimeLabel ? (
-                  <Text selectable style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
-                    {stop.startTimeLabel}
-                  </Text>
-                ) : null}
-                {resolved && mapReady ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Show ${resolved.displayName} on the map`}
-                    accessibilityState={{ selected }}
-                    onPress={() => setSelectedPlace(stop.placeIndex)}
-                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      borderWidth: selected ? 2 : 0,
+                      borderColor: colors.textPrimary,
+                      backgroundColor: colors.teal,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
                   >
                     <Text
                       style={{
-                        fontSize: typeScale.subhead,
-                        fontWeight: '600',
-                        color: colors.textPrimary,
+                        color: colors.accentText,
+                        fontSize: typeScale.caption,
+                        fontWeight: '700',
                       }}
                     >
-                      {resolved.displayName}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <Text
-                    selectable
-                    style={{
-                      fontSize: typeScale.subhead,
-                      fontWeight: '600',
-                      color: colors.textPrimary,
-                    }}
-                  >
-                    {resolved
-                      ? resolved.displayName
-                      : place?.status === 'unresolved'
-                        ? place.query
-                        : ''}
-                  </Text>
-                )}
-                {resolved ? (
-                  <Text
-                    selectable
-                    style={{ fontSize: typeScale.caption, color: colors.textMuted }}
-                    numberOfLines={2}
-                  >
-                    {resolved.formattedAddress}
-                  </Text>
-                ) : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <AlertCircle size={12} color={colors.textSecondary} />
-                    <Text
-                      selectable
-                      style={{ fontSize: typeScale.caption, color: colors.textSecondary }}
-                    >
-                      {unresolvedStopLabel(place)}
+                      {stop.pin}
                     </Text>
                   </View>
-                )}
-                {stop.note ? (
-                  <Text
-                    selectable
-                    style={{
-                      fontSize: typeScale.footnote,
-                      lineHeight: 19,
-                      color: colors.textSecondary,
-                    }}
-                  >
-                    {stop.note}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-          );
-        })}
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    {stop.startTimeLabel ? (
+                      <Text
+                        selectable
+                        style={{ fontSize: typeScale.caption, color: colors.textMuted }}
+                      >
+                        {stop.startTimeLabel}
+                      </Text>
+                    ) : null}
+                    {resolved && mapReady ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Show ${resolved.displayName} on the map`}
+                        accessibilityState={{ selected }}
+                        onPress={() => setSelectedPlace(stop.placeIndex)}
+                        style={{ minHeight: 44, justifyContent: 'center' }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: typeScale.subhead,
+                            fontWeight: '600',
+                            color: colors.textPrimary,
+                          }}
+                        >
+                          {resolved.displayName}
+                        </Text>
+                      </Pressable>
+                    ) : (
+                      <Text
+                        selectable
+                        style={{
+                          fontSize: typeScale.subhead,
+                          fontWeight: '600',
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {resolved
+                          ? resolved.displayName
+                          : place?.status === 'unresolved'
+                            ? place.query
+                            : ''}
+                      </Text>
+                    )}
+                    {resolved ? (
+                      <Text
+                        selectable
+                        style={{ fontSize: typeScale.caption, color: colors.textMuted }}
+                        numberOfLines={2}
+                      >
+                        {resolved.formattedAddress}
+                      </Text>
+                    ) : unresolved ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <AlertCircle size={12} color={colors.textSecondary} />
+                        <Text
+                          selectable
+                          style={{ fontSize: typeScale.caption, color: colors.textSecondary }}
+                        >
+                          {unresolved}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {stop.note ? (
+                      <Text
+                        selectable
+                        style={{
+                          fontSize: typeScale.footnote,
+                          lineHeight: 19,
+                          color: colors.textSecondary,
+                        }}
+                      >
+                        {stop.note}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ))}
 
         {directions && routeLegs.length > 0 ? (
           <View style={{ gap: 8 }}>
@@ -1073,7 +1104,10 @@ export function InteractiveCardBlock({
     },
     [onSendMessage, canLoadManagedCloudTiles, savedChat, canRespond, conversationId, messageId],
   );
-  const cardRuns = useMemo(() => groupCurrencyCards(placedCards), [placedCards]);
+  const cardRuns = useMemo(
+    () => groupCurrencyCards(orderInteractiveCards(placedCards)),
+    [placedCards],
+  );
   if (!placedCards.length) return null;
 
   return (

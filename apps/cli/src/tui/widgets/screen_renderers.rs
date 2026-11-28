@@ -1,8 +1,8 @@
 //! Pure-text renderers for the parity slash-command overlays.
 //!
 //! Each function returns a multi-line `String` shaped like the corresponding
-//! Claude Code v2.1.128 capture under
-//! `/Users/siddhartha/Desktop/reference/ui-capture-runs/20260513-185809-agent-platform-reference/screenshots/claude-code/`.
+//! Claude Code v2.1.128 screen in the 2026-05-13 agent-platform reference
+//! capture run (held outside the repository).
 //!
 //! Until M8 lands a full Ratatui overlay state machine, these renderers are
 //! dispatched from `tui::tui_app.rs` as `SlashResult::SystemMessage` and

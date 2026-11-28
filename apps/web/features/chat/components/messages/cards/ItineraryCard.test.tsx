@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import type { ItineraryCardBody } from '@agiworkforce/types';
+
+vi.mock('leaflet', async () => await import('@/test/__mocks__/leaflet'));
+vi.mock('framer-motion', () => ({ useReducedMotion: () => false }));
+vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
+
+import { resetMapTileConfigCache } from './map/mapTileConfig';
+import { ItineraryCard } from './ItineraryCard';
+
+const PLAN: ItineraryCardBody = {
+  title: 'Three days in Lisbon',
+  summary: 'Old town first, Belém second.',
+  summarySources: [],
+  region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+  places: [
+    { status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' },
+    { status: 'unresolved', query: 'Time Out Market', reason: 'not_looked_up' },
+    { status: 'unresolved', query: 'Jerónimos Monastery', reason: 'not_looked_up' },
+  ],
+  stops: [
+    {
+      id: 'stop-1',
+      pin: 1,
+      placeIndex: 0,
+      dayLabel: 'Day 1',
+      startTimeLabel: '9:00',
+      note: 'Start high.',
+      sources: [],
+    },
+    {
+      id: 'stop-2',
+      pin: 2,
+      placeIndex: 1,
+      dayLabel: 'Day 1',
+      startTimeLabel: '13:00',
+      note: '',
+      sources: [],
+    },
+    {
+      id: 'stop-3',
+      pin: 3,
+      placeIndex: 2,
+      dayLabel: 'Day 2',
+      startTimeLabel: 'Morning',
+      note: '',
+      sources: [],
+    },
+  ],
+  route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+};
+
+describe('ItineraryCard', () => {
+  afterEach(() => {
+    resetMapTileConfigCache();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws a plan that was not looked up as days of stops, with no failure notes', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+    render(<ItineraryCard body={PLAN} />);
+
+    const days = screen.getAllByTestId('itinerary-day');
+    expect(days.map((day) => day.getAttribute('aria-label'))).toEqual(['Day 1', 'Day 2']);
+    expect(within(days[0]!).getAllByTestId('itinerary-stop')).toHaveLength(2);
+    expect(within(days[1]!).getByText('Jerónimos Monastery')).toBeInTheDocument();
+    expect(screen.queryByText('Not found on the map')).not.toBeInTheDocument();
+    expect(screen.queryByText('Could not be looked up')).not.toBeInTheDocument();
+    expect(screen.queryByText(/No route/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('itinerary-route')).not.toBeInTheDocument();
+  });
+
+  it('still flags a stop the provider could not find', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+    render(
+      <ItineraryCard
+        body={{
+          ...PLAN,
+          places: PLAN.places.map((place) =>
+            place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
+          ),
+          route: { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 3 },
+        }}
+      />,
+    );
+
+    expect(screen.getAllByText('Not found on the map')).toHaveLength(3);
+    expect(screen.getByText(/No route, because 3 places are missing/)).toBeInTheDocument();
+  });
+});

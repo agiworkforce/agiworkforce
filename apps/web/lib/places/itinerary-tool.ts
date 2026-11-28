@@ -5,6 +5,7 @@ import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import {
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   INTERACTIVE_CARD_SCHEMA_VERSION,
+  ITINERARY_DAY_LABEL_MAX_LENGTH,
   ITINERARY_MAX_STOPS,
   ITINERARY_NOTE_MAX_LENGTH,
   ITINERARY_STOPS_PER_ROUTE_LEG,
@@ -12,6 +13,7 @@ import {
   PLACES_SEARCH_NEAR_MAX_LENGTH,
   PLACES_SEARCH_QUERY_MAX_LENGTH,
   isValidIanaTimeZone,
+  itineraryPlaceNotice,
   type InteractiveCard,
   type ItineraryCardBody,
   type ItineraryRoute,
@@ -87,6 +89,7 @@ const ItineraryInputSchema = z.object({
   stops: z
     .array(
       z.object({
+        dayLabel: clipped(ITINERARY_DAY_LABEL_MAX_LENGTH).optional(),
         startTimeLabel: clipped(TIME_LABEL_MAX_LENGTH).default(''),
         note: clipped(ITINERARY_NOTE_MAX_LENGTH).default(''),
         placeQuery: z.string().trim().min(1).max(PLACES_SEARCH_QUERY_MAX_LENGTH),
@@ -105,7 +108,7 @@ export function itineraryToolDefinition() {
     function: {
       name: ITINERARY_TOOL_NAME,
       description:
-        'Show a trip plan as an itinerary card: the stops in visiting order, numbered on a map, with a route between them the user can open in Google Maps. Use it when the user asks for an itinerary, a day trip, a walking tour or a plan for visiting a place. Give every stop as a real venue, landmark or address to look up, not an activity, with the town or city to search in, a short start time such as 9:00 or Morning, and one line on why to go. Do not use it for a single place or for recommendations that have no order.',
+        'Show a trip plan as an itinerary card: the stops in visiting order, grouped by day, numbered on a map with a route between them the user can open in Google Maps when places can be looked up. Use it when the user asks for an itinerary, a trip of one or more days, a day trip, a walking tour or a plan for visiting a place. Give every stop as a real venue, landmark or address, not an activity, with the town or city to search in, a short start time such as 9:00 or Morning, and one line on why to go. For a plan of several days, give every stop its day label and keep the days in order. Do not use it for a single place or for recommendations that have no order.',
       parameters: {
         type: 'object',
         properties: {
@@ -147,10 +150,16 @@ export function itineraryToolDefinition() {
             items: {
               type: 'object',
               properties: {
+                dayLabel: {
+                  type: 'string',
+                  maxLength: ITINERARY_DAY_LABEL_MAX_LENGTH,
+                  description:
+                    'The day of a plan of several days, such as Day 1 or Saturday 13 December. Leave it out for a one-day plan.',
+                },
                 startTimeLabel: {
                   type: 'string',
                   maxLength: TIME_LABEL_MAX_LENGTH,
-                  description: 'When to arrive, such as 9:00, Morning or Day 2.',
+                  description: 'When to arrive, such as 9:00 or Morning.',
                 },
                 note: {
                   type: 'string',
@@ -181,8 +190,7 @@ export function itineraryToolDefinition() {
 }
 
 export type ItineraryToolOutcome =
-  | { ok: true; content: string; card: InteractiveCard }
-  | { ok: false; content: string; unaffordable?: boolean };
+  { ok: true; content: string; card: InteractiveCard } | { ok: false; content: string };
 
 export interface ItineraryExecutionContext {
   toolCallId: string;
@@ -196,15 +204,15 @@ export interface ItineraryExecutionContext {
 const INVALID_INPUT_MESSAGE =
   `${ITINERARY_TOOL_NAME} needs a title, a region, a travel mode and between 1 and ` +
   `${ITINERARY_MAX_STOPS} stops, each with a placeQuery and a localityHint.`;
+const INVALID_INPUT_MAX_ISSUES = 3;
 
-const UNAVAILABLE_MESSAGE =
-  'The itinerary card is unavailable: this server has no places provider configured. Write ' +
-  'the plan as text, and do not present remembered addresses or opening hours as checked.';
-
-const UNAFFORDABLE_MESSAGE =
-  'The itinerary card is unavailable on this account right now: each stop is looked up as a ' +
-  'charged places search and the account has no credits left for them. Write the plan as ' +
-  'text, and tell the user their credit balance is what stopped the lookups.';
+function invalidInputMessage(error: z.ZodError): string {
+  const issues = error.issues
+    .slice(0, INVALID_INPUT_MAX_ISSUES)
+    .map((issue) => `${issue.path.join('.') || 'input'} ${issue.message}`)
+    .join('; ');
+  return `${INVALID_INPUT_MESSAGE} This call was refused: ${issues}. Fix that and call it again.`;
+}
 
 const LOOKUP_FAILED_MESSAGE =
   'The itinerary card is unavailable: the places provider did not answer, so no stop could be ' +
@@ -413,23 +421,29 @@ function isResolved(place: PlaceIdentity | undefined): place is ResolvedPlace {
 }
 
 function lookupFailed(place: PlaceIdentity | undefined): boolean {
-  return (
-    place?.status === 'unresolved' &&
-    (place.reason === 'provider_error' || place.reason === 'rate_limited')
-  );
+  return itineraryPlaceNotice(place) === 'lookup_failed';
 }
 
 function unresolvedNote(place: PlaceIdentity | undefined): string {
-  return lookupFailed(place) ? 'could not be looked up' : 'not found on the map';
+  const notice = itineraryPlaceNotice(place);
+  return notice === 'lookup_failed'
+    ? 'could not be looked up'
+    : notice === 'not_found'
+      ? 'not found on the map'
+      : '';
+}
+
+function stopWhen(stop: ItineraryStop): string {
+  return [stop.dayLabel, stop.startTimeLabel].filter(Boolean).join(', ');
 }
 
 function fallbackText(body: ItineraryCardBody): string {
   return body.stops
     .map((stop) => {
       const place = body.places[stop.placeIndex];
-      const time = stop.startTimeLabel ? ` (${stop.startTimeLabel})` : '';
-      const missing = isResolved(place) ? '' : `, ${unresolvedNote(place)}`;
-      return `${stop.pin}. ${placeLabel(place)}${time}${missing}`;
+      const when = stopWhen(stop);
+      const note = unresolvedNote(place);
+      return `${stop.pin}. ${placeLabel(place)}${when ? ` (${when})` : ''}${note ? `, ${note}` : ''}`;
     })
     .join('\n');
 }
@@ -444,20 +458,32 @@ function routeLine(route: ItineraryRoute): string {
   return 'No route was built: the plan has a single stop.';
 }
 
-function modelSummary(body: ItineraryCardBody): string {
+function modelSummary(body: ItineraryCardBody, lookedUp: boolean): string {
   const lines = body.stops.map((stop) => {
     const place = body.places[stop.placeIndex];
-    const time = stop.startTimeLabel ? `${stop.startTimeLabel}, ` : '';
-    return isResolved(place)
-      ? `${stop.pin}. ${time}${place.displayName}, ${place.formattedAddress}`
-      : `${stop.pin}. ${time}${unresolvedNote(place)}: "${placeLabel(place)}"`;
+    const when = stopWhen(stop);
+    const prefix = when ? `${when}, ` : '';
+    if (isResolved(place))
+      return `${stop.pin}. ${prefix}${place.displayName}, ${place.formattedAddress}`;
+    const note = unresolvedNote(place);
+    return note
+      ? `${stop.pin}. ${prefix}${note}: "${placeLabel(place)}"`
+      : `${stop.pin}. ${prefix}${placeLabel(place)}`;
   });
   const attribution = body.places.find(isResolved)?.attribution.providerLabel;
+  if (!lookedUp) {
+    return [
+      `Rendered an itinerary card titled "${body.title}" above your reply, listing the stops by day with their times and notes. The user can already see it. The stops were not looked up, so the card shows the names you gave, with no address, map or route.`,
+      ...lines,
+      'Follow it with a short note on how the plan fits together, practical tips and the sources for anything you checked. Do not repeat the stop list. Do not present remembered addresses, prices or opening hours as checked.',
+      BOOKING_GUIDANCE,
+    ].join('\n');
+  }
   return [
     `Rendered an itinerary card titled "${body.title}" above your reply, with each stop numbered on a map. The user can already see it.`,
     ...lines,
     routeLine(body.route),
-    'Follow it with a short note on how the plan fits together and practical tips. Do not repeat the stop list, the addresses or the route links. Name any stop that was not found or could not be looked up, and suggest an alternative.',
+    'Follow it with a short note on how the plan fits together, practical tips and the sources for anything you checked. Do not repeat the stop list, the addresses or the route links. Name any stop that was not found or could not be looked up, and suggest an alternative.',
     BOOKING_GUIDANCE,
     ...(attribution ? [`Attribution to show with these places: ${attribution}.`] : []),
   ].join('\n');
@@ -495,11 +521,10 @@ export async function executeItineraryTool(
   context: ItineraryExecutionContext,
 ): Promise<ItineraryToolOutcome> {
   const parsed = ItineraryInputSchema.safeParse(args);
-  if (!parsed.success) return { ok: false, content: INVALID_INPUT_MESSAGE };
+  if (!parsed.success) return { ok: false, content: invalidInputMessage(parsed.error) };
   const input = parsed.data;
 
   const provider = context.provider ?? createGooglePlacesProvider();
-  if (!provider.configured()) return { ok: false, content: UNAVAILABLE_MESSAGE };
 
   const lookups: Lookup[] = [];
   const lookupIndexByKey = new Map<string, number>();
@@ -511,19 +536,29 @@ export async function executeItineraryTool(
     return lookups.push({ query: stop.placeQuery, near: stop.localityHint }) - 1;
   });
 
-  const admissions = await reserveLookups(lookups.length, provider.id, context);
-  if (!admissions) return { ok: false, content: UNAFFORDABLE_MESSAGE, unaffordable: true };
-
-  const outcomes = await Promise.all(
-    lookups.map((lookup, index) =>
-      searchLookup(lookup, index, admissions[index]!, provider, context),
-    ),
-  );
+  // Without a provider, or when the account's usage cannot cover the charged lookups, the plan is
+  // still drawn: the stops keep the names the model gave and the card shows no address or map,
+  // so nothing remembered is presented as checked and nothing is charged.
+  const admissions = provider.configured()
+    ? await reserveLookups(lookups.length, provider.id, context)
+    : null;
   const createdAt = (context.now ?? (() => new Date()))().toISOString();
-  const identities = lookups.map((lookup, index) =>
-    toIdentity(lookup, outcomes[index]!, createdAt),
-  );
-  if (identities.every(lookupFailed)) return { ok: false, content: LOOKUP_FAILED_MESSAGE };
+  let identities: PlaceIdentity[];
+  if (admissions) {
+    const outcomes = await Promise.all(
+      lookups.map((lookup, index) =>
+        searchLookup(lookup, index, admissions[index]!, provider, context),
+      ),
+    );
+    identities = lookups.map((lookup, index) => toIdentity(lookup, outcomes[index]!, createdAt));
+    if (identities.every(lookupFailed)) return { ok: false, content: LOOKUP_FAILED_MESSAGE };
+  } else {
+    identities = lookups.map((lookup) => ({
+      status: 'unresolved',
+      query: lookup.query,
+      reason: 'not_looked_up',
+    }));
+  }
 
   const places: PlaceIdentity[] = [];
   const placeIndexByKey = new Map<string, number>();
@@ -543,6 +578,7 @@ export async function executeItineraryTool(
       id: `stop-${index + 1}`,
       pin: index + 1,
       placeIndex,
+      ...(stop.dayLabel ? { dayLabel: stop.dayLabel } : {}),
       startTimeLabel: stop.startTimeLabel,
       note: stop.note,
       sources: [],
@@ -566,10 +602,12 @@ export async function executeItineraryTool(
     },
     places,
     stops,
-    route: buildRoute(stops, places, input.travelMode),
+    route: admissions
+      ? buildRoute(stops, places, input.travelMode)
+      : { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
   };
 
   const card = buildCard(body, context, createdAt);
   if (!card) return { ok: false, content: TOO_LARGE_MESSAGE };
-  return { ok: true, content: modelSummary(body), card };
+  return { ok: true, content: modelSummary(body, admissions !== null), card };
 }

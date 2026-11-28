@@ -19,6 +19,7 @@ import {
   explainAutoRouteReason,
   getModelMetadataById,
   interactiveCardRendersBeforeProse,
+  orderInteractiveCards,
   resolveInteractiveCardRenderer,
   toolApprovalStakes,
   TERMINAL_AGENT_TASK_STATES,
@@ -274,8 +275,10 @@ function buildInteractiveCardStack(
   leading: boolean,
 ): HTMLElement | null {
   if (message.role !== 'assistant') return null;
-  const selected = (message.interactiveCards ?? []).filter(
-    (card) => interactiveCardRendersBeforeProse(card.kind) === leading,
+  const selected = orderInteractiveCards(
+    (message.interactiveCards ?? []).filter(
+      (card) => interactiveCardRendersBeforeProse(card.kind) === leading,
+    ),
   );
   if (selected.length === 0) return null;
   const respond = options.onRespondToCard;

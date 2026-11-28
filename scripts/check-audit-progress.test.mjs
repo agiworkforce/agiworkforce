@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GATE = join(REPO_ROOT, 'scripts', 'check-audit-progress.mjs');
 
-function runOn({ register, blockers = [] }) {
+function runOn({ register, blockers = [], classification, args = [] }) {
   const dir = mkdtempSync(join(tmpdir(), 'audit-progress-'));
   try {
     if (register !== undefined) {
@@ -22,7 +22,15 @@ function runOn({ register, blockers = [] }) {
         writeFileSync(join(dir, 'audit/blockers', name), '# blocker\n', 'utf8');
       }
     }
-    return spawnSync(process.execPath, [GATE], { cwd: dir, encoding: 'utf8' });
+    if (classification !== undefined) {
+      mkdirSync(join(dir, 'audit', 'registers'), { recursive: true });
+      writeFileSync(
+        join(dir, 'audit/registers/release-classification.csv'),
+        ['id,class,reason,approved_by,decided_on', ...classification, ''].join('\n'),
+        'utf8',
+      );
+    }
+    return spawnSync(process.execPath, [GATE, ...args], { cwd: dir, encoding: 'utf8' });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -38,7 +46,8 @@ const header = [
 ];
 
 const register = (...rows) => [...header, ...rows, ''].join('\n');
-const row = (id, severity) => `| ${id} | ${severity} | s | w | 2026-10-23 | Web | r |`;
+const row = (id, severity, summary = 's') =>
+  `| ${id} | ${severity} | ${summary} | w | 2026-10-23 | Web | r |`;
 
 test('passes when the register has no open rows and no blocker file exists', () => {
   const result = runOn({ register: register() });
@@ -47,15 +56,93 @@ test('passes when the register has no open rows and no blocker file exists', () 
   assert.equal(result.stderr.trim(), '');
 });
 
-test('fails while any row is open, with counts per severity', () => {
+test('fails on a High row and reports counts per severity and release class', () => {
   const result = runOn({
-    register: register(row('WEB-A-01', 'High'), row('WEB-B-01', 'Low'), row('WEB-C-01', 'Low')),
+    register: register(row('WEB-A-01', 'High'), row('WEB-B-01', 'Low'), row('WEB-C-01', 'Medium')),
   });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /3 open rows/);
-  assert.match(result.stderr, /0 Critical, 1 High, 0 Medium, 2 Low/);
-  assert.match(result.stderr, /WEB-A-01 \(High\)/);
-  assert.doesNotMatch(result.stderr, /WEB-B-01/);
+  assert.match(result.stderr, /0 Critical, 1 High, 1 Medium, 1 Low/);
+  assert.match(result.stderr, /1 release-blocking, 1 important, 1 post-release/);
+  assert.match(result.stderr, /WEB-A-01 \(High, severity\)/);
+  assert.doesNotMatch(result.stderr, /WEB-B-01|WEB-C-01/);
+});
+
+test('ordinary Medium and Low rows do not block a release', () => {
+  const result = runOn({ register: register(row('WEB-B-01', 'Low'), row('WEB-C-01', 'Medium')) });
+  assert.equal(result.status, 0, `${result.stderr}${result.stdout}`);
+  assert.match(result.stdout, /nothing release-blocking/);
+});
+
+test('a Low row that touches security, privacy, billing or data integrity blocks', () => {
+  const leak = runOn({
+    register: register(row('WEB-B-01', 'Low', 'The export leaks the API key')),
+  });
+  assert.equal(leak.status, 1);
+  assert.match(leak.stderr, /WEB-B-01 \(Low, security, privacy/);
+  const billing = runOn({
+    register: [
+      ...header.slice(0, 2),
+      '## Billing',
+      '',
+      ...header.slice(4),
+      row('BIL-A-01', 'Low'),
+      '',
+    ].join('\n'),
+  });
+  assert.equal(billing.status, 1, 'every row in the Billing section is protected');
+});
+
+test('only the founder can waive a High row, with the risk recorded', () => {
+  const high = register(row('WEB-A-01', 'High'));
+  const engineer = runOn({
+    register: high,
+    classification: ['WEB-A-01,post-release,out of scope,engineering,2026-11-28'],
+  });
+  assert.equal(engineer.status, 1);
+  assert.match(engineer.stderr, /only the founder can waive it/);
+  const founder = runOn({
+    register: high,
+    classification: ['WEB-A-01,post-release,accepted risk: cosmetic,founder,2026-11-28'],
+  });
+  assert.equal(founder.status, 0, `${founder.stderr}${founder.stdout}`);
+});
+
+test('a protected defect cannot be waived, only shown not to be protected', () => {
+  const leak = register(row('WEB-B-01', 'Medium', "Leaks another user's chat title"));
+  const waived = runOn({
+    register: leak,
+    classification: ['WEB-B-01,important,"launch sooner",founder,2026-11-28'],
+  });
+  assert.equal(waived.status, 1);
+  assert.match(waived.stderr, /cannot be waived/);
+  const reviewed = runOn({
+    register: register(row('WEB-B-01', 'Medium', 'The word secret appears in a tooltip')),
+    classification: ['WEB-B-01,important,not-protected: copy only,engineering,2026-11-28'],
+  });
+  assert.equal(reviewed.status, 0, `${reviewed.stderr}${reviewed.stdout}`);
+});
+
+test('a classification for a row that is no longer open fails until it is removed', () => {
+  const result = runOn({
+    register: register(),
+    classification: ['WEB-GONE-01,important,fixed,engineering,2026-11-28'],
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /WEB-GONE-01 is classified but is not an open row/);
+});
+
+test('--demo fails only on demo-blocking rows', () => {
+  const rows = register(row('WEB-A-01', 'High'), row('WEB-B-01', 'Low'));
+  const clean = runOn({ register: rows, args: ['--demo'] });
+  assert.equal(clean.status, 0, `${clean.stderr}${clean.stdout}`);
+  const blocked = runOn({
+    register: rows,
+    args: ['--demo'],
+    classification: ['WEB-B-01,demo-blocking,breaks the research demo,engineering,2026-11-28'],
+  });
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /WEB-B-01/);
 });
 
 test('fails while a release blocker file remains, even with an empty register', () => {
@@ -109,7 +196,7 @@ test('returns a coherent verdict when run against the real register', () => {
   const result = spawnSync(process.execPath, [GATE], { cwd: REPO_ROOT, encoding: 'utf8' });
   assert.ok(result.status === 0 || result.status === 1, `unexpected exit ${result.status}`);
   if (result.status === 0) {
-    assert.match(result.stdout, /all closed/);
+    assert.match(result.stdout, /passed/);
     assert.equal(result.stderr.trim(), '');
   } else {
     assert.notEqual(result.stderr.trim(), '', 'a failing gate must say why');
@@ -137,6 +224,6 @@ test('no ordinary developer flow invokes the gate', () => {
   assert.deepEqual(
     wiredWorkflows,
     [],
-    'a gate that exits 1 while any flaw is open would make CI permanently red',
+    'a gate that exits 1 while release-blocking flaws are open would make CI permanently red',
   );
 });

@@ -130,6 +130,8 @@ export function buildCookieConsentRecord(
 }
 
 export async function recordCookieConsentOnServer(record: CookieConsentRecord): Promise<boolean> {
+  // A signed-out visitor has no ledger row to write; asking anyway only leaves a 401 in the
+  // console of every sign-in page where the banner is answered.
   if (typeof window === 'undefined' || !hasClerkSessionCookie()) return false;
   try {
     const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
@@ -145,8 +147,7 @@ export async function recordCookieConsentOnServer(record: CookieConsentRecord): 
     });
     return response.ok;
   } catch {
-    // The request can fail offline. The stored record still governs this
-    // browser either way.
+    // The request can fail offline. The stored record still governs this browser either way.
     return false;
   }
 }

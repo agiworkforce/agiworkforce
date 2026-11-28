@@ -175,10 +175,10 @@ until their feature is marked implemented in the registry.
 
 The task-family stage exists in TypeScript only. The Rust resolver
 (`crates/agiworkforce-model-registry/src/lib.rs`) has already diverged from this
-one, and which of the two is canonical is open question **OQ-1**
-(`audit/decisions/open-questions.md`), still undecided. Rust adoption of the task-family stage follows OQ-1; do not
-port it before that question is answered, because doing so doubles the
-divergence surface. The stage's curated policy
+one. D-2026-11-28-12 (`docs/decisions/2026-11-28-founder-decisions.md`) makes TypeScript canonical for
+managed routing and keeps Rust for local and BYOK routing under shared conformance fixtures
+(CAP-080). Port the task-family stage to Rust only with those fixtures, so the two cannot drift
+silently. The stage's curated policy
 (`auto.taskFamilies` in `packages/ai/model-registry/catalog/routing-policies.json`)
 is compiled into the shared registry and is simply ignored by the Rust
 deserializer today.

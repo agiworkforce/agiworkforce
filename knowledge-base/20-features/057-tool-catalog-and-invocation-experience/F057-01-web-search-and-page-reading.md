@@ -161,7 +161,7 @@ From reading the code. Not a test result.
 **Proposed improvements** (suggestions, not requirements)
 
 - [proposed] Advance tool.url_fetch_description version 2 to canary with an eval quality signal, then to stable, so the model knows it can read PDF and Office files.
-- [proposed] Show remaining Free searches next to the search toggle, without breaking the rule that Free usage screens show only Upgrade (see owner memory: Free usage = Upgrade only) [needs owner decision].
+- [proposed] Show remaining Free searches next to the search toggle, without breaking the rule that Free usage screens show only Upgrade (see R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md) [needs owner decision].
 
 ## 5. Implementation map
 

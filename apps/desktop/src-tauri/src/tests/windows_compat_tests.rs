@@ -1034,7 +1034,7 @@ mod windows_compat_tests {
     fn test_setting_value_windows_path_round_trips() {
         use crate::data::settings::models::SettingValue;
         // Windows paths with backslashes must survive JSON round-trip
-        let path = r"C:\Users\nagul\AppData\Roaming\agiworkforce\config.json";
+        let path = r"C:\Users\someone\AppData\Roaming\agiworkforce\config.json";
         let val = SettingValue::String(path.to_string());
         let json = val.to_json_string().expect("serialize failed");
         let back = SettingValue::from_json_string(&json).expect("deserialize failed");

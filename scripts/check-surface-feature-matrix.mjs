@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 
-// Where each feature's code is, per surface. The matrix is data, the document
-// is rendered from it, and a cell that claims a feature is present names two
-// files: the entry point and the file that mounts or routes to it. The guard
-// checks that relationship literally, so "present" cannot be claimed from a
-// file that nothing reaches.
+// Where each feature's code is, per surface. The capability ledger directory
+// is the one registry (D-2026-11-28-22): audit/ledger/feature-surface-map.json
+// holds the rows and the code evidence, and scripts/generate-surface-feature-matrix.mjs
+// derives docs/product/surface-feature-matrix.json and .md from it, the ledger
+// and the verification records. This guard fails when either committed file
+// differs from a fresh render, and proves the code evidence itself: a cell that
+// claims a feature is present names two files, the entry point and the file
+// that mounts or routes to it, and the guard checks that relationship
+// literally, so "present" cannot be claimed from a file that nothing reaches.
+// It also fails any cell whose state the ledger contradicts, unless the map
+// acknowledges the disagreement with a reason, so none is silent.
 //
 // A cell says nothing about whether a user can get the feature. Maturity is a
 // property of the feature, read from the feature registry once per row, and a
@@ -12,17 +18,47 @@
 // to declare how finished something is, and release state is not in this tree
 // at all.
 
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-export const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+import {
+  CONCEPT_REGISTRY_PATH,
+  FEATURE_REGISTRY_PATH,
+  LEDGER_PATH,
+  MAP_PATH,
+  MATRIX_PATH,
+  RENDERED_PATH,
+  REPO_ROOT,
+  STATE_LABELS,
+  declaredMaturity,
+  deriveCell,
+  deriveMatrix,
+  generate,
+  ledgerContradiction,
+  read,
+  readFeatureRegistry,
+  readJson,
+  readLedger,
+  readRecords,
+  readSurfaces,
+  renderMatrix,
+} from './generate-surface-feature-matrix.mjs';
 
-export const MATRIX_PATH = 'docs/product/surface-feature-matrix.json';
-export const RENDERED_PATH = 'docs/product/surface-feature-matrix.md';
-export const CONCEPT_REGISTRY_PATH = 'packages/contracts/types/src/concept-registry.json';
-export const FEATURE_REGISTRY_PATH = 'packages/contracts/types/src/feature-registry.json';
+export {
+  CONCEPT_REGISTRY_PATH,
+  FEATURE_REGISTRY_PATH,
+  MAP_PATH,
+  MATRIX_PATH,
+  RENDERED_PATH,
+  REPO_ROOT,
+  STATE_LABELS,
+  declaredMaturity,
+  readSurfaces,
+  renderMatrix,
+};
+
 export const MODEL_CATALOG_PATH = 'packages/contracts/types/src/model-catalog.ts';
 
 /** What a cell may say about code, and what each owes beside the state. */
@@ -36,29 +72,6 @@ export const CELL_STATES = Object.freeze({
 /** How a mount may reach an entry, each checkable against the two files. */
 export const MOUNT_RELATIONS = Object.freeze(['import', 'module', 'route']);
 
-export const STATE_LABELS = Object.freeze({
-  present: 'Present',
-  partial: 'Partial',
-  absent: 'Absent',
-  unverified: 'Unverified',
-});
-
-const NOT_IN_REGISTRY = 'not in the feature registry';
-
-function read(repoRoot, relativePath) {
-  try {
-    return readFileSync(path.join(repoRoot, relativePath), 'utf8');
-  } catch (error) {
-    if (error?.code === 'ENOENT') return null;
-    throw error;
-  }
-}
-
-function readJson(repoRoot, relativePath) {
-  const source = read(repoRoot, relativePath);
-  return source === null ? null : JSON.parse(source);
-}
-
 function isFile(repoRoot, relativePath) {
   const absolute = path.join(repoRoot, relativePath);
   return existsSync(absolute) && statSync(absolute).isFile();
@@ -71,19 +84,6 @@ export function readMaturities(repoRoot = REPO_ROOT) {
   const block = /export const FEATURE_MATURITIES = \[([\s\S]*?)\] as const;/.exec(source);
   if (block === null) return [];
   return [...block[1].matchAll(/'([a-z_]+)'/g)].map((match) => match[1]);
-}
-
-export function readSurfaces(repoRoot = REPO_ROOT) {
-  return readJson(repoRoot, CONCEPT_REGISTRY_PATH)?.originSurfaces ?? [];
-}
-
-export function readFeatureRegistry(repoRoot = REPO_ROOT) {
-  return readJson(repoRoot, FEATURE_REGISTRY_PATH)?.features ?? {};
-}
-
-export function declaredMaturity(registry, featureId) {
-  if (featureId === null || featureId === undefined) return NOT_IN_REGISTRY;
-  return registry[featureId]?.maturity ?? NOT_IN_REGISTRY;
 }
 
 /** Every module specifier the file names, import or dynamic import alike. */
@@ -139,121 +139,16 @@ export function mountReachesEntry({ repoRoot, entry, mount, via }) {
   return false;
 }
 
-export function renderMatrix(matrix, surfaces, registry) {
-  const lines = [
-    '# Surface feature matrix',
-    '',
-    'Status: Current',
-    'Owner: Cross-surface parity',
-    'Last updated: 2026-09-20',
-    '',
-    `Generated from \`${MATRIX_PATH}\` by \`scripts/check-surface-feature-matrix.mjs --write\`.`,
-    'Edit the data file, not this one.',
-    '',
-    '## What this matrix does not say',
-    '',
-    'Presence in the tree is not availability to a user: a `Present` cell means the code is in this',
-    'repository and something reaches it, nothing more.',
-    'Whether a surface has been released, to whom, and at what version is not derivable from this',
-    'repository at all; the release process records that, and this document never claims it.',
-    'A `Present` cell has been located, not exercised: no cell here was produced by running the',
-    'feature on that surface.',
-    '',
-    matrix.why,
-    '',
-    '## Surfaces',
-    '',
-  ];
-
-  for (const surface of surfaces) {
-    const note = matrix.surfaceNotes[surface];
-    const workflow = matrix.releaseWorkflows[surface];
-    const shown =
-      workflow === null
-        ? 'no release workflow for this surface exists in the tree'
-        : `a release workflow for this surface exists at \`${workflow}\``;
-    lines.push(
-      `- **${surface}**: ${note} Release: ${shown}. Whether it has ever run is not in this tree.`,
-    );
-  }
-
-  lines.push(
-    '',
-    '## States',
-    '',
-    '`Present` means an entry point exists and a named file imports, declares or routes to it.',
-    '`Partial` means the same, with a named part of the feature missing on that surface.',
-    '`Absent` means the surface does not have it, and says why.',
-    '`Unverified` means the tree does not settle it, and says what would.',
-    '',
-    "`Declared maturity` is the feature registry's answer for the whole feature, not for one surface.",
-    `Most rows read "${NOT_IN_REGISTRY}": the registry holds ${Object.keys(registry).length} features`,
-    'and this matrix holds more, so there is no declared maturity to show for the rest.',
-    '',
-  );
-
-  const header = `| Feature | Declared maturity | ${surfaces.join(' | ')} |`;
-  const divider = `| --- | --- | ${surfaces.map(() => '---').join(' | ')} |`;
-
-  for (const group of matrix.groups) {
-    const rows = matrix.features.filter((feature) => feature.group === group.id);
-    if (rows.length === 0) continue;
-    lines.push(`## ${group.title}`, '', header, divider);
-    for (const feature of rows) {
-      const cells = surfaces.map((surface) => STATE_LABELS[feature.cells[surface]?.state] ?? '?');
-      const maturity = declaredMaturity(registry, feature.featureId);
-      lines.push(`| ${feature.label} | ${maturity} | ${cells.join(' | ')} |`);
-    }
-    lines.push('');
-  }
-
-  const unregistered = matrix.features.filter((feature) => !feature.featureId);
-  lines.push(
-    '## Features with no declared maturity',
-    '',
-    `${unregistered.length} of ${matrix.features.length} rows name no feature in`,
-    `\`${FEATURE_REGISTRY_PATH}\`, so nothing in the tree declares how finished they are, who owns`,
-    'them, or what would take them out of an unfinished state. That is a gap in the registry, not in',
-    'this document.',
-    '',
-    ...unregistered.map((feature) => `- ${feature.label}`),
-    '',
-    '## Evidence',
-    '',
-  );
-
-  for (const feature of matrix.features) {
-    lines.push(`### ${feature.label}`, '');
-    for (const surface of surfaces) {
-      const cell = feature.cells[surface] ?? {};
-      if (cell.state === 'absent') {
-        lines.push(`- **${surface}**: absent. ${cell.why}`);
-      } else if (cell.state === 'unverified') {
-        lines.push(`- **${surface}**: unverified. Settled by: ${cell.settledBy}`);
-      } else if (cell.state === 'partial') {
-        lines.push(
-          `- **${surface}**: partial. \`${cell.entry}\`, reached by \`${cell.mount}\` ` +
-            `(${cell.via}). Missing: ${cell.missing}`,
-        );
-      } else {
-        lines.push(
-          `- **${surface}**: present. \`${cell.entry}\`, reached by \`${cell.mount}\` (${cell.via}).`,
-        );
-      }
-    }
-    lines.push('');
-  }
-
-  return `${lines.join('\n').trimEnd()}\n`;
-}
+/** The only keys a surface's evidence may hold; the state is derived from which one it is. */
+export const EVIDENCE_KEYS = Object.freeze(['reach', 'absent', 'settledBy']);
 
 export function collectViolations(repoRoot = REPO_ROOT) {
   const violations = [];
   const fail = (message) => violations.push(message);
 
-  const matrix = readJson(repoRoot, MATRIX_PATH);
-  if (matrix === null) {
-    fail(`${MATRIX_PATH} does not exist, so nothing records where each feature's code is.`);
+  const map = readJson(repoRoot, MAP_PATH);
+  if (map === null) {
+    fail(`${MAP_PATH} does not exist, so nothing records where each feature's code is.`);
     return violations;
   }
 
@@ -269,36 +164,42 @@ export function collectViolations(repoRoot = REPO_ROOT) {
     return violations;
   }
 
+  const ledger = readLedger(repoRoot);
+  if (ledger.size === 0) {
+    fail(`${LEDGER_PATH} is missing or empty, so no row has a ledger to answer to.`);
+    return violations;
+  }
+
   for (const surface of surfaces) {
-    if (typeof matrix.surfaceNotes?.[surface] !== 'string') {
-      fail(`${MATRIX_PATH}: surface "${surface}" has no note saying what it is.`);
+    if (typeof map.surfaceNotes?.[surface] !== 'string') {
+      fail(`${MAP_PATH}: surface "${surface}" has no note saying what it is.`);
     }
-    if (!Object.prototype.hasOwnProperty.call(matrix.releaseWorkflows ?? {}, surface)) {
+    if (!Object.prototype.hasOwnProperty.call(map.releaseWorkflows ?? {}, surface)) {
       fail(
-        `${MATRIX_PATH}: surface "${surface}" says nothing about a release workflow. Name the file ` +
+        `${MAP_PATH}: surface "${surface}" says nothing about a release workflow. Name the file ` +
           'in the tree, or null when none exists. Never whether it has run.',
       );
       continue;
     }
-    const workflow = matrix.releaseWorkflows[surface];
+    const workflow = map.releaseWorkflows[surface];
     if (workflow !== null && !isFile(repoRoot, workflow)) {
       fail(
-        `${MATRIX_PATH}: surface "${surface}" names release workflow "${workflow}", which is gone.`,
+        `${MAP_PATH}: surface "${surface}" names release workflow "${workflow}", which is gone.`,
       );
     }
   }
-  for (const surface of Object.keys(matrix.surfaceNotes ?? {})) {
+  for (const surface of Object.keys(map.surfaceNotes ?? {})) {
     if (!surfaces.includes(surface)) {
-      fail(`${MATRIX_PATH}: notes a surface "${surface}" that ${CONCEPT_REGISTRY_PATH} does not.`);
+      fail(`${MAP_PATH}: notes a surface "${surface}" that ${CONCEPT_REGISTRY_PATH} does not.`);
     }
   }
 
-  const groupIds = new Set((matrix.groups ?? []).map((group) => group.id));
+  const groupIds = new Set((map.groups ?? []).map((group) => group.id));
   const seenFeatureIds = new Set();
   const claimedRegistryIds = new Set();
 
-  for (const feature of matrix.features ?? []) {
-    const where = `${MATRIX_PATH}: feature "${feature.id}"`;
+  for (const feature of map.features ?? []) {
+    const where = `${MAP_PATH}: feature "${feature.id}"`;
     if (seenFeatureIds.has(feature.id)) fail(`${where} appears twice.`);
     seenFeatureIds.add(feature.id);
 
@@ -318,41 +219,54 @@ export function collectViolations(repoRoot = REPO_ROOT) {
       );
     }
 
-    const cells = feature.cells ?? {};
-    for (const surface of Object.keys(cells)) {
+    const items = feature.ledgerItems;
+    if (!Array.isArray(items) || items.length === 0) {
+      fail(`${where} names no ledger item, so nothing in ${LEDGER_PATH} answers for it.`);
+    } else {
+      if (new Set(items).size !== items.length) fail(`${where} names a ledger item twice.`);
+      for (const id of items) {
+        if (!ledger.has(id))
+          fail(`${where} names ledger item "${id}", which ${LEDGER_PATH} lacks.`);
+      }
+    }
+
+    const evidence = feature.surfaces ?? {};
+    for (const surface of Object.keys(evidence)) {
       if (!surfaces.includes(surface)) {
-        fail(`${where} has a cell for "${surface}", which is not a surface.`);
+        fail(`${where} has evidence for "${surface}", which is not a surface.`);
       }
     }
 
     for (const surface of surfaces) {
-      const cell = cells[surface];
       const at = `${where} on ${surface}`;
-      if (cell === undefined) {
-        fail(`${at}: no cell. Every surface answers for every feature, even to say absent.`);
+      const entry = evidence[surface];
+      if (entry === undefined) {
+        fail(`${at}: no evidence. Every surface answers for every feature, even to say absent.`);
         continue;
       }
 
-      if (maturities.includes(cell.state)) {
+      const keys = Object.keys(entry);
+      if (maturities.includes(entry.state)) {
         fail(
-          `${at}: state "${cell.state}" is a maturity word. A surface column says where the code is, ` +
+          `${at}: states "${entry.state}", a maturity word. A surface column says where the code is, ` +
             'not how finished it is, and it can never say whether a user can reach it.',
         );
         continue;
       }
-
-      const owed = CELL_STATES[cell.state];
-      if (owed === undefined) {
-        fail(`${at}: state "${cell.state}" is not one of ${Object.keys(CELL_STATES).join(', ')}.`);
+      if (keys.length !== 1 || !EVIDENCE_KEYS.includes(keys[0])) {
+        fail(
+          `${at}: evidence holds ${JSON.stringify(keys)}; it holds exactly one of ` +
+            `${EVIDENCE_KEYS.join(', ')}, and the state is derived from which one.`,
+        );
         continue;
       }
+
+      const cell = deriveCell(entry);
+      const owed = CELL_STATES[cell.state];
       for (const field of owed) {
         if (typeof cell[field] !== 'string' || cell[field].trim().length === 0) {
           fail(`${at}: state "${cell.state}" carries no ${field}.`);
         }
-      }
-      if (cell.state === 'absent' && cell.entry !== undefined) {
-        fail(`${at}: absent, and it names an entry point, which claims the opposite.`);
       }
       if (owed.includes('entry') === false) continue;
       if (typeof cell.entry !== 'string' || typeof cell.mount !== 'string') continue;
@@ -376,7 +290,14 @@ export function collectViolations(repoRoot = REPO_ROOT) {
         fail(`${at}: via "${cell.via}" is not one of ${MOUNT_RELATIONS.join(', ')}.`);
         continue;
       }
-      if (!mountReachesEntry({ repoRoot, entry: cell.entry, mount: cell.mount, via: cell.via })) {
+      if (
+        !mountReachesEntry({
+          repoRoot,
+          entry: cell.entry,
+          mount: cell.mount,
+          via: cell.via,
+        })
+      ) {
         fail(
           `${at}: "${cell.mount}" does not ${cell.via} "${cell.entry}". The cell claims the code is ` +
             'reachable on this surface and the two files do not show it.',
@@ -389,37 +310,76 @@ export function collectViolations(repoRoot = REPO_ROOT) {
   for (const [id, definition] of Object.entries(registry)) {
     if (!claimedRegistryIds.has(id)) {
       fail(
-        `${MATRIX_PATH}: the feature registry has "${id}" (${definition.label}) and no row names ` +
+        `${MAP_PATH}: the feature registry has "${id}" (${definition.label}) and no row names ` +
           'it. A feature nobody placed on a surface is a feature nobody can ship.',
       );
     }
   }
   for (const claimed of claimedRegistryIds) {
     if (registry[claimed] === undefined) {
-      fail(`${MATRIX_PATH}: a row names registry feature "${claimed}", which does not exist.`);
+      fail(`${MAP_PATH}: a row names registry feature "${claimed}", which does not exist.`);
     }
   }
 
-  const rendered = read(repoRoot, RENDERED_PATH);
-  const expected = renderMatrix(matrix, surfaces, registry);
-  if (rendered === null) {
-    fail(`${RENDERED_PATH} does not exist. Run the guard with --write.`);
-  } else if (rendered !== expected) {
-    fail(`${RENDERED_PATH} is stale against ${MATRIX_PATH}. Run the guard with --write.`);
+  const derived = deriveMatrix({
+    map,
+    surfaces,
+    ledger,
+    records: readRecords(repoRoot),
+  });
+  for (const feature of derived.features) {
+    const acknowledged =
+      map.features.find((row) => row.id === feature.id)?.ledgerDisagreements ?? {};
+    for (const surface of Object.keys(acknowledged)) {
+      if (!surfaces.includes(surface)) {
+        fail(`${MAP_PATH}: feature "${feature.id}" acknowledges a disagreement on "${surface}".`);
+      }
+    }
+    for (const surface of surfaces) {
+      const cell = feature.cells[surface];
+      if (cell === undefined) continue;
+      const kind = ledgerContradiction(cell.state, cell.ledger);
+      const entry = acknowledged[surface];
+      const at = `${MAP_PATH}: feature "${feature.id}" on ${surface}`;
+      if (kind !== null && entry === undefined) {
+        fail(
+          `${at}: the cell reads ${cell.state} and the ledger contradicts it (${kind}). Resolve ` +
+            'the cell from the code, or acknowledge it under ledgerDisagreements with a reason.',
+        );
+      } else if (entry !== undefined && entry.kind !== kind) {
+        fail(
+          `${at}: acknowledges a "${entry.kind}" disagreement and the ledger now gives ` +
+            `${kind ?? 'none'}. Remove or update the acknowledgement.`,
+        );
+      } else if (
+        entry !== undefined &&
+        (typeof entry.reason !== 'string' || entry.reason.trim().length === 0)
+      ) {
+        fail(`${at}: acknowledges a disagreement without saying why.`);
+      }
+    }
+  }
+
+  const fresh = generate(repoRoot);
+  for (const [file, expected] of [
+    [MATRIX_PATH, fresh.json],
+    [RENDERED_PATH, fresh.markdown],
+  ]) {
+    const committed = read(repoRoot, file);
+    if (committed === null) {
+      fail(`${file} does not exist. Run scripts/generate-surface-feature-matrix.mjs.`);
+    } else if (committed !== expected) {
+      fail(
+        `${file} differs from a fresh render of ${MAP_PATH}, ${LEDGER_PATH} and the verification ` +
+          'records. Run scripts/generate-surface-feature-matrix.mjs and commit the result.',
+      );
+    }
   }
 
   return violations;
 }
 
 function main() {
-  if (process.argv.includes('--write')) {
-    const matrix = readJson(REPO_ROOT, MATRIX_PATH);
-    const rendered = renderMatrix(matrix, readSurfaces(REPO_ROOT), readFeatureRegistry(REPO_ROOT));
-    writeFileSync(path.join(REPO_ROOT, RENDERED_PATH), rendered);
-    console.log(`Wrote ${RENDERED_PATH} from ${MATRIX_PATH}.`);
-    return;
-  }
-
   const violations = collectViolations();
   if (violations.length > 0) {
     console.error('Surface feature matrix violations:');
@@ -428,7 +388,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    'Surface feature matrix: every present cell names a file that reaches its entry point.',
+    'Surface feature matrix: generated from the ledger, and every present cell names a file that reaches its entry point.',
   );
 }
 

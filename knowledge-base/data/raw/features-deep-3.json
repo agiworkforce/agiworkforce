@@ -12734,7 +12734,7 @@
               ],
               "proposed": [
                 "[proposed] Advance tool.url_fetch_description version 2 to canary with an eval quality signal, then to stable, so the model knows it can read PDF and Office files.",
-                "[proposed] Show remaining Free searches next to the search toggle, without breaking the rule that Free usage screens show only Upgrade (see owner memory: Free usage = Upgrade only) [needs owner decision]."
+                "[proposed] Show remaining Free searches next to the search toggle, without breaking the rule that Free usage screens show only Upgrade (see R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md) [needs owner decision]."
               ]
             },
             "implementation_map": [
@@ -14951,7 +14951,7 @@
                   "source": "doc: knowledge-base/data/area-briefs/057-tool-catalog-and-invocation-experience.md S57.09"
                 },
                 {
-                  "statement": "Artifacts follow the Claude-style product direction on all apps (owner memory: product-direction).",
+                  "statement": "Artifacts follow the Claude-style product direction on all apps (R-11 in docs/decisions/2026-11-28-recorded-founder-instructions.md).",
                   "source": "doc: AGENTS.md section 10 and docs/product/competitive-guidance.md (not read)"
                 }
               ],
@@ -15362,7 +15362,7 @@
                 "CLI: generate_image tool saves files (apps/cli/src/features/exec/tools/mod.rs:1272-1340)."
               ],
               "prerequisites": [
-                "A plan with image generation: the tiers are pro, max, max_15x, team, team_premium and enterprise in code (packages/contracts/types/src/billing-catalog.ts:341, :356). The UI plan names differ (owner memory: renamed), so read the catalog.",
+                "A plan with image generation: the tiers are pro, max, max_15x, team, team_premium and enterprise in code (packages/contracts/types/src/billing-catalog.ts:341, :356). The UI plan names differ (R-06 in docs/decisions/2026-11-28-recorded-founder-instructions.md), so read the catalog.",
                 "Image storage configured on the server (apps/web/app/api/media/image/lib/image-chat-tools.ts:113).",
                 "Surface is web, desktop, mobile or chrome in the server table (image-chat-tools.ts:47-52).",
                 "CLI: Managed session only (apps/cli/src/features/exec/tools/mod.rs:1282-1289).",
@@ -47194,7 +47194,7 @@
                 },
                 {
                   "statement": "Free usage screens show only Upgrade, never meters (owner decision); credits shown on the routine card are for paid routines.",
-                  "source": "doc: owner memory file free-usage-upgrade-only (not opened here; cited from the session memory index)"
+                  "source": "doc: R-05 in docs/decisions/2026-11-28-recorded-founder-instructions.md (not opened here; cited fromdex)"
                 }
               ],
               "acceptance_criteria": [

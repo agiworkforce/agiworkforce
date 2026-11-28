@@ -123,6 +123,17 @@ Code: `apps/web/lib/config/optional-features.ts:118-118`
 | vscode | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
 
+## S22.19: Travel itinerary cards.
+
+- Done when: Trip plans render as a structured itinerary card (days, stops, times).
+- Wave: 3
+- Already works on: web, desktop, mobile, chrome
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+
 ## S22.25: Email draft widgets.
 
 - Done when: An email draft renders as an email widget (to, subject, body) with copy/send/open actions.

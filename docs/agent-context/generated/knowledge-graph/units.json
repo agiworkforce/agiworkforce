@@ -2464,7 +2464,7 @@
       "lanes": [
         "chrome-extension"
       ],
-      "files": 617,
+      "files": 618,
       "roles": {
         "asset": 12,
         "config": 6,
@@ -2472,7 +2472,7 @@
         "other": 31,
         "source": 244,
         "style": 3,
-        "test": 318
+        "test": 319
       }
     },
     {
@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8829,
+      "files": 8831,
       "roles": {
         "asset": 51,
         "config": 104,
@@ -2632,7 +2632,7 @@
         "other": 36,
         "source": 3684,
         "style": 37,
-        "test": 4108
+        "test": 4110
       }
     },
     {
@@ -2649,12 +2649,12 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 363,
+      "files": 367,
       "roles": {
         "asset": 20,
-        "config": 37,
+        "config": 40,
         "doc": 291,
-        "other": 6,
+        "other": 7,
         "source": 6,
         "test": 3
       }
@@ -2702,11 +2702,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 255,
+      "files": 259,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 186,
+        "doc": 190,
         "generated": 46,
         "other": 1
       }
@@ -5123,13 +5123,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 735,
+      "files": 747,
       "roles": {
-        "config": 68,
+        "config": 69,
         "doc": 1,
         "other": 21,
-        "source": 383,
-        "test": 262
+        "source": 390,
+        "test": 266
       }
     },
     {

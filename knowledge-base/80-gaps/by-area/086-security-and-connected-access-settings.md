@@ -307,7 +307,7 @@ revision: "f51d16e747"
 
 ## GAP-CAP-account-and-sign-in-02
 
-**Email and password sign-in, reset and add password: Mobile reset is unverified in the ledger. Review accounts need password sign-in (owner memory, 2026-11-20); not re-checked.**
+**Email and password sign-in, reset and add password: Mobile reset is unverified in the ledger. Review accounts need password sign-in (R-09 in docs/decisions/2026-11-28-recorded-founder-instructions.md); not re-checked.**
 
 - Kind: behind a competitor (competitor evidence; source: competitor trace)
 - Features: [F003-04](../../20-features/003-authentication-and-onboarding-screens/F003-04-password-reset.md), [F086-01](../../20-features/086-security-and-connected-access-settings/F086-01-sign-in-methods-and-password.md)
