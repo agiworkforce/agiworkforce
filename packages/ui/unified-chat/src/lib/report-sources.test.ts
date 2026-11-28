@@ -149,6 +149,19 @@ describe('reconcileCitationMarkersFromSourceList', () => {
     '- [2] https://nypost.com/2026/09/10/',
   ].join('\n');
 
+  it('moves a marker that ends a lead-in before a colon like any other marker', () => {
+    const report = [
+      'Both sources list the same built-ins [2]:',
+      '',
+      'Sources:',
+      '- [1] https://www.democracynow.org/2026/9/10/headlines',
+      '- [2] https://nypost.com/2026/09/10/',
+    ].join('\n');
+    const out = reconcileCitationMarkersFromSourceList(report, delivered);
+    expect(out.canLinkNumericCitations).toBe(true);
+    expect(out.markdown).toContain('built-ins [3]:');
+  });
+
   it('moves a marker onto the delivered position of the url the model meant', () => {
     const out = reconcileCitationMarkersFromSourceList(answer, delivered).markdown;
     expect(out).toContain('*Democracy Now!* [1]');

@@ -58,7 +58,7 @@ describe('inline citation markers', () => {
   });
 
   it('keeps two pills for the same source cited in separate sentences', () => {
-    render(<MarkdownContent content="One [1]. Two [1]." citations={sources} />);
+    render(<MarkdownContent content="One [1]. Two [2]. Three [1]." citations={sources} />);
     expect(screen.getAllByRole('link', { name: 'Source 1: Anthropic ships a model' })).toHaveLength(
       2,
     );

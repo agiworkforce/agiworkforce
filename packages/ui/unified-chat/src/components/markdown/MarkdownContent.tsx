@@ -51,9 +51,11 @@ import {
 import {
   CITATION_GROUP_HREF_PATTERN,
   CITATION_HREF_PATTERN,
+  collapseRepeatedSoleSource,
   findCitationIndexForUrl,
   isCitationOnlyLinkText,
   linkifyCitationMarkers,
+  normalizeCitationUrl,
   stripTrackingParams,
 } from './citationMarkers';
 import { CitationChip, CitationsContext, useMarkdownCitations } from './CitationChip';
@@ -1057,13 +1059,6 @@ function MarkdownContentImpl({
       ? [...base, [remarkGeneratedFileLinks, { files: generatedFiles }]]
       : base;
   }, [literalHtml, generatedFiles]);
-  const rehypePlugins = useMemo<React.ComponentProps<typeof ReactMarkdown>['rehypePlugins']>(
-    () =>
-      revealChunks?.length
-        ? [...REHYPE_PLUGINS, [rehypeStreamReveal, { chunks: revealChunks }]]
-        : REHYPE_PLUGINS,
-    [revealChunks],
-  );
   // The sanitizer prefixes every id itself, so footnote ids are generated
   // without that prefix; MarkdownLink adds it to in-page hrefs.
   const remarkRehypeOptions = useMemo(
@@ -1088,15 +1083,40 @@ function MarkdownContentImpl({
     [mathContent, isStreaming],
   );
   const svgSlides = useMemo(() => extractSvgSlides(labeledContent), [labeledContent]);
-  const processedContent = useMemo(
+  const processedContent = useMemo(() => {
+    if (!citations || citations.length === 0) return svgSlides.markdown;
+    const linked = linkifyNumericCitations
+      ? linkifyCitationMarkers(
+          svgSlides.markdown,
+          (marker) => citationForMarker(citations, marker) !== undefined,
+        )
+      : svgSlides.markdown;
+    if (isStreaming) return linked;
+    return collapseRepeatedSoleSource(linked, (href, text) => {
+      const items = citationChipItems(href, text, citations);
+      if (items.length === 0) return null;
+      return items
+        .map((item) => normalizeCitationUrl(item.citation.url) ?? item.citation.url)
+        .sort()
+        .join('|');
+    });
+  }, [svgSlides.markdown, isStreaming, citations, linkifyNumericCitations]);
+  const shiftedRevealChunks = useMemo(() => {
+    if (!revealChunks?.length || processedContent === svgSlides.markdown) return revealChunks;
+    const source = svgSlides.markdown;
+    const isDelivered = (marker: number) =>
+      citations !== undefined && citationForMarker(citations, marker) !== undefined;
+    return revealChunks.map((chunk) => ({
+      ...chunk,
+      offset: linkifyCitationMarkers(source.slice(0, chunk.offset), isDelivered).length,
+    }));
+  }, [revealChunks, processedContent, svgSlides.markdown, citations]);
+  const rehypePlugins = useMemo<React.ComponentProps<typeof ReactMarkdown>['rehypePlugins']>(
     () =>
-      !isStreaming && linkifyNumericCitations && citations && citations.length > 0
-        ? linkifyCitationMarkers(
-            svgSlides.markdown,
-            (marker) => citationForMarker(citations, marker) !== undefined,
-          )
-        : svgSlides.markdown,
-    [svgSlides.markdown, isStreaming, citations, linkifyNumericCitations],
+      shiftedRevealChunks?.length
+        ? [...REHYPE_PLUGINS, [rehypeStreamReveal, { chunks: shiftedRevealChunks }]]
+        : REHYPE_PLUGINS,
+    [shiftedRevealChunks],
   );
   const taskToggle = useMemo<TaskToggle | null>(
     () =>

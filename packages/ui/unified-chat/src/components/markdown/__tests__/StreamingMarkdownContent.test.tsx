@@ -154,7 +154,7 @@ describe('StreamingMarkdownContent, streamed markup equals one full parse', () =
 });
 
 describe('StreamingMarkdownContent, GFM table stability', () => {
-  it('does not turn settled numeric markers into source links before the whole answer finishes', () => {
+  it('shows a delivered numeric marker as a source chip while the answer streams', () => {
     const citations = [{ url: 'https://example.com/source', title: 'Source' }];
     const view = mountClient(
       <StreamingMarkdownContent
@@ -164,8 +164,8 @@ describe('StreamingMarkdownContent, GFM table stability', () => {
       />,
     );
 
-    expect(view.container.textContent).toContain('A claim [1].');
-    expect(view.container.querySelector('a[href="https://example.com/source"]')).toBeNull();
+    expect(view.container.textContent).not.toContain('[1]');
+    expect(view.container.querySelector('a[href="https://example.com/source"]')).not.toBeNull();
 
     view.rerender(
       <StreamingMarkdownContent
@@ -175,6 +175,45 @@ describe('StreamingMarkdownContent, GFM table stability', () => {
       />,
     );
     expect(view.container.querySelector('a[href="https://example.com/source"]')).not.toBeNull();
+
+    view.unmount();
+  });
+
+  it('shows a marker in a streamed table cell as a source chip', () => {
+    const citations = [{ url: 'https://example.com/source', title: 'Source' }];
+    const view = mountClient(
+      <StreamingMarkdownContent
+        content={
+          '| Name | Value |\n| --- | --- |\n| Alpha | 10 [1] |\n| Beta | 20 [1] |\n| Gamma | 30 [1] |\n'
+        }
+        citations={citations}
+        isStreaming
+      />,
+    );
+    settleReveal();
+
+    expect(view.container.querySelector('td')).not.toBeNull();
+    expect(view.container.textContent).not.toContain('[1]');
+    expect(view.container.querySelectorAll('td a[href="https://example.com/source"]')).toHaveLength(
+      2,
+    );
+
+    view.unmount();
+  });
+
+  it('keeps a marker as text when the caller disables numeric citations', () => {
+    const citations = [{ url: 'https://example.com/source', title: 'Source' }];
+    const view = mountClient(
+      <StreamingMarkdownContent
+        content={'A claim [1].'}
+        citations={citations}
+        linkifyNumericCitations={false}
+        isStreaming
+      />,
+    );
+
+    expect(view.container.textContent).toContain('[1]');
+    expect(view.container.querySelector('a[href="https://example.com/source"]')).toBeNull();
 
     view.unmount();
   });

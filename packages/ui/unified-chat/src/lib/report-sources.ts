@@ -1,4 +1,7 @@
-import { findCitationIndexForUrl } from '../components/markdown/citationMarkers';
+import {
+  findCitationIndexForUrl,
+  isFootnoteDefinitionMarker,
+} from '../components/markdown/citationMarkers';
 
 const SOURCES_HEADING =
   /^(?:#{1,6}\s*(?:(?:\*\*|__)\s*)?|(?:\*\*|__)\s*|\s*)(?:sources|references|citations|works cited)\s*(?::\s*)?(?:(?:\*\*|__)\s*)?$/i;
@@ -40,7 +43,7 @@ export function stripTrailingSourceList(markdown: string): string {
   return block ? lines.slice(0, block.bodyEnd).join('\n').trimEnd() : markdown;
 }
 
-const BODY_MARKER = /(?<!\[)\[(\d{1,3})\](?![(:]|\[(?!\d{1,3}\]))/g;
+const BODY_MARKER = /(?<!\[)\[(\d{1,3})\](?![(]|\[(?!\d{1,3}\]))/g;
 const FENCE_LINE = /^\s{0,3}(`{3,}|~{3,})/;
 const NUMBERED_SOURCE_LINE = /^\s*(?:[-*]\s*)?(?:\[(\d{1,3})\]:?|(\d{1,3})[.)])\s+/;
 const SOURCE_URL = /https?:\/\/[^\s<>)\]]+/g;
@@ -143,7 +146,8 @@ export function reconcileCitationMarkersFromSourceList(
       .split(/(`+[^`]*`+)/)
       .map((part) => {
         if (part.startsWith('`')) return part;
-        return part.replace(BODY_MARKER, (whole, declared: string) => {
+        return part.replace(BODY_MARKER, (whole, declared: string, offset: number) => {
+          if (isFootnoteDefinitionMarker(part, offset, whole.length)) return whole;
           const mapped = mapping.get(Number(declared));
           if (mapped === undefined) {
             hasUnmappedMarker = true;
