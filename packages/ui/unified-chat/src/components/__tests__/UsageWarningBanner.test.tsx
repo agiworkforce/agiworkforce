@@ -127,4 +127,48 @@ describe('UsageWarningBanner', () => {
     expect(headline.className).toContain('truncate');
     expect(headline.parentElement?.className).toContain('min-w-0');
   });
+
+  describe('attached to a composer card', () => {
+    it('owns no outer border, radius or margin, only a divider and the inherited top radius', () => {
+      render(<UsageWarningBanner warning={warning} attached />);
+      const banner = screen.getByTestId('usage-warning-banner');
+      expect(banner.dataset['attached']).toBe('true');
+      expect(banner.className).toContain('rounded-t-[inherit]');
+      expect(banner.className).toContain('border-b');
+      expect(banner.className).not.toMatch(
+        /(^|\s)(border|border-x|border-t|rounded-xl|mb-2)(\s|$)/,
+      );
+    });
+
+    it('does the same for the critical tone', () => {
+      render(<UsageWarningBanner warning={critical} attached />);
+      const banner = screen.getByTestId('usage-warning-banner');
+      expect(banner.className).toContain('rounded-t-[inherit]');
+      expect(banner.className).not.toMatch(/(^|\s)(border|border-x|border-t|rounded-xl)(\s|$)/);
+    });
+
+    it('keeps the usage text first and the upgrade link and dismiss button on the right', () => {
+      render(
+        <UsageWarningBanner warning={warning} attached onUpgrade={() => {}} onDismiss={() => {}} />,
+      );
+      const children = Array.from(screen.getByTestId('usage-warning-banner').children);
+      expect(children[0]?.textContent).toContain("You've used 75%");
+      expect(children[1]?.textContent).toBe('Get more usage');
+      expect(children[2]?.getAttribute('aria-label')).toBe('Dismiss usage warning');
+    });
+
+    it('leaves nothing behind once the warning clears', () => {
+      const { container, rerender } = render(<UsageWarningBanner warning={warning} attached />);
+      expect(container.firstElementChild).not.toBeNull();
+      rerender(<UsageWarningBanner warning={null} attached />);
+      expect(container.innerHTML).toBe('');
+    });
+  });
+
+  it('stands alone as one fully rounded box when no card hosts it', () => {
+    const { container } = render(<UsageWarningBanner warning={warning} />);
+    const banner = container.firstElementChild as HTMLElement;
+    expect(banner.className).toContain('rounded-xl');
+    expect(banner.className).not.toContain('rounded-t-xl');
+  });
 });

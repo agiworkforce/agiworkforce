@@ -192,6 +192,8 @@ export interface ChatInputProps {
   /** Cmd/Ctrl+Shift+Enter: the next follow-up steers if it would queue, or queues if it would steer. */
   onFollowUpInvert?: () => void;
   hasMessages: boolean;
+  /** Rendered as the top section of the input card, sharing its border and radius. */
+  notice?: ReactNode;
   className?: string;
   disabled?: boolean;
   disabledMessage?: string;
@@ -235,6 +237,7 @@ export function ChatInput({
   canSteerFollowUps = false,
   onFollowUpInvert,
   hasMessages,
+  notice,
   className,
   disabled = false,
   disabledMessage,
@@ -1162,6 +1165,7 @@ export function ChatInput({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {notice}
         {sendBlockedReason && (
           <div
             role="status"
