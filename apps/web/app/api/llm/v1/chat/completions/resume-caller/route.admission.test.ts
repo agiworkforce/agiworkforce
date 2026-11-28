@@ -138,7 +138,7 @@ describe('POST /api/llm/v1/chat/completions/resume-caller admission', () => {
 
     expect(response.status).toBe(429);
     expect(mocks.rateLimit).toHaveBeenCalledWith(request, 'llm-completion-ip');
-    expect(mocks.rateLimit).toHaveBeenCalledWith(request, 'llm-completion', 'user:user-1');
+    expect(mocks.rateLimit).toHaveBeenCalledWith(request, 'llm-completion', 'user:user-1', null);
     expectNothingWritten();
   });
 

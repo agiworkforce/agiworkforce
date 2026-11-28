@@ -89,7 +89,7 @@ describe('runAuthGate rate limiting', () => {
     });
   });
 
-  it('uses a broad IP abuse bucket and a separate verified-user chat bucket', async () => {
+  it('uses a broad IP abuse bucket and a separate verified-user chat bucket scaled to the plan', async () => {
     const request = makeRequest();
 
     const result = await runAuthGate(request);
@@ -101,6 +101,22 @@ describe('runAuthGate rate limiting', () => {
       request,
       'llm-completion',
       'user:user-123',
+      'basic',
+    );
+  });
+
+  it('limits a caller whose plan cannot be read at the base ceiling', async () => {
+    mocks.getSubscription.mockRejectedValue(new Error('subscription read failed'));
+    const request = makeRequest();
+
+    await runAuthGate(request).catch(() => undefined);
+
+    expect(mocks.withRateLimit).toHaveBeenNthCalledWith(
+      2,
+      request,
+      'llm-completion',
+      'user:user-123',
+      null,
     );
   });
 });
@@ -482,9 +498,12 @@ describe('runAuthGate adult eligibility', () => {
     expect(body.review_url).toBeUndefined();
   });
 
-  it.each(['unconfirmed', 'ineligible'])(
-    'does not ask an API-key caller, whose owner agreed to the commercial terms, when the account is %s',
-    async (state) => {
+  it.each([
+    ['unconfirmed', 403, 'age_confirmation_required'],
+    ['ineligible', 403, 'age_ineligible'],
+  ])(
+    'refuses an API-key caller whose account is %s, before any project spend is read',
+    async (state, status, code) => {
       mocks.adultEligibility.mockResolvedValue(state);
       mocks.getClerkAuthUser.mockResolvedValue({
         userId: 'user-123',
@@ -494,10 +513,44 @@ describe('runAuthGate adult eligibility', () => {
 
       const result = await runAuthGate(makeRequest());
 
-      expect(result.ok).toBe(true);
-      expect(mocks.adultEligibility).not.toHaveBeenCalled();
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.response.status).toBe(status);
+      const body = await (result.response as Response).clone().json();
+      expect(body.error.code).toBe(code);
+      expect(mocks.adultEligibility).toHaveBeenCalledWith('user-123');
+      expect(mocks.projectSpendRefusal).not.toHaveBeenCalled();
     },
   );
+
+  it('refuses an API-key caller with 503 when the decision cannot be read', async () => {
+    mocks.adultEligibility.mockRejectedValue(new Error('database unavailable'));
+    mocks.getClerkAuthUser.mockResolvedValue({
+      userId: 'user-123',
+      boundSurface: 'web',
+      apiKeyId: 'key-1',
+    });
+
+    const result = await runAuthGate(makeRequest());
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.response.status).toBe(503);
+  });
+
+  it('admits an API-key caller whose account has a current 18 and over decision', async () => {
+    mocks.adultEligibility.mockResolvedValue('confirmed');
+    mocks.getClerkAuthUser.mockResolvedValue({
+      userId: 'user-123',
+      boundSurface: 'web',
+      apiKeyId: 'key-1',
+    });
+
+    const result = await runAuthGate(makeRequest());
+
+    expect(result.ok).toBe(true);
+    expect(mocks.adultEligibility).toHaveBeenCalledWith('user-123');
+  });
 
   it('asks the age question before any billing refusal can answer for the account', async () => {
     mocks.adultEligibility.mockResolvedValue('unconfirmed');

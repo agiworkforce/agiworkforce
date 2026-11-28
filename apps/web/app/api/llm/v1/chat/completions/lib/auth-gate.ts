@@ -270,8 +270,16 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
   const csrfError = await timePhase(CHAT_TURN_PHASE.csrfCheck, () => requireCsrfToken(request));
   if (csrfError) return { ok: false, response: csrfError };
 
-  const userRateLimitResponse = await timePhase(CHAT_TURN_PHASE.rateLimitUser, () =>
-    withRateLimit(request, 'llm-completion', `user:${userId}`),
+  const userRateLimitResponse = await timePhase(CHAT_TURN_PHASE.rateLimitUser, async () =>
+    withRateLimit(
+      request,
+      'llm-completion',
+      `user:${userId}`,
+      await subscriptionPromise.then(
+        (subscription) => subscription?.plan_tier ?? null,
+        () => null,
+      ),
+    ),
   );
   if (userRateLimitResponse) return { ok: false, response: userRateLimitResponse };
 
@@ -279,13 +287,14 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     const terms = await checkTermsStanding(request, userId);
     if ('refusal' in terms) return { ok: false, response: terms.refusal };
     if (terms.notice) credential.termsNotice = terms.notice;
-    const ageGateResponse = await buildAdultEligibilityGateResponse({
-      userId,
-      request,
-      gate: 'chat-completions',
-    });
-    if (ageGateResponse) return { ok: false, response: ageGateResponse };
   }
+
+  const ageGateResponse = await buildAdultEligibilityGateResponse({
+    userId,
+    request,
+    gate: 'chat-completions',
+  });
+  if (ageGateResponse) return { ok: false, response: ageGateResponse };
 
   if (apiKeyId) {
     const spendRefusal = await developerProjectSpendRefusal({ userId, apiKeyId });

@@ -8,10 +8,12 @@ const WORKSPACE_CALLER = path.resolve(
   '../../lib/server/service-principals/caller.ts',
 );
 
-const MUTATING = /export\s+(?:const|async\s+function)\s+(POST|PUT|PATCH|DELETE)\b/;
+const MUTATING =
+  /export\s+(?:const|(?:async\s+)?function)\s+(POST|PUT|PATCH|DELETE)\b|export\s*\{[^}]*\b(?:POST|PUT|PATCH|DELETE)\b[^}]*\}/;
+const REEXPORT = /export\s*\{[^}]*\b(?:POST|PUT|PATCH|DELETE)\b[^}]*\}\s*from\s*'(\.[^']+)'/;
 const COOKIE_AUTH = /getClerkAuthUser\s*\(|getRequestIdentity\s*\(/;
 const CSRF = /requireCsrfToken|withCsrf|requireCsrfUnlessWorkspaceApiKey\s*\(/;
-const RETIRED = /ENDPOINT_RETIRED|status:\s*410/;
+const RETIRED = /ENDPOINT_RETIRED|status:\s*410|retiredManagedExecutionResponse\s*\(/;
 
 const WEB_ROOT = path.resolve(import.meta.dirname, '../..');
 
@@ -199,6 +201,17 @@ const NON_COOKIE_PRINCIPAL: Record<string, { call: RegExp; reason: string }> = {
   },
 };
 
+function handlerSource(file: string): string {
+  const src = fs.readFileSync(file, 'utf8');
+  const target = REEXPORT.exec(src)?.[1];
+  if (!target) return src;
+  const resolved = path.resolve(
+    path.dirname(file),
+    target.endsWith('.ts') ? target : `${target}.ts`,
+  );
+  return `${src}\n${fs.readFileSync(resolved, 'utf8')}`;
+}
+
 function routeFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === '__tests__') continue;
@@ -221,7 +234,7 @@ describe('CSRF coverage on state-changing routes', () => {
 
     for (const file of files) {
       const rel = path.relative(API_ROOT, file);
-      const src = fs.readFileSync(file, 'utf8');
+      const src = handlerSource(file);
 
       if (!MUTATING.test(src)) continue;
       if (!COOKIE_AUTH.test(src)) continue;
@@ -247,7 +260,7 @@ describe('CSRF coverage on state-changing routes', () => {
 
     for (const file of files) {
       const rel = path.relative(API_ROOT, file).split(path.sep).join('/');
-      const src = fs.readFileSync(file, 'utf8');
+      const src = handlerSource(file);
 
       if (!MUTATING.test(src)) continue;
       if (checksCsrf(src) || RETIRED.test(src) || rel in EXEMPT) continue;
@@ -324,6 +337,21 @@ describe('CSRF coverage on state-changing routes', () => {
       expect(opener!.call.test(src)).toBe(true);
     },
   );
+
+  it('reads a synchronous handler and a re-exported handler as state-changing', () => {
+    expect(MUTATING.test('export function POST(request: NextRequest) {')).toBe(true);
+    expect(MUTATING.test("export { POST } from '../other/route';")).toBe(true);
+    expect(MUTATING.test('export function GET(request: NextRequest) {')).toBe(false);
+
+    const alias = files.find(
+      (file) =>
+        path.relative(API_ROOT, file).split(path.sep).join('/') === 'content-report/route.ts',
+    );
+    expect(alias, 'content-report/route.ts is the re-export this check is pinned to').toBeDefined();
+    const own = fs.readFileSync(alias!, 'utf8');
+    expect(checksCsrf(own)).toBe(false);
+    expect(checksCsrf(handlerSource(alias!))).toBe(true);
+  });
 
   it('keeps the exemption list honest', () => {
     for (const [rel, reason] of Object.entries(EXEMPT)) {

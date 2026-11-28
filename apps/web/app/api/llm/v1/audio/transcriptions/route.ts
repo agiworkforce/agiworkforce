@@ -298,20 +298,20 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
   const { userId, apiKeyId } = auth;
   await admit?.(request, userId);
 
+  const ageGateResponse = await buildAdultEligibilityGateResponse({
+    userId,
+    request,
+    gate: 'audio-transcription',
+    headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
+  });
+  if (ageGateResponse) return ageGateResponse;
+
   if (apiKeyId) {
     const spendRefusal = await developerProjectSpendRefusal(
       { userId, apiKeyId },
       { ...getCorsHeaders(request), ...getSecurityHeaders() },
     );
     if (spendRefusal) return spendRefusal;
-  } else {
-    const ageGateResponse = await buildAdultEligibilityGateResponse({
-      userId,
-      request,
-      gate: 'audio-transcription',
-      headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
-    });
-    if (ageGateResponse) return ageGateResponse;
   }
 
   const managedGateResponse = buildManagedComputeGateResponse(
