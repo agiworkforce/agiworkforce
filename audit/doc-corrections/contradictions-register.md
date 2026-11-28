@@ -174,7 +174,7 @@ These belong in the next scan's scope note.
 
 ### E. Surface matrix errors (`docs/product/surface-feature-matrix.json`)
 
-The matrix (Status Current, as of 2026-09-23) is hand-maintained. `scripts/check-surface-feature-matrix.mjs` verifies that the cited files exist, not that the feature is reachable or entitled. That gap is how these survived. **Doc to update:** the matrix (living, edit the cells in place). Consider having the checker reject "present" for a route that has no `apiKeyScope` on the api column.
+Since 2026-11-28 the matrix is generated from `audit/ledger/feature-surface-map.json` (`pnpm generate:surface-feature-matrix`) and `scripts/check-surface-feature-matrix.mjs` proves each entry and mount pair and cross-checks the ledger, but it still does not prove a feature is entitled. **Doc to update:** the map in `audit/ledger/`, then regenerate. Consider having the checker reject "present" for a route that has no `apiKeyScope` on the api column.
 
 | ID     | Cell                                           | Claimed              | Code shows                                                                                                                                                                                              | Verdict                                                                 |
 | ------ | ---------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |

@@ -56,7 +56,7 @@ errors, terminology, design system) belongs in a shared package or server contra
 platform-specific behavior stays native. A consumer never keeps a private copy of canonical data.
 `ARCHITECTURE.md` maps the owners; `pnpm check:boundaries` fails imports past a package's published
 entrypoints. The six apps are surfaces of one product: same semantics, native behavior. A capability
-that differs between surfaces is recorded in `docs/product/surface-feature-matrix.json`; an
+that differs between surfaces is recorded in `audit/ledger/feature-surface-map.json`; an
 unrecorded difference is a defect. A fix searches the shared owner and the other surfaces'
 equivalent code for the same root cause and fixes confirmed instances; reading their source is
 enough unless existing evidence does not cover the change.
