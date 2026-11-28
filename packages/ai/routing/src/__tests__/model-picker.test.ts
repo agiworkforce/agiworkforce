@@ -119,6 +119,16 @@ describe('buildModelPickerShortList', () => {
     expect(list.recommended.every((row) => row.lock === null)).toBe(true);
   });
 
+  it('recommends a Claude model beside the other vendor pick for a plan that can use it', () => {
+    const flagged = listPickerRecommendedModelIds();
+    const providers = new Set(flagged.map((modelId) => getModelMetadataById(modelId)?.provider));
+    expect(providers.has('anthropic')).toBe(true);
+    expect(providers.size).toBeGreaterThan(1);
+    const list = build({ models: [autoSource, ...familySources, ...flagged.map(toSource)] });
+    const recommended = list.recommended.map((row) => getModelMetadataById(row.id)?.provider);
+    expect(recommended).toContain('anthropic');
+  });
+
   it('never lists a model under both Recommended and Favourites', () => {
     const flagged = listPickerRecommendedModelIds();
     const favourite = flagged[0]!;

@@ -29,6 +29,7 @@ vi.mock('@features/chat/hooks/use-free-model-promotion', async (importOriginal) 
 }));
 
 import { useNewChatDefaultModel } from '../use-new-chat-default-model';
+import { resetLastPickedModelForTest } from '@features/chat/lib/last-picked-model';
 import { AVAILABLE_MODELS, useModelStore } from '@shared/stores/model-store';
 
 const FREE_MODEL = getDefaultModelFor('free', 'chat');
@@ -42,11 +43,13 @@ describe('the model a new Free chat opens on', () => {
     state.tier = 'free';
     state.savedDefault = FREE_MODEL;
     state.promotion = { modelId: PROMOTED, endsAt: ENDS_AT };
+    resetLastPickedModelForTest();
     useModelStore.getState().setSelectedModelId(FREE_MODEL);
   });
 
   afterEach(() => {
     state.promotion = null;
+    resetLastPickedModelForTest();
   });
 
   it('is the promoted model while the promotion runs, over a saved Free default', async () => {
@@ -55,7 +58,7 @@ describe('the model a new Free chat opens on', () => {
     await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(PROMOTED));
   });
 
-  it('lands on it again for every new chat, after the account picked another model', async () => {
+  it('gives way to the model the account picked, for every new chat after that', async () => {
     const { rerender } = renderHook(({ id }) => useNewChatDefaultModel(id), {
       initialProps: { id: null as string | null },
     });
@@ -63,10 +66,10 @@ describe('the model a new Free chat opens on', () => {
 
     useModelStore.getState().setSelectedModelId(FREE_MODEL);
     rerender({ id: 'conversation-1' });
-    expect(useModelStore.getState().selectedModelId).toBe(FREE_MODEL);
     rerender({ id: null });
 
-    await waitFor(() => expect(useModelStore.getState().selectedModelId).toBe(PROMOTED));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(useModelStore.getState().selectedModelId).toBe(FREE_MODEL);
   });
 
   it('does not override a choice made inside the same new chat', async () => {

@@ -398,6 +398,7 @@ describe('ComposerFooter · picker rows', () => {
     const locked = within(dialog).getByRole('option', { name: new RegExp(lockedFixture.name) });
     expect(locked).toHaveTextContent(`Upgrade to use · ${lockedFixture.planLabel}`);
     expect(locked.className).toContain('h-12');
+    expect(within(locked).getByText(/^Upgrade to use/).className).toContain('max-sm:sr-only');
   });
 
   it('carries no header and no search field, matching the reference menu', () => {

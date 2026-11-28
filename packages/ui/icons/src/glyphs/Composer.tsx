@@ -54,6 +54,8 @@ export const AudioLines = createIcon(
   </>,
 );
 
+export const Zap = createIcon('Zap', <path d="M13 3 5 14h6l-1 7 8-11h-6z" />);
+
 export const EyeOff = createIcon(
   'EyeOff',
   <>

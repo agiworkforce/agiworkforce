@@ -194,6 +194,41 @@ describe('ComposerFooter model switch compatibility', () => {
     expect(screen.queryByRole('button', { name: 'Switch anyway' })).toBeNull();
   });
 
+  it('returns focus to the message box after a model is chosen', async () => {
+    const user = userEvent.setup();
+    seedConversation([{ id: 'm1', role: 'user', content: 'hi', createdAt: '' }]);
+    render(
+      <>
+        <textarea data-composer-textarea aria-label="Message" />
+        <ComposerFooter showModelSelector />
+      </>,
+    );
+    await openPicker(user);
+
+    await user.click(rowFor(target.model.name));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Message')).toHaveFocus();
+    });
+  });
+
+  it('keeps focus on the model button when the menu closes with Escape', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <textarea data-composer-textarea aria-label="Message" />
+        <ComposerFooter showModelSelector />
+      </>,
+    );
+    await openPicker(user);
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /, change model$/ })).toHaveFocus();
+    });
+  });
+
   it('repeats the server substitution disclosure in the picker', async () => {
     const user = userEvent.setup();
     seedConversation([

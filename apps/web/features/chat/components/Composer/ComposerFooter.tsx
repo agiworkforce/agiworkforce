@@ -28,9 +28,10 @@ import {
   Plug,
   Settings,
   Video,
+  Zap,
   type Icon,
 } from '@agiworkforce/icons';
-import { Zap } from 'lucide-react';
+import { cn } from '@shared/lib/utils';
 import { toast } from 'sonner';
 import {
   Drawer,
@@ -105,6 +106,7 @@ import {
   resolveFreeLaneUiEnabled,
 } from '@features/chat/lib/free-lane-ui-gate';
 import { MODEL_SELECTOR_TRIGGER_ID } from '@features/chat/lib/model-picker-trigger';
+import { focusFollowUpComposer } from '@features/chat/hooks/use-focus-follow-up';
 import { ProviderLogo } from './ProviderLogo';
 import { ModelCatalogue } from './ModelCatalogue';
 import { MODEL_MENU_WIDTH_CLASS } from './composer-menu';
@@ -928,6 +930,7 @@ export function ComposerFooter({
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
   const pickerPanelRef = useRef<HTMLDivElement>(null);
   const freePlanRef = useRef(false);
+  const closedBySelectionRef = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -1062,7 +1065,7 @@ export function ComposerFooter({
   };
   const setThinkingEffort = (effort: Effort) => {
     if (thinkingScopeKey) setConversationEffort(thinkingScopeKey, effort);
-    else setGlobalThinkingEffort(effort);
+    if (!thinkingScopeKey || effort !== 'none') setGlobalThinkingEffort(effort);
   };
   const fastEnabled = useThinkingStore((s) => s.fast);
   const setFastEnabled = useThinkingStore((s) => s.setFast);
@@ -1167,6 +1170,7 @@ export function ComposerFooter({
   const handleSelectLocalModel = useCallback(
     (model: LocalModel) => {
       selectLocalModel(model);
+      closedBySelectionRef.current = true;
       closeModelPopover();
     },
     [closeModelPopover, selectLocalModel],
@@ -1176,6 +1180,7 @@ export function ComposerFooter({
   const recordRecentModel = useChatModelStore((state) => state.selectModel);
   const commitModel = useCallback(
     async (id: string) => {
+      closedBySelectionRef.current = true;
       closeModelPopover();
       recordRecentModel(id);
       if (!onModelChange) {
@@ -1209,6 +1214,7 @@ export function ComposerFooter({
         return;
       }
       if (model.id === selectedModelId) {
+        closedBySelectionRef.current = true;
         closeModelPopover();
         return;
       }
@@ -1392,20 +1398,14 @@ export function ComposerFooter({
     // reset leak where a now-invalid model could remain selected after the tier
     // changed. (coming_soon models can never be selected in the first place, but
     // this also recovers if a live model is retired.)
-    if (freePlan && isAutoModeModelId(selectedModelId)) {
-      setSelectedModelId(promotedModelId ?? FREE_TRIAL_MODEL);
-      return;
-    }
     if (modelLock(selectedModel, tier, promotedModelId).locked) {
       setSelectedModelId(getBestAutoModeForTier(tier));
     }
   }, [
     billingPolicyReady,
-    freePlan,
     promotedModelId,
     promotionReady,
     selectedModel,
-    selectedModelId,
     setSelectedModelId,
     tier,
   ]);
@@ -1681,8 +1681,9 @@ export function ComposerFooter({
                             }}
                           />
 
-                          {paidPlan &&
-                            shortList.current &&
+                          {shortList.current &&
+                            shortList.current.id !== freeDefaultModel?.id &&
+                            shortList.current.id !== promotedModel?.id &&
                             (() => {
                               const model = AVAILABLE_MODELS.find(
                                 (candidate) => candidate.id === shortList.current?.id,
@@ -1716,10 +1717,10 @@ export function ComposerFooter({
 
                           {/* Design revision 3, R3-7: the automatic choices follow the
                               models instead of leading the menu. */}
-                          {paidPlan && shortList.auto && (
+                          {planResolved && shortList.auto && (
                             <p className={PICKER_SECTION_LABEL_CLASS}>Automatic</p>
                           )}
-                          {paidPlan && shortList.auto && (
+                          {planResolved && shortList.auto && (
                             <AutoRow
                               auto={shortList.auto}
                               isSelected={
@@ -1929,6 +1930,11 @@ export function ComposerFooter({
                       event.preventDefault();
                       nameTipHeldRef.current = true;
                       setNameTipOpen(false);
+                      if (closedBySelectionRef.current) {
+                        closedBySelectionRef.current = false;
+                        focusFollowUpComposer();
+                        return;
+                      }
                       modelTriggerRef.current?.focus();
                     }}
                   >
@@ -2130,7 +2136,10 @@ export function ComposerFooter({
               onClick={() => setFastEnabled(!fastOn)}
             >
               <Zap
-                className={`hidden h-4 w-4 shrink-0 @max-[32rem]:block ${fastOn ? 'fill-current' : ''}`}
+                className={cn(
+                  'hidden h-4 w-4 shrink-0 @max-[32rem]:block',
+                  fastOn && 'fill-current',
+                )}
                 aria-hidden="true"
               />
               <span className="@max-[32rem]:hidden">{FAST_PILL_LABEL}</span>

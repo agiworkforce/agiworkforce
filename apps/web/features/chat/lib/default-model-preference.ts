@@ -1,7 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { isFreeBillingPlanTier, normalizeBillingPlanTier } from '@agiworkforce/types';
+import {
+  isAutoModeModelId,
+  isFreeBillingPlanTier,
+  normalizeBillingPlanTier,
+} from '@agiworkforce/types';
 import {
   PREFERENCE_NAMESPACE_SAVED_EVENT,
   fetchPreferenceNamespace,
@@ -46,7 +50,11 @@ export function useKnownPlanTier(): string | null {
 
 export function isModelOnPlan(model: AIModel, tier: string): boolean {
   if (modelLock(model, tier).locked) return false;
-  return !isFreeBillingPlanTier(tier) || FREE_TRIAL_MODELS.includes(model.id);
+  return (
+    !isFreeBillingPlanTier(tier) ||
+    isAutoModeModelId(model.id) ||
+    FREE_TRIAL_MODELS.includes(model.id)
+  );
 }
 
 export function useDefaultModelPreference(enabled = true): DefaultModelPreference {
