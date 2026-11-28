@@ -122,6 +122,7 @@ export * from './usage-vocabulary';
 export * from './work-usage';
 export * from './paywall-vocabulary';
 export * from './interactive-cards';
+export * from './web-image-placement';
 export * from './answer-ui';
 export * from './translation-card';
 export * from './currency-card';
@@ -139,6 +140,7 @@ export * from './managed-usage-balance';
 export * from './usage-limit-promotions';
 export * from './account-usage-client';
 export * from './account-usage-wire';
+export * from './source-favicon';
 
 export * from './cloud-code';
 export * from './cloud-code-agent-model';

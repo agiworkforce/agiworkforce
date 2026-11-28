@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { View } from 'react-native';
-import type { InteractiveCard } from '@agiworkforce/types';
+import { placeWebImageRows, type InteractiveCard } from '@agiworkforce/types';
 
 const mockOpenUrl = jest.fn();
 
@@ -115,6 +115,21 @@ describe('WebImageRow', () => {
   it('is left out of the card block once the answer places it', () => {
     const screen = renderBlock(`## Day 1\n\n![Kyoto](${FIRST})\n\nVisit the shrine.`);
     expect(screen.queryByTestId('web-image-row')).toBeNull();
+  });
+
+  it('puts a row the answer left unplaced under its day instead of the card block', () => {
+    const markdown =
+      '**Day 1: Kyoto temples and shrines**\n\nVisit the shrine.\n\n**Day 2: Nara**\n\nDeer park.';
+    expect(renderBlock(markdown).queryByTestId('web-image-row')).toBeNull();
+    const placed = placeWebImageRows(markdown, [CARD]);
+    expect(placed.indexOf(FIRST)).toBeGreaterThan(placed.indexOf('Day 1'));
+    expect(placed.indexOf(FIRST)).toBeLessThan(placed.indexOf('Day 2'));
+    const screen = render(
+      <View>
+        {renderMarkdownContent(placed, undefined, { webImageRows: webImageRowBodies([CARD]) })}
+      </View>,
+    );
+    expect(screen.getAllByTestId('web-image-tile')).toHaveLength(2);
   });
 
   it('renders the row in place of the placement line', () => {
