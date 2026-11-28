@@ -89,3 +89,13 @@ Rebuilt from `qa/web` at 743a53a914 and checked in the running app (evidence `20
 | After Stop, screen reader text | Open: says "Response cancelled" while the screen says "Response stopped", and repeats the answer |
 
 Prompts for every open item: `../../frontend-audit/CLAUDE_CODE_PROMPTS.md`.
+
+## Recheck rounds E to K, 2026-11-28
+
+Rebuilt from the `qa/web` working tree on top of `16bb58ce3b` (builds 01:40, 02:42, 03:52, 04:32, 05:25, 06:03 and 06:39) and checked in the running app; per-row results are in `verifications.csv` (ids `R28:` are new rows).
+
+| Check | Result |
+|---|---|
+| Rounds E to K (159 rows: 108 earlier, 51 new) | 133 verified, 14 still failing (`failed_recheck`) and 2 not_fixed pending a prompt release (B128, B133), 10 not run (`needs_setup`). Evidence: `evidence/web/2026-11-28-recheck-E` to `2026-11-28-recheck-K` (also `2026-11-27-recheck-2316` for rounds C and D) |
+| The Sol model against ChatGPT (2026-11-28, 10 prompts at 5 matched efforts, blind-judged) | AGI won 15, ChatGPT won 5, 30 ties. ChatGPT's wins came from two prompt rules: no illustrative detail in requested writing, and a "could not verify" line after a search. Chat prompt v25 fixes both and is in the gate. The table toolbar covering text was fixed in `MarkdownTable.tsx` and seen fixed. Evidence: `evidence/web/2026-11-28-sol-compare`. Answers and judge files are in the lead scratch `reconcile/sol-compare` |
+| Free plan on the Free default model at Direct, chat prompt v24 (recheck L) | 8 of 9 replies say the plan needs Upgrade, with no tool words and no question card. Reminder run 2 said only "not available here", because scheduled tasks were missing from Free's plan list (the search-cost policy dropped them). Fixed in `request-processor.ts`; not yet rechecked in the app. Evidence: `evidence/web/2026-11-28-recheck-L` |

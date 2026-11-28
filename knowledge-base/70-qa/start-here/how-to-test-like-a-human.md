@@ -72,6 +72,8 @@ Save screenshots and recordings in `evidence/<app>/<date>-<item ID>/`, with step
 
 ## When something is broken
 
+First rule out the instrument. In the Claude desktop app's built-in browser, a hidden pane paints nothing, so `requestAnimationFrame` never fires even though the page reports itself visible. Pages then hang on the splash, and timers and animations freeze until a screenshot forces a frame. Show the pane, or take a screenshot, before you call a page slow or stuck.
+
 Add one line to `defects/found-by-testing.csv`: the item ID, the app, what was seen, the steps, the screenshot. The code session reads that file, fixes the cause in the code, and marks the item for a re-check. The tester does not edit the project.
 
 ## Closing the loop
