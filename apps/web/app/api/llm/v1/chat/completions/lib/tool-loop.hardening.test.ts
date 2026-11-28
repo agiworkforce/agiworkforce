@@ -172,6 +172,52 @@ describe('collectProviderStream, untrusted accumulation bounds', () => {
     expect(resolved[0]?.toolCallId).not.toBe(resolved[1]?.toolCallId);
   });
 
+  it('reads a native fetch result as fetched sources and leaves a pending search call alone', async () => {
+    const fetched = {
+      choices: [
+        {
+          delta: {
+            x_search_results: {
+              tool: 'url_fetch',
+              tool_use_id: 'wf_a',
+              content: [
+                {
+                  type: 'web_search_result',
+                  url: 'https://www.python.org/downloads/',
+                  title: 'Python',
+                },
+              ],
+            },
+          },
+          index: 0,
+        },
+      ],
+    };
+    const stream = sseStream([serverToolUseChunk('web_search', 'ws_a'), fetched]);
+
+    const { lines } = await collectProviderStream(stream);
+    const fetchLine = lines.find((l) => l.serverFetchSources);
+    expect(fetchLine?.serverFetchSources).toEqual([
+      { url: 'https://www.python.org/downloads/', title: 'Python' },
+    ]);
+    expect(fetchLine?.serverFetchToolCallId).toBe('wf_a');
+    expect(lines.flatMap((l) => l.serverToolResults ?? [])).toHaveLength(0);
+  });
+
+  it('announces a tool call once, when its name first streams and before its arguments end', async () => {
+    const { lines } = await collectProviderStream(
+      sseStream([
+        toolCallChunk(0, 'call-a', 'execute_code', '{"code":"x'),
+        toolCallChunk(0, 'call-a', '', '=1"}'),
+        toolCallChunk(1, 'call-b', 'render_pages', '{}'),
+      ]),
+    );
+    expect(lines.flatMap((line) => line.toolCallDrafts ?? [])).toEqual([
+      { index: 0, name: 'execute_code' },
+      { index: 1, name: 'render_pages' },
+    ]);
+  });
+
   it('falls back to resolving the oldest pending call when a search-results delta carries no tool_use_id', async () => {
     const stream = sseStream([
       serverToolUseChunk('web_search'),

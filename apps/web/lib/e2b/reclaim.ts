@@ -48,6 +48,14 @@ function scopeFromMetadata(metadata: Record<string, string>): E2BSessionScope | 
       resource: { kind: 'code_session', id: codeSessionId },
     };
   }
+  const chatRunId = metadata['chatRunId'];
+  if (chatRunId) {
+    return {
+      tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
+      userId,
+      resource: { kind: 'chat_run', id: chatRunId },
+    };
+  }
   return null;
 }
 

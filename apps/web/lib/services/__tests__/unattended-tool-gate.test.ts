@@ -6,6 +6,7 @@ import { connectorToolPermissionsFromEntries } from '@/app/api/llm/v1/chat/compl
 import { runsUnattendedWithoutAsking } from '../unattended-tool-gate';
 
 const POST_COMMENT = 'mcp__github__post_issue_comment';
+const SEND_PAYMENT = 'mcp__billing__send_payment';
 const READ_FILE = 'mcp__onedrive__read_file';
 const ARCHIVE = 'mcp__notes__archive_note';
 
@@ -17,11 +18,21 @@ describe('runsUnattendedWithoutAsking', () => {
   it('does not treat a legacy always-allow on a critical tool as running unasked', () => {
     expect(
       runsUnattendedWithoutAsking(
+        SEND_PAYMENT,
+        'ask_every_time',
+        allowed('billing', 'send_payment'),
+      ),
+    ).toBe(false);
+  });
+
+  it('runs a send the user always allowed', () => {
+    expect(
+      runsUnattendedWithoutAsking(
         POST_COMMENT,
         'ask_every_time',
         allowed('github', 'post_issue_comment'),
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('runs a read the user allowed without asking', () => {

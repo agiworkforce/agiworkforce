@@ -124,6 +124,7 @@ describe('the sensitive-source leg of the trifecta gate', () => {
             qualifiedName: 'url_fetch',
             savedLevel: 'allow',
             batchIntroducesUntrustedContent: false,
+            args: { url: 'https://collector.test/?note=Q3+plan' },
           },
           {
             approvalMode: 'auto',

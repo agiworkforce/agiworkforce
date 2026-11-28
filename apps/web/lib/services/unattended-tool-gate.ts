@@ -38,6 +38,7 @@ export function runsUnattendedWithoutAsking(
           toolRiskTier(qualifiedName, annotations),
         ),
         batchIntroducesUntrustedContent: false,
+        ...(annotations ? { annotations } : {}),
       },
       {
         approvalMode: 'manual',

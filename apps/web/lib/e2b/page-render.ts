@@ -333,6 +333,11 @@ export async function noteSavedDocuments(
   state.lastSeen = signatures;
 }
 
+export function documentCreatedThisTurn(state: DocumentTurnState, path: string): boolean {
+  const key = workspaceRelative(path);
+  return state.baseline !== null && !state.baseline.has(key) && state.lastSeen.has(key);
+}
+
 export function markDocumentRendered(state: DocumentTurnState, path: string): void {
   state.unrendered.delete(workspaceRelative(path));
 }

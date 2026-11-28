@@ -61,6 +61,8 @@ vi.mock('@/lib/server/object-storage', async (importOriginal) => {
 });
 
 import { runToolLoop } from './tool-loop';
+
+const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
 import type { E2BExecutor, SandboxFileEntry } from '@/lib/e2b/types';
 import { EXECUTE_CODE_TOOL, e2bExecutionToolDefs } from '@/lib/e2b/execution-tools';
@@ -192,6 +194,8 @@ describe('runToolLoop, staging the turn attachments into the sandbox', () => {
     mockBuildToolLoopStream.mockReset();
     mockGetE2BExecutor.mockReset();
     mockPauseE2BSession.mockReset();
+    scopedDb.query.mockReset();
+    scopedDb.query.mockResolvedValue([]);
     vi.stubEnv('AGI_E2B_EXECUTION', '1');
   });
 
@@ -207,7 +211,9 @@ describe('runToolLoop, staging the turn attachments into the sandbox', () => {
     const executor = makeExecutor(calls);
     mockGetE2BExecutor.mockResolvedValue(executor);
 
-    await drain(runToolLoop(makeProcessed([stagedCsv()]), { approvalMode: 'auto' }));
+    await drain(
+      runToolLoop(makeProcessed([stagedCsv()]), { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(executor.writeFile).toHaveBeenCalledWith({
       path: `${SANDBOX_WORKSPACE_ROOT}/sales.csv`,
@@ -229,7 +235,9 @@ describe('runToolLoop, staging the turn attachments into the sandbox', () => {
     const calls: string[] = [];
     mockGetE2BExecutor.mockResolvedValue(makeExecutor(calls));
 
-    await drain(runToolLoop(makeProcessed([stagedCsv()]), { approvalMode: 'auto' }));
+    await drain(
+      runToolLoop(makeProcessed([stagedCsv()]), { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(calls.indexOf('writeFile')).toBeLessThan(calls.indexOf('listFiles'));
   });
@@ -242,7 +250,7 @@ describe('runToolLoop, staging the turn attachments into the sandbox', () => {
     const executor = makeExecutor(calls);
     mockGetE2BExecutor.mockResolvedValue(executor);
 
-    await drain(runToolLoop(makeProcessed([]), { approvalMode: 'auto' }));
+    await drain(runToolLoop(makeProcessed([]), { userId: SANDBOX_OWNER, approvalMode: 'auto' }));
 
     expect(executor.writeFile).not.toHaveBeenCalled();
     expect(executor.runCode).toHaveBeenCalled();
@@ -257,7 +265,9 @@ describe('runToolLoop, staging the turn attachments into the sandbox', () => {
     mockBuildToolLoopStream.mockResolvedValueOnce(answerStep('Answered from the file itself.'));
     mockGetE2BExecutor.mockResolvedValue(makeExecutor([]));
 
-    await drain(runToolLoop(makeProcessed([stagedCsv()]), { approvalMode: 'auto' }));
+    await drain(
+      runToolLoop(makeProcessed([stagedCsv()]), { userId: SANDBOX_OWNER, approvalMode: 'auto' }),
+    );
 
     expect(mockGetE2BExecutor).not.toHaveBeenCalled();
   });

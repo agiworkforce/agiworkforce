@@ -47,6 +47,8 @@ vi.mock('@/lib/server/code-execution-policy', () => ({
 }));
 
 import { runToolLoop } from './tool-loop';
+
+const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
 import { webSearchToolDef, WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 import {
@@ -213,7 +215,9 @@ describe('tool loop · repeated query breaker', () => {
 
     try {
       const output = await collect(
-        runToolLoop(makeProcessed([webSearchToolDef()]), { approvalMode: 'auto' }),
+        runToolLoop(makeProcessed([webSearchToolDef()]), {
+          approvalMode: 'auto',
+        }),
       );
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -238,7 +242,10 @@ describe('tool loop · unavailable tool withdrawal', () => {
       .mockResolvedValueOnce(finalAnswerStream('Answered without running code.'));
 
     const output = await collect(
-      runToolLoop(makeProcessed(e2bExecutionToolDefs()), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed(e2bExecutionToolDefs()), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+      }),
     );
 
     expect(output).toContain(
@@ -258,7 +265,10 @@ describe('tool loop · unavailable tool withdrawal', () => {
       .mockResolvedValueOnce(finalAnswerStream('Answered without running code.'));
 
     const output = await collect(
-      runToolLoop(makeProcessed(e2bExecutionToolDefs()), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed(e2bExecutionToolDefs()), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+      }),
     );
 
     expect(output).toContain('code execution is not configured on this deployment');
@@ -275,7 +285,10 @@ describe('tool loop · unavailable tool withdrawal', () => {
       .mockResolvedValueOnce(finalAnswerStream('Answered without running code.'));
 
     const output = await collect(
-      runToolLoop(makeProcessed(e2bExecutionToolDefs()), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed(e2bExecutionToolDefs()), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+      }),
     );
 
     const offeredFirst = offeredToolNames(0);
@@ -323,7 +336,9 @@ describe('tool loop · native search cap', () => {
     factoryMocks.streamRequest.mockResolvedValueOnce(groundedStream(cap));
 
     const output = await collect(
-      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), {
+        approvalMode: 'auto',
+      }),
     );
 
     expect(offeredToolNames(0)).toContain('anthropic-server');
@@ -337,7 +352,9 @@ describe('tool loop · native search cap', () => {
     factoryMocks.streamRequest.mockResolvedValueOnce(groundedStream(cap - 1));
 
     const output = await collect(
-      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), { approvalMode: 'auto' }),
+      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), {
+        approvalMode: 'auto',
+      }),
     );
 
     expect(output).not.toContain('Search limit reached');
@@ -346,7 +363,11 @@ describe('tool loop · native search cap', () => {
   it('leaves grounding on offer for a turn that never grounded', async () => {
     factoryMocks.streamRequest.mockResolvedValue(finalAnswerStream('Answered from memory.'));
 
-    await collect(runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), { approvalMode: 'auto' }));
+    await collect(
+      runToolLoop(makeProcessed([NATIVE_SEARCH_TOOL]), {
+        approvalMode: 'auto',
+      }),
+    );
 
     expect(offeredToolNames(0)).toContain('anthropic-server');
   });

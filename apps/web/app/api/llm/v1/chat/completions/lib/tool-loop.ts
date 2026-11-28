@@ -239,6 +239,7 @@ import {
   CALLER_TOOL_BOUNDARY_EVENT_COUNT,
   CallerToolResultsSchema,
   CallerToolObservationsSchema,
+  CHAT_TOOL_MAX_STEPS_BY_EFFORT,
   DEFAULT_CHAT_TOOL_MAX_STEPS,
   DEFAULT_WORK_TOOL_MAX_STEPS,
   DEFAULT_CALLER_TOOL_MAX_STEPS,
@@ -257,7 +258,10 @@ import {
   type ToolApprovalScope,
   type ToolApprovalRiskTier,
 } from '@agiworkforce/cloud-contracts';
-import { readConnectorInputPrompts } from '@agiworkforce/client-runtime';
+import {
+  readConnectorInputPrompts,
+  TOOL_DRAFT_PROGRESS_PREFIX,
+} from '@agiworkforce/client-runtime';
 import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
 import type { E2BUnavailableCause } from '@/lib/e2b/unavailability';
 import {
@@ -307,11 +311,16 @@ import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources
 import { TIME_LIMIT_FINISH_REASON } from '@agiworkforce/unified-chat/continue-generation';
 import { resolveNativeSearchMaxUses } from './request-processor';
 import { e2bCutoverEnabled } from '@/lib/e2b/gate';
-import { managedCloudE2BSessionScope, type E2BSessionScope } from '@/lib/e2b/session-store';
+import {
+  managedCloudChatRunE2BSessionScope,
+  managedCloudE2BSessionScope,
+  type E2BSessionScope,
+} from '@/lib/e2b/session-store';
 import type { E2BExecutor, RenderedPageImage } from '@/lib/e2b/types';
 import {
   createDocumentTurnState,
   createRenderPageBudget,
+  documentCreatedThisTurn,
   dropStaleRenderedPages,
   markDocumentRendered,
   noteSavedDocuments,
@@ -420,17 +429,19 @@ import {
 import {
   isParallelSafeTool,
   PLATFORM_TOOL_METADATA,
-  toolAcceptsUntrustedContent,
   toolCreatesEgressPath,
+  toolFetchesUrl,
   toolRiskTier,
   resolveToolMetadata,
   isDestructiveToolMetadata,
 } from './tool-metadata';
 import {
   batchIntroducesUntrustedContent,
+  collectContextUrls,
   privateToolContentInContext,
   resolveToolCallGate,
   sensitiveSourceReachable,
+  toolResultCarriesUntrustedContent,
   untrustedToolContentInContext,
   type ToolCallGate,
 } from './tool-call-gate';
@@ -450,6 +461,7 @@ import {
 import {
   executeManagedSkillTool,
   executeManagedSkillToolForPlugins,
+  findManagedSkillByName,
   findManagedSkillWithFiles,
   getManagedSkillCatalog,
   managedSkillTitle,
@@ -479,11 +491,12 @@ import {
   type SkillPreflightRunner,
 } from '@/lib/e2b/skill-preflight';
 import { functionToolName } from './tool-loop-routing';
-import { modelNeedsPreloadedFormatSkill } from './skill-offer';
+import { modelNeedsPreloadedFormatSkill, skillNeedsPaidFileFormat } from './skill-offer';
 import { invalidToolArgumentsMessage, toolArgumentProblem } from './tool-argument-validation';
 import {
   generateManagedOfficeFile,
   isManagedOfficeFileTool,
+  OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
 } from '@/lib/services/managed-office-file-service';
 import { searchToolsByKeyword } from '@/lib/connectors/tool-search';
 import {
@@ -864,6 +877,12 @@ export interface ToolLoopToolResult {
   /** Set when a connector call paused for additional input (MCP input_required). */
   inputRequired?: McpInputRequiredState;
   freeTrialSpendMicrousd?: number;
+  /**
+   * Where this result's content came from, when the executor knows better than
+   * the tool's declared default: pages of a file this turn's own code made, or a
+   * skill that did not ship with the platform.
+   */
+  untrustedContent?: boolean;
 }
 
 export interface ToolLoopToolExecution {
@@ -882,6 +901,8 @@ export interface ToolLoopOptions {
   maxSteps?: number;
   /** Optional wall-clock safety budget for this invocation. Defaults by work mode. */
   maxDurationMs?: number;
+  /** How long after the invocation started a provider stream or tool call already under way may still run; `maxDurationMs` otherwise. */
+  inFlightWindowMs?: number;
   now?: () => number;
   approvalMode?: ApprovalMode;
   /** No human can answer an approval prompt on this run (e.g. a scheduled cron). */
@@ -968,7 +989,12 @@ export function resolveToolLoopPolicy(
     maxSteps:
       options.maxSteps ??
       callerSteps ??
-      (isAgiWork ? DEFAULT_WORK_TOOL_MAX_STEPS : DEFAULT_CHAT_TOOL_MAX_STEPS),
+      (isAgiWork
+        ? DEFAULT_WORK_TOOL_MAX_STEPS
+        : Math.max(
+            DEFAULT_CHAT_TOOL_MAX_STEPS,
+            CHAT_TOOL_MAX_STEPS_BY_EFFORT[processed.llmRequest?.effort ?? ''] ?? 0,
+          )),
     maxDurationMs: options.maxDurationMs ?? CHAT_TOOL_LOOP_BUDGET_MS,
   };
 }
@@ -2051,6 +2077,11 @@ export async function enrichServerSearchResultsLine(
   return `data: ${JSON.stringify(event)}\n\n`;
 }
 
+export interface ToolCallDraft {
+  index: number;
+  name: string;
+}
+
 export interface CollectedProviderLine {
   line: SseLine;
   publicTextDelta?: string;
@@ -2058,6 +2089,11 @@ export interface CollectedProviderLine {
   toolCallDelta?: boolean;
   serverToolStart?: ServerToolStartSignal;
   serverToolResults?: ServerToolResultSignal[];
+  /** Pages the provider's own fetch tool read, which the answer's `[n]` markers can name. */
+  serverFetchSources?: FetchedSource[];
+  serverFetchToolCallId?: string;
+  /** Tool calls whose name the provider has just streamed, before their arguments finish. */
+  toolCallDrafts?: ToolCallDraft[];
   /**
    * Not derivable from the two signals above. Gemini reports grounding as
    * search results with no preceding `server_tool_use` line, so the pairing
@@ -2065,6 +2101,15 @@ export interface CollectedProviderLine {
    * grounded answer would read as an answer from memory.
    */
   searchActivity?: boolean;
+}
+
+function splitLiveReasoning(entry: CollectedProviderLine): {
+  reasoning?: CollectedProviderLine;
+  held: CollectedProviderLine;
+} {
+  if (!entry.reasoningDelta) return { held: entry };
+  const { reasoningDelta, ...held } = entry;
+  return { reasoning: { line: '', reasoningDelta }, held };
 }
 
 /** Exported for unit tests (untrusted-provider-stream accumulation bounds). */
@@ -2098,6 +2143,7 @@ export async function collectProviderStream(
   const generatedFileRefs = new Map<string, GeneratedFileRef>();
 
   const toolCallAccum: Map<number, { id: string; name: string; argsJson: string }> = new Map();
+  const draftedToolCalls = new Set<number>();
   const seenToolCallIds = new Set<string>(turnToolCallIds);
   const outboundToolCallIds = new Map<number, { provided: string; outbound: string }>();
   /**
@@ -2209,7 +2255,10 @@ export async function collectProviderStream(
           typeof searchResultsObj?.['tool_use_id'] === 'string'
             ? searchResultsObj['tool_use_id']
             : undefined;
-        if (Array.isArray(searchResultsContent) && pendingServerWebSearchTools.length > 0) {
+        let serverFetchSources: FetchedSource[] | undefined;
+        if (searchResultsObj?.['tool'] === 'url_fetch' && Array.isArray(searchResultsContent)) {
+          serverFetchSources = serverToolResultSources(searchResultsContent);
+        } else if (Array.isArray(searchResultsContent) && pendingServerWebSearchTools.length > 0) {
           const now = Date.now();
           const sources = serverToolResultSources(searchResultsContent);
           const matchIndex = searchResultsToolUseId
@@ -2239,6 +2288,23 @@ export async function collectProviderStream(
         const streamErrorDelta = event?.choices?.[0]?.delta?.x_stream_error;
         const toolCallDeltas: unknown[] | undefined = event?.choices?.[0]?.delta?.tool_calls;
         const renamed = Array.isArray(toolCallDeltas) && renameReusedToolCallIds(toolCallDeltas);
+        const toolCallDrafts: ToolCallDraft[] = [];
+        if (Array.isArray(toolCallDeltas)) {
+          for (const delta of toolCallDeltas) {
+            if (typeof delta !== 'object' || delta === null) continue;
+            const draftObj = delta as Record<string, unknown>;
+            const draftIndex = typeof draftObj['index'] === 'number' ? draftObj['index'] : 0;
+            const draftFn = draftObj['function'];
+            const draftName =
+              draftFn && typeof draftFn === 'object'
+                ? (draftFn as Record<string, unknown>)['name']
+                : undefined;
+            if (typeof draftName === 'string' && draftName && !draftedToolCalls.has(draftIndex)) {
+              draftedToolCalls.add(draftIndex);
+              toolCallDrafts.push({ index: draftIndex, name: draftName });
+            }
+          }
+        }
         if (streamErrorDelta && typeof streamErrorDelta === 'object') {
           const errorObj = streamErrorDelta as Record<string, unknown>;
           providerError = {
@@ -2259,8 +2325,16 @@ export async function collectProviderStream(
             publicTextDelta,
             reasoningDelta,
             toolCallDelta: Array.isArray(toolCallDeltas) && toolCallDeltas.length > 0,
+            ...(toolCallDrafts.length > 0 ? { toolCallDrafts } : {}),
             serverToolStart,
             serverToolResults,
+            ...(serverFetchSources && serverFetchSources.length > 0
+              ? {
+                  serverFetchSources,
+                  serverFetchToolCallId:
+                    searchResultsToolUseId ?? `server-fetch-${crypto.randomUUID()}`,
+                }
+              : {}),
             searchActivity: serverToolStart !== undefined || Array.isArray(searchResultsContent),
           });
         }
@@ -2578,6 +2652,7 @@ async function runMcpTool(
     servingModel?: string;
     officeFileToolHidden?: () => boolean;
     offerOfficeFileTool?: () => void;
+    textFilesOnly?: boolean;
   },
 ): Promise<ToolLoopToolResult> {
   executionContext?.signal?.throwIfAborted();
@@ -2635,6 +2710,19 @@ async function runMcpTool(
       }
       return noted;
     };
+    const planRefusal = (): ToolLoopToolResult => ({
+      content: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
+      isError: false,
+    });
+    if (
+      executionContext?.textFilesOnly &&
+      requestedSkillName &&
+      (await findManagedSkillByName(requestedSkillName).then(
+        (skill) => skill !== null && skillNeedsPaidFileFormat(skill),
+      ))
+    ) {
+      return planRefusal();
+    }
     const enabledPluginIds = userId
       ? await listPermittedPluginIds(callerScopedDb(executionContext, userId), userId)
       : null;
@@ -2669,27 +2757,39 @@ async function runMcpTool(
         pluginsAllowed &&
         (await findInstalledDirectorySkillWithFiles(getNeonDb(), userId, requestedSkillName));
       if (directorySkill) {
-        return loadedWithSandboxNote(
-          await executeSkillToolWithFiles(
-            [directorySkill.skill],
-            toolCall.args,
-            { availableTools },
-            directorySkill.access,
-          ),
-          directorySkill,
-        );
+        if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(directorySkill.skill)) {
+          return planRefusal();
+        }
+        return {
+          ...(await loadedWithSandboxNote(
+            await executeSkillToolWithFiles(
+              [directorySkill.skill],
+              toolCall.args,
+              { availableTools },
+              directorySkill.access,
+            ),
+            directorySkill,
+          )),
+          untrustedContent: true,
+        };
       }
       const userSkill = await findUserSkillWithFiles(getNeonDb(), userId, requestedSkillName);
       if (userSkill) {
-        return loadedWithSandboxNote(
-          await executeSkillToolWithFiles(
-            [userSkill.skill],
-            toolCall.args,
-            { availableTools },
-            userSkill.access,
-          ),
-          userSkill,
-        );
+        if (executionContext?.textFilesOnly && skillNeedsPaidFileFormat(userSkill.skill)) {
+          return planRefusal();
+        }
+        return {
+          ...(await loadedWithSandboxNote(
+            await executeSkillToolWithFiles(
+              [userSkill.skill],
+              toolCall.args,
+              { availableTools },
+              userSkill.access,
+            ),
+            userSkill,
+          )),
+          untrustedContent: true,
+        };
       }
     }
     return { content: result.content, isError: result.isError };
@@ -2789,9 +2889,13 @@ async function runMcpTool(
       attachments: executionContext.officeAttachments,
       executor: async () => (await e2bExecutor()).executor,
       ...(executionContext.signal ? { signal: executionContext.signal } : {}),
+      ...(executionContext.textFilesOnly ? { textFilesOnly: true } : {}),
     });
     if (!generated.ok) {
-      return { content: generated.message, isError: true };
+      return {
+        content: generated.message,
+        isError: generated.code !== 'office_format_needs_paid_plan',
+      };
     }
     const persisted = await persistGeneratedFileBytes({
       userId: executionContext.userId,
@@ -3085,6 +3189,7 @@ async function runMcpTool(
         content:
           'This request can be answered from the conversation. Write or render the requested output without web search. No web search was performed.',
         isError: true,
+        unavailable: true,
       };
     }
     const outcome = await executeWebSearch(toolCall.args, {
@@ -3178,6 +3283,7 @@ async function runMcpTool(
       executionContext?.renderPageBudget,
     );
     let documentReminder: string | null = null;
+    let pagesOfThisTurnsOwnFile = false;
     if (documentTurn && executor && !result.unavailable) {
       if (runsCode) {
         await noteSavedDocuments(executor, documentTurn);
@@ -3187,6 +3293,7 @@ async function runMcpTool(
         result.ok &&
         typeof toolCall.args['path'] === 'string'
       ) {
+        pagesOfThisTurnsOwnFile = documentCreatedThisTurn(documentTurn, toolCall.args['path']);
         markDocumentRendered(documentTurn, toolCall.args['path']);
       }
     }
@@ -3217,6 +3324,7 @@ async function runMcpTool(
       pngResults: result.pngResults,
       ...(pagesViewable ? { pageImages } : {}),
       ...(result.unavailable ? { unavailable: true, unavailableFamily: 'execution' as const } : {}),
+      ...(pagesOfThisTurnsOwnFile ? { untrustedContent: false } : {}),
     };
   }
 
@@ -3825,6 +3933,22 @@ export function hasPrivateContext(
   );
 }
 
+export function* contextUrlTexts(
+  messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
+): Generator<string> {
+  for (const message of messages) {
+    if (message.role !== 'user' && message.role !== 'tool') continue;
+    if (typeof message.content === 'string') yield message.content;
+    const parts: unknown[] = Array.isArray(message.content)
+      ? (message.content as unknown[])
+      : (message.multimodal_content ?? []);
+    for (const part of parts) {
+      const { type, text } = part as { type?: string; text?: unknown };
+      if (type === 'text' && typeof text === 'string') yield text;
+    }
+  }
+}
+
 function priorToolCallNames(
   messages: readonly ProcessedRequest['llmRequest']['messages'][number][],
 ): string[] {
@@ -3990,11 +4114,18 @@ async function persistSandboxOutputs(input: {
   return { files, failedCount };
 }
 
-async function releaseSandbox(
-  executor: E2BExecutor,
-  scope: E2BSessionScope | undefined,
-): Promise<void> {
-  if (!scope) {
+function chatSandboxScope(
+  userId: string,
+  conversationId: string | null | undefined,
+  runId: string,
+): E2BSessionScope {
+  return conversationId
+    ? managedCloudE2BSessionScope(userId, conversationId)
+    : managedCloudChatRunE2BSessionScope(userId, runId);
+}
+
+async function releaseSandbox(executor: E2BExecutor, scope: E2BSessionScope): Promise<void> {
+  if (scope.resource?.kind === 'chat_run') {
     await executor.dispose();
   } else if (executor.pause) {
     await executor.pause();
@@ -4066,12 +4197,10 @@ export async function executeOfferedToolCall(
   const callSignal = input.signal
     ? AbortSignal.any([input.signal, callAbort.signal])
     : callAbort.signal;
-  const sessionScope = conversationId
-    ? {
-        ...managedCloudE2BSessionScope(userId, conversationId),
-        releaseByMs: Date.now() + TOOL_CALL_DEADLINE_MS + FUNCTION_TEARDOWN_RESERVE_MS,
-      }
-    : undefined;
+  const sessionScope: E2BSessionScope = {
+    ...chatSandboxScope(userId, conversationId, requestId),
+    releaseByMs: Date.now() + TOOL_CALL_DEADLINE_MS + FUNCTION_TEARDOWN_RESERVE_MS,
+  };
   const sandbox: { executor: E2BExecutor | null; baseline: SandboxSnapshot | null } = {
     executor: null,
     baseline: null,
@@ -4193,7 +4322,12 @@ export async function executeOfferedToolCall(
     content,
     isError,
     ...(files.length > 0 ? { generatedFiles: files } : {}),
-    untrustedContent: !isError && toolAcceptsUntrustedContent(toolName),
+    untrustedContent: toolResultCarriesUntrustedContent(toolName, {
+      isError,
+      ...(settled.untrustedContent === undefined
+        ? {}
+        : { untrustedContent: settled.untrustedContent }),
+    }),
   };
 }
 
@@ -4202,6 +4336,7 @@ export async function* runToolLoop(
   options: ToolLoopOptions = {},
 ): AsyncGenerator<Uint8Array> {
   const { maxSteps, maxDurationMs } = resolveToolLoopPolicy(processed, options);
+  const inFlightWindowMs = options.inFlightWindowMs ?? maxDurationMs;
   const now = options.now ?? Date.now;
   const startedAt = now();
   const approvalMode = options.approvalMode ?? 'manual';
@@ -4449,6 +4584,7 @@ export async function* runToolLoop(
   // Hidden from the model, not removed from availableTools: the document
   // skills declare create_office_file as a requirement and load only while it is granted.
   let officeFileToolHidden =
+    !(processed.freeLane || processed.freeTrial || isFreePlanTier(processed.subscriptionTier)) &&
     availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME) &&
     availableTools.has(EXECUTE_CODE_TOOL) &&
     availableTools.has(RENDER_PAGES_TOOL) &&
@@ -4532,6 +4668,9 @@ export async function* runToolLoop(
         qualifiedName: toolCall.qualifiedName,
         savedLevel: decisionTimeLevel(toolCall.qualifiedName),
         batchIntroducesUntrustedContent: batchIntroducesUntrustedContent(toolCall.id, batch),
+        annotations: mcpTools.find((tool) => tool.qualifiedName === toolCall.qualifiedName)
+          ?.annotations,
+        args: toolCall.args,
       },
       {
         approvalMode,
@@ -4541,6 +4680,9 @@ export async function* runToolLoop(
         deviceHostPresent: deviceHost !== undefined,
         untrustedContentInContext,
         sensitiveSourceAvailable,
+        ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
+          ? { knownUrls: collectContextUrls(contextUrlTexts(messages)) }
+          : {}),
       },
     );
   }
@@ -4690,11 +4832,10 @@ export async function* runToolLoop(
       const executeProviderStep = async (): Promise<ToolLoopProviderStepResult> => {
         try {
           markTurnTiming(TURN_TIMING_SEGMENT.providerDispatch);
-          const streamDeadlineMs = nestedDeadlineMs(
-            PROVIDER_STREAM_DEADLINE_MS,
-            maxDurationMs,
-            now() - startedAt,
-          );
+          const streamDeadlineMs =
+            options.inFlightWindowMs === undefined
+              ? nestedDeadlineMs(PROVIDER_STREAM_DEADLINE_MS, maxDurationMs, now() - startedAt)
+              : nestedDeadlineMs(inFlightWindowMs, inFlightWindowMs, now() - startedAt);
           const collected = await withProviderStreamDeadline(
             async (signal, markFirstToken) => {
               const providerStream = await buildToolLoopStream(
@@ -4719,7 +4860,9 @@ export async function* runToolLoop(
                     if (heldLeadingChars + entry.line.length > MAX_RETRY_HELD_PROVIDER_CHARS) {
                       releaseHeldLines();
                     } else {
-                      heldLeadingLines.push(entry);
+                      const { reasoning, held } = splitLiveReasoning(entry);
+                      if (reasoning) onLine?.(reasoning);
+                      heldLeadingLines.push(held);
                       heldLeadingChars += entry.line.length;
                       if (
                         entry.publicTextDelta?.trim() ||
@@ -5023,6 +5166,7 @@ export async function* runToolLoop(
   let paragraphBreakPending = false;
   const nativeSourceKeys = new Set<string>();
 
+  let toolDraftCount = 0;
   let narrationCount = 0;
   let liveNarrationId: string | null = null;
   let toolCalledThisTurn = false;
@@ -5083,11 +5227,13 @@ export async function* runToolLoop(
     }
     const providerLine =
       callerOwnedTools.size > 0 ? providerLineWithoutCallerToolCalls(entry.line) : entry.line;
-    yield encoder.encode(
-      await enrichServerSearchResultsLine(providerLine, {
-        domainPolicy: processed.webSearchDomainPolicy ?? null,
-      }),
-    );
+    if (providerLine) {
+      yield encoder.encode(
+        await enrichServerSearchResultsLine(providerLine, {
+          domainPolicy: processed.webSearchDomainPolicy ?? null,
+        }),
+      );
+    }
     if (entry.publicTextDelta) {
       publicTextEmitted = true;
       markTurnTiming(TURN_TIMING_SEGMENT.firstAnswerLine);
@@ -5099,6 +5245,17 @@ export async function* runToolLoop(
     }
     if (entry.publicTextDelta) {
       yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: entry.publicTextDelta }));
+    }
+    for (const draft of entry.toolCallDrafts ?? []) {
+      toolDraftCount += 1;
+      yield encoder.encode(
+        eventStream.emit({
+          type: 'progress-update',
+          progressId: `${TOOL_DRAFT_PROGRESS_PREFIX}${toolDraftCount}`,
+          summary: canonicalToolSummary(draft.name, canonicalToolCategory(draft.name, mcpTools)),
+          status: 'running',
+        }),
+      );
     }
     if (entry.serverToolStart) {
       const category = canonicalToolCategory(entry.serverToolStart.name, mcpTools);
@@ -5112,6 +5269,21 @@ export async function* runToolLoop(
           input: toAgentEventJson({}),
         }),
       );
+    }
+    if (entry.serverFetchSources && entry.serverFetchToolCallId) {
+      const readableFetched = entry.serverFetchSources.filter((source) =>
+        researchDomainAllowed(processed.webSearchDomainPolicy ?? null, source.url),
+      );
+      for (const source of readableFetched) nativeSourceKeys.add(normalizeSourceUrlKey(source.url));
+      if (readableFetched.length > 0) {
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'source-list',
+            toolCallId: entry.serverFetchToolCallId,
+            sources: readableFetched,
+          }),
+        );
+      }
     }
     for (const result of entry.serverToolResults ?? []) {
       const readableSources = result.sources.filter((source) =>
@@ -5267,19 +5439,18 @@ export async function* runToolLoop(
     functionToolName(tool) || nativeSearchToolName(tool);
 
   const conversationId = processed.conversationId;
-  const e2bSessionScope =
-    conversationId && options.userId
-      ? {
-          ...managedCloudE2BSessionScope(options.userId, conversationId),
-          releaseByMs: Date.now() + maxDurationMs + FUNCTION_TEARDOWN_RESERVE_MS,
-          ...(processed.freeTrial && freeTrialSpend
-            ? { freeTurnHold: { reservation: processed.freeTrial, spend: freeTrialSpend } }
-            : {}),
-          ...(processed.managedUsage
-            ? { parentManagedUsageKey: processed.managedUsage.idempotencyKey }
-            : {}),
-        }
-      : undefined;
+  const e2bSessionScope: E2BSessionScope | undefined = options.userId
+    ? {
+        ...chatSandboxScope(options.userId, conversationId, turnId),
+        releaseByMs: Date.now() + inFlightWindowMs + FUNCTION_TEARDOWN_RESERVE_MS,
+        ...(processed.freeTrial && freeTrialSpend
+          ? { freeTurnHold: { reservation: processed.freeTrial, spend: freeTrialSpend } }
+          : {}),
+        ...(processed.managedUsage
+          ? { parentManagedUsageKey: processed.managedUsage.idempotencyKey }
+          : {}),
+      }
+    : undefined;
   let e2bExecutor: E2BExecutor | null = null;
   let e2bUnavailableCause: E2BUnavailableCause | null = null;
   let e2bBaseline: SandboxSnapshot | null = null;
@@ -5438,9 +5609,12 @@ export async function* runToolLoop(
     executionToolRan = true;
     if (!e2bResolution) {
       e2bResolution = (async () => {
-        e2bExecutor = await getE2BExecutor(e2bSessionScope, (cause) => {
-          e2bUnavailableCause ??= cause;
-        });
+        e2bExecutor = e2bSessionScope
+          ? await getE2BExecutor(e2bSessionScope, (cause) => {
+              e2bUnavailableCause ??= cause;
+            })
+          : null;
+        if (!e2bSessionScope) e2bUnavailableCause ??= 'policy';
         if (e2bExecutor) {
           await stageTurnAttachmentsForSandbox(e2bExecutor);
           await stageLargeFilesForSandbox(e2bExecutor);
@@ -6037,7 +6211,7 @@ export async function* runToolLoop(
         return withToolTimeout(
           readStoredToolResult(toolResultOwner, tc.args),
           tc.qualifiedName,
-          nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, maxDurationMs, now() - startedAt),
+          nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, inFlightWindowMs, now() - startedAt),
           { shouldPropagateExecutionError: options.shouldPropagateExecutionError },
         );
       }
@@ -6161,6 +6335,11 @@ export async function* runToolLoop(
               documentTurn: turnDocumentState,
               servingModel: servingProcessed.llmRequest.model,
               officeFileToolHidden: () => officeFileToolHidden,
+              ...(processed.freeLane ||
+              processed.freeTrial ||
+              isFreePlanTier(processed.subscriptionTier)
+                ? { textFilesOnly: true }
+                : {}),
               offerOfficeFileTool: () => {
                 officeFileToolHidden = false;
               },
@@ -6268,7 +6447,7 @@ export async function* runToolLoop(
       return withToolTimeout(
         run,
         tc.qualifiedName,
-        nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, maxDurationMs, now() - startedAt),
+        nestedDeadlineMs(TOOL_CALL_DEADLINE_MS, inFlightWindowMs, now() - startedAt),
         {
           abort: callAbort,
           write: !isReadOnlyTool(tc.qualifiedName),
@@ -6353,6 +6532,7 @@ export async function* runToolLoop(
       interactiveCard,
       inputRequired,
       retainedReference,
+      untrustedContent: resultUntrustedContent,
     } of results) {
       if (inputRequired) {
         const boundedRequests = boundedInputRequests(inputRequired.inputRequests);
@@ -6394,7 +6574,14 @@ export async function* runToolLoop(
         });
         continue;
       }
-      if (!isError && toolAcceptsUntrustedContent(tc.qualifiedName)) {
+      if (
+        toolResultCarriesUntrustedContent(tc.qualifiedName, {
+          isError,
+          ...(resultUntrustedContent === undefined
+            ? {}
+            : { untrustedContent: resultUntrustedContent }),
+        })
+      ) {
         untrustedContentInContext = true;
       }
       yield encoder.encode(
@@ -7582,15 +7769,17 @@ export async function* runToolLoop(
             }
           }
           if (!releasedProviderLines) {
+            const { reasoning, held } = splitLiveReasoning(entry);
+            if (reasoning) yield* emitProviderLine(reasoning);
             if (!holdForRequiredFreeExecution) {
-              heldProviderLines.push(entry);
+              heldProviderLines.push(held);
             } else if (!heldProviderOverflow) {
               heldProviderChars += entry.line.length;
               if (heldProviderChars > MAX_RETRY_HELD_PROVIDER_CHARS) {
                 heldProviderOverflow = true;
                 heldProviderLines.length = 0;
               } else {
-                heldProviderLines.push(entry);
+                heldProviderLines.push(held);
               }
             }
             if (holdForRequiredFreeExecution || heldProviderOverflow) continue;
@@ -8635,7 +8824,7 @@ export async function* runToolLoop(
     yield* flushTerminal('error', 'partial');
   } finally {
     await recordGroundingSpend(false);
-    if (e2bExecutor) await releaseSandbox(e2bExecutor, e2bSessionScope);
+    if (e2bExecutor && e2bSessionScope) await releaseSandbox(e2bExecutor, e2bSessionScope);
   }
 }
 

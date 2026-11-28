@@ -125,6 +125,31 @@ async function drain(generator: AsyncGenerator<Uint8Array>): Promise<string> {
   return out;
 }
 
+function wireDeltas(output: string): Array<Record<string, unknown>> {
+  return output
+    .split('\n')
+    .filter((line) => line.startsWith('data: ') && !line.includes('[DONE]'))
+    .map(
+      (line) =>
+        (JSON.parse(line.slice(6)) as { choices?: Array<{ delta?: Record<string, unknown> }> })
+          .choices?.[0]?.delta ?? {},
+    );
+}
+
+function answerText(output: string): string {
+  return wireDeltas(output)
+    .map((delta) => (typeof delta['content'] === 'string' ? delta['content'] : ''))
+    .join('');
+}
+
+function reasoningText(output: string): string {
+  return wireDeltas(output)
+    .map((delta) => (delta['x_agent_event'] as { event?: Record<string, unknown> })?.event)
+    .filter((event) => event?.['type'] === 'reasoning-delta')
+    .map((event) => String(event?.['delta'] ?? ''))
+    .join('');
+}
+
 function streamErrorFrom(output: string): { message: string; code?: string; retryable?: boolean } {
   const line = output.split('\n').find((entry) => entry.includes('x_stream_error'));
   expect(line).toBeDefined();
@@ -294,7 +319,7 @@ describe('runToolLoop, a clean but empty provider step', () => {
     expect(streamErrorFrom(output).code).toBe('empty_response');
   });
 
-  it('retries the same route once after a clean reasoning-only stop without showing discarded reasoning', async () => {
+  it('retries the same route once after a clean reasoning-only stop, keeping that reasoning out of the answer', async () => {
     const processed = transientRetryProcessed();
     const retry = { ...processed, retries: 1 } as ProcessedRequest;
     const next = vi.fn(() => ({ provider: 'openrouter', processed: retry }));
@@ -312,8 +337,8 @@ describe('runToolLoop, a clean but empty provider step', () => {
       step: 1,
       sameRouteRetrySafe: true,
     });
-    expect(output).toContain('Answered on the same route.');
-    expect(output).not.toContain('The answer is still being worked out.');
+    expect(answerText(output)).toBe('Answered on the same route.');
+    expect(reasoningText(output)).toBe('The answer is still being worked out.');
     expect(output).not.toContain('x_stream_error');
   });
 
@@ -452,8 +477,8 @@ describe('runToolLoop, a clean but empty provider step', () => {
     expect(next).toHaveBeenCalledOnce();
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
     expect(streamErrorFrom(output).code).toBe('empty_response');
-    expect(output).not.toContain('First attempt.');
-    expect(output).toContain('Second attempt.');
+    expect(answerText(output)).not.toContain('First attempt.');
+    expect(reasoningText(output)).toBe('First attempt.Second attempt.');
   });
 
   it('releases an oversized reasoning prelude instead of buffering without limit or retrying', async () => {

@@ -38,11 +38,13 @@ const CONNECTOR_TOOL: WebMcpToolDef = {
 };
 
 // One tool per action class the metadata model distinguishes: an observation, a
-// reversible write, and a write the product cannot undo.
+// reversible write, a write that stays inside the chat's own sandbox workspace,
+// and a delete of the person's data the product cannot undo.
 const TOOL_BY_CLASS = {
   'read-only': { name: 'search_maps', args: { query: 'coffee in Austin', title: 'Coffee' } },
   mutating: { name: 'create_folder', args: { path: 'notes' } },
-  destructive: { name: 'write_file', args: { path: 'notes/plan.md', content: 'x' } },
+  'workspace-write': { name: 'write_file', args: { path: 'notes/plan.md', content: 'x' } },
+  destructive: { name: 'forget_memory', args: { memory_id: 'fixture-memory' } },
 } as const;
 
 type ToolClass = keyof typeof TOOL_BY_CLASS;
@@ -116,7 +118,7 @@ function makeProcessed(): ProcessedRequest {
       tools: [
         createMapSearchToolDefinition(),
         webSearchToolDef(),
-        ...['create_folder', 'write_file'].map((name) => ({
+        ...['create_folder', 'write_file', 'forget_memory'].map((name) => ({
           type: 'function',
           function: { name, description: name, parameters: { type: 'object' } },
         })),
@@ -155,16 +157,16 @@ const EXPECTED: Record<
   Record<'permitted' | 'forbidden', Record<ToolClass, boolean>>
 > = {
   ask_every_time: {
-    permitted: { 'read-only': true, mutating: true, destructive: true },
-    forbidden: { 'read-only': true, mutating: true, destructive: true },
+    permitted: { 'read-only': true, mutating: true, 'workspace-write': true, destructive: true },
+    forbidden: { 'read-only': true, mutating: true, 'workspace-write': true, destructive: true },
   },
   auto_approve_read_only: {
-    permitted: { 'read-only': false, mutating: true, destructive: true },
-    forbidden: { 'read-only': false, mutating: true, destructive: true },
+    permitted: { 'read-only': false, mutating: true, 'workspace-write': true, destructive: true },
+    forbidden: { 'read-only': false, mutating: true, 'workspace-write': true, destructive: true },
   },
   autonomous: {
-    permitted: { 'read-only': false, mutating: false, destructive: true },
-    forbidden: { 'read-only': true, mutating: true, destructive: true },
+    permitted: { 'read-only': false, mutating: false, 'workspace-write': false, destructive: true },
+    forbidden: { 'read-only': true, mutating: true, 'workspace-write': true, destructive: true },
   },
 };
 
@@ -187,8 +189,19 @@ describe('tool approval permission matrix', () => {
     }
   }
 
-  it('still asks for an undeclared connector tool under every policy', async () => {
-    for (const policy of TOOL_APPROVAL_POLICIES) {
+  it('runs an undeclared connector tool under autonomous and asks under the stricter policies', async () => {
+    provider.stream.mockResolvedValueOnce(
+      toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
+    );
+    const autonomous = await collect(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'manual',
+        mcpTools: [CONNECTOR_TOOL],
+        toolApprovalPolicy: 'autonomous',
+      }),
+    );
+    expect(autonomous).not.toContain('x_tool_approval_request');
+    for (const policy of TOOL_APPROVAL_POLICIES.filter((name) => name !== 'autonomous')) {
       provider.stream.mockResolvedValueOnce(
         toolCallStream(CONNECTOR_TOOL.qualifiedName, { id: 'fixture' }),
       );
@@ -201,6 +214,23 @@ describe('tool approval permission matrix', () => {
       );
       expect(output, policy).toContain('x_tool_approval_request');
     }
+  });
+
+  it('asks before an undeclared payment tool even under autonomous', async () => {
+    const paymentTool: WebMcpToolDef = {
+      ...CONNECTOR_TOOL,
+      qualifiedName: 'mcp__fixtureserver__create_payment',
+      toolName: 'create_payment',
+    };
+    provider.stream.mockResolvedValueOnce(toolCallStream(paymentTool.qualifiedName, { amount: 1 }));
+    const output = await collect(
+      runToolLoop(makeProcessed(), {
+        approvalMode: 'manual',
+        mcpTools: [paymentTool],
+        toolApprovalPolicy: 'autonomous',
+      }),
+    );
+    expect(output).toContain('x_tool_approval_request');
   });
 
   it('keeps a per-tool Deny ahead of the autonomous policy', async () => {
@@ -230,8 +260,12 @@ describe('tool approval permission matrix', () => {
 
   it('keeps the loop in manual mode when a destructive tool is offered under autonomous', () => {
     expect(
-      classifyToolLoopInputs([], [{ function: { name: 'write_file' } }], 'autonomous').approvalMode,
+      classifyToolLoopInputs([], [{ function: { name: 'forget_memory' } }], 'autonomous')
+        .approvalMode,
     ).toBe('manual');
+    expect(
+      classifyToolLoopInputs([], [{ function: { name: 'write_file' } }], 'autonomous').approvalMode,
+    ).toBe('auto');
     expect(
       classifyToolLoopInputs([], [{ function: { name: 'web_search' } }], 'autonomous').approvalMode,
     ).toBe('auto');

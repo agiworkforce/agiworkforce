@@ -222,6 +222,31 @@ describe('tool-loop web_search integration', () => {
     },
   );
 
+  it('lets a summary of a named web source search instead of refusing it', async () => {
+    factoryMocks.streamRequest
+      .mockResolvedValueOnce(
+        toolCallStream('web_search', { query: 'Eiffel Tower Wikipedia' }, 'named-source-search'),
+      )
+      .mockResolvedValueOnce(finalAnswerStream('The Eiffel Tower is a lattice tower. [1]'));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      perplexitySearchResponse(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('PERPLEXITY_API_KEY', 'pplx-test-key');
+    try {
+      const userMessage = "Summarize Wikipedia's article on the Eiffel Tower";
+      const processed = makeProcessed([webSearchToolDef()]);
+      processed.chatRequest.messages = [{ role: 'user', content: userMessage }];
+      processed.llmRequest.messages = [{ role: 'user', content: userMessage }];
+      const output = await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+      expect(output).not.toContain('No web search was performed');
+      expect(fetchMock).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('executes a model-emitted web_search call end-to-end and emits sources in the web_search shape', async () => {
     factoryMocks.streamRequest
       .mockResolvedValueOnce(

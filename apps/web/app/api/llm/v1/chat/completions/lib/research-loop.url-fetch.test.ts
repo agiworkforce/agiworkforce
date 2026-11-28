@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 type ScanModule0 = typeof import('undici');
 type ScanModule1 = typeof import('@/lib/web-search/perplexity-search-cost');
+type SearchBudgetModule = typeof import('@/lib/web-search/search-budget');
 
 const dnsMocks = vi.hoisted(() => ({ lookup: vi.fn() }));
 const searchCostMocks = vi.hoisted(() => ({ settle: vi.fn(async () => undefined) }));
+const searchBudgetMocks = vi.hoisted(() => ({
+  reserve: vi.fn(async () => ({ outcome: 'admitted', admission: { kind: 'included' } })),
+}));
 vi.mock('undici', async (importOriginal) => {
   // pinnedPublicFetch calls undici's own fetch so its Agent and its fetch come
   // from one undici instance; the production runtime rejects a foreign Agent on
@@ -61,6 +65,10 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
 vi.mock('@/lib/web-search/perplexity-search-cost', async (importOriginal) => ({
   ...(await importOriginal<ScanModule1>()),
   settlePerplexitySearchCall: searchCostMocks.settle,
+}));
+vi.mock('@/lib/web-search/search-budget', async (importOriginal) => ({
+  ...(await importOriginal<SearchBudgetModule>()),
+  reserveSearchCharge: searchBudgetMocks.reserve,
 }));
 import { buildToolLoopStream } from './tool-loop-anthropic';
 import { runResearchLoop, READY_MARKER } from './research-loop';

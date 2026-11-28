@@ -4,7 +4,7 @@ title: Approvals: what a tool may do without asking
 path: /agent-permissions
 category: connectors
 tags: approval, approvals, permission, always allow, ask every time, auto approve, read only, tool permissions, deny tool, call log, reset permissions
-updated: 2026-11-16
+updated: 2026-11-27
 description: How the account-wide default, per-tool permissions and in-the-moment approvals decide what a tool may do.
 scope: public
 ---
@@ -21,9 +21,14 @@ Settings carries one **Default approval for tool actions** with three settings:
   your own machine still asks, and so does every connector tool AGI does not
   know.
 - **Run actions without asking.** This is the website default for an unconfigured account.
-  Eligible reads, searches, sandboxed code, and reversible actions run without
-  asking. Destructive or unknown actions still ask. Saved per-tool Ask and Deny
-  choices and workspace restrictions still apply.
+  Everything runs without asking, including sends, connector writes, unknown
+  tools, sandboxed code and file changes in the chat's own workspace. Spending
+  money and deletes that cannot be undone still ask, and so does a send right after
+  the chat has read untrusted content while private data is in reach. Saved
+  per-tool Ask and Deny choices and workspace restrictions still apply.
+
+When a tool asks, choose **Always allow** to stop it asking again. Spending money
+and deletes that cannot be undone ask every time.
 
 Your saved choice syncs to your account. If the website cannot read it, tools
 ask rather than assuming automatic approval.

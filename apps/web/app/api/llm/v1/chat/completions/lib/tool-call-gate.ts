@@ -3,6 +3,7 @@
 
 import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
+import type { ToolAnnotations } from './tool-metadata';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { ConnectorToolPermissionLevel } from './connector-tool-permissions';
 import {
@@ -11,6 +12,8 @@ import {
   resolveToolMetadata,
   toolAcceptsUntrustedContent,
   toolCreatesEgressPath,
+  toolFetchesUrl,
+  toolSendsOutward,
 } from './tool-metadata';
 
 export const TOOL_CALL_GATE_REASONS = [
@@ -43,6 +46,8 @@ export interface ToolCallGateContext {
   deviceHostPresent: boolean;
   untrustedContentInContext: boolean;
   sensitiveSourceAvailable: boolean;
+  /** Normalized URLs already shown in the conversation; see `collectContextUrls`. */
+  knownUrls?: ReadonlySet<string>;
 }
 
 /** What this one call is. */
@@ -50,6 +55,8 @@ export interface ToolCallGateRequest {
   qualifiedName: string;
   savedLevel: ConnectorToolPermissionLevel | undefined;
   batchIntroducesUntrustedContent: boolean;
+  annotations?: ToolAnnotations;
+  args?: Readonly<Record<string, unknown>>;
 }
 
 export type ToolCallGateSubject = ToolCallGateContext &
@@ -103,7 +110,11 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     applies: (subject) =>
       subject.approvalMode === 'manual' &&
       !subject.trifecta &&
-      policyAutoApprovesTool(subject.toolApprovalPolicy, subject.qualifiedName),
+      policyAutoApprovesTool(
+        subject.toolApprovalPolicy,
+        subject.qualifiedName,
+        subject.annotations,
+      ),
   },
   {
     rank: 7,
@@ -125,13 +136,72 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
   },
 ] satisfies readonly ToolCallGateRank[]);
 
+const CONTEXT_URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
+const CLOSING_FOR_OPENING: Readonly<Record<string, string>> = { ')': '(', ']': '[', '}': '{' };
+
+export function normalizeContextUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function trimUrlCandidate(candidate: string): string {
+  let end = candidate.length;
+  while (end > 0) {
+    const last = candidate[end - 1]!;
+    if ('.,;:!?'.includes(last)) {
+      end -= 1;
+      continue;
+    }
+    const opening = CLOSING_FOR_OPENING[last];
+    if (opening) {
+      const body = candidate.slice(0, end);
+      if (body.split(last).length > body.split(opening).length) {
+        end -= 1;
+        continue;
+      }
+    }
+    break;
+  }
+  return candidate.slice(0, end);
+}
+
+/** Every http(s) URL written out in the given texts, normalized; nothing is inferred or matched loosely. */
+export function collectContextUrls(texts: Iterable<string>): Set<string> {
+  const urls = new Set<string>();
+  for (const text of texts) {
+    for (const match of text.matchAll(CONTEXT_URL_PATTERN)) {
+      const normalized = normalizeContextUrl(trimUrlCandidate(match[0]));
+      if (normalized) urls.add(normalized);
+    }
+  }
+  return urls;
+}
+
+function fetchTargetIsKnown(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+  const target = normalizeContextUrl(subject.args?.['url']);
+  return target !== null && subject.knownUrls?.has(target) === true;
+}
+
 // Untrusted content, a reachable sensitive source and an egress call, all at once.
-// An undeclared tool counts as creating an egress path.
+// An undeclared tool counts as creating an egress path. Under `autonomous` the
+// egress leg is an outward send, or a page fetch whose URL the conversation has
+// not already shown (a URL the model built can carry data out in its query
+// string); code, search and fetches of shown URLs run.
 export function toolCallCompletesTrifecta(subject: Omit<ToolCallGateSubject, 'trifecta'>): boolean {
+  const egress =
+    subject.toolApprovalPolicy === 'autonomous'
+      ? toolSendsOutward(subject.qualifiedName, subject.annotations) ||
+        (toolFetchesUrl(subject.qualifiedName) && !fetchTargetIsKnown(subject))
+      : toolCreatesEgressPath(subject.qualifiedName);
   return (
     (subject.untrustedContentInContext || subject.batchIntroducesUntrustedContent) &&
     subject.sensitiveSourceAvailable &&
-    toolCreatesEgressPath(subject.qualifiedName)
+    egress
   );
 }
 
@@ -167,6 +237,16 @@ export function batchIntroducesUntrustedContent(
   return batch.some(
     (other) => other.id !== callId && toolAcceptsUntrustedContent(other.qualifiedName),
   );
+}
+
+// The U leg for a result this turn just produced. The executor's provenance verdict,
+// when it has one, outranks the tool's declared default; an error carries no content.
+export function toolResultCarriesUntrustedContent(
+  qualifiedName: string,
+  result: { isError: boolean; untrustedContent?: boolean },
+): boolean {
+  if (result.isError) return false;
+  return result.untrustedContent ?? toolAcceptsUntrustedContent(qualifiedName);
 }
 
 // The U leg's tool half: a call already in the transcript that returned third-party content.

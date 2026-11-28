@@ -58,6 +58,7 @@ export * from './tool-approval-resume';
 export * from './tool-approval-presentation';
 export * from './caller-tool-handoff';
 export {
+  CHAT_TOOL_MAX_STEPS_BY_EFFORT,
   DEFAULT_CHAT_TOOL_MAX_STEPS,
   DEFAULT_WORK_TOOL_MAX_STEPS,
   DEFAULT_CALLER_TOOL_MAX_STEPS,

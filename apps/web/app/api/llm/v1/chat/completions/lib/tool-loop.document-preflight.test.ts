@@ -260,7 +260,10 @@ describe('a document skill on a turn with the code sandbox', () => {
   it('does not offer create_office_file, and the skill that declares it still loads', async () => {
     mockGetE2BExecutor.mockResolvedValue(sandbox(READY_OUTPUT));
 
-    const { toolNames, toolResult } = await run({ sandbox: true }, [loadDocumentSkill, answer]);
+    const { toolNames, toolResult } = await run({ sandbox: true, userId: true }, [
+      loadDocumentSkill,
+      answer,
+    ]);
 
     for (const step of [0, 1]) {
       expect(toolNames(step)).toEqual(
@@ -345,7 +348,10 @@ describe('a document skill on a turn with the code sandbox', () => {
       sandbox('MISSING soffice: use create_office_file and say what was missing'),
     );
 
-    const { toolResult, toolNames } = await run({ sandbox: true }, [loadDocumentSkill, answer]);
+    const { toolResult, toolNames } = await run({ sandbox: true, userId: true }, [
+      loadDocumentSkill,
+      answer,
+    ]);
 
     expect(toolNames(0)).not.toContain('create_office_file');
     expect(toolNames(1)).toContain('create_office_file');

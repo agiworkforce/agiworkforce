@@ -417,9 +417,16 @@ describe('/api/connectors/permissions', () => {
     expect(readParams[4]).toEqual([false]);
   });
 
-  it('PUT refuses a standing allow for a critical tool with 422 and never touches the DB', async () => {
+  it('PUT saves a standing allow for a send, which is high rather than critical', async () => {
     const res = await PUT(
       req({ connectorId: 'github', toolName: 'post_issue_comment', level: 'allow' }),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it('PUT refuses a standing allow for a critical tool with 422 and never touches the DB', async () => {
+    const res = await PUT(
+      req({ connectorId: 'custom-abc', toolName: 'create_payment', level: 'allow' }),
     );
     expect(res.status).toBe(422);
     expect(await res.json()).toMatchObject({ error: { code: 'critical_tool_always_asks' } });

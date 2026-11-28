@@ -49,6 +49,7 @@ const VISION_MODEL = toolModels.find((model) => model.capabilities.vision === tr
 const TEXT_ONLY_MODEL = toolModels.find((model) => model.capabilities.vision === false)!.id;
 const PNG = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 7, 7]);
 const WORK = '/home/user/.agi-render-test';
+const SANDBOX_OWNER = 'user-render';
 
 function sse(lines: unknown[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -166,6 +167,7 @@ async function runWith(model: string, requestedModel: string) {
   let output = '';
   for await (const chunk of runToolLoop(processed(model, requestedModel), {
     approvalMode: 'auto',
+    userId: SANDBOX_OWNER,
   })) {
     output += decoder.decode(chunk);
   }
@@ -305,7 +307,10 @@ describe('the sandbox path on a deck turn', () => {
     }
     const decoder = new TextDecoder();
     let output = '';
-    for await (const chunk of runToolLoop(turn, { approvalMode: 'auto' })) {
+    for await (const chunk of runToolLoop(turn, {
+      approvalMode: 'auto',
+      userId: SANDBOX_OWNER,
+    })) {
       output += decoder.decode(chunk);
     }
 
@@ -403,7 +408,10 @@ describe('ordering within one step', () => {
       )
       .mockImplementationOnce(async () => answer(model));
 
-    for await (const chunk of runToolLoop(processed(model, model), { approvalMode: 'auto' })) {
+    for await (const chunk of runToolLoop(processed(model, model), {
+      approvalMode: 'auto',
+      userId: SANDBOX_OWNER,
+    })) {
       void chunk;
     }
     vi.unstubAllEnvs();

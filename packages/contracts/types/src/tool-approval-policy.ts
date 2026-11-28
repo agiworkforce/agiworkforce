@@ -69,9 +69,9 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
     policy: 'autonomous',
     shortLabel: 'Auto',
     label: 'Run actions without asking',
-    hint: 'Actions run on their own. Destructive or unknown ones still ask.',
+    hint: 'Everything runs on its own except spending money and permanent deletes.',
     description:
-      'Tools run without waiting. Destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data still ask. Workspace blocks and your Deny choices win.',
+      'Every action runs without waiting, including sends, connector writes, unknown tools and sandbox code. Spending money, deletes that cannot be recovered, and a send right after untrusted content meets private data still ask. Workspace blocks and your Ask or Deny choices win.',
   },
 ];
 

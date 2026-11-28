@@ -83,16 +83,18 @@ import {
   trimToolResultHistory,
   applyToolResultSecretPolicy,
   hasPrivateContext,
+  contextUrlTexts,
   hasUntrustedContext,
   toolCallIdsIn,
 } from './tool-loop';
 import {
   batchIntroducesUntrustedContent,
+  collectContextUrls,
   resolveToolCallGate,
   type ToolCallGate,
 } from './tool-call-gate';
 import { classifyToolLoopInputs } from './tool-loop-routing';
-import { toolRiskTier } from './tool-metadata';
+import { toolFetchesUrl, toolRiskTier } from './tool-metadata';
 import { applyAttachmentTurnStep, cardMarkerOf } from './attachment-turn-budget';
 import { retargetMessagesToModel } from './managed-failover';
 import {
@@ -2368,6 +2370,7 @@ export async function* runResearchLoop(
           call.id,
           batch.map((other) => ({ id: other.id, qualifiedName: other.name })),
         ),
+        args: call.args,
       },
       {
         approvalMode,
@@ -2376,6 +2379,14 @@ export async function* runResearchLoop(
         deviceHostPresent: false,
         untrustedContentInContext,
         sensitiveSourceAvailable,
+        ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(call.name)
+          ? {
+              knownUrls: collectContextUrls([
+                ...contextUrlTexts(messages),
+                ...sources.list().map((source) => source.url),
+              ]),
+            }
+          : {}),
       },
     );
   }

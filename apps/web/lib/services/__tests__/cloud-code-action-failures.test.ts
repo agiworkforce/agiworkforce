@@ -57,7 +57,12 @@ const DRIVERS: Readonly<Record<CodeAction, () => Promise<unknown>>> = {
   notebook_execute: () =>
     runCloudCodeNotebookCell(db, OWNER, UNKNOWN_SESSION, { code: 'x', language: 'python' }, PLAN),
   pull_request: () => openCloudCodeSessionPullRequest(db, OWNER, UNKNOWN_SESSION),
-  sandbox_provision: () => getE2BExecutor(),
+  sandbox_provision: () =>
+    getE2BExecutor({
+      tenantId: 'managed-cloud',
+      userId: 'usr_1',
+      resource: { kind: 'chat_run', id: 'run_1' },
+    }),
   terminal_command: () => runCloudCodeCommand(db, OWNER, UNKNOWN_SESSION, 'ls', PLAN),
   worktree_cleanup: () => closeCloudCodeSession(db, OWNER, UNKNOWN_SESSION, PLAN),
 };

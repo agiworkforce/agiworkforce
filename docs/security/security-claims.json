@@ -69,7 +69,45 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
-          "name": "still asks for an undeclared connector tool under every policy"
+          "name": "runs an undeclared connector tool under autonomous and asks under the stricter policies"
+        }
+      ]
+    },
+    {
+      "id": "workspace-only-tools-rated-medium",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Attachments and stored files reach that workspace as copies, and a file changed there comes back as a new download, so a `workspaceOnly` tool is rated medium risk and its approval card does not carry the cannot-be-undone notice.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#isWorkspaceOnlyChange",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#isDestructiveToolMetadata"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-metadata.risk-tier.test.ts",
+          "name": "rates a step that only changes the chat sandbox as medium, never as destroying data"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
+          "name": "leaves the two stricter settings exactly as they were for every other tool"
+        }
+      ]
+    },
+    {
+      "id": "connector-namesake-keeps-destructive-rating",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A connector tool that shares one of these names is not workspace-confined and keeps its destructive rating.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#resolveConnectorToolMetadata"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-metadata.risk-tier.test.ts",
+          "name": "confines the sandbox exemption to writes and code the platform declares"
         }
       ]
     },
@@ -196,7 +234,7 @@
       "id": "undeclared-tool-asks-under-every-policy",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "An undeclared one resolves to `UNKNOWN_TOOL_METADATA`, an irreversible write with egress, which no policy auto-approves, so it asks under every policy.",
+      "sentence": "An undeclared one resolves to `UNKNOWN_TOOL_METADATA`, an irreversible write with egress, which asks under `ask_every_time` and `auto_approve_read_only` and runs under `autonomous` only while it stays below the critical tier.",
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#UNKNOWN_TOOL_METADATA"
       ],
@@ -204,7 +242,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "keeps an undeclared tool asking under every policy"
+          "name": "asks for an undeclared tool except under autonomous, where only a destructive hint asks"
         }
       ]
     },
@@ -212,13 +250,111 @@
       "id": "github-builtins-are-declared",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
-      "sentence": "The three GitHub built-ins are declared, so `get_pull_request_diff` runs under `auto_approve_read_only` while `post_issue_comment` and `post_pull_request_review` ask under every policy.",
+      "sentence": "The three GitHub built-ins are declared, so `get_pull_request_diff` runs under `auto_approve_read_only` while `post_issue_comment` and `post_pull_request_review` never run unasked under the two stricter policies and run under `autonomous`.",
       "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"],
       "proof": [
         {
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
-          "name": "reads a declared GitHub built-in without asking, and never a sending one"
+          "name": "reads a declared GitHub built-in without asking, and sends only under autonomous"
+        }
+      ]
+    },
+    {
+      "id": "autonomous-runs-below-critical",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Under `autonomous` every tool below the critical risk tier runs without prompting, the way a tool set to Always allow runs: sends, connector writes, tools with no metadata, and `workspaceOnly` tools (`write_file`, `edit_file`, `create_folder`, `execute_code`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs sends, connector writes and tools with no metadata"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/documented-approval-posture.test.ts",
+          "name": "each class of action under each setting"
+        }
+      ]
+    },
+    {
+      "id": "critical-tier-is-money-and-unrecoverable-deletes",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A critical tool asks: a payment or purchase, or a delete that cannot be recovered.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#deriveRiskTier"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before payments and deletes that cannot be recovered"
+        }
+      ]
+    },
+    {
+      "id": "undeclared-money-or-destructive-hint-is-critical",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A tool with no metadata reaches the critical tier when its MCP server sets `destructiveHint` or its name reads as a payment (`pay`, `purchase`, `checkout`, `charge`, `refund`, `transfer`, `order` and the like).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#namesMoney",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#UNDECLARED_DESTRUCTIVE_TOOL_METADATA"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-metadata.risk-tier.test.ts",
+          "name": "raises a tool with no metadata to critical when it names money or hints destruction"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
+          "name": "asks before an undeclared payment tool even under autonomous"
+        }
+      ]
+    },
+    {
+      "id": "send-always-allow-honoured",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "A send is rated high, not critical, so its card offers Always allow and a saved Always allow is honoured wherever `decisionTimeConnectorLevel` decides: the tool loop (also when an approval or resume re-enters it), research, voice and scheduled runs.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#decisionTimeConnectorLevel",
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts#toolApprovalReviewWire"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/always-allow-honoured.test.ts",
+          "name": "is honoured on the next call, so a send is not asked about twice"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/always-allow-honoured.test.ts",
+          "name": "is offered on the card for a send and withheld for a payment"
+        }
+      ]
+    },
+    {
+      "id": "only-critical-refused-standing-allow",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Only a critical tool is refused a standing allow and asks on every call.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts#CriticalStandingAllowError",
+        "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts#planScopedToolApprovals"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/always-allow-honoured.test.ts",
+          "name": "can be saved for a send and is refused for a payment"
         }
       ]
     },
@@ -1522,6 +1658,93 @@
           "kind": "test",
           "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
           "name": "raises U from fetched, attached and selected third-party content, never from pasted text"
+        }
+      ]
+    },
+    {
+      "id": "first-party-skills-do-not-raise-untrusted",
+      "section": "1.1a Lethal-trifecta escalation and its published limits",
+      "kind": "prose",
+      "sentence": "A skill that ships with the platform (the bundled catalog filtered by the `skills-lock.json` audience manifest, or an operator skill layer) does not raise U.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#untrustedContent: true",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#toolResultCarriesUntrustedContent"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.skill-trust.test.ts",
+          "name": "runs networked sandbox code after a skill the platform ships"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.skill-trust.test.ts",
+          "name": "asks before networked sandbox code after a skill installed from the directory"
+        }
+      ]
+    },
+    {
+      "id": "every-skill-body-fenced-untrusted",
+      "section": "1.1a Lethal-trifecta escalation and its published limits",
+      "kind": "prose",
+      "sentence": "Every skill body stays fenced as untrusted text in the prompt either way.",
+      "implementation": ["packages/tools/skills/src/tool.ts#fenceSkillBody"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/tools/skills/src/__tests__/tool.test.ts",
+          "name": "loads one exact skill name and fences the body as untrusted reference material"
+        }
+      ]
+    },
+    {
+      "id": "render-provenance-live-turn-only",
+      "section": "1.1a Lethal-trifecta escalation and its published limits",
+      "kind": "prose",
+      "sentence": "Both provenances are read in the live turn only.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#pagesOfThisTurnsOwnFile",
+        "apps/web/lib/e2b/page-render.ts#documentCreatedThisTurn"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "re-derives U from the transcript by tool name, without the live provenance"
+        }
+      ]
+    },
+    {
+      "id": "later-turns-rederive-untrusted-by-tool-name",
+      "section": "1.1a Lethal-trifecta escalation and its published limits",
+      "kind": "prose",
+      "sentence": "A resumed or later turn re-derives U from the transcript by tool name, so there `render_pages` still counts and a third-party `skill` does not, and a call batched beside the `skill` load is gated before that load runs.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#untrustedToolContentInContext",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#batchIntroducesUntrustedContent"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "re-derives U from the transcript by tool name, without the live provenance"
+        }
+      ]
+    },
+    {
+      "id": "code-output-not-counted-as-untrusted",
+      "section": "1.1a Lethal-trifecta escalation and its published limits",
+      "kind": "prose",
+      "sentence": "Code output is not counted as U, although the chat sandbox can fetch from its allowlisted package and GitHub hosts.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#execute_code",
+        "apps/web/lib/e2b/runtime.ts#TRUSTED_CODE_HOSTS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "does not count sandbox code output as untrusted content"
         }
       ]
     },
