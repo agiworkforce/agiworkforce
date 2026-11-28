@@ -957,6 +957,11 @@ describe('the connection filter', () => {
     expect(built.emptyHint).toBe('Choose All to browse the catalogue.');
   });
 
+  it('keeps the filter copy when connections exist but the other filters hide them', () => {
+    const built = section([], new Set(['gmail']), [], { connectionState: 'connected' });
+    expect(built.emptyCopy).toBeUndefined();
+  });
+
   it('leaves the search-style empty copy alone on the other two chips', () => {
     expect(section([], new Set()).emptyCopy).toBeUndefined();
     expect(

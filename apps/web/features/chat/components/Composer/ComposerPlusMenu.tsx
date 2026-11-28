@@ -682,6 +682,7 @@ export interface ComposerPlusMenuProps {
   sendPreviewPresentation?: SendPreviewPresentation;
   connectorsSubmenuOpen: boolean;
   onToggleConnectorsSubmenu: () => void;
+  connectorsNeedUpgrade?: boolean;
   connectorsLoading: boolean;
   connectors: ComposerPlusMenuConnector[];
   disabledConnectorIds: string[];
@@ -1330,6 +1331,9 @@ function ChatMenu(props: MenuProps) {
         >
           <ConnectorsGlyph className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
           <span className="flex-1 text-start">{ROW_LABEL_CONNECTORS}</span>
+          {props.connectorsNeedUpgrade && (
+            <RowBadge badge={{ label: BADGE_UPGRADE, upgrade: true }} />
+          )}
           <ChevronRight
             className={cn(
               'h-4 w-4 text-muted-foreground transition-transform',

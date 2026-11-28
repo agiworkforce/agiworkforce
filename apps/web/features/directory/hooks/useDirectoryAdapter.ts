@@ -573,7 +573,11 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
        */
       const catalogueDependent =
         connectorConnectionState(connectorQueryRef.current) !== 'connected';
-      const indexing = catalogueDependent && connectorDirectoryIndexing(page.stats);
+      const indexing =
+        catalogueDependent &&
+        connectorQueryRef.current.search.trim() !== '' &&
+        !connectorRegistryNotice.current &&
+        connectorDirectoryIndexing(page.stats);
       const notice = [
         section.notice,
         connectorsNoticeRef.current,
@@ -652,16 +656,11 @@ export function useDirectoryAdapter(options: DirectoryAdapterOptions = {}): Dire
         });
       } catch {
         if (seq !== connectorRequestSeq.current) return;
-        setConnectors((prev) => ({
-          ...prev,
-          loading: false,
-          loadingMore: false,
-          error: CONNECTORS_FAILED_COPY,
-          retry: retryConnectors,
-        }));
+        connectorRegistryNotice.current = CONNECTORS_FAILED_COPY;
+        publishConnectors({ loading: false, loadingMore: false });
       }
     },
-    [publishConnectors, retryConnectors],
+    [publishConnectors],
   );
 
   const queryConnectors = useCallback(

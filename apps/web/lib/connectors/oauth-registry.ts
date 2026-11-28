@@ -218,6 +218,14 @@ export function isLocalDevOrigin(origin: URL): boolean {
   );
 }
 
+let reportedRedirectBase: string | null = null;
+
+function reportRedirectBaseOnce(base: string, message: string): void {
+  if (reportedRedirectBase === base) return;
+  reportedRedirectBase = base;
+  logger.error(message);
+}
+
 export function getConnectorOAuthRedirectUri(): string | null {
   const base = (
     process.env[CONNECTOR_OAUTH_REDIRECT_BASE_ENV] ??
@@ -229,13 +237,15 @@ export function getConnectorOAuthRedirectUri(): string | null {
   try {
     origin = new URL(base);
   } catch {
-    logger.error(
+    reportRedirectBaseOnce(
+      base,
       '[connector-oauth] redirect base URL is not a valid URL, OAuth connectors stay unavailable',
     );
     return null;
   }
   if (origin.protocol !== 'https:' && !isLocalDevOrigin(origin)) {
-    logger.error(
+    reportRedirectBaseOnce(
+      base,
       '[connector-oauth] redirect base URL must use HTTPS, OAuth connectors stay unavailable',
     );
     return null;

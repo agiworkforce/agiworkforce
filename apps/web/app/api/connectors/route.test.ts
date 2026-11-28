@@ -1025,14 +1025,14 @@ describe('/api/connectors directory records', () => {
     });
   });
 
-  it('names the missing env pair for every curated connector that needs setup', async () => {
+  it('lists every curated connector that needs setup without the server variable names', async () => {
     mocks.describeSetup.mockImplementation((connectorId: string, displayName?: string) =>
       connectorId === 'gmail'
         ? {
             connectorId,
             kind: 'oauth-client-pair',
             missingEnv: ['CONNECTOR_OAUTH_GMAIL_CLIENT_ID', 'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET'],
-            message: `${displayName} needs CONNECTOR_OAUTH_GMAIL_CLIENT_ID and CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET on this deployment.`,
+            message: `Connecting ${displayName} isn't available here yet.`,
           }
         : null,
     );
@@ -1041,22 +1041,19 @@ describe('/api/connectors directory records', () => {
       setup: Record<string, { missingEnv: string[]; message: string }>;
     };
 
-    expect(body.setup['gmail']).toMatchObject({
-      missingEnv: ['CONNECTOR_OAUTH_GMAIL_CLIENT_ID', 'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET'],
-      message: expect.stringContaining('Gmail needs CONNECTOR_OAUTH_GMAIL_CLIENT_ID'),
-    });
+    expect(body.setup['gmail']).toMatchObject({ missingEnv: [] });
+    expect(JSON.stringify(body)).not.toContain('CONNECTOR_OAUTH_GMAIL_CLIENT_ID');
     expect(Object.keys(body.setup)).toEqual(['gmail']);
   });
 
-  it('answers a needs-setup curated OAuth connector with the env names instead of a redirect', async () => {
+  it('answers a needs-setup curated OAuth connector with a setup entry instead of a redirect', async () => {
     mocks.describeSetup.mockImplementation((connectorId: string) =>
       connectorId === 'notion'
         ? {
             connectorId,
             kind: 'oauth-redirect-base',
             missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'],
-            message:
-              'notion needs CONNECTOR_OAUTH_REDIRECT_BASE_URL set to a public HTTPS origin on this deployment.',
+            message: "Connecting notion isn't available here yet.",
           }
         : null,
     );
@@ -1066,8 +1063,7 @@ describe('/api/connectors directory records', () => {
     expect(response.status).toBe(501);
     await expect(response.json()).resolves.toMatchObject({
       connectorId: 'notion',
-      message: expect.stringContaining('CONNECTOR_OAUTH_REDIRECT_BASE_URL'),
-      setup: { missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'] },
+      setup: { kind: 'oauth-redirect-base', missingEnv: [] },
     });
     const listed = (await (await GET(getRequest())).json()) as { available: string[] };
     expect(listed.available).not.toContain('notion');
@@ -1292,8 +1288,7 @@ describe('/api/connectors directory record response bodies, exact', () => {
       connectorId: 'notion',
       kind: 'oauth-redirect-base',
       missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'],
-      message:
-        'Notion needs CONNECTOR_OAUTH_REDIRECT_BASE_URL set to a public HTTPS origin on this deployment.',
+      message: "Connecting Notion isn't available here yet.",
     };
     mocks.describeSetup.mockImplementation((connectorId: string) =>
       connectorId === 'notion' ? requirement : null,
@@ -1306,7 +1301,7 @@ describe('/api/connectors directory record response bodies, exact', () => {
       connectorId: 'notion',
       setup: {
         kind: requirement.kind,
-        missingEnv: requirement.missingEnv,
+        missingEnv: [],
         message: requirement.message,
       },
     });

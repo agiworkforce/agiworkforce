@@ -170,7 +170,7 @@ describe('GET /api/connectors/oauth/start for a directory record', () => {
     });
   });
 
-  it('names the callback origin variable when the deployment cannot receive a callback', async () => {
+  it('reports not configured without naming a server variable when no callback origin exists', async () => {
     mocks.begin.mockResolvedValue({
       status: 'error',
       reason: 'no-client-identity',
@@ -183,7 +183,7 @@ describe('GET /api/connectors/oauth/start for a directory record', () => {
 
     await expect(response.json()).resolves.toMatchObject({
       status: 'not_configured',
-      message: expect.stringContaining('CONNECTOR_OAUTH_REDIRECT_BASE_URL'),
+      message: expect.not.stringContaining('CONNECTOR_OAUTH_REDIRECT_BASE_URL'),
     });
   });
 
