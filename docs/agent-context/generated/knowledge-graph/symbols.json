@@ -28620,7 +28620,8 @@
       "packages/contracts/types/src/index.ts"
     ],
     "CONCEPT_REGISTRY_PATH": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "CONCEPT_SOURCE": [
       "scripts/check-domain-ownership.mjs"
@@ -37039,7 +37040,8 @@
       "scripts/check-security-helpers.mjs"
     ],
     "declaredMaturity": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "declaredMemberSize": [
       "apps/web/lib/security/archive-bounds.ts"
@@ -39788,6 +39790,9 @@
     "DeriveArtifactsOptions": [
       "packages/platform/artifacts/src/artifact-derivation.ts"
     ],
+    "deriveCell": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "deriveChildContext": [
       "packages/client/client-runtime/src/context/agentContext.ts",
       "packages/client/client-runtime/src/context/index.ts",
@@ -39866,6 +39871,9 @@
     "deriveManagedFile": [
       "packages/contracts/types/src/file-model.ts",
       "packages/platform/files/src/index.ts"
+    ],
+    "deriveMatrix": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "DeriveMessageArtifacts": [
       "packages/ui/unified-chat/src/lib/types.ts"
@@ -49235,6 +49243,9 @@
       "apps/web/lib/connectors/org-shared-catalog-cache.ts",
       "apps/web/lib/user-connector-tools.ts"
     ],
+    "EVIDENCE_KEYS": [
+      "scripts/check-surface-feature-matrix.mjs"
+    ],
     "EvidenceSpan": [
       "apps/web/features/security-scan/server/findings.ts"
     ],
@@ -51632,7 +51643,8 @@
     ],
     "FEATURE_REGISTRY_PATH": [
       "scripts/check-interaction-modes.mjs",
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "FEATURE_RELEASE_BLOCKERS": [
       "packages/contracts/types/src/feature-release.ts"
@@ -57396,7 +57408,8 @@
       "apps/cli/src/cloud/image.rs",
       "apps/desktop/src-tauri/src/core/embeddings/generator.rs",
       "apps/desktop/src-tauri/src/sys/api/oauth.rs",
-      "apps/web/scripts/generate-third-party-notices.mjs"
+      "apps/web/scripts/generate-third-party-notices.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "generate_agent_id": [
       "apps/cli/src/features/a2a/mod.rs"
@@ -57840,6 +57853,9 @@
     ],
     "generator": [
       "apps/desktop/src-tauri/src/core/embeddings/mod.rs"
+    ],
+    "GENERATOR_PATH": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "GENERIC_CODE_EXECUTION_UNAVAILABLE": [
       "apps/web/lib/e2b/unavailability.ts"
@@ -73989,12 +74005,18 @@
     "ledger_items": [
       "knowledge-base/tools/kb_lib.py"
     ],
+    "LEDGER_PATH": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "LEDGER_REPLAY_SCENARIOS": [
       "apps/web/lib/services/__tests__/billing-ledger-replay-scenarios.ts"
     ],
     "LEDGER_SCHEMA_VERSION": [
       "tools/evals/scripts/measurement-integrity.d.mts",
       "tools/evals/scripts/measurement-integrity.mjs"
+    ],
+    "LEDGER_STATUSES": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "LEDGER_TABLE": [
       "scripts/check-ledger-postings.mjs"
@@ -74004,6 +74026,9 @@
     ],
     "ledgerCentsFromMicrousd": [
       "apps/web/lib/services/credit-service.ts"
+    ],
+    "ledgerContradiction": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "ledgerDigest": [
       "scripts/lib/neon-migrations.mjs"
@@ -74021,6 +74046,9 @@
     "ledgerPromptStamps": [
       "packages/ai/routing/src/promotion/index.ts",
       "packages/ai/routing/src/promotion/prompt-release.ts"
+    ],
+    "ledgerRollup": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "LedgerRow": [
       "apps/web/features/marketing/components/LandingSections.tsx",
@@ -82257,6 +82285,10 @@
     "MAP_FOCUS_ZOOM": [
       "apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx"
     ],
+    "MAP_PATH": [
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "MAP_PROVIDER_LABEL": [
       "apps/mobile/src/features/settings/general/MapProviderScreen.tsx"
     ],
@@ -83195,7 +83227,8 @@
       "packages/ui/unified-chat/src/lib/math-markup.ts"
     ],
     "MATRIX_PATH": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "MATRIX_PROVIDERS": [
       "scripts/check-capability-consumption.mjs"
@@ -92463,6 +92496,9 @@
     ],
     "not_found": [
       "crates/agiworkforce-app-server/src/developer_sessions.rs"
+    ],
+    "NOT_IN_REGISTRY": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "NOT_INCLUDED_IN_PLAN": [
       "apps/mobile/services/failureCopy.ts"
@@ -110135,6 +110171,7 @@
       "crates/agiworkforce-protocol/src/code_drafts.rs",
       "scripts/check-attachment-class-coverage.mjs",
       "scripts/collect-linux-sandbox-metadata.py",
+      "scripts/generate-surface-feature-matrix.mjs",
       "scripts/lib/managed-safety-floor.mjs",
       "scripts/lib/ui-systems.mjs"
     ],
@@ -111084,7 +111121,7 @@
       "apps/web/lib/feature-flags/flag-config.ts"
     ],
     "readFeatureRegistry": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "readFieldPath": [
       "apps/web/lib/automation/field-conditions.ts"
@@ -111327,6 +111364,9 @@
     "readJobQueueStats": [
       "apps/web/lib/jobs/job-service.ts"
     ],
+    "readJson": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "readJsonBody": [
       "apps/web/lib/read-json-body.ts"
     ],
@@ -111361,6 +111401,7 @@
       "apps/web/lib/services/organization-policy-service.ts"
     ],
     "readLedger": [
+      "scripts/generate-surface-feature-matrix.mjs",
       "tools/evals/scripts/measurement-integrity.d.mts",
       "tools/evals/scripts/measurement-integrity.mjs"
     ],
@@ -111957,6 +111998,9 @@
     "readRecordKeys": [
       "scripts/check-feature-maturity.mjs"
     ],
+    "readRecords": [
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
     "readRedisWithinBudget": [
       "apps/web/lib/server/bounded-redis-read.ts"
     ],
@@ -112416,7 +112460,8 @@
     "readSurfaces": [
       "scripts/check-capability-consumption.mjs",
       "scripts/check-client-handshake.mjs",
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "readSuspensionAppeal": [
       "apps/web/features/support/lib/ticket-client.ts"
@@ -117015,7 +117060,8 @@
       "apps/web/lib/support/agent/prompt/render-context.ts"
     ],
     "RENDERED_PATH": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "RenderedBody": [
       "packages/ui/ui/src/directory/index.ts",
@@ -117132,7 +117178,11 @@
       "scripts/generate-doc-matrices.mjs"
     ],
     "renderMatrix": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
+    ],
+    "renderMatrixJson": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "renderMcpServerDetails": [
       "apps/extension-vscode/src/features/surfaces/mcpServerDetails.ts"
@@ -117547,6 +117597,7 @@
       "scripts/check-voice-session-parity.mjs",
       "scripts/check-workflow-hardening.mjs",
       "scripts/compliance/collect-soc2-evidence.mjs",
+      "scripts/generate-surface-feature-matrix.mjs",
       "scripts/lib/comment-scan.mjs",
       "scripts/lib/project-context-boundary.mjs",
       "scripts/lib/research-run-bounds.mjs",
@@ -138931,7 +138982,8 @@
       "apps/desktop/gpui/src/ui/ext_updates.rs"
     ],
     "STATE_LABELS": [
-      "scripts/check-surface-feature-matrix.mjs"
+      "scripts/check-surface-feature-matrix.mjs",
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "state_path": [
       "apps/cli/src/cloud/state.rs"
@@ -155757,6 +155809,9 @@
     ],
     "verification": [
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx"
+    ],
+    "verificationFor": [
+      "scripts/generate-surface-feature-matrix.mjs"
     ],
     "verificationLifetimeSeconds": [
       "apps/web/lib/server/account-security/gate.ts"
