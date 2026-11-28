@@ -38,6 +38,7 @@ const ProjectChatHandoffSchema = z.object({
     searchRequested: z.boolean().optional(),
     styleInstruction: z.string().max(10_000).optional(),
     artifactInstruction: z.string().max(10_000).optional(),
+    attachmentRefusalNote: z.string().max(10_000).optional(),
     skillName: z.string().min(1).max(200).optional(),
     agiWorkGoal: z
       .object({

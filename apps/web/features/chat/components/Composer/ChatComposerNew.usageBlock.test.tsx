@@ -245,6 +245,58 @@ describe('WEB-CHAT-MESSAGE-LIST-ACCOUNT-WIDE-QUOTA-01 · composer', () => {
     expect(screen.getByTestId('composer-usage-block').textContent).toContain(REASON);
     expect(screen.queryByRole('button', { name: ACTION_LABEL })).toBeNull();
   });
+
+  it('joins the block to the composer card as its top section with one border owner', () => {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        usageBlock={{ reason: REASON, actionLabel: ACTION_LABEL, onRecover: vi.fn() }}
+      />,
+    );
+
+    const card = document.getElementById('chat-composer') as HTMLElement;
+    const block = screen.getByTestId('composer-usage-block');
+    expect(block.parentElement).toBe(card);
+    expect(card.firstElementChild).toBe(block);
+    expect(block.className).toContain('rounded-t-[inherit]');
+    expect(block.className).toContain('border-b');
+    expect(block.className).not.toMatch(/(^|\s)(border|rounded-xl|mb-2)(\s|$)/);
+  });
+
+  it('joins the exhausted free trial notice to the card the same way', () => {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        freeTrial={{ enabled: true, limitReached: true }}
+      />,
+    );
+    const card = document.getElementById('chat-composer') as HTMLElement;
+    const notice = screen.getByText('Free usage limit reached. Upgrade to continue.')
+      .parentElement as HTMLElement;
+    expect(card.firstElementChild).toBe(notice);
+    expect(notice.className).toContain('rounded-t-[inherit]');
+  });
+
+  it('renders a host notice as the first section inside the card and removes only it on dismissal', () => {
+    const { rerender } = render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CONVERSATION_ID}
+        notice={<div data-testid="host-notice">notice</div>}
+      />,
+    );
+    const card = document.getElementById('chat-composer') as HTMLElement;
+    const childCount = card.childElementCount;
+    expect(card.firstElementChild).toBe(screen.getByTestId('host-notice'));
+
+    rerender(<ChatComposerNew onSend={vi.fn()} conversationId={CONVERSATION_ID} notice={null} />);
+    expect(screen.queryByTestId('host-notice')).toBeNull();
+    expect(document.getElementById('chat-composer')).toBe(card);
+    expect(card.childElementCount).toBe(childCount - 1);
+    expect(card.className).toContain('rounded-2xl');
+  });
 });
 
 type ReadonlyIdentityModule = typeof import('@/lib/identity/useSessionSnapshot');

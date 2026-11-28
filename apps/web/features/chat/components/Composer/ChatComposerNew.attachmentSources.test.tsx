@@ -324,7 +324,7 @@ describe('ChatComposerNew attachment sources', () => {
     expect(includesText(bytes, PICTURE_NEEDLE.pixels)).toBe(true);
   });
 
-  it('refuses a photo it cannot clean, says so, and names it in the turn', async () => {
+  it('refuses a photo it cannot clean, says so, and tells the model without editing the message', async () => {
     const onSend = vi.fn();
     render(<ChatComposerNew onSend={onSend} />);
     const whole = jpegWithLocationBytes();
@@ -344,9 +344,11 @@ describe('ChatComposerNew attachment sources', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Where is this?' } });
     fireEvent.click(screen.getByRole('button', { name: /send/i }));
     await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
-    expect(onSend.mock.calls[0]?.[0]).toContain(
-      '[attachment unavailable: cut.jpg could not be sent because the location and camera details in it could not be removed.]',
-    );
+    expect(onSend.mock.calls[0]?.[0]).toBe('Where is this?');
+    expect(onSend.mock.calls[0]?.[3]).toMatchObject({
+      attachmentRefusalNote:
+        '[attachment unavailable: cut.jpg could not be sent because the location and camera details in it could not be removed.]',
+    });
     expect(onSend.mock.calls[0]?.[1]).toBeUndefined();
   });
 });
