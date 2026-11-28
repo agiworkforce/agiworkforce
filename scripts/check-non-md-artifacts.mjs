@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { workspaceFiles } from './lib/comment-scan.mjs';
 
 const root = process.cwd();
 const errors = [];
@@ -25,20 +26,14 @@ function readJson(relativePath) {
   }
 }
 
-function listFilesRecursive(relativeDir) {
-  const absoluteDir = absolute(relativeDir);
-  if (!fs.existsSync(absoluteDir)) return [];
+// What the repository holds or could commit: tracked files and untracked files git does not
+// ignore. Folders the checkout excludes on purpose (.git/info/exclude) are local data, not
+// repository artifacts, as every guard that reads `git ls-files -co` already treats them.
+const repositoryFiles = workspaceFiles();
 
-  const out = [];
-  for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
-    const relativePath = path.posix.join(relativeDir, entry.name);
-    if (entry.isDirectory()) {
-      out.push(...listFilesRecursive(relativePath));
-    } else if (entry.isFile()) {
-      out.push(relativePath);
-    }
-  }
-  return out;
+function listFilesRecursive(relativeDir) {
+  const prefix = `${relativeDir.replace(/\/$/, '')}/`;
+  return repositoryFiles.filter((file) => file.startsWith(prefix));
 }
 
 function hasFiles(relativeDir) {
@@ -114,6 +109,7 @@ const allowedLiveNonMarkdownPrefixes = [
 const allowedLiveNonMarkdownFiles = new Set([
   'audit/registers/code-reachability-inventory.json',
   'audit/registers/capability-gaps.csv',
+  'audit/registers/release-classification.csv',
   'audit/baselines/ui-gaps-baseline.json',
   'audit/registers/ui-gaps.csv',
   'audit/baselines/theme-only-text-colours.json',

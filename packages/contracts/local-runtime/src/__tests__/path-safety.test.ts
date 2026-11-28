@@ -195,14 +195,14 @@ describe('isGrantableRoot', () => {
 
   it('refuses the Windows system folders and the folder of every user', () => {
     for (const root of ['C:\\Windows', 'C:\\Users', 'C:\\Program Files', 'c:\\programdata']) {
-      expect(isGrantableRoot(root, 'win32', 'C:\\Users\\sid'), root).toBe(false);
+      expect(isGrantableRoot(root, 'win32', 'C:\\Users\\someone'), root).toBe(false);
     }
-    expect(isGrantableRoot('C:\\Users\\sid\\.ssh', 'win32', 'C:\\Users\\sid')).toBe(false);
-    expect(isGrantableRoot('C:\\Users\\sid\\code', 'win32', 'C:\\Users\\sid')).toBe(true);
+    expect(isGrantableRoot('C:\\Users\\someone\\.ssh', 'win32', 'C:\\Users\\someone')).toBe(false);
+    expect(isGrantableRoot('C:\\Users\\someone\\code', 'win32', 'C:\\Users\\someone')).toBe(true);
   });
 
   it('allows an ordinary project directory', () => {
     expect(isGrantableRoot('/Users/someone/code/app', 'posix', '/Users/someone')).toBe(true);
-    expect(isGrantableRoot('C:\\work\\app', 'win32', 'C:\\Users\\sid')).toBe(true);
+    expect(isGrantableRoot('C:\\work\\app', 'win32', 'C:\\Users\\someone')).toBe(true);
   });
 });
