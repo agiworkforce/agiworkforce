@@ -48,7 +48,7 @@ import {
 import {
   billingPlanCapabilityUpgradeMessage,
   canUseBillingPlanCapability,
-  formatCredits,
+  formatCreditAmount,
 } from '@agiworkforce/types';
 import { useKnownPlanTier } from '@features/chat/lib/default-model-preference';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -83,7 +83,7 @@ function keyUsageLabel(usage: DeveloperUsageFigures | undefined): string {
     { one: '{{value}} request', other: '{{value}} requests' },
     { value: usage.requests.toLocaleString() },
   );
-  return `This month: ${requests}, ${formatCredits(usage.credits, { maximumFractionDigits: 2 })}`;
+  return `This month: ${requests}, ${formatCreditAmount(usage.credits)}`;
 }
 
 function projectLabel(

@@ -9,6 +9,7 @@ import {
   creditsFromCents,
   creditsFromMicrousd,
   formatCredits,
+  formatCreditAmount,
   formatCreditsPerMillionTokens,
   microusdFromCredits,
   usdFromCredits,
@@ -75,6 +76,17 @@ describe('formatCredits', () => {
 
   it('accepts a maximumFractionDigits override', () => {
     expect(formatCredits(423.716, { maximumFractionDigits: 2 })).toBe('423.72 credits');
+  });
+});
+
+describe('formatCreditAmount', () => {
+  it('shows a whole amount plain and any other amount with exactly two decimals', () => {
+    expect(formatCreditAmount(1)).toBe('1 credit');
+    expect(formatCreditAmount(50)).toBe('50 credits');
+    expect(formatCreditAmount(1.5)).toBe('1.50 credits');
+    expect(formatCreditAmount(0.87)).toBe('0.87 credits');
+    expect(formatCreditAmount(34.49)).toBe('34.49 credits');
+    expect(formatCreditAmount(1234.5)).toBe('1,234.50 credits');
   });
 });
 

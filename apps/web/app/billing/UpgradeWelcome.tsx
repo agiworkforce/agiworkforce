@@ -32,6 +32,7 @@ const PERIOD_END_WORDING: Record<PlanPeriodEndKind, string | null> = {
   trial: 'trial ends',
   ends: 'ends',
   period: null,
+  lapsed: null,
 };
 
 function formatPeriodEnd(unixSeconds: number): string | null {

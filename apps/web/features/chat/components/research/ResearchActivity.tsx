@@ -25,6 +25,7 @@ import {
   FILES_RESEARCH_SOURCE,
   addResearchSource,
   formatCredits,
+  formatCreditAmount,
   removeResearchSource,
   researchSourceKey,
   researchSourceRequest,
@@ -417,7 +418,7 @@ export function ResearchActivity({
       ? research.credits
       : fetchedCredits;
   if (!isActive && settledCredits !== null) {
-    counts.push(formatCredits(settledCredits, { maximumFractionDigits: 2 }));
+    counts.push(formatCreditAmount(settledCredits));
   }
   if (runEstimate) {
     counts.push(
@@ -684,7 +685,7 @@ export function ResearchActivity({
           formatResearchElapsed(liveElapsed),
         ];
     if (complete && settledCredits !== null) {
-      facts.push(formatCredits(settledCredits, { maximumFractionDigits: 2 }));
+      facts.push(formatCreditAmount(settledCredits));
     }
     return (
       <div className="mb-3 flex flex-col gap-2">

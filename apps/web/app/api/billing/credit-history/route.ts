@@ -8,7 +8,8 @@ import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { isAuthGateRefusal, unauthorizedResponseFor } from '@/lib/api-auth-response';
 import { handleCorsPreflightRequest } from '@/lib/cors';
-import { creditsFromCents, creditsFromMicrousd, getModelMetadataById } from '@agiworkforce/types';
+import { creditsFromCents, creditsFromMicrousd } from '@agiworkforce/types';
+import { usageSubjectLabel } from '@/lib/billing/usage-labels';
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
@@ -54,7 +55,7 @@ function labelForRow(row: CreditHistoryRow): string | null {
   const routeId = description.slice(RESERVATION_DESCRIPTION_PREFIX.length);
   const separatorIndex = routeId.indexOf(ROUTE_ID_SEPARATOR);
   const modelId = separatorIndex >= 0 ? routeId.slice(separatorIndex + 1) : routeId;
-  return `${USAGE_LABEL_PREFIX}${getModelMetadataById(modelId)?.name ?? modelId}`;
+  return `${USAGE_LABEL_PREFIX}${usageSubjectLabel(modelId)}`;
 }
 
 /**
@@ -92,7 +93,7 @@ function readMetadataString(row: CreditHistoryRow, key: string): string | null {
 function modelLabelForRow(row: CreditHistoryRow): string | null {
   const reserved = readMetadataString(row, 'reservedModel');
   if (!reserved) return null;
-  return getModelMetadataById(reserved)?.name ?? reserved;
+  return usageSubjectLabel(reserved);
 }
 
 async function handleGetCreditHistory(request: NextRequest) {

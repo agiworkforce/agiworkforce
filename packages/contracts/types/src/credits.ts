@@ -39,6 +39,22 @@ export function formatCredits(
   return `${formatted} ${credits === 1 ? 'credit' : 'credits'}`;
 }
 
+export const CREDIT_AMOUNT_FRACTION_DIGITS = 2;
+
+/**
+ * One rule for a credit amount shown to a person: a whole number has no
+ * decimals, anything else has exactly two, so a column of amounts never mixes
+ * "1.5" with "0.87".
+ */
+export function formatCreditAmount(credits: number): string {
+  const digits = Number.isInteger(credits) ? 0 : CREDIT_AMOUNT_FRACTION_DIGITS;
+  const formatted = credits.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: CREDIT_AMOUNT_FRACTION_DIGITS,
+  });
+  return `${formatted} ${credits === 1 ? 'credit' : 'credits'}`;
+}
+
 export function formatCreditsPerMillionTokens(usdPerMillionTokens: number): number {
   return usdPerMillionTokens * CREDITS_PER_USD;
 }

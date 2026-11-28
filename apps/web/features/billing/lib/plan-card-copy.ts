@@ -26,6 +26,7 @@ import {
 } from './localized-pricing';
 import { isReleased, SURFACE_NAMES } from '@/lib/surface-status';
 import { formatBytes } from '@shared/utils/format';
+import { planCodeFeatureLabel } from './plan-display';
 import { pricingSurfaceStatus } from '@/features/marketing/components/pricing/developer-surface-presentation';
 
 export type PricingT = TFunction<'pricing'>;
@@ -224,6 +225,7 @@ export function individualPlanFeatures(
         projectsWithStorageFeature('basic', t),
         concurrencyFeature('basic', 'basicFeature5', t),
         scheduledTasksAndSandboxesFeature('basic', t),
+        planCodeFeatureLabel('basic'),
         t('basicFeature3'),
       ]);
     case 'pro':
@@ -233,6 +235,7 @@ export function individualPlanFeatures(
         projectsWithStorageFeature('pro', t),
         concurrencyFeature('pro', 'proFeature2', t),
         scheduledTasksAndSandboxesFeature('pro', t),
+        planCodeFeatureLabel('pro'),
       ]);
     case 'max':
       return presentCopy([
@@ -241,6 +244,7 @@ export function individualPlanFeatures(
         projectsAndStorageFeature('max', 'maxFeature4', t),
         concurrencyFeature('max', 'maxFeature5', t),
         scheduledTasksAndSandboxesFeature('max', t),
+        planCodeFeatureLabel('max'),
       ]);
     case 'max_15x':
       return presentCopy([
@@ -249,6 +253,7 @@ export function individualPlanFeatures(
         projectsAndStorageFeature('max_15x', 'max15xFeature4', t),
         concurrencyFeature('max_15x', 'max15xFeature5', t),
         scheduledTasksAndSandboxesFeature('max_15x', t),
+        planCodeFeatureLabel('max_15x'),
       ]);
   }
 }

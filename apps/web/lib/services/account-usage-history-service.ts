@@ -13,6 +13,7 @@ import {
   type MonthlyImageUsage,
 } from '@agiworkforce/types';
 
+import { mergeRowsByLabel, usageSubjectLabel } from '@/lib/billing/usage-labels';
 import {
   BREAKDOWN_LIMIT,
   OUT_TOKENS,
@@ -161,6 +162,19 @@ async function aggregateBy(
   return rows.map(toBreakdownRow);
 }
 
+function labelAndMergeModelRows(rows: AccountUsageBreakdownRow[]): AccountUsageBreakdownRow[] {
+  return mergeRowsByLabel(
+    rows.map((row) => ({ ...row, label: usageSubjectLabel(row.key) })),
+    (into, row) => ({
+      ...into,
+      requests: into.requests + row.requests,
+      inputTokens: into.inputTokens + row.inputTokens,
+      outputTokens: into.outputTokens + row.outputTokens,
+      credits: into.credits + row.credits,
+    }),
+  );
+}
+
 async function aggregateByProject(
   db: DatabaseAdapter,
   userId: string,
@@ -217,7 +231,7 @@ export async function readAccountUsageHistory(
         [userId, window.from, window.to, granularity, ...workloadParams(scope)],
       ),
       aggregateBy(db, userId, window, `usage->>'workload'`, scope),
-      aggregateBy(db, userId, window, 'model', scope),
+      aggregateBy(db, userId, window, 'model', scope).then(labelAndMergeModelRows),
       aggregateByProject(db, userId, window, scope),
       db.query<FreshnessRow>(
         `select max(created_at) filter (where ${SETTLED}) as latest_activity_at,

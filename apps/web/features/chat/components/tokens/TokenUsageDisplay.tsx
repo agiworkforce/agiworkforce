@@ -1,6 +1,6 @@
 import { Badge } from '@agiworkforce/ui';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@agiworkforce/ui';
-import { formatCredits } from '@agiworkforce/types';
+import { formatCreditAmount } from '@agiworkforce/types';
 import { getModelPresentationLabel } from '@agiworkforce/unified-chat';
 import { Zap, TrendingUp } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
@@ -23,7 +23,7 @@ function settledCreditsLabel(settled: SettledTurnCredits | null): string | null 
   if (!settled) return null;
   switch (settled.status) {
     case 'settled':
-      return formatCredits(settled.credits, { maximumFractionDigits: 2 });
+      return formatCreditAmount(settled.credits);
     case 'loading':
     case 'pending':
       return 'Credits settling';

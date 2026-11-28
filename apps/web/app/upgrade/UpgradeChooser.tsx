@@ -33,6 +33,7 @@ const PERIOD_END_LABEL: Record<PlanPeriodEndKind, string> = {
   ends: 'Access ends',
   renews: 'Renews',
   period: 'Current period ends',
+  lapsed: 'Period ended',
 };
 
 const secondaryLinkClassName =
@@ -75,7 +76,9 @@ export function UpgradeChooser() {
 
   const rawUsedPercent = billing?.usage?.usedPercent;
   const usedPercent =
-    typeof rawUsedPercent === 'number' && Number.isFinite(rawUsedPercent)
+    !isFreeBillingPlanTier(currentPlan) &&
+    typeof rawUsedPercent === 'number' &&
+    Number.isFinite(rawUsedPercent)
       ? Math.max(0, Math.min(100, Math.round(rawUsedPercent)))
       : null;
   const periodEndKind = planPeriodEndKind(subscription);

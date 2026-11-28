@@ -8,6 +8,7 @@ const billingState = vi.hoisted(() => ({
   status: 'active' as string,
   subscription: { subscription_source: 'stripe' } as Record<string, unknown>,
   usagePeriodEnd: null as string | null,
+  usage: null as { usedPercent: number } | null,
 }));
 
 vi.mock('@features/billing/hooks/use-billing-queries', () => ({
@@ -15,7 +16,7 @@ vi.mock('@features/billing/hooks/use-billing-queries', () => ({
     data: {
       plan: billingState.plan,
       status: billingState.status,
-      usage: null,
+      usage: billingState.usage,
       current_period_end: billingState.usagePeriodEnd,
     },
     isLoading: false,
@@ -39,6 +40,7 @@ describe('UpgradeChooser recommended plan', () => {
     billingState.status = 'active';
     billingState.subscription = { subscription_source: 'stripe' };
     billingState.usagePeriodEnd = null;
+    billingState.usage = null;
   });
 
   it('marks the next plan up the ladder with a Recommended pill beside its name', () => {
@@ -70,6 +72,47 @@ describe('UpgradeChooser recommended plan', () => {
     render(<UpgradeChooser />);
 
     expect(screen.queryByText('Recommended')).toBeNull();
+  });
+});
+
+describe('UpgradeChooser usage meter', () => {
+  beforeEach(() => {
+    billingState.status = 'active';
+    billingState.subscription = { subscription_source: 'stripe' };
+    billingState.usagePeriodEnd = null;
+    billingState.usage = { usedPercent: 12 };
+  });
+
+  it('shows no usage meter to a Free account', () => {
+    billingState.plan = 'free';
+    render(<UpgradeChooser />);
+
+    expect(screen.queryByText('Usage this period')).toBeNull();
+    expect(screen.queryByTestId('upgrade-usage-percent')).toBeNull();
+  });
+
+  it('keeps the usage meter for a paid plan', () => {
+    billingState.plan = 'basic';
+    render(<UpgradeChooser />);
+
+    expect(screen.getByTestId('upgrade-usage-percent').textContent).toBe('12%');
+  });
+});
+
+describe('UpgradeChooser Basic card', () => {
+  beforeEach(() => {
+    billingState.plan = 'free';
+    billingState.status = 'active';
+    billingState.subscription = { subscription_source: 'stripe' };
+    billingState.usage = null;
+  });
+
+  it('lists Code and scheduled tasks under what changes', () => {
+    render(<UpgradeChooser />);
+
+    const section = screen.getByTestId(`upgrade-recommended-${getNextUpgradeTier('free')}`);
+    expect(within(section).getByText('Code')).toBeTruthy();
+    expect(within(section).getByText(/scheduled tasks?$/)).toBeTruthy();
   });
 });
 

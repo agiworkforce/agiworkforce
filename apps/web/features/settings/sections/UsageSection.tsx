@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { IDEMPOTENCY_KEY_HEADER } from '@agiworkforce/cloud-contracts';
 import {
@@ -14,14 +14,13 @@ import { getUsageUrgency } from '@agiworkforce/unified-chat';
 import {
   estimateVoiceMinutes,
   formatCreditWindowUsage,
-  formatCredits,
+  formatCreditAmount,
   formatPlanCreditAllowanceLine,
   formatResetsAvailable,
   formatUpliftLine,
   formatUsageRemaining,
   formatUsageResetIn,
   getBillingPlanPricing,
-  getModelMetadataById,
   MONTHLY_METERED_UNIT_COPY,
   type MonthlyMeteredUnit,
   isBillingPlanTier,
@@ -40,6 +39,7 @@ import {
 } from '@agiworkforce/types';
 import type { PersonalSpendLimitResponse } from '@/app/api/settings/spend-limit/route';
 import { AutoReloadSettingsSchema } from '@/features/billing/lib/billing-account-types';
+import { OTHER_USAGE_LABEL } from '@/lib/billing/usage-labels';
 import { usageWorkloadLabel } from '@/lib/billing/usage-attribution';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useManagedUsageSummary } from '@/lib/hooks/useManagedUsageSummary';
@@ -171,10 +171,6 @@ function usageStatus(percents: readonly number[]): UsageStatus {
   if (highest >= 90) return 'close';
   if (highest <= 0) return 'none';
   return 'on-track';
-}
-
-function formatCreditAmount(value: number): string {
-  return formatCredits(value, { maximumFractionDigits: value > 0 && value < 10 ? 2 : 1 });
 }
 
 const UNIT_COUNT_KEYS: Readonly<Record<MonthlyMeteredUnit, string>> = {
@@ -817,7 +813,9 @@ function VoiceEstimateRow({
       <span style={DETAIL}>
         {minutes > 0
           ? `About ${formatCount(minutes, 'counts.usageMinutes', 'minute', 'minutes')} of voice left at today's price`
-          : 'No voice left until a limit above resets'}
+          : plan + beyondPlan > 0
+            ? "Less than a minute of voice left at today's price"
+            : 'No voice left until a limit above resets'}
       </span>
     </div>
   );
@@ -1155,7 +1153,7 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
             <HistoryRows
               caption="By model"
               rows={shown.byModel}
-              labelFor={(row) => row.label ?? getModelMetadataById(row.key)?.name ?? row.key}
+              labelFor={(row) => row.label ?? OTHER_USAGE_LABEL}
             />
             <HistoryRows
               caption="By project"
@@ -1211,6 +1209,11 @@ function UsageHistorySection({ enabled }: { enabled: boolean }) {
 export function UsageSection() {
   const { usage, loading, error, lastUpdatedAt, stale, refresh } = useManagedUsageSummary();
   const { closeSettings } = useSettingsModal();
+
+  const openedWithReading = useRef(lastUpdatedAt !== null);
+  useEffect(() => {
+    if (openedWithReading.current) void refresh();
+  }, [refresh]);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {

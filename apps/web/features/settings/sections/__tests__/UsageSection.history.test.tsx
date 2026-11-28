@@ -67,7 +67,10 @@ function history(over: Record<string, unknown> = {}) {
       { start: '2026-08-22T00:00:00.000Z', requests: 5, credits: 7.5 },
     ],
     byWorkload: [row('work', 6, 10), row('chat', 3, 2.5)],
-    byModel: [row('fixture-model', 7, 10.5), row('second-fixture-model', 2, 2)],
+    byModel: [
+      row('fixture-model', 7, 10.5, 'Fixture Model'),
+      row('second-fixture-model', 2, 2, 'Second Fixture Model'),
+    ],
     byProject: [row('project-1', 4, 6, 'Launch plan'), row('project-2', 1, 0.5)],
     freshness: { asOf: new Date().toISOString(), latestActivityAt: null, unsettledRequests: 2 },
     ...over,
@@ -125,18 +128,18 @@ describe('Settings > Usage history', () => {
     expect(await screen.findByText('Where your usage went')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('By product area')).toBeTruthy());
 
-    expect(screen.getByText('9 requests · 12.5 credits')).toBeTruthy();
+    expect(screen.getByText('9 requests · 12.50 credits')).toBeTruthy();
     expect(screen.getByText('By day')).toBeTruthy();
     expect(screen.getByText('AGI Work')).toBeTruthy();
     expect(screen.getByText('Chat')).toBeTruthy();
     expect(screen.getByText('6 requests · 10 credits')).toBeTruthy();
     expect(screen.getByText('By model')).toBeTruthy();
-    expect(screen.getByText('fixture-model')).toBeTruthy();
-    expect(screen.getByText('7 requests · 10.5 credits')).toBeTruthy();
+    expect(screen.getByText('Fixture Model')).toBeTruthy();
+    expect(screen.getByText('7 requests · 10.50 credits')).toBeTruthy();
     expect(screen.getByText('By project')).toBeTruthy();
     expect(screen.getByText('Launch plan')).toBeTruthy();
     expect(screen.getByText('Project not in this workspace')).toBeTruthy();
-    expect(screen.getByText('1 request · 0.5 credits')).toBeTruthy();
+    expect(screen.getByText('1 request · 0.50 credits')).toBeTruthy();
     expect(historyCard().textContent).not.toMatch(/\$|tokens/iu);
   });
 
@@ -230,7 +233,7 @@ describe('Settings > Usage history', () => {
     expect(retry.textContent).toBe('Try again');
     fireEvent.click(retry);
 
-    expect(await screen.findByText('9 requests · 12.5 credits')).toBeTruthy();
+    expect(await screen.findByText('9 requests · 12.50 credits')).toBeTruthy();
   });
 
   it('refuses a body that is not this account usage history rather than rendering it', async () => {

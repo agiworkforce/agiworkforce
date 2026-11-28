@@ -15,7 +15,7 @@ import {
   TabsTrigger,
 } from '@agiworkforce/ui';
 import {
-  formatCredits,
+  formatCreditAmount,
   getModelMetadataById,
   isFreeBillingPlanTier,
   parseAccountUsageHistoryResponse,
@@ -71,10 +71,6 @@ const compactNumber = new Intl.NumberFormat(undefined, {
   notation: 'compact',
   maximumFractionDigits: 1,
 });
-
-function formatCreditAmount(value: number): string {
-  return formatCredits(value, { maximumFractionDigits: value > 0 && value < 10 ? 2 : 1 });
-}
 
 function rangeStart(range: CodeUsageRange, now: number): string {
   const days = CODE_USAGE_RANGES.find((option) => option.value === range)?.days ?? 30;

@@ -5,7 +5,7 @@ import {
   MANAGED_USAGE_BUCKET_ORDER,
   MONTHLY_METERED_UNIT_COPY,
   formatCreditWindowUsage,
-  formatCredits,
+  formatCreditAmount,
   formatPlanCreditAllowanceLine,
   formatResetsAvailable,
   formatUpliftLine,
@@ -196,10 +196,6 @@ const HISTORY_CAPTION: Record<AccountUsageHistoryGranularity, string> = {
 };
 
 const HISTORY_ROW_LIMIT = 8;
-
-function formatCreditAmount(value: number): string {
-  return formatCredits(value, { maximumFractionDigits: value > 0 && value < 10 ? 2 : 1 });
-}
 
 function formatCount(value: number, one: string, many: string): string {
   return `${value.toLocaleString()} ${value === 1 ? one : many}`;

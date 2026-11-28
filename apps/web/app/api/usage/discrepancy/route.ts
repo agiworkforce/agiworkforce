@@ -3,7 +3,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import {
-  formatCredits,
+  formatCreditAmount,
   getBillingPlanPricing,
   isBillingPlanTier,
   type ManagedUsageCreditWindow,
@@ -47,7 +47,7 @@ const ReportSchema = z.object({
 });
 
 function credits(value: number): string {
-  return formatCredits(value, { maximumFractionDigits: 2 });
+  return formatCreditAmount(value);
 }
 
 function day(iso: string): string {

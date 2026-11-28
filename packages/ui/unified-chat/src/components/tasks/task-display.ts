@@ -3,7 +3,7 @@ import {
   PRODUCT_NAMES,
   agentTaskStateLabel,
   creditsFromCents,
-  formatCredits,
+  formatCreditAmount,
 } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 
@@ -37,7 +37,7 @@ export function workModeLabel(mode: CloudAgentWorkMode): string {
 }
 
 export function formatTaskCost(costCents: number): string {
-  return formatCredits(creditsFromCents(costCents), { maximumFractionDigits: 2 });
+  return formatCreditAmount(creditsFromCents(costCents));
 }
 
 export function formatTaskTokens(tokens: number): string {

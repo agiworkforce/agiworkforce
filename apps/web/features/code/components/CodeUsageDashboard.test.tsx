@@ -111,7 +111,7 @@ describe('CodeUsageDashboard', () => {
     const card = screen.getByTestId('code-usage-dashboard');
     expect(await within(card).findByText('12')).toBeInTheDocument();
     expect(within(card).getByText('1.2M')).toBeInTheDocument();
-    expect(within(card).getByText('34.5 credits')).toBeInTheDocument();
+    expect(within(card).getByText('34.50 credits')).toBeInTheDocument();
     expect(within(card).getByText('Model A')).toBeInTheDocument();
     expect(card).not.toHaveTextContent('$');
     expect(requested(0).get('workload')).toBe('code');
@@ -131,7 +131,7 @@ describe('CodeUsageDashboard', () => {
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
       'Model A930 credits',
-      'Model B34.5 credits',
+      'Model B34.50 credits',
     ]);
   });
 
