@@ -30,6 +30,7 @@ import {
   Video,
   type Icon,
 } from '@agiworkforce/icons';
+import { Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Drawer,
@@ -147,7 +148,7 @@ const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
 const FAST_PILL_LABEL = 'Fast';
 const FAST_PILL_CLASS =
-  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11';
+  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
 const FAST_PILL_OFF_CLASS =
   'border-[var(--chat-border)] text-muted-foreground hover:bg-muted/60 hover:text-foreground';
 const FAST_PILL_ON_CLASS = 'border-transparent bg-muted text-foreground hover:bg-muted/80';
@@ -2128,7 +2129,11 @@ export function ComposerFooter({
               }
               onClick={() => setFastEnabled(!fastOn)}
             >
-              {FAST_PILL_LABEL}
+              <Zap
+                className={`hidden h-4 w-4 shrink-0 @max-[32rem]:block ${fastOn ? 'fill-current' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="@max-[32rem]:hidden">{FAST_PILL_LABEL}</span>
             </button>
           )}
         </div>

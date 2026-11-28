@@ -225,13 +225,14 @@ vi.mock('@/lib/free-trial-config', () => ({
 }));
 
 const thinking = vi.hoisted(() => ({ enabled: true, effort: 'medium' }));
+const fastState = vi.hoisted(() => ({ on: false }));
 const setFast = vi.hoisted(() => vi.fn());
 vi.mock('@shared/stores/thinking-store', () => ({
   useThinkingStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       enabled: thinking.enabled,
       effort: thinking.effort,
-      fast: false,
+      fast: fastState.on,
       setFast,
       setEnabled: (v: boolean) => {
         thinking.enabled = v;
@@ -404,6 +405,35 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
 
     fireEvent.click(pill);
     expect(setFast).toHaveBeenCalledWith(true);
+  });
+
+  it('draws Fast as text and as a lightning icon that the footer container query swaps', () => {
+    sel.id = 'fixture-fast-mode';
+    render(<ComposerFooter />);
+
+    const pill = screen.getByRole('button', { name: 'Fast mode' });
+    const word = within(pill).getByText('Fast');
+    const icon = pill.querySelector('svg');
+
+    expect(word).toHaveClass('@max-[32rem]:hidden');
+    expect(icon).toHaveAttribute('aria-hidden', 'true');
+    expect(icon).toHaveClass('hidden', '@max-[32rem]:block');
+    expect(pill).toHaveAttribute('aria-pressed', 'false');
+    expect(pill.getAttribute('title')).toContain('Fast mode');
+  });
+
+  it('presses the pill and fills the lightning icon while Fast is on', () => {
+    sel.id = 'fixture-fast-mode';
+    fastState.on = true;
+    try {
+      render(<ComposerFooter />);
+
+      const pill = screen.getByRole('button', { name: 'Fast mode' });
+      expect(pill).toHaveAttribute('aria-pressed', 'true');
+      expect(pill.querySelector('svg')).toHaveClass('fill-current');
+    } finally {
+      fastState.on = false;
+    }
   });
 
   it('shows no Fast pill for a model without a fast tier', () => {
