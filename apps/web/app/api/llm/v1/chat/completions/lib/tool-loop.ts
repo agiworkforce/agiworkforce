@@ -950,6 +950,10 @@ export interface ToolLoopFailoverPlan {
   ) => { provider: string; processed: ProcessedRequest } | null;
 }
 
+const FINAL_ANSWER_STEP_DIRECTIVE =
+  'This is the last step of this reply, so no more tools can run. Answer now from the results ' +
+  'above: give what was made or found, and say plainly what is left unfinished.';
+
 export interface ToolLoopPolicy {
   maxSteps: number;
   maxDurationMs: number;
@@ -7339,6 +7343,23 @@ export async function* runToolLoop(
         return;
       }
       step++;
+      // A chat turn has no step-budget checkpoint to pause at, so its last step is an answer
+      // step: the model keeps its tools in view (a thread that holds tool calls must declare
+      // them) but may not call one, and replies from the results it has rather than the turn
+      // ending on a step-limit error. A caller-tool run keeps its last step for the client.
+      const finalAnswerStep =
+        step === maxSteps && maxSteps > 1 && !options.onStepBudgetCheckpoint && !callerContinuation;
+      if (finalAnswerStep) {
+        const last = messages.at(-1);
+        if ((last?.role === 'tool' || last?.role === 'user') && typeof last.content === 'string') {
+          messages[messages.length - 1] = {
+            ...last,
+            content: `${last.content}\n\n[harness] ${FINAL_ANSWER_STEP_DIRECTIVE}`,
+          };
+        } else {
+          messages.push({ role: 'user', content: FINAL_ANSWER_STEP_DIRECTIVE });
+        }
+      }
 
       const trimmedResults = await trimToolResultHistoryKeepingReferences(
         messages,
@@ -7416,6 +7437,9 @@ export async function* runToolLoop(
         ...(forcesSpentTool ? { tool_choice: 'auto' as const } : {}),
         // A tool choice with no tools on offer is a request providers refuse.
         ...(stepTools && stepTools.length > 0 ? {} : { tool_choice: undefined }),
+        ...(finalAnswerStep && stepTools && stepTools.length > 0
+          ? { tool_choice: 'none' as const }
+          : {}),
       };
       if (processed.freeTrial?.promotion) {
         await trimToolResultHistoryKeepingReferences(
