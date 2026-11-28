@@ -57,8 +57,8 @@ describe('useFolderSelection', () => {
   });
 
   it('asks the host to pick the folder and syncs it to the backend + store', async () => {
-    hostPicks('/Users/siddhartha/Projects/agiworkforce', () =>
-      Promise.resolve(projectContext('/Users/siddhartha/Projects/agiworkforce')),
+    hostPicks('/Users/someone/Projects/agiworkforce', () =>
+      Promise.resolve(projectContext('/Users/someone/Projects/agiworkforce')),
     );
 
     const { result } = renderHook(() => useFolderSelection());
@@ -70,13 +70,11 @@ describe('useFolderSelection', () => {
     expect(openDialogMock).not.toHaveBeenCalled();
     expect(invokeMock).toHaveBeenNthCalledWith(1, 'pick_folder', { purpose: 'project_folder' });
     expect(invokeMock).toHaveBeenCalledWith('project_context_set_folder', {
-      path: '/Users/siddhartha/Projects/agiworkforce',
+      path: '/Users/someone/Projects/agiworkforce',
     });
 
     await waitFor(() => {
-      expect(useProjectStore.getState().currentFolder).toBe(
-        '/Users/siddhartha/Projects/agiworkforce',
-      );
+      expect(useProjectStore.getState().currentFolder).toBe('/Users/someone/Projects/agiworkforce');
     });
     expect(toastSuccessMock).toHaveBeenCalled();
     expect(toastWarningMock).not.toHaveBeenCalled();
@@ -229,7 +227,7 @@ describe('useFolderSelection', () => {
 
   it('reflects the currently scoped folder as a formatted label', () => {
     useProjectStore.setState({
-      currentFolder: '/Users/siddhartha/Projects/agiworkforce',
+      currentFolder: '/Users/someone/Projects/agiworkforce',
       recentFolders: [],
     });
 

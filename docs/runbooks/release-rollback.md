@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-24
+Last updated: 2026-11-28
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -34,11 +34,13 @@ and records the migration state a deployment serves, but it never applies a
 migration to production. A manual production deploy therefore starts with the
 migrations:
 
+0. Build the candidate deployment without promoting it, so no migration is applied for code that
+   does not build (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-03).
 1. Take a Neon backup branch of production, then apply every pending migration
    with `pnpm db:migrate -- apply --target production --confirm-production`.
    Record the new applied-through number in
    `scripts/config/production-migrations-applied.json`.
-2. Only then build, probe and promote the new code.
+2. Only then probe and promote the new code.
 
 Code that reads a table or column from a migration production has not yet applied
 is written for this order. `pnpm check:migration-dependencies` fails any such

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform/release
-Last updated: 2026-11-17
+Last updated: 2026-11-28
 
 ## Current state
 
@@ -14,6 +14,13 @@ production origin reports the commit and migration high-water mark it serves.
 `Deploy Signaling Server` is active. The sections below describe the contract the
 disabled workflows enforce, and what re-enabling them restores; they are not the
 path production takes today.
+
+## Who may deploy
+
+Production and staging deploys, production migrations and workflow dispatches happen only when the
+founder asks for that deploy in the current request; pushing to `main` is not a deploy request.
+The Remote Control relay on Fly is not deployed, scaled or reconfigured until the founder says so,
+and a web deploy does not include it (`docs/decisions/2026-11-28-recorded-founder-instructions.md`, R-01 and R-02).
 
 ## Production invariant
 

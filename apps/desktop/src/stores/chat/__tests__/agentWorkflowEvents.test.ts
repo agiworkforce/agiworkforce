@@ -221,8 +221,8 @@ describe('agentWorkflowEvents', () => {
       parameters_summary: 'folder access',
       args: {
         requesting_tool: 'file_read',
-        paths: ['/Users/sid/Projects/notes.txt'],
-        directories: ['/Users/sid/Projects'],
+        paths: ['/Users/someone/Projects/notes.txt'],
+        directories: ['/Users/someone/Projects'],
         capabilities: ['read'],
       },
       summary_hash: 'c'.repeat(64),
@@ -242,8 +242,8 @@ describe('agentWorkflowEvents', () => {
       details: {
         toolName: 'folder_access',
         arguments: {
-          paths: ['/Users/sid/Projects/notes.txt'],
-          directories: ['/Users/sid/Projects'],
+          paths: ['/Users/someone/Projects/notes.txt'],
+          directories: ['/Users/someone/Projects'],
           capabilities: ['read'],
         },
       },

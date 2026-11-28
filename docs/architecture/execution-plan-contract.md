@@ -11,8 +11,10 @@ was worth making. It also fixes the staged rollout and the gates.
 
 This document changes no code. Every statement about current behaviour is
 anchored to a file and, where useful, a line. Everything not proven by a repo
-file is an open question in `audit/decisions/open-questions.md` and is marked
-unknown, it is never asserted.
+file is marked unknown, it is never asserted. The former open questions OQ-1 to
+OQ-8 were answered on 2026-11-28 (`docs/decisions/2026-11-28-founder-decisions.md`, D-2026-11-28-12 to
+-19); their implementation rows are CAP-080 to CAP-086 in
+`audit/registers/capability-gaps.csv`.
 
 IMPLEMENTATION STATUS (2026-11-11). The original slice was docs-only; parts of
 the rollout have since shipped, so read §5 against this list before building
@@ -104,7 +106,8 @@ resolver implementations:
 `fallbackToAutoForCapabilityMismatch`; the Rust request carries none of those.
 `UnavailableAutoRoute` in TS has eight codes, the Rust `UnavailableCode` has
 six. Any `ExecutionPlan` work must either land in both or explicitly nominate
-one as canonical, see OQ-1 in `audit/decisions/open-questions.md`.
+one as canonical: decided in D-2026-11-28-12 (TypeScript for managed routing, Rust
+for local and BYOK, one shared contract and conformance fixtures; CAP-080).
 
 ### 2.2 Retained Tauri router
 
