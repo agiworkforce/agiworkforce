@@ -397,7 +397,7 @@ function OwnedMemorySection({
           <Switch
             aria-label="Save memories from chats"
             aria-describedby={needsMemory ? 'memory-hint-save-from-chats' : undefined}
-            checked={settings.generateFromHistory}
+            checked={settings.memory && settings.generateFromHistory}
             disabled={togglesDisabled || !settings.memory}
             onCheckedChange={(value) => setBoolean('generateFromHistory', value)}
           />,
@@ -421,7 +421,7 @@ function OwnedMemorySection({
           <Switch
             aria-label="Include sensitive topics in memory"
             aria-describedby={needsMemory ? 'memory-hint-sensitive-topics' : undefined}
-            checked={settings.includeSensitiveTopics}
+            checked={settings.memory && settings.includeSensitiveTopics}
             disabled={togglesDisabled || !settings.memory}
             onCheckedChange={(value) => setBoolean('includeSensitiveTopics', value)}
           />,
@@ -434,7 +434,7 @@ function OwnedMemorySection({
           <Switch
             aria-label="Allow memory generation from tool-assisted chats"
             aria-describedby={needsMemory ? 'memory-hint-tool-assisted' : undefined}
-            checked={settings.allowToolAssistedGeneration}
+            checked={settings.memory && settings.allowToolAssistedGeneration}
             disabled={togglesDisabled || !settings.memory}
             onCheckedChange={(value) => setBoolean('allowToolAssistedGeneration', value)}
           />,

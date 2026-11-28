@@ -298,6 +298,7 @@ export function memoryCommandTurnNote(
   return [
     `The user asked you to ${command.kind} ${JSON.stringify(command.subject)}, and the app has already handled it.`,
     MEMORY_COMMAND_TURN_OUTCOMES[reported.status],
+    'Call no memory tool for this request: a second save of the same fact would read as already saved.',
     'Tell the user the outcome in one short sentence, and never describe a memory change this note does not report.',
   ].join(' ');
 }

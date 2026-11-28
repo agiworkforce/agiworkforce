@@ -770,6 +770,7 @@ export function Sidebar(props: SidebarProps) {
                       {moreNavItems.map((item) => {
                         const pinned = pinnedNavSet.has(item.id);
                         const shownDirectly = directNavIds.has(item.id);
+                        if (shownDirectly && !pinned) return null;
                         return (
                           <div key={item.id} className="group/navmore flex items-center gap-0.5">
                             <div className="min-w-0 flex-1">

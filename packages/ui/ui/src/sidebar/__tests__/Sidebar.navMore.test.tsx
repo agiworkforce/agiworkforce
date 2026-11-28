@@ -71,6 +71,13 @@ describe('sidebar More row', () => {
     expect(order.indexOf('Study')).toBeLessThan(order.indexOf('More'));
   });
 
+  it('lists the page the person is on once, even with More open', () => {
+    render(<Sidebar {...baseProps} navItems={items({ agents: { isActive: true } })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+
+    expect(screen.getAllByRole('button', { name: 'Agents' })).toHaveLength(1);
+  });
+
   it('keeps a pinned destination in the main list', () => {
     render(<Sidebar {...baseProps} navItems={items()} pinnedNavIds={['agents']} />);
     expect(screen.getByRole('button', { name: 'Agents' })).toBeTruthy();

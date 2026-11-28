@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -54,5 +56,14 @@ describe('OfflineIndicator errors', () => {
     );
     expect(status.className).not.toMatch(/\bbottom-0\b/);
     expect(status.firstElementChild).toHaveClass('w-fit', 'bg-background');
+  });
+
+  it('reads a header height that is defined outside any design scope', () => {
+    const tokens = readFileSync(
+      resolve(__dirname, '../../../../packages/ui/design-tokens/src/tailwind.css'),
+      'utf8',
+    );
+
+    expect(tokens).toMatch(/:root\s*\{[^}]*--agi-header-height-compact:/);
   });
 });

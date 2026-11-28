@@ -280,4 +280,15 @@ describe('memoryCommandTurnNote', () => {
     expect(note).toContain('unknown whether anything was saved or deleted');
     expect(note).not.toContain('so nothing changed');
   });
+
+  it('tells the model the app already handled the save and no memory tool should run', async () => {
+    const { memoryCommandTurnNote } = await import('@/lib/services/memory-commands');
+    const note = memoryCommandTurnNote('Please remember this: My sample label is hazel kite.', {
+      kind: 'remember',
+      status: 'stored',
+    });
+
+    expect(note).toContain('It was saved to memory.');
+    expect(note).toContain('Call no memory tool for this request');
+  });
 });

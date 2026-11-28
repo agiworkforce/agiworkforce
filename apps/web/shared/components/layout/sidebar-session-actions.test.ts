@@ -91,6 +91,13 @@ describe('conversationDeleteConfirm (WEB-84)', () => {
     expect(conversationDeleteConfirm('Trip plan').description).not.toMatch(/permanent/i);
   });
 
+  it('points to Recently deleted instead of saying the delete cannot be undone', () => {
+    const { description } = conversationDeleteConfirm('Trip plan');
+
+    expect(description).toContain('Recently deleted');
+    expect(description).not.toMatch(/undone/i);
+  });
+
   it('falls back to a neutral subject for an untitled conversation', () => {
     expect(conversationDeleteConfirm('   ').description).toMatch(/^This chat/);
   });
@@ -138,5 +145,39 @@ describe('shared links survive a rename', () => {
   it('addresses a project by id and escapes it rather than interpolating it raw', () => {
     expect(projectHref('a b/c')).toBe('/chat/projects/a%20b%2Fc');
     expect(projectNewChatHref('a b/c')).toBe('/chat?projectId=a%20b%2Fc');
+  });
+});
+
+describe('actions on the open conversation', () => {
+  it('leaves an archived open chat for the new chat route, as deleting it does', () => {
+    const text = source('features/chat/pages/WebChatPage.tsx');
+    const handler = text.slice(text.indexOf('const handleArchiveSession = useCallback('));
+
+    expect(handler.slice(0, handler.indexOf('const handleShareSession'))).toContain(
+      'router.push(surfaceRootHref)',
+    );
+  });
+
+  it('closes the phone drawer before the account menu opens Settings', () => {
+    const text = source('features/chat/pages/WebChatPage.tsx');
+    const menu = text.slice(text.indexOf('const accountMenuItems = ('));
+
+    expect(menu.slice(0, 600)).toContain('setMobileNavOpen(false)');
+  });
+
+  it('routes Pin and Move to project through the failure toast', () => {
+    const text = source('features/chat/pages/WebChatPage.tsx');
+
+    expect(text).toContain("runSessionRowAction(convo.isPinned ? 'unpin' : 'pin'");
+    expect(text).toContain("runSessionRowAction('moveToProject'");
+    expect(text).not.toMatch(/void updateConversation\((id|sessionId), \{ (pinned|projectId)/);
+  });
+
+  it('says so when Run this task again is pressed offline', () => {
+    const text = source('features/code/CloudCodePage.tsx');
+
+    expect(text).toMatch(
+      /navigator\.onLine === false\)[\s\S]{0,80}setError\(offlineErrorMessage\(\)\)/,
+    );
   });
 });

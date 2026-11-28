@@ -716,7 +716,7 @@ export function WebAppShell({
               {...sharedSidebarProps}
               collapsed={false}
               width={MOBILE_NAV_DRAWER_WIDTH}
-              className="max-w-full"
+              className="h-full max-w-full"
               onToggleCollapse={() => setMobileNavOpen(false)}
             />
           </SheetContent>

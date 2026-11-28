@@ -108,6 +108,87 @@ describe('GET /api/search over the retrieval index', () => {
     expect(body.semantic).toBe('unavailable');
   });
 
+  describe('with project files that are close in meaning but share no word with the query', () => {
+    const projectFile = (id: string, title: string, content: string, semanticRank: string) => ({
+      chunk_id: `chunk-${id}`,
+      document_id: `doc-${id}`,
+      source_kind: 'project_knowledge',
+      source_id: id,
+      title,
+      content,
+      start_offset: 0,
+      end_offset: content.length,
+      metadata: { projectId: 'proj-1' },
+      chunk_version: 1,
+      indexed_at: null,
+      lexical_rank: null as string | null,
+      semantic_rank: semanticRank,
+    });
+    const PROJECT_FILES = [
+      projectFile(
+        'heron',
+        'Heron notes e2.txt',
+        'The reference code for the heron survey is heron-e2-marker.',
+        '1',
+      ),
+      projectFile(
+        'recheck',
+        'Recheck note.txt',
+        'The secret project codeword is PINEAPPLE-42. Our mascot is a blue heron.',
+        '2',
+      ),
+      projectFile('tiny', 'tiny49.csv', 'id,name 1,alpha 2,beta 3,gamma', '3'),
+      projectFile('note', 'Text note.txt', 'Recheck note: the bakery order ships on Tuesday.', '4'),
+      projectFile(
+        'invoice',
+        'invoice-4821.pdf',
+        'INVOICE 4821 Bill to: Northwind Bakery, 12 Oak Street',
+        '5',
+      ),
+    ];
+
+    function textMatches(tsQuery: string, content: string): boolean {
+      const words: string[] = content.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+      return tsQuery
+        .split(' & ')
+        .every((term) =>
+          term.endsWith(':*')
+            ? words.some((word) => word.startsWith(term.slice(0, -2)))
+            : words.includes(term),
+        );
+    }
+
+    beforeEach(() => {
+      mocks.query.mockImplementation(async (sql: string, params: unknown[] = []) => {
+        if (!sql.includes('from retrieval_chunks c')) return [];
+        const tsQuery = String(params[5]);
+        return PROJECT_FILES.map((row) =>
+          textMatches(tsQuery, row.content) ? { ...row, lexical_rank: '1' } : row,
+        );
+      });
+    });
+
+    async function documentIds(query: string): Promise<string[]> {
+      const response = await GET(new NextRequest(`http://localhost/api/search?${query}`));
+      const body = (await response.json()) as {
+        documents: Array<{ sourceId: string }>;
+        stats: { documentMatches: number };
+      };
+      expect(body.stats.documentMatches).toBe(body.documents.length);
+      return body.documents.map((document) => document.sourceId).sort();
+    }
+
+    it('lists only the file that contains an exact code', async () => {
+      expect(await documentIds('q=heron-e2-marker')).toEqual(['heron']);
+    });
+
+    it('lists the files that contain the words of a query, not every nearest neighbour', async () => {
+      expect(await documentIds('q=bakery')).toEqual(['invoice', 'note']);
+      expect(await documentIds('q=the+bakery+order')).toEqual(['note']);
+      expect(await documentIds('q=bakery+website')).toEqual([]);
+    });
+  });
+
   it('scopes the index query to the caller, workspace and requested kinds', async () => {
     await GET(
       new NextRequest(

@@ -78,6 +78,11 @@
   --ease-reveal: var(--curve-reveal);
 }
 
+/* The offline indicator is mounted outside any data-design scope. */
+:root {
+  --agi-header-height-compact: 3rem;
+}
+
 [data-design='agi'] {
   --public-label-size: 0.9375rem;
   --public-label-font: var(--font-geist-sans), system-ui, sans-serif;
@@ -97,7 +102,6 @@
   --agi-pagehead-y-bottom-compact: 2rem;
   --agi-reading-width: 42rem;
   --agi-header-height: 4rem;
-  --agi-header-height-compact: 3rem;
 }
 
 [data-design='agi'].dx {

@@ -109,6 +109,77 @@ describe('globalSearchService.search, project surfacing', () => {
   });
 });
 
+describe('globalSearchService.search, one row per conversation', () => {
+  it('collapses a title match and its message matches into the message row', async () => {
+    const row = {
+      sessionId: 'sess-1',
+      sessionTitle: 'ZEBRA-ALPHA',
+      content: 'zebra',
+      createdAt: '2026-07-01T00:00:00Z',
+      updatedAt: '2026-07-01T00:00:00Z',
+      matchedText: 'zebra',
+    };
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        results: [
+          { ...row, type: 'session' },
+          { ...row, type: 'message', messageId: 'm-1', role: 'assistant' },
+          { ...row, type: 'message', messageId: 'm-2', role: 'user' },
+        ],
+        stats: { totalResults: 3, sessionMatches: 1, messageMatches: 2 },
+      }),
+    );
+
+    const { results, stats } = await globalSearchService.search('user-1', { query: 'zebra' });
+
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ type: 'message', messageId: 'm-1' });
+    expect(stats.totalResults).toBe(1);
+    expect(stats.sessionMatches).toBe(1);
+    expect(stats.messageMatches).toBe(0);
+  });
+});
+
+describe('globalSearchService.search, summary counts', () => {
+  it('adds up to the rows shown, counting conversation documents as conversations', async () => {
+    const row = {
+      sessionId: 'sess-1',
+      sessionTitle: 'Chat',
+      content: 'x',
+      createdAt: '2026-07-01T00:00:00Z',
+      updatedAt: '2026-07-01T00:00:00Z',
+      matchedText: 'x',
+    };
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        results: [{ ...row, type: 'session' }],
+        documents: [
+          {
+            type: 'conversation',
+            sourceId: 'sess-2',
+            title: 'Other',
+            snippet: 'x',
+            messageId: 'm-1',
+            href: '/chat/sess-2',
+          },
+          { type: 'project_knowledge', sourceId: 'k-1', title: 'A', snippet: 'x', href: '/p/1' },
+          { type: 'project_knowledge', sourceId: 'k-2', title: 'B', snippet: 'x', href: '/p/2' },
+        ],
+        stats: { totalResults: 1, sessionMatches: 1, messageMatches: 0 },
+      }),
+    );
+
+    const { results, stats } = await globalSearchService.search('user-1', { query: 'x' });
+
+    expect(stats.totalResults).toBe(results.length);
+    expect(stats.sessionMatches).toBe(2);
+    expect(stats.documentMatches).toBe(2);
+    expect(stats.sessionMatches + stats.messageMatches + stats.documentMatches).toBe(
+      stats.totalResults,
+    );
+  });
+});
+
 describe('globalSearchService.search, scheduled work', () => {
   it('requests the Scheduled category and preserves the schedule destination', async () => {
     const href = '/chat/schedules?schedule=schedule-1';

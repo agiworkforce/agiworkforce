@@ -164,6 +164,17 @@ async function buildReadHeaders(): Promise<HeadersInit> {
   };
 }
 
+function onePerConversation(rows: SearchResult[]): SearchResult[] {
+  const bySession = new Map<string, SearchResult>();
+  for (const row of rows) {
+    const kept = bySession.get(row.sessionId);
+    if (!kept || (kept.type === 'session' && row.type === 'message')) {
+      bySession.set(row.sessionId, row);
+    }
+  }
+  return [...bySession.values()];
+}
+
 class GlobalSearchService {
   private readonly DEFAULT_LIMIT = 50;
 
@@ -206,7 +217,7 @@ class GlobalSearchService {
       stats: APISearchStats;
     };
 
-    const conversationResults: SearchResult[] = (data.results || []).map((r) => ({
+    const conversationRows: SearchResult[] = (data.results || []).map((r) => ({
       type: r.type,
       sessionId: r.sessionId,
       sessionTitle: r.sessionTitle,
@@ -219,6 +230,8 @@ class GlobalSearchService {
       contextBefore: r.contextBefore,
       contextAfter: r.contextAfter,
     }));
+
+    const conversationResults = onePerConversation(conversationRows);
 
     const projectResults: SearchResult[] = (data.projects || []).map((p) => ({
       type: 'project' as const,
@@ -294,21 +307,20 @@ class GlobalSearchService {
       ...documentResults,
     ];
 
-    const projectMatches = data.stats?.projectMatches ?? projectResults.length;
-    const fileMatches = data.stats?.fileMatches ?? fileResults.length;
+    const countOf = (match: (row: SearchResult) => boolean) => results.filter(match).length;
+    const projectMatches = countOf((row) => row.type === 'project');
+    const fileMatches = countOf((row) => row.type === 'file');
+    const scheduleMatches = countOf((row) => row.type === 'schedule');
+    const sessionMatches = countOf((row) => row.type === 'session' || row.type === 'message');
     const stats: SearchStats = {
-      totalResults:
-        (data.stats?.totalResults ?? conversationResults.length) +
-        projectMatches +
-        fileMatches +
-        scheduleResults.length +
-        documentResults.length,
-      sessionMatches: data.stats?.sessionMatches ?? 0,
-      messageMatches: data.stats?.messageMatches ?? 0,
+      totalResults: results.length,
+      sessionMatches,
+      messageMatches: 0,
       projectMatches,
       fileMatches,
-      documentMatches: documentResults.length,
-      scheduleMatches: scheduleResults.length,
+      documentMatches:
+        results.length - sessionMatches - projectMatches - fileMatches - scheduleMatches,
+      scheduleMatches,
       searchTime: Date.now() - startTime,
     };
 
