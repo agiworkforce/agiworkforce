@@ -12,6 +12,7 @@ const CLASSES = ['demo-blocking', 'release-blocking', 'important', 'post-release
 const BLOCKING = new Set(['release-blocking']);
 const MAX_LISTED = 20;
 const DEMO = process.argv.includes('--demo');
+const JSON_OUTPUT = process.argv.includes('--json');
 
 // Security, privacy, authorization, billing and data-integrity defects block a release at any
 // severity (docs/decisions/2026-11-28-founder-decisions.md, D-2026-11-28-31). The match is
@@ -258,6 +259,24 @@ const summaryLine =
   '); by release class: ' +
   CLASSES.map((release) => `${count(release)} ${release}`).join(', ') +
   `; ${blockers.length} release blocker file${blockers.length === 1 ? '' : 's'} in ${BLOCKERS}/.`;
+
+if (JSON_OUTPUT) {
+  console.log(
+    JSON.stringify(
+      {
+        blockers,
+        rows: classified.map((row) => ({
+          ...row,
+          protected: isProtected(row),
+          classification: overrides.get(row.id) ?? null,
+        })),
+      },
+      null,
+      2,
+    ),
+  );
+  process.exit(0);
+}
 
 const failing = classified.filter((row) =>
   DEMO ? row.release === 'demo-blocking' : BLOCKING.has(row.release),

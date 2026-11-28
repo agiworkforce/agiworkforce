@@ -146,6 +146,11 @@ files as local-only; a few `known-flaws.md` evidence cells cite
    refuses a commit that deletes a row without naming it, so `git log --grep <ID>`
    always finds the closure.
 
+`ledger/known-flaws-triage-2026-11-28.jsonl` holds the evidence triage of every
+release-blocking row on 2026-11-28 (verdict, root-cause group, file and commit
+evidence, confidence); read it before re-triaging a row, and re-triage only rows
+whose cited code has changed since.
+
 `pnpm check:audit-worklist` (part of `pnpm check:llm-operability`) fails when a
 generated file is stale or an emptied file was left behind.
 `node scripts/check-audit-progress.mjs`, step 7 of
