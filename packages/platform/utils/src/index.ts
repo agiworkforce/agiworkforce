@@ -56,6 +56,7 @@ export {
   formatDate,
   formatDateTime,
   formatRelativeTime,
+  formatUpdatedLabel,
   formatCurrency,
   formatNumber,
   formatBytes,

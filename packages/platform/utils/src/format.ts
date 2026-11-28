@@ -103,6 +103,44 @@ export function formatRelativeTime(date: string | number | Date): string {
   return formatRelativeUnit(rtf, diffDays, 'day');
 }
 
+const DAY_MS = 86_400_000;
+const DAYS_PER_WEEK = 7;
+const DAYS_PER_MONTH = 30.4375;
+const DAYS_PER_YEAR = 365;
+
+function utcDayNumber(ms: number): number {
+  return Math.floor(ms / DAY_MS);
+}
+
+/**
+ * Format how long ago something was updated in the help-centre wording of the
+ * ChatGPT and Claude apps: "Updated today", "Updated yesterday", "Updated this
+ * week", "Updated over a week ago", "Updated over 2 weeks ago", "Updated over a
+ * month ago", "Updated over 3 months ago", "Updated over a year ago".
+ * Buckets count whole UTC days, so a date-only value is stable all day.
+ *
+ * @param date - When the content was last updated
+ * @param now - Clock reading in epoch milliseconds (default: Date.now())
+ * @returns The phrase, or an empty string when the date is invalid
+ */
+export function formatUpdatedLabel(date: string | number | Date, now: number = Date.now()): string {
+  const then = new Date(date).getTime();
+  if (Number.isNaN(then)) return '';
+  const days = Math.max(0, utcDayNumber(now) - utcDayNumber(then));
+
+  if (days === 0) return 'Updated today';
+  if (days === 1) return 'Updated yesterday';
+  if (days < DAYS_PER_WEEK) return 'Updated this week';
+  if (days < 2 * DAYS_PER_WEEK) return 'Updated over a week ago';
+  if (days < 30) return `Updated over ${Math.floor(days / DAYS_PER_WEEK)} weeks ago`;
+  if (days < DAYS_PER_YEAR) {
+    const months = Math.max(1, Math.floor(days / DAYS_PER_MONTH));
+    return months === 1 ? 'Updated over a month ago' : `Updated over ${months} months ago`;
+  }
+  const years = Math.floor(days / DAYS_PER_YEAR);
+  return years === 1 ? 'Updated over a year ago' : `Updated over ${years} years ago`;
+}
+
 function formatRelativeUnit(
   formatter: Intl.RelativeTimeFormat | null,
   value: number,

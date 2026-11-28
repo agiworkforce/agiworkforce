@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { CONNECTORS_COMING_SOON_MESSAGE, connectorsReleased } from '@agiworkforce/types';
 
 import { DocsShell } from '@/features/docs/components/DocsShell';
+import { UpdatedLabel } from '@/features/docs/components/UpdatedLabel';
 import {
   BYOK_SURFACES,
   CLI_AVAILABILITY_NOTE,
@@ -204,7 +205,14 @@ export default async function DocsPage({
         {groups.length > 0 ? (
           <>
             <p className="dx-section-note">
-              {`${documentCount} guides${newestUpdate ? `. Most recent update: ${newestUpdate}` : ''}.`}
+              {`${documentCount} guides`}
+              {newestUpdate ? (
+                <>
+                  {'. '}
+                  <UpdatedLabel date={newestUpdate} initialNow={Date.now()} />
+                </>
+              ) : null}
+              {'.'}
             </p>
             <div className="dx-topics">
               {groups.map((group) => (

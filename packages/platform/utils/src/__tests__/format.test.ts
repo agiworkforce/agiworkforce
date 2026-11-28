@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatFileName, formatRelativeTime } from '../format';
+import { formatFileName, formatRelativeTime, formatUpdatedLabel } from '../format';
 
 const originalRelativeTimeFormat = Intl.RelativeTimeFormat;
 
@@ -45,5 +45,48 @@ describe('formatFileName', () => {
 
     expect(formatted).toBe('....pdf');
     expect(formatted.length).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('formatUpdatedLabel', () => {
+  const now = Date.parse('2026-11-27T15:30:00Z');
+  const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString().slice(0, 10);
+
+  it.each([
+    [0, 'Updated today'],
+    [1, 'Updated yesterday'],
+    [2, 'Updated this week'],
+    [6, 'Updated this week'],
+    [7, 'Updated over a week ago'],
+    [13, 'Updated over a week ago'],
+    [14, 'Updated over 2 weeks ago'],
+    [21, 'Updated over 3 weeks ago'],
+    [29, 'Updated over 4 weeks ago'],
+    [30, 'Updated over a month ago'],
+    [59, 'Updated over a month ago'],
+    [61, 'Updated over 2 months ago'],
+    [364, 'Updated over 11 months ago'],
+    [365, 'Updated over a year ago'],
+    [729, 'Updated over a year ago'],
+    [730, 'Updated over 2 years ago'],
+  ])('labels a date %i days old', (days, expected) => {
+    expect(formatUpdatedLabel(daysAgo(days), now)).toBe(expected);
+  });
+
+  it('counts calendar days, so a date-only value does not change within a day', () => {
+    expect(formatUpdatedLabel('2026-11-27', Date.parse('2026-11-27T00:00:01Z'))).toBe(
+      'Updated today',
+    );
+    expect(formatUpdatedLabel('2026-11-27', Date.parse('2026-11-27T23:59:59Z'))).toBe(
+      'Updated today',
+    );
+    expect(formatUpdatedLabel('2026-11-27', Date.parse('2026-11-28T00:00:01Z'))).toBe(
+      'Updated yesterday',
+    );
+  });
+
+  it('treats a future date as today and an invalid date as empty', () => {
+    expect(formatUpdatedLabel('2027-01-01', now)).toBe('Updated today');
+    expect(formatUpdatedLabel('not a date', now)).toBe('');
   });
 });

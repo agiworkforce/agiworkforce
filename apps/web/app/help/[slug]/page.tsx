@@ -5,6 +5,7 @@ import { ArticleSupportCards } from '@/features/docs/components/ArticleSupportCa
 import { CopyPageButton } from '@/features/docs/components/CopyPageButton';
 import { DocsArticleBody } from '@/features/docs/components/DocsArticleBody';
 import { DocsShell } from '@/features/docs/components/DocsShell';
+import { UpdatedLabel } from '@/features/docs/components/UpdatedLabel';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
 import {
   DOCS_HOME_PATH,
@@ -139,7 +140,9 @@ export default async function HelpArticlePage({ params, searchParams }: ArticleP
         </div>
         {article.description ? <p className="dx-desc">{article.description}</p> : null}
         <ul className="dx-meta">
-          <li>{`Updated ${article.updated}`}</li>
+          <li>
+            <UpdatedLabel date={article.updated} initialNow={Date.now()} />
+          </li>
           {metadata ? (
             <>
               <li>{describeReleaseState(metadata)}</li>
