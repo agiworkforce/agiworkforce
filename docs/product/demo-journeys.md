@@ -110,6 +110,24 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
 - J1: the favicon proxy answers 404 for a cited site without an icon, which logs a console error;
   it should answer with a neutral icon. The fix is in the qa-web lane's work, not yet on main.
 
+- J2: fixed in the product during the takes: a chat turn that spends its last tool step now
+  answers instead of ending on "Agent stopped after reaching the 10-step execution limit", and "a
+  one-page Word summary" now offers the Word tool, so the file is a .docx and not chat text. Still
+  open: the deck step asks for two approvals (the injection gate fires once the user's own files
+  and untrusted skill text are in context), and the workbook's input cells start blank, so its
+  totals and chart are empty; ChatGPT fills sample values. One take lost its sandbox mid-turn.
+- J3: fixed in the product: a mind map drawn while the answer streamed could stay blank until a
+  reload. Still open: the reply after the quiz says the quiz was never made and offers to rebuild
+  it (WEB-HISTORY-DROPS-TOOL-CALLS-01), the chart drops one long axis label, and a wide mind map
+  clips at the right edge. The quiz is an inline card, not an app in the artifact panel.
+- J4: the project answer used both the instruction and the PDF, but needed three approval clicks
+  for one gardening question, because web and image search ask first once the private PDF is in
+  context. Persistent memory starts off for a new account, so step 3 begins in Settings; ChatGPT
+  starts with memory on.
+- J5: a chat follow-up ("make it night-time and add a tram") makes a separate image; versions and
+  Previous version exist only through the card's New version, so the take uses that.
+- J6: passes; the temporary chat header also shows a Personalized pill.
+
 ## Not yet demo-ready
 
 - Deep Research (row 45) works but the local stack has no search provider, so its sources are
@@ -120,11 +138,11 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
 
 ## Recordings
 
-| Journey | Last recorded                      | Build                           | Evidence                                                                                                                                                 |
-| ------- | ---------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| J1      | 2026-11-28 (Claude and GPT models) | main working tree on 82e1eb720b | S22.19 records (both models): plan card leads, grouped by day; Claude model 24 s, GPT model 38 s; earlier S22.12 and S108.33 records on the qa-web build |
-| J2      | not yet                            |                                 |                                                                                                                                                          |
-| J3      | not yet                            |                                 |                                                                                                                                                          |
-| J4      | not yet                            |                                 |                                                                                                                                                          |
-| J5      | not yet                            |                                 |                                                                                                                                                          |
-| J6      | not yet                            |                                 |                                                                                                                                                          |
+| Journey | Last recorded                      | Build                                                   | Evidence                                                                                                                                                 |
+| ------- | ---------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| J1      | 2026-11-28 (Claude and GPT models) | main working tree on 82e1eb720b                         | S22.19 records (both models): plan card leads, grouped by day; Claude model 24 s, GPT model 38 s; earlier S22.12 and S108.33 records on the qa-web build |
+| J2      | 2026-11-28 (GPT model)             | main working tree on 8c944dbac4 plus this round's fixes | S29.39, S25.08 records: workbook 59 s, deck 110 s with two approvals, Word file 33 s; files survive reload; three earlier takes failed and were fixed    |
+| J3      | 2026-11-28 (Claude model)          | main working tree on 8c944dbac4 plus this round's fixes | S22.31, S22.32, S22.08 records: about 22 s per step; the quiz follow-up still disowns the quiz                                                           |
+| J4      | 2026-11-28 (GPT model)             | main working tree on 8c944dbac4 plus this round's fixes | S4.10, S4.09, S85.05, S39.04 records: project answer 79 s with three approvals; memory recalled in a new chat                                            |
+| J5      | 2026-11-28 (Claude model)          | main working tree on 8c944dbac4 plus this round's fixes | S76.14, S76.15 records: poster 27 s, edit 33 s, versions 2/2 to 1/2 survive reload                                                                       |
+| J6      | 2026-11-28 (GPT model)             | main working tree on 8c944dbac4 plus this round's fixes | S41.01, S39.28, S41.02 records: absent from Recents, memory and the database after reload                                                                |
