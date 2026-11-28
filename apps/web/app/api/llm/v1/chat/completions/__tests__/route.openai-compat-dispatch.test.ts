@@ -20,6 +20,7 @@ type ScanModule3 = typeof import('@/lib/services/cloud-agent-run-service');
 type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule6 = typeof import('@/lib/services/provider-adapter-service');
+type NextServerModule = typeof import('next/server');
 
 const COMPAT_PROVIDER_CASES = [
   { provider: 'zhipu', content: 'Zhipu says hi.' },
@@ -67,6 +68,12 @@ const admitManagedTurnSlot = () => ({
   slot: { release: async () => {} },
 });
 const agentTurnMocks = vi.hoisted(() => ({ loadAgentTurnConfig: vi.fn() }));
+const nextServerMocks = vi.hoisted(() => ({ after: vi.fn() }));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<NextServerModule>()),
+  after: nextServerMocks.after,
+}));
+
 vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   ...(await importOriginal()),
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
@@ -903,6 +910,7 @@ describe('Managed Web AGI Work dispatch', () => {
   });
 
   it('serves a plain chat turn inline once the durable first byte misses its budget', async () => {
+    nextServerMocks.after.mockClear();
     arrangeFreeTrialToolTurn();
     vi.stubEnv('AGI_DURABLE_INITIAL_TURNS', '1');
     vi.stubEnv(DURABLE_FIRST_EVENT_BUDGET_ENV, String(DURABLE_BUDGET_MS));
@@ -917,6 +925,9 @@ describe('Managed Web AGI Work dispatch', () => {
     // Exactly one durable attempt, exactly one cancel: the turn is served once.
     expect(workflowRouteMocks.start).toHaveBeenCalledTimes(1);
     expect(slow.cancel).toHaveBeenCalledTimes(1);
+    // A page that reloads must not end a turn that lost the durable transport,
+    // so the request is held open until the turn settles.
+    expect(nextServerMocks.after).toHaveBeenCalledWith(expect.any(Promise));
     expect(logger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ event: DURABLE_FIRST_EVENT_BUDGET_EVENT }),
       expect.any(String),

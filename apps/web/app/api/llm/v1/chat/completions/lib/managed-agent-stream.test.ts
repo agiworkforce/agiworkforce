@@ -333,6 +333,62 @@ async function readAll(stream: ReadableStream<Uint8Array>): Promise<string> {
 }
 
 describe('managed agent stream', () => {
+  it('keeps a journaled turn running and settles it when the reader disconnects mid-stream', async () => {
+    finalize.mockClear();
+    transitionCloudAgentRun.mockClear();
+    const usage = createObservedProviderUsage();
+    const onTerminal = vi.fn(async () => undefined);
+    const encoder = new TextEncoder();
+    let produced = 0;
+    async function* slowTurn(): AsyncGenerator<Uint8Array> {
+      for (const word of ['one ', 'two ', 'three ']) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        produced += 1;
+        yield encoder.encode(`data: {"choices":[{"delta":{"content":"${word}"}}]}\n\n`);
+      }
+      yield encoder.encode('data: [DONE]\n\n');
+    }
+    let drain: Promise<void> | undefined;
+    const stream = buildManagedAgentStream({
+      generator: slowTurn(),
+      processed: {
+        ...processed,
+        conversationId: '0190a000-0000-7000-8000-00000000000b',
+        assistantMessageId: '0190a000-0000-7000-8000-00000000000c',
+        conversationIsTemporary: false,
+      } as ProcessedRequest,
+      usage,
+      userId: 'user-1',
+      completionReason: 'tool_loop_completed',
+      cancellationReason: 'client_cancelled_tool_loop',
+      onTerminal,
+      runJournal: {
+        db: processed.managedUsage!.db,
+        userId: 'user-1',
+        runId: '0190a000-0000-7000-8000-000000000001',
+      },
+      survivesReaderDisconnect: (pending) => {
+        drain = pending;
+      },
+    });
+
+    const reader = stream.getReader();
+    await reader.read();
+    await reader.cancel();
+    expect(drain).toBeDefined();
+    await drain;
+
+    expect(produced).toBe(3);
+    expect(onTerminal).toHaveBeenCalledExactlyOnceWith('completed');
+    expect(finalize).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'tool_loop_completed', cancelled: false }),
+    );
+    expect(transitionCloudAgentRun).not.toHaveBeenCalledWith(
+      processed.managedUsage!.db,
+      expect.objectContaining({ state: 'cancelled' }),
+    );
+  });
+
   it.each([false, true])(
     'recognizes a final canonical failed/error pair with journal=%s',
     async (journaled) => {

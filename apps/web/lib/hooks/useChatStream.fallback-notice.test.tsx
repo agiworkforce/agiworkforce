@@ -189,6 +189,47 @@ describe('saving a reply another model wrote', () => {
     }
   });
 
+  it('saves the model the composer asked for, so a reload still says what Auto chose', async () => {
+    const assistantSaves = serve(`${frame({ content: 'Answered.' })}data: [DONE]\n\n`, {
+      headers: FALLBACK_HEADERS,
+    });
+
+    await sendOnFreeAuto();
+
+    await vi.waitFor(() => expect(assistantSaves()).not.toHaveLength(0));
+    for (const saved of assistantSaves()) {
+      expect(savedMetadata(saved)?.['requestedModel']).toBe(FREE_AUTO);
+    }
+  });
+
+  it('asks the server to replace the old turn in the write that saves the new question', async () => {
+    serve(`${frame({ content: 'Answered.' })}data: [DONE]\n\n`);
+    const replaced = [
+      '0190a000-0000-7000-8000-0000000000c1',
+      '0190a000-0000-7000-8000-0000000000c2',
+    ];
+    const committed: boolean[] = [];
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('Hello', {
+        conversationId: CONVERSATION.id,
+        model: FREE_AUTO,
+        replacesMessageIds: replaced,
+        onTurnCommitted: (replacedOnServer) => committed.push(replacedOnServer),
+      });
+    });
+
+    const turnRequest = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) => isCompletionsTurn(String(input)));
+    const body = JSON.parse(String(turnRequest?.[1]?.body ?? '{}')) as {
+      user_message?: { replaces_message_ids?: string[] };
+    };
+    expect(body.user_message?.replaces_message_ids).toEqual(replaced);
+    expect(committed).toEqual([true]);
+  });
+
   it('keeps the notice on every save of a reply the reader stopped', async () => {
     const assistantSaves = serve(frame({ content: 'Half an answer' }), {
       headers: FALLBACK_HEADERS,

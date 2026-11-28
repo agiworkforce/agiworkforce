@@ -291,7 +291,7 @@
       "sessionExpired": "Tu sesión terminó antes de que finalizara este turno. Inicia sesión de nuevo y vuelve a intentarlo.",
       "accountLimit": "Has alcanzado un límite de uso de tu cuenta. Abre Uso para ver cuándo se restablece y vuelve a intentarlo.",
       "sharedFreeAllowance": "El modelo gratuito agotó la cuota que comparten todos los usuarios del plan Free, así que no es un límite de tu cuenta. Se restablece según el calendario del proveedor. Vuelve a intentarlo más tarde o usa tu propia clave del proveedor.",
-      "interrupted": "La respuesta se detuvo a medias. La parte recibida se conserva arriba. Vuelve a intentarlo para obtener una respuesta completa.",
+      "interrupted": "La respuesta se interrumpió; lo recibido se conserva.",
       "emptyResponse": "El modelo no devolvió ninguna respuesta en este turno. Vuelve a intentarlo o reformula tu mensaje.",
       "timeBudget": "Esta respuesta necesitó más tiempo del que permite una sola ejecución y se detuvo antes de escribirse. Vuelve a intentarlo para empezarla de nuevo."
     },

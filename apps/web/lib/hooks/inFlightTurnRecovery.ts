@@ -60,6 +60,16 @@ export interface InFlightTurnRecovery {
   verdict: InFlightTurnVerdict;
   verified: boolean;
   runId?: CloudAgentRun['id'];
+  assistantMessageId?: string;
+  model?: string;
+  startedAtMs?: number;
+}
+
+const RUN_REQUEST_ASSISTANT_ID =
+  /^agi\.chat\.[a-z0-9-]+\.send\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:-retry)?$/iu;
+
+export function assistantMessageIdFromRunRequest(requestId: string): string | undefined {
+  return RUN_REQUEST_ASSISTANT_ID.exec(requestId)?.[1];
 }
 
 export interface InFlightRunLiveness {
@@ -154,5 +164,17 @@ export async function askWhetherTurnIsRunning(
   ) {
     return { verdict, verified };
   }
-  return { verdict, verified, runId: parsed.data.id };
+  const assistantMessageId = assistantMessageIdFromRunRequest(parsed.data.requestId);
+  return {
+    verdict,
+    verified,
+    runId: parsed.data.id,
+    ...(assistantMessageId
+      ? {
+          assistantMessageId,
+          model: parsed.data.model,
+          startedAtMs: Date.parse(parsed.data.createdAt),
+        }
+      : {}),
+  };
 }

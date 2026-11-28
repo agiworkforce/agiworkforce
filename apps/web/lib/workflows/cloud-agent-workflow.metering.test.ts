@@ -57,6 +57,7 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-loop', () => ({
   ),
   hasPrivateContext: vi.fn(() => false),
   hasUntrustedContext: vi.fn(() => false),
+  contextUrlTexts: vi.fn(function* () {}),
   toolResultEvent: vi.fn(() => ''),
   toolStatusEvent: vi.fn(() => ''),
   trimToolResultHistory: vi.fn(),

@@ -142,6 +142,12 @@ export interface ManagedAgentStreamInput {
    */
   getResearchReport?: () => PersistedResearchReport | null;
   userId?: string;
+  /**
+   * A reader that disconnects does not stop a turn the run journal can replay:
+   * the producer keeps draining into the journal and settles the turn. The hook
+   * receives the drain so the host can keep the request alive until it ends.
+   */
+  survivesReaderDisconnect?: (drain: Promise<void>) => void;
 }
 
 export function buildManagedAgentStream(
@@ -424,141 +430,181 @@ export function buildManagedAgentStream(
     settled = true;
   };
 
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      if (priorRunText) await priorRunText;
-      try {
-        while (true) {
-          const next = await input.generator.next();
-          if (next.done) {
-            const outcome = reportedFailure
-              ? 'failed'
-              : lastStopReason === 'cancelled' ||
-                  (lastStopReason === undefined && lastCanonicalTaskState === 'cancelled')
-                ? 'cancelled'
-                : lastCanonicalTaskState === 'failed' && lastStopReason === 'error'
-                  ? 'failed'
-                  : 'completed';
-            if (input.runJournal) {
-              await flushJournal();
-              if (outcome !== 'completed') {
-                await transitionJournal(outcome);
-              } else if (
-                lastTaskState === undefined ||
-                lastTaskState === 'queued' ||
-                lastTaskState === 'planning' ||
-                lastTaskState === 'running' ||
-                lastTaskState === 'resuming'
-              ) {
-                await transitionJournal('ready_for_review');
-              }
-            }
-            await settle(
-              outcome === 'failed'
-                ? `${input.completionReason}_reported_failure`
-                : outcome === 'cancelled'
-                  ? input.cancellationReason
-                  : input.completionReason,
-              outcome,
-              reportedFailure
-                ? { outcome: 'failed', errorClass: reportedFailureCode }
-                : { outcome },
-            );
-            if (input.processed.managedUsage && outcome === 'completed') {
-              await markManagedUsageClientDelivered(input.processed.managedUsage).catch((error) => {
-                logger.warn(
-                  { error, requestId: input.processed.requestId },
-                  'Managed agent delivery marker could not be persisted',
-                );
-              });
-            }
-            await persistTurn(outcome);
-            if (outcome === 'cancelled') await recordPersonStop();
-            await reportTerminal(outcome);
-            controller.enqueue(encoder.encode(TERMINAL_EVENT));
-            controller.close();
-            await patchTurnSourceUrls();
-            return;
-          }
-          if (isManagedAgentTerminalEvent(next.value)) continue;
-          if (containsManagedAgentReportedFailure(next.value)) {
-            reportedFailure = true;
-            reportedFailureCode ??= managedAgentReportedFailureCode(next.value);
-          }
-          const textDelta = publicText.push(extractAssistantTextDelta(next.value));
-          if (input.usage.providerCalls !== unbilledSinceProviderCalls) {
-            unbilledText = '';
-            unbilledSinceProviderCalls = input.usage.providerCalls;
-          }
-          unbilledText += textDelta;
-          if (persistable) {
-            assistantText += textDelta;
-            sourceCollector.ingestWireBytes(next.value);
-            lastWireFinishReason = extractAssistantFinishReason(next.value) ?? lastWireFinishReason;
-            for (const card of extractAssistantInteractiveCardDeltas(next.value)) {
-              if (
-                interactiveCards.has(card.cardId) ||
-                interactiveCards.size < INTERACTIVE_CARDS_MAX_PER_MESSAGE
-              ) {
-                interactiveCards.set(card.cardId, card);
-              }
+  type StreamSink = Pick<
+    ReadableStreamDefaultController<Uint8Array>,
+    'enqueue' | 'close' | 'error'
+  >;
+  let readerDetached = false;
+  let finished = false;
+  let inFlightPull: Promise<void> = Promise.resolve();
+  const detachedSink: StreamSink = {
+    enqueue: () => undefined,
+    close: () => undefined,
+    error: () => undefined,
+  };
+
+  const pullInto = async (sink: StreamSink): Promise<void> => {
+    if (priorRunText) await priorRunText;
+    try {
+      while (true) {
+        const next = await input.generator.next();
+        if (next.done) {
+          const outcome = reportedFailure
+            ? 'failed'
+            : lastStopReason === 'cancelled' ||
+                (lastStopReason === undefined && lastCanonicalTaskState === 'cancelled')
+              ? 'cancelled'
+              : lastCanonicalTaskState === 'failed' && lastStopReason === 'error'
+                ? 'failed'
+                : 'completed';
+          if (input.runJournal) {
+            await flushJournal();
+            if (outcome !== 'completed') {
+              await transitionJournal(outcome);
+            } else if (
+              lastTaskState === undefined ||
+              lastTaskState === 'queued' ||
+              lastTaskState === 'planning' ||
+              lastTaskState === 'running' ||
+              lastTaskState === 'resuming'
+            ) {
+              await transitionJournal('ready_for_review');
             }
           }
-          for (const envelope of extractManagedAgentEventEnvelopes(next.value)) {
-            if (envelope.event.type === 'stop') lastStopReason = envelope.event.reason;
-            if (envelope.event.type === 'task-state-changed') {
-              lastCanonicalTaskState = envelope.event.state;
-            }
-            if (journal) {
-              const state = await journal.append(envelope);
-              if (state !== undefined) lastTaskState = state;
-            }
+          await settle(
+            outcome === 'failed'
+              ? `${input.completionReason}_reported_failure`
+              : outcome === 'cancelled'
+                ? input.cancellationReason
+                : input.completionReason,
+            outcome,
+            reportedFailure ? { outcome: 'failed', errorClass: reportedFailureCode } : { outcome },
+          );
+          if (input.processed.managedUsage && outcome === 'completed') {
+            await markManagedUsageClientDelivered(input.processed.managedUsage).catch((error) => {
+              logger.warn(
+                { error, requestId: input.processed.requestId },
+                'Managed agent delivery marker could not be persisted',
+              );
+            });
           }
-          controller.enqueue(next.value);
+          await persistTurn(outcome);
+          if (outcome === 'cancelled') await recordPersonStop();
+          await reportTerminal(outcome);
+          sink.enqueue(encoder.encode(TERMINAL_EVENT));
+          finished = true;
+          sink.close();
+          await patchTurnSourceUrls();
           return;
         }
-      } catch (error) {
-        try {
-          await input.generator.return(undefined);
-        } catch {
-          // Preserve the original stream failure.
+        if (isManagedAgentTerminalEvent(next.value)) continue;
+        if (containsManagedAgentReportedFailure(next.value)) {
+          reportedFailure = true;
+          reportedFailureCode ??= managedAgentReportedFailureCode(next.value);
         }
-        try {
-          await settle(`${input.completionReason}_stream_failed`, 'failed', {
-            outcome: 'failed',
-            errorClass: classifyError(error).category,
-          });
-        } catch (settlementError) {
-          logger.error(
-            { settlementError, requestId: input.processed.requestId },
-            'Managed agent failure settlement could not be persisted',
-          );
+        const textDelta = publicText.push(extractAssistantTextDelta(next.value));
+        if (input.usage.providerCalls !== unbilledSinceProviderCalls) {
+          unbilledText = '';
+          unbilledSinceProviderCalls = input.usage.providerCalls;
         }
-        if (input.runJournal) {
-          await transitionJournal('failed').catch((journalError) => {
-            logger.error(
-              { journalError, requestId: input.processed.requestId },
-              'Managed agent failure state could not be persisted',
-            );
-          });
+        unbilledText += textDelta;
+        if (persistable) {
+          assistantText += textDelta;
+          sourceCollector.ingestWireBytes(next.value);
+          lastWireFinishReason = extractAssistantFinishReason(next.value) ?? lastWireFinishReason;
+          for (const card of extractAssistantInteractiveCardDeltas(next.value)) {
+            if (
+              interactiveCards.has(card.cardId) ||
+              interactiveCards.size < INTERACTIVE_CARDS_MAX_PER_MESSAGE
+            ) {
+              interactiveCards.set(card.cardId, card);
+            }
+          }
         }
-        await reportTerminal('failed').catch((terminalError) => {
-          logger.error(
-            { terminalError, requestId: input.processed.requestId },
-            'Managed agent terminal owner could not record failure',
-          );
-        });
-        await persistTurn('failed').catch((persistError) => {
-          logger.error(
-            { persistError, requestId: input.processed.requestId },
-            'Managed agent failure marker could not be persisted',
-          );
-        });
-        controller.error(error);
-        await patchTurnSourceUrls();
+        for (const envelope of extractManagedAgentEventEnvelopes(next.value)) {
+          if (envelope.event.type === 'stop') lastStopReason = envelope.event.reason;
+          if (envelope.event.type === 'task-state-changed') {
+            lastCanonicalTaskState = envelope.event.state;
+          }
+          if (journal) {
+            const state = await journal.append(envelope);
+            if (state !== undefined) lastTaskState = state;
+          }
+        }
+        sink.enqueue(next.value);
+        return;
       }
+    } catch (error) {
+      try {
+        await input.generator.return(undefined);
+      } catch {
+        // Preserve the original stream failure.
+      }
+      try {
+        await settle(`${input.completionReason}_stream_failed`, 'failed', {
+          outcome: 'failed',
+          errorClass: classifyError(error).category,
+        });
+      } catch (settlementError) {
+        logger.error(
+          { settlementError, requestId: input.processed.requestId },
+          'Managed agent failure settlement could not be persisted',
+        );
+      }
+      if (input.runJournal) {
+        await transitionJournal('failed').catch((journalError) => {
+          logger.error(
+            { journalError, requestId: input.processed.requestId },
+            'Managed agent failure state could not be persisted',
+          );
+        });
+      }
+      await reportTerminal('failed').catch((terminalError) => {
+        logger.error(
+          { terminalError, requestId: input.processed.requestId },
+          'Managed agent terminal owner could not record failure',
+        );
+      });
+      await persistTurn('failed').catch((persistError) => {
+        logger.error(
+          { persistError, requestId: input.processed.requestId },
+          'Managed agent failure marker could not be persisted',
+        );
+      });
+      finished = true;
+      sink.error(error);
+      await patchTurnSourceUrls();
+    }
+  };
+
+  const guardedSink = (controller: StreamSink): StreamSink => ({
+    enqueue: (chunk) => {
+      if (!readerDetached) controller.enqueue(chunk);
+    },
+    close: () => {
+      if (!readerDetached) controller.close();
+    },
+    error: (reason) => {
+      if (!readerDetached) controller.error(reason);
+    },
+  });
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const turn = pullInto(guardedSink(controller));
+      inFlightPull = turn.catch(() => undefined);
+      await turn;
     },
     async cancel() {
+      if (input.survivesReaderDisconnect && input.runJournal && !finished && !settled) {
+        readerDetached = true;
+        const drain = (async () => {
+          await inFlightPull;
+          while (!finished) await pullInto(detachedSink);
+        })();
+        input.survivesReaderDisconnect(drain);
+        return;
+      }
       try {
         await input.generator.return(undefined);
       } finally {

@@ -57,6 +57,10 @@ import {
 } from './chat-request-settlement';
 import { toast } from 'sonner';
 import {
+  generatedFileFromArtifactEvent,
+  mergeProducedFile,
+} from './generatedFileFromArtifactEvent';
+import {
   useChatStore,
   selectIsActiveConversationStreaming,
   parkUnsentDraft,
@@ -283,6 +287,10 @@ import { CHINESE_HQ_PROVIDER_NOT_OPTED_IN_CODE } from '@agiworkforce/compliance'
 import { announceNamedProviderConsentRequired } from '@/features/models/lib/named-provider-consent-client';
 import { beginStreamPhase, endStreamPhase } from '@/features/chat/stores/stream-phase-store';
 import { cancelCloudRunAndConfirm } from '@/features/chat/lib/cancel-cloud-run';
+import {
+  reasoningBlockSeconds,
+  turnThinkingSeconds,
+} from '@agiworkforce/unified-chat/thinking-duration';
 import { summarizeMcpContext } from '@/features/chat/lib/mcp-context-summary';
 import type { McpContextSelection } from '@/features/connectors/lib/mcp-context-selection';
 import type { MemoryCommandReport } from '@/features/chat/hooks/use-explicit-memory-commands';
@@ -314,6 +322,7 @@ interface SendMessageOptions {
   styleMode?: string;
   styleInstruction?: string;
   artifactInstruction?: string;
+  attachmentRefusalNote?: string;
   skillName?: string;
   mcpContext?: McpContextSelection;
   /** Connector ids switched off for this conversation; their tools are not offered to the model. */
@@ -345,7 +354,9 @@ interface SendMessageOptions {
   agiWorkGoal?: AgiWorkGoalInput;
   /** Steps the user approved, edited or chose to retry; the server runs them instead of planning. */
   agiWorkPlan?: string[];
-  onTurnCommitted?: () => void;
+  onTurnCommitted?: (replacedOnServer: boolean) => void;
+  /** Rows this turn replaces; the server removes them in the write that saves the new question. */
+  replacesMessageIds?: readonly string[];
   /**
    * Edit-as-sibling: the parent the REVISED user message hangs from, which is
    * the edited message's own parent. The two become variants of the same turn
@@ -568,7 +579,7 @@ function surfaceTermsNotice(response: Response): void {
     return;
   }
   toast.info('Our Terms of Service were updated. Using AGI means you accept them.', {
-    duration: 15_000,
+    duration: 8_000,
     action: { label: 'Read terms', onClick: () => window.open('/terms', '_blank', 'noopener') },
   });
 }
@@ -1354,6 +1365,28 @@ const CLARIFY_DISMISSED_SILENTLY = 'The user declined the clarifying questions w
  */
 const DURABLE_RUN_POLL_INTERVAL_MS = 2_500;
 
+/**
+ * A journal page replays in one task. Every event writes the message, and React
+ * renders each write back to back until it gives up on the nested updates, so
+ * the replay hands the task back now and then and lets the page settle.
+ */
+const REPLAY_EVENTS_PER_RENDER_TURN = 20;
+
+function yieldToRenderer(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof MessageChannel === 'undefined') {
+      setTimeout(resolve, 0);
+      return;
+    }
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
 const ROUTE_SWITCH_PROGRESS_ID = 'route-switch';
 
 function describeSettledInteractiveCard(card: InteractiveCard): string | null {
@@ -1447,6 +1480,7 @@ async function continueRemotelyAnsweredTurn(
   assistantMessageId: string,
   turn: PendingTurn,
   getAuthToken: AuthTokenProvider,
+  renewAuthority?: (stale: RequestAuthority) => RequestAuthority | null,
 ): Promise<void> {
   if (!tokenOwnerCurrent(getAuthToken)) return;
   const requests = getAuthToken.requests;
@@ -1480,6 +1514,18 @@ async function continueRemotelyAnsweredTurn(
       seedMetadata: message?.metadata ?? {},
       ...(message?.metadata?.tools
         ? { seedTools: message.metadata.tools.map((tool) => ({ ...tool })) }
+        : {}),
+      ...(renewAuthority
+        ? {
+            renewFollowAuthority: (stale: AuthTokenProvider) => {
+              const renewed = stale.authority ? renewAuthority(stale.authority) : null;
+              if (!renewed) return null;
+              const token = authorityToken(renewed, requests);
+              getAuthToken =
+                request && requests ? settlementToken(token, request, requests) : token;
+              return getAuthToken;
+            },
+          }
         : {}),
     });
     assertTokenOwner(getAuthToken);
@@ -1523,6 +1569,81 @@ async function continueRemotelyAnsweredTurn(
   } finally {
     request?.finish();
   }
+}
+
+export interface ReattachableRun {
+  runId: string;
+  assistantMessageId: string;
+  model: string;
+  startedAtMs: number;
+}
+
+export async function reattachRunningTurn(
+  run: ReattachableRun,
+  conversationId: string,
+  getAuthToken: AuthTokenProvider,
+  onAttached: () => void,
+  renewAuthority?: (stale: RequestAuthority) => RequestAuthority | null,
+): Promise<boolean> {
+  if (!tokenOwnerCurrent(getAuthToken)) return false;
+  const client = createManagedCloudAgentRunClient({
+    getAuthToken,
+    fetchImpl: ownerFetch(getAuthToken),
+  });
+  try {
+    await client.getRun(run.runId, { afterSequence: -1, limit: 1 });
+  } catch {
+    return false;
+  }
+  if (!tokenOwnerCurrent(getAuthToken)) return false;
+  const store = useChatStore.getState();
+  if (!findConversationMessage(conversationId, run.assistantMessageId)) {
+    const messages = readConversationMessages(conversationId);
+    const parent = messages[messages.length - 1];
+    if (parent?.role !== 'user') return false;
+    store.addMessage(
+      {
+        id: run.assistantMessageId,
+        role: 'assistant',
+        content: '',
+        createdAt: new Date(
+          Math.max(run.startedAtMs, Date.parse(parent.createdAt) + 1),
+        ).toISOString(),
+        model: run.model,
+        isStreaming: true,
+        ...(resolveAssistantParentId(conversationId, parent.id) ? { parentId: parent.id } : {}),
+        metadata: {
+          agentActivity: startAgentActivityLocally({
+            sessionId: conversationId,
+            turnId: run.assistantMessageId,
+            summary: deriveAgentActivityLabel({ kind: 'idle' }),
+            startedAtMs: run.startedAtMs,
+          }),
+        },
+      },
+      conversationId,
+    );
+    if (resolveAssistantParentId(conversationId, parent.id)) {
+      store.setActiveLeaf(conversationId, run.assistantMessageId);
+    }
+  }
+  onAttached();
+  await continueRemotelyAnsweredTurn(
+    run.assistantMessageId,
+    {
+      authority: getAuthToken.authority,
+      runId: run.runId,
+      model: run.model,
+      conversationId,
+      isTemporaryConversation: false,
+      calls: [],
+      decisions: new Map(),
+      resolving: false,
+    },
+    getAuthToken,
+    renewAuthority,
+  );
+  return true;
 }
 
 async function watchRemoteApproval(
@@ -1639,6 +1760,7 @@ interface ConsumeStreamContext {
    */
   assistantParentId?: string;
   onRunHandle?: (handle: ManagedCloudAgentRunHandle | null) => void;
+  renewFollowAuthority?: (stale: AuthTokenProvider) => AuthTokenProvider | null;
   retriesEmptyTurn?: boolean;
   /**
    * Why a message sent with a free model selected went to Auto instead. The
@@ -1973,9 +2095,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     model,
     conversationId,
     isTemporaryConversation,
-    getAuthToken,
     latencyTrace,
   } = ctx;
+  let getAuthToken = ctx.getAuthToken;
   assertTokenOwner(getAuthToken);
 
   const store = useChatStore.getState();
@@ -2677,6 +2799,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (seedMetadata?.assistantContentEdit) {
       metadata.assistantContentEdit = seedMetadata.assistantContentEdit;
     }
+    const requestedModel =
+      findConversationMessage(conversationId, assistantMessageId)?.requestedModel ??
+      seedMetadata?.requestedModel;
+    if (requestedModel) {
+      metadata.requestedModel = requestedModel;
+    }
     if (generatedVideoUrl) {
       metadata.toolType = 'video-generation';
       metadata.videoStatus = 'completed';
@@ -2817,14 +2945,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       if (thinkingCompletedAt) {
         metadata.thinkingCompletedAt = thinkingCompletedAt;
       }
+      const seededOutsideSegments = seedMetadata?.thinkingSegments?.length
+        ? undefined
+        : seededThinkingDurationSeconds;
+      const segmentSeconds = turnThinkingSeconds(thinkingSegments);
       const duration =
-        seededThinkingDurationSeconds ??
-        (thinkingStartedAt && thinkingCompletedAt
-          ? Math.max(
-              0,
-              Math.round((Date.parse(thinkingCompletedAt) - Date.parse(thinkingStartedAt)) / 1000),
-            )
-          : undefined);
+        segmentSeconds === undefined && seededOutsideSegments === undefined
+          ? reasoningBlockSeconds({
+              startedAt: thinkingStartedAt ?? null,
+              completedAt: thinkingCompletedAt ?? null,
+            })
+          : (seededOutsideSegments ?? 0) + (segmentSeconds ?? 0);
       if (duration !== undefined) metadata.thinkingDurationSeconds = duration;
     }
     return Object.keys(metadata).length > 0 ? metadata : undefined;
@@ -3156,10 +3287,6 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       closeThinkingSegment();
     }
 
-    const client = createManagedCloudAgentRunClient({
-      getAuthToken,
-      fetchImpl: ownerFetch(getAuthToken),
-    });
     const afterSequence = Math.max(
       currentCloudAgentRun?.lastSequence ?? -1,
       currentAgentActivity?.lastSequence ?? -1,
@@ -3168,79 +3295,132 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     let sawTerminalAgentEvent = false;
 
     let runState: AgentTaskState;
+    let replayedEventsThisTurn = 0;
     let lastKnownSequence = afterSequence;
     let cancellationRequestedAt: string | null | undefined;
+    let followSignal: AbortSignal | undefined = ctx.signal;
+
+    const renewedFollowOwner = (error: unknown): AuthTokenProvider | null => {
+      const isAbortError =
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { name?: unknown }).name === 'AbortError';
+      if (!isAbortError || sawTerminalAgentEvent) return null;
+      if (getAuthToken.authority?.isCurrent() !== false) return null;
+      return ctx.renewFollowAuthority?.(getAuthToken) ?? null;
+    };
+    const followWithOwnerRenewal = async <T>(
+      follow: (client: ReturnType<typeof createManagedCloudAgentRunClient>) => Promise<T>,
+    ): Promise<T> => {
+      for (;;) {
+        try {
+          return await follow(
+            createManagedCloudAgentRunClient({
+              getAuthToken,
+              fetchImpl: ownerFetch(getAuthToken),
+            }),
+          );
+        } catch (error) {
+          const renewed = renewedFollowOwner(error);
+          if (!renewed) throw error;
+          getAuthToken = renewed;
+          followSignal = undefined;
+        }
+      }
+    };
 
     try {
-      const followed = await client.followRun(runHandle.runId, {
-        afterSequence,
-        pollIntervalMs: DURABLE_RUN_POLL_INTERVAL_MS,
-        signal: AbortSignal.any([
-          terminalFollowAbort.signal,
-          ...(getAuthToken.authority ? [getAuthToken.authority.signal] : []),
-          ...(ctx.signal ? [ctx.signal] : []),
-        ]),
-        onEvent: (envelope) => {
-          assertTokenOwner(getAuthToken);
-          ctx.signal?.throwIfAborted();
-          endStreamPhase(assistantMessageId, 'reconnecting');
-          const kind = recordAgentEventOutcome(envelope.event);
-          consumeReasoningEvent(envelope.event);
-          if (kind === 'text' && envelope.event.type === 'text-delta' && envelope.event.delta) {
-            const reconciled = reconcileManagedCloudPublicText(
-              unacknowledgedPublicText,
-              envelope.event.delta,
-            );
-            unacknowledgedPublicText = reconciled.pending;
-            if (reconciled.unmatchedIncoming) {
-              fullAssistantContent += reconciled.unmatchedIncoming;
-              coalescedAppends.append('content', assistantMessageId, reconciled.unmatchedIncoming);
+      const followed = await followWithOwnerRenewal((client) =>
+        client.followRun(runHandle.runId, {
+          afterSequence: lastKnownSequence,
+          pollIntervalMs: DURABLE_RUN_POLL_INTERVAL_MS,
+          signal: AbortSignal.any([
+            terminalFollowAbort.signal,
+            ...(getAuthToken.authority ? [getAuthToken.authority.signal] : []),
+            ...(followSignal ? [followSignal] : []),
+          ]),
+          onEvent: async (envelope) => {
+            assertTokenOwner(getAuthToken);
+            followSignal?.throwIfAborted();
+            endStreamPhase(assistantMessageId, 'reconnecting');
+            const kind = recordAgentEventOutcome(envelope.event);
+            consumeReasoningEvent(envelope.event);
+            if (kind === 'text' && envelope.event.type === 'text-delta' && envelope.event.delta) {
+              const reconciled = reconcileManagedCloudPublicText(
+                unacknowledgedPublicText,
+                envelope.event.delta,
+              );
+              unacknowledgedPublicText = reconciled.pending;
+              if (reconciled.unmatchedIncoming) {
+                fullAssistantContent += reconciled.unmatchedIncoming;
+                coalescedAppends.append(
+                  'content',
+                  assistantMessageId,
+                  reconciled.unmatchedIncoming,
+                );
+              }
             }
-          }
-          if (kind === 'approval' && envelope.event.type === 'input-requested') {
-            const { toolCallId, connectorId, toolName, inputRequests } = envelope.event;
+            if (kind === 'approval' && envelope.event.type === 'input-requested') {
+              const { toolCallId, connectorId, toolName, inputRequests } = envelope.event;
+              if (
+                inputRequests &&
+                typeof inputRequests === 'object' &&
+                !Array.isArray(inputRequests)
+              ) {
+                recordInputRequest({
+                  toolCallId,
+                  name: `mcp__${connectorId}__${toolName}`,
+                  connectorId,
+                  inputRequests: inputRequests as Record<string, unknown>,
+                });
+              }
+            }
+            sawRealAgentEvent = true;
+            applyTurnEvidence(envelope);
+            patchMessageMeta({ agentActivity: currentAgentActivity });
+            if (envelope.event.type === 'artifact-produced') {
+              currentGeneratedFiles = mergeProducedFile(
+                currentGeneratedFiles,
+                generatedFileFromArtifactEvent(envelope.event),
+              );
+              patchMessageMeta({ generatedFiles: currentGeneratedFiles.map((f) => ({ ...f })) });
+            }
+            reconcileNativeWebSearchEntry();
+            publishCloudRunReference({ lastSequence: envelope.sequence });
+            lastKnownSequence = Math.max(lastKnownSequence, envelope.sequence);
+            if (isTerminalAgentEventEnvelope(envelope)) {
+              sawTerminalAgentEvent = true;
+              terminalFollowAbort.abort();
+            }
+            replayedEventsThisTurn += 1;
             if (
-              inputRequests &&
-              typeof inputRequests === 'object' &&
-              !Array.isArray(inputRequests)
+              replayedEventsThisTurn >= REPLAY_EVENTS_PER_RENDER_TURN ||
+              envelope.event.type === 'tool-execution-start'
             ) {
-              recordInputRequest({
-                toolCallId,
-                name: `mcp__${connectorId}__${toolName}`,
-                connectorId,
-                inputRequests: inputRequests as Record<string, unknown>,
-              });
+              replayedEventsThisTurn = 0;
+              await yieldToRenderer();
             }
-          }
-          sawRealAgentEvent = true;
-          applyTurnEvidence(envelope);
-          patchMessageMeta({ agentActivity: currentAgentActivity });
-          reconcileNativeWebSearchEntry();
-          publishCloudRunReference({ lastSequence: envelope.sequence });
-          if (isTerminalAgentEventEnvelope(envelope)) {
-            sawTerminalAgentEvent = true;
-            terminalFollowAbort.abort();
-          }
-        },
-        onSnapshot: (snapshot) => {
-          assertTokenOwner(getAuthToken);
-          ctx.signal?.throwIfAborted();
-          endStreamPhase(assistantMessageId, 'reconnecting');
-          publishCloudRunReference({
-            lastSequence: snapshot.nextAfterSequence,
-            state: snapshot.run.state,
-            cancellationRequestedAt: snapshot.run.cancellationRequestedAt,
-          });
-        },
-      });
+          },
+          onSnapshot: (snapshot) => {
+            assertTokenOwner(getAuthToken);
+            followSignal?.throwIfAborted();
+            endStreamPhase(assistantMessageId, 'reconnecting');
+            publishCloudRunReference({
+              lastSequence: snapshot.nextAfterSequence,
+              state: snapshot.run.state,
+              cancellationRequestedAt: snapshot.run.cancellationRequestedAt,
+            });
+          },
+        }),
+      );
       assertTokenOwner(getAuthToken);
-      ctx.signal?.throwIfAborted();
+      followSignal?.throwIfAborted();
       lastKnownSequence = followed.lastSequence;
       runState = followed.run.state;
       cancellationRequestedAt = followed.run.cancellationRequestedAt;
     } catch (error) {
       assertTokenOwner(getAuthToken);
-      ctx.signal?.throwIfAborted();
+      followSignal?.throwIfAborted();
       const isAbortError =
         typeof error === 'object' &&
         error !== null &&
@@ -3843,6 +4023,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       if (done) break;
     }
 
+    // The connection closed without the producer's terminator, so a durable
+    // run may still be writing; its journal holds whatever this client missed.
+    if (runHandle) return await replayDurableRun();
+
     // A gap means frames the transport lost, so the text this turn rendered is
     // short of what the server has. The cursor replay is what closes it.
     if (sequenceGapSeen) {
@@ -4017,6 +4201,7 @@ export function useChatStream(
     >
   >(new Map());
   const recoveryVersionsRef = useRef<Map<string, number>>(new Map());
+  const reattachedRunsRef = useRef<Set<string>>(new Set());
   const cancellationsRef = useRef<Map<string, 'pending' | 'unconfirmed'>>(new Map());
   const ownerVersionRef = useRef(0);
 
@@ -4202,6 +4387,64 @@ export function useChatStream(
       }
       useChatStore.getState().setLoading(verdict === 'running', conversationId as string);
       if (verdict === 'running') {
+        if (
+          runId &&
+          recovery.assistantMessageId &&
+          recovery.model &&
+          recovery.startedAtMs !== undefined &&
+          !activeRun?.assistantMessageId &&
+          !reattachedRunsRef.current.has(runId)
+        ) {
+          reattachedRunsRef.current.add(runId);
+          const reattachedConversationId = conversationId as string;
+          void reattachRunningTurn(
+            {
+              runId,
+              assistantMessageId: recovery.assistantMessageId,
+              model: recovery.model,
+              startedAtMs: recovery.startedAtMs,
+            },
+            reattachedConversationId,
+            authorityToken(authority, requestSettlements),
+            () =>
+              activeRunsRef.current.set(reattachedConversationId, {
+                runId,
+                authority,
+                assistantMessageId: recovery.assistantMessageId,
+              }),
+            (stale) => {
+              const owner = stale.session;
+              const snapshot = captureSessionSnapshot();
+              if (
+                !snapshot ||
+                snapshot.userId !== owner.userId ||
+                snapshot.sessionId !== owner.sessionId
+              ) {
+                return null;
+              }
+              const renewed = createRequestAuthority(snapshot);
+              ownedAuthoritiesRef.current.add(renewed);
+              requestAuthoritiesRef.current.set(reattachedConversationId, renewed);
+              const current = activeRunsRef.current.get(reattachedConversationId);
+              if (current && current.authority === stale) {
+                activeRunsRef.current.set(reattachedConversationId, {
+                  ...current,
+                  authority: renewed,
+                });
+              }
+              return renewed;
+            },
+          ).then((attached) => {
+            if (!attached) {
+              reattachedRunsRef.current.delete(runId);
+              return;
+            }
+            const current = activeRunsRef.current.get(reattachedConversationId);
+            if (current?.runId === runId && !cancellationsRef.current.has(runId)) {
+              activeRunsRef.current.delete(reattachedConversationId);
+            }
+          });
+        }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
         return;
       }
@@ -4362,12 +4605,12 @@ export function useChatStream(
       const threadsThisWrite = !regenerateParentId && userMessageParentId !== undefined;
 
       let turnCommittedReported = false;
-      const reportTurnCommitted = () => {
+      const reportTurnCommitted = (replacedOnServer = false) => {
         if (!tokenOwnerCurrent(getAuthToken)) return;
         if (turnCommittedReported) return;
         turnCommittedReported = true;
         try {
-          options.onTurnCommitted?.();
+          options.onTurnCommitted?.(replacedOnServer);
         } catch (callbackError) {
           logger.warn('[useChatStream] onTurnCommitted callback threw', {
             error: getVisibleErrorMessage(callbackError),
@@ -4579,6 +4822,7 @@ export function useChatStream(
             ...(localContext?.blocks ?? []),
             styleInstruction,
             options.artifactInstruction,
+            options.attachmentRefusalNote,
           ].filter((block): block is string => Boolean(block));
           const localMessages = toLocalChatMessages(
             readConversationMessages(conversationId),
@@ -4621,6 +4865,10 @@ export function useChatStream(
 
           if (options.artifactInstruction) {
             apiMessages.unshift({ role: 'system', content: options.artifactInstruction });
+          }
+
+          if (options.attachmentRefusalNote) {
+            apiMessages.unshift({ role: 'system', content: options.attachmentRefusalNote });
           }
 
           if (options.styleInstruction) {
@@ -4677,6 +4925,9 @@ export function useChatStream(
                       id: userMessageId,
                       metadata: userMetadata,
                       ...(threadsThisWrite ? { parent_id: userMessageParentId } : {}),
+                      ...(options.replacesMessageIds?.length
+                        ? { replaces_message_ids: [...options.replacesMessageIds] }
+                        : {}),
                     }
                   : undefined,
               stream: true,
@@ -4787,7 +5038,9 @@ export function useChatStream(
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
 
-          if (!isTemporaryConversation && !regenerateParentId) reportTurnCommitted();
+          if (!isTemporaryConversation && !regenerateParentId) {
+            reportTurnCommitted(Boolean(options.replacesMessageIds?.length));
+          }
 
           surfaceTermsNotice(response);
           surfaceBillingNotice(response);
@@ -4812,6 +5065,31 @@ export function useChatStream(
             ...(turnRoute.handoffReason ? { handoffReason: turnRoute.handoffReason } : {}),
             ...(latencyTrace ? { latencyTrace } : {}),
             ...(assistantParentId ? { assistantParentId } : {}),
+            renewFollowAuthority: (stale) => {
+              const owner = stale.authority?.session;
+              if (!owner || !request.isCurrent()) return null;
+              const snapshot = captureSessionSnapshot();
+              if (
+                !snapshot ||
+                snapshot.userId !== owner.userId ||
+                snapshot.sessionId !== owner.sessionId
+              ) {
+                return null;
+              }
+              const renewed = createRequestAuthority(snapshot);
+              ownedAuthoritiesRef.current.add(renewed);
+              requestAuthoritiesRef.current.set(conversationId, renewed);
+              const activeRun = activeRunsRef.current.get(conversationId);
+              if (activeRun && activeRun.authority === stale.authority) {
+                activeRunsRef.current.set(conversationId, { ...activeRun, authority: renewed });
+              }
+              getAuthToken = settlementToken(
+                authorityToken(renewed, requestSettlements),
+                request,
+                requestSettlements,
+              );
+              return getAuthToken;
+            },
             onRunHandle: (handle) => {
               if (!tokenOwnerCurrent(getAuthToken)) return;
               if (handle) {

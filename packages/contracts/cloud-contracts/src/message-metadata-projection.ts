@@ -337,6 +337,64 @@ function boundActivityEntry(value: unknown): Record<string, unknown> | undefined
   return out;
 }
 
+const COMPACT_ACTIVITY_ENTRY_KEYS = [
+  'kind',
+  'id',
+  'toolCallId',
+  'name',
+  'category',
+  'summary',
+  'status',
+  'startedAtMs',
+  'completedAtMs',
+  'elapsedMs',
+  'progressId',
+  'artifactId',
+  'mimeType',
+  'uri',
+  'sizeBytes',
+  'unavailable',
+  'isRetry',
+] as const;
+const COMPACT_ACTIVITY_SUMMARY_CHARS = 120;
+
+const MINIMAL_ACTIVITY_ENTRY_KEYS = [
+  'kind',
+  'id',
+  'name',
+  'category',
+  'summary',
+  'status',
+  'startedAtMs',
+] as const;
+const MINIMAL_ACTIVITY_SUMMARY_CHARS = 60;
+
+function minimalActivityEntry(entry: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of MINIMAL_ACTIVITY_ENTRY_KEYS) {
+    const field = entry[key];
+    if (field === undefined) continue;
+    out[key] =
+      key === 'summary' && typeof field === 'string'
+        ? clip(field, MINIMAL_ACTIVITY_SUMMARY_CHARS)
+        : field;
+  }
+  return out;
+}
+
+function compactActivityEntry(entry: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of COMPACT_ACTIVITY_ENTRY_KEYS) {
+    const field = entry[key];
+    if (field === undefined) continue;
+    out[key] =
+      key === 'summary' && typeof field === 'string'
+        ? clip(field, COMPACT_ACTIVITY_SUMMARY_CHARS)
+        : field;
+  }
+  return out;
+}
+
 function boundAgentActivity(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value['entries'])) return value;
   const budget = KEY_BUDGET_CHARS['agentActivity'];
@@ -369,9 +427,6 @@ function boundAgentActivity(value: unknown): unknown {
     break;
   }
   const requiredIndex = anchorIndex >= 0 ? anchorIndex : entries.length - 1;
-  const selected = new Set<number>();
-  if (requiredIndex >= 0 && entries[requiredIndex]) selected.add(requiredIndex);
-
   const requiredEntry = entries[requiredIndex];
   if (requiredEntry) {
     while (serializedLength({ ...activity, entries: [requiredEntry] }) > budget) {
@@ -389,20 +444,37 @@ function boundAgentActivity(value: unknown): unknown {
     }
   }
 
+  const chosen = new Map<number, Record<string, unknown>>();
+  if (requiredEntry) chosen.set(requiredIndex, requiredEntry);
   const selectedEntries = (): Record<string, unknown>[] =>
-    [...selected]
+    [...chosen.keys()]
       .sort((left, right) => left - right)
-      .flatMap((index) => (entries[index] ? [entries[index]] : []));
+      .flatMap((index) => {
+        const entry = chosen.get(index);
+        return entry ? [entry] : [];
+      });
   activity['entries'] = selectedEntries();
+  const fits = (): boolean => {
+    if (serializedLength({ ...activity, entries: selectedEntries() }) > budget) return false;
+    activity['entries'] = selectedEntries();
+    return true;
+  };
 
   for (let index = entries.length - 1; index >= 0; index -= 1) {
-    if (selected.has(index) || !entries[index]) continue;
-    selected.add(index);
-    const candidate = selectedEntries();
-    if (serializedLength({ ...activity, entries: candidate }) <= budget) {
-      activity['entries'] = candidate;
-    } else {
-      selected.delete(index);
+    const entry = entries[index];
+    if (chosen.has(index) || !entry) continue;
+    chosen.set(index, minimalActivityEntry(entry));
+    if (!fits()) chosen.delete(index);
+  }
+  for (const detail of [compactActivityEntry, (entry: Record<string, unknown>) => entry]) {
+    for (let index = entries.length - 1; index >= 0; index -= 1) {
+      const entry = entries[index];
+      const current = chosen.get(index);
+      if (!entry || !current || index === requiredIndex) continue;
+      const richer = detail(entry);
+      if (JSON.stringify(richer).length <= JSON.stringify(current).length) continue;
+      chosen.set(index, richer);
+      if (!fits()) chosen.set(index, current);
     }
   }
 
@@ -478,7 +550,7 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   thinkingSegments: 3_000,
   thinkingSteps: 800,
   codeExecutionResult: 2_000,
-  agentActivity: 4_000,
+  agentActivity: 5_000,
   // One whole card fits. A card trimmed below its own size no longer parses and
   // vanished when the chat was reopened; trailing cards are dropped whole instead.
   interactiveCards: INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,

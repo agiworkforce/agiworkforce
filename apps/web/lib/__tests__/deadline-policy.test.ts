@@ -9,6 +9,7 @@ import {
   CLOUD_CODE_COMMAND_DEADLINE_MS,
   CLOUD_CODE_HARNESS_COMMAND_DEADLINE_MS,
   CLOUD_CODE_HARNESS_COMMAND_FUNCTION_LIMIT_MS,
+  CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
   CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS,
   CLOUD_CODE_TURN_BUDGET_MS,
@@ -73,6 +74,18 @@ describe('deadline hierarchy', () => {
     expect(CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS).toBeLessThan(
       CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS,
     );
+  });
+
+  it('lets a durable provider stream outlast the step limit, up to the invocation less its teardown', () => {
+    const stepSource = readFileSync(
+      join(__dirname, '../workflows/steps/execute-cloud-agent-invocation.ts'),
+      'utf8',
+    );
+    expect(stepSource).toContain('inFlightWindowMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS');
+    expect(CLOUD_AGENT_IN_FLIGHT_WINDOW_MS).toBe(
+      CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS - FUNCTION_TEARDOWN_RESERVE_MS,
+    );
+    expect(CLOUD_AGENT_IN_FLIGHT_WINDOW_MS).toBeGreaterThan(CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS);
   });
 
   it("matches the cloud code commands route's declared maxDuration", () => {

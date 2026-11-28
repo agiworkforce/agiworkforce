@@ -21,7 +21,9 @@ import { savedMessageId } from '@/features/chat/lib/pending-message-saves';
 import { foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
 import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
 import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
-import { useChatStream, saveMessageToDb } from './useChatStream';
+import { timelineReasoning } from '@/features/chat/lib/timelineReasoning';
+import { useChatStream, saveMessageToDb, reattachRunningTurn } from './useChatStream';
+import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
 
 const NON_REASONING_CHAT_MODEL = (() => {
@@ -47,15 +49,25 @@ const authMocks = vi.hoisted(() => ({
   isSignedIn: true,
 }));
 
+interface IdentitySdkHandle {
+  session: { id: string; user: { id: string } } | null;
+  user: { id: string } | null;
+}
+const identitySdk = vi.hoisted(() => ({
+  read: null as (() => IdentitySdkHandle) | null,
+}));
+
 vi.mock('@clerk/nextjs', async () => {
   const { createClerkSessionFixture } = await import('../identity/__tests__/clerk-session-fixture');
-  return createClerkSessionFixture(() => ({
+  const fixture = createClerkSessionFixture(() => ({
     getToken: authMocks.getToken,
     userId: authMocks.userId,
     isSignedIn: authMocks.isSignedIn,
     isLoaded: true,
     sessionId: 'session-1',
   }));
+  identitySdk.read = fixture.useClerk;
+  return fixture;
 });
 
 vi.mock('@/lib/client/csrf', () => ({
@@ -714,6 +726,31 @@ describe('useChatStream', () => {
       messages?: Array<{ role: string; content: string }>;
     };
     expect(request.messages?.[0]).toEqual({ role: 'system', content: artifactInstruction });
+    expect(request.messages?.at(-1)).toMatchObject({ role: 'user', content: prompt });
+  });
+
+  it('tells the model about a refused attachment without editing the visible or persisted user turn', async () => {
+    mockSseStream([{ choices: [{ delta: { content: 'done' }, finish_reason: 'stop' }] }]);
+    const prompt = 'Summarise the attached file.';
+    const attachmentRefusalNote = '[attachment unavailable: report.pdf is empty.]';
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage(prompt, {
+        conversationId: TEMP_CONVERSATION.id,
+        attachmentRefusalNote,
+      });
+    });
+
+    const userMessage = useChatStore.getState().messages.find((message) => message.role === 'user');
+    expect(userMessage?.content).toBe(prompt);
+    const completionCall = vi
+      .mocked(fetch)
+      .mock.calls.find(([input]) => String(input).includes('/api/llm/'));
+    const request = JSON.parse(String(completionCall?.[1]?.body ?? '{}')) as {
+      messages?: Array<{ role: string; content: string }>;
+    };
+    expect(request.messages?.[0]).toEqual({ role: 'system', content: attachmentRefusalNote });
     expect(request.messages?.at(-1)).toMatchObject({ role: 'user', content: prompt });
   });
 
@@ -1811,6 +1848,114 @@ describe('useChatStream', () => {
      * client as a finished turn, so the detach is explicit and the client picks
      * the run up from the journal.
      */
+    it('follows the journal when the connection closes cleanly before the producer finished', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-reconnect',
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: 1_000 + sequence,
+        event: agentEvent,
+      });
+      const encoder = new TextEncoder();
+      let streamPulls = 0;
+
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          return new Response(
+            new ReadableStream({
+              pull(controller) {
+                if (streamPulls === 0) {
+                  streamPulls += 1;
+                  controller.enqueue(
+                    encoder.encode(
+                      `data: ${JSON.stringify({
+                        choices: [
+                          {
+                            delta: {
+                              content: 'Partial ',
+                              x_agent_event: event(0, {
+                                type: 'lifecycle',
+                                phase: 'started',
+                              }),
+                            },
+                          },
+                        ],
+                      })}\n\n`,
+                    ),
+                  );
+                  return;
+                }
+                controller.close();
+              },
+            }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url === `${MANAGED_RUN_PATH}?after=0&limit=100`) {
+          expect(Object.fromEntries(new Headers(init?.headers))).toEqual({
+            authorization: 'Bearer session-token',
+          });
+          return new Response(
+            JSON.stringify(
+              managedRunSnapshot(
+                'ready_for_review',
+                [
+                  event(1, { type: 'text-delta', delta: 'Partial ' }),
+                  event(2, { type: 'text-delta', delta: 'recovered answer' }),
+                  event(3, {
+                    type: 'task-state-changed',
+                    taskId: 'turn-reconnect',
+                    state: 'ready_for_review',
+                    previousState: 'running',
+                    summary: 'Ready for review.',
+                  }),
+                  event(4, { type: 'stop', reason: 'end-turn' }),
+                ],
+                4,
+              ),
+            ),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('keep working', {
+          conversationId: TEMP_CONVERSATION.id,
+          workMode: 'agiwork',
+        });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.content).toBe('Partial recovered answer');
+      expect(assistant?.error).not.toBe(true);
+      expect(assistant?.metadata?.cloudAgentRun).toEqual({
+        runId: MANAGED_RUN_ID,
+        runPath: MANAGED_RUN_PATH,
+        lastSequence: 4,
+        state: 'ready_for_review',
+        cancellationRequestedAt: null,
+        detachable: false,
+      });
+      expect(assistant?.metadata?.agentActivity).toMatchObject({
+        lastSequence: 4,
+        status: 'completed',
+      });
+    });
+
+    /**
+     * The route detaches on its own budget rather than riding to the platform
+     * kill at 800 s. A clean SSE close with no terminal frame reads to the
+     * client as a finished turn, so the detach is explicit and the client picks
+     * the run up from the journal.
+     */
     it('re-attaches through the journal when the server detaches a still-working run', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -1889,6 +2034,241 @@ describe('useChatStream', () => {
       ).not.toHaveLength(0);
     });
 
+    it('keeps following the journal page after page until a long run finishes', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-long-detach',
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: 3_000 + sequence,
+        event: agentEvent,
+      });
+      const encoder = new TextEncoder();
+      const PAGE = 100;
+      const written = Array.from({ length: PAGE * 2 }, (_, index) =>
+        event(index + 1, { type: 'text-delta', delta: 'x' }),
+      );
+      const pages = [
+        { state: 'running' as const, events: [] as unknown[], last: 0 },
+        { state: 'running' as const, events: written.slice(0, PAGE), last: PAGE * 2 },
+        { state: 'running' as const, events: written.slice(PAGE), last: PAGE * 2 + 1 },
+        {
+          state: 'ready_for_review' as const,
+          events: [event(PAGE * 2 + 1, { type: 'stop', reason: 'end-turn' })],
+          last: PAGE * 2 + 1,
+        },
+      ];
+      let page = 0;
+
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          const frames =
+            `data: ${JSON.stringify({
+              choices: [
+                {
+                  delta: {
+                    x_agent_event: event(0, { type: 'lifecycle', phase: 'started' }),
+                  },
+                },
+              ],
+            })}\n\n` +
+            `data: ${JSON.stringify({
+              choices: [{ delta: { x_run_detached: { reason: 'function_budget' } }, index: 0 }],
+            })}\n\n` +
+            'data: [DONE]\n\n';
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(frames));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const served = pages[Math.min(page, pages.length - 1)]!;
+          page += 1;
+          const snapshot = managedRunSnapshot(served.state, served.events, served.last);
+          const lastServed = (served.events.at(-1) as { sequence?: number } | undefined)?.sequence;
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              nextAfterSequence:
+                lastServed ?? Number(new URL(url, 'http://x').searchParams.get('after')),
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('build the bakery site', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(page).toBe(pages.length);
+      expect(assistant?.content).toBe('x'.repeat(PAGE * 2));
+      expect(assistant?.metadata?.cloudAgentRun?.state).toBe('ready_for_review');
+    }, 20_000);
+
+    describe('a run follow cut by an identity SDK refresh', () => {
+      const PAGE = 100;
+      const LIVE = 50;
+      const TOTAL = LIVE + PAGE * 3;
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-session-refresh',
+      };
+      const text = Array.from({ length: TOTAL }, (_, index) => ({
+        ...base,
+        sequence: index,
+        emittedAtMs: 4_000 + index,
+        event: { type: 'text-delta', delta: 'y' },
+      }));
+      const journal = [
+        ...text,
+        {
+          ...base,
+          sequence: TOTAL,
+          emittedAtMs: 4_000 + TOTAL,
+          event: { type: 'stop', reason: 'end-turn' },
+        },
+      ];
+      const encoder = new TextEncoder();
+      const liveFrames =
+        text
+          .slice(0, LIVE)
+          .map(
+            (envelope) =>
+              `data: ${JSON.stringify({ choices: [{ delta: { content: 'y' }, index: 0 }] })}\n\n` +
+              `data: ${JSON.stringify({ choices: [{ delta: { x_agent_event: envelope }, index: 0 }] })}\n\n`,
+          )
+          .join('') +
+        `data: ${JSON.stringify({ choices: [{ delta: { x_run_detached: { reason: 'function_budget' } }, index: 0 }] })}\n\n` +
+        'data: [DONE]\n\n';
+
+      async function sdk(): Promise<IdentitySdkHandle> {
+        if (!identitySdk.read) throw new Error('The identity SDK fixture is not installed');
+        return identitySdk.read();
+      }
+
+      function serveJournal(
+        onFollow: (follow: number, init?: RequestInit) => Promise<Response | null>,
+      ) {
+        let follows = 0;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === '/api/llm/v1/chat/completions') {
+            return new Response(
+              new ReadableStream({
+                start(controller) {
+                  controller.enqueue(encoder.encode(liveFrames));
+                  controller.close();
+                },
+              }),
+              { status: 200, headers: managedRunHeaders() },
+            );
+          }
+          if (url.startsWith(MANAGED_RUN_PATH)) {
+            follows += 1;
+            const refused = await onFollow(follows, init);
+            if (refused) return refused;
+            const after = Number(new URL(url, 'http://localhost').searchParams.get('after'));
+            const events = journal.filter((envelope) => envelope.sequence > after).slice(0, PAGE);
+            const finished = events.at(-1)?.sequence === TOTAL;
+            return new Response(
+              JSON.stringify({
+                ...managedRunSnapshot(finished ? 'ready_for_review' : 'running', events, TOTAL),
+                nextAfterSequence: events.at(-1)?.sequence ?? after,
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          return new Response('{}', { status: 200 });
+        });
+        return () => follows;
+      }
+
+      async function send() {
+        const { result } = renderHook(() => useChatStream());
+        await act(async () => {
+          await result.current.sendMessage('build the bakery site', {
+            conversationId: TEMP_CONVERSATION.id,
+          });
+        });
+        return useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      }
+
+      it('resumes from the last event with the current token when the same session is refreshed', async () => {
+        const authorizations: string[] = [];
+        const follows = serveJournal(async (follow, init) => {
+          authorizations.push(new Headers(init?.headers).get('Authorization') ?? '');
+          if (follow === 2) {
+            authMocks.getToken.mockResolvedValue('session-token-refreshed');
+            const clerk = await sdk();
+            if (clerk.session) clerk.session = { ...clerk.session };
+          }
+          return null;
+        });
+
+        const assistant = await send();
+
+        expect(follows()).toBeGreaterThan(3);
+        expect(assistant?.content).toBe('y'.repeat(TOTAL));
+        expect(assistant?.metadata?.cloudAgentRun?.state).toBe('ready_for_review');
+        expect(authorizations.at(-1)).toBe('Bearer session-token-refreshed');
+      }, 20_000);
+
+      it('does not resume when the refreshed session belongs to another account', async () => {
+        const follows = serveJournal(async (follow) => {
+          if (follow === 2) {
+            const clerk = await sdk();
+            clerk.user = { id: 'user-2' };
+            clerk.session = { id: 'session-2', user: { id: 'user-2' } };
+          }
+          return null;
+        });
+
+        const assistant = await send();
+
+        expect(follows()).toBe(2);
+        expect(assistant?.content).not.toBe('y'.repeat(TOTAL));
+      }, 20_000);
+
+      it('stops when the server refuses the resumed follow', async () => {
+        const follows = serveJournal(async (follow) => {
+          if (follow === 2) {
+            const clerk = await sdk();
+            if (clerk.session) clerk.session = { ...clerk.session };
+          }
+          if (follow > 2) {
+            return new Response(
+              JSON.stringify({
+                error: { message: 'Cloud agent run not found', code: 'not_found' },
+              }),
+              { status: 404, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          return null;
+        });
+
+        const assistant = await send();
+
+        expect(follows()).toBe(3);
+        expect(assistant?.content).not.toBe('y'.repeat(TOTAL));
+      }, 20_000);
+    });
+
     it('sends Stop to the active server run instead of cancelling only the browser stream', async () => {
       const encoder = new TextEncoder();
       let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -1956,6 +2336,131 @@ describe('useChatStream', () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it('re-attaches a running turn after a reload and shows its journaled progress', async () => {
+      const assistantId = '44444444-4444-4444-8444-444444444444';
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: Date.parse('2026-07-17T19:00:00.000Z') + sequence,
+        event: agentEvent,
+      });
+      const running = recoveredRunSnapshot();
+      const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+      const finished = managedRunSnapshot(
+        'ready_for_review',
+        [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, { type: 'reasoning-delta', delta: 'Planning the bakery page.' }),
+          event(2, { type: 'text-delta', delta: 'Here is the site.' }),
+          event(3, { type: 'stop', reason: 'end-turn' }),
+        ],
+        3,
+      );
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const snapshot = url.includes('limit=1&') || url.endsWith('limit=1') ? running : finished;
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      renderHook(() => useChatStream());
+
+      await vi.waitFor(() => {
+        const assistant = useChatStore.getState().messages.find((m) => m.id === assistantId);
+        expect(assistant?.content).toBe('Here is the site.');
+      });
+      const assistant = useChatStore.getState().messages.find((m) => m.id === assistantId);
+      expect(assistant?.role).toBe('assistant');
+      expect(assistant?.metadata?.thinkingContent).toBe('Planning the bakery page.');
+      expect(assistant?.metadata?.agentActivity?.startedAtMs).toBe(
+        Date.parse('2026-07-17T19:00:00.000Z'),
+      );
+    });
+
+    it('keeps following a re-attached turn when the session refreshes mid-run', async () => {
+      const assistantId = '55555555-5555-4555-8555-555555555555';
+      const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+      };
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        ...base,
+        sequence,
+        emittedAtMs: startedAtMs + sequence,
+        event: agentEvent,
+      });
+      const running = recoveredRunSnapshot();
+      const finished = managedRunSnapshot(
+        'ready_for_review',
+        [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, { type: 'text-delta', delta: 'Finished after the refresh.' }),
+          event(2, { type: 'stop', reason: 'end-turn' }),
+        ],
+        2,
+      );
+      const session = (isCurrent: () => boolean) => ({
+        userId: 'user-1',
+        sessionId: 'session-1',
+        isCurrent,
+        subscribe: () => () => undefined,
+        getToken: async () => 'session-token',
+      });
+      let firstCurrent = true;
+      const first = createRequestAuthority(session(() => firstCurrent));
+      const second = createRequestAuthority(session(() => true));
+      let probes = 0;
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        if (!url.startsWith(MANAGED_RUN_PATH)) throw new Error(`Unexpected request: ${url}`);
+        probes += 1;
+        if (probes === 2) firstCurrent = false;
+        const snapshot = probes === 1 ? running : finished;
+        return new Response(
+          JSON.stringify({
+            ...snapshot,
+            run: { ...snapshot.run, conversationId: RECOVERED_CONVERSATION_ID },
+          }),
+        );
+      });
+      const token = Object.assign(() => first.getToken(), { authority: first });
+
+      await act(async () => {
+        await reattachRunningTurn(
+          { runId: MANAGED_RUN_ID, assistantMessageId: assistantId, model: 'model-1', startedAtMs },
+          RECOVERED_CONVERSATION_ID,
+          token,
+          () => undefined,
+          () => second,
+        );
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.id === assistantId);
+      expect(assistant?.content).toBe('Finished after the refresh.');
+      expect(assistant?.metadata?.finishReason).not.toBe('stopped');
     });
 
     it('cancels the recovered server run with auth and csrf without a browser stream', async () => {
@@ -3191,6 +3696,36 @@ describe('useChatStream', () => {
       expect(segments[1]?.content).toBe('second thought');
       expect(segments.every((s) => s.isStreaming === false)).toBe(true);
       expect(segments.every((s) => typeof s.completedAt === 'string')).toBe(true);
+    });
+
+    it('stores the whole turn’s thinking time, the figure the transcript shows live and after reload', async () => {
+      mockSseStream([
+        { choices: [{ delta: { content: '<thinking>first thought</thinking>' } }] },
+        { choices: [{ delta: { content: 'partial ' } }] },
+        { choices: [{ delta: { content: '<thinking>second thought</thinking>' } }] },
+        { choices: [{ delta: { content: 'the answer' }, finish_reason: 'stop' }] },
+      ]);
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('interleaved thinking', {
+          conversationId: TEMP_CONVERSATION.id,
+        });
+      });
+
+      const metadata = useChatStore
+        .getState()
+        .messages.find((m) => m.role === 'assistant')?.metadata;
+      const shownSeconds = timelineReasoning('answer', metadata).reduce(
+        (total, block) => total + (block.durationSeconds ?? 0),
+        0,
+      );
+      expect(metadata?.thinkingDurationSeconds).toBe(2);
+      expect(shownSeconds).toBe(metadata?.thinkingDurationSeconds);
+      expect(
+        timelineReasoning('answer', { ...metadata, thinkingSegments: undefined })[0]
+          ?.durationSeconds,
+      ).toBe(metadata?.thinkingDurationSeconds);
     });
 
     it('persists reasoning to the DB so it survives reload', async () => {

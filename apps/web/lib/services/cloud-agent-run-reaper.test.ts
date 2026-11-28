@@ -13,6 +13,7 @@ vi.mock('./cloud-agent-run-service', async () => {
     EXECUTOR_HELD_TASK_STATES: actual.EXECUTOR_HELD_TASK_STATES,
     HUMAN_HELD_TASK_STATES: actual.HUMAN_HELD_TASK_STATES,
     appendCloudAgentEvents: appendEvents,
+    requestCloudAgentRunCancellation: vi.fn(async () => undefined),
   };
 });
 const cancelWorldRun = vi.hoisted(() => vi.fn(async (_workflowRunId: string) => undefined));

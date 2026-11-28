@@ -3,7 +3,7 @@ import 'server-only';
 import { addResearchOfferHeader } from '@/lib/research-offer';
 import { agentAllowsConnector } from '@/lib/agents/agent-turn-config';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withAdmittedRateLimitHeaders } from '@/lib/rate-limit-headers';
 import { logger } from '@/lib/logger';
@@ -254,6 +254,8 @@ function resolveAgentOriginSurface(surface: CloudChatSurface): CloudAgentOriginS
 }
 
 const CONVERSATION_RUN_CONFLICT_STATUS = 409;
+
+const REATTACHING_CHAT_SURFACES: ReadonlySet<string> = new Set(['web', 'mobile', 'desktop']);
 
 async function conversationRunConflictResponse(
   userId: string,
@@ -1065,7 +1067,20 @@ async function dispatchChatCompletions(
       // the serving view for settlement/attribution.
       let toolLoopServing: ProcessedRequest = processed;
       const toolLoopCancellation = new AbortController();
-      const toolLoopSignal = AbortSignal.any([request.signal, toolLoopCancellation.signal]);
+      // A page that reloads or closes does not end the turn: the journal replays
+      // it and the next page re-attaches. Only a recorded cancel stops it.
+      const readerCanReattach = REATTACHING_CHAT_SURFACES.has(processed.chatSurface);
+      const toolLoopSignal = readerCanReattach
+        ? toolLoopCancellation.signal
+        : AbortSignal.any([request.signal, toolLoopCancellation.signal]);
+      let releaseTurnLifetime: () => void = () => undefined;
+      if (readerCanReattach) {
+        after(
+          new Promise<void>((resolve) => {
+            releaseTurnLifetime = resolve;
+          }),
+        );
+      }
       const toolLoopFailover = createFailoverPlan(processed, {
         signal: toolLoopSignal,
         isProviderDispatchable: (candidate) => Boolean(ADAPTER_PROVIDERS[candidate]),
@@ -1243,8 +1258,15 @@ async function dispatchChatCompletions(
             userId,
             processed,
             outcome,
-          }),
+          }).finally(releaseTurnLifetime),
         preserveAwaitingInputOnCancel: () => approvalCheckpointSaved,
+        ...(readerCanReattach
+          ? {
+              survivesReaderDisconnect: (drain: Promise<void>) => {
+                void drain.finally(releaseTurnLifetime);
+              },
+            }
+          : {}),
       });
 
       const streamHeaders = baseAgentHeaders();

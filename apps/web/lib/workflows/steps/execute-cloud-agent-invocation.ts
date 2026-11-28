@@ -70,11 +70,14 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { createCloudAgentEventJournal } from '@/lib/services/cloud-agent-event-journal';
+import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
 import {
   CLOUD_AGENT_RESEARCH_HANDOFF_AFTER_MS,
   CLOUD_AGENT_RESEARCH_INVOCATION_DEADLINE_MS,
   CLOUD_AGENT_RESEARCH_SYNTHESIS_WINDOW_MS,
+  CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
+  DURABLE_STEP_LIVENESS_INTERVAL_MS,
 } from '@/lib/deadline-policy';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -100,6 +103,7 @@ import {
 import { continuationRequest, workflowContinuation } from '../cloud-agent-workflow-continuation';
 import { projectCloudAgentWorkflowChunk } from '../cloud-agent-workflow-stream';
 import { createBoundedDurableWriter } from '../durable-stream-write';
+import { DURABLE_STEP_LIVENESS_FRAME, withStepLiveness } from '../durable-step-liveness';
 import { DURABLE_STREAM_OPEN_FRAME } from '../durable-stream-liveness';
 import { reportUnreadableStream, writeDurableFrames } from './durable-stream-frames';
 import {
@@ -251,6 +255,11 @@ const CollectedProviderLineSchema = z
     toolCallDelta: z.boolean().optional(),
     serverToolStart: ServerToolStartSignalSchema.optional(),
     serverToolResults: z.array(ServerToolResultSignalSchema).optional(),
+    serverFetchSources: z.array(SourceSchema).optional(),
+    serverFetchToolCallId: z.string().optional(),
+    toolCallDrafts: z
+      .array(z.object({ index: z.number().int().nonnegative(), name: z.string() }).strict())
+      .optional(),
     searchActivity: z.boolean().optional(),
   })
   .strict();
@@ -392,6 +401,7 @@ const ToolResultSchema = z
       })
       .optional(),
     freeTrialSpendMicrousd: z.number().nonnegative().optional(),
+    untrustedContent: z.boolean().optional(),
   })
   .strict();
 const toolResultSchemaCoversToolLoopToolResult: SameKeys<
@@ -713,6 +723,7 @@ async function runCloudAgentWorkflowInvocation(
       invocationContinuation: input.continuation?.invocationContinuation,
       resumedFromPause: input.continuation?.resumedFromPause,
       maxDurationMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
+      inFlightWindowMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
       isCancellationRequested: async () => {
         const cancelled = await isCloudAgentRunCancellationRequested(db, {
           userId: input.userId,
@@ -920,13 +931,31 @@ async function runCloudAgentWorkflowInvocation(
     onUnreadable: reportUnreadableStream(input.runId, 'projection'),
   });
   try {
-    for await (const chunk of withCloudAgentRunCancellation(generator, {
-      db,
-      userId: input.userId,
-      runId: input.runId,
-      controller: cancellation,
-    })) {
-      for (const projected of projectCloudAgentWorkflowChunk(chunk)) {
+    for await (const paced of withStepLiveness(
+      withCloudAgentRunCancellation(generator, {
+        db,
+        userId: input.userId,
+        runId: input.runId,
+        controller: cancellation,
+      }),
+      DURABLE_STEP_LIVENESS_INTERVAL_MS,
+    )) {
+      if (paced.kind === 'beat') {
+        await journal.flush();
+        await recordCloudAgentRunAlive(db, {
+          userId: input.userId,
+          organizationId: input.processed.organizationId ?? null,
+          runId: input.runId,
+        }).catch((error: unknown) => {
+          logger.warn(
+            { error, runId: input.runId },
+            'A running step could not record that it is alive',
+          );
+        });
+        await stream.write(new TextEncoder().encode(DURABLE_STEP_LIVENESS_FRAME));
+        continue;
+      }
+      for (const projected of projectCloudAgentWorkflowChunk(paced.value)) {
         if (projected.envelope) {
           await journal.append(projected.envelope);
           if (projected.envelope.event.type === 'error') {

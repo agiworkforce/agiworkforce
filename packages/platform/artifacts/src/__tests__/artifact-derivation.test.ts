@@ -16,6 +16,7 @@ import {
   artifactInclusionForPolicy,
   EXPLICIT_ARTIFACT_DERIVATION_POLICY,
   EXPLICIT_ARTIFACT_MARKER_FOR,
+  isExplicitlyRenderableArtifact,
 } from '../artifact-derivation';
 
 const HTML = '```html\n<!DOCTYPE html><html><body><h1>Hi</h1></body></html>\n```';
@@ -288,6 +289,26 @@ describe('extractTrailingUnclosedBlock', () => {
   });
 });
 
+describe('extractArtifactTitle, character references', () => {
+  it('reads an escaped ampersand in <title> as the character, so a page built from it escapes once', () => {
+    expect(extractArtifactTitle('<title>Crumb &amp; Clover Bakehouse</title>')).toBe(
+      'Crumb & Clover Bakehouse',
+    );
+  });
+
+  it('decodes numeric references and the predefined entities in a heading title', () => {
+    expect(extractArtifactTitle('<h1>Caf&#233; &lt;Menu&gt; &#xB7; &quot;Daily&quot;</h1>')).toBe(
+      'Caf\u00e9 <Menu> \u00b7 "Daily"',
+    );
+  });
+
+  it('leaves text that only looks like a reference alone', () => {
+    expect(extractArtifactTitle('<title>Fish &chips; &#0; & co</title>')).toBe(
+      'Fish &chips; &#0; & co',
+    );
+  });
+});
+
 describe('extractArtifactTitle, linear rewrite parity', () => {
   const LEGACY_TITLE = /<title>(.*?)<\/title>/i;
   const LEGACY_COMMENT = /(?:\/\/|<!--|#)\s*@title:?\s*(.+?)(?:\n|-->)/i;
@@ -474,6 +495,30 @@ describe('the explicit marker for each renderable type', () => {
       expect(derived[0]!.type).toBe(type);
     },
   );
+});
+
+describe('a complete html document without a marker', () => {
+  const include = artifactInclusionForPolicy(EXPLICIT_ARTIFACT_DERIVATION_POLICY);
+  const page =
+    '<!doctype html>\n<html lang="en">\n<head><title>Pricing</title></head>\n<body><h1>Pricing</h1></body>\n</html>';
+
+  it('derives an artifact under explicit-v1', () => {
+    const derived = deriveArtifacts(`\`\`\`html\n${page}\n\`\`\``, { include });
+    expect(derived).toHaveLength(1);
+    expect(derived[0]!.type).toBe('html');
+    expect(derived[0]!.title).toBe('Pricing');
+  });
+
+  it('is detected while the block is still streaming', () => {
+    expect(isExplicitlyRenderableArtifact('html', page)).toBe(true);
+  });
+
+  it('keeps a snippet, a script example and a non-html fence inert', () => {
+    expect(isExplicitlyRenderableArtifact('html', '<main>Snippet</main>')).toBe(false);
+    expect(isExplicitlyRenderableArtifact('html', '<script>alert(1)</script>')).toBe(false);
+    expect(isExplicitlyRenderableArtifact('html', '<html><head></head></html>')).toBe(false);
+    expect(isExplicitlyRenderableArtifact('text', page)).toBe(false);
+  });
 });
 
 describe('marked markdown documents and decks', () => {

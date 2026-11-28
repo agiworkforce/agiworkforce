@@ -7,7 +7,10 @@ import { withTimeout } from '@agiworkforce/utils';
 import { createAgentEventStreamEmitter } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { WORKFLOW_WORLD_CALL_DEADLINE_MS } from '@/lib/deadline-policy';
 import { logger } from '@/lib/logger';
-import { appendCloudAgentEvents } from './cloud-agent-run-service';
+import {
+  appendCloudAgentEvents,
+  requestCloudAgentRunCancellation,
+} from './cloud-agent-run-service';
 
 export const CLOUD_AGENT_RUN_ABANDONED_CODE = 'run_abandoned';
 
@@ -95,13 +98,24 @@ export interface StalledCloudAgentRun {
   summary: string;
 }
 
-// The world is cancelled before the row is read, so a database fault cannot keep a
-// dead run redelivering; the row is read here so the journal never continues from a
-// stale sequence.
+// Cancelling the world does not stop a step already running, so the run's own
+// cancellation request is recorded first: the step polls it and stops its provider
+// stream and sandbox. The world is cancelled before the row is read, so a database
+// fault cannot keep a dead run redelivering; the row is read here so the journal
+// never continues from a stale sequence.
 export async function endStalledCloudAgentRun(
   db: DatabaseAdapter,
   stalled: StalledCloudAgentRun,
 ): Promise<void> {
+  await requestCloudAgentRunCancellation(db, {
+    userId: stalled.userId,
+    runId: stalled.runId,
+  }).catch((error: unknown) => {
+    logger.warn(
+      { error, runId: stalled.runId },
+      'A stalled run could not record its cancellation; a step still running may finish',
+    );
+  });
   await cancelCloudAgentWorkflowRun(stalled.workflowRunId);
   const rows = await db.query<StalledRunRow>(
     `select conversation_id, request_id, model, last_event_sequence
