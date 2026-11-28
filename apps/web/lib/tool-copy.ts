@@ -18,6 +18,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
     description:
       'Looks up businesses and places by name or kind near a location, with ratings and opening hours, and shows them in the conversation.',
   },
+  search_images: {
+    label: 'Image search',
+    description:
+      'Finds photos on the web for a place, person, product or thing and shows them as a row of images, each linked to the site it came from. It reads search results and changes nothing.',
+  },
   ask_clarifying_questions: {
     label: 'Ask you a question',
     description:

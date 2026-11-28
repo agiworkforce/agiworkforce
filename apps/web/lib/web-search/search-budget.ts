@@ -164,7 +164,7 @@ export type SearchChargeReservationOutcome =
  * tool call, so it needs its own key space; without one it would collide with
  * the turn's first `web_search` call and one of the two would go uncharged.
  */
-export type SearchChargeScope = 'tool' | 'grounding' | 'places';
+export type SearchChargeScope = 'tool' | 'grounding' | 'places' | 'images';
 
 export function searchChargeIdempotencyKey(
   requestId: string,

@@ -142,6 +142,7 @@ describe('rateCardUsageLabel', () => {
       'web_search_grounding',
       'web_search_anthropic',
       'web_search_openai',
+      'web_search_images_perplexity',
       'places_text_search',
     ]) {
       expect(rateCardUsageLabel(feature)).toBe('Agentic search');

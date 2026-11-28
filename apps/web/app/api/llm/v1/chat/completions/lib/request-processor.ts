@@ -168,6 +168,12 @@ import {
   latestTurnImage,
 } from '@/app/api/media/image/lib/image-chat-tools';
 import { placesSearchMicrousdPerCall } from '@/lib/places/places-config';
+import { imageSearchMicrousdPerCall } from '@/lib/web-search/image-search-cost';
+import {
+  imageSearchBackendConfigured,
+  imageSearchToolDefinition,
+  imageSearchToolOffered,
+} from '@/lib/web-search/image-search-tool';
 import {
   PLACES_UNAVAILABLE_SYSTEM_NOTICE,
   REQUIRED_PLACES_SYSTEM_NUDGE,
@@ -6993,6 +6999,23 @@ async function processAdmittedRequest(
     }
   }
 
+  const imageSearchTool = imageSearchToolOffered({
+    surface: chatSurface,
+    webSearchOffered: offerWebSearch,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    stream: chatRequest.stream === true,
+    supportedCardKinds: chatRequest.x_interactive_cards?.supported,
+    domainRestricted: Boolean(webSearchDomainPolicy),
+    backendConfigured: imageSearchBackendConfigured(),
+    affordable: !freeTrialEnabled || fitsFreeTrialWindow(imageSearchMicrousdPerCall()),
+  })
+    ? imageSearchToolDefinition()
+    : null;
+  if (imageSearchTool) resolvedTools = [...(resolvedTools ?? []), imageSearchTool];
+  const imageSearchOffer: TurnToolOffer = imageSearchTool
+    ? { name: imageSearchTool.function.name, fitsTurn: webSearchOffer?.fitsTurn === true }
+    : null;
+
   const placesOffer = placesToolOffer({
     surface: chatSurface,
     requirement: placesRequirement,
@@ -7024,6 +7047,7 @@ async function processAdmittedRequest(
     placesOffer,
     productComparison,
     webSearchOffer,
+    imageSearchOffer,
   ]);
 
   const imageToolsConfirmed = resolvedModelCaps?.tools === true;

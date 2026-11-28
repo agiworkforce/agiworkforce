@@ -108,6 +108,7 @@ import {
   type GeneratedFile,
   type ImageCardBody,
   type ProjectFileCitation,
+  type WebImagesCardBody,
 } from '@agiworkforce/types';
 import { describeFallbackReason } from '@/lib/chat-fallback-reason';
 import { freeModelLabel } from '@/features/chat/lib/freeLimitRecovery';
@@ -149,6 +150,8 @@ import {
   resolveModelEscalation,
   richBlocksAsPlainText,
   StreamAnnouncer,
+  WebImageStrip,
+  webImageRowMatches,
   type BranchItem,
   type FinishedAnswer,
 } from '@agiworkforce/unified-chat';
@@ -2302,20 +2305,52 @@ const MessageBubbleComponent = function MessageBubble({
     }
     return images;
   }, [interactiveCards, cleanedContent]);
+  const placedWebImageRows = useMemo(() => {
+    const rows = new Map<string, WebImagesCardBody>();
+    const showsResearchSummary =
+      !message.isStreaming && message.metadata?.research?.phase === 'complete';
+    if (
+      showsResearchSummary ||
+      !interactiveCards.some((card) => card.recognized && card.kind === 'web-images.v1')
+    )
+      return rows;
+    const sources = [...collectInlineImageSources(cleanedContent)];
+    for (const card of interactiveCards) {
+      if (!card.recognized || card.kind !== 'web-images.v1') continue;
+      if (sources.some((src) => webImageRowMatches(card.body, src)))
+        rows.set(card.cardId, card.body);
+    }
+    return rows;
+  }, [interactiveCards, cleanedContent, message.isStreaming, message.metadata?.research?.phase]);
   const renderInlineToolImage = useCallback<AnswerImageRenderer>(
     ({ src }) => {
       const image = inlineToolImages.get(imageResourceKey(src));
-      return image ? (
-        <div data-image-tool-card={image.cardId} data-image-asset={image.assetId}>
-          <ImageToolCard body={image.body} />
-        </div>
-      ) : undefined;
+      if (image) {
+        return (
+          <div data-image-tool-card={image.cardId} data-image-asset={image.assetId}>
+            <ImageToolCard body={image.body} />
+          </div>
+        );
+      }
+      for (const [cardId, body] of placedWebImageRows) {
+        if (webImageRowMatches(body, src)) {
+          return (
+            <div data-web-images-card={cardId}>
+              <WebImageStrip body={body} />
+            </div>
+          );
+        }
+      }
+      return undefined;
     },
-    [inlineToolImages],
+    [inlineToolImages, placedWebImageRows],
   );
   const separateInteractiveCards = useMemo(
     () =>
       interactiveCards.flatMap((card): InteractiveCard[] => {
+        if (card.recognized && card.kind === 'web-images.v1') {
+          return placedWebImageRows.has(card.cardId) ? [] : [card];
+        }
         if (!card.recognized || card.kind !== 'image.v1') return [card];
         const images = card.body.images.filter(
           (image) => !inlineToolImages.has(imageResourceKey(image.url)),
@@ -2326,7 +2361,7 @@ const MessageBubbleComponent = function MessageBubble({
             ? [{ ...card, body: { ...card.body, images } }]
             : [];
       }),
-    [interactiveCards, inlineToolImages],
+    [interactiveCards, inlineToolImages, placedWebImageRows],
   );
   const interactiveCardTextOffsets = message.metadata?.interactiveCardTextOffsets;
   // A news question shows its dated results as story cards, once the reply settles.

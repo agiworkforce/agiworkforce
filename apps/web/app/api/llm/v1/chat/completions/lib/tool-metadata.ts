@@ -135,6 +135,14 @@ export const PLATFORM_TOOL_METADATA: Readonly<Record<string, ToolMetadata>> = Ob
     createsEgressPath: false,
     declared: true,
   },
+  search_images: {
+    actionClass: 'read',
+    reversible: true,
+    acceptsUntrustedContent: true,
+    createsEgressPath: true,
+    declared: true,
+    autoInReadOnlyMode: true,
+  },
   show_translation: {
     actionClass: 'read',
     reversible: true,
