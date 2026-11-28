@@ -64,6 +64,7 @@ import { ArrowUpRight, Check, Image as ImageIcon, ImageOff } from 'lucide-react'
 import 'katex/dist/katex.min.css';
 import './math-layout.css';
 import { approvedImageKeys, NO_TRUSTED_IMAGES, TrustedImagesContext } from './ImageTrust';
+import { AnswerImageRendererContext } from './AnswerImage';
 import { useHostBridge } from '../../lib/hostBridge';
 import {
   remarkGeneratedFileLinks,
@@ -170,6 +171,7 @@ const MarkdownImage = ({ src, alt, title }: { src?: string; alt?: string; title?
   const [approvedKey, setApprovedKey] = useState<string | null>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
   const focusAfterApproval = useRef(false);
+  const renderAnswerImage = useContext(AnswerImageRendererContext);
 
   useEffect(() => {
     if (!approvedKey || !focusAfterApproval.current) return;
@@ -178,6 +180,8 @@ const MarkdownImage = ({ src, alt, title }: { src?: string; alt?: string; title?
   }, [approvedKey]);
 
   if (!src) return null;
+  const placed = insideLink ? undefined : renderAnswerImage?.({ src, alt: alt ?? '' });
+  if (placed) return placed;
   if (!source) return <UnavailableImage alt={alt} />;
   if (status === 'error') {
     return (
@@ -523,8 +527,24 @@ const MarkdownLink = ({
   );
 };
 
+function soleMarkdownImage(children: React.ReactNode): { src: string; alt: string } | null {
+  const parts = React.Children.toArray(children).filter(
+    (child) => !(typeof child === 'string' && child.trim() === ''),
+  );
+  const only = parts.length === 1 ? parts[0] : undefined;
+  if (!React.isValidElement<{ src?: unknown; alt?: unknown }>(only) || only.type !== MarkdownImage)
+    return null;
+  return typeof only.props.src === 'string'
+    ? { src: only.props.src, alt: typeof only.props.alt === 'string' ? only.props.alt : '' }
+    : null;
+}
+
 const MarkdownParagraph = ({ children }: { children?: React.ReactNode }) => {
   const citations = useMarkdownCitations();
+  const renderAnswerImage = useContext(AnswerImageRendererContext);
+  const image = renderAnswerImage ? soleMarkdownImage(children) : null;
+  const placed = image ? renderAnswerImage?.(image) : undefined;
+  if (placed) return placed;
   return (
     <p className="mb-3 wrap-anywhere leading-relaxed">
       {unwrapCitationParens(children, citations)}

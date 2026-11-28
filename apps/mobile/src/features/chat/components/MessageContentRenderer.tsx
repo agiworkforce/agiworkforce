@@ -33,7 +33,10 @@ import {
   type InlineFootnotes,
   type InlineRenderOptions,
 } from './MarkdownInline';
+import type { WebImagesCardBody } from '@agiworkforce/types';
 import { MarkdownImage } from './MarkdownImage';
+import { WebImageRow } from './cards/WebImageRow';
+import { findWebImageRow } from './cards/webImages';
 import {
   CONTINUATION_INDENT_LINE,
   FOOTNOTE_DEFINITION_LINE,
@@ -830,6 +833,7 @@ interface SegmentContext {
   footnotes: InlineFootnotes;
   inlineOptions: InlineRenderOptions;
   trustedImages: ReadonlySet<string>;
+  webImageRows?: readonly WebImagesCardBody[];
   selectable?: boolean;
   sectionId?: (heading: string, level: number) => string | null;
   onHeadingLayout?: (id: string, y: number) => void;
@@ -849,6 +853,7 @@ function nestedContext(context: SegmentContext, lineBase: number | null = null):
     footnotes: context.footnotes,
     inlineOptions: context.inlineOptions,
     trustedImages: context.trustedImages,
+    ...(context.webImageRows ? { webImageRows: context.webImageRows } : {}),
     selectable: context.selectable,
     highlightCode: context.highlightCode,
     streaming: context.streaming,
@@ -1052,6 +1057,12 @@ function renderTextSegment(
 
     const imageMatch = fullLineImagePattern.exec(restoreEscapes(line).trim());
     if (imageMatch) {
+      const webRow = findWebImageRow(context.webImageRows, imageMatch[2]!);
+      if (webRow) {
+        nodes.push(<WebImageRow key={`${keyBase}-wimg-${idx}`} body={webRow} />);
+        idx++;
+        continue;
+      }
       nodes.push(
         <View key={`${keyBase}-img-${idx}`} style={{ marginVertical: 6 }}>
           <MarkdownImage
@@ -1320,6 +1331,14 @@ function renderTextSegment(
         { kind: 'text' as const, text: paragraph },
       ];
       pieces.forEach((piece, pieceIdx) => {
+        const webRow =
+          piece.kind === 'image'
+            ? findWebImageRow(context.webImageRows, restoreEscapes(piece.src))
+            : undefined;
+        if (webRow) {
+          nodes.push(<WebImageRow key={`${keyBase}-pwimg-${idx}-${pieceIdx}`} body={webRow} />);
+          return;
+        }
         nodes.push(
           piece.kind === 'image' ? (
             <View key={`${keyBase}-pimg-${idx}-${pieceIdx}`} style={{ marginVertical: 6 }}>
@@ -1583,6 +1602,7 @@ export interface MarkdownRenderOptions {
   onFollowUp?: (text: string) => void;
   selectable?: boolean;
   trustedImageUrls?: readonly string[];
+  webImageRows?: readonly WebImagesCardBody[];
   onTaskToggle?: (taskIndex: number) => void;
   stopped?: boolean;
   /** Chat answers cap a long code block and offer it full screen. */
@@ -1649,6 +1669,7 @@ export function renderMarkdownContent(
       trustedImageKeys: trustedImages,
     },
     trustedImages,
+    ...(options.webImageRows?.length ? { webImageRows: options.webImageRows } : {}),
     selectable: options.selectable !== false,
     highlightCode,
     streaming,

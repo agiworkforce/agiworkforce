@@ -47,6 +47,8 @@ import { McpAppCard } from './cards/McpAppCard';
 import { TranslationCard } from './cards/TranslationCard';
 import { CurrencyCard } from './cards/CurrencyCard';
 import { WeatherCard } from './cards/WeatherCard';
+import { WebImageRow } from './cards/WebImageRow';
+import { placedWebImageCardIds } from './cards/webImages';
 import {
   FRAME_HEIGHT,
   SINGLE_STOP_ZOOM,
@@ -1031,15 +1033,15 @@ export function InteractiveCardBlock({
   placement?: 'before-prose' | 'after-prose';
 } & CardMessage) {
   const colors = useThemeColors();
-  const placedCards = useMemo(
-    () =>
-      placement === undefined
-        ? cards
-        : cards.filter(
-            (card) => cardLeadsProse(card, textOffsets) === (placement === 'before-prose'),
-          ),
-    [cards, placement, textOffsets],
-  );
+  const placedCards = useMemo(() => {
+    const inlineRows = placedWebImageCardIds(cards, assistantText);
+    const separate = cards.filter((card) => !inlineRows.has(card.cardId));
+    return placement === undefined
+      ? separate
+      : separate.filter(
+          (card) => cardLeadsProse(card, textOffsets) === (placement === 'before-prose'),
+        );
+  }, [cards, placement, textOffsets, assistantText]);
   const wantsMapTiles = useMemo(
     () =>
       placedCards.some(
@@ -1097,6 +1099,9 @@ export function InteractiveCardBlock({
               {...(onRespond ? { onRespond } : {})}
             />
           );
+        }
+        if (card.recognized && card.kind === 'web-images.v1') {
+          return <WebImageRow key={card.cardId} body={card.body} />;
         }
         if (card.recognized && card.kind === 'translation.v1') {
           return <TranslationCard key={card.cardId} body={card.body} />;

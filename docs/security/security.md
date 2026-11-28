@@ -86,6 +86,7 @@ Every declared platform tool, and what each policy does with it. The rows are
 | ------------------------------ | ---------------------- | ------------------------------ | -------------------------------------------------------------------------------- |
 | `web_search`                   | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
 | `search_maps`                  | asks                   | runs                           | read, reversible                                                                 |
+| `search_images`                | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
 | `show_translation`             | asks                   | runs                           | read, reversible                                                                 |
 | `world_time`                   | asks                   | runs                           | read, reversible                                                                 |
 | `convert_currency`             | asks                   | runs                           | read, reversible                                                                 |

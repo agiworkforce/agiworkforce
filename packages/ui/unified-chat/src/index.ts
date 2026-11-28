@@ -225,6 +225,7 @@ export {
   isRoutingRedirectUrl,
 } from './components/markdown/citationPublisher';
 export { FaviconImage } from './components/FaviconImage';
+export { WebImageStrip, webImageRowMatches } from './components/WebImageStrip';
 
 export {
   LocalByokHandoffDialog,

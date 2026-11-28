@@ -27,6 +27,7 @@ export const RATE_CARD_FEATURES = [
   'web_search_grounding',
   'web_search_anthropic',
   'web_search_openai',
+  'web_search_images_perplexity',
   'places_text_search',
   'image_generation_openai_low',
   'image_generation_openai_medium',
@@ -64,6 +65,7 @@ const AGENTIC_SEARCH_FEATURES: ReadonlySet<string> = new Set<RateCardFeature>([
   'web_search_grounding',
   'web_search_anthropic',
   'web_search_openai',
+  'web_search_images_perplexity',
   'places_text_search',
 ]);
 
@@ -154,6 +156,16 @@ export const FEATURE_RATE_CARD: Readonly<Record<RateCardFeature, RateCardEntry>>
     includedInPlans: 'no_plan',
     source: 'https://developers.openai.com/api/docs/pricing',
     verifiedOn: '2026-09-27',
+  },
+  web_search_images_perplexity: {
+    unit: 'request',
+    providerCogsMicrousd: 3_000,
+    providerCogsBasis: 'rate_card',
+    includedInPlans: 'no_plan',
+    source:
+      'https://docs.perplexity.ai/docs/getting-started/pricing ($2.50 per 1,000 image_search calls, plus about $0.0002 of model tokens measured per call)',
+    verifiedOn: '2026-11-27',
+    estimate: true,
   },
   places_text_search: {
     unit: 'request',
@@ -397,6 +409,7 @@ export const FEATURE_RATE_CARD: Readonly<Record<RateCardFeature, RateCardEntry>>
 export const RATE_CARD_PROVIDER_COGS_ENV = {
   web_search_perplexity: 'AGI_PERPLEXITY_SEARCH_MICROUSD_PER_CALL',
   web_search_grounding: 'AGI_GOOGLE_GROUNDING_MICROUSD_PER_CALL',
+  web_search_images_perplexity: 'AGI_PERPLEXITY_IMAGE_SEARCH_MICROUSD_PER_CALL',
   places_text_search: 'AGI_PLACES_SEARCH_MICROUSD_PER_CALL',
   object_storage_gib_month: 'AGI_OBJECT_STORAGE_MICROUSD_PER_GIB_MONTH',
   database_compute_second: 'AGI_DATABASE_COMPUTE_MICROUSD_PER_SECOND',

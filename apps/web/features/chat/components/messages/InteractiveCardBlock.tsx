@@ -39,6 +39,7 @@ import { QuizCard } from './cards/QuizCard';
 import { StockQuoteCard } from './cards/StockQuoteCard';
 import { TranslationCard } from './cards/TranslationCard';
 import { WeatherCard } from './cards/WeatherCard';
+import { WebImageStrip } from '@agiworkforce/unified-chat';
 
 type WebCardRegistry = {
   readonly [K in WebInteractiveCardKind]: NonNullable<InteractiveCardRegistry<React.ReactNode>[K]>;
@@ -79,6 +80,7 @@ const WEB_CARD_REGISTRY: WebCardRegistry = {
   'quiz.v1': ({ body }) => <QuizCard body={body} />,
   'stock-quote.v1': ({ body }) => <StockQuoteCard body={body} />,
   'translation.v1': ({ body }) => <TranslationCard body={body} />,
+  'web-images.v1': ({ body }) => <WebImageStrip body={body} />,
 };
 
 function openMapSearchProviderUrl(value: string): void {

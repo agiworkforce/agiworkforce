@@ -60,6 +60,11 @@ import {
   QUIZ_PROMPT_MAX_LENGTH,
   QUIZ_TITLE_MAX_LENGTH,
   TRANSLATION_CARD_LIMITS,
+  WEB_IMAGES_MAX_IMAGES,
+  WEB_IMAGES_QUERY_MAX_LENGTH,
+  WEB_IMAGES_TITLE_MAX_LENGTH,
+  WEB_IMAGE_MAX_DIMENSION_PX,
+  WEB_IMAGE_TITLE_MAX_LENGTH,
 } from '@agiworkforce/types';
 
 export { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl };
@@ -718,6 +723,29 @@ export const TranslationCardBodySchema = z
   })
   .strict();
 
+const WebImageDimension = z.number().int().positive().max(WEB_IMAGE_MAX_DIMENSION_PX);
+
+export const WebImagesCardBodySchema = z
+  .object({
+    query: z.string().trim().min(1).max(WEB_IMAGES_QUERY_MAX_LENGTH),
+    title: z.string().trim().min(1).max(WEB_IMAGES_TITLE_MAX_LENGTH).optional(),
+    images: z
+      .array(
+        z
+          .object({
+            imageUrl: HttpsUrlSchema,
+            sourceUrl: HttpsUrlSchema,
+            title: z.string().trim().min(1).max(WEB_IMAGE_TITLE_MAX_LENGTH),
+            width: WebImageDimension.optional(),
+            height: WebImageDimension.optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(WEB_IMAGES_MAX_IMAGES),
+  })
+  .strict();
+
 export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | null {
   const envelope = InteractiveCardEnvelopeSchema.safeParse(
     (payload as { card?: unknown } | null | undefined)?.card,
@@ -753,7 +781,9 @@ export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | n
                       ? QuizCardBodySchema.safeParse(rawBody)
                       : kind === 'translation.v1'
                         ? TranslationCardBodySchema.safeParse(rawBody)
-                        : McpAppCardBodySchema.safeParse(rawBody);
+                        : kind === 'web-images.v1'
+                          ? WebImagesCardBodySchema.safeParse(rawBody)
+                          : McpAppCardBodySchema.safeParse(rawBody);
   if (!parsed.success) return { ...common, recognized: false, kind };
 
   return { ...common, recognized: true, kind, body: parsed.data } as InteractiveCard;

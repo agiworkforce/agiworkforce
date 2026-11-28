@@ -521,6 +521,7 @@ import {
   MAP_SEARCH_TOOL_NAME,
 } from '@/lib/services/map-search-tool-service';
 import { buildPlacesCard } from '@/lib/places/places-card';
+import { executeImageSearchTool, isImageSearchTool } from '@/lib/web-search/image-search-tool';
 import {
   executePlacesSearch,
   formatPlacesResultForModel,
@@ -1005,6 +1006,7 @@ export function resolveToolRetrySafety(toolName: string): CloudAgentToolRetrySaf
     isTimeTool(toolName) ||
     isTranslationTool(toolName) ||
     isPlacesSearchTool(toolName) ||
+    isImageSearchTool(toolName) ||
     isItineraryTool(toolName) ||
     isProductComparisonTool(toolName) ||
     isClarifyTool(toolName) ||
@@ -1079,6 +1081,7 @@ function canonicalToolCategory(
   if (isTimeTool(toolName)) return 'other';
   if (isTranslationTool(toolName)) return 'other';
   if (isPlacesSearchTool(toolName)) return 'web-search';
+  if (isImageSearchTool(toolName)) return 'other';
   if (isItineraryTool(toolName)) return 'other';
   if (isProductComparisonTool(toolName)) return 'other';
   if (isClarifyTool(toolName)) return 'other';
@@ -2933,6 +2936,29 @@ async function runMcpTool(
     return card ? { content, isError: false, interactiveCard: card } : { content, isError: false };
   }
 
+  if (isImageSearchTool(toolCall.qualifiedName)) {
+    if (!availableTools.has(toolCall.qualifiedName)) {
+      return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
+    }
+    const billing = placesSearchBilling(executionContext);
+    const outcome = await executeImageSearchTool(toolCall.args, {
+      toolCallId: toolCall.id,
+      turnRef: executionContext?.turnRef ?? executionContext?.requestId,
+      signal: executionContext?.signal,
+      ...(billing ? { billing } : {}),
+    });
+    if (outcome.ok) {
+      return { content: outcome.content, isError: false, interactiveCard: outcome.card };
+    }
+    return outcome.withoutPhotos
+      ? { content: outcome.content, isError: false }
+      : {
+          content: outcome.content,
+          isError: true,
+          ...(outcome.unaffordable ? { unavailable: true } : {}),
+        };
+  }
+
   if (isItineraryTool(toolCall.qualifiedName)) {
     if (!availableTools.has(toolCall.qualifiedName)) {
       return { content: `Unknown tool: ${toolCall.qualifiedName}`, isError: true };
@@ -3481,6 +3507,7 @@ export function isToolOffered(
     isTimeTool(qualifiedName) ||
     isTranslationTool(qualifiedName) ||
     isPlacesSearchTool(qualifiedName) ||
+    isImageSearchTool(qualifiedName) ||
     isItineraryTool(qualifiedName) ||
     isProductComparisonTool(qualifiedName) ||
     isClarifyTool(qualifiedName) ||

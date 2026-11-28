@@ -118,7 +118,6 @@ import {
   MANAGED_CLOUD_TOOL_LOOP_HEADER,
   CloudToolApprovalProjectionSchema,
   DEVICE_STEP_RESUME_PATH,
-  FREE_QUOTA_FALLBACK_REQUEST_KEY,
   TOOL_APPROVAL_RESUME_PATH,
   TOOL_INPUT_RESUME_PATH,
   type ManagedCloudAgentRunHandle,
@@ -1330,6 +1329,7 @@ export const WEB_INTERACTIVE_CARD_KINDS = [
   'quiz.v1',
   'stock-quote.v1',
   'translation.v1',
+  'web-images.v1',
 ] as const satisfies readonly KnownInteractiveCardKind[];
 
 export type WebInteractiveCardKind = (typeof WEB_INTERACTIVE_CARD_KINDS)[number];
@@ -4682,7 +4682,6 @@ export function useChatStream(
               stream: true,
               [INTERACTIVE_CARD_REQUEST_KEY]: WEB_INTERACTIVE_CARD_CAPABILITY,
               [PAST_CHAT_LINKS_REQUEST_KEY]: true,
-              [FREE_QUOTA_FALLBACK_REQUEST_KEY]: turnRoute.handoffReason ? undefined : true,
               temperature: options.temperature,
               max_tokens: options.maxTokens,
               web_search: freeQuotaChatTurn

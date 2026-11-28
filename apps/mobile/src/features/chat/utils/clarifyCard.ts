@@ -14,6 +14,7 @@ export const MOBILE_INTERACTIVE_CARD_CAPABILITY: InteractiveCardClientCapability
     'answer-ui.v1',
     'product-comparison.v1',
     'translation.v1',
+    'web-images.v1',
   ],
   canRespond: true,
 };

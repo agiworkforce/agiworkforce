@@ -26,6 +26,7 @@ export const KNOWN_INTERACTIVE_CARD_KINDS = [
   'quiz.v1',
   'stock-quote.v1',
   'translation.v1',
+  'web-images.v1',
 ] as const;
 export type KnownInteractiveCardKind = (typeof KNOWN_INTERACTIVE_CARD_KINDS)[number];
 
@@ -46,6 +47,7 @@ export const LEADING_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[]
   'places.v1',
   'product-comparison.v1',
   'stock-quote.v1',
+  'web-images.v1',
 ];
 
 export function interactiveCardRendersBeforeProse(kind: string): boolean {
@@ -238,6 +240,28 @@ export interface ImageCardBody {
   images: ImageCardImage[];
   aspectRatio?: string;
   model?: string;
+}
+
+export const WEB_IMAGES_CARD_KIND = 'web-images.v1';
+export const WEB_IMAGES_TOOL_NAME = 'search_images';
+export const WEB_IMAGES_MAX_IMAGES = 6;
+export const WEB_IMAGES_QUERY_MAX_LENGTH = 300;
+export const WEB_IMAGES_TITLE_MAX_LENGTH = 120;
+export const WEB_IMAGE_TITLE_MAX_LENGTH = 300;
+export const WEB_IMAGE_MAX_DIMENSION_PX = 100_000;
+
+export interface WebImage {
+  imageUrl: string;
+  sourceUrl: string;
+  title: string;
+  width?: number;
+  height?: number;
+}
+
+export interface WebImagesCardBody {
+  query: string;
+  title?: string;
+  images: WebImage[];
 }
 
 export const MAP_SEARCH_QUERY_MAX_LENGTH = 300;
@@ -519,6 +543,11 @@ export type KnownInteractiveCard =
       recognized: true;
       kind: 'translation.v1';
       body: TranslationCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'web-images.v1';
+      body: WebImagesCardBody;
     });
 
 export interface UnrecognizedInteractiveCard extends InteractiveCardCommon {

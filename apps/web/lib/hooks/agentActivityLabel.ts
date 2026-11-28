@@ -5,6 +5,7 @@ import {
   ITINERARY_TOOL_NAME,
   PLACES_SEARCH_TOOL_NAME,
   PRODUCT_COMPARISON_TOOL_NAME,
+  WEB_IMAGES_TOOL_NAME,
   type AgentEventToolCategory,
 } from '@agiworkforce/types';
 
@@ -29,6 +30,7 @@ const COMPARING_PRODUCTS_LABEL = 'Comparing products';
 const LAYING_OUT_ANSWER_LABEL = 'Laying out the answer';
 const CREATING_IMAGE_LABEL = 'Creating image';
 const EDITING_IMAGE_LABEL = 'Editing image';
+const FINDING_IMAGES_LABEL = 'Finding images';
 const READING_FILE_FALLBACK_LABEL = 'Reading a file';
 const READING_PAGE_FALLBACK_LABEL = 'Reading a web page';
 const SEARCHING_WEB_FALLBACK_LABEL = 'Searching the web';
@@ -61,6 +63,7 @@ function deriveToolLabel(
   if (name === ANSWER_UI_TOOL_NAME) return LAYING_OUT_ANSWER_LABEL;
   if (name === GENERATE_IMAGE_TOOL_NAME) return CREATING_IMAGE_LABEL;
   if (name === EDIT_IMAGE_TOOL_NAME) return EDITING_IMAGE_LABEL;
+  if (name === WEB_IMAGES_TOOL_NAME) return FINDING_IMAGES_LABEL;
   if (MAP_SEARCH_TOOL_NAMES.has(name)) return LOOKING_UP_PLACE_LABEL;
   if (WEB_SEARCH_TOOL_NAMES.has(name) || category === 'web-search') {
     return argument ? `Searching the web for ${argument}` : SEARCHING_WEB_FALLBACK_LABEL;

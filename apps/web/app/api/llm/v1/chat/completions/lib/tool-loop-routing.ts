@@ -21,6 +21,7 @@ import {
   ITINERARY_TOOL_NAME,
   PLACES_SEARCH_TOOL_NAME,
   PRODUCT_COMPARISON_TOOL_NAME,
+  WEB_IMAGES_TOOL_NAME,
   isImageChatToolName,
 } from '@agiworkforce/types';
 import {
@@ -107,7 +108,8 @@ export function classifyToolLoopInputs(
       isTranslationTool(name) ||
       isCurrencyTool(name) ||
       isQuizTool(name) ||
-      isStockQuoteTool(name),
+      isStockQuoteTool(name) ||
+      name === WEB_IMAGES_TOOL_NAME,
   );
   const hasImageTools = names.some(isImageChatToolName);
   // A device step is carried out by the user's own machine while the loop is
