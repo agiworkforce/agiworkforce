@@ -7343,10 +7343,11 @@ export async function* runToolLoop(
         return;
       }
       step++;
-      // A chat turn has no step-budget checkpoint to pause at, so its last step is an answer
-      // step: the model keeps its tools in view (a thread that holds tool calls must declare
-      // them) but may not call one, and replies from the results it has rather than the turn
-      // ending on a step-limit error. A caller-tool run keeps its last step for the client.
+      // A run with no step-budget checkpoint to pause at (chat, Work, schedules and artifact
+      // runs alike, as no caller wires one today) makes its last step an answer step: the model
+      // keeps its tools in view (a thread that holds tool calls must declare them) but may not
+      // call one, and replies from the results it has instead of the run ending on a step-limit
+      // error. A caller-tool run keeps its last step for the client.
       const finalAnswerStep =
         step === maxSteps && maxSteps > 1 && !options.onStepBudgetCheckpoint && !callerContinuation;
       if (finalAnswerStep) {
