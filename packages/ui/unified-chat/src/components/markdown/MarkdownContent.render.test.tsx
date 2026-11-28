@@ -399,21 +399,21 @@ describe('MarkdownContent table chrome', () => {
     expect(region.querySelector('table')?.className.split(/\s+/)).toContain('w-full');
   });
 
-  it('keeps the table actions out of the flow on a hover screen so the table sits under the text', () => {
+  it('gives the table actions their own row, so revealing them covers no text above the table', () => {
     const { container } = render(<MarkdownContent content={markdown} />);
     const actions = container.querySelector('[data-markdown-table-actions]');
     const classes = actions?.className.split(/\s+/) ?? [];
     expect(classes).toEqual(
       expect.arrayContaining([
-        'absolute',
-        'bottom-full',
         'opacity-0',
         'pointer-events-none',
         'group-hover/table:opacity-100',
         'group-focus-within/table:opacity-100',
-        '[@media(hover:none)]:static',
+        '[@media(hover:none)]:opacity-100',
       ]),
     );
+    expect(classes).not.toContain('absolute');
+    expect(classes).not.toContain('bottom-full');
     expect(actions?.querySelector('button[aria-label="Copy table"]')).not.toBeNull();
     expect(actions?.querySelector('button[aria-label="Expand table"]')).not.toBeNull();
   });

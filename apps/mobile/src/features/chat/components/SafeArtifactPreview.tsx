@@ -114,11 +114,11 @@ export function SafeArtifactPreview({
   }
   const mermaidRuntime = useMermaidRuntime(isMermaid);
   const html = useMemo(() => {
-    if (!isMermaid) return buildSandboxedArtifactHtml(content, kind);
+    if (!isMermaid) return buildSandboxedArtifactHtml(content, kind, scrollEnabled === false);
     return mermaidRuntime && 'runtime' in mermaidRuntime
       ? buildMermaidPreviewHtml(content, mermaidRuntime.runtime, appearance)
       : null;
-  }, [content, kind, isMermaid, appearance, mermaidRuntime]);
+  }, [content, kind, isMermaid, appearance, mermaidRuntime, scrollEnabled]);
   const reportsDiagram = isMermaid && Boolean(onDiagramRendered || onDiagramFailed);
 
   const handleMessage = useCallback(

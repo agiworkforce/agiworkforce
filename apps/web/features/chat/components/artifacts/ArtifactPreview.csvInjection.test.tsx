@@ -136,4 +136,18 @@ describe('ArtifactPreview · Download source', () => {
     expect(file.body).toBe('const total = -1 + 2;');
     expect(file.mime).toBe('text/plain');
   });
+
+  it('offers one download of an html artifact and writes its source untouched', () => {
+    const html = '<h1>Hi</h1><script>const n = 1;</script>';
+    render(
+      <ArtifactPreview
+        artifact={{ id: 'page-1', type: 'html', title: 'Landing', content: html }}
+      />,
+    );
+    fireEvent.keyDown(screen.getByLabelText('Download artifact'), { key: 'Enter' });
+    expect(screen.queryByRole('menuitem', { name: 'Download as HTML' })).toBeNull();
+    const file = clickAndCapture('Download source (.html)');
+    expect(file.filename).toBe('Landing.html');
+    expect(file.body).toBe(html);
+  });
 });

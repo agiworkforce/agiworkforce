@@ -8,6 +8,7 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { sourceDisplayHost, sourceFaviconUrl } from '../../utils/research-sources';
 import { humanizeToolName } from '../messages/ToolTimeline';
+import { lineageTabs } from '../artifacts/artifact-lineage';
 
 export type TaskDockStepStatus =
   | 'pending'
@@ -354,7 +355,7 @@ export function buildTaskDockSummary({
     });
   }
 
-  for (const artifact of artifacts) addOutput(outputs, outputFromArtifact(artifact));
+  for (const tab of lineageTabs(artifacts)) addOutput(outputs, outputFromArtifact(tab.artifact));
 
   for (const message of messages) {
     const replayWorkMode = message.metadata?.sendReplay?.workMode;
