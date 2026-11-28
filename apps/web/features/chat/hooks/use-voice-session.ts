@@ -61,6 +61,7 @@ const EXTEND_LEAD_MS = 15_000;
 const EXTEND_RETRY_MS = 10_000;
 const FIRST_EXTENSION_BLOCK = 2;
 const CALL_CLOCK_TICK_MS = 1_000;
+const PAGE_HIDDEN_REASON = 'page_hidden';
 
 interface SessionBudget {
   session: LiveVoiceSession;
@@ -502,8 +503,15 @@ export function endLiveVoiceSession(reason: string): void {
   owner?.authority.retire();
 }
 
+function endLiveVoiceSessionOnPageHide(): void {
+  const { session, owner } = controller;
+  if (session && owner) void settleSession(session, { reason: PAGE_HIDDEN_REASON, seconds: null });
+  endLiveVoiceSession(PAGE_HIDDEN_REASON);
+}
+
 export function exitVoiceSession(): void {
   controller.paused = false;
+  controller.clock = INITIAL_VOICE_CALL_CLOCK;
   useVoiceSessionStore.getState().setPaused(false);
   endLiveVoiceSession('close_requested');
   useVoiceSessionStore.getState().dispatch({ type: VOICE_SESSION_EVENT.exit });
@@ -538,6 +546,17 @@ interface LiveVoiceStartSettings {
 function currentVoiceSettings(): LiveVoiceStartSettings {
   const { voice, language, pace, reasoning } = useVoiceSessionStore.getState();
   return { voice, language: language || null, pace, reasoning };
+}
+
+async function microphonePermissionDenied(): Promise<boolean> {
+  const permissions = typeof navigator === 'undefined' ? undefined : navigator.permissions;
+  if (!permissions?.query) return false;
+  try {
+    const status = await permissions.query({ name: 'microphone' as PermissionName });
+    return status.state === 'denied';
+  } catch {
+    return false;
+  }
 }
 
 function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVoiceSession> {
@@ -586,6 +605,10 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
   const startedWithoutConversation = owner.conversationId === null;
   const operation = Promise.resolve()
     .then(async () => {
+      owner.authority.assertCurrent();
+      if (await microphonePermissionDenied()) {
+        throw new LiveVoiceSessionError(LIVE_SESSION_MESSAGE.microphoneDenied, 'microphone_denied');
+      }
       owner.authority.assertCurrent();
       const conversationId =
         owner.conversationId ??
@@ -929,7 +952,7 @@ export function useVoiceSession({
 
   useEffect(() => {
     if (!active) return undefined;
-    const onPageHide = () => endLiveVoiceSession('page_hidden');
+    const onPageHide = () => endLiveVoiceSessionOnPageHide();
     window.addEventListener('pagehide', onPageHide);
     window.addEventListener('online', retryVoiceReconnectNow);
     return () => {
