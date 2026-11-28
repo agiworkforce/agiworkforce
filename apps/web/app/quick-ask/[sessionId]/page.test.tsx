@@ -26,11 +26,17 @@ async function titleFor(sessionId: string) {
 }
 
 describe('/quick-ask/[sessionId]', () => {
-  it('renders the compact chat root', () => {
-    render(<Page />);
+  it('renders the compact chat root', async () => {
+    render(await Page({ params: Promise.resolve({ sessionId: CONVERSATION_ID }) }));
 
     expect(screen.getByTestId('quick-ask-chat')).toBeVisible();
     expect(mocks.webChatRoot).toHaveBeenLastCalledWith({ compact: true });
+  });
+
+  it('answers not found for an address that is not a conversation id', async () => {
+    await expect(Page({ params: Promise.resolve({ sessionId: 'scheduled' }) })).rejects.toThrow(
+      'NEXT_HTTP_ERROR_FALLBACK;404',
+    );
   });
 });
 

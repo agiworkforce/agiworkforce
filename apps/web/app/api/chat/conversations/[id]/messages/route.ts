@@ -15,6 +15,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { buildPage, clampPageSize, decodeKeysetCursor, keysetSql } from '@/lib/identity/pagination';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { persistConversationMessage } from './lib/persist-message';
+import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -47,7 +48,7 @@ async function handleListMessages(request: NextRequest, context: RouteContext) {
   if (rateLimitResponse) return rateLimitResponse;
 
   const { db, userId, organizationId } = await getUserScopedDb(request);
-  const { id: conversationId } = await context.params;
+  const conversationId = requireConversationRouteId((await context.params).id);
   await assertConversationReadable(db, { conversationId, userId, organizationId });
 
   const url = new URL(request.url);
@@ -105,7 +106,7 @@ async function handleSendMessage(request: NextRequest, context: RouteContext) {
   const rateLimitResponse = await withRateLimit(request, 'chat-message');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId } = await context.params;
+  const conversationId = requireConversationRouteId((await context.params).id);
 
   let rawBody: unknown;
   try {

@@ -17,6 +17,7 @@ import {
   forkConversation,
   listConversationBranchGroups,
 } from '@/lib/services/conversation-branch-service';
+import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
 
 export const runtime = 'nodejs';
 
@@ -26,7 +27,7 @@ async function handleGet(request: NextRequest, context: RouteContext): Promise<N
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation-read');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { id: conversationId } = await context.params;
+  const conversationId = requireConversationRouteId((await context.params).id);
   const { db, userId } = await getUserScopedDb(request);
   const groups = await listConversationBranchGroups(db, userId, conversationId);
 
@@ -40,6 +41,8 @@ async function handleCreate(request: NextRequest, context: RouteContext): Promis
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
+  const sourceConversationId = requireConversationRouteId((await context.params).id);
+
   const parsed = ManagedCloudCreateConversationBranchRequestSchema.safeParse(
     await request.json().catch(() => null),
   );
@@ -47,7 +50,6 @@ async function handleCreate(request: NextRequest, context: RouteContext): Promis
     throw createError.validation('A valid messageId and requestId are required');
   }
 
-  const { id: sourceConversationId } = await context.params;
   const { db, userId } = await getUserScopedDb(request);
   const conversation = await forkConversation(db, userId, {
     sourceConversationId,
