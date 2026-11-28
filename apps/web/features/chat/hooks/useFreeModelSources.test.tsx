@@ -24,19 +24,28 @@ function pending(): Promise<Response> {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('useFreeModelSources', () => {
-  it('loads each source on its own and hides one the account is not offered', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) =>
-        url === FREE_QUOTA_CATALOGUE_PATH ? respond(200, CATALOGUE) : respond(403),
-      ),
+  it('loads the free quota catalogue and nothing else', async () => {
+    const fetcher = vi.fn(async (url: string) =>
+      url === FREE_QUOTA_CATALOGUE_PATH ? respond(200, CATALOGUE) : respond(403),
     );
+    vi.stubGlobal('fetch', fetcher);
     const { result } = renderHook(() => useFreeModelSources(true));
 
     expect(result.current.quota.status).toBe('loading');
     await waitFor(() => expect(result.current.quota.status).toBe('ready'));
     expect(result.current.quota.catalogue).toEqual(CATALOGUE);
-    await waitFor(() => expect(result.current.experiential.status).toBe('hidden'));
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([FREE_QUOTA_CATALOGUE_PATH]);
+    expect(Object.keys(result.current)).toEqual(['quota']);
+  });
+
+  it('hides the catalogue when the account is not offered it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respond(403)),
+    );
+    const { result } = renderHook(() => useFreeModelSources(true));
+
+    await waitFor(() => expect(result.current.quota.status).toBe('hidden'));
   });
 
   it('does not fetch while the picker is closed', () => {
@@ -44,19 +53,6 @@ describe('useFreeModelSources', () => {
     vi.stubGlobal('fetch', fetcher);
     renderHook(() => useFreeModelSources(false));
     expect(fetcher).not.toHaveBeenCalled();
-  });
-
-  it('does not let a slow source hold back the other', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) =>
-        url === FREE_QUOTA_CATALOGUE_PATH ? pending() : Promise.resolve(respond(200, CATALOGUE)),
-      ),
-    );
-    const { result } = renderHook(() => useFreeModelSources(true));
-
-    await waitFor(() => expect(result.current.experiential.status).toBe('ready'));
-    expect(result.current.quota.status).toBe('loading');
   });
 
   it('reports a failure and loads again on retry', async () => {

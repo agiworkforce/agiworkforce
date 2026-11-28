@@ -73,6 +73,17 @@
       "reference": "test:unit",
       "reason": "An example of a command a user's own repository instruction file may tell the coding agent to run. It is not a script of this repository.",
       "kinds": ["script"]
+    },
+    {
+      "pathPrefix": "docs/work/public-readiness-audit-2026-11-22.md",
+      "reason": "A dated file-by-file read of the tracked tree at main 22649ece43. Each backticked path names a file as it stood at that commit, so a file removed later still belongs in the inventory that recorded it; repointing or dropping the row would rewrite what the audit read.",
+      "kinds": ["md-path"]
+    },
+    {
+      "pathPrefix": "docs/research/privacy-disclosure-placement-2026-09-25.md",
+      "reference": "apps/web/lib/compliance/free-plan-training-disclosure.ts",
+      "reason": "Dated research verified on 2026-09-25 names the Free plan training disclosure that owned the notice then. The notice and this file were removed on the owner's decision of 2026-11-27; the research records what was placed where on its date and is not current guidance.",
+      "kinds": ["md-path"]
     }
   ],
   "knownContradictions": [],

@@ -53,7 +53,7 @@ import { ImageMaskDialog, type ImageMaskResult } from './ImageMaskDialog';
 import { ComposerFooter } from './ComposerFooter';
 import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { WorkUsageCard } from '../WorkUsageCard';
-import { freeQuotaSelection, promotionalChatToolConflict } from '../../lib/free-quota-selection';
+import { freeQuotaSelection } from '../../lib/free-quota-selection';
 import { useFreeModelPromotion } from '@features/chat/hooks/use-free-model-promotion';
 import {
   freeModelAttachmentKind,
@@ -694,7 +694,6 @@ const SEND_REASON = {
   unavailable: 'Sending is unavailable right now.',
   modelUnavailable: 'The selected model is unavailable, so this message cannot be sent.',
   attachmentConflict: 'This attachment cannot be sent with the mode that is on.',
-  promotionalToolConflict: 'This free model cannot use the requested tool. Choose Free Auto first.',
   searchAllowanceChecking: 'Checking whether Free web search is available for this account.',
   searchAllowanceExhausted: 'This Free account has reached its web-search allowance.',
   offline: 'You are offline. Your draft is saved here and can be sent after you reconnect.',
@@ -1610,17 +1609,6 @@ const ChatComposerNewComponent = ({
   const modelSupportsOfficeCreation =
     !restrictedFreeChat &&
     (isAutoSelected || handsOverToAuto || (selectedModelCaps?.tools ?? false));
-  const promotionalToolConflict = promotionalChatToolConflict(
-    mediaModeActive ? null : composerSelectedModelId,
-    message,
-    {
-      webSearchEnabled,
-      codeExecutionEnabled,
-      needsTools: Boolean(
-        selectedSkillName || selectedMcpContext || officeCreationEnabled || researchEnabled,
-      ),
-    },
-  );
   const draftCommand = handsOverToAuto ? splitSlashCommand(message)?.token.toLowerCase() : null;
   const handoffSearchRequested = draftCommand === 'search' && autoSearchConfigured;
   const handoffReason = mediaModeActive
@@ -1644,8 +1632,7 @@ const ChatComposerNewComponent = ({
   const checkFreeSearchAllowance =
     isFreeBillingPlanTier(entitlementTier) &&
     !promotedModelSelected &&
-    ((explicitSearchRequest && (modelSupportsSearch || promotionalToolConflict === 'web_search')) ||
-      handoffReason === 'free_model_web_search');
+    ((explicitSearchRequest && modelSupportsSearch) || handoffReason === 'free_model_web_search');
   const { allowance: searchAllowance, retry: retrySearchAllowance } = useSearchAllowance(
     checkFreeSearchAllowance,
     billingUserId,
@@ -3565,7 +3552,6 @@ const ChatComposerNewComponent = ({
       }
       if (disabled) return;
       if (hasAttachmentConflict) return;
-      if (promotionalToolConflict) return;
       if (searchAllowanceBlocksSend) return;
       if (localAttachmentConflict) return;
       if (localProjectConflict) return;
@@ -3983,7 +3969,6 @@ const ChatComposerNewComponent = ({
       isTurnActive,
       disabled,
       hasAttachmentConflict,
-      promotionalToolConflict,
       searchAllowanceBlocksSend,
       localAttachmentConflict,
       localProjectConflict,
@@ -4804,7 +4789,6 @@ const ChatComposerNewComponent = ({
       return SEND_REASON.searchAllowanceChecking;
     if (searchAllowance.status === 'exhausted' && checkFreeSearchAllowance)
       return SEND_REASON.searchAllowanceExhausted;
-    if (promotionalToolConflict) return SEND_REASON.promotionalToolConflict;
     return undefined;
   }, [
     usageBlock,
@@ -4816,7 +4800,6 @@ const ChatComposerNewComponent = ({
     hasAttachmentConflict,
     localAttachmentConflict,
     localProjectConflict,
-    promotionalToolConflict,
     checkFreeSearchAllowance,
     searchAllowance.status,
     online,
@@ -5351,8 +5334,6 @@ const ChatComposerNewComponent = ({
           Your Free plan has used its {searchAllowance.limit} web searches in the last{' '}
           {searchAllowance.windowDays} days. You can keep chatting without web search or try again
           when an earlier search leaves that rolling window.
-          {promotionalToolConflict === 'web_search' &&
-            ' This model cannot search; choose Free Auto when search is available again.'}
         </div>
       )}
 
@@ -5381,37 +5362,6 @@ const ChatComposerNewComponent = ({
         )}
 
       <FreeModelTurnNotes notes={freeModelNotes} />
-
-      {promotionalToolConflict &&
-        !hasAttachmentConflict &&
-        !(
-          promotionalToolConflict === 'web_search' &&
-          (searchAllowance.status === 'checking' || searchAllowance.status === 'exhausted')
-        ) && (
-          <div
-            role="alert"
-            className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
-          >
-            <p className="text-foreground">
-              {promotionalToolConflict === 'web_search'
-                ? 'This free model cannot search the web or open pages.'
-                : promotionalToolConflict === 'code_execution'
-                  ? 'This free model cannot run code in the sandbox.'
-                  : 'This free model cannot use the selected tools.'}{' '}
-              Use Free Auto for this request. Your draft will stay here until you send it.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                const autoModelId = getAllowedAutoModesForTier(subscriptionTier)[0];
-                if (autoModelId) void selectCompatibleModel(autoModelId);
-              }}
-              className="mt-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
-            >
-              Use Free Auto
-            </button>
-          </div>
-        )}
 
       {hasAttachmentConflict && (
         <div
@@ -6232,7 +6182,6 @@ const ChatComposerNewComponent = ({
                     (sendButtonMode !== 'stop' &&
                       (online === false ||
                         hasAttachmentConflict ||
-                        Boolean(promotionalToolConflict) ||
                         searchAllowanceBlocksSend ||
                         mediaAttachmentConflict ||
                         imageEditConflict ||

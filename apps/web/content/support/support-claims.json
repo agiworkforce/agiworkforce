@@ -6546,42 +6546,43 @@
       ]
     },
     {
-      "id": "privacy-free-plan-providers-may-train",
+      "id": "privacy-free-plan-default-on-developer-route",
       "doc": "privacy-controls",
       "section": "What is stored where",
       "kind": "prose",
-      "sentence": "On the {{PLAN.free}} plan, AGI picks the provider for the default model, a chat on another model the plan includes goes to that model's provider, and some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "sentence": "On the {{PLAN.free}} plan, the default model runs on its developer's own route.",
       "implementation": [
-        "packages/contracts/compliance/src/free-plan-training-disclosure.ts#FREE_PLAN_TRAINING_SIGNUP_STATEMENT",
-        "apps/web/features/settings/sections/PrivacySection.tsx",
-        "apps/web/lib/services/free-lane/free-quota-fallback.ts#serveFreeQuotaFirst",
-        "packages/ai/model-registry/catalog/routing-policies.json#fast_anthropic"
+        "packages/ai/model-registry/catalog/routing-policies.json#free_workhorse",
+        "apps/web/app/api/llm/v1/chat/completions/route.ts#dispatchChatCompletions(request, authResult),"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/__tests__/api/model-tiers.test.ts",
-          "name": "gives Free the fast OpenAI and fast Anthropic models, with Auto still on the fast OpenAI one"
+          "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
+          "name": "names OpenAI because the Free plan default model is an OpenAI model on its direct route"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.free-model-promotion.test.ts",
-          "name": "answers a Free pick of the fast Anthropic model on that model, metered on the Free windows, once the promotion refuses it"
-        },
-        {
-          "kind": "copy",
-          "file": "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-          "text": "terms may allow training on what you send"
-        },
+          "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
+          "name": "sends a Free Auto turn straight to the Free plan model, with no free quota lane first"
+        }
+      ]
+    },
+    {
+      "id": "privacy-providers-may-train",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "On every plan a turn that fails can be retried through OpenRouter, and some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#const routeRetryAttempt",
+        "apps/web/features/settings/sections/PrivacySection.tsx"
+      ],
+      "proof": [
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/PrivacySection.tsx",
           "text": "Only use models that do not train on your chats"
-        },
-        {
-          "kind": "copy",
-          "file": "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-          "text": "AGI picks the provider for the default model"
         }
       ]
     },

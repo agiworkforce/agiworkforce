@@ -29,7 +29,6 @@ vi.mock('@agiworkforce/unified-chat', () => ({}));
 import { cleanupAllStores, useAuthStore } from './authentication-store';
 import { useMediaStore } from './media-store';
 import { authService } from '@shared/services/authentication-manager';
-import { FREE_PLAN_TRAINING_NOTICE_STORAGE_KEY } from '@/features/chat/components/FreePlanTrainingNotice';
 
 import {
   beginPublicationCleanup,
@@ -44,6 +43,7 @@ function openPublicationLease() {
   return lease;
 }
 
+const DISMISSED_NOTICE_KEY = 'agi.notice.free-plan-training';
 const publicationDetails = {
   shareUrl: 'https://agiworkforce.com/shared-artifact/aaaaaaaaaaaaaaaaaaaaaaaa',
   visibility: 'public' as const,
@@ -145,7 +145,7 @@ describe('sign-out storage sweep', () => {
   // Fails before TC-01: the agi. prefix swept the notice keys with everything
   // else, so a dismissed notice came back after every sign-out.
   it('keeps the notices this browser dismissed and still clears the account keys', async () => {
-    localStorage.setItem(FREE_PLAN_TRAINING_NOTICE_STORAGE_KEY, 'user_1');
+    localStorage.setItem(DISMISSED_NOTICE_KEY, 'user_1');
     localStorage.setItem('agi.notice.free-model-promotion.model-a.2026-10-25', 'user_1');
     localStorage.setItem('agi-user-profile-store', '{"name":"Ada"}');
     localStorage.setItem('agiworkforce-web-chat', '{"selectedModelId":"model-a"}');
@@ -155,7 +155,7 @@ describe('sign-out storage sweep', () => {
 
     await cleanupAllStores();
 
-    expect(localStorage.getItem(FREE_PLAN_TRAINING_NOTICE_STORAGE_KEY)).toBe('user_1');
+    expect(localStorage.getItem(DISMISSED_NOTICE_KEY)).toBe('user_1');
     expect(localStorage.getItem('agi.notice.free-model-promotion.model-a.2026-10-25')).toBe(
       'user_1',
     );

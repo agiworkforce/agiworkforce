@@ -320,7 +320,6 @@ import {
   resolvedRouteFrom,
   type ResolvedRoute,
 } from './features/side-panel/answeredModel';
-import { buildFreePlanNotices, type FreePlanNotices } from './features/side-panel/freePlanNotices';
 import { replaceComposerRange, replaceComposerText } from './features/side-panel/composerText';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import {
@@ -959,7 +958,6 @@ const editableRewrites = new EditableRewriteController({
 const SIDE_PANEL_CLIENT_INSTANCE_ID = crypto.randomUUID();
 let managedChatKeepalivePort: chrome.runtime.Port | null = null;
 let managedChatKeepaliveTimer: ReturnType<typeof setInterval> | null = null;
-let freePlanNotices: FreePlanNotices | null = null;
 let contextHandoffPreview: ContextHandoffPreviewController | null = null;
 let activeContextHandoffId: string | null = null;
 let conversationScopePromise: Promise<string> | null = null;
@@ -13360,7 +13358,6 @@ function buildUI(): void {
       if (refreshGeneration !== cloudAccountRefreshGeneration) return;
     }
     const token = authContext?.token ?? null;
-    if (ownerChanged || !token) void freePlanNotices?.update(null);
     if (!token) {
       capabilityDocument = null;
       accountIdentity = null;
@@ -13505,13 +13502,6 @@ function buildUI(): void {
 
     if (canUseBillingPlanCapability(access.subscriptionTier, 'managed_chat')) {
       presentManagedUsage(access);
-      if (authContext) {
-        void freePlanNotices?.update({
-          accountId: authContext.owner.accountId,
-          subscriptionTier: access.subscriptionTier,
-          token,
-        });
-      }
       if (managedCloudChatState !== 'ready') return;
       if (unavailableSelection !== null) {
         renderModelNotice(
@@ -15828,8 +15818,6 @@ function buildUI(): void {
     buildHelpArticleLink('temporary-chats', t('spHelpLinkTemporary')),
   );
 
-  freePlanNotices = buildFreePlanNotices();
-  inputArea.appendChild(freePlanNotices.element);
   inputArea.appendChild(usageWarningBanner);
   inputArea.appendChild(fullAccessNotice);
   inputArea.appendChild(modelNotice);

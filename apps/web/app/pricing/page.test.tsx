@@ -1211,7 +1211,6 @@ describe('PricingPage', () => {
       chats: '1',
       scheduledTasks: NOT_INCLUDED,
       sandboxes: '2 at once, 60 min each',
-      training: 'Not by AGI. Free model providers may.',
     });
     column('basic', {
       usage: INCLUDED,

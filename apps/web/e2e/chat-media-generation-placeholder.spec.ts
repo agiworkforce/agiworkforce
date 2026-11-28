@@ -42,7 +42,6 @@ const MODEL_BACKED_PATH = /^\/api\/(?:llm|media|models\/[^/]+\/completions)(?:\/
 // Under the media prefix, but it reads schema readiness and configuration only.
 const MEDIA_AVAILABILITY_PATH = '/api/media/availability';
 const FREE_CATALOGUE_ROUTE = '**/api/models/free-quota';
-const EXPERIENTIAL_CATALOGUE_ROUTE = '**/api/models/experiential-free';
 const FREE_COMPLETIONS_ROUTE = '**/api/models/free-quota/completions';
 const MESSAGES_ROUTE = '**/api/chat/conversations/*/messages';
 const VIDEO_STATUS_ROUTE = '**/api/media/video/status?*';
@@ -284,9 +283,6 @@ async function holdFreeMediaTurn(page: Page, turn: Turn, media: Buffer): Promise
   });
 
   await page.route(FREE_CATALOGUE_ROUTE, (route) => route.fulfill({ json: catalogue() }));
-  await page.route(EXPERIENTIAL_CATALOGUE_ROUTE, (route) =>
-    route.fulfill({ status: 403, json: { error: 'Available on the Free plan.' } }),
-  );
   await page.route(FILE_ROUTE, (route) =>
     route.fulfill({ status: 200, contentType: turn.contentType, body: media }),
   );

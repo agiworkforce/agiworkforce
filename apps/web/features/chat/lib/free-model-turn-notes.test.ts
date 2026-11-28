@@ -18,9 +18,6 @@ const reasoningModel = offerings.find(
     entry.identityStatus === 'exact' &&
     entry.quotaThinkingRequired === true,
 )?.[0];
-const experientialModel = offerings.find(
-  ([, entry]) => entry.provider === 'experientiallabs' && entry.quotaProbeProtocol === 'chat',
-)![0];
 
 const quiet = {
   modelId: freeModel,
@@ -106,7 +103,7 @@ describe('what the composer says a free model will not use', () => {
   );
 
   it('says nothing for a model that is not a free quota chat model', () => {
-    for (const modelId of ['auto', experientialModel, null]) {
+    for (const modelId of ['auto', null]) {
       expect(
         freeModelTurnNotes({
           ...quiet,

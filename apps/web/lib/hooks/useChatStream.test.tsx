@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import {
-  FREE_QUOTA_FALLBACK_REQUEST_KEY,
   managedCloudAgentRunPath,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
 } from '@agiworkforce/cloud-contracts';
@@ -448,7 +447,7 @@ describe('useChatStream', () => {
     expect(assistant?.metadata?.paywall).toBeUndefined();
   });
 
-  it('tells the server it shows another free model answering for Free Auto', async () => {
+  it('asks the server for no free quota model to answer for Free Auto', async () => {
     mockSseStream([{ choices: [{ delta: { content: 'Ready.' } }] }]);
     const { result } = renderHook(() => useChatStream());
     await act(async () => {
@@ -462,7 +461,7 @@ describe('useChatStream', () => {
       string,
       unknown
     >;
-    expect(body[FREE_QUOTA_FALLBACK_REQUEST_KEY]).toBe(true);
+    expect(body).not.toHaveProperty('x_free_quota_fallback');
   });
 
   it('tells the server the chat draws a link to each past chat it read (MEM-4)', async () => {

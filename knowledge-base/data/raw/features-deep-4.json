@@ -90487,14 +90487,6 @@
                   "covers": "First-token deadline behaviour of the route."
                 },
                 {
-                  "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-first.test.ts",
-                  "covers": "Free-quota-first lane."
-                },
-                {
-                  "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.free-quota-fallback.test.ts",
-                  "covers": "Free-quota fallback lane."
-                },
-                {
                   "path": "apps/web/app/api/llm/v1/chat/completions/__tests__/route.managed-failover.test.ts",
                   "covers": "Managed provider failover."
                 },

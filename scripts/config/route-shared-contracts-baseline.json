@@ -74,7 +74,6 @@
     "media/video/status",
     "mobile/agent-status",
     "mobile/feedback",
-    "models/experiential-free",
     "portal",
     "projects/[id]/export",
     "releases/[target]/[version]",

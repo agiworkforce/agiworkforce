@@ -232,24 +232,6 @@ function expiringCapacityFirst(
   );
 }
 
-export function freeQuotaChatUseOrder(
-  offerings: readonly FreeQuotaOfferingDecision[],
-  ranking: readonly string[],
-): FreeQuotaOfferingDecision[] {
-  const rank = new Map(ranking.map((key, index) => [key, index]));
-  const rankOf = (candidate: FreeQuotaOfferingDecision) =>
-    rank.get(candidate.entry.offeringKey) ?? ranking.length;
-  const thinks = (candidate: FreeQuotaOfferingDecision) =>
-    Number(candidate.offering.quotaThinkingRequired === true);
-  return [...offerings].sort(
-    (left, right) =>
-      endingSoonerFirst(left, right) ||
-      rankOf(left) - rankOf(right) ||
-      thinks(left) - thinks(right) ||
-      left.entry.offeringKey.localeCompare(right.entry.offeringKey),
-  );
-}
-
 export function freeQuotaMediaUseOrder(decisions: Pick<FreeQuotaDecisions, 'offerings'>): string[] {
   return decisions.offerings
     .filter(
@@ -276,21 +258,13 @@ export async function resolveReadyFreeQuotaOffering(
     category: ProviderOfferingCategory;
     needsImageInput: boolean;
     excludeKey?: string;
-    ranking?: readonly string[];
-    spendExpiringFirst?: boolean;
   },
 ): Promise<string | null> {
   const decisions = await resolveFreeQuotaDecisions(context, { inventory: input.inventory });
   if (!decisions) return null;
-  const candidates = input.spendExpiringFirst
-    ? freeQuotaChatUseOrder(decisions.offerings, input.ranking ?? [])
-    : input.ranking
-      ? input.ranking.flatMap((key) =>
-          decisions.offerings.filter(({ entry }) => entry.offeringKey === key),
-        )
-      : isFreeMediaCategory(input.category)
-        ? [...decisions.offerings].sort(expiringCapacityFirst)
-        : decisions.offerings;
+  const candidates = isFreeMediaCategory(input.category)
+    ? [...decisions.offerings].sort(expiringCapacityFirst)
+    : decisions.offerings;
   const byNameOnly = new Set(input.inventory.chosenOnlyByName ?? []);
   const ready = candidates.find(
     ({ entry, offering, decision }) =>

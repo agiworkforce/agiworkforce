@@ -4,18 +4,12 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
-  CHAT_NOTICE,
   CONSENT_CENTRE,
   CONSENT_SIGNALS,
   COOKIES_PAGE,
   COOKIE_CONSENT,
-  COMPLIANCE_ENTRYPOINT,
-  DISCLOSURE,
-  PRICING_PAGE,
   STORAGE_TABLE_TEST,
-  SHARED_DISCLOSURE,
   publishedCopy,
-  readStringConstant,
   runPrivacyClaimsCheck,
 } from './check-privacy-claims.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
@@ -55,14 +49,6 @@ export function readCookiePreferences() {
 `,
     [COOKIE_CONSENT_COMPONENT]: `<Switch disabled={optedOutBySignal} />`,
     [CONSENT_CENTRE]: `import { isNonEssentialConsentPurpose } from '@/lib/consent-signals';`,
-    [SHARED_DISCLOSURE]: `export const FREE_PLAN_TRAINING_DATA_DISCLOSURE = 'Not by AGI. Free model providers may.';
-`,
-    [COMPLIANCE_ENTRYPOINT]: `export { FREE_PLAN_TRAINING_DATA_DISCLOSURE } from './free-plan-training-disclosure';\n`,
-    [DISCLOSURE]: `export { FREE_PLAN_TRAINING_DATA_DISCLOSURE } from '@agiworkforce/compliance';\n`,
-    [PRICING_PAGE]: `const FREE_PLAN_TRAINING_DATA_DISCLOSURE = 'Not by AGI. Free model providers may.';
-`,
-    [CHAT_NOTICE]: `import { FREE_PLAN_TRAINING_DATA_DISCLOSURE } from '@/lib/compliance/free-plan-training-disclosure';
-`,
     [STORAGE_TABLE_TEST]: `it('names, or covers by prefix, every key the app writes', () => {});
 `,
   };
@@ -93,11 +79,6 @@ test('a tree where copy and code agree passes', () => {
 
 test('published copy is read through its JSX entities', () => {
   assert.match(publishedCopy('<strong>We honour&nbsp;GPC.</strong>'), /We honour GPC\./);
-});
-
-test('a string constant is read off its declaration', () => {
-  assert.equal(readStringConstant("const A: string = 'b';", 'A'), 'b');
-  assert.equal(readStringConstant("const A = 'b';", 'B'), null);
 });
 
 test('removing the sentence from the page fails', () => {
@@ -160,72 +141,6 @@ test('starting to read Do Not Track while the page says it is not read fails', (
   });
   assert.equal(failures.length, 1);
   assert.match(failures[0], /says the "dnt" signal is not read/);
-});
-
-test('the pricing sentence drifting from the shared constant fails', () => {
-  const failures = failuresFor((files) => {
-    files[PRICING_PAGE] = `const FREE_PLAN_TRAINING_DATA_DISCLOSURE = 'No.';\n`;
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /states "No\." where .* states "Not by AGI/);
-});
-
-test('the shared constant drifting from the pricing sentence fails', () => {
-  const failures = failuresFor((files) => {
-    files[SHARED_DISCLOSURE] =
-      `export const FREE_PLAN_TRAINING_DATA_DISCLOSURE = 'Nobody trains on anything.';\n`;
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /one sentence changed without the other/);
-});
-
-test('the web re-export of the shared disclosure is required', () => {
-  const failures = failuresFor((files) => {
-    files[DISCLOSURE] = 'export const FREE_PLAN_TRAINING_DATA_DISCLOSURE = "No.";\n';
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /no longer re-exports/);
-});
-
-test('the shared package entrypoint must export the disclosure', () => {
-  const failures = failuresFor((files) => {
-    files[COMPLIANCE_ENTRYPOINT] = 'export const unrelated = true;\n';
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /no longer exports/);
-});
-
-test('an import of the shared constant satisfies the pricing page', () => {
-  const failures = failuresFor((files) => {
-    files[PRICING_PAGE] =
-      `import { FREE_PLAN_TRAINING_DATA_DISCLOSURE } from '@/lib/compliance/free-plan-training-disclosure';\n`;
-  });
-  assert.deepEqual(failures, []);
-});
-
-test('dropping the disclosure from the pricing page entirely fails', () => {
-  const failures = failuresFor((files) => {
-    files[PRICING_PAGE] = 'const PLANS = [];\n';
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /no longer discloses free-model training/);
-});
-
-test('the chat notice restating the sentence rather than importing it fails', () => {
-  const failures = failuresFor((files) => {
-    files[CHAT_NOTICE] =
-      `const FREE_PLAN_TRAINING_DATA_DISCLOSURE = 'Not by AGI. Free model providers may.';\n`;
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /restates the disclosure instead of importing it/);
-});
-
-test('the chat notice dropping the disclosure fails', () => {
-  const failures = failuresFor((files) => {
-    files[CHAT_NOTICE] = 'export function FreePlanTrainingNotice() { return null; }\n';
-  });
-  assert.equal(failures.length, 1);
-  assert.match(failures[0], /can drift from the plan comparison/);
 });
 
 test('a missing file is reported rather than silently passing', () => {

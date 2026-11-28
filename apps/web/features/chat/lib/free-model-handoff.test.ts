@@ -34,9 +34,6 @@ const visionModel = offerings.find(
 const imageGenerator = offerings.find(
   ([, entry]) => entry.provider === 'qwen' && entry.quotaProbeProtocol === 'image-sync',
 )![0];
-const experientialModel = offerings.find(
-  ([, entry]) => entry.provider === 'experientiallabs' && entry.quotaProbeProtocol === 'chat',
-)![0];
 const FREE_AUTO = getBestAutoModeForTier('free');
 
 describe('which model answers a message sent with a free model selected', () => {
@@ -113,14 +110,13 @@ describe('which model answers a message sent with a free model selected', () => 
       mcpContext: {},
       attachments: ['file', 'image'] as const,
     };
-    for (const model of [FREE_AUTO, 'auto', imageGenerator, experientialModel]) {
+    for (const model of [FREE_AUTO, 'auto', imageGenerator]) {
       expect(routeFreeModelTurn({ model, planTier: 'free', choices: everything })).toEqual({
         model,
         requestedModel: model,
         handoffReason: null,
       });
     }
-    expect(freeQuotaChatOffering(experientialModel)).toBeNull();
     expect(freeQuotaChatOffering(imageGenerator)).toBeNull();
     expect(freeQuotaChatOffering(textModel)).toBe(freeQuotaSelection(textModel));
   });
