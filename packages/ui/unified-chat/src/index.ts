@@ -111,6 +111,7 @@ export {
   getModelPresentationLabel,
   isChatModelSelectable,
   parseDiscoveredChatModels,
+  UNAVAILABLE_MODEL_LABEL,
 } from './lib/modelInfo';
 export type { DiscoveredChatModel, DiscoveredChatModelRecord } from './lib/modelInfo';
 export {
@@ -190,6 +191,14 @@ export { toggleMarkdownTask } from './components/markdown/taskList';
 export { restoreHyphenatedLabels } from './components/markdown/checklistLabels';
 export { chartHoverText } from './components/artifact-components/chart-spec';
 export { richBlocksAsPlainText } from './components/markdown/richBlocks';
+export {
+  WritingLineageContext,
+  buildWritingLineage,
+  buildWritingLineageFromTurns,
+  isWritingRevisionRequest,
+  type WritingLineageMap,
+  type WritingTurn,
+} from './components/markdown/writingLineage';
 export { EmailSendContext, type EmailSendCapability } from './components/markdown/EmailSendContext';
 export {
   AnswerImageRendererContext,
@@ -352,6 +361,8 @@ export {
   formatResetLabel,
   readMessagePaywall,
 } from './components/MessageLimitCard';
+export { ComposerNoticeBar } from './components/ComposerNoticeBar';
+export type { ComposerNoticeBarProps } from './components/ComposerNoticeBar';
 export { UsageWarningBanner } from './components/UsageWarningBanner';
 export type { UsageWarningBannerProps } from './components/UsageWarningBanner';
 export type { MessageLimitCardProps, MessagePaywallBlock } from './components/MessageLimitCard';
@@ -479,6 +490,7 @@ export { ToolTimeline } from './components/ToolTimeline';
 export type { ToolTimelineProps } from './components/ToolTimeline';
 export {
   AgentActivityTimeline,
+  WaitingActivityLabel,
   hasCanonicalToolActivity,
   hasOpenApprovalDecision,
   settledActivityStatus,
@@ -545,6 +557,8 @@ export {
   summarizeChart,
   toChartNumber,
 } from './components/artifact-components/chart-spec';
+export { ChartViewControls } from './components/artifact-components/ChartControls';
+export type { ChartView } from './components/artifact-components/ChartControls';
 export { ChartSpecView } from './components/artifact-components/ChartSpecView';
 export type { ChartSpecViewProps } from './components/artifact-components/ChartSpecView';
 export type {

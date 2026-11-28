@@ -63,7 +63,7 @@ export function getModelPresentationLabel(modelId: string | null | undefined): s
   );
 }
 
-const UNAVAILABLE_MODEL_LABEL = 'Unavailable model';
+export const UNAVAILABLE_MODEL_LABEL = 'Unavailable model';
 const FREE_POOL_SUFFIX = ' · via free pool';
 
 /**
