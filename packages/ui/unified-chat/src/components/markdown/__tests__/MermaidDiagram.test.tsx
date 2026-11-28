@@ -105,7 +105,7 @@ describe('MermaidDiagram', () => {
 
   it('passes the drawn markup through the package sanitizer', async () => {
     renderMock.mockResolvedValue({
-      svg: '<svg><g /><script>globalThis.pwned = true;</script></svg>',
+      svg: '<svg><g><text>Start</text></g><script>globalThis.pwned = true;</script></svg>',
     });
     const { container } = render(<MermaidDiagram source={FLOWCHART} />);
 
@@ -211,8 +211,34 @@ describe('MermaidDiagram', () => {
     });
   });
 
+  it('does not keep a blank drawing made while streaming, and draws once the turn ends', async () => {
+    renderMock
+      .mockResolvedValueOnce({ svg: '<svg width="100%"><g></g></svg>' })
+      .mockResolvedValueOnce({ svg: '<svg viewBox="0 0 200 80"><g><text>DNS</text></g></svg>' });
+    const view = render(<MermaidDiagram source={'mindmap\n  root((DNS))'} isStreaming />);
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(1));
+    expect(view.container.querySelector('[data-mermaid="ready"]')).toBeNull();
+
+    view.rerender(<MermaidDiagram source={'mindmap\n  root((DNS))'} />);
+
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-mermaid="ready"] svg text')?.textContent).toBe(
+        'DNS',
+      ),
+    );
+    expect(renderMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the source when a finished diagram draws nothing', async () => {
+    renderMock.mockResolvedValue({ svg: '<svg width="100%"><g></g></svg>' });
+    const { container } = render(<MermaidDiagram source={'mindmap\n  root((DNS))'} />);
+
+    await waitFor(() => expect(container.querySelector('[data-mermaid="failed"]')).toBeTruthy());
+    expect(container.querySelector('.mermaid-source')?.textContent).toContain('root((DNS))');
+  });
+
   it('recompiles only when the source changes, not on every render', async () => {
-    renderMock.mockResolvedValue({ svg: '<svg><g /></svg>' });
+    renderMock.mockResolvedValue({ svg: '<svg><g><text>A</text></g></svg>' });
     const { rerender } = render(<MermaidDiagram source={FLOWCHART} />);
     await waitFor(() => expect(renderMock).toHaveBeenCalledOnce());
 
