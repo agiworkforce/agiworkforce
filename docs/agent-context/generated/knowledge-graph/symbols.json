@@ -111820,9 +111820,6 @@
     "rankFindings": [
       "packages/guardian/core/src/rank.ts"
     ],
-    "rankInteractiveCards": [
-      "packages/contracts/types/src/interactive-cards.ts"
-    ],
     "rankMemoriesByRelevance": [
       "apps/web/lib/services/managed-memory-context-service.ts"
     ],
