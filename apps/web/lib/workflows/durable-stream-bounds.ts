@@ -10,8 +10,7 @@ import { endStalledCloudAgentRun } from '@/lib/services/cloud-agent-run-terminat
 
 export const DURABLE_STREAM_SILENT_CODE = 'run_stream_silent';
 
-export const DURABLE_STREAM_SILENT_MESSAGE =
-  'This turn stopped reporting progress and was ended. Nothing further was charged for it.';
+export const DURABLE_STREAM_SILENT_MESSAGE = 'This turn stopped responding and was ended.';
 
 export const DURABLE_STREAM_DETACH_REASON = 'function_budget';
 

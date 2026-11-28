@@ -69,6 +69,11 @@ export const CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS = 800_000;
 
 export const CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS = 210_000;
 
+// A provider stream or tool call cannot move to a fresh invocation mid-flight, so
+// one already under way may run on past the step limit until the invocation's end.
+export const CLOUD_AGENT_IN_FLIGHT_WINDOW_MS =
+  CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS - FUNCTION_TEARDOWN_RESERVE_MS;
+
 export const CLOUD_AGENT_CANCELLATION_POLL_MS = 1_000;
 
 export const DURABLE_STREAM_WRITE_DEADLINE_MS = 10_000;
@@ -79,6 +84,8 @@ export const DURABLE_STREAM_SILENCE_MARGIN_MS = 30_000;
 
 export const DURABLE_STREAM_SILENCE_DEADLINE_MS =
   TOOL_CALL_DEADLINE_MS + DURABLE_STREAM_SILENCE_MARGIN_MS;
+
+export const DURABLE_STEP_LIVENESS_INTERVAL_MS = 30_000;
 
 export const CLOUD_AGENT_RESEARCH_INVOCATION_DEADLINE_MS =
   CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS - DURABLE_STREAM_SILENCE_MARGIN_MS;
@@ -227,6 +234,24 @@ export const DEADLINE_HIERARCHY = [
     parentMs: DURABLE_STREAM_SILENCE_DEADLINE_MS,
     child: 'chat tool call',
     childMs: TOOL_CALL_DEADLINE_MS,
+  },
+  {
+    parent: 'durable stream silence',
+    parentMs: DURABLE_STREAM_SILENCE_DEADLINE_MS,
+    child: 'durable step liveness interval and its write',
+    childMs: DURABLE_STEP_LIVENESS_INTERVAL_MS + DURABLE_STREAM_WRITE_DEADLINE_MS,
+  },
+  {
+    parent: 'cloud agent workflow invocation limit',
+    parentMs: CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS,
+    child: 'cloud agent in-flight work window',
+    childMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
+  },
+  {
+    parent: 'cloud agent in-flight work window',
+    parentMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
+    child: 'cloud agent step invocation limit',
+    childMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
   },
   {
     parent: 'chat completions function limit',

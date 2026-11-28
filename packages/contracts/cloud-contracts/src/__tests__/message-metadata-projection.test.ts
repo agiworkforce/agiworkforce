@@ -263,6 +263,44 @@ describe('projectPersistedMessageMetadata', () => {
     expect(activity.entries[0]?.sources[0]?.snippet).toHaveLength(1_000);
   });
 
+  it('keeps every step of a long run when their inputs overflow the activity budget', () => {
+    const tool = (index: number) => ({
+      kind: 'tool',
+      id: `tool:call-${index}`,
+      toolCallId: `call-${index}`,
+      name: index % 2 === 0 ? 'execute_code' : 'skill',
+      category: index % 2 === 0 ? 'code-execution' : 'skill',
+      summary: `Step ${index}`,
+      status: 'completed',
+      startedAtMs: index * 10,
+      completedAtMs: index * 10 + 5,
+      input: { code: 'c'.repeat(2_000) },
+      command: 'k'.repeat(2_000),
+    });
+    const entries = Array.from({ length: 14 }, (_, index) => tool(index));
+    const projected = projectPersistedMessageMetadata({
+      agentActivity: {
+        schemaVersion: 1,
+        sessionId: 'session-1',
+        turnId: 'turn-1',
+        lastSequence: 90,
+        status: 'completed',
+        startedAtMs: 1,
+        updatedAtMs: 200,
+        completedAtMs: 200,
+        entries,
+      },
+    });
+    const stored = projected?.['agentActivity'] as { entries: Array<{ toolCallId: string }> };
+
+    expect(stored.entries.map((entry) => entry.toolCallId)).toEqual(
+      entries.map((entry) => entry.toolCallId),
+    );
+    expect(managedCloudMetadataLength(projected)).toBeLessThanOrEqual(
+      MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH,
+    );
+  });
+
   it('keeps the approval identity when one tool entry exceeds the activity budget', () => {
     const projected = projectPersistedMessageMetadata({
       agentActivity: {

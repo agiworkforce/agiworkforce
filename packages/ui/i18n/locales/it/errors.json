@@ -294,7 +294,7 @@
       "sessionExpired": "La sessione è terminata prima che questo turno fosse completato. Accedi di nuovo, quindi riprova.",
       "accountLimit": "Hai raggiunto un limite di utilizzo del tuo account. Apri Utilizzo per vedere quando si reimposta, quindi riprova.",
       "sharedFreeAllowance": "Il modello gratuito ha esaurito la quota condivisa da tutti gli utenti del piano Free, quindi non è un limite del tuo account. Si reimposta secondo la pianificazione del fornitore. Riprova più tardi, oppure usa la tua chiave del fornitore.",
-      "interrupted": "La risposta si è interrotta a metà. La parte ricevuta è conservata qui sopra. Riprova per ottenere una risposta completa.",
+      "interrupted": "La risposta si è interrotta; la parte ricevuta è conservata.",
       "emptyResponse": "Il modello non ha restituito alcuna risposta per questo turno. Riprova, oppure riformula il messaggio.",
       "timeBudget": "Questa risposta ha richiesto più tempo di quello che consente una singola esecuzione e si è fermata prima di essere scritta. Riprova per avviarla di nuovo."
     },

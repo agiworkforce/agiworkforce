@@ -294,7 +294,7 @@
       "sessionExpired": "Sua sessão terminou antes de esta etapa ser concluída. Entre novamente e tente outra vez.",
       "accountLimit": "Você atingiu um limite de uso da sua conta. Abra Uso para ver quando ele é redefinido e tente novamente.",
       "sharedFreeAllowance": "O modelo gratuito esgotou a cota compartilhada por todos no plano Free, então este não é um limite da sua conta. Ela é redefinida no cronograma do provedor. Tente novamente mais tarde ou use sua própria chave do provedor.",
-      "interrupted": "A resposta parou no meio. A parte recebida foi mantida acima. Tente novamente para obter uma resposta completa.",
+      "interrupted": "A resposta foi interrompida; a parte recebida foi mantida.",
       "emptyResponse": "O modelo não retornou nenhuma resposta nesta etapa. Tente novamente ou reformule sua mensagem.",
       "timeBudget": "Esta resposta precisou de mais tempo do que uma única execução permite e parou antes de ser escrita. Tente novamente para iniciá-la de novo."
     },

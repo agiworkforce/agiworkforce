@@ -295,23 +295,21 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
             { signal },
           );
           const { data: sdkStream, request_id: requestId } = await responsePromise.withResponse();
-          const watched = withStreamIdleWatchdog(
-            translateOpenAIResponsesStream(
-              sdkStream as unknown as AsyncIterable<ResponsesStreamEvent>,
-              {
-                onDiagnostics(stream) {
-                  try {
-                    config.onResponsesDiagnostics?.({
-                      ...(requestId ? { requestId } : {}),
-                      request: requestDiagnostics,
-                      stream,
-                    });
-                  } catch {
-                    // Diagnostics must never change provider behavior.
-                  }
-                },
+          const watched = translateOpenAIResponsesStream(
+            withStreamIdleWatchdog(sdkStream as unknown as AsyncIterable<ResponsesStreamEvent>),
+            {
+              onDiagnostics(stream) {
+                try {
+                  config.onResponsesDiagnostics?.({
+                    ...(requestId ? { requestId } : {}),
+                    request: requestDiagnostics,
+                    stream,
+                  });
+                } catch {
+                  // Diagnostics must never change provider behavior.
+                }
               },
-            ),
+            },
           );
           for await (const chunk of watched) {
             yield chunk;

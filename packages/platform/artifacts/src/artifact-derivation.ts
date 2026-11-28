@@ -179,8 +179,18 @@ export function hasExplicitArtifactMarker(content: string): boolean {
   return EXPLICIT_ARTIFACT_MARKERS.some((marker) => content.includes(marker));
 }
 
+const HTML_DOCUMENT_START = /<!doctype\s+html|<html[\s>]/i;
+const HTML_DOCUMENT_BODY = /<body[\s>]/i;
+
+export function isCompleteHtmlDocument(language: string, content: string): boolean {
+  const lang = language.toLowerCase();
+  if (lang !== 'html' && lang !== 'htm') return false;
+  return HTML_DOCUMENT_START.test(content) && HTML_DOCUMENT_BODY.test(content);
+}
+
 export function isExplicitlyRenderableArtifact(language: string, content: string): boolean {
   if (isMarkedMarkdownDocument(language, content)) return true;
+  if (isCompleteHtmlDocument(language, content)) return true;
   return isRenderableArtifact(language, content) && hasExplicitArtifactMarker(content);
 }
 
@@ -283,9 +293,32 @@ function usableTitle(text: string): string | undefined {
   return text.length > 2 && text.length <= MAX_TITLE_CHARS ? text : undefined;
 }
 
+const XML_PREDEFINED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+};
+
+const TEXT_CHARACTER_REFERENCE = /&(?:#(\d{1,7})|#[xX]([\da-fA-F]{1,6})|([a-z]{2,4}));/g;
+
+function decodeTextCharacterReferences(text: string): string {
+  if (!text.includes('&')) return text;
+  return text.replace(
+    TEXT_CHARACTER_REFERENCE,
+    (token, decimal?: string, hex?: string, name?: string) => {
+      if (name !== undefined) return XML_PREDEFINED_ENTITIES[name] ?? token;
+      const code = Number.parseInt(decimal ?? hex ?? '', decimal === undefined ? 16 : 10);
+      const valid = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return valid ? String.fromCodePoint(code) : token;
+    },
+  );
+}
+
 function explicitArtifactTitle(content: string, language?: string): string | undefined {
   const titleText = betweenTags(content, '<title', '</title>');
-  if (titleText?.trim()) return titleText.trim();
+  if (titleText?.trim()) return decodeTextCharacterReferences(titleText.trim());
 
   const commentText = extractTitleComment(content);
   if (commentText) return commentText;
@@ -299,7 +332,7 @@ function explicitArtifactTitle(content: string, language?: string): string | und
       text = stripTags(text);
     } while (text !== prev);
     const trimmed = text.trim();
-    if (trimmed) return trimmed;
+    if (trimmed) return decodeTextCharacterReferences(trimmed);
   }
 
   if (language === undefined || !MARKDOWN_LANGUAGES.has(language.toLowerCase())) return undefined;

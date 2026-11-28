@@ -42,6 +42,9 @@ function fullLine(): Required<CollectedProviderLine> {
         elapsedMs: 42,
       },
     ],
+    serverFetchSources: [{ url: 'https://example.com/page', title: 'Example page' }],
+    serverFetchToolCallId: 'call-2',
+    toolCallDrafts: [{ index: 0, name: 'execute_code' }],
     searchActivity: false,
   };
 }
@@ -184,11 +187,13 @@ describe('parseCloudAgentToolResult', () => {
       ],
       inputRequired: { inputRequests: { field: 'value' }, requestState: 'pending' },
       freeTrialSpendMicrousd: 1_250,
+      untrustedContent: true,
     };
   }
 
   it('accepts the full shape ToolLoopToolResult actually returns, including generated files', () => {
     expect(() => parseCloudAgentToolResult(fullToolResult())).not.toThrow();
+    expect(parseCloudAgentToolResult(fullToolResult()).untrustedContent).toBe(true);
     expect(parseCloudAgentToolResult(fullToolResult()).retainedReference).toBe(
       fullToolResult().retainedReference,
     );

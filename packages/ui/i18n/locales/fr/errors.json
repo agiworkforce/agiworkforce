@@ -294,7 +294,7 @@
       "sessionExpired": "Votre session s'est terminée avant la fin de ce tour. Reconnectez-vous, puis réessayez.",
       "accountLimit": "Vous avez atteint une limite d'utilisation de votre compte. Ouvrez Utilisation pour voir quand elle se réinitialise, puis réessayez.",
       "sharedFreeAllowance": "Le modèle gratuit a épuisé le quota partagé par tous les utilisateurs du forfait Free : ce n'est donc pas une limite de votre compte. Il se réinitialise selon le calendrier du fournisseur. Réessayez plus tard, ou utilisez votre propre clé de fournisseur.",
-      "interrupted": "La réponse s'est arrêtée en cours de route. La partie reçue est conservée ci-dessus. Réessayez pour obtenir une réponse complète.",
+      "interrupted": "La réponse a été interrompue ; la partie reçue est conservée.",
       "emptyResponse": "Le modèle n'a renvoyé aucune réponse pour ce tour. Réessayez, ou reformulez votre message.",
       "timeBudget": "Cette réponse a demandé plus de temps qu'une seule exécution n'en permet et s'est arrêtée avant d'être rédigée. Réessayez pour la relancer."
     },

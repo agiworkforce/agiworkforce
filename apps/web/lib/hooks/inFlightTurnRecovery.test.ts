@@ -7,6 +7,7 @@ import {
   IN_FLIGHT_TURN_STALL_DEADLINE_MS,
   announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
+  assistantMessageIdFromRunRequest,
   readInFlightTurnVerdict,
   shouldAskWhetherTurnIsRunning,
 } from './inFlightTurnRecovery';
@@ -293,5 +294,19 @@ describe('announceInFlightTurnSettled', () => {
       window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, listener);
     }
     expect(seen).toEqual([CONVERSATION_ID]);
+  });
+});
+
+describe('assistantMessageIdFromRunRequest', () => {
+  const id = '44444444-4444-4444-8444-444444444444';
+
+  it('reads the answer row a send turn is writing from the run request id', () => {
+    expect(assistantMessageIdFromRunRequest(`agi.chat.web.send.${id}`)).toBe(id);
+    expect(assistantMessageIdFromRunRequest(`agi.chat.web.send.${id}-retry`)).toBe(id);
+  });
+
+  it('reads nothing from a request that is not a send turn', () => {
+    expect(assistantMessageIdFromRunRequest('request-1')).toBeUndefined();
+    expect(assistantMessageIdFromRunRequest(`agi.chat.web.regenerate.${id}`)).toBeUndefined();
   });
 });

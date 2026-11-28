@@ -102,13 +102,15 @@ describe('which fences an answer also offers as an artifact card', () => {
     }
   });
 
-  it('offers what the web offers: a marked page in the cloud, any page on the device', () => {
+  it('offers what the web offers: a marked or complete page in the cloud, any page on the device', () => {
     const marked = { language: 'html', content: MARKED_HTML.split('\n').slice(1, -1).join('\n') };
-    const unmarked = { language: 'html', content: '<!DOCTYPE html>\n<html><body>x</body></html>' };
+    const complete = { language: 'html', content: '<!DOCTYPE html>\n<html><body>x</body></html>' };
+    const snippet = { language: 'html', content: '<main>x</main>' };
 
     expect(offersMessageArtifact(marked, 'cloud')).toBe(true);
-    expect(offersMessageArtifact(unmarked, 'cloud')).toBe(false);
-    expect(offersMessageArtifact(unmarked, 'local')).toBe(true);
+    expect(offersMessageArtifact(complete, 'cloud')).toBe(true);
+    expect(offersMessageArtifact(snippet, 'cloud')).toBe(false);
+    expect(offersMessageArtifact(snippet, 'local')).toBe(true);
   });
 
   it('shows no Generating artifact card while a code block is being written', () => {

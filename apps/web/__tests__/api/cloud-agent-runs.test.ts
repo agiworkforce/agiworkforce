@@ -147,6 +147,26 @@ describe('/api/llm/v1/chat/completions/runs/[runId]', () => {
     expect(response.status).toBe(404);
   });
 
+  it('refuses a resumed follow whose current token belongs to another user', async () => {
+    vi.mocked(getUserScopedDb).mockResolvedValue({ db, userId: 'user-2' } as never);
+    vi.mocked(getCloudAgentRun).mockResolvedValue(null);
+
+    const response = await GET(
+      new NextRequest(
+        `http://localhost/api/llm/v1/chat/completions/runs/${run.id}?after=150&limit=100`,
+      ),
+      context,
+    );
+
+    expect(getCloudAgentRun).toHaveBeenCalledWith(db, {
+      userId: 'user-2',
+      runId: run.id,
+      afterSequence: 150,
+      limit: 100,
+    });
+    expect(response.status).toBe(404);
+  });
+
   it('records an authenticated cancellation request', async () => {
     vi.mocked(requestCloudAgentRunCancellation).mockResolvedValue({
       ...run,

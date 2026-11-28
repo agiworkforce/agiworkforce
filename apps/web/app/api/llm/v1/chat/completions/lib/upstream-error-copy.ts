@@ -98,8 +98,7 @@ const INTERRUPTING_CATEGORIES: ReadonlySet<string> = new Set([
 ]);
 
 export const STREAM_INTERRUPTED_CODE = 'stream_interrupted';
-export const STREAM_INTERRUPTED_MESSAGE =
-  'The response stopped part way through. The part that arrived is kept above. Retry to get a complete answer.';
+export const STREAM_INTERRUPTED_MESSAGE = 'The response was interrupted; what arrived is kept.';
 
 const PICK_A_MODEL = 'pick a specific model from the model picker';
 
