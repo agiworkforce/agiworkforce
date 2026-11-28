@@ -136843,9 +136843,6 @@
     "showNativeMessage": [
       "apps/desktop/electron/runtime/nativeSurface.ts"
     ],
-    "shownCardsHistoryTurn": [
-      "apps/web/features/chat/lib/assistant-history-turn.ts"
-    ],
     "shownValue": [
       "apps/desktop/electron/runtime/dialogText.ts"
     ],
