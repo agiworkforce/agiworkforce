@@ -10,3 +10,8 @@ export function conversationIdFromPath(
 export function adoptConversationUrl(href: string): void {
   window.history.replaceState(null, '', href);
 }
+
+export function openNewChatUrl(href: string): void {
+  if (`${window.location.pathname}${window.location.search}` === href) return;
+  window.history.pushState(null, '', href);
+}

@@ -1894,8 +1894,7 @@ html[data-contrast='more'] *:focus-visible {
   html[data-print-scope='transcript']
     [data-testid='chat-message-list']
     > [role='log']
-    > [aria-hidden='true'],
-  html[data-print-scope='transcript'] [data-testid='transcript-top-spacer'] {
+    > [aria-hidden='true'] {
     display: none !important;
   } /* Keep a message from being split across a page break mid-sentence. */
   html[data-print-scope='transcript'] [data-message-id] {

@@ -129,7 +129,7 @@ export const useChatStore = create<ChatState>()(
 
       addConversation: (conv) =>
         set((state) => {
-          state.conversations.unshift(conv);
+          state.conversations = [conv, ...state.conversations.filter((c) => c.id !== conv.id)];
         }),
 
       updateConversation: (id, updates) =>

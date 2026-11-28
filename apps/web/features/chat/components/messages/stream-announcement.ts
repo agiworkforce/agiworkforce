@@ -23,13 +23,14 @@ export function readAgentActivityStatus(message: AnnouncedMessage | undefined | 
 }
 
 export const RESPONSE_STOPPED_MESSAGE = 'Response stopped.';
+export const NO_RESPONSE_MESSAGE = 'No response was generated';
 
 export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): string {
   // Reached when a turn ends without ever producing an assistant message - a
   // rate limit, a rejected request, a dropped connection. Announcing the
   // default here told a screen-reader user the response was complete when
   // nothing had been written at all.
-  if (!message || message.role !== 'assistant') return 'No response was generated';
+  if (!message || message.role !== 'assistant') return NO_RESPONSE_MESSAGE;
   const activityStatus = readAgentActivityStatus(message);
   if (activityStatus === 'paused') return 'Response paused';
   const status: ToolStatus | undefined =

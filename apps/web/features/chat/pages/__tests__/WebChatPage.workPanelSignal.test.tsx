@@ -102,6 +102,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       isLoading: false,
       createConversation: vi.fn(),
       loadConversation: vi.fn(),
+      refreshOpenConversation: vi.fn(async () => undefined),
       deleteConversation: mocks.deleteConversation,
       updateConversation: vi.fn(async () => true),
       setActiveConversation: vi.fn(),
