@@ -138,8 +138,7 @@ describe('sidebar behaviour', () => {
       (button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
     );
 
-    expect(labels.slice(0, 4)).toEqual(['Toggle sidebar', 'New chat', 'Home', 'Code']);
-    expect(labels[4]).toContain('Search');
+    expect(labels).toEqual(['Toggle sidebar', 'Search', 'New chat', 'Home', 'Code']);
   });
 
   it('leaves every header and rail control in the natural tab order', () => {

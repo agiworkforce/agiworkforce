@@ -245,7 +245,7 @@ describe('the Search entry', () => {
     const search = within(header).getByRole('button', { name: /Search/ });
 
     expect(search.querySelector('svg')).toBeTruthy();
-    expect(search.textContent).toContain('Search');
+    expect(search.getAttribute('aria-label')).toBe('Search');
   });
 
   /**

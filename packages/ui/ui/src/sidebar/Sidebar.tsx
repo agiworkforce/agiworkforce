@@ -141,6 +141,11 @@ export function openSearchShortcutLabel(isMac: boolean = isApplePlatform()): str
   return isMac ? `${shift ? '⇧' : ''}⌘${key}` : `${shift ? 'Shift+' : ''}Ctrl+${key}`;
 }
 
+export function openSearchAriaKeyShortcuts(isMac: boolean = isApplePlatform()): string {
+  const { key, shift } = OPEN_SEARCH_SHORTCUT;
+  return `${isMac ? 'Meta' : 'Control'}+${shift ? 'Shift+' : ''}${key}`;
+}
+
 export function toggleSidebarShortcutLabel(isMac: boolean = isApplePlatform()): string {
   return isMac ? `⌘${TOGGLE_SIDEBAR_SHORTCUT.key}` : `Ctrl+${TOGGLE_SIDEBAR_SHORTCUT.key}`;
 }
@@ -654,6 +659,30 @@ export function Sidebar(props: SidebarProps) {
               </TooltipProvider>
             )}
             <div className="ms-auto flex items-center gap-1.5">
+              <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={onOpenSearch}
+                      aria-label={tCommon('search', 'Search')}
+                      aria-keyshortcuts={openSearchAriaKeyShortcuts()}
+                      className={cn(
+                        'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
+                        FOCUS_RING,
+                      )}
+                    >
+                      <Search className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <TooltipLabel
+                      label={tCommon('search', 'Search')}
+                      shortcut={openSearchShortcutLabel()}
+                    />
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <button
                 type="button"
                 onClick={onNewChat}
@@ -695,20 +724,6 @@ export function Sidebar(props: SidebarProps) {
               </button>
             </div>
           )}
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className={cn(
-              'flex w-full items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-11',
-              FOCUS_RING,
-            )}
-          >
-            <Search className="h-4 w-4" />
-            <span>{tCommon('search', 'Search')}</span>
-            <kbd className="ms-auto rounded-compact border border-border px-1.5 py-0.5 font-sans text-xs leading-none text-muted-foreground">
-              {openSearchShortcutLabel()}
-            </kbd>
-          </button>
         </div>
 
         {/* Nav rows, filters and the conversation list share one scroll region.

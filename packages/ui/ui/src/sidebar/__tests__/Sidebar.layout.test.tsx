@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
-import { Sidebar, openSearchShortcutLabel } from '../Sidebar';
+import { Sidebar, openSearchAriaKeyShortcuts, openSearchShortcutLabel } from '../Sidebar';
 
 const ROOT_SELECTOR = 'nav[style*="width"]';
 
@@ -32,14 +32,37 @@ describe('Sidebar root layout', () => {
     expect(root?.className).toContain('inset-auto');
   });
 
-  it('badges the Search row with the binding that actually opens it', () => {
-    // Cmd/Ctrl+K is taken by the command palette in the capture phase, so a
-    // badge naming it sent the reader to a different surface than the row they
-    // pressed. Shift+Cmd/Ctrl+F is the binding the shortcut table now defines.
-    renderSidebar();
-    const search = screen.getByRole('button', { name: /^Search/ });
-    expect(within(search).queryAllByText(/^(⌘|Ctrl|K)$/)).toHaveLength(0);
-    expect(within(search).getAllByText(openSearchShortcutLabel())).toHaveLength(1);
+  it('offers Search as an icon beside New chat that opens the same search', () => {
+    const onOpenSearch = vi.fn();
+    const { container } = render(
+      <Sidebar
+        sessions={[]}
+        mode="cloud"
+        onNewChat={vi.fn()}
+        onOpenSearch={onOpenSearch}
+        onSelect={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    const header = container.querySelector('[data-sidebar-region="header"]') as HTMLElement;
+    const search = within(header).getByRole('button', { name: 'Search' });
+    const newChat = within(header).getByRole('button', { name: 'New chat' });
+
+    expect(search.textContent).toBe('');
+    expect(search.getAttribute('aria-keyshortcuts')).toBe(openSearchAriaKeyShortcuts());
+    expect(search.compareDocumentPosition(newChat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(openSearchShortcutLabel())).toBeNull();
+
+    fireEvent.click(search);
+    expect(onOpenSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the binding that opens Search in its label helpers', () => {
+    expect(openSearchShortcutLabel(true)).toBe('⇧⌘F');
+    expect(openSearchShortcutLabel(false)).toBe('Shift+Ctrl+F');
+    expect(openSearchAriaKeyShortcuts(true)).toBe('Meta+Shift+F');
+    expect(openSearchAriaKeyShortcuts(false)).toBe('Control+Shift+F');
   });
 
   it('transitions only its width, not every animatable property', () => {
