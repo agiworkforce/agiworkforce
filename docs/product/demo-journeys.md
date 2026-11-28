@@ -23,7 +23,8 @@ fixed in the product, not cut from the video.
 - Data: only synthetic fixtures (as described in `knowledge-base/70-qa/setup/`) or files generated
   in the take. No real names, emails or customer data.
 - Capture: 1440 by 900, light theme, then one 390-wide pass for mobile web; screen video plus a
-  still of the settled answer. The leader's take of the same prompt is captured beside ours for
+  still of the settled answer, kept in the local capture folder (`~/.cache/agi-audit/demo-captures/<date>`),
+  never in the repository. The leader's take of the same prompt is captured beside ours for
   internal comparison only and never published.
 - Pass bar for every journey: first token visible in under 3 s; no console error or raw error
   text; the settled answer matches or beats the leader's on content, layout and finish; reload
@@ -94,6 +95,15 @@ Audience: privacy-minded buyers and business leads. Verified row 44.
 Expect: the temporary chat never appears in history and the notice fits on one line. Local and
 BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28-36).
 
+## Gaps found in recordings
+
+- J1: the leaders open a trip plan with a titled plan and photos (ChatGPT) or an interactive
+  day-plan card (Claude); ours opens with the currency converter and draws the days as a table or
+  sections. Place utility cards beside the paragraph that uses them and add a day-plan card
+  (ledger S22.19).
+- J1: the favicon proxy answers 404 for a cited site without an icon, which logs a console error;
+  it should answer with a neutral icon.
+
 ## Not yet demo-ready
 
 - Deep Research (row 45) works but the local stack has no search provider, so its sources are
@@ -104,11 +114,11 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
 
 ## Recordings
 
-| Journey | Last recorded             | Build             | Evidence                                                              |
-| ------- | ------------------------- | ----------------- | --------------------------------------------------------------------- |
-| J1      | 2026-11-28 (Claude model) | qa/web 16bb58ce3b | S22.12 record; 13 s vs about 60 s on Claude.ai; gap: no day-plan card |
-| J2      | not yet                   |                   |                                                                       |
-| J3      | not yet                   |                   |                                                                       |
-| J4      | not yet                   |                   |                                                                       |
-| J5      | not yet                   |                   |                                                                       |
-| J6      | not yet                   |                   |                                                                       |
+| Journey | Last recorded                      | Build                      | Evidence                                                                                                                                                        |
+| ------- | ---------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| J1      | 2026-11-28 (Claude and GPT models) | qa-web build of 16bb58ce3b | S22.12, S108.33 records; Claude model 13 s vs about 60 s on Claude.ai; GPT model 26 s vs 20 s on ChatGPT; gaps: no day-plan card, converter card leads the plan |
+| J2      | not yet                            |                            |                                                                                                                                                                 |
+| J3      | not yet                            |                            |                                                                                                                                                                 |
+| J4      | not yet                            |                            |                                                                                                                                                                 |
+| J5      | not yet                            |                            |                                                                                                                                                                 |
+| J6      | not yet                            |                            |                                                                                                                                                                 |
