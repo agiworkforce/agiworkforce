@@ -323,6 +323,7 @@
     "check:feature-flags": "node --test scripts/check-feature-flags.test.mjs && node scripts/check-feature-flags.mjs",
     "check:experiments": "node --test scripts/check-experiments.test.mjs && node scripts/check-experiments.mjs",
     "check:surface-feature-matrix": "node --test scripts/check-surface-feature-matrix.test.mjs && node scripts/check-surface-feature-matrix.mjs",
+    "generate:surface-feature-matrix": "node scripts/generate-surface-feature-matrix.mjs",
     "check:capability-advertisement": "node --test scripts/check-capability-advertisement.test.mjs && node scripts/check-capability-advertisement.mjs",
     "check:client-sdk-usage": "node --test scripts/check-client-sdk-usage.test.mjs && node scripts/check-client-sdk-usage.mjs",
     "check:cli-wire-parity": "node --test scripts/check-cli-wire-parity.test.mjs && node scripts/check-cli-wire-parity.mjs",

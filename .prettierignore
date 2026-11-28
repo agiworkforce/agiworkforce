@@ -35,7 +35,8 @@ docs/agent-context/generated
 # check:support-corpus. The generator owns its exact serialization.
 apps/web/lib/support/agent/corpus.generated.json
 
-# Rendered from its .json by scripts/check-surface-feature-matrix.mjs --write; the guard compares bytes.
+# Generated from audit/ledger by scripts/generate-surface-feature-matrix.mjs; the guard compares bytes.
+docs/product/surface-feature-matrix.json
 docs/product/surface-feature-matrix.md
 
 # Built by knowledge-base/tools from data. The build owns the layout of the pages
