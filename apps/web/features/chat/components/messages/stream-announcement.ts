@@ -1,0 +1,49 @@
+import { normalizeToolStatus, type ToolStatus } from '@agiworkforce/types';
+import { settledActivityStatus } from '@agiworkforce/unified-chat';
+import type { AgentActivityState } from '@agiworkforce/client-runtime';
+
+export interface AnnouncedMessage {
+  role: string;
+  error?: unknown;
+  metadata?: unknown;
+}
+
+function metadataField(message: AnnouncedMessage, key: string): unknown {
+  const metadata = message.metadata;
+  return metadata && typeof metadata === 'object'
+    ? (metadata as Record<string, unknown>)[key]
+    : undefined;
+}
+
+export function readAgentActivityStatus(message: AnnouncedMessage | undefined | null): unknown {
+  const activity = message ? metadataField(message, 'agentActivity') : undefined;
+  if (!activity || typeof activity !== 'object' || !('status' in activity)) return undefined;
+  const state = activity as Pick<AgentActivityState, 'entries' | 'status'>;
+  return Array.isArray(state.entries) ? settledActivityStatus(state) : state.status;
+}
+
+export const RESPONSE_STOPPED_MESSAGE = 'Response stopped.';
+
+export function buildStreamAnnouncement(message: AnnouncedMessage | undefined): string {
+  // Reached when a turn ends without ever producing an assistant message - a
+  // rate limit, a rejected request, a dropped connection. Announcing the
+  // default here told a screen-reader user the response was complete when
+  // nothing had been written at all.
+  if (!message || message.role !== 'assistant') return 'No response was generated';
+  const activityStatus = readAgentActivityStatus(message);
+  if (activityStatus === 'paused') return 'Response paused';
+  const status: ToolStatus | undefined =
+    typeof activityStatus === 'string' ? normalizeToolStatus(activityStatus) : undefined;
+  if (status === 'awaiting-approval') {
+    return 'Response paused, waiting for your approval';
+  }
+  if (status === 'canceled') return RESPONSE_STOPPED_MESSAGE;
+  if (status === 'failed' || message.error) {
+    return 'Response failed';
+  }
+  if (status === 'partial') {
+    return 'Response finished with errors';
+  }
+  if (metadataField(message, 'finishReason') === 'stopped') return RESPONSE_STOPPED_MESSAGE;
+  return 'Response complete';
+}

@@ -1,6 +1,5 @@
 'use client';
 
-import { FREE_PLAN_TRAINING_DATA_DISCLOSURE } from '@/lib/compliance/free-plan-training-disclosure';
 import { PAID_UPGRADE_ACCESS_NOTE } from '@/lib/billing/paid-upgrade-copy';
 import { SUBSCRIPTION_GUIDE } from '@/lib/blog-posts';
 import '@/features/marketing/components/pricing/pricing.css';
@@ -49,7 +48,6 @@ import {
   isPerSeatBillingPlan,
   isFreeBillingPlanTier,
   isBasicPlanTier,
-  isFreeOfChargePlanTier,
   isProPlanTier,
   isEnterprisePlanTier,
   isMaxPlanTier,
@@ -882,10 +880,8 @@ export default function PricingPage() {
       rows: [
         capabilityRow('team_admin'),
         capabilityRow('enterprise_controls'),
-        comparisonRow('trainingData', t('compareRowTrainsOnContent'), (plan) =>
-          textCell(
-            isFreeOfChargePlanTier(plan) ? FREE_PLAN_TRAINING_DATA_DISCLOSURE : t('compareNo'),
-          ),
+        comparisonRow('trainingData', t('compareRowTrainsOnContent'), () =>
+          textCell(t('compareNo')),
         ),
       ],
     },

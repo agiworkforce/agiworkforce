@@ -123,3 +123,93 @@ export function codeFileFor(language: string): CodeFile {
       : (UNHIGHLIGHTED_LANGUAGE_EXTENSIONS[token] ?? PLAIN_TEXT_EXTENSION);
   return { fileName: `${CODE_FILE_BASE_NAME}.${extension}`, extension };
 }
+
+const PLAIN_TEXT_LABEL = 'Plain text';
+
+const HIGHLIGHT_LANGUAGE_LABELS: Readonly<Record<LanguageId, string>> = {
+  bash: 'Bash',
+  c: 'C',
+  cpp: 'C++',
+  csharp: 'C#',
+  css: 'CSS',
+  diff: 'Diff',
+  docker: 'Dockerfile',
+  elixir: 'Elixir',
+  go: 'Go',
+  graphql: 'GraphQL',
+  haskell: 'Haskell',
+  html: 'HTML',
+  ini: 'INI',
+  java: 'Java',
+  javascript: 'JavaScript',
+  json: 'JSON',
+  jsx: 'JSX',
+  kotlin: 'Kotlin',
+  latex: 'LaTeX',
+  less: 'Less',
+  lua: 'Lua',
+  makefile: 'Makefile',
+  markdown: 'Markdown',
+  nginx: 'Nginx',
+  'objective-c': 'Objective-C',
+  perl: 'Perl',
+  php: 'PHP',
+  powershell: 'PowerShell',
+  prisma: 'Prisma',
+  proto: 'Protobuf',
+  python: 'Python',
+  r: 'R',
+  ruby: 'Ruby',
+  rust: 'Rust',
+  scala: 'Scala',
+  scss: 'SCSS',
+  sql: 'SQL',
+  svelte: 'Svelte',
+  swift: 'Swift',
+  terraform: 'Terraform',
+  toml: 'TOML',
+  tsx: 'TSX',
+  typescript: 'TypeScript',
+  vue: 'Vue',
+  xml: 'XML',
+  yaml: 'YAML',
+  zig: 'Zig',
+};
+
+const SHELL_TOKEN_LABELS: Readonly<Record<string, string>> = {
+  sh: 'Shell',
+  zsh: 'Shell',
+  shell: 'Shell',
+  shellscript: 'Shell',
+};
+
+const UNHIGHLIGHTED_LANGUAGE_LABELS: Readonly<Record<string, string>> = {
+  clojure: 'Clojure',
+  csv: 'CSV',
+  dart: 'Dart',
+  elm: 'Elm',
+  erlang: 'Erlang',
+  fsharp: 'F#',
+  groovy: 'Groovy',
+  julia: 'Julia',
+  matlab: 'MATLAB',
+  mermaid: 'Mermaid',
+  ocaml: 'OCaml',
+  plaintext: PLAIN_TEXT_LABEL,
+  solidity: 'Solidity',
+  text: PLAIN_TEXT_LABEL,
+  tsv: 'TSV',
+  txt: PLAIN_TEXT_LABEL,
+  vb: 'Visual Basic',
+};
+
+export function codeLanguageLabel(language: string): string {
+  const trimmed = language.trim();
+  const token = trimmed.toLowerCase();
+  if (!token) return PLAIN_TEXT_LABEL;
+  const shellLabel = SHELL_TOKEN_LABELS[token];
+  if (shellLabel) return shellLabel;
+  const resolved = resolveHighlightLanguage(token);
+  if (resolved) return HIGHLIGHT_LANGUAGE_LABELS[resolved];
+  return UNHIGHLIGHTED_LANGUAGE_LABELS[token] ?? trimmed;
+}

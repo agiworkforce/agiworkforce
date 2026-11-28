@@ -54,22 +54,22 @@ export const TOOL_APPROVAL_POLICY_OPTIONS: readonly ToolApprovalPolicyOption[] =
     policy: 'ask_every_time',
     shortLabel: 'Ask',
     label: 'Ask before every action',
-    hint: 'Every tool action waits for you, reads included.',
+    hint: 'Approve every action before it runs.',
     description: 'Every connector, plugin and tool action waits for your approval, reads included.',
   },
   {
     policy: 'auto_approve_read_only',
-    shortLabel: 'Auto',
+    shortLabel: 'Ask for changes',
     label: 'Run read-only actions without asking',
-    hint: 'Reads, searches, page fetches and sandboxed code run on their own; writes still ask.',
+    hint: 'Reads and searches run on their own. Changes ask first.',
     description:
       'Reads, searches, page fetches and sandbox code run on their own. Writes, sends, purchases, credential changes, actions on your machine and unknown tools still ask.',
   },
   {
     policy: 'autonomous',
-    shortLabel: 'Skip',
-    label: 'Skip approvals',
-    hint: 'Tools run on their own. Destructive and unknown actions still ask.',
+    shortLabel: 'Auto',
+    label: 'Run actions without asking',
+    hint: 'Actions run on their own. Destructive or unknown ones still ask.',
     description:
       'Tools run without waiting. Destructive or irreversible actions, unknown connector tools, and sends after untrusted content meets private data still ask. Workspace blocks and your Deny choices win.',
   },

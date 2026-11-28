@@ -51,6 +51,11 @@ export function UsageWarningBanner({
         >
           {warning.headline}
         </p>
+        {warning.note ? (
+          <p className="line-clamp-2 text-caption text-[var(--chat-text-secondary)]">
+            {warning.note}
+          </p>
+        ) : null}
         {warning.resetLabel ? (
           <p className="truncate text-caption text-[var(--chat-text-muted)]">
             {warning.resetLabel}
@@ -75,7 +80,7 @@ export function UsageWarningBanner({
           size="icon"
           onClick={onDismiss}
           aria-label="Dismiss usage warning"
-          className="h-6 w-6 shrink-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-primary)]"
+          className="relative h-6 w-6 shrink-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-overlay)] hover:text-[var(--chat-text-primary)] pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"
         >
           <X size={14} aria-hidden="true" />
         </Button>

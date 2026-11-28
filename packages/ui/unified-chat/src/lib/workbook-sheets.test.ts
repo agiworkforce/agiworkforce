@@ -69,6 +69,10 @@ function sheetXml(rows: string, prefix = ''): string {
   return `<?xml version="1.0"?><${p}worksheet xmlns${prefix ? `:${prefix}` : ''}="${MAIN_NS}"><${p}sheetData>${rows}</${p}sheetData></${p}worksheet>`;
 }
 
+function csvSheets(bytes: Uint8Array): { name: string; csv: string }[] {
+  return readWorkbookSheets(bytes).map(({ name, csv }) => ({ name, csv }));
+}
+
 function sheetCsv(rows: string): string {
   const sheets = readWorkbookSheets(workbook({ 'xl/worksheets/sheet1.xml': sheetXml(rows) }));
   return sheets[0]!.csv;
@@ -110,7 +114,7 @@ describe('readWorkbookSheets', () => {
       ),
     });
 
-    expect(readWorkbookSheets(bytes)).toEqual([
+    expect(csvSheets(bytes)).toEqual([
       { name: 'Summary & notes', csv: ',Q&A <1> ✓' },
       {
         name: 'Data',
@@ -118,6 +122,39 @@ describe('readWorkbookSheets', () => {
       },
       { name: 'Inline', csv: '"a, ""b""","line\nbreak"' },
     ]);
+  });
+
+  it('returns each formula by worksheet address beside the cached values', () => {
+    const bytes = workbook({
+      'xl/worksheets/sheet1.xml': sheetXml(
+        '<row r="3"><c r="A3"><v>1</v></c><c r="B3"><v>2</v></c></row>' +
+          '<row r="4"><c r="A4"><f>SUM(A3:B3)</f><v>3</v></c>' +
+          '<c r="B4"><f t="shared" ref="B4:B5" si="0">A3&amp;"x"</f><v>1x</v></c></row>' +
+          '<row r="5"><c r="B5"><f t="shared" si="0"/><v>3x</v></c><c r="C5"><f>NOW()</f></c></row>',
+      ),
+    });
+
+    const [sheet] = readWorkbookSheets(bytes);
+
+    expect(sheet!.csv).toBe(`1,2,\n3,1x,\n,3x,${XLSX_NOT_CALCULATED}`);
+    expect(sheet!.firstRow).toBe(3);
+    expect(Object.fromEntries(sheet!.formulas)).toEqual({
+      A4: '=SUM(A3:B3)',
+      B4: '=A3&"x"',
+      C5: '=NOW()',
+    });
+  });
+
+  it('shows a stored two-decimal format, so 400.5 reads 400.50', () => {
+    expect(
+      shown(
+        [
+          { value: '400.5', style: '1' },
+          { value: '1600.5', style: '1' },
+        ],
+        stylesXml([0, 2]),
+      ),
+    ).toEqual(['400.50', '1600.50']);
   });
 
   it('reads members stored without compression', () => {
@@ -130,7 +167,7 @@ describe('readWorkbookSheets', () => {
       0,
     );
 
-    expect(readWorkbookSheets(bytes)).toEqual([{ name: 'Only', csv: '1,2' }]);
+    expect(csvSheets(bytes)).toEqual([{ name: 'Only', csv: '1,2' }]);
   });
 
   it('resolves the relationship id through whatever prefix the workbook binds', () => {
@@ -140,7 +177,7 @@ describe('readWorkbookSheets', () => {
       'xl/worksheets/sheet1.xml': sheetXml('<row><c r="A1"><v>7</v></c></row>'),
     });
 
-    expect(readWorkbookSheets(bytes)).toEqual([{ name: 'Renamed', csv: '7' }]);
+    expect(csvSheets(bytes)).toEqual([{ name: 'Renamed', csv: '7' }]);
   });
 
   it('falls back to the first worksheet when the workbook part is missing', () => {
@@ -148,7 +185,7 @@ describe('readWorkbookSheets', () => {
       'xl/worksheets/sheet1.xml': sheetXml('<row><c r="A1"><v>3</v></c></row>'),
     });
 
-    expect(readWorkbookSheets(bytes)).toEqual([{ name: 'Sheet1', csv: '3' }]);
+    expect(csvSheets(bytes)).toEqual([{ name: 'Sheet1', csv: '3' }]);
   });
 
   it('reads at most the sheet limit', () => {
@@ -168,7 +205,7 @@ describe('readWorkbookSheets', () => {
 
     const sheets = readWorkbookSheets(workbook(members));
     expect(sheets).toHaveLength(MAX_WORKBOOK_SHEETS);
-    expect(sheets[sheets.length - 1]).toEqual({
+    expect(sheets[sheets.length - 1]).toMatchObject({
       name: `S${MAX_WORKBOOK_SHEETS}`,
       csv: String(MAX_WORKBOOK_SHEETS),
     });
@@ -204,7 +241,7 @@ describe('readWorkbookSheets', () => {
       'xl/worksheets/sheet1.xml': sheetXml(`<row><c t="s"><v>${filler.length}</v></c></row>`),
     });
 
-    expect(readWorkbookSheets(bytes)).toEqual([{ name: 'Data', csv: 'kept' }]);
+    expect(csvSheets(bytes)).toEqual([{ name: 'Data', csv: 'kept' }]);
   });
 
   it('stops at the decompression bound instead of inflating a bomb', () => {
@@ -570,7 +607,7 @@ describe('readWorkbookSheets number formats', () => {
         cells,
         stylesXml([0, 11, 12, 46, 37, 164, 165, 166, 167, 168, 49], {
           164: '[Red]0.00',
-          165: '0.00;(0.00)',
+          165: '0.00;0.0',
           166: '[>100]0;0.0',
           167: '#,##0,',
           168: '0.0#',
@@ -579,6 +616,19 @@ describe('readWorkbookSheets number formats', () => {
     ).toEqual(Array.from({ length: 10 }, () => '12345.678'));
     expect(shown([{ value: '-0.001', style: '1' }], stylesXml([0, 2]))).toEqual(['-0.001']);
     expect(shown([{ value: '0x1A', style: '1' }], stylesXml([0, 1]))).toEqual(['0x1A']);
+  });
+
+  it('shows a currency number under a positive;negative format, negatives in parentheses', () => {
+    const cells = [
+      { value: '1200', style: '1' },
+      { value: '-1200', style: '1' },
+      { value: '0', style: '1' },
+    ];
+    expect(shown(cells, stylesXml([0, 164], { 164: '"$"#,##0.00;("$"#,##0.00)' }))).toEqual([
+      '"$1,200.00"',
+      '"($1,200.00)"',
+      '$0.00',
+    ]);
   });
 
   it('shows the stored value when the style index is not one the file declares', () => {
@@ -598,7 +648,7 @@ describe('readWorkbookSheets number formats', () => {
       ),
       'xl/styles.xml': stylesXml([0, 14]),
     });
-    expect(readWorkbookSheets(bytes)).toEqual([
+    expect(csvSheets(bytes)).toEqual([
       { name: 'Sheet1', csv: `45292,1,${XLSX_NOT_CALCULATED},2024-01-01` },
     ]);
   });
@@ -676,9 +726,7 @@ describe('readWorkbookSheets number formats', () => {
       ),
       'xl/styles.xml': stylesXml([0, 14, 9, 3]),
     });
-    expect(readWorkbookSheets(bytes)).toEqual([
-      { name: 'Sheet1', csv: '2024-01-01,50%,"1,234",7' },
-    ]);
+    expect(csvSheets(bytes)).toEqual([{ name: 'Sheet1', csv: '2024-01-01,50%,"1,234",7' }]);
   });
 
   it('keeps a calculated formula whose result is an empty string blank, and marks only a formula with no stored result', () => {

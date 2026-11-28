@@ -91,6 +91,13 @@ describe('getToolDisplayLabel', () => {
     expect(label.displayName).toBe('Run code');
   });
 
+  it('names the page check as checking document pages', () => {
+    const label = getToolDisplayLabel('render_pages');
+    expect(label.activeForm).toBe('Checking document pages…');
+    expect(label.completedForm).toBe('Checked document pages');
+    expect(label.failedForm).toBe('Could not open the file to check');
+  });
+
   it('humanizes an MCP-namespaced tool name', () => {
     expect(getToolDisplayLabel('mcp__filesystem__list_directory').displayName).toBe(
       'List Directory',
@@ -101,10 +108,10 @@ describe('getToolDisplayLabel', () => {
     expect(getToolDisplayLabel('totally_unknown_tool').displayName).toBe('Totally Unknown Tool');
   });
 
-  it('falls back to "Working" for empty/nullish input', () => {
-    expect(getToolDisplayLabel('').displayName).toBe('Working');
-    expect(getToolDisplayLabel(null).displayName).toBe('Working');
-    expect(getToolDisplayLabel(undefined).displayName).toBe('Working');
+  it('falls back to "Thinking", never a bare "Working" filler, for empty/nullish input', () => {
+    expect(getToolDisplayLabel('').displayName).toBe('Thinking');
+    expect(getToolDisplayLabel(null).displayName).toBe('Thinking');
+    expect(getToolDisplayLabel(undefined).displayName).toBe('Thinking');
   });
 });
 

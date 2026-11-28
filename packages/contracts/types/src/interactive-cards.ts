@@ -1,6 +1,7 @@
 import type { AnswerUiCardBody, AnswerUiValue } from './answer-ui';
 import type { PlacePriceLevel } from './places-search';
 import type { ChatExecutionMode } from './suite-contracts';
+import type { TranslationCardBody } from './translation-card';
 
 export const INTERACTIVE_CARD_SCHEMA_VERSION = 1;
 
@@ -22,6 +23,10 @@ export const KNOWN_INTERACTIVE_CARD_KINDS = [
   'mcp-app.v1',
   'places.v1',
   'product-comparison.v1',
+  'quiz.v1',
+  'stock-quote.v1',
+  'translation.v1',
+  'web-images.v1',
 ] as const;
 export type KnownInteractiveCardKind = (typeof KNOWN_INTERACTIVE_CARD_KINDS)[number];
 
@@ -41,6 +46,8 @@ export const LEADING_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[]
   'itinerary.v1',
   'places.v1',
   'product-comparison.v1',
+  'stock-quote.v1',
+  'web-images.v1',
 ];
 
 export function interactiveCardRendersBeforeProse(kind: string): boolean {
@@ -235,6 +242,28 @@ export interface ImageCardBody {
   model?: string;
 }
 
+export const WEB_IMAGES_CARD_KIND = 'web-images.v1';
+export const WEB_IMAGES_TOOL_NAME = 'search_images';
+export const WEB_IMAGES_MAX_IMAGES = 6;
+export const WEB_IMAGES_QUERY_MAX_LENGTH = 300;
+export const WEB_IMAGES_TITLE_MAX_LENGTH = 120;
+export const WEB_IMAGE_TITLE_MAX_LENGTH = 300;
+export const WEB_IMAGE_MAX_DIMENSION_PX = 100_000;
+
+export interface WebImage {
+  imageUrl: string;
+  sourceUrl: string;
+  title: string;
+  width?: number;
+  height?: number;
+}
+
+export interface WebImagesCardBody {
+  query: string;
+  title?: string;
+  images: WebImage[];
+}
+
 export const MAP_SEARCH_QUERY_MAX_LENGTH = 300;
 
 export interface MapSearchAction {
@@ -366,6 +395,88 @@ export interface ProductComparisonCardBody {
   checkedAt: string;
 }
 
+export const QUIZ_MAX_QUESTIONS = 15;
+export const QUIZ_MIN_OPTIONS = 2;
+export const QUIZ_MAX_OPTIONS = 6;
+export const QUIZ_TITLE_MAX_LENGTH = 120;
+export const QUIZ_PROMPT_MAX_LENGTH = 500;
+export const QUIZ_OPTION_MAX_LENGTH = 200;
+export const QUIZ_EXPLANATION_MAX_LENGTH = 600;
+export const QUIZ_HINT_MAX_LENGTH = 300;
+
+export interface QuizOption {
+  id: string;
+  text: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  prompt: string;
+  options: QuizOption[];
+  correctOptionId: string;
+  explanation: string;
+  hint?: string;
+}
+
+export interface QuizCardBody {
+  title: string;
+  description?: string;
+  /** Which view opens first; the user can switch. */
+  initialMode: 'quiz' | 'flashcards';
+  questions: QuizQuestion[];
+}
+
+export const STOCK_QUOTE_CHART_RANGES = ['1D', '5D', '1M', '6M', 'YTD', '1Y', '5Y'] as const;
+export type StockQuoteChartRange = (typeof STOCK_QUOTE_CHART_RANGES)[number];
+export const STOCK_QUOTE_MAX_CHART_POINTS = 400;
+export const STOCK_QUOTE_MAX_STATS = 12;
+export const STOCK_QUOTE_SYMBOL_PATTERN = /^[A-Z0-9^][A-Z0-9.^=-]{0,14}$/;
+
+/** A price at a moment: [unix seconds, price]. */
+export type StockQuotePricePoint = [number, number];
+
+export type StockQuoteSession = 'regular' | 'pre' | 'post' | 'closed';
+
+export interface StockQuoteChart {
+  range: StockQuoteChartRange;
+  /** IANA zone of the listing exchange, for axis labels. */
+  timeZone: string;
+  points: StockQuotePricePoint[];
+  /** Regular-session bounds in unix seconds; points outside are extended hours. */
+  regularStart?: number;
+  regularEnd?: number;
+}
+
+export interface StockQuoteExtendedPrice {
+  session: 'pre' | 'post';
+  price: number;
+  change: number;
+  changePercent: number;
+  asOf: string;
+}
+
+export interface StockQuoteCardBody {
+  symbol: string;
+  name: string;
+  exchange?: string;
+  currency: string;
+  logoUrl?: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  /** When the main price was set: the close, or the last regular-session trade. */
+  asOf: string;
+  session: StockQuoteSession;
+  extended?: StockQuoteExtendedPrice;
+  previousClose?: number;
+  chart?: StockQuoteChart;
+  /** Preformatted label and value pairs, in display order. */
+  stats: Array<{ label: string; value: string }>;
+  source: { name: string; url: string };
+  /** Set by the development sample provider; the card says so. */
+  sample?: boolean;
+}
+
 export interface ItineraryToolInputStop {
   startTimeLabel: string;
   note: string;
@@ -417,6 +528,26 @@ export type KnownInteractiveCard =
       recognized: true;
       kind: 'product-comparison.v1';
       body: ProductComparisonCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'quiz.v1';
+      body: QuizCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'stock-quote.v1';
+      body: StockQuoteCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'translation.v1';
+      body: TranslationCardBody;
+    })
+  | (InteractiveCardCommon & {
+      recognized: true;
+      kind: 'web-images.v1';
+      body: WebImagesCardBody;
     });
 
 export interface UnrecognizedInteractiveCard extends InteractiveCardCommon {

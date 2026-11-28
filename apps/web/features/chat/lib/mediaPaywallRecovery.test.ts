@@ -110,7 +110,7 @@ describe('runMediaPaywallRecovery', () => {
 
     runMediaPaywallRecovery(
       { recoveryAction: 'upgrade', requiredTier: 'max_15x' },
-      { openSettings, openUpgrade },
+      { openSettings, openUpgrade, openSupport: vi.fn() },
     );
 
     expect(openUpgrade).toHaveBeenCalledWith('max_15x');
@@ -126,10 +126,25 @@ describe('runMediaPaywallRecovery', () => {
 
     runMediaPaywallRecovery(
       { recoveryAction, requiredTier: 'max_15x' },
-      { openSettings, openUpgrade },
+      { openSettings, openUpgrade, openSupport: vi.fn() },
     );
 
     expect(openSettings).toHaveBeenCalledWith(section);
+    expect(openUpgrade).not.toHaveBeenCalled();
+  });
+
+  it('opens support for contact_support without touching settings or upgrade', () => {
+    const openSettings = vi.fn();
+    const openUpgrade = vi.fn();
+    const openSupport = vi.fn();
+
+    runMediaPaywallRecovery(
+      { recoveryAction: 'contact_support', requiredTier: 'max_15x' },
+      { openSettings, openUpgrade, openSupport },
+    );
+
+    expect(openSupport).toHaveBeenCalledTimes(1);
+    expect(openSettings).not.toHaveBeenCalled();
     expect(openUpgrade).not.toHaveBeenCalled();
   });
 });

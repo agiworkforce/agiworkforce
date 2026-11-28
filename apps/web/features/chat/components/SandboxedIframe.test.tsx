@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +24,7 @@ describe('SandboxedIframe', () => {
 
     const iframe = screen.getByTitle('Artifact preview');
     expect(iframe).toHaveAttribute('src', 'https://sandbox.agiworkforce.com/');
-    expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
+    expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms');
     expect(iframe).not.toHaveAttribute('srcdoc');
   });
 
@@ -210,7 +213,116 @@ describe('SandboxedIframe element picker bridge', () => {
 
     expect(view.container.querySelector('iframe')).toHaveAttribute(
       'sandbox',
-      'allow-scripts allow-same-origin',
+      'allow-scripts allow-same-origin allow-forms',
     );
+  });
+});
+
+describe('SandboxedIframe forms', () => {
+  const RENDERER_ROOT = join(__dirname, '..', '..', '..', '..', '..', 'infrastructure', 'sandbox');
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  function rendererFrameSandbox(): string[] {
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_ORIGIN', 'https://sandbox.agiworkforce.com');
+    render(
+      <SandboxedIframe
+        title="Artifact preview"
+        payload={{ type: 'render', kind: 'html', html: '<form></form>' }}
+        fallbackSrcDoc="<!doctype html><form></form>"
+      />,
+    );
+    return (screen.getByTitle('Artifact preview').getAttribute('sandbox') ?? '').split(/\s+/u);
+  }
+
+  function directives(policy: string): Map<string, string> {
+    return new Map(
+      policy
+        .split(';')
+        .map((directive) => directive.trim().split(/\s+/u))
+        .filter((tokens) => tokens[0])
+        .map(([name, ...sources]) => [name!.toLowerCase(), sources.join(' ')]),
+    );
+  }
+
+  function headerPolicy(): Map<string, string> {
+    const configuration = JSON.parse(readFileSync(join(RENDERER_ROOT, 'vercel.json'), 'utf8')) as {
+      headers: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const policies = configuration.headers
+      .flatMap((rule) => rule.headers)
+      .filter((header) => header.key.toLowerCase() === 'content-security-policy');
+    expect(policies).toHaveLength(1);
+    return directives(policies[0]!.value);
+  }
+
+  function rendererMetaPolicy(): Map<string, string> {
+    const html = readFileSync(join(RENDERER_ROOT, 'index.html'), 'utf8');
+    const meta = new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('meta[http-equiv="Content-Security-Policy"]');
+    return directives(meta?.getAttribute('content') ?? '');
+  }
+
+  it('lets the renderer frame run form submission only under a response header that forbids every form target', () => {
+    const sandbox = rendererFrameSandbox();
+
+    expect(sandbox).toContain('allow-forms');
+    expect(sandbox).not.toContain('allow-popups');
+    expect(sandbox).not.toContain('allow-top-navigation');
+    expect(sandbox).not.toContain('allow-top-navigation-by-user-activation');
+    expect(headerPolicy().get('form-action')).toBe("'none'");
+    expect(rendererMetaPolicy().get('form-action')).toBe("'none'");
+  });
+
+  it('keeps form submission off the srcDoc fallback, which inherits the app policy instead', () => {
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_ORIGIN', '');
+    render(
+      <SandboxedIframe
+        title="Artifact preview"
+        payload={{ type: 'render', kind: 'html', html: '<form></form>' }}
+        fallbackSrcDoc="<!doctype html><form></form>"
+      />,
+    );
+
+    expect(screen.getByTitle('Artifact preview')).toHaveAttribute(
+      'sandbox',
+      'allow-scripts allow-modals',
+    );
+  });
+
+  it('delivers a submit to the page handler that cancels it', () => {
+    const artifact = new DOMParser().parseFromString(
+      '<!doctype html><form id="add"><input name="item" value="Milk"><button>Add</button></form><ul id="list"></ul>',
+      'text/html',
+    );
+    const form = artifact.getElementById('add') as HTMLFormElement;
+    const list = artifact.getElementById('list')!;
+    const onSubmit = vi.fn((event: Event) => {
+      event.preventDefault();
+      const item = artifact.createElement('li');
+      item.textContent = String(new FormData(form).get('item'));
+      list.appendChild(item);
+    });
+    form.addEventListener('submit', onSubmit);
+
+    form.requestSubmit();
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(onSubmit.mock.calls[0]![0].defaultPrevented).toBe(true);
+    expect(list.textContent).toBe('Milk');
+  });
+
+  it('gives a form with no handler nowhere to send its data', () => {
+    const sandbox = rendererFrameSandbox();
+    const policy = headerPolicy();
+
+    expect(policy.get('form-action')).toBe("'none'");
+    expect(policy.get('connect-src')).toBe("'none'");
+    expect(policy.get('default-src')).toBe("'none'");
+    expect(sandbox).not.toContain('allow-popups');
+    expect(sandbox).not.toContain('allow-top-navigation');
   });
 });

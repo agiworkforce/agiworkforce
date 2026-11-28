@@ -71,6 +71,21 @@ test('configuration replaces stale extension admission and preserves unrelated i
     );
 });
 
+test('the configured renderer still forbids every form target in its header and its own policy', () => {
+  const result = configureSandboxParent(html, configuration, extensionId);
+  const header = result.configuration.headers
+    .flatMap((rule) => rule.headers)
+    .find((entry) => entry.key === 'Content-Security-Policy').value;
+  const meta = result.html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/u)[1];
+  for (const policy of [header, meta]) {
+    const formAction = policy
+      .split(';')
+      .map((directive) => directive.trim())
+      .filter((directive) => directive.startsWith('form-action '));
+    assert.deepEqual(formAction, ["form-action 'none'"]);
+  }
+});
+
 test('fails closed if either policy owner is absent or ambiguous', () => {
   assert.throws(() =>
     configureSandboxParent(

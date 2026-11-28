@@ -32,12 +32,26 @@ describe('ResearchActivity budget', () => {
     render(
       <ResearchActivity
         isStreaming
-        research={research({ searches: 4, maxSearches: 12, iteration: 2, maxIterations: 6 })}
+        research={research({
+          searches: 4,
+          maxSearches: 12,
+          iteration: 2,
+          maxIterations: 6,
+          round: 1,
+          maxRounds: 4,
+        })}
       />,
     );
 
     expect(screen.getByText(/4 of 12 searches/)).toBeInTheDocument();
-    expect(screen.getByText(/round 2 of 6/)).toBeInTheDocument();
+    expect(screen.getByText(/round 1 of 4/)).toBeInTheDocument();
+  });
+
+  it('never shows more searches than the cap', () => {
+    render(<ResearchActivity isStreaming research={research({ searches: 16, maxSearches: 12 })} />);
+
+    expect(screen.getByText(/12 of 12 searches/)).toBeInTheDocument();
+    expect(screen.queryByText(/16 of 12/)).not.toBeInTheDocument();
   });
 
   it('drops the cap once the run is finished', () => {
@@ -201,7 +215,8 @@ describe('ResearchActivity plan approval', () => {
       <ResearchActivity isStreaming={false} research={paused()} onPlanDecision={onPlanDecision} />,
     );
 
-    expect(screen.getByDisplayValue('alpha query')).toBeInTheDocument();
+    expect(screen.getByText('alpha query')).toBeInTheDocument();
+    expect(screen.queryByTestId('research-plan-sources')).toBeNull();
     await userEvent.click(screen.getByTestId('research-plan-start'));
     expect(onPlanDecision).toHaveBeenCalledWith(
       'start',
@@ -332,3 +347,197 @@ vi.mock('@/lib/identity/useSessionSnapshot', async (original) => ({
   ...(await original<SessionSnapshotModule>()),
   useSessionSnapshot: () => () => null,
 }));
+
+describe('ResearchActivity plan card that a later message replaced', () => {
+  const plan = research({
+    phase: 'awaiting_approval',
+    label: 'Review the plan to start searching',
+    steps: [{ id: 'plan-1', type: 'search', description: 'query one', status: 'pending' }],
+  });
+  const controls = (latestMessageId: string) => ({
+    act: vi.fn<ResearchRunActionHandler>(async () => true),
+    connectorOptions: [],
+    latestMessageId,
+  });
+
+  it('offers Start only on the latest turn', () => {
+    const { unmount } = render(
+      <ResearchRunControlsProvider value={controls('m1')}>
+        <ResearchActivity
+          messageId="m1"
+          isStreaming={false}
+          research={plan}
+          onPlanDecision={vi.fn()}
+        />
+      </ResearchRunControlsProvider>,
+    );
+    expect(screen.getByTestId('research-plan-start')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <ResearchRunControlsProvider value={controls('m2')}>
+        <ResearchActivity
+          messageId="m1"
+          isStreaming={false}
+          research={plan}
+          onPlanDecision={vi.fn()}
+        />
+      </ResearchRunControlsProvider>,
+    );
+    expect(screen.queryByTestId('research-plan-start')).not.toBeInTheDocument();
+    expect(screen.getByText('Plan not started')).toBeInTheDocument();
+  });
+});
+
+describe('ResearchActivity settled cost', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows what the finished run settled at', async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({ report: { settledCostMicrousd: 49_780_000 } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <ResearchActivity
+        isStreaming={false}
+        research={research({ phase: 'complete', label: 'Research complete', requestId: 'req-9' })}
+      />,
+    );
+
+    expect(await screen.findByText(/credits/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/research/reports?requestId=req-9',
+      expect.objectContaining({ credentials: 'same-origin' }),
+    );
+  });
+});
+
+describe('ResearchActivity asking card', () => {
+  const asking = research({
+    phase: 'awaiting_approval',
+    label: 'Review the plan to start searching',
+    steps: [{ id: 'plan-1', type: 'search', description: 'query one', status: 'pending' }],
+    clarify: [
+      {
+        id: 'q1',
+        header: 'Region',
+        question: 'Which region should the research cover?',
+        options: [
+          { id: 'q1o1', label: 'Europe', description: '' },
+          { id: 'q1o2', label: 'Asia', description: '' },
+        ],
+        multiSelect: false,
+        isOther: true,
+        isSecret: false,
+      },
+    ],
+  });
+
+  it('asks before showing the plan, and answers re-plan', async () => {
+    const onPlanDecision = vi.fn();
+    render(
+      <ResearchActivity isStreaming={false} research={asking} onPlanDecision={onPlanDecision} />,
+    );
+
+    expect(screen.getByTestId('research-asking-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('research-plan-start')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Europe' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(onPlanDecision).toHaveBeenCalledWith(
+      'answer',
+      expect.objectContaining({
+        answers: 'Q: Which region should the research cover?\nA: Europe',
+      }),
+    );
+  });
+
+  it('skips to the plan without asking again', async () => {
+    const onPlanDecision = vi.fn();
+    render(
+      <ResearchActivity isStreaming={false} research={asking} onPlanDecision={onPlanDecision} />,
+    );
+    await userEvent.click(screen.getByTestId('research-asking-skip'));
+    expect(onPlanDecision).toHaveBeenCalledWith('skip-questions');
+  });
+});
+
+describe('ResearchActivity cancelled plan', () => {
+  it('shows one quiet line with a way to start again and no step statuses', async () => {
+    const onRetry = vi.fn();
+    render(
+      <ResearchActivity
+        isStreaming={false}
+        onRetry={onRetry}
+        research={research({
+          phase: 'interrupted',
+          label: 'Plan cancelled',
+          steps: [
+            { id: 'plan-1', type: 'search', description: 'query one', status: 'pending' },
+            { id: 'plan-2', type: 'search', description: 'query two', status: 'pending' },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('research-plan-cancelled')).toHaveTextContent('Plan cancelled');
+    expect(screen.queryAllByTestId('research-plan-step')).toHaveLength(0);
+    expect(screen.queryByText(/queued/i)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Start again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ResearchActivity compact card', () => {
+  it('shows the live source count, favicons and time, and opens the activity view', async () => {
+    const { useResearchPanelStore } = await import('../../stores/research-panel-store');
+    render(
+      <ResearchActivity
+        messageId="m1"
+        isStreaming
+        research={research({
+          phase: 'searching',
+          planTitle: 'Household food waste',
+          elapsedMs: 80_000,
+          sourcesForRetry: [
+            { url: 'https://www.wrap.ngo/a' },
+            { url: 'https://www.wrap.ngo/b' },
+            { url: 'https://pubmed.ncbi.nlm.nih.gov/1' },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Household food waste')).toBeInTheDocument();
+    expect(screen.getByTestId('research-activity-facts')).toHaveTextContent(
+      /^3 sources and counting · \d+m \d+s$/,
+    );
+    expect(screen.queryAllByTestId('research-plan-step')).toHaveLength(0);
+    await userEvent.click(screen.getByTestId('research-activity'));
+    expect(useResearchPanelStore.getState()).toMatchObject({
+      panelOpen: true,
+      view: 'activity',
+      researchMessageId: 'm1',
+    });
+  });
+
+  it('opens the report when the run is finished', async () => {
+    const { useResearchPanelStore } = await import('../../stores/research-panel-store');
+    render(
+      <ResearchActivity
+        messageId="m2"
+        isStreaming={false}
+        research={research({ phase: 'complete', label: 'Research complete', elapsedMs: 94_000 })}
+      />,
+    );
+    expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('5 sources · 1m 34s');
+    await userEvent.click(screen.getByTestId('research-activity'));
+    expect(useResearchPanelStore.getState()).toMatchObject({
+      view: 'report',
+      researchMessageId: 'm2',
+    });
+  });
+});

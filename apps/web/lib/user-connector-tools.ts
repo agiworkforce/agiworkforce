@@ -202,7 +202,15 @@ export interface ConnectorExecOptions {
   inputResponses?: Record<string, unknown>;
   /** Opaque continuation token from the prior pause. */
   requestState?: string;
+  /**
+   * A person confirmed these exact arguments, so a workspace redaction refuses
+   * the call instead of sending something other than what they approved.
+   */
+  refuseRedactedContent?: boolean;
 }
+
+export const CONFIRMED_CONTENT_REDACTED_MESSAGE =
+  'This was not sent because your workspace removes sensitive data, such as an API key, from what leaves it, and what you confirmed would have changed. Remove it and try again.';
 
 function callConnectorTool(
   handle: McpServerHandle,
@@ -2798,6 +2806,10 @@ export function makeUserConnectorExecutor(
       if (verdict.action === 'blocked') {
         log('blocked');
         return { handled: true, content: verdict.message, isError: true };
+      }
+      if (verdict.action === 'redacted' && options?.refuseRedactedContent === true) {
+        log('blocked');
+        return { handled: true, content: CONFIRMED_CONTENT_REDACTED_MESSAGE, isError: true };
       }
       try {
         return meter(await run(verdict.value));

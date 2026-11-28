@@ -153,11 +153,22 @@ describe('kind allowlist', () => {
       'mcp-app.v1',
       'places.v1',
       'product-comparison.v1',
+      'quiz.v1',
+      'stock-quote.v1',
+      'translation.v1',
+      'web-images.v1',
     ]);
   });
 
-  it('leads the turn with images, the places map, the itinerary and the product comparison', () => {
-    const leading = new Set(['image.v1', 'itinerary.v1', 'places.v1', 'product-comparison.v1']);
+  it('leads the turn with images, the places map, the itinerary, the product comparison, the stock quote and web images', () => {
+    const leading = new Set([
+      'image.v1',
+      'itinerary.v1',
+      'places.v1',
+      'product-comparison.v1',
+      'stock-quote.v1',
+      'web-images.v1',
+    ]);
     for (const kind of KNOWN_INTERACTIVE_CARD_KINDS) {
       expect(interactiveCardRendersBeforeProse(kind)).toBe(leading.has(kind));
     }

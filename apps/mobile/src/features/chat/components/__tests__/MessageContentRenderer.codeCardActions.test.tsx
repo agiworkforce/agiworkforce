@@ -124,10 +124,10 @@ describe('expanded code', () => {
     const screen = renderCode(SHORT);
     fireEvent.press(screen.getByLabelText('Expand code'));
     const sheet = screen.getByTestId('code-full-screen');
-    expect(within(sheet).getByText('python')).toBeTruthy();
+    expect(within(sheet).getByText('Python')).toBeTruthy();
     expect(within(sheet).getByLabelText('Copy code')).toBeTruthy();
     expect(within(sheet).getByLabelText('Download code.py')).toBeTruthy();
-    expect(within(sheet).getByLabelText('python code block')).toBeTruthy();
+    expect(within(sheet).getByLabelText('Python code block')).toBeTruthy();
 
     fireEvent.press(within(sheet).getByLabelText('Download code.py'));
     await waitFor(() => expect(mockShareFile).toHaveBeenCalledWith('file:///exports/script'));
@@ -143,7 +143,7 @@ describe('expanded code', () => {
     expect(within(sheet).queryByTestId('code-cap')).toBeNull();
     expect(within(sheet).queryByText('Show more')).toBeNull();
     expect(
-      within(sheet).getByLabelText('python code block').props.accessibilityValue.text,
+      within(sheet).getByLabelText('Python code block').props.accessibilityValue.text,
     ).toContain('x29 = 29');
   });
 });

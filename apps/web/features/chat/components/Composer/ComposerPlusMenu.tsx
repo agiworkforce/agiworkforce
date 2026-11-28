@@ -65,8 +65,10 @@ import {
   connectorReleased,
   connectorsReleased,
   hasReleasedConnectors,
+  PRODUCT_NAMES,
   type SendPreviewPresentation,
 } from '@agiworkforce/types';
+import { AGIWORK_DESCRIPTION, agiWorkUpgradeReason } from '@/features/chat/lib/agiwork-access';
 import { planCapabilityEntitlementHint } from '@/features/billing/lib/plan-capability-release';
 import { ConnectorsComingSoonMenuItem } from '@/features/connectors/components/ConnectorsComingSoonMenuItem';
 import { OfficialConnectorLogo } from '@/features/connectors/components/OfficialConnectorLogo';
@@ -185,6 +187,8 @@ const ROW_LABEL_CONNECTORS = 'Connectors';
 
 const ROW_LABEL_PLUGINS = 'Plugins';
 const ROW_LABEL_RESEARCH = 'Deep Research';
+const ROW_LABEL_RUN_AS_TASK = PRODUCT_NAMES.work;
+const RUN_AS_TASK_TITLE = `Run this message as a task: ${AGIWORK_DESCRIPTION}`;
 const ROW_LABEL_STUDY = 'Study';
 const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
@@ -232,15 +236,13 @@ const ROW_CLASS = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm t
 const ROW_HOVER_CLASS = 'hover:bg-muted/60';
 const ROW_DISABLED_CLASS = 'cursor-not-allowed opacity-50';
 const GLYPH_CLASS = 'h-4 w-4 shrink-0';
-const BADGE_BASE_CLASS =
-  'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold uppercase tracking-wide';
+const BADGE_BASE_CLASS = 'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold';
 const BADGE_MUTED_CLASS = 'bg-muted text-muted-foreground';
 const BADGE_UPGRADE_CLASS = 'bg-primary/10 text-primary';
 const DIVIDER_CLASS = 'my-1 border-t border-border/30';
 const TEMPORARY_EXPLANATION_CLASS = 'px-3 pb-1 ps-10 text-caption text-muted-foreground';
 const MEDIA_OFFER_NOTE_CLASS = 'px-3 pb-1 ps-10 text-xs text-muted-foreground';
-const SECTION_HEADING_CLASS =
-  'px-3 pb-1 pt-2 text-caption font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION_HEADING_CLASS = 'px-3 pb-1 pt-2 text-caption font-semibold text-muted-foreground';
 const SEARCH_DOCK_CLASS =
   'sticky -bottom-px z-[var(--z-control)] -mx-1.5 mt-1 border-t border-border/30 bg-popover px-1.5 pb-2 pt-1';
 const PALETTE_PANEL_CLASS = 'w-80 px-1.5 pt-1.5';
@@ -406,6 +408,22 @@ function ConnectorsGlyph({ className }: { className?: string }) {
 }
 
 /** Toggle row used in the + menu for connected send options. */
+function RunAsTaskRow({ props, role }: { props: ComposerPlusMenuProps; role?: string }) {
+  if (!props.runAsTask) return null;
+  const { checked, locked, disabled } = props.runAsTask;
+  return (
+    <MenuToggleRow
+      icon={locked ? Lock : ListChecks}
+      label={ROW_LABEL_RUN_AS_TASK}
+      checked={checked && !locked}
+      onToggle={props.onToggleRunAsTask}
+      disabled={disabled}
+      title={locked ? agiWorkUpgradeReason() : RUN_AS_TASK_TITLE}
+      {...(role ? { role } : {})}
+    />
+  );
+}
+
 function MenuToggleRow({
   icon: Icon,
   label,
@@ -675,6 +693,10 @@ export interface ComposerPlusMenuProps {
   scopeOpen: boolean;
   scopeDisabled: boolean;
   onToggleScope: () => void;
+
+  /** The one explicit way to run a message as a task; null hides the row. */
+  runAsTask: { checked: boolean; locked: boolean; disabled: boolean } | null;
+  onToggleRunAsTask: () => void;
 
   researchEnabled: boolean;
   researchDisabled: boolean;
@@ -1297,88 +1319,8 @@ function ChatMenu(props: MenuProps) {
         />
       )}
 
-      {props.hostCanGenerateImage && <ImageRow props={props} />}
-      {props.hostCanGenerateVideo && <VideoRow props={props} />}
-
-      {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
-
-      <MenuToggleRow
-        icon={Telescope}
-        label={ROW_LABEL_RESEARCH}
-        checked={props.researchEnabled}
-        onToggle={props.onToggleResearch}
-        disabled={props.researchDisabled}
-        title={props.researchTitle}
-      />
-
-      <StudyRow props={props} />
-
-      <OutputRows props={props} />
-
-      <MenuToggleRow
-        icon={Brain}
-        label={ROW_LABEL_MEMORY}
-        checked={props.memoryEnabled}
-        onToggle={props.onToggleMemory}
-        disabled={props.memoryDisabled}
-        title={props.memoryTitle}
-      />
-
-      <div className={DIVIDER_CLASS} />
-
-      <button
-        type="button"
-        onClick={() => setSkillsOpen((open) => !open)}
-        aria-expanded={skillsOpen}
-        className={cn(ROW_CLASS, ROW_HOVER_CLASS, props.selectedSkillName && 'text-primary')}
-      >
-        <Sparkles
-          className={cn(
-            GLYPH_CLASS,
-            props.selectedSkillName ? 'text-primary' : 'text-muted-foreground',
-          )}
-        />
-        <span className="flex-1 text-start">{props.selectedSkillName ?? ROW_LABEL_SKILLS}</span>
-        <ChevronRight
-          className={cn(
-            'h-4 w-4 text-muted-foreground transition-transform',
-            skillsOpen && 'rotate-90',
-          )}
-        />
-      </button>
-      {skillsOpen && (
-        <div role="group" aria-label={ROW_LABEL_SKILLS} className="space-y-0.5 pb-1">
-          {ownSkills.length === 0 ? (
-            <p className={SUBMENU_EMPTY_CLASS}>{SKILLS_EMPTY_COPY}</p>
-          ) : (
-            ownSkills.map((skill) => (
-              <button
-                key={skill.name}
-                type="button"
-                role="menuitem"
-                title={skill.description}
-                onClick={() => selectSkill(skill.name)}
-                className={cn(
-                  SUBMENU_ROW_CLASS,
-                  props.selectedSkillName === skill.name && 'text-primary',
-                )}
-              >
-                <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
-                <span className="flex-1 truncate">{skill.name}</span>
-              </button>
-            ))
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => openDirectorySettings(props, SETTINGS_SECTION_SKILLS)}
-            className={SUBMENU_MANAGE_CLASS}
-          >
-            {ROW_LABEL_MANAGE_SKILLS}
-          </button>
-        </div>
-      )}
-
+      {/* Design revision 2, D-5: attach, library, connectors, skills, Deep
+          Research and create image first; the remaining tools follow. */}
       {hasReleasedConnectors() ? (
         <button
           type="button"
@@ -1460,6 +1402,89 @@ function ChatMenu(props: MenuProps) {
           ) : null}
         </div>
       )}
+      <button
+        type="button"
+        onClick={() => setSkillsOpen((open) => !open)}
+        aria-expanded={skillsOpen}
+        className={cn(ROW_CLASS, ROW_HOVER_CLASS, props.selectedSkillName && 'text-primary')}
+      >
+        <Sparkles
+          className={cn(
+            GLYPH_CLASS,
+            props.selectedSkillName ? 'text-primary' : 'text-muted-foreground',
+          )}
+        />
+        <span className="flex-1 text-start">{props.selectedSkillName ?? ROW_LABEL_SKILLS}</span>
+        <ChevronRight
+          className={cn(
+            'h-4 w-4 text-muted-foreground transition-transform',
+            skillsOpen && 'rotate-90',
+          )}
+        />
+      </button>
+      {skillsOpen && (
+        <div role="group" aria-label={ROW_LABEL_SKILLS} className="space-y-0.5 pb-1">
+          {ownSkills.length === 0 ? (
+            <p className={SUBMENU_EMPTY_CLASS}>{SKILLS_EMPTY_COPY}</p>
+          ) : (
+            ownSkills.map((skill) => (
+              <button
+                key={skill.name}
+                type="button"
+                role="menuitem"
+                title={skill.description}
+                onClick={() => selectSkill(skill.name)}
+                className={cn(
+                  SUBMENU_ROW_CLASS,
+                  props.selectedSkillName === skill.name && 'text-primary',
+                )}
+              >
+                <Sparkles className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+                <span className="flex-1 truncate">{skill.name}</span>
+              </button>
+            ))
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => openDirectorySettings(props, SETTINGS_SECTION_SKILLS)}
+            className={SUBMENU_MANAGE_CLASS}
+          >
+            {ROW_LABEL_MANAGE_SKILLS}
+          </button>
+        </div>
+      )}
+
+      <MenuToggleRow
+        icon={Telescope}
+        label={ROW_LABEL_RESEARCH}
+        checked={props.researchEnabled}
+        onToggle={props.onToggleResearch}
+        disabled={props.researchDisabled}
+        title={props.researchTitle}
+      />
+
+      {props.runAsTask && <RunAsTaskRow props={props} />}
+
+      {props.hostCanGenerateImage && <ImageRow props={props} />}
+      {props.hostCanGenerateVideo && <VideoRow props={props} />}
+
+      {props.showWorkingFolderRow && <WorkingFolderRow props={props} />}
+
+      <div className={DIVIDER_CLASS} />
+
+      <StudyRow props={props} />
+
+      <OutputRows props={props} />
+
+      <MenuToggleRow
+        icon={Brain}
+        label={ROW_LABEL_MEMORY}
+        checked={props.memoryEnabled}
+        onToggle={props.onToggleMemory}
+        disabled={props.memoryDisabled}
+        title={props.memoryTitle}
+      />
 
       <button
         type="button"
@@ -1729,6 +1754,9 @@ function WorkPalette(props: MenuProps) {
         title={props.researchTitle}
       />
     ),
+    props.runAsTask && matches(ROW_LABEL_RUN_AS_TASK) && (
+      <RunAsTaskRow key="run-as-task" props={props} role="menuitem" />
+    ),
     matches(
       ROW_LABEL_OUTPUT,
       ...CHAT_OUTPUT_FORMATS.map((format) => CHAT_OUTPUT_FORMAT_LABEL[format]),
@@ -1946,7 +1974,9 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
     [state],
   );
 
-  if (loadFailed) return null;
+  // The control now sits in the footer in Chat too (R3-9); a policy it cannot
+  // read, as for a signed-out visitor, shows no control rather than throwing.
+  if (loadFailed || (state && !isToolApprovalPolicy(state.policy))) return null;
 
   const appliedPolicy =
     state && (state.policy !== AUTONOMOUS_APPROVAL_POLICY || state.autonomyAllowed)
@@ -1980,11 +2010,11 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           ) : (
             <ModeGlyph className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
-          {applied && <span className="hidden sm:inline">{applied.shortLabel}</span>}
+          {applied && <span className="whitespace-nowrap">{applied.shortLabel}</span>}
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-80">
+      <DropdownMenuContent align="end" side="top" className="w-72">
         <DropdownMenuLabel>{APPROVAL_MODE_MENU_LABEL}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={appliedPolicy}
@@ -1996,7 +2026,7 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           {options.map((option) => (
             <DropdownMenuRadioItem key={option.policy} value={option.policy} disabled={saving}>
               <span className="flex min-w-0 flex-col">
-                <span className="text-sm text-foreground">{option.label}</span>
+                <span className="text-sm text-foreground">{option.shortLabel}</span>
                 <span className="text-xs text-muted-foreground">{option.hint}</span>
               </span>
             </DropdownMenuRadioItem>

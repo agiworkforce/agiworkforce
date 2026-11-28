@@ -560,7 +560,8 @@ describe('UsageSection this month', () => {
 describe('UsageSection voice estimate', () => {
   it('estimates the voice minutes the tightest window buys at the price the server quotes', async () => {
     stubUsageApi({
-      summary: () => answer(proSummary()),
+      summary: () =>
+        answer(proSummary({ purchased: { remaining: 423.7, overage_enabled: false } })),
       limits: () => answer(monthlyLimits({ voiceMinuteCredits: 13.05 })),
       history: () => FAILED,
     });
@@ -572,7 +573,13 @@ describe('UsageSection voice estimate', () => {
 
   it('says when the shared budget has no voice left, and shows nothing without a price', async () => {
     stubUsageApi({
-      summary: () => answer(proSummary({ five_hour: creditWindow(50, 50) })),
+      summary: () =>
+        answer(
+          proSummary({
+            five_hour: creditWindow(50, 50),
+            purchased: { remaining: 423.7, overage_enabled: false },
+          }),
+        ),
       limits: () => answer(monthlyLimits({ voiceMinuteCredits: 13.05 })),
       history: () => FAILED,
     });
@@ -580,6 +587,26 @@ describe('UsageSection voice estimate', () => {
 
     expect((await screen.findByTestId('usage-voice-estimate')).textContent).toContain(
       'No voice left until a limit above resets',
+    );
+  });
+
+  it('counts bonus and bought credits once a limit is reached and extra usage is on', async () => {
+    stubUsageApi({
+      summary: () =>
+        answer(
+          proSummary({
+            five_hour: creditWindow(50, 50),
+            purchased: { remaining: 999.8, overage_enabled: true },
+            bonus: { remaining: 0, next_expiry_at: null },
+          }),
+        ),
+      limits: () => answer(monthlyLimits({ voiceMinuteCredits: 13.05 })),
+      history: () => FAILED,
+    });
+    renderSection();
+
+    expect((await screen.findByTestId('usage-voice-estimate')).textContent).toContain(
+      "About 76 minutes of voice left at today's price",
     );
   });
 });

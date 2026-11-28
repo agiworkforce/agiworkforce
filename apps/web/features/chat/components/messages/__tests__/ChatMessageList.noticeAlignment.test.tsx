@@ -35,7 +35,7 @@ function renderTranscript(messages: ChatMessage[]) {
 }
 
 function wrapperOf(text: string | RegExp): HTMLElement {
-  const node = screen.getByText(text);
+  const node = screen.getByText(text, { ignore: '[role="status"]' });
   const wrapper = node.closest('.max-w-3xl');
   if (!(wrapper instanceof HTMLElement)) throw new Error('notice is outside the message column');
   return wrapper;

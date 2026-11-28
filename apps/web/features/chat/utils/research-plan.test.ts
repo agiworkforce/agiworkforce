@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { completedResearchSteps, parseResearchPlanEvent } from './research-plan';
+import {
+  RESEARCH_STOPPED_STEP_NOTE,
+  completedResearchSteps,
+  elapsedAtStop,
+  messagesAfterCount,
+  parseResearchPlanEvent,
+  researchReplayConfirmation,
+  researchTranscriptSummary,
+  stoppedResearchSteps,
+} from './research-plan';
 
 const WIRE_STEP = {
   id: 'plan-1',
@@ -113,5 +122,65 @@ describe('completedResearchSteps', () => {
 
   it('handles an absent plan', () => {
     expect(completedResearchSteps(undefined)).toEqual([]);
+  });
+});
+
+describe('replaying research from an older card', () => {
+  const messages = [{ id: 'u1' }, { id: 'a1' }, { id: 'u2' }, { id: 'a2' }];
+
+  it('counts the messages a replay would remove', () => {
+    expect(messagesAfterCount(messages, 'a2')).toBe(0);
+    expect(messagesAfterCount(messages, 'a1')).toBe(2);
+    expect(messagesAfterCount(messages, 'missing')).toBe(0);
+  });
+
+  it('asks first and names what is lost only when later messages exist', () => {
+    expect(researchReplayConfirmation(messages, 'a2')).toBeNull();
+    expect(researchReplayConfirmation(messages, 'a1')?.description).toBe(
+      'This removes the 2 messages after it in this chat. They cannot be recovered.',
+    );
+    expect(researchReplayConfirmation(messages.slice(0, 3), 'a1')?.description).toBe(
+      'This removes the message after it in this chat. It cannot be recovered.',
+    );
+  });
+});
+
+describe('a stopped run', () => {
+  it('marks steps that never finished as stopped and keeps finished ones', () => {
+    const steps = stoppedResearchSteps(
+      [
+        { id: 'a', type: 'search', description: 'done', status: 'completed' },
+        { id: 'b', type: 'search', description: 'live', status: 'running' },
+        { id: 'c', type: 'search', description: 'queued', status: 'pending' },
+      ],
+      RESEARCH_STOPPED_STEP_NOTE,
+    );
+    expect(steps?.map((step) => step.status)).toEqual(['completed', 'dropped', 'dropped']);
+    expect(steps?.[1]?.note).toBe(RESEARCH_STOPPED_STEP_NOTE);
+  });
+
+  it('keeps the time the run had been going', () => {
+    const startedAt = '2026-11-27T00:00:00.000Z';
+    expect(elapsedAtStop({ startedAt, elapsedMs: 5_000 }, Date.parse(startedAt) + 25_000)).toBe(
+      25_000,
+    );
+    expect(elapsedAtStop({ elapsedMs: 7_000 }, Date.now())).toBe(7_000);
+  });
+});
+
+describe('the one-line summary a finished report leaves in the transcript', () => {
+  it('takes the first paragraph, without headings, citation markers or emphasis', () => {
+    const report =
+      '# Reducing food waste\n\n## Executive summary\n\nThe strongest evidence for **preventing waste** supports practical tools [6][10]. Other approaches rely on self-reports [2].\n\n## Details';
+    expect(researchTranscriptSummary(report)).toBe(
+      'The strongest evidence for preventing waste supports practical tools. Other approaches rely on self-reports.',
+    );
+  });
+
+  it('ends a long paragraph at a sentence', () => {
+    const long = `${'A sentence that keeps going. '.repeat(20)}`;
+    const summary = researchTranscriptSummary(long);
+    expect(summary.length).toBeLessThanOrEqual(280);
+    expect(summary.endsWith('.')).toBe(true);
   });
 });

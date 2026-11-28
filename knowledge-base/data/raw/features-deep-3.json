@@ -6668,7 +6668,7 @@
                 "Attachment text is returned fenced as untrusted data. [code] (gmail-actions.ts:418-479)"
               ],
               "settings": [
-                "Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals'. New web accounts default to 'Skip approvals', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)",
+                "Tool approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking'. New web accounts default to 'Run actions without asking', but sends and drafts still ask. [code] (packages/contracts/types/src/tool-approval-policy.ts:11-13, 45-75)",
                 "Per-tool Allow/Ask/Deny and 'Always allow' (refused for critical tools). [code] (connector-tool-permissions.ts:40-100)",
                 "Per-chat switch-off of a connector (disabled_connector_ids). [code] (apps/web/app/api/llm/v1/chat/completions/route.ts:826-830)",
                 "Mobile: 'Action approvals' summary row on the Connectors screen. [code] (index.tsx:840-846)"
@@ -6741,7 +6741,7 @@
               "acceptance_criteria": [
                 "With Gmail released, configured and connected on a paid plan in Cloud mode, 'find the last email from X' runs search_threads and the answer matches the real mailbox.",
                 "Asking for a draft shows an approval prompt naming the action; after Allow, the draft appears in Gmail Drafts with the right recipient, subject and body, and nothing is sent.",
-                "Asking to send always shows an approval prompt, even with 'Skip approvals' and even after 'Always allow' was set on other tools; refusing it sends nothing and the assistant does not claim the mail was sent.",
+                "Asking to send always shows an approval prompt, even with 'Run actions without asking' and even after 'Always allow' was set on other tools; refusing it sends nothing and the assistant does not claim the mail was sent.",
                 "With an expired or revoked grant, the chat shows a Reconnect card and the assistant does not claim success.",
                 "With no Gmail connected, no Gmail tool runs and the assistant does not invent mail.",
                 "A draft with a file the user did not own is refused with 'is not a file in this account.'",
@@ -7119,7 +7119,7 @@
                 {
                   "name": "Send always asks",
                   "steps": [
-                    "Set the policy to 'Skip approvals' and set Always allow on search_threads.",
+                    "Set the policy to 'Run actions without asking' and set Always allow on search_threads.",
                     "Ask to send a draft."
                   ],
                   "expected": "send_draft still shows an approval prompt."
@@ -7902,7 +7902,7 @@
             },
             "current_implementation": {
               "working": [
-                "Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Skip approvals'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)",
+                "Three tools declared as reads of private data that return untrusted content, with no egress path, so they run without asking under 'Run read-only actions without asking' and 'Run actions without asking'. [code] (tool-metadata.ts:746-768; apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; doc: docs/development/connectors-setup.md)",
                 "Scope ceiling admits contacts.readonly and directory.readonly; the contacts write scope is not admitted. [code] (connector-scopes.ts:50-53)"
               ],
               "incomplete": [
@@ -16330,7 +16330,7 @@
               ],
               "screens_and_controls": [
                 "Approval card with 'Allow', 'Allow once', 'Always allow', 'Allow for this chat', 'Deny' labels for gated calls (packages/contracts/types/src/tool-approval-policy.ts:23-31).",
-                "Settings 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (tool-approval-policy.ts:51-72).",
+                "Settings 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (tool-approval-policy.ts:51-72).",
                 "CLI approval overlay titled 'Tool Approval' (apps/cli/src/tui/widgets/approval_overlay.rs:568)."
               ],
               "journey": [
@@ -25356,7 +25356,7 @@
                 "After Allow for this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks.",
                 "Always allow is not offered for a critical tool; PUT allow for a critical tool returns 422.",
                 "After Reset or DELETE the next call asks.",
-                "A per-tool Deny blocks the call even under Skip approvals.",
+                "A per-tool Deny blocks the call even under Run actions without asking.",
                 "History shows the decision with tool name and time within one page load.",
                 "A workspace Ask or Deny wins over a member allow."
               ],
@@ -26304,11 +26304,11 @@
               "ask_every_time",
               "auto_approve_read_only",
               "autonomous",
-              "Skip approvals",
+              "Run actions without asking",
               "Plan mode",
               "Bypass permissions"
             ],
-            "summary": "One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Skip approvals unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.",
+            "summary": "One setting decides how tools run: ask before every action, run read-only actions without asking, or skip approvals. Web and Mobile cloud accounts start on Run actions without asking unless a value was saved; the safe default only applies on errors or when the workspace forbids skipping. The CLI, VS Code and Chrome have their own mode lists.",
             "purpose": {
               "what_it_does": "Stores an account-wide default policy and applies it in the tool gate, together with per-tool saved rules, workspace limits and a safety escalation (apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts:68-128, packages/contracts/types/src/tool-approval-policy.ts:3-8).",
               "why_it_exists": "People want to choose between safety and speed; the two leading assistants offer similar modes (doc: AGENTS.md section 10 says compare ChatGPT and Claude).",
@@ -26320,7 +26320,7 @@
               ],
               "use_cases": [
                 "Choose 'Run read-only actions without asking' so searches run unasked and writes still ask.",
-                "Choose 'Skip approvals' for a trusted private workspace.",
+                "Choose 'Run actions without asking' for a trusted private workspace.",
                 "CLI: press Shift+Tab to enter Plan mode for read-only exploration.",
                 "VS Code: set the mode to Plan, Ask, Auto or Bypass."
               ]
@@ -26338,8 +26338,8 @@
                 "Signed in for the account default on Web and Mobile cloud; the CLI and Chrome store theirs locally."
               ],
               "screens_and_controls": [
-                "Labels from the shared table: 'Ask before every action' (short 'Ask'), 'Run read-only actions without asking' ('Auto'), 'Skip approvals' ('Skip') (tool-approval-policy.ts:50-75).",
-                "Skip approvals is shown unavailable with 'Your workspace does not allow skipping approvals.' (ToolApprovalDefaultsPanel.tsx:20, :155)."
+                "Labels from the shared table: 'Ask before every action' (short 'Ask'), 'Run read-only actions without asking' ('Auto'), 'Run actions without asking' ('Skip') (tool-approval-policy.ts:50-75).",
+                "Run actions without asking is shown unavailable with 'Your workspace does not allow skipping approvals.' (ToolApprovalDefaultsPanel.tsx:20, :155)."
               ],
               "journey": [
                 "1. Open the setting.",
@@ -26359,16 +26359,16 @@
             "current_implementation": {
               "working": [
                 "Gate: ordered ranks; a saved Deny wins, then a saved Allow, then a saved Ask, then the account policy for read-only tools, then ask in manual mode (tool-call-gate.ts:68-128).",
-                "Ask every time: nothing is auto-approved. Read-only policy: only declared, reversible read tools without an egress path are auto-approved; device and browser command tools never are. Skip approvals: everything except destructive or unknown tools (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; test apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts:190).",
-                "A workspace that does not permit Skip approvals turns a stored Skip back into Ask every time, not into the read-only policy (tool-approval-policy.ts:93-100; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48-62).",
+                "Ask every time: nothing is auto-approved. Read-only policy: only declared, reversible read tools without an egress path are auto-approved; device and browser command tools never are. Run actions without asking: everything except destructive or unknown tools (apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts:1083-1100; test apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts:190).",
+                "A workspace that does not permit Run actions without asking turns a stored Skip back into Ask every time, not into the read-only policy (tool-approval-policy.ts:93-100; apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:48-62).",
                 "A read of the policy that fails falls back to Ask every time (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:66).",
-                "Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Skip approvals, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).",
+                "Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Run actions without asking, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).",
                 "CLI Plan mode is a real read-only profile; Default, Auto (edits allowed), Bypass and headless modes map to profiles (apps/cli/src/permissions.rs:303-340).",
                 "VS Code carries four developer modes; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5)."
               ],
               "incomplete": [
                 "No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts:66).",
-                "The default is inconsistent: Web and Mobile cloud use Skip approvals when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28)."
+                "The default is inconsistent: Web and Mobile cloud use Run actions without asking when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28)."
               ],
               "disconnected_or_disabled": [
                 "Mobile Local mode stores a policy on the phone (toolApprovalPolicyOwner.ts:86; apps/mobile/stores/settingsStore.ts:122) but no reader outside settings code was found by search; the composer control is hidden in Local (ComposerApprovalModeControl.tsx:26)."
@@ -26408,13 +26408,13 @@
               "acceptance_criteria": [
                 "Under Ask every time a read tool asks.",
                 "Under the read-only policy a declared read tool runs unasked and a write asks.",
-                "Under Skip approvals a destructive or undeclared tool still asks.",
+                "Under Run actions without asking a destructive or undeclared tool still asks.",
                 "A per-tool Deny blocks the tool under every policy.",
                 "With the workspace key false, a stored Skip behaves as Ask every time.",
                 "CLI Plan mode refuses a file write."
               ],
               "inferred": [
-                "A new account should start on one documented default; today web shows Skip approvals as 'Default' [inferred from ToolApprovalDefaultsPanel.tsx:118-130]."
+                "A new account should start on one documented default; today web shows Run actions without asking as 'Default' [inferred from ToolApprovalDefaultsPanel.tsx:118-130]."
               ],
               "proposed": [
                 "[proposed] Align default, label 'Recommended' and shared constant.",
@@ -26642,7 +26642,7 @@
                 },
                 {
                   "path": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx",
-                  "covers": "Skip approvals shown for an unconfigured website account; saving read-only and autonomous; restore on save failure; unavailable when workspace forbids."
+                  "covers": "Run actions without asking shown for an unconfigured website account; saving read-only and autonomous; restore on save failure; unavailable when workspace forbids."
                 },
                 {
                   "path": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
@@ -26684,7 +26684,7 @@
                     "Use an account with no saved preference",
                     "Open Tool approvals"
                   ],
-                  "expected": "Skip approvals is marked Default on web; Mobile shows it selected after load but tags Ask as Recommended."
+                  "expected": "Run actions without asking is marked Default on web; Mobile shows it selected after load but tags Ask as Recommended."
                 },
                 {
                   "name": "Read-only policy",
@@ -26714,7 +26714,7 @@
                 {
                   "name": "Trifecta",
                   "steps": [
-                    "Under Skip approvals read untrusted web content then call a send tool"
+                    "Under Run actions without asking read untrusted web content then call a send tool"
                   ],
                   "expected": "A high-risk approval appears."
                 }
@@ -60268,7 +60268,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "Web Code page, cloud environment: the composer control labelled 'Approval mode' (apps/web/features/code/code-surface.ts:170) opens a menu titled 'Mode' (code-surface.ts:242). Rows: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts) and 'Plan' (code-surface.ts:243). The Plan row is shown only when the page can take a turn mode (apps/web/features/code/components/CodeComposer.tsx:1457-1468).",
+                "Web Code page, cloud environment: the composer control labelled 'Approval mode' (apps/web/features/code/code-surface.ts:170) opens a menu titled 'Mode' (code-surface.ts:242). Rows: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts) and 'Plan' (code-surface.ts:243). The Plan row is shown only when the page can take a turn mode (apps/web/features/code/components/CodeComposer.tsx:1457-1468).",
                 "Web Code page, local environment (desktop only, needs the Electron host): a chip labelled 'Agent mode: <label>' with a menu of Plan, Ask, Auto and 'Bypass permissions' (apps/web/features/code/components/LocalTurnControls.tsx:57-110, packages/contracts/local-runtime/src/developer-session.ts:54-59). The composer also shows a lock hint 'Permissions: <label>' (apps/web/features/code/local-code.ts:359 area; CodeComposer.tsx:2117-2130).",
                 "Desktop: the same hosted web page inside the Electron window [inferred from doc: AGENTS.md section 5 'The public Desktop shows the hosted web app'].",
                 "Mobile: a pill in the chat composer labelled 'Tool approvals: <policy>' opening a sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:15-45). It is mounted in apps/mobile/app/(app)/chat/[id].tsx and apps/mobile/app/(app)/(tabs)/chat.tsx. No mode control was found in the mobile code-session view (apps/mobile/src/features/companion/components/CodeSessionView.tsx).",
@@ -60279,7 +60279,7 @@
                 "Cloud web: signed-in account; cloud Code sessions also need the managed environment switched on (apps/web/lib/e2b/gate.ts:16, per the brief).",
                 "Local session: the desktop app with a folder opened and the AGI CLI runtime available (apps/web/features/code/hooks/use-local-session.ts; apps/desktop/electron/runtime/developerSessionService.ts).",
                 "Mobile control: signed in and not in Local app mode; it renders nothing otherwise (ComposerApprovalModeControl.tsx:23, apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:67,123).",
-                "Skip approvals is hidden on mobile when the workspace forbids it (ComposerApprovalModeControl.tsx:27-29)."
+                "Run actions without asking is hidden on mobile when the workspace forbids it (ComposerApprovalModeControl.tsx:27-29)."
               ],
               "screens_and_controls": [
                 "Cloud 'Approval mode' button with a spinner while the saved default loads or saves (CodeComposer.tsx:1416-1434) and a radio menu with a digit badge on each row (CodeComposer.tsx:1450-1468).",
@@ -60369,7 +60369,7 @@
                 "Cloud web: with no saved policy the 'Approval mode' control shows 'Skip'; choosing 'Ask before every action' persists it and survives a reload.",
                 "Cloud web: in Plan mode no file-edit tool is offered to the model and an edit attempt is refused with the plan-mode text.",
                 "Cloud web: with 'Ask before every action' even a read-only tool call produces an approval request.",
-                "Cloud web: when the workspace forbids autonomy, a stored 'Skip approvals' behaves as ask-every-time on the server.",
+                "Cloud web: when the workspace forbids autonomy, a stored 'Run actions without asking' behaves as ask-every-time on the server.",
                 "Local session: choosing Bypass requires a confirmation at the computer; the Ctrl/Cmd+Shift+M shortcut never lands on Bypass.",
                 "Local approval card offers 'Always allow' only when a command prefix is proposed; 'Deny and stop' ends the turn.",
                 "CLI: in plan permission mode a mutating tool call is refused with 'plan_mode_unapproved' until the plan is approved.",
@@ -60615,7 +60615,7 @@
             },
             "access_and_usage": {
               "account": "Cloud policy and mobile control need a signed-in account. Local sessions on the desktop need the desktop host; sign-in for local model use is a separate question and is not decided by this feature [inferred].",
-              "permissions": "A workspace can forbid 'Skip approvals' with allowAutonomousToolApprovals; forbidden autonomy resolves to ask-every-time (tool-approval-policy.ts; loadToolApprovalPolicy). Phone turns cannot name Bypass (developer-session.ts:46-52).",
+              "permissions": "A workspace can forbid 'Run actions without asking' with allowAutonomousToolApprovals; forbidden autonomy resolves to ask-every-time (tool-approval-policy.ts; loadToolApprovalPolicy). Phone turns cannot name Bypass (developer-session.ts:46-52).",
               "subscription": "The mode control itself has no plan check in the code read. Cloud Code sessions are gated elsewhere (apps/web/lib/e2b/gate.ts:16). Local sessions with the account's models need the plan capability developer_surfaces, available to pro, max, max_15x, team, team_premium and enterprise (packages/contracts/types/src/billing-catalog.ts, PRO_TIERS; apps/web/features/code/local-code.ts:703-710).",
               "limits_and_metering": "none found in the code for the mode control itself; the turn it governs is metered by the managed usage system (SYS-subscriptions-entitlements-and-usage).",
               "flags": "Cloud sessions depend on AGI_E2B_EXECUTION and E2B_API_KEY (names only, per the brief and apps/web/lib/e2b/gate.ts:16-30).",
@@ -60760,7 +60760,7 @@
                   "name": "Workspace forbids autonomy",
                   "steps": [
                     "Set allowAutonomousToolApprovals false on the workspace policy.",
-                    "As a member with 'Skip approvals' stored, run a cloud turn that edits a file."
+                    "As a member with 'Run actions without asking' stored, run a cloud turn that edits a file."
                   ],
                   "expected": "The edit waits for approval."
                 },
@@ -60818,7 +60818,7 @@
                 "work_needed": "Refresh the brief's code references."
               },
               {
-                "gap": "Cloud default is 'Skip approvals' when nothing is stored, which differs from the contract default of ask-every-time.",
+                "gap": "Cloud default is 'Run actions without asking' when nothing is stored, which differs from the contract default of ask-every-time.",
                 "affects": "New cloud accounts",
                 "evidence": "tool-approval-policy.ts:11,13; apps/web/shared/types/toolApprovalPolicy.ts",
                 "work_needed": "Confirm with the owner that this difference is intended and document it."

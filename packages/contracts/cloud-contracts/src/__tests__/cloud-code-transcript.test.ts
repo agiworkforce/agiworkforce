@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { CloudCodeAgentStep, CloudCodeTerminalEntry } from '@agiworkforce/types';
-import { buildCodeTranscript, type CodeTurnRecord } from '../cloud-code-transcript';
+import {
+  CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS,
+  type CloudCodeAgentStep,
+  type CloudCodeTerminalEntry,
+} from '@agiworkforce/types';
+import {
+  buildCodeTranscript,
+  isCloudCodeTurnLive,
+  type CodeTurnRecord,
+} from '../cloud-code-transcript';
 
 function entry(id: string, command: string, startedAt: string): CloudCodeTerminalEntry {
   return {
@@ -136,5 +144,38 @@ describe('buildCodeTranscript', () => {
 
     expect(items[0]!.kind === 'commands' && items[0]!.entries).toHaveLength(2);
     expect(first).toHaveLength(1);
+  });
+});
+
+describe('isCloudCodeTurnLive', () => {
+  const now = Date.parse('2026-11-26T10:00:00.000Z');
+  const ago = (ms: number) => new Date(now - ms).toISOString();
+
+  it('follows an unfinished turn that changed moments ago', () => {
+    expect(isCloudCodeTurnLive({ stopReason: null, updatedAt: ago(5_000) }, now)).toBe(true);
+  });
+
+  it('stops following an unfinished turn past the route ceiling, which no run outlives', () => {
+    expect(
+      isCloudCodeTurnLive(
+        { stopReason: null, updatedAt: ago(CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS) },
+        now,
+      ),
+    ).toBe(false);
+  });
+
+  it('never follows a turn that has a stop reason', () => {
+    for (const stopReason of ['done', 'cancelled', 'error', 'awaiting_approval'] as const) {
+      expect(isCloudCodeTurnLive({ stopReason, updatedAt: ago(1_000) }, now)).toBe(false);
+    }
+  });
+
+  it('follows a turn an approval resumed long after it was created', () => {
+    const resumed = { stopReason: null, createdAt: ago(15 * 60_000), updatedAt: ago(10_000) };
+    expect(isCloudCodeTurnLive(resumed, now)).toBe(true);
+  });
+
+  it('takes a record without an update time at its word', () => {
+    expect(isCloudCodeTurnLive({ stopReason: null }, now)).toBe(true);
   });
 });

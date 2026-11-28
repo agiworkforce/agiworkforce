@@ -3,7 +3,7 @@ import { useLayoutEffect } from 'react';
 import { usePublicationView } from './usePublicationView';
 import { beginPublicationCleanup } from '@features/sites/stores/published-sites-store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { PublishResult } from '@agiworkforce/artifacts';
 import { ArtifactPreview } from './ArtifactPreview';
 import { setPublishedArtifactAudience } from './publishArtifactClient';
@@ -23,6 +23,21 @@ afterEach(() => {
 });
 
 const ARTIFACT_ID = 'artifact-publish-version-1';
+
+function publishItem(): HTMLElement {
+  const item = { name: 'Publish artifact to a public link', hidden: true };
+  const existing = screen.queryByRole('menuitem', item);
+  if (existing) return existing;
+  fireEvent.click(
+    screen.getAllByRole('button', { name: 'More artifact actions', hidden: true })[0]!,
+  );
+  return screen.getByRole('menuitem', item);
+}
+
+function publishConfirmed() {
+  fireEvent.click(publishItem());
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }));
+}
 
 function seedVersions() {
   const store = useArtifactsStore.getState();
@@ -69,7 +84,7 @@ describe('publishing from an older artifact version', () => {
     );
 
     fireEvent.click(screen.getByLabelText('Previous version'));
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
 
     await waitFor(() => expect(publishArtifact).toHaveBeenCalledTimes(1));
     expect(publishArtifact).toHaveBeenCalledWith({ content: '<p>v1</p>', versionIndex: 0 });
@@ -91,7 +106,7 @@ describe('publishing from an older artifact version', () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
 
     await waitFor(() => expect(publishArtifact).toHaveBeenCalledTimes(1));
     expect(publishArtifact).toHaveBeenCalledWith({ content: '<p>v2</p>', versionIndex: 1 });
@@ -135,7 +150,7 @@ describe('ArtifactPreview publication lifecycle', () => {
         />
       );
       const rendered = render(view());
-      fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+      publishConfirmed();
       if (transition === 'unmount') rendered.unmount();
       else if (transition === 'version') fireEvent.click(screen.getByLabelText('Previous version'));
       else {
@@ -148,8 +163,7 @@ describe('ArtifactPreview publication lifecycle', () => {
       expect(writeText).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
       expect(screen.queryByTestId('artifact-published-url')).not.toBeInTheDocument();
-      if (transition !== 'unmount')
-        expect(screen.getByLabelText('Publish artifact to a public link')).not.toBeDisabled();
+      if (transition !== 'unmount') expect(publishItem()).not.toBeDisabled();
     },
   );
 
@@ -203,18 +217,18 @@ describe('ArtifactPreview publication lifecycle', () => {
       <ArtifactPreview artifact={{ ...artifact, id }} variant="panel" publishArtifact={publish} />
     );
     const rendered = render(view(artifact.id));
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
     rendered.rerender(view('artifact-b'));
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
     await act(async () => {
       first.resolve({ kind: 'cloud', shareUrl: PUBLIC_URL, publishedAt: '2026-11-07' });
     });
-    expect(screen.getByLabelText('Publish artifact to a public link')).toBeDisabled();
+    expect(publishItem()).toBeDisabled();
     expect(writeText).not.toHaveBeenCalled();
     await act(async () => {
       second.resolve({ kind: 'cloud', shareUrl: PUBLIC_URL, publishedAt: '2026-11-07' });
     });
-    expect(screen.getByLabelText('Publish artifact to a public link')).not.toBeDisabled();
+    expect(publishItem()).not.toBeDisabled();
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(toast.success).toHaveBeenCalledTimes(1);
   });
@@ -236,7 +250,7 @@ describe('ArtifactPreview publication lifecycle', () => {
     const rendered = render(
       <ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />,
     );
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     rendered.rerender(
       <ArtifactPreview
@@ -259,14 +273,14 @@ describe('ArtifactPreview publication lifecycle', () => {
       <ArtifactPreview artifact={{ ...artifact, id }} variant="panel" publishArtifact={publish} />
     );
     const rendered = render(view(artifact.id));
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
     rendered.rerender(view('artifact-b'));
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
     await act(async () => first.reject(new Error('A failed')));
-    expect(screen.getByLabelText('Publish artifact to a public link')).toBeDisabled();
+    expect(publishItem()).toBeDisabled();
     expect(toast.error).not.toHaveBeenCalled();
     await act(async () => second.reject(new Error('B failed')));
-    expect(screen.getByLabelText('Publish artifact to a public link')).not.toBeDisabled();
+    expect(publishItem()).not.toBeDisabled();
     expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
@@ -275,11 +289,15 @@ describe('ArtifactPreview publication lifecycle', () => {
     const publish = vi.fn(() => pending.promise);
     const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
     render(<ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />);
-    const button = screen.getByLabelText('Publish artifact to a public link');
+    const button = publishItem();
     act(() => {
       fireEvent.click(button);
       fireEvent.click(button);
     });
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }),
+    );
+    fireEvent.click(button);
     expect(publish).toHaveBeenCalledTimes(1);
     await act(async () =>
       pending.resolve({ kind: 'cloud', shareUrl: PUBLIC_URL, publishedAt: '2026-11-07' }),
@@ -397,7 +415,7 @@ describe('ArtifactPreview publication lifecycle', () => {
       return <ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />;
     }
     render(<BoundaryModel />);
-    fireEvent.click(screen.getByLabelText('Publish artifact to a public link'));
+    publishConfirmed();
     const capturedOwner = owner!;
     const beforeCleanup = commits;
     let finish = () => {};
@@ -425,3 +443,68 @@ describe('ArtifactPreview publication lifecycle', () => {
 });
 
 type MockedModule0 = typeof import('@/lib/client/csrf');
+
+describe('publish confirmation', () => {
+  beforeEach(() => {
+    useArtifactsStore.getState().reset();
+    seedVersions();
+  });
+
+  function publishResult(): PublishResult {
+    return {
+      kind: 'cloud',
+      shareUrl: 'https://agiworkforce.com/shared-artifact/cccccccccccccccccccccccc',
+      publishedAt: '2026-11-26T00:00:00.000Z',
+    };
+  }
+
+  it('names who can see it and does not publish until confirmed', async () => {
+    const publish = vi.fn(async () => publishResult());
+    const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
+    render(<ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />);
+
+    fireEvent.click(publishItem());
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Anyone with the link can open this artifact');
+    expect(publish).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+  });
+
+  it('never publishes when the confirmation is cancelled', async () => {
+    const publish = vi.fn(async () => publishResult());
+    const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
+    render(<ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />);
+
+    fireEvent.click(publishItem());
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('opens the confirmation above the full-screen viewer, outside its stacking context', async () => {
+    const publish = vi.fn(async () => publishResult());
+    const artifact = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
+    render(<ArtifactPreview artifact={artifact} variant="panel" publishArtifact={publish} />);
+
+    fireEvent.click(screen.getAllByLabelText('Enter fullscreen')[0]!);
+    const viewer = screen
+      .getAllByLabelText('Exit fullscreen')[0]!
+      .closest<HTMLElement>('[class*="fixed"][class*="inset-0"]')!;
+    expect(viewer.className).toContain('z-[var(--z-overlay-panel)]');
+    expect(viewer.className).not.toContain('z-[var(--z-modal)]');
+
+    fireEvent.click(publishItem());
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(viewer.contains(dialog)).toBe(false);
+    expect(dialog.parentElement).toBe(document.body);
+    expect(dialog.className).toContain('z-[var(--z-modal)]');
+    expect(publish).not.toHaveBeenCalled();
+  });
+});

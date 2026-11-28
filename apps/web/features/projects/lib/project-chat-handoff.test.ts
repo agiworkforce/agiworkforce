@@ -121,6 +121,17 @@ describe('project chat handoff', () => {
     expect(readProjectChatHandoff(storage, 'project-1', id)).toBeNull();
   });
 
+  it('carries a message the server is to decide, instead of turning it into chat', () => {
+    const storage = memoryStorage();
+    const id = saveProjectChatHandoff(storage, {
+      content: 'What is our launch date?',
+      projectId: 'project-1',
+      meta: { workMode: 'auto', projectId: 'project-1' },
+    });
+
+    expect(readProjectChatHandoff(storage, 'project-1', id)?.meta.workMode).toBe('auto');
+  });
+
   it('snapshots the selected model into the handoff', () => {
     const storage = memoryStorage();
     const id = saveProjectChatHandoff(storage, {

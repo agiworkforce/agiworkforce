@@ -631,6 +631,12 @@ pub struct AgentEventSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub snippet: Option<String>,
+    /// The number the turn's source ledger showed the model this page under,
+    /// which is the number its `[n]` markers name. A replay of the journal has
+    /// no other record of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub position: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema, TS)]
@@ -1065,6 +1071,7 @@ mod tests {
                     url: "https://example.com/release-notes".to_string(),
                     title: "Release notes".to_string(),
                     snippet: Some("Current product changes".to_string()),
+                    position: Some(1),
                 }],
             },
         )));

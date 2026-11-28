@@ -152,6 +152,7 @@ const SourceSchema = z.object({
   url: z.url(),
   title: z.string(),
   snippet: z.string().optional(),
+  position: z.number().int().positive().optional(),
 });
 
 const SourceListSchema = z.object({

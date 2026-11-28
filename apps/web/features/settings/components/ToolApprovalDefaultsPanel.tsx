@@ -97,10 +97,7 @@ export function ToolApprovalDefaultsPanel() {
   return (
     <section className="space-y-4" aria-labelledby="tool-approvals-heading">
       <div>
-        <h3
-          id="tool-approvals-heading"
-          className="text-sm font-medium uppercase tracking-wider text-muted-foreground"
-        >
+        <h3 id="tool-approvals-heading" className="text-sm font-medium text-muted-foreground">
           Tool approvals
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">

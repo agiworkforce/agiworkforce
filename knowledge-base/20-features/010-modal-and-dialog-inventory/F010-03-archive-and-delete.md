@@ -2,7 +2,7 @@
 id: "F010-03"
 type: "feature"
 title: "Archive and delete"
-aliases: ["Archive", "Unarchive", "Delete conversation", "Delete project", "Permanently delete", "Recently deleted", "S10.05", "S10.06", "S10.07"]
+aliases: ["Archive", "Unarchive", "Delete chat", "Delete conversation", "Delete project", "Permanently delete", "Recently deleted", "S10.05", "S10.06", "S10.07"]
 area: "10 Modal and dialog inventory"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "partial"}
@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Web delete dialog: title 'Delete conversation?', body names the chat in quotes (or 'This conversation'), confirm button 'Delete conversation' (apps/web/shared/components/layout/sidebar-session-actions.ts:100-110).
+- Web delete dialog: title 'Delete chat?', body names the chat in quotes (or 'This chat'), confirm button 'Delete chat' (apps/web/shared/components/layout/sidebar-session-actions.ts:100-110).
 - Web project delete: title 'Delete project?', confirm 'Delete project' (sidebar-session-actions.ts:118-128; ProjectSettingsDialog.tsx:226-233).
 - Web archive toast 'Chat archived' with Undo and View archived (sidebar-session-actions.ts:62-80).
 - Mobile alert 'Delete chat?' with Cancel and Delete; project alert 'Delete project?' (useConversationActions.ts:300-325; useProjectActions.ts:140-160).

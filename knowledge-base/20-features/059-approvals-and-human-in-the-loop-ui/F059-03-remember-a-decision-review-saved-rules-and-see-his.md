@@ -145,7 +145,7 @@ From reading the code. Not a test result.
 1. After Allow for this chat on a reviewed tool, the next call in that chat runs without a card; in another chat it asks.
 2. Always allow is not offered for a critical tool; PUT allow for a critical tool returns 422.
 3. After Reset or DELETE the next call asks.
-4. A per-tool Deny blocks the call even under Skip approvals.
+4. A per-tool Deny blocks the call even under Run actions without asking.
 5. History shows the decision with tool name and time within one page load.
 6. A workspace Ask or Deny wins over a member allow.
 

@@ -1227,6 +1227,42 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     description:
       'database low-power switch: 1 runs the frequent crons only in the first quarter of each hour so a Free-plan Neon compute can suspend',
   }),
+  published('AGI_CHAT_SEARCH_PATH', {
+    type: 'enum',
+    owner: 'apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts',
+    defaultValue: 'function',
+    requiredIn: [],
+    validate: oneOf('function', 'hosted', 'hosted_for_research'),
+    description:
+      'which web search a chat turn uses: the function search tool, the provider-hosted search on every turn, or hosted search only on a turn that earned the research allowance',
+  }),
+  published('AGI_WEB_SEARCH_PREFER_NATIVE', {
+    type: 'enum',
+    owner: 'apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts',
+    defaultValue: null,
+    requiredIn: [],
+    validate: oneOf('0', '1'),
+    description:
+      '1 gives every chat turn the provider-hosted search instead of the function search tool; unset keeps the function tool',
+  }),
+  published('AGI_EFFORT_AS_CEILING', {
+    type: 'enum',
+    owner: 'apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts',
+    defaultValue: null,
+    requiredIn: [],
+    validate: oneOf('0', '1'),
+    description:
+      '0 sends the effort a person picked unchanged on every turn; unset treats the picked effort as a ceiling and sends a plain or short turn less reasoning',
+  }),
+  published('AGI_RESEARCH_OFFER', {
+    type: 'enum',
+    owner: 'apps/web/lib/research-offer.ts',
+    defaultValue: null,
+    requiredIn: [],
+    validate: oneOf('0', '1'),
+    description:
+      '0 stops the one-tap Deep Research offer on a turn the router reads as research; unset leaves the offer on',
+  }),
   published('AGI_BILLING_WAITLIST_OPEN', {
     type: 'enum',
     owner: 'apps/web/lib/server/billing-waitlist-access.ts',

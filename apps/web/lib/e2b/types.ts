@@ -9,6 +9,14 @@ export interface ExecutionResult {
   /** The call never ran because the capability was not available for the turn. */
   unavailable?: boolean;
   overflow?: { kept: string; totalChars: number };
+  /** Page images for the model to look at; never shown to the person or saved as charts. */
+  pageImages?: RenderedPageImage[];
+}
+
+export interface RenderedPageImage {
+  page: number;
+  mimeType: 'image/png';
+  base64: string;
 }
 
 export interface SandboxFileEntry {

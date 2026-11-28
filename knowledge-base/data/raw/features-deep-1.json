@@ -47229,12 +47229,12 @@
               "prerequisites": [
                 "Device picker: a browser that supports output device switching (setSinkId) and at least two output devices (AudioRoutePicker.tsx:21-25, :99).",
                 "Approval card: a run that reaches a tool needing consent, and a handler provided by the host.",
-                "Mobile approvals: policy loaded; 'Skip approvals' is disabled when the workspace forbids it (auto-approve.tsx:60-71)."
+                "Mobile approvals: policy loaded; 'Run actions without asking' is disabled when the workspace forbids it (auto-approve.tsx:60-71)."
               ],
               "screens_and_controls": [
                 "Audio picker: menu 'Audio output device' with radio items; 'System default' for the default device (AudioRoutePicker.tsx:12-17, :133-160).",
                 "API key scopes: checkboxes 'Read model catalog', 'Run inference', 'Read usage' with descriptions (apps/web/lib/api-key-scopes.ts:8-24).",
-                "Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.",
+                "Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.",
                 "Approval card buttons: 'Allow', 'Allow for this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437).",
                 "CLI overlay choices: y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All (approval_overlay.rs:18-19, :115-123)."
               ],
@@ -47312,7 +47312,7 @@
                 "On a high-risk approval 'Allow for this chat' is absent and the high-risk notice is shown.",
                 "An expired approval shows the expired message, no Allow or Deny buttons.",
                 "Allow resumes the run; Deny stops it and the decision is sent for every pending call.",
-                "Mobile 'Skip approvals' is disabled when the workspace forbids it.",
+                "Mobile 'Run actions without asking' is disabled when the workspace forbids it.",
                 "The CLI overlay answers No on Esc and High-risk calls are excluded from Allow All."
               ],
               "inferred": [
@@ -47513,7 +47513,7 @@
             },
             "access_and_usage": {
               "account": "Approval and API key features need a signed-in account; the CLI overlay works in local sessions too.",
-              "permissions": "Workspace can forbid skipping approvals; 'Workspace blocks and your Deny choices win' (tool-approval-policy.ts:73-74). Mobile disables 'Skip approvals' when forbidden.",
+              "permissions": "Workspace can forbid skipping approvals; 'Workspace blocks and your Deny choices win' (tool-approval-policy.ts:73-74). Mobile disables 'Run actions without asking' when forbidden.",
               "subscription": "API key creation shows an upgrade message when the plan lacks it (ApiKeys.tsx:233-246 'upgrade.message'). Approval and scope controls have no plan gate found.",
               "limits_and_metering": "none found in the code for the controls themselves.",
               "flags": "none found in the code.",
@@ -146764,7 +146764,7 @@
             },
             "current_implementation": {
               "working": [
-                "Web: with a valid separate https sandbox address, the panel frames that address with sandbox 'allow-scripts allow-same-origin', waits for a ready message, then posts the render payload (SandboxedIframe.tsx:263-300, 399). The renderer shows HTML as a real nested document, React through a pinned in-page compiler (needs a default export or App), SVG through a sanitiser, Mermaid with security level 'strict' (infrastructure/sandbox/index.html:636, 694-810, 812, 841-854).",
+                "Web: with a valid separate https sandbox address, the panel frames that address with sandbox 'allow-scripts allow-same-origin allow-forms', waits for a ready message, then posts the render payload (SandboxedIframe.tsx:263-300, 399). The renderer shows HTML as a real nested document, React through a pinned in-page compiler (needs a default export or App), SVG through a sanitiser, Mermaid with security level 'strict' (infrastructure/sandbox/index.html:636, 694-810, 812, 841-854).",
                 "Web: Mermaid previews render client-side, not in the sandbox frame (ArtifactPreview.tsx:3282-3290 area; renderMermaidPreview).",
                 "Mobile: HTML, SVG, Mermaid and React render in a WebView under the shared content policy; JavaScript only for HTML, React and Mermaid, no storage, incognito (SafeArtifactPreview.tsx:99, 280-282; sandboxedArtifactHtml.ts:193-215). The brief says React is missing on mobile; the code has it.",
                 "Desktop Tauri: registers an 'artifact://' scheme for a dedicated renderer origin (apps/desktop/src-tauri/src/ui/artifact_sandbox.rs; lib.rs:220) and the shared panel routes previews there (packages/ui/unified-chat/src/lib/artifact-sandbox.ts:209-218).",

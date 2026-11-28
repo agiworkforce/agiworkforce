@@ -38,6 +38,7 @@ import {
 
 export { normalizePaywallFeature };
 import { FreeLimitSchema, type FreeLimitReason } from '@agiworkforce/cloud-contracts';
+import type { PaywallRecoveryAction } from '@/features/chat/types/message-metadata';
 import { cn } from '@shared/lib/utils';
 import { formatCatalogPrice, planUsageComparisonLabel } from '@features/billing/lib/plan-display';
 import {
@@ -49,8 +50,7 @@ export type { PaywallFeature };
 
 export type UserTier = BillingPlanTier;
 export type RequiredTier = Exclude<BillingPlanTier, 'local-only' | 'byok' | 'free'>;
-export type PaywallRecoveryAction =
-  'upgrade' | 'subscribe' | 'manage_billing' | 'view_usage' | 'top_up';
+export type { PaywallRecoveryAction };
 
 /**
  * The free lane ran out of shared capacity, which is not a plan limit.
@@ -183,6 +183,7 @@ export function paywallRecoveryLabel(
   requiredTier: RequiredTier,
 ): string {
   if (recoveryAction === 'manage_billing') return 'Manage billing';
+  if (recoveryAction === 'contact_support') return 'Contact support';
   if (recoveryAction === 'view_usage') return 'View usage';
   if (recoveryAction === 'top_up') return 'Buy credits';
   const tier = `${getBillingPlanPricing(requiredTier).label}${tierPriceSuffix(requiredTier)}`;
@@ -405,7 +406,7 @@ const InlinePaywallCardComponent = function InlinePaywallCard({
         ? paywallLimitHeadline(feature)
         : effectiveAction === 'manage_billing'
           ? `Update billing to continue ${paywallUpgradeLabel(feature)}`
-          : effectiveAction === 'view_usage'
+          : effectiveAction === 'view_usage' || effectiveAction === 'contact_support'
             ? paywallLimitHeadline(feature)
             : effectiveAction === 'subscribe'
               ? `Subscribe to ${getBillingPlanPricing(requiredTier).label}${tierPriceSuffix(requiredTier)} for ${paywallUpgradeLabel(feature)}`
@@ -442,6 +443,7 @@ const InlinePaywallCardComponent = function InlinePaywallCard({
             !freeCapacity &&
             !freeLimit &&
             recoveryAction !== 'manage_billing' &&
+            recoveryAction !== 'contact_support' &&
             recoveryAction !== 'view_usage' ? (
               <TierBadge tier={requiredTier} />
             ) : null}

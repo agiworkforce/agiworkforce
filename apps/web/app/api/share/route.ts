@@ -263,6 +263,27 @@ function snapshotArtifactContents(messages: Array<Record<string, unknown>>): str
   });
 }
 
+const PRIVATE_FILE_REFERENCE = /^\/api\/files\/[^/?#\s]+$/;
+
+function isPrivateFileArtifact(artifact: unknown): boolean {
+  if (!artifact || typeof artifact !== 'object') return false;
+  const content = (artifact as Record<string, unknown>)['content'];
+  return typeof content === 'string' && PRIVATE_FILE_REFERENCE.test(content.trim());
+}
+
+function withoutPrivateFileArtifacts(
+  messages: Array<Record<string, unknown>>,
+): Array<Record<string, unknown>> {
+  return messages.map((message) => {
+    const artifacts = message['artifacts'];
+    if (!Array.isArray(artifacts) || !artifacts.some(isPrivateFileArtifact)) return message;
+    const kept = artifacts.filter((artifact: unknown) => !isPrivateFileArtifact(artifact));
+    if (kept.length > 0) return { ...message, artifacts: kept };
+    const { artifacts: _dropped, ...rest } = message;
+    return rest;
+  });
+}
+
 function takeOne(counts: Map<string, number>, key: string): boolean {
   const remaining = counts.get(key) ?? 0;
   if (remaining === 0) return false;
@@ -344,7 +365,7 @@ async function verifySnapshotAgainstStored(
       order by message.created_at asc, message.id asc`,
     [conversationId, userId, conversation.organizationId],
   );
-  const publishable = publishableStoredMessages(messages, stored);
+  const publishable = publishableStoredMessages(withoutPrivateFileArtifacts(messages), stored);
   if (
     !publishable ||
     !(await artifactsMatchStored(

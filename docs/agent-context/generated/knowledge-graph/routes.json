@@ -3339,6 +3339,24 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/chat/conversations/:id/mail",
+      "file": "apps/web/app/api/chat/conversations/[id]/mail/route.ts",
+      "segments": [
+        "api",
+        "chat",
+        "conversations",
+        "[id]",
+        "mail"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/chat/conversations/:id/messages/:messageId/follow-ups",
       "file": "apps/web/app/api/chat/conversations/[id]/messages/[messageId]/follow-ups/route.ts",
       "segments": [
@@ -5635,6 +5653,39 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/files/:id/pages/:page",
+      "file": "apps/web/app/api/files/[id]/pages/[page]/route.ts",
+      "segments": [
+        "api",
+        "files",
+        "[id]",
+        "pages",
+        "[page]"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/files/:id/pages",
+      "file": "apps/web/app/api/files/[id]/pages/route.ts",
+      "segments": [
+        "api",
+        "files",
+        "[id]",
+        "pages"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/files/:id/text",
       "file": "apps/web/app/api/files/[id]/text/route.ts",
       "segments": [
@@ -5756,6 +5807,20 @@
         "api",
         "finance",
         "overview"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/finance/stock-chart",
+      "file": "apps/web/app/api/finance/stock-chart/route.ts",
+      "segments": [
+        "api",
+        "finance",
+        "stock-chart"
       ],
       "methods": [
         "GET"
@@ -6974,35 +7039,6 @@
       "methods": [
         "GET",
         "OPTIONS"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "endpoint",
-      "url": "/api/models/experiential-free/completions",
-      "file": "apps/web/app/api/models/experiential-free/completions/route.ts",
-      "segments": [
-        "api",
-        "models",
-        "experiential-free",
-        "completions"
-      ],
-      "methods": [
-        "POST"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "endpoint",
-      "url": "/api/models/experiential-free",
-      "file": "apps/web/app/api/models/experiential-free/route.ts",
-      "segments": [
-        "api",
-        "models",
-        "experiential-free"
-      ],
-      "methods": [
-        "GET"
       ]
     },
     {

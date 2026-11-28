@@ -8,7 +8,7 @@ import { CLOUD_CODE_RUN_COMMAND_TOOL } from './cloud-code-agent-tools';
 import { truncateToolOutput } from './cloud-code-agent-loop';
 import { cloudCodeGoalPrompt } from './cloud-code-commands';
 import {
-  executePersistedAgentTurn,
+  executeDetachedAgentTurn,
   type CloudCodeAgentTurnOutcome,
 } from './cloud-code-agent-service';
 import { resolveProviderFromModel } from './provider-adapter-service';
@@ -219,7 +219,6 @@ export interface DecideCloudCodeAgentApprovalInput {
   stepIndex: number;
   decision: CloudCodeApprovalDecision;
   planTier: string;
-  signal: AbortSignal;
 }
 
 export function decideCloudCodeAgentApproval(
@@ -362,7 +361,7 @@ async function resolveCloudCodeAgentApproval(
     'Cloud Code approval decided; resuming turn',
   );
 
-  return executePersistedAgentTurn({
+  return executeDetachedAgentTurn({
     db,
     owner,
     session,
@@ -373,7 +372,6 @@ async function resolveCloudCodeAgentApproval(
     provider: turn.provider ?? resolveProviderFromModel(turn.model),
     planTier,
     idempotencyKey: `cc-resume:${turnId}:${stepIndex}`,
-    signal: input.signal,
     priorMessages: messages,
     preApproved: {
       toolUseId: approvalToolUseId,

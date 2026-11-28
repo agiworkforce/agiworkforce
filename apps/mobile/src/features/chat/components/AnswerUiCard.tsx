@@ -32,6 +32,8 @@ import {
   answerUiControls,
   answerUiInitialValues,
   formatAnswerUiSliderValue,
+  groupedNumberText,
+  plainNumberInput,
   renderAnswerUiTemplate,
   type AnswerUiActionButton,
   type AnswerUiBlock,
@@ -103,6 +105,7 @@ interface Scope {
   colors: ColorScheme;
   tileBaseUrl: string;
   tileAccess: TileAccess;
+  groupNumberInputs: boolean;
 }
 
 function shareText(text: string): void {
@@ -480,8 +483,10 @@ function DateInput({
 
 function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Scope }) {
   const { colors } = scope;
+  const [editing, setEditing] = useState(false);
   const raw = scope.values[block.id];
   const value = typeof raw === 'string' ? raw : block.value;
+  const grouped = scope.groupNumberInputs && block.inputType === 'number';
   return (
     <View testID="answer-ui-input" style={{ gap: spacing.xs }}>
       <Label colors={colors}>{block.label}</Label>
@@ -490,12 +495,13 @@ function InputControl({ block, scope }: { block: AnswerUiInputBlock; scope: Scop
       ) : (
         <TextInput
           accessibilityLabel={block.label}
-          value={value}
+          value={grouped && !editing ? groupedNumberText(value) : value}
           placeholder={block.placeholder}
           placeholderTextColor={colors.textMuted}
           maxLength={ANSWER_UI_LIMITS.inputValueLength}
           keyboardType={block.inputType === 'number' ? 'decimal-pad' : 'default'}
-          onChangeText={(next) => scope.setValue(block.id, next)}
+          {...(grouped ? { onFocus: () => setEditing(true), onBlur: () => setEditing(false) } : {})}
+          onChangeText={(next) => scope.setValue(block.id, grouped ? plainNumberInput(next) : next)}
           style={{
             minHeight: TARGET,
             paddingHorizontal: spacing.md,
@@ -1567,6 +1573,7 @@ export function AnswerUiCard({
   tileBaseUrl,
   tileAccess,
   messageId,
+  groupNumberInputs = false,
 }: {
   cardId: string;
   body: AnswerUiCardBody;
@@ -1575,6 +1582,7 @@ export function AnswerUiCard({
   tileBaseUrl: string;
   tileAccess: TileAccess;
   messageId?: string;
+  groupNumberInputs?: boolean;
 }) {
   const colors = useThemeColors();
   const controls = useMemo(() => answerUiControls(body), [body]);
@@ -1630,6 +1638,7 @@ export function AnswerUiCard({
     colors,
     tileBaseUrl,
     tileAccess,
+    groupNumberInputs,
   };
 
   return (

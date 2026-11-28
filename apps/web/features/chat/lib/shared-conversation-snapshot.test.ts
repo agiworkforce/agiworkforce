@@ -56,4 +56,18 @@ describe('snapshotArtifacts', () => {
       { ordinal: null, title: 'Tool page', type: 'html', language: 'html', content: PAGE },
     ]);
   });
+
+  it('leaves a generated file out, since its private file address is not content to publish', () => {
+    expect(
+      snapshotArtifacts(CONVERSATION_ID, MESSAGE_ID, 'I created the file.', [
+        {
+          id: 'office-file',
+          title: 'Inventory Summary.docx',
+          type: 'document',
+          language: 'docx',
+          content: '/api/files/a9962aa1-ac0a-4f7a-8d3e-c4e6c58fae04',
+        },
+      ]),
+    ).toEqual([]);
+  });
 });

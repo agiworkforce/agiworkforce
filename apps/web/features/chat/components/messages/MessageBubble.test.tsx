@@ -19,6 +19,7 @@ import {
   messageListVariants,
   messageBubbleVariants,
 } from './MessageBubble';
+import { useResearchPanelStore } from '../../stores/research-panel-store';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
@@ -702,7 +703,7 @@ describe('MessageBubble', () => {
       },
     );
 
-    it('shows generation progress without claiming reasoning for a pending free-quota chat turn', () => {
+    it('shows the one live Thinking label, not a placeholder, for a pending free-quota chat turn', () => {
       render(
         <MessageBubble
           message={makeMessage({
@@ -715,7 +716,8 @@ describe('MessageBubble', () => {
         />,
       );
 
-      expect(screen.getByText('Generating response…')).toBeInTheDocument();
+      expect(screen.getByText('Thinking')).toHaveClass('chat-activity-shimmer');
+      expect(screen.queryByText('Generating response…')).toBeNull();
       expect(screen.queryByText('Thinking...')).toBeNull();
       expect(screen.queryByTestId('media-generation-placeholder')).toBeNull();
     });
@@ -1045,7 +1047,8 @@ describe('MessageBubble', () => {
     it('shows generation progress when streaming with empty content', () => {
       const msg = makeMessage({ isStreaming: true, content: '' });
       render(<MessageBubble message={msg} />);
-      expect(screen.getByText('Generating response…')).toBeInTheDocument();
+      expect(screen.getByText('Thinking')).toHaveClass('chat-activity-shimmer');
+      expect(screen.queryByText('Generating response…')).toBeNull();
       expect(screen.queryByText('Thinking...')).toBeNull();
     });
 
@@ -2212,22 +2215,37 @@ describe('MessageBubble', () => {
           expect(
             await screen.findByText(`workshop.pptx: ${PRESENTATION_PREVIEW_TOO_LARGE}`),
           ).toBeTruthy();
-          if (saved) {
-            expect(screen.getByRole('button', { name: 'Download workshop.pptx' })).toBeTruthy();
-            expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
-          } else {
-            const download = screen.getByTestId('deliverable-card');
-            expect(download.getAttribute('href')).toBe(deckFile.uri);
-            expect(download.getAttribute('download')).toBe(deckFile.fileName);
-            expect(
-              screen.queryByRole('button', { name: 'Open artifact: workshop.pptx' }),
-            ).toBeNull();
-          }
+          expect(screen.getByRole('button', { name: 'Download workshop.pptx' })).toBeTruthy();
+          expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
         } finally {
           vi.unstubAllGlobals();
         }
       },
     );
+
+    it('still opens a deck in the panel when its text cannot be read', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response('not a deck', { status: 500 }))),
+      );
+      try {
+        render(
+          <MessageBubble
+            message={makeMessage({
+              id: 'message-presentation-unreadable',
+              role: 'assistant',
+              content: 'File attached.',
+              metadata: { generatedFiles: [{ ...deckFile, byteCount: 9 * 1024 * 1024 }] },
+            })}
+          />,
+        );
+
+        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX'));
+        expect(screen.queryByTestId('deliverable-card')).toBeNull();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
 
     it('keeps a saved workbook and deck on their file format and file download while the previews load again', async () => {
       const workbook = await workbookBytes();
@@ -2697,10 +2715,15 @@ describe('MessageBubble', () => {
 
       const activity = screen.getByTestId('research-activity');
       expect(activity).toHaveAttribute('aria-label', 'Deep research: Research complete');
-      expect(activity).toHaveTextContent('2 sources');
-      expect(activity).toHaveTextContent('1:34');
-      expect(screen.getByTestId('research-plan-step')).toHaveAttribute('data-status', 'completed');
+      expect(activity).toHaveTextContent('Research complete');
+      expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('2 sources · 1m 34s');
       expect(screen.getByRole('button', { name: /view 2 sources/i })).toBeInTheDocument();
+      fireEvent.click(activity);
+      expect(useResearchPanelStore.getState()).toMatchObject({
+        panelOpen: true,
+        view: 'report',
+        researchMessageId: 'msg-1',
+      });
       expect(screen.queryByText(/<thinking>/)).toBeNull();
     });
 
@@ -2738,8 +2761,7 @@ describe('MessageBubble', () => {
   });
 
   describe('no-sources notice', () => {
-    const noSourcesNotice = () =>
-      screen.queryByText(/web search didn't return results for this turn/i);
+    const noSourcesNotice = () => screen.queryByText('Web search found no results.');
 
     const codeExecutionActivity = {
       schemaVersion: 1 as const,
@@ -2944,7 +2966,7 @@ describe('MessageBubble', () => {
   });
 
   describe('search-not-invoked notice', () => {
-    const notInvokedNotice = () => screen.queryByText(/the answer used the model's own knowledge/i);
+    const notInvokedNotice = () => screen.queryByText('Answered without a web search.');
 
     it('names the real failure when a required search never ran', () => {
       render(
@@ -2957,9 +2979,7 @@ describe('MessageBubble', () => {
         />,
       );
       expect(notInvokedNotice()).toBeInTheDocument();
-      expect(
-        screen.queryByText(/web search didn't return results for this turn/i),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText('Web search found no results.')).not.toBeInTheDocument();
     });
 
     it('says the answer came from saved memories, not the own-knowledge notice, on a memory-grounded turn', () => {
@@ -2976,7 +2996,7 @@ describe('MessageBubble', () => {
           })}
         />,
       );
-      expect(screen.getByText(/this answer came from your saved memories/i)).toBeInTheDocument();
+      expect(screen.getByText('Answered from your memories.')).toBeInTheDocument();
       expect(notInvokedNotice()).not.toBeInTheDocument();
     });
 

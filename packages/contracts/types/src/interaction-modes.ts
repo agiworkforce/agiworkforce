@@ -30,8 +30,8 @@ export interface InteractionModeSelector {
   file: string;
   /** A declaration in that file the guard resolves the control by. */
   marker: string;
-  /** The copy that control renders. */
-  label: string;
+  /** The copy that control renders; absent when the mode is the default and has no control. */
+  label?: string;
 }
 
 export interface InteractionModeRequest {

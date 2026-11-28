@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
+import { readWorkbookSheets } from '@agiworkforce/unified-chat/tabular';
 
 import { buildWorkbook, exactCellNumber, isNumericCellText } from './managed-workbook-builder';
 
@@ -25,8 +26,8 @@ describe('workbook cells written from strings', () => {
     expect(xml).toContain('<c r="B1" t="inlineStr"><is><t xml:space="preserve">00123</t></is></c>');
   });
 
-  it('keeps dates and other number-like text as text', async () => {
-    const xml = await firstSheet([['2026-11-15', '1e5', '1,200', '+4', '12.']]);
+  it('keeps number-like text that is not a plain amount as text', async () => {
+    const xml = await firstSheet([['2026-02-30', '1e5', '1,200', '+4', '12.']]);
 
     for (const column of ['A', 'B', 'C', 'D', 'E']) {
       expect(xml).toMatch(new RegExp(`<c r="${column}1" t="inlineStr">`));
@@ -56,19 +57,91 @@ describe('workbook cells written from strings', () => {
     expect(xml).toContain('<c r="C1"><v>12345678901</v></c>');
   });
 
-  it('keeps a decimal with trailing zeros as text so it shows as written', async () => {
-    const xml = await firstSheet([['3.10', '12.50', '-0']]);
+  it('keeps negative zero as text', async () => {
+    const xml = await firstSheet([['-0']]);
 
-    expect(xml).toContain('<c r="A1" t="inlineStr"><is><t xml:space="preserve">3.10</t></is></c>');
-    expect(xml).toContain('<c r="B1" t="inlineStr"><is><t xml:space="preserve">12.50</t></is></c>');
-    expect(xml).toContain('<c r="C1" t="inlineStr"><is><t xml:space="preserve">-0</t></is></c>');
+    expect(xml).toContain('<c r="A1" t="inlineStr"><is><t xml:space="preserve">-0</t></is></c>');
   });
 
-  it('still writes numbers as numbers and formulas as formulas', async () => {
-    const xml = await firstSheet([[3, '=A1*2']]);
+  it('still writes numbers as numbers and formulas as formulas, with their value', async () => {
+    const xml = await firstSheet([[3, '=A1*2', '=NOW()']]);
 
     expect(xml).toContain('<c r="A1"><v>3</v></c>');
-    expect(xml).toContain('<c r="B1"><f>A1*2</f></c>');
+    expect(xml).toContain('<c r="B1"><f>A1*2</f><v>6</v></c>');
+    expect(xml).toContain('<c r="C1"><f>NOW()</f></c>');
+  });
+});
+
+async function shownSheet(
+  rows: (string | number)[][],
+  columnFormats?: { column: string; format: string }[],
+): Promise<string> {
+  const bytes = await buildWorkbook([
+    { name: 'Budget', rows, ...(columnFormats ? { columnFormats } : {}) },
+  ]);
+  return readWorkbookSheets(new Uint8Array(bytes))[0]!.csv;
+}
+
+describe('workbook number formats', () => {
+  it('reads the budget back as written, with the total as a formula in the same format', async () => {
+    const bytes = await buildWorkbook([
+      {
+        name: 'Budget',
+        rows: [
+          ['Category', 'Amount'],
+          ['Rent', '1200'],
+          ['Food', '400.50'],
+          ['Total', '=SUM(B2:B3)'],
+        ],
+      },
+    ]);
+    const [sheet] = readWorkbookSheets(new Uint8Array(bytes));
+
+    expect(sheet!.csv).toBe('Category,Amount\nRent,1200\nFood,400.50\nTotal,"1,600.50"');
+    expect(sheet!.formulas.get('B4')).toBe('=SUM(B2:B3)');
+  });
+
+  it('keeps whole numbers whole and text as text', async () => {
+    expect(
+      await shownSheet([
+        ['Item', 'Count'],
+        ['Mugs', '3'],
+        ['Plates', 12],
+      ]),
+    ).toBe('Item,Count\nMugs,3\nPlates,12');
+  });
+
+  it('shows percentages, currency and dates in the form they were written', async () => {
+    expect(
+      await shownSheet([
+        ['Rate', 'Price', 'Due'],
+        ['15%', '$1,200.50', '2026-11-26'],
+      ]),
+    ).toBe('Rate,Price,Due\n15%,"$1,200.50",2026-11-26');
+  });
+
+  it('applies a stated column format to JSON numbers and to the formulas that read them', async () => {
+    expect(
+      await shownSheet(
+        [
+          ['Category', 'Amount'],
+          ['Rent', 1200],
+          ['Food', 400.5],
+          ['Total', '=B2+B3'],
+        ],
+        [{ column: 'B', format: '#,##0.00' }],
+      ),
+    ).toBe('Category,Amount\nRent,"1,200.00"\nFood,400.50\nTotal,"1,600.50"');
+  });
+
+  it('writes a header that looks like a number as text', async () => {
+    const xml = await firstSheet([
+      ['Region', 'Name', '2026'],
+      ['North', 'Ada', 5],
+    ]);
+
+    expect(xml).toContain('<c r="C1" t="inlineStr"><is><t xml:space="preserve">2026</t></is></c>');
+    expect(xml).toContain('<c r="C2"><v>5</v></c>');
   });
 });
 

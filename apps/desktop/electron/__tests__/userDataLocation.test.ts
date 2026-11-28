@@ -1,12 +1,13 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { settleAppIdentity, USER_DATA_FOLDER } from '../userDataLocation';
+import { DEV_USER_DATA_DIR_ENV, settleAppIdentity, USER_DATA_FOLDER } from '../userDataLocation';
 
-function fakeApp() {
+function fakeApp(isPackaged?: boolean) {
   const calls: string[] = [];
   const paths = new Map<string, string>();
   return {
+    isPackaged,
     calls,
     paths,
     getPath: (name: 'appData') => {
@@ -41,5 +42,19 @@ describe('settleAppIdentity', () => {
       'setPath:userData',
       `setName:${PRODUCT_NAMES.desktop}`,
     ]);
+  });
+
+  it('lets an unpackaged run keep its data in a folder of its own', () => {
+    const app = fakeApp(false);
+    settleAppIdentity(app, { [DEV_USER_DATA_DIR_ENV]: '/tmp/agi-qa-desktop' });
+    expect(app.paths.get('userData')).toBe('/tmp/agi-qa-desktop');
+  });
+
+  it('ignores that folder in a packaged app', () => {
+    const app = fakeApp(true);
+    settleAppIdentity(app, { [DEV_USER_DATA_DIR_ENV]: '/tmp/agi-qa-desktop' });
+    expect(app.paths.get('userData')).toBe(
+      path.join('/Users/someone/Library/Application Support', 'AGI Cloud'),
+    );
   });
 });

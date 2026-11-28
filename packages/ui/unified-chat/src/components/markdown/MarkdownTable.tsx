@@ -9,11 +9,17 @@ import {
   useUiTranslation,
 } from '@agiworkforce/ui';
 import { toCsv, toTsv, type TabularData } from '../../lib/tabular';
+import { cn } from '../../lib/utils';
 import { downloadTextFile } from './downloadTextFile';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-const TABLE_CLASS = 'w-full border-collapse text-sm';
+const TABLE_CLASS = 'w-full border-collapse text-sm [&_tbody>tr:last-child>td]:border-b-0';
+
+const EXPANDED_TABLE_CLASS = cn(
+  TABLE_CLASS,
+  '[&_th]:sticky [&_th]:top-0 [&_th]:z-[var(--z-content-raised)] [&_th]:bg-background',
+);
 
 const ACTION_BUTTON_CLASS =
   'h-8 w-8 p-0 text-[var(--chat-text-muted)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)] [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11';
@@ -126,8 +132,11 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
   const expandLabel = t('markdownTable.expand', 'Expand table');
 
   return (
-    <div className="group/table my-3">
-      <div className="mb-1 flex justify-end opacity-0 transition-opacity group-focus-within/table:opacity-100 group-hover/table:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+    <div className="group/table relative my-3">
+      <div
+        data-markdown-table-actions=""
+        className="absolute end-0 bottom-full z-[var(--z-content-raised)] flex justify-end pointer-events-none rounded-lg bg-background opacity-0 transition-opacity group-focus-within/table:pointer-events-auto group-focus-within/table:opacity-100 group-hover/table:pointer-events-auto group-hover/table:opacity-100 [@media(hover:none)]:pointer-events-auto motion-reduce:transition-none [@media(hover:none)]:static [@media(hover:none)]:mb-1 [@media(hover:none)]:opacity-100"
+      >
         <TableActions onCopy={handleCopy} onDownload={handleDownload} copyState={copyState}>
           <Button
             type="button"
@@ -143,7 +152,8 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
         </TableActions>
       </div>
       <div
-        className="max-h-[min(70vh,40rem)] max-w-full overflow-x-auto overflow-y-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+        data-markdown-table-scroll=""
+        className="max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
         role="region"
         aria-label={tableLabel}
         tabIndex={0}
@@ -177,12 +187,12 @@ export function MarkdownTable({ children }: { children?: React.ReactNode }) {
             </TableActions>
           </div>
           <div
-            className="min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
+            className="min-h-0 flex-1 overflow-auto overscroll-contain px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
             role="region"
             aria-label={tableLabel}
             tabIndex={0}
           >
-            <table className={TABLE_CLASS}>{children}</table>
+            <table className={EXPANDED_TABLE_CLASS}>{children}</table>
           </div>
         </DialogContent>
       </Dialog>

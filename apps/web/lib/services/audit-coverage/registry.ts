@@ -88,7 +88,6 @@ export const UNAUDITED_MUTATING_ROUTES: readonly UnauditedRoute[] = [
   { route: 'projects/[id]/knowledge-files/google-drive/route.ts', reason: 'own_content' },
   { route: 'projects/[id]/knowledge-files/route.ts', reason: 'own_content' },
   { route: 'referrals/code/route.ts', reason: 'own_content' },
-  { route: 'search/route.ts', reason: 'own_content' },
   { route: 'settings/organization/active/route.ts', reason: 'no_governed_state' },
   { route: 'settings/preferences/route.ts', reason: 'own_content' },
   { route: 'settings/sync/route.ts', reason: 'no_governed_state' },
@@ -224,6 +223,10 @@ export const REQUIRED_ROUTE_AUDIT_EVENTS: readonly RequiredRouteAuditEvents[] = 
   {
     route: 'chat/conversations/[id]/code-runs/route.ts',
     eventTypes: ['tool_executed'],
+  },
+  {
+    route: 'chat/conversations/[id]/mail/route.ts',
+    eventTypes: ['tool_approval_decided', 'tool_executed'],
   },
   {
     route: 'chat/conversations/[id]/tool-grants/[grantId]/route.ts',

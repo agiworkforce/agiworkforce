@@ -321,8 +321,8 @@
       "source": "AGI Workforce repository",
       "sourceType": "first-party",
       "audience": "product",
-      "declaredVersion": "1.0.0",
-      "computedHash": "sha256-tree-v1:81e3542b5e4a43d081456d03edebbce0010167480f3a95c53390cfc12f36d955"
+      "declaredVersion": "3.0.0",
+      "computedHash": "sha256-tree-v1:241c6d14a7567d49f4fe7e81c33da3c1cdecc77bbea656dabef3f0d8443a5c80"
     },
     "draft-response": {
       "path": ".agents/skills/draft-response",
@@ -593,8 +593,8 @@
       "source": "AGI Workforce repository",
       "sourceType": "first-party",
       "audience": "product",
-      "declaredVersion": "1.0.0",
-      "computedHash": "sha256-tree-v1:171f9aa89523d554a9eabf88c6309992198e40d1dd033b0d9a02fa6b43a4a4fd"
+      "declaredVersion": "2.0.0",
+      "computedHash": "sha256-tree-v1:5cb997b0976715e57870ca7a4868b659d6228cdc3ff013802023caf73cd01c90"
     },
     "performance-optimization": {
       "path": ".agents/skills/performance-optimization",
@@ -633,8 +633,8 @@
       "source": "AGI Workforce repository",
       "sourceType": "first-party",
       "audience": "product",
-      "declaredVersion": "1.0.0",
-      "computedHash": "sha256-tree-v1:41ae9adec4257e19128b3af671218d4507c87bab4cdb3850d03cc96abdf82622"
+      "declaredVersion": "3.0.0",
+      "computedHash": "sha256-tree-v1:89ef62ce436c6c27c5977662ab6ab53bd8bef62348d252c795d11be7e5086b46"
     },
     "pricing": {
       "path": ".agents/skills/pricing",
@@ -809,8 +809,8 @@
       "source": "AGI Workforce repository",
       "sourceType": "first-party",
       "audience": "product",
-      "declaredVersion": "1.0.0",
-      "computedHash": "sha256-tree-v1:d9da3b5961ac69a93f599c01d965acca37a5daf9a5bd36d81bfee2399de54a8f"
+      "declaredVersion": "3.0.0",
+      "computedHash": "sha256-tree-v1:8a545bb2a6a0a924cdb8ab257ed5e1ddc91dc4590a81be7dee91a6ba02ea3f53"
     },
     "supabase-postgres-best-practices": {
       "path": ".agents/skills/supabase-postgres-best-practices",

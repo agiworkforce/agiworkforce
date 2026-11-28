@@ -20,10 +20,15 @@ export function isChatOutputFormat(value: unknown): value is ChatOutputFormat {
   return typeof value === 'string' && (CHAT_OUTPUT_FORMATS as readonly string[]).includes(value);
 }
 
-export function chatOutputFormatInstruction(format: ChatOutputFormat): string {
+export function chatOutputFormatInstruction(
+  format: ChatOutputFormat,
+  options: { sandboxOffered?: boolean } = {},
+): string {
+  const how = options.sandboxOffered
+    ? `Load the skill for .${format} files and build it in the code sandbox as that skill says, or with ${MANAGED_OFFICE_FILE_TOOL_NAME} if the skill sends you there`
+    : `Create it with ${MANAGED_OFFICE_FILE_TOOL_NAME} using format ${format}`;
   return (
     `The reader chose ${CHAT_OUTPUT_FORMAT_NOUN[format]} as the output of this message. ` +
-    `Create it with ${MANAGED_OFFICE_FILE_TOOL_NAME} using format ${format}, put the complete ` +
-    'answer in the file, and reply in one or two sentences that name it.'
+    `${how}, put the complete answer in the file, and reply in one or two sentences that name it.`
   );
 }

@@ -36,7 +36,7 @@ export function useSkillsList(): UseSkillsListResult {
           setSkills(all.filter((skill) => skill.lifecycle === 'included'));
         }
       } catch (err) {
-        if (!cancelled) setError(toUserMessage(err, 'Something went wrong.'));
+        if (!cancelled) setError(toUserMessage(err, "Couldn't load skills. Try again."));
       } finally {
         if (!cancelled) setLoading(false);
       }

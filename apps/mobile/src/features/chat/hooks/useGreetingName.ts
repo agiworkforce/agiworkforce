@@ -1,3 +1,4 @@
+import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useUser } from '@clerk/expo';
 import {
@@ -64,7 +65,7 @@ export function useGreetingName(): string {
   if (optedOut) return '';
   const profileFirstName = canReadProfile
     ? firstNameFromProfile(profileName, [
-        clerkUser?.primaryEmailAddress?.emailAddress?.split('@')[0],
+        emailDisplayName(clerkUser?.primaryEmailAddress?.emailAddress),
         clerkUser?.username,
       ])
     : '';

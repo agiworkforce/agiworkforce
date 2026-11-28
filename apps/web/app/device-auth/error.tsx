@@ -11,9 +11,7 @@ export default function Error({
     <div className="flex min-h-[50vh] flex-col items-center justify-center px-4">
       <div className="text-center max-w-md">
         <h2 className="text-h1 text-foreground mb-2">Something went wrong</h2>
-        <p className="text-muted-foreground mb-6">
-          An unexpected error occurred. Please try again.
-        </p>
+        <p className="text-muted-foreground mb-6">This page didn't load. Try again.</p>
         <div className="flex gap-3 justify-center">
           <button
             onClick={reset}

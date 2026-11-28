@@ -9,6 +9,7 @@
 
 export * from './embeddings';
 export * from './generated-files';
+export * from './file-page-previews';
 export * from './artifact-index';
 export * from './artifacts-shared-with-me';
 export * from './artifact-runtime';
@@ -116,6 +117,7 @@ export * from './project-studio';
 export * from './artifact-library';
 export * from './connector-trust-copy';
 export * from './connector-outcome';
+export * from './connector-mail';
 export * from './connector-scopes';
 export * from './artifact-comments';
 export * from './studio-library';
@@ -127,3 +129,4 @@ export * from './content-reports';
 export * from './page-context';
 export * from './mcp-tool-name';
 export * from './tool-access-setting';
+export * from './work-mode-headers';

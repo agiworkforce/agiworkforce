@@ -27543,14 +27543,13 @@
               ]
             },
             {
-              "fact": "evaluateProviderEgress refuses a provider call that carries a secret, uses a platform key under an own-key conversation, or uses an unapproved or boundary-leaving fallback; every decision produces an audit event. Its only direct product caller is buildProviderEgressGateResponse in managed-compute-gate.ts, which three product files use (artifact completion, experiential-free completions route, free-quota turn).",
+              "fact": "evaluateProviderEgress refuses a provider call that carries a secret, uses a platform key under an own-key conversation, or uses an unapproved or boundary-leaving fallback; every decision produces an audit event. Its only direct product caller is buildProviderEgressGateResponse in managed-compute-gate.ts, which two product files use (artifact completion, free-quota turn).",
               "basis": "code",
               "evidence": [
                 "apps/web/lib/server/trust-boundary-crossing.ts:86-152",
                 "apps/web/lib/managed-compute-gate.ts:14",
                 "apps/web/lib/managed-compute-gate.ts:325",
                 "apps/web/app/api/artifacts/runtime/artifact-completion.ts",
-                "apps/web/app/api/models/experiential-free/completions/route.ts",
                 "apps/web/lib/server/free-quota-turn.ts"
               ]
             },

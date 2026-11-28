@@ -24,6 +24,7 @@ import { getCsrfToken } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
+import { formatFileSize } from '../lib/format-file-size';
 
 interface Props {
   projectId: string;
@@ -202,7 +203,6 @@ export function KnowledgeFilesPanel({ projectId }: Props) {
   }, [uploadingFileName]);
 
   const totalBytes = files.reduce((s, f) => s + f.byteCount, 0);
-  const totalKb = (totalBytes / 1024).toFixed(1);
 
   return (
     <div data-testid="knowledge-files-panel">
@@ -232,7 +232,8 @@ export function KnowledgeFilesPanel({ projectId }: Props) {
                 file. A project holding 20 files is at its limit and the only
                 way to learn that was to be told no.
               */}
-              {files.length} of {MAX_PROJECT_KNOWLEDGE_FILES} files &middot; {totalKb} KB
+              {files.length} of {MAX_PROJECT_KNOWLEDGE_FILES} files &middot;{' '}
+              {formatFileSize(totalBytes)}
               {storage && storage.usedBytes !== null && storage.limitBytes !== null ? (
                 <>
                   {' '}
@@ -485,7 +486,7 @@ export function KnowledgeFilesPanel({ projectId }: Props) {
                 />
               </span>
               <span style={{ fontSize: 12, color: 'var(--agi-ink-2)', flexShrink: 0 }}>
-                {(file.byteCount / 1024).toFixed(1)} KB
+                {formatFileSize(file.byteCount)}
               </span>
               <button
                 type="button"

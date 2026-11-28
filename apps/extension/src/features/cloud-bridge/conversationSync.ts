@@ -581,6 +581,9 @@ async function flushEligibleConversation(
             ...(message.role === 'assistant' && message.agiWorkPlanDeclined
               ? { agiWorkPlanDeclined: true }
               : {}),
+            ...(message.role === 'assistant' && message.stoppedByUser
+              ? { stoppedByUser: true }
+              : {}),
             ...(message.cloudAgentRun?.runId
               ? { cloudAgentRunId: message.cloudAgentRun.runId }
               : {}),

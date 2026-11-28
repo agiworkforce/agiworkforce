@@ -217,8 +217,8 @@ export function StyleSelector() {
       >
         <div>
           {/* Preset styles */}
-          <div className="mb-1.5 px-2 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
-            {t('composer.responseStyle', { defaultValue: 'Response Style' })}
+          <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
+            {t('composer.responseStyle', { defaultValue: 'Response style' })}
           </div>
           {STYLES.map((s) => {
             const Icon = s.icon;
@@ -249,8 +249,8 @@ export function StyleSelector() {
           {/* Divider */}
           <div className="my-2 border-t border-border/40" />
 
-          <div className="mb-1.5 px-2 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
-            Response Length
+          <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
+            Response length
           </div>
           <div
             className="mb-1 flex items-center gap-1 px-1"
@@ -280,8 +280,8 @@ export function StyleSelector() {
           <div className="my-2 border-t border-border/40" />
 
           {/* Custom styles section */}
-          <div className="mb-1.5 px-2 py-1 text-caption font-medium uppercase tracking-wider text-muted-foreground">
-            Custom Styles
+          <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
+            Custom styles
           </div>
 
           {customStyles.length > 0 && (

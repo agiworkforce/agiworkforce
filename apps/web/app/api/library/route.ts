@@ -23,6 +23,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
 import { persistGeneratedFileBytes } from '@/lib/server/generated-file-persist';
+import { pagePreviewBytesSql } from '@/lib/server/page-preview-limits';
 
 export const runtime = 'nodejs';
 
@@ -120,7 +121,7 @@ async function readLibraryStorageBreakdown(
       images_bytes: string | number | null;
     }>(
       `select
-         coalesce(sum(m.byte_size) filter (
+         coalesce(sum(m.byte_size + ${pagePreviewBytesSql('m')}) filter (
            where not (m.kind = 'image' or lower(m.mime_type) like 'image/%')
              and not (m.kind = 'video' or lower(m.mime_type) like 'video/%')
          ), 0) as documents_bytes,

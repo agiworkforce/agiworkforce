@@ -201,6 +201,10 @@ describe('useChatStream, interactive cards', () => {
         'mcp-app.v1',
         'places.v1',
         'product-comparison.v1',
+        'quiz.v1',
+        'stock-quote.v1',
+        'translation.v1',
+        'web-images.v1',
       ],
       canRespond: true,
     });

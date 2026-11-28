@@ -112,4 +112,22 @@ describe('model_not_available plan message', () => {
       expect(denial?.body.error.message).not.toContain(`${requiredTier.toUpperCase()} plan`);
     },
   );
+
+  it.each(CASES)(
+    'names the plan for every $requiredTier model a $callerPlan caller asks for, never a generic route refusal',
+    async ({ callerPlan, requiredTier, additions }) => {
+      const candidates = getAllowedModelsForTier(additions).filter(
+        (id) => getMinimumRequiredTier(id) === requiredTier,
+      );
+      expect(candidates.length).toBeGreaterThan(0);
+      for (const model of candidates) {
+        const denial = await denialFor(model, callerPlan);
+        expect({ model, code: denial?.body.error.code, status: denial?.status }).toEqual({
+          model,
+          code: 'model_not_available',
+          status: 403,
+        });
+      }
+    },
+  );
 });

@@ -21,6 +21,7 @@ import {
   isAutoModeModelId,
   normalizeModelId,
   type ArtifactManifest,
+  type ClarifyQuestion,
   type ComputeSession,
   type GeneratedFile,
 } from '@agiworkforce/types';
@@ -31,6 +32,7 @@ import type {
   CloudToolApprovalProjection,
   ManagedCloudAgentRunReference,
   ToolApprovalReview,
+  WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
 import type {
   InteractiveCard,
@@ -158,6 +160,11 @@ export interface MessageResearchState {
   /** Deduped source count. */
   sources?: number;
   elapsedMs?: number;
+  /** The gathering round in progress, counted from 1, and how many the run may take. */
+  round?: number;
+  maxRounds?: number;
+  /** The request the run's report is stored under, for its settled cost. */
+  requestId?: string;
   startedAt?: string;
   /** AGI credits the Cloud usage ledger settled for the run, once it has. */
   credits?: number;
@@ -180,6 +187,10 @@ export interface MessageResearchState {
   runConfig?: ResearchRunConfig;
   /** Clarifying questions the plan asked; answered before the run searches. */
   questions?: string[];
+  /** The same questions with choices, asked on a card before the plan is shown. */
+  clarify?: ClarifyQuestion[];
+  /** A short title the planning turn gave the research. */
+  planTitle?: string;
 }
 
 // Types
@@ -243,6 +254,10 @@ export interface MessageMetadata {
   provider?: string;
   /** The routing lane that served this turn, when the router explicitly named one. */
   routeLane?: string;
+  /** The server would have run this turn as Work on a plan that includes it. */
+  workWithheld?: WorkWithheldReason;
+  /** The router read this turn as research; the answer offers a Deep Research run. */
+  researchOffer?: boolean;
   /** The substitution code of a reply another model wrote, saved once that reply has text. */
   fallbackReason?: string;
   /**
@@ -367,6 +382,8 @@ export interface MessageMetadata {
    */
   interactiveCards?: InteractiveCard[];
   interactiveCardTextOffsets?: Record<string, number>;
+  /** Reply text length when each tool step started; text before a step is a status note. */
+  toolTextOffsets?: number[];
   interactiveCardsResumed?: boolean;
   interactiveCardSubmissionErrors?: Record<string, string>;
   /**
@@ -766,13 +783,10 @@ interface ChatState {
   memoryDisabledByConversation: Record<string, boolean>;
 
   /**
-   * Per-conversation Chat/Work override, mirrored out of
-   * `composerTogglesByConversation.workMode` for the one field of that bucket
-   * that is NOT next-turn ephemeral. PERSISTED like
-   * `disabledConnectorIdsByConversation` (see `partialize` below): which axis
-   * a conversation runs on is a standing fact about that conversation, the
-   * way claude.ai's Cowork and ChatGPT's Work stay on across a reload, not a
-   * default that should reset the instant the tab reloads.
+   * Conversations a turn of which ran as Work, as the server reported it or
+   * the person asked for it. PERSISTED (see `partialize` below) so the Work
+   * label and panel survive a reload before the conversation list refetches.
+   * Never seeds the composer: the "run as a task" choice lasts one send.
    */
   workModeByConversation: Record<string, CloudWorkMode>;
 
@@ -978,6 +992,8 @@ interface ChatState {
   ) => void;
   /** Move the new-chat toggles onto the conversation the first send created. */
   adoptPendingComposerToggles: (conversationId: string | null | undefined) => void;
+  /** Record that a turn in this conversation ran as Work; a later chat turn never clears it. */
+  markConversationWork: (conversationId: string | null | undefined) => void;
 
   // Actions - Per-conversation connector opt-outs
   /** Connector ids disabled for one conversation ([] when none are). */
@@ -1432,6 +1448,11 @@ export const useChatStore = create<ChatState>()(
                 delete draftsByConversation[fromId];
                 delete draftOwnersByConversation[fromId];
               }
+              const { [fromId]: fromWorkMode, ...otherWorkModes } = state.workModeByConversation;
+              const workModeByConversation =
+                fromWorkMode === undefined
+                  ? state.workModeByConversation
+                  : { ...otherWorkModes, [toId]: fromWorkMode };
               const streamingConversationIds = state.streamingConversationIds.map((id) =>
                 id === fromId ? toId : id,
               );
@@ -1445,6 +1466,7 @@ export const useChatStore = create<ChatState>()(
                 activeLeafByConversation,
                 draftsByConversation,
                 draftOwnersByConversation,
+                workModeByConversation,
                 streamingConversationIds,
                 loadingConversationIds,
                 activeConversationId,
@@ -1948,15 +1970,7 @@ export const useChatStore = create<ChatState>()(
           const targetId =
             conversationId === undefined ? state.activeConversationId : conversationId;
           const key = conversationKey(targetId);
-          const stored = state.composerTogglesByConversation[key];
-          if (stored) return stored;
-          // A reload starts this bucket empty (composerTogglesByConversation is
-          // not persisted); the persisted workMode is the one field of it that
-          // must still come back.
-          const persistedWorkMode = state.workModeByConversation[key];
-          return persistedWorkMode
-            ? { ...DEFAULT_COMPOSER_TOGGLES, workMode: persistedWorkMode }
-            : { ...DEFAULT_COMPOSER_TOGGLES };
+          return state.composerTogglesByConversation[key] ?? { ...DEFAULT_COMPOSER_TOGGLES };
         },
 
         setComposerToggles: (updates, conversationId) =>
@@ -1973,17 +1987,6 @@ export const useChatStore = create<ChatState>()(
                   ...state.composerTogglesByConversation,
                   [key]: { ...current, ...updates },
                 },
-                // The pending (not-yet-created) bucket is excluded: its mode is
-                // a draft, not yet a standing fact about any real conversation,
-                // and adoptPendingComposerToggles carries it over once one exists.
-                ...(updates.workMode !== undefined && key !== PENDING_CONVERSATION_KEY
-                  ? {
-                      workModeByConversation: {
-                        ...state.workModeByConversation,
-                        [key]: updates.workMode,
-                      },
-                    }
-                  : {}),
               };
             },
             undefined,
@@ -2043,13 +2046,16 @@ export const useChatStore = create<ChatState>()(
                   ...rest,
                   [targetKey]: {
                     ...pending,
+                    workMode: DEFAULT_COMPOSER_TOGGLES.workMode,
                     ...(existingTargetToggles ?? {}),
                   },
                 };
-                update.workModeByConversation = {
-                  ...state.workModeByConversation,
-                  [targetKey]: existingTargetToggles?.workMode ?? pending.workMode,
-                };
+                if (pending.workMode === AGI_WORK_MODE) {
+                  update.workModeByConversation = {
+                    ...state.workModeByConversation,
+                    [targetKey]: AGI_WORK_MODE,
+                  };
+                }
               }
               if (pendingDisabledConnectors) {
                 const { [PENDING_CONVERSATION_KEY]: _pendingIds, ...rest } =
@@ -2074,6 +2080,20 @@ export const useChatStore = create<ChatState>()(
             },
             undefined,
             'chat/adoptPendingComposerToggles',
+          ),
+
+        markConversationWork: (conversationId) =>
+          set(
+            (state) => {
+              if (!conversationId) return {};
+              const key = conversationKey(conversationId);
+              if (state.workModeByConversation[key] === AGI_WORK_MODE) return {};
+              return {
+                workModeByConversation: { ...state.workModeByConversation, [key]: AGI_WORK_MODE },
+              };
+            },
+            undefined,
+            'chat/markConversationWork',
           ),
 
         getDisabledConnectorIds: (conversationId) => {
@@ -2178,29 +2198,17 @@ export const useChatStore = create<ChatState>()(
             ...parkedSends,
           };
         },
-        // `getComposerToggles` falls back to `workModeByConversation` when the
-        // ephemeral bucket has no entry, but every component reads the toggle
-        // state directly off `composerTogglesByConversation` through a plain
-        // selector for reactivity, not through that helper. Rehydration is
-        // the one place that runs before any component mounts, so seeding the
-        // ephemeral bucket for every conversation with a persisted mode here
-        // is what makes both read paths agree, instead of duplicating the
-        // fallback into each selector.
         merge: (persistedState, currentState) => {
           const persisted = (persistedState ?? {}) as Partial<ChatState>;
           const parkedSends = pruneParkedSends(
             persisted.parkedSendsByFingerprint,
             persisted.parkedSendCreatedAtByFingerprint,
           );
-          const composerTogglesByConversation = { ...currentState.composerTogglesByConversation };
-          for (const [key, workMode] of Object.entries(persisted.workModeByConversation ?? {})) {
-            composerTogglesByConversation[key] ??= { ...DEFAULT_COMPOSER_TOGGLES, workMode };
-          }
           return {
             ...currentState,
             ...persisted,
             ...parkedSends,
-            composerTogglesByConversation,
+            composerTogglesByConversation: currentState.composerTogglesByConversation,
           };
         },
         migrate: (persisted: unknown) => {

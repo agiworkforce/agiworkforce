@@ -84,6 +84,17 @@ function selectText(phrase: string) {
   });
 }
 
+function openMoreMenu() {
+  if (!screen.queryByRole('menu', { name: 'More artifact actions' })) {
+    fireEvent.click(screen.getByRole('button', { name: 'More artifact actions' }));
+  }
+}
+
+function moreItem(testId: string): HTMLElement {
+  openMoreMenu();
+  return screen.getByTestId(testId);
+}
+
 describe('artifact comments', () => {
   beforeEach(() => {
     server = [];
@@ -152,14 +163,14 @@ describe('artifact comments', () => {
       body: 'Is March firm?',
       anchor: { kind: 'text', quote: 'ship the beta in March' },
     });
-    expect(screen.getByTestId('artifact-comments-toggle')).toHaveAccessibleName('Comments, 1 open');
+    expect(moreItem('artifact-comments-menu')).toHaveAccessibleName('Hide comments, 1 open');
   });
 
   it('replies, resolves and hides resolved threads', async () => {
     server = [comment('Check the date', { kind: 'text', quote: 'March' })];
     seed();
     renderPanel();
-    fireEvent.click(screen.getByTestId('artifact-comments-toggle'));
+    fireEvent.click(moreItem('artifact-comments-menu'));
     const thread = await screen.findByTestId('artifact-comment-thread');
 
     fireEvent.click(within(thread).getByRole('button', { name: 'Reply' }));
@@ -182,7 +193,7 @@ describe('artifact comments', () => {
     server = [comment('Remove me', { kind: 'artifact' })];
     seed();
     renderPanel();
-    fireEvent.click(screen.getByTestId('artifact-comments-toggle'));
+    fireEvent.click(moreItem('artifact-comments-menu'));
     const thread = await screen.findByTestId('artifact-comment-thread');
     fireEvent.click(within(thread).getByRole('button', { name: 'Delete comment' }));
     const dialog = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
@@ -199,7 +210,7 @@ describe('artifact comments', () => {
     ];
     seed();
     const onRequestEdits = renderPanel();
-    fireEvent.click(screen.getByTestId('artifact-comments-toggle'));
+    fireEvent.click(moreItem('artifact-comments-menu'));
     fireEvent.click(await screen.findByTestId('artifact-comments-send-all'));
     const prompt = (onRequestEdits.mock.calls[0] as unknown as [string])[0];
     expect(prompt).toContain('1. On the passage "March": Say April');
@@ -213,7 +224,7 @@ describe('artifact comments', () => {
     );
     seed();
     renderPanel();
-    fireEvent.click(screen.getByTestId('artifact-comments-toggle'));
+    fireEvent.click(moreItem('artifact-comments-menu'));
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

@@ -1041,16 +1041,18 @@ export function useChat(runtime: ChatRuntime | null, options?: UseChatOptions) {
       const store = useChatStore.getState();
 
       const userMessageId = crypto.randomUUID();
+      const sentAsWork = (workMode ?? replacement?.replay?.workMode) === 'agiwork';
       addMsg({
         id: userMessageId,
         role: 'user',
         content,
-        ...(skillName || localToolScope
+        ...(skillName || localToolScope || sentAsWork
           ? {
               metadata: {
                 sendReplay: {
                   ...(skillName ? { hasSkillInstruction: true, skillName } : {}),
                   ...(localToolScope === 'web_search' ? { webSearchEnabled: true } : {}),
+                  ...(sentAsWork ? { workMode: 'agiwork' as const } : {}),
                 },
               },
             }

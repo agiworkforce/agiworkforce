@@ -41,10 +41,7 @@ export function ProjectDefaultModelField({
 
   return (
     <div className="space-y-1.5">
-      <Label
-        htmlFor={FIELD_ID}
-        className="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground"
-      >
+      <Label htmlFor={FIELD_ID} className="text-sm font-medium text-foreground">
         Default model
       </Label>
       <p className="text-xs text-muted-foreground">

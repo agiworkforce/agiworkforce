@@ -262,39 +262,42 @@ describe('math', () => {
 });
 
 describe('code blocks', () => {
-  const LANGUAGES = [
-    'python',
-    'typescript',
-    'tsx',
-    'rust',
-    'go',
-    'java',
-    'csharp',
-    'sql',
-    'bash',
-    'json',
-    'yaml',
-    'html',
-    'css',
-    'ruby',
-    'swift',
-    'kotlin',
-    'php',
-    'diff',
+  const LANGUAGES: ReadonlyArray<readonly [string, string]> = [
+    ['python', 'Python'],
+    ['typescript', 'TypeScript'],
+    ['tsx', 'TSX'],
+    ['rust', 'Rust'],
+    ['go', 'Go'],
+    ['java', 'Java'],
+    ['csharp', 'C#'],
+    ['sql', 'SQL'],
+    ['bash', 'Bash'],
+    ['json', 'JSON'],
+    ['yaml', 'YAML'],
+    ['html', 'HTML'],
+    ['css', 'CSS'],
+    ['ruby', 'Ruby'],
+    ['swift', 'Swift'],
+    ['kotlin', 'Kotlin'],
+    ['php', 'PHP'],
+    ['diff', 'Diff'],
   ];
 
-  it.each(LANGUAGES)('labels a %s block and hands the language to the highlighter', (language) => {
-    const container = renderMarkdown(`\`\`\`${language}\nline one\n\`\`\``);
+  it.each(LANGUAGES)(
+    'labels a %s block %s and hands the language to the highlighter',
+    (language, label) => {
+      const container = renderMarkdown(`\`\`\`${language}\nline one\n\`\`\``);
 
-    expect(container.querySelector('.code-block-lang-label')?.textContent).toBe(language);
-    expect(screen.getByTestId('highlighted').getAttribute('data-language')).toBe(language);
-  });
+      expect(container.querySelector('.code-block-lang-label')?.textContent).toBe(label);
+      expect(screen.getByTestId('highlighted').getAttribute('data-language')).toBe(language);
+    },
+  );
 
   it('renders a one-line fence with no language as a code block, like a multi-line one', () => {
     const container = renderMarkdown('```\nline one\n```');
 
     expect(container.querySelector('.code-block-container')).not.toBeNull();
-    expect(container.querySelector('.code-block-lang-label')?.textContent).toBe('text');
+    expect(container.querySelector('.code-block-lang-label')?.textContent).toBe('Plain text');
     expect(container.querySelector('p code')).toBeNull();
     expect(container.textContent).toContain('line one');
   });
@@ -313,7 +316,7 @@ describe('code blocks', () => {
     const container = renderMarkdown('```rust\nfn main() {}\n```');
 
     expect(container.querySelector('.code-block-body pre')?.getAttribute('aria-label')).toBe(
-      'rust code block',
+      'Rust code block',
     );
   });
 });

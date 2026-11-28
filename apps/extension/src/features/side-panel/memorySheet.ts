@@ -10,6 +10,7 @@ interface MemoryListResponse {
   status?: string;
   memories?: AccountMemory[];
   hasMore?: boolean;
+  memoryEnabled?: boolean;
   error?: string;
 }
 
@@ -83,6 +84,14 @@ export function buildMemorySheet(dependencies: MemorySheetDependencies): MemoryS
   let returnFocus: HTMLElement | null = null;
   let generation = 0;
   let viewGeneration = 0;
+  // The account refuses new memories while memory is off, so Add is disabled up
+  // front instead of failing after someone has typed one.
+  let memoryOff = false;
+  const setMemoryOff = (off: boolean): void => {
+    memoryOff = off;
+    addInput.disabled = off;
+    addButton.disabled = off;
+  };
 
   const setStatus = (text: string): void => {
     status.textContent = text;
@@ -208,7 +217,8 @@ export function buildMemorySheet(dependencies: MemorySheetDependencies): MemoryS
       );
       return;
     }
-    setStatus(response.error ?? done);
+    setMemoryOff(response.memoryEnabled === false);
+    setStatus(response.error ?? (done || (memoryOff ? t('spMemoryOff') : '')));
     const memories = response.memories ?? [];
     if (memories.length === 0) {
       list.appendChild(el('li', { class: 'sp-memory-empty' }, t('spMemoryEmpty')));
@@ -230,7 +240,7 @@ export function buildMemorySheet(dependencies: MemorySheetDependencies): MemoryS
         if (saved && view === viewGeneration) addInput.value = '';
       })
       .finally(() => {
-        if (view === viewGeneration) addButton.disabled = false;
+        if (view === viewGeneration) addButton.disabled = memoryOff;
       });
   });
 

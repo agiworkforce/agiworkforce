@@ -31,14 +31,14 @@ describe('ConversationHeader', () => {
     render(<ConversationHeader />);
     expect(screen.getByText('Quarterly planning')).toBeTruthy();
     expect(screen.queryByLabelText('Rename conversation')).toBeNull();
-    expect(screen.queryByLabelText('Share conversation')).toBeNull();
+    expect(screen.queryByLabelText('Share chat')).toBeNull();
     expect(screen.queryByLabelText('Toggle artifacts panel')).toBeNull();
   });
 
   it('renders only the actions the host can perform', () => {
     render(<ConversationHeader onRename={vi.fn()} />);
     expect(screen.getByLabelText('Rename conversation')).toBeTruthy();
-    expect(screen.queryByLabelText('Share conversation')).toBeNull();
+    expect(screen.queryByLabelText('Share chat')).toBeNull();
   });
 
   it('commits a rename to the store and the host', () => {

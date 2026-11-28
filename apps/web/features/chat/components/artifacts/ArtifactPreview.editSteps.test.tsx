@@ -11,6 +11,23 @@ vi.mock('@/lib/client/csrf', () => ({
   })),
 }));
 
+function openMoreMenu() {
+  if (!screen.queryByRole('menu', { name: 'More artifact actions' })) {
+    fireEvent.click(screen.getByRole('button', { name: 'More artifact actions' }));
+  }
+}
+
+function moreItem(testId: string): HTMLElement {
+  openMoreMenu();
+  return screen.getByTestId(testId);
+}
+
+function queryMoreItem(testId: string): HTMLElement | null {
+  if (!screen.queryByRole('button', { name: 'More artifact actions' })) return null;
+  openMoreMenu();
+  return screen.queryByTestId(testId);
+}
+
 const ARTIFACT_ID = 'artifact-edit-steps-1';
 const SHARE_URL = 'https://agiworkforce.com/shared-artifact/dddddddddddddddddddddddd';
 
@@ -64,30 +81,30 @@ describe('artifact undo and redo', () => {
   it('offers no undo for an artifact with a single version', () => {
     seed(['<p>v1</p>']);
     render(<LivePanel />);
-    expect(screen.queryByTestId('artifact-undo')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('artifact-redo')).not.toBeInTheDocument();
+    expect(queryMoreItem('artifact-undo')).not.toBeInTheDocument();
+    expect(queryMoreItem('artifact-redo')).not.toBeInTheDocument();
   });
 
   it('steps back through saved versions and forward again, keeping every version', () => {
     seed(['<p>v1</p>', '<p>v2</p>', '<p>v3</p>']);
     render(<LivePanel />);
 
-    expect(screen.getByTestId('artifact-redo')).toBeDisabled();
+    expect(moreItem('artifact-redo')).toBeDisabled();
 
-    fireEvent.click(screen.getByTestId('artifact-undo'));
+    fireEvent.click(moreItem('artifact-undo'));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(latestContent()).toBe('<p>v2</p>');
 
-    fireEvent.click(screen.getByTestId('artifact-undo'));
+    fireEvent.click(moreItem('artifact-undo'));
     expect(latestContent()).toBe('<p>v1</p>');
-    expect(screen.getByTestId('artifact-undo')).toBeDisabled();
+    expect(moreItem('artifact-undo')).toBeDisabled();
 
-    fireEvent.click(screen.getByTestId('artifact-redo'));
+    fireEvent.click(moreItem('artifact-redo'));
     expect(latestContent()).toBe('<p>v2</p>');
 
-    fireEvent.click(screen.getByTestId('artifact-redo'));
+    fireEvent.click(moreItem('artifact-redo'));
     expect(latestContent()).toBe('<p>v3</p>');
-    expect(screen.getByTestId('artifact-redo')).toBeDisabled();
+    expect(moreItem('artifact-redo')).toBeDisabled();
 
     expect(
       useArtifactsStore
@@ -109,13 +126,13 @@ describe('artifact undo and redo', () => {
     seed(['<p>v1</p>', '<p>v2</p>']);
     render(<LivePanel />);
 
-    fireEvent.click(screen.getByTestId('artifact-undo'));
-    expect(screen.getByTestId('artifact-redo')).not.toBeDisabled();
+    fireEvent.click(moreItem('artifact-undo'));
+    expect(moreItem('artifact-redo')).not.toBeDisabled();
 
     const stored = useArtifactsStore.getState().artifacts.find((a) => a.id === ARTIFACT_ID)!;
     useArtifactsStore.getState().upsertArtifact({ ...stored, content: '<p>v3</p>' });
 
-    return waitFor(() => expect(screen.getByTestId('artifact-redo')).toBeDisabled());
+    return waitFor(() => expect(moreItem('artifact-redo')).toBeDisabled());
   });
 });
 
@@ -129,7 +146,7 @@ describe('artifact last modified line', () => {
     render(<LivePanel />);
     const line = screen.getByTestId('artifact-last-modified');
     expect(line.tagName).toBe('TIME');
-    expect(line).toHaveTextContent(/^Last modified /);
+    expect(line).toHaveTextContent(/ago|now/);
     const latest = useArtifactsStore.getState().getArtifactVersions(ARTIFACT_ID).at(-1)!;
     expect(line).toHaveAttribute('datetime', latest.updatedAt ?? latest.createdAt);
   });

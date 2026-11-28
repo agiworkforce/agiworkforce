@@ -12,6 +12,7 @@ import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-t
 import { resolveWebCloudModelRoute } from '@/lib/server/managed-cloud-routing/routing-request';
 import { createError } from '@/lib/errors';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
+import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
 type ScanModule0 = typeof import('@/lib/server/terms');
 type ScanModule1 = typeof import('@/lib/server/neon-db');
 type ScanModule2 = typeof import('@/lib/services/free-trial-service');
@@ -956,6 +957,7 @@ describe('Managed Web AGI Work dispatch', () => {
   });
 
   it('leaves an ordinary chat turn with no tools off the durable transport entirely', async () => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
     arrangePaidAgenticTurn();
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
 
@@ -966,7 +968,8 @@ describe('Managed Web AGI Work dispatch', () => {
     expect(workflowRouteMocks.createRun).not.toHaveBeenCalled();
   });
 
-  it('keeps an ordinary turn inline with a non-empty skill catalog and every card kind the client knows', async () => {
+  it('keeps an ordinary turn inline with a non-empty skill catalog and every card kind the client knows, with stable turn tools off', async () => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
     arrangePaidAgenticTurn();
     workflowRouteMocks.start.mockResolvedValue(durableWorkflowStream());
     skillCatalogMocks.bundled = true;
@@ -1019,7 +1022,8 @@ describe('Managed Web AGI Work dispatch', () => {
     });
   }
 
-  it('keeps a plain message inline with Memory on and sends it without the memory tools', async () => {
+  it('keeps a plain message inline with Memory on and sends it without the memory tools, with stable turn tools off', async () => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
     arrangeMemoryOnTurn();
 
     const response = await POST(memoryTurnRequest('hi'));
@@ -1030,6 +1034,56 @@ describe('Managed Web AGI Work dispatch', () => {
     expect(workflowRouteMocks.createRun).not.toHaveBeenCalled();
     expect(providerRequests).toHaveLength(1);
     expect(offeredToolNames(providerRequests[0]).filter(isMemoryTool)).toEqual([]);
+  });
+
+  function startedToolNames(): string[] {
+    const started = workflowRouteMocks.start.mock.calls.at(-1)![0] as {
+      processed: { llmRequest: unknown };
+    };
+    return offeredToolNames(started.processed.llmRequest);
+  }
+
+  it('runs an ordinary turn in the tool loop with the whole conversation tool set when stable turn tools are on', async () => {
+    arrangeMemoryOnTurn();
+    workflowRouteMocks.start.mockImplementation(async () => durableWorkflowStream());
+    skillCatalogMocks.bundled = true;
+    skillCatalogMocks.loaded.length = 0;
+    const cards = {
+      [INTERACTIVE_CARD_REQUEST_KEY]: {
+        supported: [...KNOWN_INTERACTIVE_CARD_KINDS],
+        canRespond: true,
+      },
+    };
+    try {
+      const plain = await POST(
+        makeRequest(ZHIPU_MODEL_ID, undefined, true, {
+          ...cards,
+          messages: [{ role: 'user', content: 'hi' }],
+        }),
+      );
+      expect(plain.status).toBe(200);
+      expect(plain.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+      expect(workflowRouteMocks.start).toHaveBeenCalledTimes(1);
+      const plainTools = startedToolNames();
+
+      const remember = await POST(
+        makeRequest(ZHIPU_MODEL_ID, undefined, true, {
+          ...cards,
+          messages: [{ role: 'user', content: 'Remember that I prefer metric units.' }],
+        }),
+      );
+      expect(remember.headers.get('X-AGI-Tool-Loop')).toBe('durable');
+      expect(workflowRouteMocks.start).toHaveBeenCalledTimes(2);
+      expect(startedToolNames()).toEqual(plainTools);
+
+      expect(plainTools).toContain(SKILL_TOOL_NAME);
+      expect(plainTools).toContain(ANSWER_UI_TOOL_NAME);
+      expect(plainTools.filter(isMemoryTool)).toEqual(
+        memoryToolDefinitions().map((tool) => tool.function.name),
+      );
+    } finally {
+      skillCatalogMocks.bundled = false;
+    }
   });
 
   it('starts the tool loop with the memory tools for a message that asks to remember something', async () => {

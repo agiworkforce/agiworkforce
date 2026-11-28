@@ -1125,7 +1125,7 @@ export function SchedulesPage({
             </p>
             {canCreateSchedules && (
               <Button type="button" className="mt-5" onClick={openCreate}>
-                {scope ? 'Create Your First Scheduled Task' : 'Create Your First Schedule'}
+                {scope ? 'Create your first scheduled task' : 'Create your first schedule'}
               </Button>
             )}
 
@@ -1137,7 +1137,7 @@ export function SchedulesPage({
             */}
             {canCreateSchedules && (
               <div className="mt-10 text-start">
-                <h3 className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground max-md:text-sm max-md:font-medium max-md:normal-case max-md:tracking-normal">
+                <h3 className="text-center text-xs font-semibold text-muted-foreground max-md:text-sm max-md:font-medium max-md:normal-case max-md:tracking-normal">
                   Or start from one of these
                 </h3>
                 <ScheduleTemplateGrid
@@ -1266,7 +1266,7 @@ export function SchedulesPage({
         )}
 
         {listStatus === 'success' && sortedSchedules.length > 0 && (
-          <section aria-label="Your Schedules" className="space-y-4">
+          <section aria-label="Your schedules" className="space-y-4">
             {listError && (
               <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-danger">
                 {listError} Retry loading more schedules.
@@ -1342,8 +1342,8 @@ export function SchedulesPage({
                   {loadingMoreSchedules
                     ? 'Loading More…'
                     : listError
-                      ? 'Retry Loading More Schedules'
-                      : 'Load More Schedules'}
+                      ? 'Retry loading more schedules'
+                      : 'Load more schedules'}
                 </Button>
               </div>
             )}
@@ -1362,7 +1362,7 @@ export function SchedulesPage({
           closeLabel="Close schedule editor"
         >
           <DialogHeader className="shrink-0">
-            <DialogTitle>{editing ? 'Edit Schedule' : 'Create Schedule'}</DialogTitle>
+            <DialogTitle>{editing ? 'Edit schedule' : 'Create schedule'}</DialogTitle>
             <DialogDescription>{SCHEDULE_RELIABILITY_NOTE}</DialogDescription>
           </DialogHeader>
           <ScheduleForm
@@ -1399,7 +1399,7 @@ export function SchedulesPage({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Schedule?</AlertDialogTitle>
+            <AlertDialogTitle>Delete schedule?</AlertDialogTitle>
             <AlertDialogDescription>
               Delete “{deleteTarget?.name}”, its run history and event triggers. This action cannot
               be undone.
@@ -1421,7 +1421,7 @@ export function SchedulesPage({
             >
               {deleteTarget && operations[deleteTarget.id] === 'delete'
                 ? 'Deleting…'
-                : 'Delete Schedule'}
+                : 'Delete schedule'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1436,7 +1436,7 @@ export function SchedulesPage({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep Editing</AlertDialogCancel>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={(event) => {

@@ -1,6 +1,6 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
-import { act, render, waitFor } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -323,10 +323,18 @@ function seedFirstTurn(options: {
   ]);
 }
 
-function conversationTitleReads(fetchMock: ReturnType<typeof vi.fn>): string[] {
+function conversationRequests(fetchMock: ReturnType<typeof vi.fn>): string[] {
   return fetchMock.mock.calls
     .map(([input]) => String(input))
     .filter((url) => url.includes(`/api/chat/conversations/${CONVERSATION_ID}`));
+}
+
+function isTitleRead(input: RequestInfo | URL): boolean {
+  return String(input).includes(`/api/chat/conversations/${CONVERSATION_ID}?`);
+}
+
+function conversationTitleReads(fetchMock: ReturnType<typeof vi.fn>): string[] {
+  return conversationRequests(fetchMock).filter(isTitleRead);
 }
 
 function storeTitle(): string | undefined {
@@ -364,7 +372,8 @@ describe('WebChatPage auto-title (WEB-85)', () => {
   it('lets the background LLM title replace the stage-1 truncation it first read', async () => {
     seedFirstTurn({ title: 'Image generation' });
     let reads = 0;
-    const fetchMock = vi.fn(async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (!isTitleRead(input)) return jsonResponse({});
       reads += 1;
       return jsonResponse({
         conversation: {
@@ -391,7 +400,7 @@ describe('WebChatPage auto-title (WEB-85)', () => {
     let releaseSecondRead: (response: Response) => void = () => undefined;
     let reads = 0;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (!String(input).includes(`/api/chat/conversations/${CONVERSATION_ID}`)) {
+      if (!isTitleRead(input)) {
         return jsonResponse({});
       }
       reads += 1;
@@ -422,9 +431,7 @@ describe('WebChatPage auto-title (WEB-85)', () => {
   it('sends its fallback title only over the placeholder it started from', async () => {
     seedFirstTurn({ title: 'Image generation' });
     const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
-      String(input).includes(`/api/chat/conversations/${CONVERSATION_ID}`)
-        ? new Response('{}', { status: 503 })
-        : jsonResponse({}),
+      isTitleRead(input) ? new Response('{}', { status: 503 }) : jsonResponse({}),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -443,9 +450,7 @@ describe('WebChatPage auto-title (WEB-85)', () => {
     seedFirstTurn({ title: 'Image generation' });
     const MANUAL_TITLE = 'Quarterly launch plan';
     const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
-      String(input).includes(`/api/chat/conversations/${CONVERSATION_ID}`)
-        ? new Response('{}', { status: 503 })
-        : jsonResponse({}),
+      isTitleRead(input) ? new Response('{}', { status: 503 }) : jsonResponse({}),
     );
     vi.stubGlobal('fetch', fetchMock);
 
@@ -467,7 +472,7 @@ describe('WebChatPage auto-title (WEB-85)', () => {
     });
   }, 20000);
 
-  it('reads the title once the first answer has finished, when the server writes it', async () => {
+  it('reads the title while the first answer is still streaming, as soon as the server writes it', async () => {
     seedFirstTurn({ title: 'New Chat', streaming: true });
     const fetchMock = vi.fn(async () =>
       jsonResponse({ conversation: { id: CONVERSATION_ID, title: GENERATED_TITLE } }),
@@ -476,20 +481,10 @@ describe('WebChatPage auto-title (WEB-85)', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(conversationTitleReads(fetchMock)).toEqual([]);
-
-    act(() => {
-      useChatStore
-        .getState()
-        .updateMessage(
-          '00000000-0000-4000-8000-0000000008a2',
-          { isStreaming: false },
-          CONVERSATION_ID,
-        );
-    });
-
     await waitFor(() => expect(storeTitle()).toBe(GENERATED_TITLE));
+    expect(
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.at(-1)?.isStreaming,
+    ).toBe(true);
   });
 
   it('keeps a temporary chat title on this device and never writes it to the server', async () => {
@@ -513,6 +508,6 @@ describe('WebChatPage auto-title (WEB-85)', () => {
 
     await waitFor(() => expect(storeTitle()).toBe(CLIENT_TRUNCATION));
     expect(mocks.updateConversation).not.toHaveBeenCalled();
-    expect(conversationTitleReads(fetchMock)).toEqual([]);
+    expect(conversationRequests(fetchMock)).toEqual([]);
   });
 });

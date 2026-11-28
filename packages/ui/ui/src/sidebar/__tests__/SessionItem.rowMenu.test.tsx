@@ -172,7 +172,7 @@ describe('chat row menu (Sidebar > SessionItem)', () => {
         getSessionHref={(s) => `/chat/${s.id}`}
       />,
     );
-    fireEvent.click(screen.getByLabelText('Archived (1)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }));
     fireEvent.click(screen.getByLabelText('More options for Repository structure overview'));
     const labels = itemLabels(screen.getByRole('menu'));
     expect(labels).toContain('Restore');

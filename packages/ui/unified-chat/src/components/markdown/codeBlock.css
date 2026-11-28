@@ -26,11 +26,21 @@
   }
 }
 
-.code-block-lang-label {
+.code-block-lang {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
   color: var(--chat-code-lang-label);
-  font-family: var(--chat-font-mono);
-  font-size: 12px;
-  text-transform: lowercase;
+  font-family: var(--chat-font-sans);
+  font-size: var(--type-body-small-size);
+  line-height: 1;
+}
+
+.code-block-lang-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .code-block-body {

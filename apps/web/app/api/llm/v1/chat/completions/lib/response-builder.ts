@@ -20,6 +20,7 @@ import {
 } from './upstream-error-copy';
 import { compactionUsageFields } from './context-window';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
+import { addWorkModeHeaders } from './turn-work-mode';
 import { FREE_LANE_RECOVERY } from '@/lib/services/free-lane/stage';
 import { describeSecretRedactionNotice } from '@agiworkforce/cloud-contracts';
 import {
@@ -375,6 +376,7 @@ export async function buildNonStreamResponse(
     ...getSecurityHeaders(),
   };
   addRouteLaneHeader(responseHeaders, processed);
+  addWorkModeHeaders(responseHeaders, processed);
   if (quotaWarningHeader) {
     responseHeaders['X-Quota-Warning'] = quotaWarningHeader;
   }

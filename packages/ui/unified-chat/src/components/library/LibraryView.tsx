@@ -501,7 +501,7 @@ export function LibraryView({
         }
       } catch (err) {
         if (seq !== requestSeq.current) return;
-        setError(toUserMessageWithStatus(err, 'Something went wrong.'));
+        setError(toUserMessageWithStatus(err, "Couldn't load your library. Try again."));
       } finally {
         if (seq === requestSeq.current) {
           setLoading(false);

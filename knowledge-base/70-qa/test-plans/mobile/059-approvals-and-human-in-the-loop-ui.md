@@ -86,7 +86,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Needs:** a signed-in Cloud account
 - **Steps:**
   1. Open Settings, tap Capabilities, then tap Action approvals.
-  2. Read the three choices: Ask before every action, Run read-only actions without asking, Skip approvals.
+  2. Read the three choices: Ask before every action, Run read-only actions without asking, Run actions without asking.
   3. Tap each choice in turn; a Recommended tag sits on Ask before every action.
   4. Look: the selected choice moves, and the Safety default card below updates to match.
 

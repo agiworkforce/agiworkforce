@@ -187,7 +187,7 @@ describe('AppearanceSection accent, contrast and code controls', () => {
     for (const accent of ACCENT_COLORS) {
       expect(screen.getByRole('button', { name: `${accent.label} accent` })).toBeVisible();
     }
-    expect(screen.getByRole('button', { name: 'AGI amber accent' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Blue accent' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

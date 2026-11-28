@@ -203,7 +203,9 @@ export async function executeMapSearchTool(
     content:
       `Rendered a map card for "${query}" with a live map the user can already see. ` +
       'Do not repeat the links as markdown and do not describe them as a ' +
-      `verified place or turn-by-turn route.${partialNotice}`,
+      `verified place or turn-by-turn route.${partialNotice} ` +
+      'Now finish any other part of the request (plans, times, forecasts, files) with the ' +
+      'other tools you have; if the map was the whole request, reply with one short sentence.',
     card,
   };
 }

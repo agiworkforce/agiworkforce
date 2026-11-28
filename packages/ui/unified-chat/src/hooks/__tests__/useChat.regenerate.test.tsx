@@ -230,6 +230,64 @@ describe('useChat, regenerate (DES-C04)', () => {
     expect(options?.webSearch).toBe(true);
   });
 
+  it('keeps a chat turn a chat when it ran as a managed run with one code step', async () => {
+    seedTranscript(
+      exchange({
+        assistantMetadata: {
+          cloudAgentRun: { runId: 'run-chat', runPath: '/runs/run-chat' },
+          agentActivity: {
+            status: 'completed',
+            entries: [
+              {
+                kind: 'progress',
+                progressId: 'provider-step:1',
+                summary: 'Selected 1 next action',
+              },
+              { kind: 'tool', toolName: 'execute_code', status: 'completed' },
+            ],
+          },
+          tools: [{ name: 'execute_code', status: 'completed' }],
+          thinkingContent: 'Counting syllables',
+        },
+      }),
+    );
+    const sendMessage = makeSendSpy();
+    const { result } = renderHook(() =>
+      useChat(makeRuntime({ sendMessage }), { surfaceId: 'regenerate-chat-code-step' }),
+    );
+
+    act(() => result.current.regenerate('assistant-1'));
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledOnce());
+    expect(sendMessage.mock.calls[0]?.[2]?.workMode).toBeUndefined();
+    const resent = useChatStore
+      .getState()
+      .messagesByConversation[CONVERSATION_ID]?.find((message) => message.role === 'user');
+    expect(resent?.metadata?.['sendReplay']).toBeUndefined();
+  });
+
+  it('records a Work send so its regenerate stays Work', async () => {
+    seedTranscript(
+      exchange({
+        userMetadata: { sendReplay: { workMode: 'agiwork' } },
+        assistantMetadata: { cloudAgentRun: { runId: 'run-work', runPath: '/runs/run-work' } },
+      }),
+    );
+    const sendMessage = makeSendSpy();
+    const { result } = renderHook(() =>
+      useChat(makeRuntime({ sendMessage }), { surfaceId: 'regenerate-work-recorded' }),
+    );
+
+    act(() => result.current.regenerate('assistant-1'));
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledOnce());
+    expect(sendMessage.mock.calls[0]?.[2]?.workMode).toBe('agiwork');
+    const resent = useChatStore
+      .getState()
+      .messagesByConversation[CONVERSATION_ID]?.find((message) => message.role === 'user');
+    expect(resent?.metadata?.['sendReplay']).toMatchObject({ workMode: 'agiwork' });
+  });
+
   it('does nothing when the runtime cannot delete the superseded durable rows', () => {
     seedTranscript(exchange());
     const sendMessage = makeSendSpy();

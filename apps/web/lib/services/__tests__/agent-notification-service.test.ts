@@ -188,6 +188,14 @@ describe('notifyAgentRunEvent, payload the mobile client can route', () => {
     );
   });
 
+  it('names a known tool by the label its approval card shows, not its id', async () => {
+    await notifyAgentRunEvent(callerDb, { ...notice, toolName: 'execute_code' });
+
+    const body = (mocks.sendPush.mock.calls.at(-1)?.[1] as { body: string }).body;
+    expect(body).not.toContain('execute_code');
+    expect(body).toMatch(/^Your agent is waiting for you to approve: .+\.$/);
+  });
+
   it('falls back to generic copy when no tool name is available', async () => {
     await notifyAgentRunEvent(callerDb, { ...notice, toolName: null });
 

@@ -96,6 +96,25 @@ describe('managed Office file service', () => {
     expect(numberingXml).toMatch(/<w:spacing w:after="160" w:line="280"/);
   });
 
+  it('writes the document title once when the content repeats it as its first heading', async () => {
+    const result = await generateManagedOfficeFile({
+      format: 'docx',
+      filename: 'inventory',
+      title: 'Inventory Summary',
+      content: ['# **Inventory Summary**', '', 'Red units: 2', '', '## Inventory Summary'].join(
+        '\n',
+      ),
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const archive = await JSZip.loadAsync(result.data);
+    const documentXml = (await archive.file('word/document.xml')?.async('string')) ?? '';
+    expect(documentXml.match(/Inventory Summary/g)).toHaveLength(2);
+    expect(documentXml).toContain('Red units: 2');
+  });
+
   it('turns a pipe table in DOCX content into a real Word table', async () => {
     const result = await generateManagedOfficeFile({
       format: 'docx',
@@ -260,9 +279,13 @@ describe('managed Office file service', () => {
     expect(firstSlideXml).toContain('Release order');
     expect(firstSlideXml).toContain('Website first');
     expect(firstSlideXml).toContain('Desktop third');
-    expect(firstSlideXml?.indexOf('Release order')).toBeLessThan(
-      firstSlideXml?.indexOf('>AGI<') ?? -1,
-    );
+    expect(firstSlideXml).toContain('16181D');
+    const secondSlideXml = await archive.file('ppt/slides/slide2.xml')?.async('string');
+    expect(secondSlideXml).toContain('Definition of done');
+    for (const slideXml of [firstSlideXml, secondSlideXml]) {
+      expect(slideXml).not.toContain('>AGI<');
+      expect(slideXml).not.toMatch(/>\d+ \/ \d+</);
+    }
   });
 });
 

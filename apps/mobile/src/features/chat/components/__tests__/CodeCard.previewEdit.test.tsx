@@ -281,7 +281,7 @@ describe('Edit on a code card', () => {
     );
     fireEvent.press(screen.getByRole('tab', { name: 'Source' }));
     const source = within(screen.getByTestId('html-preview-source'));
-    expect(source.getByLabelText('html code block').props.accessibilityValue).toEqual({
+    expect(source.getByLabelText('HTML code block').props.accessibilityValue).toEqual({
       text: edited,
     });
     expect(useArtifactStore.getState().artifacts).toHaveLength(cardsBefore);

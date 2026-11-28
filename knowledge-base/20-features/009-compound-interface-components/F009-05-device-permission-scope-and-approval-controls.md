@@ -71,13 +71,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Device picker: a browser that supports output device switching (setSinkId) and at least two output devices (AudioRoutePicker.tsx:21-25, :99).
 - Approval card: a run that reaches a tool needing consent, and a handler provided by the host.
-- Mobile approvals: policy loaded; 'Skip approvals' is disabled when the workspace forbids it (auto-approve.tsx:60-71).
+- Mobile approvals: policy loaded; 'Run actions without asking' is disabled when the workspace forbids it (auto-approve.tsx:60-71).
 
 **Screens and controls**
 
 - Audio picker: menu 'Audio output device' with radio items; 'System default' for the default device (AudioRoutePicker.tsx:12-17, :133-160).
 - API key scopes: checkboxes 'Read model catalog', 'Run inference', 'Read usage' with descriptions (apps/web/lib/api-key-scopes.ts:8-24).
-- Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Skip approvals' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.
+- Approval policy: 'Ask before every action', 'Run read-only actions without asking', 'Run actions without asking' (packages/contracts/types/src/tool-approval-policy.ts:52-76); 'Recommended' tag on the first.
 - Approval card buttons: 'Allow', 'Allow for this chat', 'Deny' (tool-approval-policy.ts:23-31; ToolCallCard.tsx:412-437).
 - CLI overlay choices: y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All (approval_overlay.rs:18-19, :115-123).
 
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 4. On a high-risk approval 'Allow for this chat' is absent and the high-risk notice is shown.
 5. An expired approval shows the expired message, no Allow or Deny buttons.
 6. Allow resumes the run; Deny stops it and the decision is sent for every pending call.
-7. Mobile 'Skip approvals' is disabled when the workspace forbids it.
+7. Mobile 'Run actions without asking' is disabled when the workspace forbids it.
 8. The CLI overlay answers No on Esc and High-risk calls are excluded from Allow All.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -213,7 +213,7 @@ From reading the code. Not a test result.
 | Rule | What the code does |
 |---|---|
 | Account | Approval and API key features need a signed-in account; the CLI overlay works in local sessions too. |
-| Permissions | Workspace can forbid skipping approvals; 'Workspace blocks and your Deny choices win' (tool-approval-policy.ts:73-74). Mobile disables 'Skip approvals' when forbidden. |
+| Permissions | Workspace can forbid skipping approvals; 'Workspace blocks and your Deny choices win' (tool-approval-policy.ts:73-74). Mobile disables 'Run actions without asking' when forbidden. |
 | Subscription | API key creation shows an upgrade message when the plan lacks it (ApiKeys.tsx:233-246 'upgrade.message'). Approval and scope controls have no plan gate found. |
 | Limits and metering | none found in the code for the controls themselves. |
 | Feature flags | none found in the code. |

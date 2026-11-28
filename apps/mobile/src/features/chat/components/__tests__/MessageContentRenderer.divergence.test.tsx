@@ -40,7 +40,7 @@ describe('mobile markdown parity with the web renderer', () => {
     const { getByText } = renderMarkdown('```ts title=example.ts\nconst answer = 1;\n```');
 
     expect(mockCodeCalls).toEqual(['const answer = 1;']);
-    expect(getByText('ts')).toBeTruthy();
+    expect(getByText('TypeScript')).toBeTruthy();
   });
 
   it('renders LaTeX written with escaped-paren delimiters as inline math', () => {

@@ -64,6 +64,26 @@ export function assertCallerConversationLink(
     throw new Error('Open the original browser task conversation before continuing.');
 }
 
+/**
+ * How long a completed account proof stands for one task conversation. A
+ * browser task asks for authority before and after every step; proving it over
+ * the network each time sent several workspace reads a second, which the
+ * workspace endpoint rate-limits, and a limited read ended the task. The local
+ * scope is still read on every call, so a switch made in this browser is seen
+ * at once; a change made elsewhere is seen within this window.
+ */
+export const CALLER_AUTHORITY_PROOF_TTL_MS = 10_000;
+const provenAuthority = new WeakMap<CallerConversationDependencies, Map<string, number>>();
+
+function proofsFor(deps: CallerConversationDependencies): Map<string, number> {
+  let proofs = provenAuthority.get(deps);
+  if (!proofs) {
+    proofs = new Map();
+    provenAuthority.set(deps, proofs);
+  }
+  return proofs;
+}
+
 export async function assertCallerConversationAuthority(
   binding: CallerToolCustodyBinding,
   historyConversationId: string | undefined,
@@ -104,6 +124,14 @@ export async function assertCallerConversationAuthority(
     )
       throw new CloudHistoryWorkspaceChangedError();
   };
+  const proofs = proofsFor(deps);
+  const proofKey = JSON.stringify([binding.owner, context, historyConversationId]);
+  const provenAt = proofs.get(proofKey);
+  if (provenAt !== undefined && Date.now() - provenAt < CALLER_AUTHORITY_PROOF_TTL_MS) {
+    await readLocal();
+    return;
+  }
+  proofs.delete(proofKey);
   await readLocal();
   await readWorkspace();
   const client = deps.client(binding.owner, { isCurrent });
@@ -123,4 +151,5 @@ export async function assertCallerConversationAuthority(
     throw new Error('The saved browser task does not match its original account conversation.');
   await readWorkspace();
   await readLocal();
+  proofs.set(proofKey, Date.now());
 }

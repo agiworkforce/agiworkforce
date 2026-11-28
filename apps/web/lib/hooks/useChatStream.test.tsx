@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import {
-  FREE_QUOTA_FALLBACK_REQUEST_KEY,
   managedCloudAgentRunPath,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
 } from '@agiworkforce/cloud-contracts';
@@ -15,9 +14,12 @@ import {
   getProviderOfferings,
   getDefaultModelFor,
   AGENT_EVENT_SCHEMA_VERSION,
+  type AgentEventEnvelope,
 } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { savedMessageId } from '@/features/chat/lib/pending-message-saves';
+import { foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
+import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
 import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { useChatStream, saveMessageToDb } from './useChatStream';
 import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
@@ -445,7 +447,7 @@ describe('useChatStream', () => {
     expect(assistant?.metadata?.paywall).toBeUndefined();
   });
 
-  it('tells the server it shows another free model answering for Free Auto', async () => {
+  it('asks the server for no free quota model to answer for Free Auto', async () => {
     mockSseStream([{ choices: [{ delta: { content: 'Ready.' } }] }]);
     const { result } = renderHook(() => useChatStream());
     await act(async () => {
@@ -459,7 +461,7 @@ describe('useChatStream', () => {
       string,
       unknown
     >;
-    expect(body[FREE_QUOTA_FALLBACK_REQUEST_KEY]).toBe(true);
+    expect(body).not.toHaveProperty('x_free_quota_fallback');
   });
 
   it('tells the server the chat draws a link to each past chat it read (MEM-4)', async () => {
@@ -1106,6 +1108,61 @@ describe('useChatStream', () => {
       });
     });
 
+    it('keeps no "Writing response" entry on the activity of a turn the reader stopped', async () => {
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: TEMP_CONVERSATION.id,
+        turnId: 'turn-activity-stopped',
+      };
+      const frame = (sequence: number, event: Record<string, unknown>, content?: string) =>
+        `data: ${JSON.stringify({
+          choices: [
+            {
+              delta: {
+                ...(content ? { content } : {}),
+                x_agent_event: { ...base, sequence, emittedAtMs: 1_000 + sequence, event },
+              },
+            },
+          ],
+        })}\n\n`;
+      const encoder = new TextEncoder();
+      let pulls = 0;
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              pulls += 1;
+              if (pulls === 1) {
+                controller.enqueue(
+                  encoder.encode(
+                    frame(0, { type: 'lifecycle', phase: 'started' }) +
+                      frame(1, { type: 'text-delta', delta: 'Half a page' }, 'Half a page'),
+                  ),
+                );
+                return;
+              }
+              controller.error(new DOMException('The user aborted a request.', 'AbortError'));
+            },
+          }),
+          { status: 200, headers: new Headers() },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('make a page', { conversationId: TEMP_CONVERSATION.id });
+      });
+
+      const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(assistant?.metadata?.finishReason).toBe('stopped');
+      expect(assistant?.metadata?.agentActivity?.status).toBe('cancelled');
+      expect(
+        assistant?.metadata?.agentActivity?.entries.some(
+          (entry) => entry.kind === 'progress' && entry.summary === 'Writing response',
+        ),
+      ).toBe(false);
+    });
+
     it('validates, reduces, and keeps canonical activity on the assistant message', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -1325,6 +1382,122 @@ describe('useChatStream', () => {
           status: 'completed',
           stopReason: 'end-turn',
         },
+      );
+    });
+
+    it('saves the numbered sources and steps a search turn streams, as the detached settle folds them', async () => {
+      const conversation = { ...TEMP_CONVERSATION, id: 'conv-turn-evidence', isTemporary: false };
+      useChatStore.setState({
+        conversations: [conversation],
+        activeConversationId: conversation.id,
+      });
+
+      const base = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: conversation.id,
+        turnId: 'turn-search-evidence',
+      };
+      const sources = [
+        { url: 'https://news.example/a', title: 'A', snippet: 'first', position: 1 },
+        { url: 'https://news.example/b', title: 'B', snippet: 'second', position: 2 },
+        { url: 'https://news.example/c', title: 'C', snippet: 'third', position: 3 },
+      ];
+      const answer = 'C says so. [3] A agrees. [1]';
+      const envelopes = [
+        { type: 'lifecycle', phase: 'started' },
+        {
+          type: 'tool-execution-start',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          category: 'web-search',
+          summary: 'Searching the web',
+          input: { query: 'news' },
+        },
+        {
+          type: 'tool-execution-end',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          output: 'results',
+          isError: false,
+          elapsedMs: 300,
+        },
+        { type: 'source-list', toolCallId: 'call-1', query: 'news', sources },
+        { type: 'text-delta', delta: answer },
+        { type: 'stop', reason: 'end-turn' },
+      ].map((event, sequence) => ({ ...base, sequence, emittedAtMs: 1_000 + sequence, event }));
+      const frames: unknown[] = envelopes.map((envelope) => ({
+        choices: [
+          {
+            delta: {
+              ...(envelope.event.type === 'text-delta' ? { content: answer } : {}),
+              x_agent_event: envelope,
+            },
+          },
+        ],
+      }));
+      frames.splice(4, 0, {
+        choices: [
+          {
+            delta: {
+              x_search_results: {
+                content: sources.map((source) => ({
+                  type: 'web_search_result',
+                  url: source.url,
+                  title: source.title,
+                  encrypted_content: source.snippet,
+                  position: source.position,
+                })),
+              },
+            },
+          },
+        ],
+      });
+      const streamBody =
+        frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join('') + 'data: [DONE]\n\n';
+
+      const saveBodies: Array<Record<string, unknown>> = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url.includes('/api/llm/')) {
+          const encoder = new TextEncoder();
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(encoder.encode(streamBody));
+                controller.close();
+              },
+            }),
+            { status: 200, headers: new Headers() },
+          );
+        }
+        if (url.includes('/messages')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          saveBodies.push(body);
+          return new Response(JSON.stringify({ message: { id: body['id'] ?? 'saved-message' } }), {
+            status: 200,
+          });
+        }
+        return new Response('{}', { status: 200 });
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('what does the news say', {
+          conversationId: conversation.id,
+        });
+      });
+
+      await vi.waitFor(() =>
+        expect(saveBodies.some((body) => body['role'] === 'assistant')).toBe(true),
+      );
+      const metadata = saveBodies.find((body) => body['role'] === 'assistant')?.[
+        'metadata'
+      ] as Record<string, unknown>;
+      const folded = foldTurnEvidence(envelopes as AgentEventEnvelope[]);
+      expect(metadata['searchResults']).toEqual(citedSourcesFirst(answer, folded.searchResults));
+      expect(metadata['searchResults']).toEqual([sources[0], sources[2], sources[1]]);
+      expect((metadata['agentActivity'] as { entries: unknown[] }).entries).toEqual(
+        folded.agentActivity?.entries,
       );
     });
   });

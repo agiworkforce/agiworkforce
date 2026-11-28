@@ -62,9 +62,7 @@ export function FlashcardsView({ set }: { set: FlashcardSet }) {
         className="flex min-h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border border-[var(--chat-border-strong)] bg-background px-6 py-8 text-center transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-testid="flashcard"
       >
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">
-          {flipped ? 'Back' : 'Front'}
-        </span>
+        <span className="text-xs text-muted-foreground">{flipped ? 'Back' : 'Front'}</span>
         <span className="whitespace-pre-wrap text-lg text-foreground" aria-live="polite">
           {flipped ? card.back : card.front}
         </span>

@@ -292,7 +292,8 @@
       "accountLimit": "Has alcanzado un límite de uso de tu cuenta. Abre Uso para ver cuándo se restablece y vuelve a intentarlo.",
       "sharedFreeAllowance": "El modelo gratuito agotó la cuota que comparten todos los usuarios del plan Free, así que no es un límite de tu cuenta. Se restablece según el calendario del proveedor. Vuelve a intentarlo más tarde o usa tu propia clave del proveedor.",
       "interrupted": "La respuesta se detuvo a medias. La parte recibida se conserva arriba. Vuelve a intentarlo para obtener una respuesta completa.",
-      "emptyResponse": "El modelo no devolvió ninguna respuesta en este turno. Vuelve a intentarlo o reformula tu mensaje."
+      "emptyResponse": "El modelo no devolvió ninguna respuesta en este turno. Vuelve a intentarlo o reformula tu mensaje.",
+      "timeBudget": "Esta respuesta necesitó más tiempo del que permite una sola ejecución y se detuvo antes de escribirse. Vuelve a intentarlo para empezarla de nuevo."
     },
     "rateLimitWait": "Este modelo está recibiendo demasiadas solicitudes ahora mismo. Vuelve a intentarlo en {{wait}} o cambia a otro modelo si tu plan lo incluye.",
     "incomplete": "Este turno no se completó. No se recibió ninguna respuesta.",
@@ -316,7 +317,8 @@
       "accountLimit": "has alcanzado un límite de uso de tu cuenta.",
       "interrupted": "la respuesta se detuvo a medias; la parte recibida se conserva arriba.",
       "sharedFreeAllowance": "el modelo gratuito agotó la cuota que comparten todos los usuarios del plan Free, lo cual no es un límite de tu cuenta.",
-      "emptyResponse": "no se devolvió ninguna respuesta."
+      "emptyResponse": "no se devolvió ninguna respuesta.",
+      "timeBudget": "esta respuesta necesitó más tiempo del que permite una sola ejecución y se detuvo antes de escribirse."
     },
     "wait": {
       "seconds_one": "unos {{count}} segundo",

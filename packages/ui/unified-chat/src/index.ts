@@ -190,6 +190,7 @@ export { toggleMarkdownTask } from './components/markdown/taskList';
 export { restoreHyphenatedLabels } from './components/markdown/checklistLabels';
 export { chartHoverText } from './components/artifact-components/chart-spec';
 export { richBlocksAsPlainText } from './components/markdown/richBlocks';
+export { EmailSendContext, type EmailSendCapability } from './components/markdown/EmailSendContext';
 export {
   AnswerImageRendererContext,
   type AnswerImageRenderer,
@@ -198,6 +199,10 @@ export {
   StreamingMarkdownContent,
   type StreamingMarkdownContentProps,
 } from './components/markdown/StreamingMarkdownContent';
+export {
+  GeneratedFileLinksContext,
+  type GeneratedFileLink,
+} from './components/markdown/generatedFileLinks';
 export { StreamAnnouncer } from './components/markdown/StreamAnnouncer';
 export { MARKDOWN_SANITIZE_SCHEMA } from './components/markdown/markdownSanitizeSchema';
 export {
@@ -219,6 +224,8 @@ export {
   citationPublisherDomain,
   isRoutingRedirectUrl,
 } from './components/markdown/citationPublisher';
+export { FaviconImage } from './components/FaviconImage';
+export { WebImageStrip, webImageRowMatches } from './components/WebImageStrip';
 
 export {
   LocalByokHandoffDialog,
@@ -477,7 +484,10 @@ export {
   settledActivityStatus,
   buildAgentActivitySummary,
 } from './components/AgentActivityTimeline';
-export type { AgentActivityTimelineProps } from './components/AgentActivityTimeline';
+export type {
+  AgentActivityReasoning,
+  AgentActivityTimelineProps,
+} from './components/AgentActivityTimeline';
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
 export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';

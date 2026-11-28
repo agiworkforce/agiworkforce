@@ -193,7 +193,7 @@ describe('MessageBubble paused approval presentation', () => {
     const rendered = render(<MessageBubble message={original} onRegenerate={onRegenerate} />);
 
     expect(screen.getByText(PARTIAL_NOTICE)).toBeInTheDocument();
-    expect(screen.queryByText(/model's own knowledge/)).toBeNull();
+    expect(screen.queryByText('Answered without a web search.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Send this turn again with a web search required' }),
     ).toBeNull();
@@ -207,7 +207,7 @@ describe('MessageBubble paused approval presentation', () => {
     );
 
     expect(screen.queryByText(PARTIAL_NOTICE)).toBeNull();
-    expect(screen.getByText(/model's own knowledge/)).toBeInTheDocument();
+    expect(screen.getByText('Answered without a web search.')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Send this turn again with a web search required' }),
     );

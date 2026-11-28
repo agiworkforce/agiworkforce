@@ -30,6 +30,7 @@ import {
   Video,
   type Icon,
 } from '@agiworkforce/icons';
+import { Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Drawer,
@@ -147,7 +148,7 @@ const TOP_PLAN_BADGE_TIER = 'max';
 const FAST_MODE_LABEL = 'Fast mode';
 const FAST_PILL_LABEL = 'Fast';
 const FAST_PILL_CLASS =
-  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11';
+  'flex min-h-7 shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:text-sm pointer-coarse:min-h-11 @max-[32rem]:gap-0 @max-[32rem]:px-2 @max-[32rem]:pointer-coarse:min-w-11 @max-[32rem]:pointer-coarse:justify-center';
 const FAST_PILL_OFF_CLASS =
   'border-[var(--chat-border)] text-muted-foreground hover:bg-muted/60 hover:text-foreground';
 const FAST_PILL_ON_CLASS = 'border-transparent bg-muted text-foreground hover:bg-muted/80';
@@ -202,11 +203,47 @@ const LOCAL_GRANT_GUIDANCE = 'Asks once, then lists what Ollama and LM Studio ha
 const LOCAL_EMPTY_TEXT = 'No models loaded on this device yet.';
 
 const PLAN_PAGE_LINK_TEXT = 'What each plan includes';
-const AUTO_GUIDANCE = 'Picks the best model for each message';
+const AUTO_GUIDANCE = 'Picks a model for each message';
 const PICKER_TITLE = 'Models';
 const PICKER_QUERY_LABEL = 'Matching';
 const PICKER_COMPOSER_CARD_ID = 'chat-composer';
 const PICKER_COMPOSER_CARD_GAP_PX = 8;
+const PICKER_MAX_HEIGHT_PX = 544;
+const PICKER_UNMEASURED_MAX_HEIGHT = `min(34rem,var(--radix-popover-content-available-height))`;
+
+type PickerPlacement = {
+  side: 'top' | 'bottom';
+  shiftPx: number;
+  maxHeightPx: number | null;
+};
+
+const PICKER_UNMEASURED_PLACEMENT: PickerPlacement = { side: 'top', shiftPx: 0, maxHeightPx: null };
+
+function pickerPlacementFor(
+  trigger: Pick<DOMRect, 'top' | 'bottom'>,
+  card: Pick<DOMRect, 'top' | 'bottom' | 'width'>,
+  viewportHeight: number,
+): PickerPlacement {
+  if (card.width === 0) return PICKER_UNMEASURED_PLACEMENT;
+  const clear = PICKER_COMPOSER_CARD_GAP_PX - PICKER_ANCHOR_OFFSET_PX;
+  const roomAbove = Math.max(0, card.top - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX);
+  const roomBelow = Math.max(
+    0,
+    viewportHeight - card.bottom - PICKER_COMPOSER_CARD_GAP_PX - PICKER_VIEWPORT_INSET_PX,
+  );
+  if (roomAbove >= PICKER_MAX_HEIGHT_PX || roomAbove >= roomBelow) {
+    return {
+      side: 'top',
+      shiftPx: -Math.max(0, trigger.top - card.top + clear),
+      maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomAbove),
+    };
+  }
+  return {
+    side: 'bottom',
+    shiftPx: Math.max(0, card.bottom - trigger.bottom + clear),
+    maxHeightPx: Math.min(PICKER_MAX_HEIGHT_PX, roomBelow),
+  };
+}
 const MANAGED_CLOUD_PROVIDER_KEY = 'managed_cloud';
 const COMING_SOON_LOCK_LABEL = 'Coming soon';
 const ENVIRONMENT_LOCK_LABEL = 'Beta';
@@ -882,7 +919,7 @@ export function ComposerFooter({
   const [providerAvailability, setProviderAvailability] = useState<
     Record<string, ProviderAvailability>
   >({});
-  const [composerClearancePx, setComposerClearancePx] = useState(0);
+  const [pickerPlacement, setPickerPlacement] = useState(PICKER_UNMEASURED_PLACEMENT);
   const [catalogueAnchor, setCatalogueAnchor] = useState<{
     alignOffsetPx: number;
     widthPx: number;
@@ -898,16 +935,13 @@ export function ComposerFooter({
       const trigger = modelTriggerRef.current;
       const card = document.getElementById(PICKER_COMPOSER_CARD_ID);
       if (!trigger || !card) {
-        setComposerClearancePx(0);
+        setPickerPlacement(PICKER_UNMEASURED_PLACEMENT);
         setCatalogueAnchor(null);
         return;
       }
       const triggerRect = trigger.getBoundingClientRect();
       const cardRect = card.getBoundingClientRect();
-      const overlap = triggerRect.top - cardRect.top;
-      setComposerClearancePx(
-        overlap > 0 ? overlap + PICKER_COMPOSER_CARD_GAP_PX - PICKER_ANCHOR_OFFSET_PX : 0,
-      );
+      setPickerPlacement(pickerPlacementFor(triggerRect, cardRect, window.innerHeight));
       setCatalogueAnchor({
         alignOffsetPx: -(cardRect.right - triggerRect.right),
         widthPx: cardRect.width,
@@ -1337,6 +1371,21 @@ export function ComposerFooter({
       ? thinkingPolicy.effort
       : (effortChips.find((effort) => effort === defaultStoreEffort(reasoning)) ?? effortChips[0]);
 
+  const globalDefaultEffort = isAlwaysOn
+    ? resolveReasoningSettings({
+        reasoning,
+        requestedThinking: globalThinkingEnabled,
+        requestedEffort: globalThinkingEffort,
+      }).effort
+    : undefined;
+  const showGlobalDefault =
+    !isAlwaysOn || (!!conversationThinking && globalDefaultEffort !== effectiveEffort);
+  const globalDefaultLabel = globalDefaultEffort
+    ? EFFORT_LABEL[globalDefaultEffort]
+    : globalThinkingEnabled
+      ? EFFORT_LABEL[globalThinkingEffort]
+      : EFFORT_OFF_LABEL;
+
   useEffect(() => {
     if (!billingPolicyReady || !promotionReady) return;
     // modelLock covers tier, env AND availability gates, closing the selection-
@@ -1494,7 +1543,7 @@ export function ComposerFooter({
                       size={PICKER_TRIGGER_ICON_SIZE}
                     />
                   )}
-                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:hidden">
+                  <span className="min-w-[3.5rem] max-w-[8.5rem] shrink truncate font-medium sm:max-w-[11rem] @max-[26rem]:max-w-[6.5rem]">
                     {modelChangePending ? 'Saving…' : triggerLabel}
                   </span>
                   {triggerBadge && (
@@ -1632,6 +1681,44 @@ export function ComposerFooter({
                             }}
                           />
 
+                          {paidPlan &&
+                            shortList.current &&
+                            (() => {
+                              const model = AVAILABLE_MODELS.find(
+                                (candidate) => candidate.id === shortList.current?.id,
+                              );
+                              return model ? renderModelRow(model) : null;
+                            })()}
+
+                          {paidPlan && shortList.recommended.length > 0 && (
+                            <>
+                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
+                              {shortList.recommended.map((row) => {
+                                const model = AVAILABLE_MODELS.find(
+                                  (candidate) => candidate.id === row.id,
+                                );
+                                return model ? renderModelRow(model) : null;
+                              })}
+                            </>
+                          )}
+
+                          {paidPlan && shortList.favourites.length > 0 && (
+                            <>
+                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
+                              {shortList.favourites.map((row) => {
+                                const model = AVAILABLE_MODELS.find(
+                                  (candidate) => candidate.id === row.id,
+                                );
+                                return model ? renderModelRow(model) : null;
+                              })}
+                            </>
+                          )}
+
+                          {/* Design revision 3, R3-7: the automatic choices follow the
+                              models instead of leading the menu. */}
+                          {paidPlan && shortList.auto && (
+                            <p className={PICKER_SECTION_LABEL_CLASS}>Automatic</p>
+                          )}
                           {paidPlan && shortList.auto && (
                             <AutoRow
                               auto={shortList.auto}
@@ -1680,40 +1767,6 @@ export function ComposerFooter({
                                 }
                               />
                             ))}
-
-                          {paidPlan &&
-                            shortList.current &&
-                            (() => {
-                              const model = AVAILABLE_MODELS.find(
-                                (candidate) => candidate.id === shortList.current?.id,
-                              );
-                              return model ? renderModelRow(model) : null;
-                            })()}
-
-                          {paidPlan && shortList.recommended.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Recommended</p>
-                              {shortList.recommended.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
-                          {paidPlan && shortList.favourites.length > 0 && (
-                            <>
-                              <p className={PICKER_SECTION_LABEL_CLASS}>Favourites</p>
-                              {shortList.favourites.map((row) => {
-                                const model = AVAILABLE_MODELS.find(
-                                  (candidate) => candidate.id === row.id,
-                                );
-                                return model ? renderModelRow(model) : null;
-                              })}
-                            </>
-                          )}
-
                           {!planResolved && (
                             <UnresolvedPlanRow failed={planRequestFailed} onRetry={reloadPlan} />
                           )}
@@ -1845,21 +1898,26 @@ export function ComposerFooter({
                   {withNameTip(<PopoverTrigger asChild>{trigger()}</PopoverTrigger>)}
                   <PopoverContent
                     ref={pickerPanelRef}
-                    side="top"
+                    side={pickerPlacement.side}
                     align="end"
                     sideOffset={PICKER_ANCHOR_OFFSET_PX}
                     alignOffset={
                       catalogueOpen && catalogueAnchor ? catalogueAnchor.alignOffsetPx : 0
                     }
                     collisionPadding={PICKER_VIEWPORT_INSET_PX}
+                    data-picker-side={pickerPlacement.side}
                     style={
                       {
-                        '--picker-flip-offset': `${composerClearancePx}px`,
+                        '--picker-shift': `${pickerPlacement.shiftPx}px`,
+                        '--picker-max-height':
+                          pickerPlacement.maxHeightPx === null
+                            ? PICKER_UNMEASURED_MAX_HEIGHT
+                            : `${pickerPlacement.maxHeightPx}px`,
                         '--picker-catalogue-width': `${catalogueAnchor?.widthPx ?? 0}px`,
                       } as CSSProperties
                     }
                     data-catalogue-open={catalogueOpen ? 'true' : 'false'}
-                    className={`flex overflow-y-hidden max-h-[min(34rem,var(--radix-popover-content-available-height))] ${catalogueOpen ? PICKER_CATALOGUE_WIDTH_CLASS : MODEL_MENU_WIDTH_CLASS} flex-col rounded-lg border-[var(--chat-border)] p-0 data-[side=top]:max-h-[min(34rem,calc(var(--radix-popover-content-available-height)_-_var(--picker-flip-offset)))] data-[side=top]:-translate-y-[var(--picker-flip-offset)]`}
+                    className={`flex overflow-y-hidden max-h-[var(--picker-max-height)] translate-y-[var(--picker-shift)] ${catalogueOpen ? PICKER_CATALOGUE_WIDTH_CLASS : MODEL_MENU_WIDTH_CLASS} flex-col rounded-lg border-[var(--chat-border)] p-0`}
                     aria-label={PICKER_TITLE}
                     onKeyDownCapture={catalogueOpen ? handleCatalogueKeys : handlePickerTypeAhead}
                     onEscapeKeyDown={(event) => {
@@ -1986,22 +2044,23 @@ export function ComposerFooter({
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">
                   {thinkingPolicy.offUnsupported
-                    ? `Off is not supported by this model. Using ${selectedEffortLabel || 'required reasoning'}.`
+                    ? "Off is not supported by this model. Using the model's default."
                     : isAlwaysOn
                       ? 'Always on for this model'
                       : effortSliderVisible
                         ? 'Higher effort thinks longer before it answers.'
                         : 'Extended thinking is off for this model.'}
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground" data-reasoning-source>
-                  {conversationThinking
-                    ? 'This chat overrides the global default.'
-                    : 'Using the global default.'}{' '}
-                  Global default:{' '}
-                  {globalThinkingEnabled ? EFFORT_LABEL[globalThinkingEffort] : EFFORT_OFF_LABEL}.
-                  {effectiveEffort === 'none' ? ' Direct means no extra reasoning.' : ''}
-                </p>
-                {conversationThinking && thinkingScopeKey && (
+                {showGlobalDefault && (
+                  <p className="mt-2 text-xs text-muted-foreground" data-reasoning-source>
+                    {conversationThinking
+                      ? 'This chat overrides the global default.'
+                      : 'Using the global default.'}{' '}
+                    Global default: {globalDefaultLabel}.
+                    {effectiveEffort === 'none' ? ' Direct means no extra reasoning.' : ''}
+                  </p>
+                )}
+                {conversationThinking && thinkingScopeKey && showGlobalDefault && (
                   <button
                     type="button"
                     className="mt-2 rounded-md px-2 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -2070,7 +2129,11 @@ export function ComposerFooter({
               }
               onClick={() => setFastEnabled(!fastOn)}
             >
-              {FAST_PILL_LABEL}
+              <Zap
+                className={`hidden h-4 w-4 shrink-0 @max-[32rem]:block ${fastOn ? 'fill-current' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="@max-[32rem]:hidden">{FAST_PILL_LABEL}</span>
             </button>
           )}
         </div>

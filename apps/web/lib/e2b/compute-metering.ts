@@ -177,6 +177,7 @@ export interface SandboxComputeReservationInput {
   microusdPerSecond: number;
   ttlMs: number;
   freeTurnHold?: FreeTurnSandboxHold | undefined;
+  parentIdempotencyKey?: string | undefined;
 }
 
 function freeWindowsReservation(
@@ -344,6 +345,7 @@ export async function reserveSandboxComputeInterval(
       planTier: normalizeBillingPlanTier(input.planTier),
       isFlagship: false,
       quotaFeature: SANDBOX_COMPUTE_QUOTA_FEATURE,
+      ...(input.parentIdempotencyKey ? { parentIdempotencyKey: input.parentIdempotencyKey } : {}),
     });
     return {
       outcome: 'reserved',

@@ -3,11 +3,13 @@ import type { E2BExecutor, SandboxFileEntry } from '../types';
 
 vi.mock('server-only', () => ({}));
 
-const { mockStoreMedia, mockInsertMediaAsset, mockIsConfigured } = vi.hoisted(() => ({
-  mockStoreMedia: vi.fn(),
-  mockInsertMediaAsset: vi.fn(),
-  mockIsConfigured: vi.fn(),
-}));
+const { mockStoreMedia, mockStorePagePreviewObject, mockInsertMediaAsset, mockIsConfigured } =
+  vi.hoisted(() => ({
+    mockStoreMedia: vi.fn(),
+    mockStorePagePreviewObject: vi.fn(),
+    mockInsertMediaAsset: vi.fn(),
+    mockIsConfigured: vi.fn(),
+  }));
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -15,15 +17,26 @@ vi.mock('@/lib/logger', () => ({
 
 vi.mock('@/lib/server/media-storage', () => ({
   storeMedia: (...args: unknown[]) => mockStoreMedia(...args),
+  storePagePreviewObject: (...args: unknown[]) => mockStorePagePreviewObject(...args),
   deleteStoredMedia: vi.fn(),
   isGeneratedMediaStorageConfigured: () => mockIsConfigured(),
+}));
+
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<LibServicesInfrastructureCostModule>()),
+  recordGeneratedArtifactBytes: vi.fn(),
 }));
 
 vi.mock('@/lib/server/media-assets', () => ({
   insertMediaAsset: (...args: unknown[]) => mockInsertMediaAsset(...args),
 }));
 
+import sharp from 'sharp';
+import { createHash } from 'node:crypto';
+import { PAGE_PREVIEW_LIMITS } from '@/lib/server/page-preview-limits';
+import { createRenderPageBudget, renderWorkspacePages } from '../page-render';
 import { snapshotSandboxFiles, harvestGeneratedFiles } from '../generated-files';
+type LibServicesInfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');
 
 function makeExecutor(tree: Record<string, SandboxFileEntry[]>): E2BExecutor {
   return {
@@ -59,6 +72,10 @@ beforeEach(() => {
     byteSize: p.data.byteLength,
   }));
   mockInsertMediaAsset.mockResolvedValue('asset-1');
+  mockStorePagePreviewObject.mockImplementation(async (p: { data: Buffer }) => ({
+    pathname: 'private-media/file/owner/f.pages',
+    byteSize: p.data.byteLength,
+  }));
 });
 
 describe('snapshotSandboxFiles + harvestGeneratedFiles', () => {
@@ -182,5 +199,186 @@ describe('snapshotSandboxFiles + harvestGeneratedFiles', () => {
     expect(files).toHaveLength(1);
     expect(files[0]!.file_name).toBe('good.txt');
     expect(failedCount).toBe(1);
+  });
+});
+
+describe('page previews at delivery', () => {
+  const WORK = '/home/user/.agi-render-abc';
+  const FILE_BYTES = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 55]);
+  const FILE_SHA = createHash('sha256').update(FILE_BYTES).digest('hex');
+  let png: Buffer;
+
+  beforeEach(async () => {
+    png = await sharp({
+      create: { width: 1200, height: 675, channels: 3, background: { r: 20, g: 60, b: 140 } },
+    })
+      .png()
+      .toBuffer();
+  });
+
+  function renderReport(pages: number, sha = FILE_SHA) {
+    return {
+      pages,
+      first: 1,
+      last: pages,
+      dir: WORK,
+      images: Array.from({ length: pages }, (_, index) => `${WORK}/page-${index + 1}.png`),
+      sha,
+    };
+  }
+
+  function sandbox(
+    names: string[],
+    report: Record<string, unknown> | Error = renderReport(2),
+    fileBytes: Uint8Array = FILE_BYTES,
+  ) {
+    const executor = makeExecutor({
+      '/home/user': names.map((name) => file(`/home/user/${name}`, fileBytes.byteLength)),
+    });
+    const runCommand = vi.fn(async ({ command }: { command: string }) => {
+      if (!command.startsWith('python3'))
+        return { ok: true, output: '', stdout: '', stderr: '', exitCode: 0 };
+      if (report instanceof Error) throw report;
+      return {
+        ok: true,
+        output: '',
+        stdout: `${JSON.stringify(report)}\n`,
+        stderr: '',
+        exitCode: 0,
+      };
+    });
+    executor.runCommand = runCommand;
+    executor.readFileBytes = vi.fn(async (path: string) =>
+      path.includes('.agi-render-') ? new Uint8Array(png) : fileBytes,
+    );
+    return { executor, runCommand };
+  }
+
+  const harvest = (executor: E2BExecutor) =>
+    harvestGeneratedFiles({ executor, baseline: new Map(), userId: 'u1', organizationId: null });
+  const renders = (runCommand: ReturnType<typeof vi.fn>) =>
+    runCommand.mock.calls.filter(([input]) =>
+      (input as { command: string }).command.startsWith('python3'),
+    );
+
+  it('renders a delivered document once and stores its pages with the file', async () => {
+    const { executor, runCommand } = sandbox(['report.pdf']);
+
+    const { files, failedCount } = await harvest(executor);
+
+    expect(failedCount).toBe(0);
+    expect(files).toHaveLength(1);
+    expect(renders(runCommand)).toHaveLength(1);
+    expect(mockStorePagePreviewObject).toHaveBeenCalledTimes(1);
+    const metadata = mockInsertMediaAsset.mock.calls[0]![0].metadata as {
+      pagePreviews: { totalPages: number; sourceSha256: string; pages: unknown[] };
+    };
+    expect(metadata.pagePreviews).toMatchObject({ totalPages: 2, sourceSha256: FILE_SHA });
+    expect(metadata.pagePreviews.pages).toHaveLength(2);
+    expect(runCommand.mock.calls.at(-1)![0]).toEqual(
+      expect.objectContaining({ command: `rm -rf '${WORK}'` }),
+    );
+  });
+
+  it('asks the renderer for every page up to the cap and a shorter conversion bound than the model gets', async () => {
+    const { executor, runCommand } = sandbox(['deck.pdf']);
+
+    await harvest(executor);
+
+    const script = (renders(runCommand)[0]![0] as { command: string }).command.replaceAll(
+      `'\\''`,
+      `'`,
+    );
+    expect(script).toContain(`last = min(${PAGE_PREVIEW_LIMITS.maxPages}, pages)`);
+    expect(script).toContain(`timeout=${PAGE_PREVIEW_LIMITS.conversionTimeoutSeconds}`);
+    expect(script).toContain(`'-scale-to', '${PAGE_PREVIEW_LIMITS.longestSidePx}'`);
+  });
+
+  it('does not render a file type that has no page previews', async () => {
+    const { executor, runCommand } = sandbox(['data.csv', 'notes.txt']);
+
+    const { files } = await harvest(executor);
+
+    expect(files).toHaveLength(2);
+    expect(renders(runCommand)).toHaveLength(0);
+    expect(mockStorePagePreviewObject).not.toHaveBeenCalled();
+  });
+
+  it('delivers the file without pages when the render fails, and never counts that as a failed file', async () => {
+    const { executor } = sandbox(['report.pdf'], new Error('sandbox went away'));
+
+    const { files, failedCount } = await harvest(executor);
+
+    expect(files).toHaveLength(1);
+    expect(failedCount).toBe(0);
+    expect(mockStorePagePreviewObject).not.toHaveBeenCalled();
+    const metadata = mockInsertMediaAsset.mock.calls[0]![0].metadata as Record<string, unknown>;
+    expect(metadata).not.toHaveProperty('pagePreviews');
+  });
+
+  it('stores no pages when what was rendered is not the file that was read', async () => {
+    const { executor } = sandbox(['report.pdf'], renderReport(2, 'b'.repeat(64)));
+
+    const { files } = await harvest(executor);
+
+    expect(files).toHaveLength(1);
+    expect(mockStorePagePreviewObject).not.toHaveBeenCalled();
+  });
+
+  it('stores no pages when LibreOffice reports a failure', async () => {
+    const { executor } = sandbox(['report.pdf'], { error: 'convert', dir: WORK });
+
+    const { files } = await harvest(executor);
+
+    expect(files).toHaveLength(1);
+    expect(mockStorePagePreviewObject).not.toHaveBeenCalled();
+  });
+
+  it('renders at most the configured number of files in one turn', async () => {
+    const names = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf'];
+    const { executor, runCommand } = sandbox(names);
+
+    const { files } = await harvest(executor);
+
+    expect(files).toHaveLength(names.length);
+    expect(renders(runCommand)).toHaveLength(PAGE_PREVIEW_LIMITS.filesPerTurn);
+  });
+
+  it('reuses the pages the model already looked at when they show these exact bytes', async () => {
+    const { executor, runCommand } = sandbox(['report.pdf']);
+    const looked = await renderWorkspacePages(
+      executor,
+      { path: 'report.pdf' },
+      createRenderPageBudget(),
+    );
+    expect(looked.ok).toBe(true);
+    expect(renders(runCommand)).toHaveLength(1);
+
+    const { files } = await harvest(executor);
+
+    expect(files).toHaveLength(1);
+    expect(renders(runCommand)).toHaveLength(1);
+    expect(mockStorePagePreviewObject).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders again when the model only saw part of the file', async () => {
+    const { executor, runCommand } = sandbox(['report.pdf'], {
+      ...renderReport(1),
+      pages: 2,
+    });
+    await renderWorkspacePages(executor, { path: 'report.pdf' }, createRenderPageBudget());
+
+    await harvest(executor);
+
+    expect(renders(runCommand)).toHaveLength(2);
+  });
+
+  it('renders again when the file changed after the model looked at it', async () => {
+    const { executor, runCommand } = sandbox(['report.pdf'], renderReport(2, 'c'.repeat(64)));
+    await renderWorkspacePages(executor, { path: 'report.pdf' }, createRenderPageBudget());
+
+    await harvest(executor);
+
+    expect(renders(runCommand)).toHaveLength(2);
   });
 });

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Skill } from '@agiworkforce/skills';
 import type { UserSkillRecord } from '@/lib/services/user-skill-service';
 
+import { parseChatRequest } from './__fixtures__/chat-request';
 import {
   applyManagedSkillSelection,
   ChatCompletionRequestSchema,
@@ -55,7 +56,7 @@ describe('managed Skill request contract', () => {
   });
 
   it('injects selected metadata and the server-owned tool without sending the body or host location', () => {
-    const request = ChatCompletionRequestSchema.parse({
+    const request = parseChatRequest({
       model: 'test-model',
       messages: [{ role: 'user', content: 'Review this' }],
       skill_name: 'design-review',
@@ -92,7 +93,7 @@ describe('managed Skill request contract', () => {
   });
 
   it('fails explicitly when the selected name is absent instead of silently falling back', () => {
-    const request = ChatCompletionRequestSchema.parse({
+    const request = parseChatRequest({
       model: 'test-model',
       messages: [{ role: 'user', content: 'Review this' }],
       skill_name: 'missing-skill',

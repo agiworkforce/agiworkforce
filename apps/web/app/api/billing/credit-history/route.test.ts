@@ -159,6 +159,34 @@ describe('GET /api/billing/credit-history', () => {
     expect(JSON.stringify(body)).not.toContain('a-route-model');
   });
 
+  it('lists a reservation and its reconciliation as one charge worth its exact credits', async () => {
+    const model = listCanonicalModels()[0];
+    if (!model) throw new Error('The registry must list a canonical model');
+    mockQuery.mockResolvedValue([
+      {
+        id: 'reserve-1',
+        transaction_type: 'deduction',
+        amount_cents: 0,
+        amount_microusd: '1000',
+        description: `Managed usage reservation: openai/${model.id}`,
+        metadata: { managed_usage_request_id: 'req-1' },
+        created_at: '2026-11-26T04:28:33.961Z',
+      },
+    ]);
+
+    const response = await GET(req());
+    const body = (await response.json()) as {
+      transactions: { label: string | null; credits: number }[];
+    };
+
+    const sql = String(mockQuery.mock.calls[0]?.[0]);
+    expect(sql).toContain("metadata->>'managed_usage_request_id'");
+    expect(sql).toContain('group by entry_key');
+    expect(body.transactions).toHaveLength(1);
+    expect(body.transactions[0]?.label).toBe(`Usage: ${model.name}`);
+    expect(body.transactions[0]?.credits).toBeCloseTo(-0.2);
+  });
+
   it('projects each row as its effect on the balance, so a released reservation reads as credit back', async () => {
     const row = (id: string, transaction_type: string, amount_cents: number) => ({
       id,

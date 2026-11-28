@@ -138,6 +138,45 @@ describe('message format card parsers', () => {
     expect(recipe.instructions).toHaveLength(1);
   });
 
+  it('reads an ingredient table with a column per batch size', () => {
+    const recipe = parseRecipe(
+      [
+        '## Fried Rice',
+        '',
+        '## Ingredients',
+        '| Ingredient | For 2 | For 6 |',
+        '| :--- | ---: | ---: |',
+        '| **Rice** | 3 cups | 9 cups |',
+        '| Salt | to taste | to taste |',
+        '',
+        '## Method',
+        '1. Fry it.',
+      ].join('\n'),
+    );
+    expect(recipe.ingredients).toEqual(['3 cups **Rice**', 'Salt, to taste']);
+    expect(recipe.servings).toBe('2');
+    expect(recipe.targetServings).toBe(6);
+    expect(recipe.instructions).toEqual(['Fry it.']);
+    expect(recipe.ingredientsByServings[6]).toEqual(['9 cups **Rice**', 'Salt, to taste']);
+  });
+
+  it('does not read a nutrition column as a batch size', () => {
+    const recipe = parseRecipe(
+      [
+        '## Oats',
+        '## Ingredients',
+        '| Ingredient | Amount | Per 100g |',
+        '| --- | --- | --- |',
+        '| Oats | 1 cup | 389 kcal |',
+        '## Steps',
+        '1. Cook.',
+      ].join('\n'),
+    );
+    expect(recipe.servings).toBe('');
+    expect(recipe.targetServings).toBeNull();
+    expect(recipe.ingredients).toEqual(['1 cup Oats']);
+  });
+
   it('groups extra lines under their heading and strips list markers', () => {
     const sections: ExtraSection[] = [];
     appendExtraLine(sections, 'Notes', ' first ');

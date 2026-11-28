@@ -404,6 +404,7 @@ export function AgentEditorPage({
                 className="pointer-coarse:min-h-11"
                 disabled={!agentCanChat(agent) || starting || dirty}
                 aria-busy={starting}
+                aria-label={`Chat with ${agent.name}`}
                 onClick={() => void chat()}
               >
                 {starting ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}

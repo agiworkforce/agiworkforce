@@ -213,8 +213,10 @@ describe('web settings search reaches the chat font controls', () => {
     render(<GeneralSection />);
 
     expect(GENERAL_FIELDS.map((field) => field.label)).toEqual(
-      expect.arrayContaining(['Reasoning effort', 'New chats start in']),
+      expect.arrayContaining(['Reasoning effort']),
     );
+    expect(GENERAL_FIELDS.map((field) => field.label)).not.toContain('New chats start in');
+    expect(screen.queryByLabelText('New chats start in')).toBeNull();
     for (const field of GENERAL_FIELDS) {
       expect(screen.getAllByLabelText(field.label).length).toBeGreaterThan(0);
     }

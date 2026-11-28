@@ -517,6 +517,9 @@ export async function runCloudCodeAgentTurn(
     }
 
     if (drained.error) {
+      if (input.signal.aborted || input.isCancelled?.()) {
+        return { stopReason: 'cancelled', stepsUsed, finalMessage, messages, usage };
+      }
       return {
         stopReason: 'error',
         stepsUsed,

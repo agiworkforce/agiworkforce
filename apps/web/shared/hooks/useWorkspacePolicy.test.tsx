@@ -10,6 +10,7 @@ vi.mock('@/lib/identity/client', () => ({
 }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: vi.fn(async () => 'token') }));
 
+import { WORKSPACE_POLICY_RESUME_MIN_GAP_MS } from '@agiworkforce/client-runtime';
 import {
   __resetWorkspacePolicyPollersForTest,
   useDisabledWorkspaceFeatures,
@@ -41,6 +42,7 @@ function policy(revision: number, featureAccess: Record<string, boolean>) {
 const fetchMock = vi.fn();
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -48,6 +50,7 @@ afterEach(() => {
   __resetWorkspacePolicyPollersForTest();
   fetchMock.mockReset();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   localStorage.clear();
 });
 
@@ -61,6 +64,7 @@ describe('useDisabledWorkspaceFeatures', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(result.current).toEqual(['fast_mode']));
 
+    vi.setSystemTime(Date.now() + WORKSPACE_POLICY_RESUME_MIN_GAP_MS);
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
@@ -79,12 +83,27 @@ describe('useDisabledWorkspaceFeatures', () => {
     const { result } = renderHook(() => useDisabledWorkspaceFeatures());
     await waitFor(() => expect(result.current).toEqual(['fast_mode']));
 
+    vi.setSystemTime(Date.now() + WORKSPACE_POLICY_RESUME_MIN_GAP_MS);
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
 
     await waitFor(() => expect(result.current).toEqual([]));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not refetch when the tab regains focus inside the minimum gap', async () => {
+    fetchMock.mockResolvedValue(policy(1, {}));
+
+    const { result } = renderHook(() => useDisabledWorkspaceFeatures());
+    await waitFor(() => expect(result.current).toEqual(['fast_mode']));
+
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new Event('online'));
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('starts from the policy cached for this account while the network is away', async () => {

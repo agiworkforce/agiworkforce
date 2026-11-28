@@ -206,6 +206,7 @@ function SessionItemBase({
         <input
           ref={inputRef}
           {...{ [INLINE_EDIT_ATTRIBUTE]: '' }}
+          aria-label={t('sidebar.chatName', 'Chat name')}
           value={renameValue}
           onChange={(e) => setRenameValue(e.target.value)}
           onBlur={submitRename}

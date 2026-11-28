@@ -115,6 +115,13 @@ async function drain(gen: AsyncGenerator<Uint8Array>): Promise<string> {
   return out;
 }
 
+function withoutNarration(output: string): string {
+  return output
+    .split('\n')
+    .filter((line) => !line.includes('"progressId":"narration:'))
+    .join('\n');
+}
+
 function stepToolNames(stepIndex: number): string[] {
   const request = mockBuildToolLoopStream.mock.calls[stepIndex]?.[2] as
     { tools?: Array<{ function?: { name?: string } }> } | undefined;
@@ -142,7 +149,7 @@ describe('runToolLoop, a tool the user ruled out for the turn', () => {
 
     expect(mockGetE2BExecutor).not.toHaveBeenCalled();
     expect(output).toContain('was not run: the user asked not to use it on this turn');
-    expect(output).not.toContain('"status":"running"');
+    expect(withoutNarration(output)).not.toContain('"status":"running"');
     expect(output).toContain('Hi Alex, see you Thursday.');
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
   });

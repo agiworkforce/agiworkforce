@@ -17,6 +17,7 @@ import {
 } from '../lib/artifact-sync-cursor-storage';
 
 const SYNC_INTERVAL_MS = 30_000;
+const RESUME_SYNC_MIN_GAP_MS = 30_000;
 const LOCAL_EDIT_PUSH_DELAY_MS = 2_000;
 const MAX_RETRY_DELAY_MS = 5 * 60_000;
 
@@ -37,6 +38,7 @@ export function useArtifactCloudSync(): void {
     let inFlight = false;
     let cursor = readArtifactSyncCursor(activeUserId);
     let failureCount = 0;
+    let lastSyncedAt: number | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const abortController = new AbortController();
 
@@ -78,6 +80,7 @@ export function useArtifactCloudSync(): void {
         if (pushResult) applyArtifactPushResult(pushResult);
 
         failureCount = 0;
+        lastSyncedAt = Date.now();
         setCloudSyncStatus('synced');
         schedule(SYNC_INTERVAL_MS);
       } catch (error) {
@@ -97,6 +100,11 @@ export function useArtifactCloudSync(): void {
     };
 
     const requestImmediateSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (lastSyncedAt !== null && Date.now() - lastSyncedAt < RESUME_SYNC_MIN_GAP_MS) {
+        if (!timer && !inFlight) schedule(RESUME_SYNC_MIN_GAP_MS - (Date.now() - lastSyncedAt));
+        return;
+      }
       if (timer) clearTimeout(timer);
       timer = undefined;
       void syncNow();

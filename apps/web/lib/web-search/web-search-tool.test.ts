@@ -210,6 +210,43 @@ describe('executeWebSearch, happy path', () => {
     });
   });
 
+  it.each([
+    ['uses the turn default when the call names no count', {}, { defaultResults: 2 }, 2],
+    ['lets the model ask for breadth', { max_results: 4 }, { defaultResults: 2 }, 4],
+    [
+      'keeps the count inside the ceiling',
+      { max_results: 50 },
+      { defaultResults: 2 },
+      WEB_SEARCH_MAX_RESULTS,
+    ],
+    ['never asks for fewer than one', { max_results: 0 }, { defaultResults: 2 }, 1],
+    ['holds a Free ceiling over the model', { max_results: 5 }, { maxResults: 3 }, 3],
+  ])('sizes the request: %s', async (_name, extraArgs, overrides, expected) => {
+    const fetchImpl = fetchReturning(jsonResponse({ results: [] }));
+    await executeWebSearch(
+      { query: 'latest python release', ...extraArgs },
+      { fetchImpl, apiKey: 'k', ...overrides },
+    );
+    const call = (fetchImpl as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(call[1].body as string)).toEqual({
+      query: 'latest python release',
+      max_results: expected,
+    });
+  });
+
+  it('offers the model a bounded result count with guidance for single facts', () => {
+    const parameters = webSearchToolDef().function.parameters as {
+      properties: Record<string, { minimum?: number; maximum?: number; description?: string }>;
+      required: string[];
+    };
+    expect(parameters.properties['max_results']).toMatchObject({
+      minimum: 1,
+      maximum: WEB_SEARCH_MAX_RESULTS,
+    });
+    expect(parameters.properties['max_results']?.description).toContain('single fact');
+    expect(parameters.required).toEqual(['query']);
+  });
+
   it('returns an empty (still ok:true) result set when Perplexity finds nothing', async () => {
     const fetchImpl = fetchReturning(jsonResponse({ results: [] }));
     const outcome = await executeWebSearch({ query: 'x' }, { fetchImpl, apiKey: 'k' });

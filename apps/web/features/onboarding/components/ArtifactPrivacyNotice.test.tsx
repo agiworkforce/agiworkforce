@@ -52,8 +52,12 @@ describe('ArtifactPrivacyNotice', () => {
 
     expect(screen.getByText(ARTIFACT_STORAGE_NOTICE_SAVED)).toBeInTheDocument();
     expect(screen.getByText(ARTIFACT_STORAGE_NOTICE_SHARED)).toBeInTheDocument();
-    expect(notice.textContent).toContain('saved to your account automatically');
+    expect(notice.textContent).toContain('Saved to your account');
+    expect(notice.textContent).toContain('save automatically');
     expect(notice.textContent).toContain('except in temporary chats');
+    expect(notice.textContent).toContain(
+      'until you publish one to a public link or your workspace, or share its chat',
+    );
     expect(notice.textContent).toContain('chats that use a local model');
     expect(notice.textContent).not.toContain('leaves this device');
     expect(notice.textContent).not.toContain('BYOK');

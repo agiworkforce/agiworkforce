@@ -209,7 +209,7 @@
       "doc": "tool-approvals",
       "section": "The account-wide default",
       "kind": "prose",
-      "sentence": "**Skip approvals.** This is the website default for an unconfigured account.",
+      "sentence": "**Run actions without asking.** This is the website default for an unconfigured account.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY"
       ],
@@ -217,7 +217,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         }
       ]
     },
@@ -3180,7 +3180,7 @@
         {
           "kind": "copy",
           "file": "apps/web/features/chat/components/ChatFailureNotice.tsx",
-          "text": "Your messages are saved, try again, or open a different conversation."
+          "text": "Your messages are saved. Try again or open a different conversation."
         }
       ]
     },
@@ -3229,7 +3229,7 @@
       "doc": "troubleshooting",
       "section": "A tool or connector did nothing",
       "kind": "prose",
-      "sentence": "Under the website's Skip approvals default, eligible tools run automatically.",
+      "sentence": "Under the website's Run actions without asking default, eligible tools run automatically.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY"
       ],
@@ -4218,7 +4218,7 @@
       "doc": "glossary",
       "section": "Tools and connectors",
       "kind": "prose",
-      "sentence": "On the website, an account that has never chosen one defaults to **Skip approvals**, which runs eligible tools without asking; destructive and unknown actions still ask.",
+      "sentence": "On the website, an account that has never chosen one defaults to **Run actions without asking**, which runs eligible tools without asking; destructive and unknown actions still ask.",
       "implementation": [
         "apps/web/shared/types/toolApprovalPolicy.ts#WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool"
@@ -4227,7 +4227,7 @@
         {
           "kind": "test",
           "file": "apps/web/shared/types/toolApprovalPolicy.test.ts",
-          "name": "uses Skip approvals for an unconfigured website account"
+          "name": "uses Run actions without asking for an unconfigured website account"
         },
         {
           "kind": "test",
@@ -6546,42 +6546,43 @@
       ]
     },
     {
-      "id": "privacy-free-plan-providers-may-train",
+      "id": "privacy-free-plan-default-on-developer-route",
       "doc": "privacy-controls",
       "section": "What is stored where",
       "kind": "prose",
-      "sentence": "On the {{PLAN.free}} plan, AGI picks the provider for the default model, a chat on another model the plan includes goes to that model's provider, and some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "sentence": "On the {{PLAN.free}} plan, the default model runs on its developer's own route.",
       "implementation": [
-        "packages/contracts/compliance/src/free-plan-training-disclosure.ts#FREE_PLAN_TRAINING_SIGNUP_STATEMENT",
-        "apps/web/features/settings/sections/PrivacySection.tsx",
-        "apps/web/lib/services/free-lane/free-quota-fallback.ts#serveFreeQuotaFirst",
-        "packages/ai/model-registry/catalog/routing-policies.json#fast_anthropic"
+        "packages/ai/model-registry/catalog/routing-policies.json#free_workhorse",
+        "apps/web/app/api/llm/v1/chat/completions/route.ts#dispatchChatCompletions(request, authResult),"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/__tests__/api/model-tiers.test.ts",
-          "name": "gives Free the fast OpenAI and fast Anthropic models, with Auto still on the fast OpenAI one"
+          "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
+          "name": "names OpenAI because the Free plan default model is an OpenAI model on its direct route"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.free-model-promotion.test.ts",
-          "name": "answers a Free pick of the fast Anthropic model on that model, metered on the Free windows, once the promotion refuses it"
-        },
-        {
-          "kind": "copy",
-          "file": "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-          "text": "terms may allow training on what you send"
-        },
+          "file": "apps/web/app/__tests__/published-safety-claims.test.ts",
+          "name": "sends a Free Auto turn straight to the Free plan model, with no free quota lane first"
+        }
+      ]
+    },
+    {
+      "id": "privacy-providers-may-train",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "On every plan a turn that fails can be retried through OpenRouter, and some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#const routeRetryAttempt",
+        "apps/web/features/settings/sections/PrivacySection.tsx"
+      ],
+      "proof": [
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/PrivacySection.tsx",
           "text": "Only use models that do not train on your chats"
-        },
-        {
-          "kind": "copy",
-          "file": "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-          "text": "AGI picks the provider for the default model"
         }
       ]
     },
@@ -7607,7 +7608,7 @@
         {
           "kind": "test",
           "file": "apps/web/features/settings/components/ToolApprovalDefaultsPanel.test.tsx",
-          "name": "shows Skip approvals for an unconfigured website account"
+          "name": "shows Run actions without asking for an unconfigured website account"
         },
         {
           "kind": "test",

@@ -35,6 +35,13 @@ import {
   type ResearchTurnRecord,
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { buildResearchRunOptions } from '@/app/api/llm/v1/chat/completions/lib/research-run-options';
+import {
+  createTurnTiming,
+  markTurnTiming,
+  runWithTurnTiming,
+  TURN_TIMING_SEGMENT,
+} from '@/app/api/llm/v1/chat/completions/lib/turn-timing';
+import { reportStepTiming } from '@/app/api/llm/v1/chat/completions/lib/turn-timing-report';
 import { DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
 import {
   createFailoverPlan,
@@ -366,6 +373,17 @@ const ToolResultSchema = z
     source: SourceSchema.optional(),
     sources: z.array(SourceSchema).optional(),
     pngResults: z.array(z.string()).optional(),
+    pageImages: z
+      .array(
+        z
+          .object({
+            page: z.number().int().positive(),
+            mimeType: z.literal('image/png'),
+            base64: z.string(),
+          })
+          .strict(),
+      )
+      .optional(),
     generatedFiles: z.array(GeneratedFileWireSchema).optional(),
     inputRequired: z
       .object({
@@ -536,7 +554,26 @@ export async function executeCloudAgentWorkflowInvocation(
 ): Promise<WorkflowInvocationResult> {
   'use step';
 
-  await writeDurableFrames(rawInput.runId, 'open', [DURABLE_STREAM_OPEN_FRAME]);
+  const timing = createTurnTiming();
+  const stepTiming = rawInput.continuation
+    ? null
+    : reportStepTiming(timing, {
+        turnId: rawInput.processed.requestId,
+        provider: rawInput.processed.provider,
+        model: rawInput.processed.chatRequest.model,
+      });
+  try {
+    return await runWithTurnTiming(timing, () => runCloudAgentWorkflowInvocation(rawInput));
+  } finally {
+    stepTiming?.end();
+  }
+}
+
+async function runCloudAgentWorkflowInvocation(
+  rawInput: CloudAgentWorkflowInput,
+): Promise<WorkflowInvocationResult> {
+  const openFrameWritten = writeDurableFrames(rawInput.runId, 'open', [DURABLE_STREAM_OPEN_FRAME]);
+  openFrameWritten.catch(() => undefined);
 
   const input = parseCloudAgentWorkflowInput(rawInput);
   const db = getNeonDb();
@@ -549,18 +586,7 @@ export async function executeCloudAgentWorkflowInvocation(
   // rather than the managed per-step reservation -- durable is a transport
   // choice, not a licence to skip the tier's budget.
   const processed = rehydrateCloudAgentWorkflowRequest(input, managedUsageDb);
-  if (
-    !(await contextPolicySnapshotIsCurrent(
-      managedUsageDb,
-      input.userId,
-      processed.organizationId ?? null,
-      processed.contextPolicySnapshot,
-    ))
-  ) {
-    throw Object.assign(new FatalError(CONTEXT_POLICY_RESTART_MESSAGE), {
-      code: CONTEXT_POLICY_RESTART_CODE,
-    });
-  }
+  markTurnTiming(TURN_TIMING_SEGMENT.stepRestore);
 
   const reloadConnectorPermissions = async () =>
     scopeConnectorPermissionsToTurn(
@@ -578,10 +604,26 @@ export async function executeCloudAgentWorkflowInvocation(
         disabledConnectorIds: processed.chatRequest.disabled_connector_ids,
       },
     );
-  const currentConnectorPermissions =
+  const policySnapshotCurrent = contextPolicySnapshotIsCurrent(
+    managedUsageDb,
+    input.userId,
+    processed.organizationId ?? null,
+    processed.contextPolicySnapshot,
+  );
+  const connectorPermissionsLoaded =
     input.connectorPermissions || input.mcpTools.some((tool) => tool.origin === 'connector')
-      ? await reloadConnectorPermissions()
-      : EMPTY_CONNECTOR_TOOL_PERMISSIONS;
+      ? reloadConnectorPermissions()
+      : Promise.resolve(EMPTY_CONNECTOR_TOOL_PERMISSIONS);
+  connectorPermissionsLoaded.catch(() => undefined);
+  const policyCurrent = await policySnapshotCurrent;
+  await openFrameWritten;
+  if (!policyCurrent) {
+    throw Object.assign(new FatalError(CONTEXT_POLICY_RESTART_MESSAGE), {
+      code: CONTEXT_POLICY_RESTART_CODE,
+    });
+  }
+  const currentConnectorPermissions = await connectorPermissionsLoaded;
+  markTurnTiming(TURN_TIMING_SEGMENT.stepPolicy);
   const billingLedgerKey = cloudAgentWorkflowBillingKey(input.billing);
   const connectorExecutor = input.mcpTools.some((tool) => tool.origin === 'connector')
     ? makeUserConnectorExecutor(input.userId, input.processed.organizationId ?? null)

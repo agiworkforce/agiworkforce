@@ -6,6 +6,7 @@ import type { SubscriptionPlan } from '@shared/stores/web-auth-store';
 import {
   UpgradePlanDialog,
   type UpgradeAction,
+  type UpgradeContext,
   type UpgradeTarget,
 } from '@/features/chat/components/dialogs/UpgradePlanDialog';
 import {
@@ -30,7 +31,7 @@ import {
   isMax15xPlanTier,
 } from '@agiworkforce/types';
 
-export type { UpgradeTarget };
+export type { UpgradeContext, UpgradeTarget };
 
 interface UseUpgradePlanFlowOptions {
   user: { id: string; email?: string | null } | null | undefined;
@@ -49,6 +50,7 @@ export function useUpgradePlanFlow({
 }: UseUpgradePlanFlowOptions) {
   const [upgradePlanOpen, setUpgradePlanOpen] = useState(false);
   const [upgradePlanTarget, setUpgradePlanTarget] = useState<UpgradeTarget | null>(null);
+  const [upgradeReason, setUpgradeReason] = useState<string | null>(null);
   const [upgradeConfirm, setUpgradeConfirm] = useState<UpgradeConfirmRequest | null>(null);
   const [waitlist, setWaitlist] = useState<{
     request: UpgradeWaitlistRequest;
@@ -59,10 +61,14 @@ export function useUpgradePlanFlow({
     !['free', 'local-only', 'byok'].includes(subscription.tier) &&
     ['active', 'trialing'].includes(subscription.status);
 
-  const openUpgradeDialog = useCallback((targetTier: UpgradeTarget | null = null) => {
-    setUpgradePlanTarget(targetTier);
-    setUpgradePlanOpen(true);
-  }, []);
+  const openUpgradeDialog = useCallback(
+    (targetTier: UpgradeTarget | null = null, context?: UpgradeContext) => {
+      setUpgradePlanTarget(targetTier);
+      setUpgradeReason(context?.reason ?? null);
+      setUpgradePlanOpen(true);
+    },
+    [],
+  );
 
   const startCheckout = useCallback(
     async (request: UpgradeWaitlistRequest) => {
@@ -95,6 +101,7 @@ export function useUpgradePlanFlow({
       }
       setUpgradePlanOpen(false);
       setUpgradePlanTarget(null);
+      setUpgradeReason(null);
       // A mid-cycle upgrade charges the saved card immediately with no Stripe
       // screen, so confirm the exact prorated amount first instead of charging
       // silently. UpgradeConfirmDialog owns the preview + the actual charge.
@@ -135,10 +142,14 @@ export function useUpgradePlanFlow({
         open={upgradePlanOpen}
         onOpenChange={(open) => {
           setUpgradePlanOpen(open);
-          if (!open) setUpgradePlanTarget(null);
+          if (!open) {
+            setUpgradePlanTarget(null);
+            setUpgradeReason(null);
+          }
         }}
         currentTier={currentTier}
         targetTier={upgradePlanTarget}
+        reason={upgradeReason}
         waitlistApplies={!hasActivePaidPlan}
         onUpgrade={(plan, action) => void handleUpgradePlan(plan, action)}
       />

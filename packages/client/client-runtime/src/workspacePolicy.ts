@@ -10,6 +10,7 @@ import {
 } from '@agiworkforce/types';
 
 export const WORKSPACE_POLICY_POLL_INTERVAL_MS = 60_000;
+export const WORKSPACE_POLICY_RESUME_MIN_GAP_MS = 30_000;
 
 export type WorkspacePolicySource = 'network' | 'cache' | 'none';
 
@@ -29,6 +30,7 @@ export interface WorkspacePolicyPollerOptions {
   request: (headers: Record<string, string>) => Promise<Response>;
   cache?: WorkspacePolicyCache | null;
   intervalMs?: number;
+  resumeMinGapMs?: number;
   now?: () => number;
   environment?: WorkspacePolicyEnvironment | null;
 }
@@ -196,6 +198,7 @@ export function createWorkspacePolicyPoller(
 ): WorkspacePolicyPoller {
   const now = options.now ?? Date.now;
   const intervalMs = options.intervalMs ?? WORKSPACE_POLICY_POLL_INTERVAL_MS;
+  const resumeMinGapMs = options.resumeMinGapMs ?? WORKSPACE_POLICY_RESUME_MIN_GAP_MS;
   const cached = readCache(options.cache);
   let etag = cached?.etag ?? null;
   let snapshot: WorkspacePolicySnapshot = {
@@ -206,6 +209,7 @@ export function createWorkspacePolicyPoller(
   };
   const listeners = new Set<() => void>();
   let inFlight: Promise<WorkspacePolicySnapshot> | null = null;
+  let lastFreshAt: number | null = null;
 
   function publish(next: WorkspacePolicySnapshot) {
     snapshot = next;
@@ -216,6 +220,7 @@ export function createWorkspacePolicyPoller(
     try {
       const response = await options.request(etag ? { 'If-None-Match': etag } : {});
       if (response.status === 304) {
+        lastFreshAt = now();
         publish({ ...snapshot, source: 'network', stale: false, checkedAt: now() });
         return snapshot;
       }
@@ -239,6 +244,7 @@ export function createWorkspacePolicyPoller(
           ? response.headers.get('etag')
           : null;
       writeCache(options.cache, { etag, policy });
+      lastFreshAt = now();
       publish({ policy, source: 'network', stale: false, checkedAt: now() });
       return snapshot;
     } catch {
@@ -256,13 +262,18 @@ export function createWorkspacePolicyPoller(
     return inFlight;
   }
 
+  function refreshOnResume() {
+    if (lastFreshAt !== null && now() - lastFreshAt < resumeMinGapMs) return;
+    void refresh();
+  }
+
   function start(): () => void {
     const environment = options.environment ?? null;
-    void refresh();
+    refreshOnResume();
     const timer = setInterval(() => {
       if (!environment || environment.isVisible()) void refresh();
     }, intervalMs);
-    const stopResume = environment?.onResume(() => void refresh()) ?? (() => undefined);
+    const stopResume = environment?.onResume(refreshOnResume) ?? (() => undefined);
     return () => {
       clearInterval(timer);
       stopResume();
@@ -285,16 +296,16 @@ export function browserWorkspacePolicyEnvironment(): WorkspacePolicyEnvironment 
   return {
     isVisible: () => document.visibilityState === 'visible',
     onResume(listener) {
-      const onVisible = () => {
+      const onResume = () => {
         if (document.visibilityState === 'visible') listener();
       };
-      document.addEventListener('visibilitychange', onVisible);
-      window.addEventListener('online', listener);
-      window.addEventListener('focus', listener);
+      document.addEventListener('visibilitychange', onResume);
+      window.addEventListener('online', onResume);
+      window.addEventListener('focus', onResume);
       return () => {
-        document.removeEventListener('visibilitychange', onVisible);
-        window.removeEventListener('online', listener);
-        window.removeEventListener('focus', listener);
+        document.removeEventListener('visibilitychange', onResume);
+        window.removeEventListener('online', onResume);
+        window.removeEventListener('focus', onResume);
       };
     },
   };

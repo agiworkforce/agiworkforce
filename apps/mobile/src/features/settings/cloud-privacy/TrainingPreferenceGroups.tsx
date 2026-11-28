@@ -386,9 +386,7 @@ export function TrainingPreferenceGroups() {
       <View style={{ marginBottom: 18 }}>
         {header('Model training')}
         <SettingsGroup>{row(PROVIDER_ROW, true)}</SettingsGroup>
-        {note(
-          'On the Free plan, this replaces free models whose providers may train on your chats.',
-        )}
+        {note('Keeps your chats off models whose provider may train on them.')}
         {status('provider')}
       </View>
       <View style={{ marginBottom: 18 }}>

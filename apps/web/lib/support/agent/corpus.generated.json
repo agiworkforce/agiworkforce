@@ -207,7 +207,7 @@
           "ordinal": 2,
           "heading": "Approvals during a session",
           "headingPath": "Run a task with AGI Work › Approvals during a session",
-          "text": "What a session may do on its own follows your Tool Approvals setting. The\nwebsite starts with **Skip approvals** for eligible tools. You can choose\n**Ask before every action** or **Run read-only actions without asking** instead.\nWhen automatic approvals are active, the session shows a notice and a link to\nreview them. Destructive or unknown actions, saved Ask and Deny choices, and\nworkspace restrictions still apply."
+          "text": "What a session may do on its own follows your Tool Approvals setting. The\nwebsite starts with **Run actions without asking** for eligible tools. You can choose\n**Ask before every action** or **Run read-only actions without asking** instead.\nWhen automatic approvals are active, the session shows a notice and a link to\nreview them. Destructive or unknown actions, saved Ask and Deny choices, and\nworkspace restrictions still apply."
         },
         {
           "id": "agi-work#3",
@@ -1358,7 +1358,7 @@
           "ordinal": 4,
           "heading": "Tools and connectors",
           "headingPath": "Glossary of AGI terms › Tools and connectors",
-          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Skip\napprovals**, which runs eligible tools without asking; destructive and unknown\nactions still ask.\n\n**AGI Work** is the mode for a multi-step task rather than a question: the\nsession plans, works, and produces files."
+          "text": "**Connector** lets AGI call an external system on your behalf. Every connector\nis scoped to your own account.\n\n{{AVAILABILITY.connectors}}\n\n**MCP**, the Model Context Protocol, is the open protocol a connector can use to\nexpose tools. A custom MCP endpoint is a connector too, added with its own URL.\n\n**Tool approval** is the verdict that decides whether a tool may run without\nasking. On the website, an account that has never chosen one defaults to **Run actions\nwithout asking**, which runs eligible tools without asking; destructive and unknown\nactions still ask.\n\n**AGI Work** is the mode for a multi-step task rather than a question: the\nsession plans, works, and produces files."
         },
         {
           "id": "glossary#5",
@@ -2004,7 +2004,7 @@
           "ordinal": 0,
           "heading": "What is stored where",
           "headingPath": "Privacy controls in Settings › What is stored where",
-          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. CLI BYOK sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}} and VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit, and at rest by the database and object-storage vendors\nthat hold them, as a property of those vendors' platforms and not a layer AGI\nadds. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, AGI picks the provider for the default model, a chat\non another model the plan includes goes to that model's provider, and some\nproviders' terms may allow training on what you send; to keep your chats out of\ntraining, turn on\n**Only use models that do not train on your chats** in Settings, Privacy."
+          "text": "In Local mode on the CLI, conversations stay on your device and are never\nuploaded. CLI BYOK sends requests directly to the provider you select. The CLI is\n{{STATUS.cli}} and VS Code is {{STATUS.vscode}}. Web, Mobile, Desktop and Chrome\nuse managed cloud and do not accept provider keys. Managed cloud conversations\nare encrypted in transit, and at rest by the database and object-storage vendors\nthat hold them, as a property of those vendors' platforms and not a layer AGI\nadds. AGI does not sell your\ndata, and does not use customer conversation content to train AGI-owned models.\nOn the {{PLAN.free}} plan, the default model runs on its developer's own route.\nOn every plan a turn that fails can be retried through OpenRouter, and some\nproviders' terms may allow training on what you send; to keep your chats out of\ntraining, turn on **Only use models that do not train on your chats** in\nSettings, Privacy."
         },
         {
           "id": "privacy-controls#1",
@@ -2310,7 +2310,7 @@
         "docx"
       ],
       "description": "How to create, change and revoke a share link, find your links and export a chat instead of sharing it.",
-      "updated": "2026-10-02",
+      "updated": "2026-11-26",
       "source": "content/support/sharing-conversations.md",
       "onPhone": true,
       "chunks": [
@@ -2319,7 +2319,7 @@
           "ordinal": 0,
           "heading": "Create a share link",
           "headingPath": "Share a conversation or an artifact › Create a share link",
-          "text": "Open the conversation's menu and choose **Share conversation**. Pick how long\nthe link lasts, 1 day, 7 days or 30 days, then choose **Create public link**.\nAnyone with the link can read the snapshot without signing in.\n\nIf you belong to a workspace, **Who can open this** can then limit the link to\nmembers of your workspace, or open it to anyone with the link again.\n\nOnce the link exists the dialog confirms the audience: \"Anyone with the link can\nopen this now\", or \"Only your workspace can open this now\". Copy it from the\ndialog, or open the link to check what a reader sees."
+          "text": "Open the chat's menu and choose **Share**. Pick how long\nthe link lasts, 1 day, 7 days or 30 days, then choose **Create public link**.\nAnyone with the link can read the snapshot without signing in.\n\nIf you belong to a workspace, **Who can open this** can then limit the link to\nmembers of your workspace, or open it to anyone with the link again.\n\nOnce the link exists the dialog confirms the audience: \"Anyone with the link can\nopen this now\", or \"Only your workspace can open this now\". Copy it from the\ndialog, or open the link to check what a reader sees."
         },
         {
           "id": "sharing-conversations#1",
@@ -2575,7 +2575,7 @@
           "ordinal": 0,
           "heading": "The account-wide default",
           "headingPath": "Approvals: what a tool may do without asking › The account-wide default",
-          "text": "Settings carries one **Default approval for tool actions** with three settings:\n\n- **Ask before every action.** Every connector, plugin and tool action waits for\n  your approval, including actions that only read data.\n- **Run read-only actions without asking.** Actions that only read data, search\n  the web, fetch a page, or run code in the AGI sandbox run on their own.\n  Anything that writes, deletes, sends, spends money, changes credentials, or runs on\n  your own machine still asks, and so does every connector tool AGI does not\n  know.\n- **Skip approvals.** This is the website default for an unconfigured account.\n  Eligible reads, searches, sandboxed code, and reversible actions run without\n  asking. Destructive or unknown actions still ask. Saved per-tool Ask and Deny\n  choices and workspace restrictions still apply.\n\nYour saved choice syncs to your account. If the website cannot read it, tools\nask rather than assuming automatic approval."
+          "text": "Settings carries one **Default approval for tool actions** with three settings:\n\n- **Ask before every action.** Every connector, plugin and tool action waits for\n  your approval, including actions that only read data.\n- **Run read-only actions without asking.** Actions that only read data, search\n  the web, fetch a page, or run code in the AGI sandbox run on their own.\n  Anything that writes, deletes, sends, spends money, changes credentials, or runs on\n  your own machine still asks, and so does every connector tool AGI does not\n  know.\n- **Run actions without asking.** This is the website default for an unconfigured account.\n  Eligible reads, searches, sandboxed code, and reversible actions run without\n  asking. Destructive or unknown actions still ask. Saved per-tool Ask and Deny\n  choices and workspace restrictions still apply.\n\nYour saved choice syncs to your account. If the website cannot read it, tools\nask rather than assuming automatic approval."
         },
         {
           "id": "tool-approvals#1",
@@ -2680,7 +2680,7 @@
           "ordinal": 5,
           "heading": "A tool or connector did nothing",
           "headingPath": "Troubleshooting: when something does not work › A tool or connector did nothing",
-          "text": "{{AVAILABILITY.connectors}} The connector steps below need a connected connector.\n\nUnder the website's Skip approvals default, eligible tools run automatically.\nA session may still wait for a destructive or unknown action, a saved Ask choice,\nor a workspace restriction. Check the approval prompt, the connector's\n**Recent calls** log, and its per-tool permissions: a tool set to\n**Never run this tool** is refused by your own setting."
+          "text": "{{AVAILABILITY.connectors}} The connector steps below need a connected connector.\n\nUnder the website's Run actions without asking default, eligible tools run automatically.\nA session may still wait for a destructive or unknown action, a saved Ask choice,\nor a workspace restriction. Check the approval prompt, the connector's\n**Recent calls** log, and its per-tool permissions: a tool set to\n**Never run this tool** is refused by your own setting."
         },
         {
           "id": "troubleshooting#6",

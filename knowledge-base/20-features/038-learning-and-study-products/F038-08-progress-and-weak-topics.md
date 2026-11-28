@@ -69,7 +69,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 **Screens and controls**
 
-- Each web row shows the topic, then 'Mode · Level' and ' · running' for open sessions; buttons 'Leave study mode' (open) or 'Resume study mode' (ended) and a delete icon 'Delete conversation' (StudyPage.tsx:314-361).
+- Each web row shows the topic, then 'Mode · Level' and ' · running' for open sessions; buttons 'Leave study mode' (open) or 'Resume study mode' (ended) and a delete icon 'Delete chat' (StudyPage.tsx:314-361).
 
 **Journey**
 

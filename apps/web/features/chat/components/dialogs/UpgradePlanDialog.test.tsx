@@ -8,6 +8,7 @@ import {
   type SelfServePaidPlanTier,
   getBillingPlanPricing,
 } from '@agiworkforce/types';
+import { agiWorkLowestPlan, agiWorkUpgradeReason } from '@features/chat/lib/agiwork-access';
 type ScanModule0 = typeof import('@agiworkforce/ui');
 type ReactI18nextModule = typeof import('react-i18next');
 
@@ -224,6 +225,62 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('UpgradePlanDialog reason line', () => {
+  it('prints the reason a caller gives once, under the title', async () => {
+    renderDialog({ reason: 'Work handles multi-step tasks.' });
+    await pricingSettled();
+
+    expect(screen.getAllByText('Work handles multi-step tasks.')).toHaveLength(1);
+  });
+
+  it('prints nothing extra when no reason is given', async () => {
+    const { container } = renderDialog();
+    await pricingSettled();
+    const withoutReason = container.textContent;
+
+    expect(screen.queryByText('Work handles multi-step tasks.')).toBeNull();
+    expect(withoutReason).not.toContain('Work handles');
+  });
+});
+
+describe('UpgradePlanDialog opened for a capability', () => {
+  const target = agiWorkLowestPlan()!;
+  const targetLabel = getBillingPlanPricing(target).label;
+
+  it('recommends only the plan that has the capability, so no lower plan is steered to', async () => {
+    const { container } = renderDialog({
+      currentTier: 'free',
+      targetTier: target,
+      reason: agiWorkUpgradeReason(),
+    });
+    await pricingSettled();
+
+    const recommended = container.querySelectorAll('[data-recommended]');
+    expect(recommended).toHaveLength(1);
+    expect(recommended[0]).toHaveTextContent(targetLabel);
+    expect(screen.getAllByText(`Upgrade to ${targetLabel}`).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(agiWorkUpgradeReason())).toBeVisible();
+    expect(screen.queryByRole('button', { name: planCtaLabel('basic', t()) })).toBeNull();
+    expect(await screen.findByRole('button', { name: planCtaLabel(target, t()) })).toBeEnabled();
+  });
+
+  it('still joins the waitlist for that plan while paid upgrades are staged', async () => {
+    waitlistState.status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted: false };
+    const { onUpgrade } = renderDialog({
+      currentTier: 'free',
+      targetTier: target,
+      waitlistApplies: true,
+    });
+    await pricingSettled();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: t()('joinPlanWaitlistCta', { plan: targetLabel }) }),
+    );
+
+    expect(onUpgrade).toHaveBeenCalledWith(target, 'join-waitlist');
+  });
 });
 
 describe('UpgradePlanDialog tells the pricing page story', () => {

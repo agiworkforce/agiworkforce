@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyManagedOfficeFileCreation, ChatCompletionRequestSchema } from './request-processor';
+import { parseChatRequest } from './__fixtures__/chat-request';
+import { applyManagedOfficeFileCreation } from './request-processor';
 
 describe('managed Office file request enrichment', () => {
   it('accepts the logical client flag and injects the server-owned tool once', () => {
-    const request = ChatCompletionRequestSchema.parse({
+    const request = parseChatRequest({
       model: 'test-model',
       messages: [{ role: 'user', content: 'Create a PowerPoint release plan.' }],
       stream: true,
@@ -25,7 +26,7 @@ describe('managed Office file request enrichment', () => {
   });
 
   it('does not add the tool when file creation was not selected', () => {
-    const request = ChatCompletionRequestSchema.parse({
+    const request = parseChatRequest({
       model: 'test-model',
       messages: [{ role: 'user', content: 'Hello.' }],
       stream: true,

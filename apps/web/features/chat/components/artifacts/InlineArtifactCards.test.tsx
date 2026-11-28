@@ -89,22 +89,66 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     expect(card.querySelector('iframe')).toBeNull();
   });
 
-  it('opens the artifact in the panel, then offers Hide while it is the one open', () => {
+  it('opens the artifact from the whole row and has no Hide button, since the panel closes itself', () => {
     render(<InlineArtifactCards artifacts={[CALCULATOR]} />);
 
-    const open = screen.getByRole('button', { name: 'Open artifact: Desk Calculator' });
-    expect(open).toHaveTextContent('Open');
-    expect(open).toHaveAttribute('aria-expanded', 'false');
+    const card = screen.getByTestId('artifact-card');
+    const open = within(card).getByRole('button', { name: 'Open artifact: Desk Calculator' });
+    expect(open).toHaveClass('absolute', 'inset-0');
+    expect(open).not.toHaveAttribute('aria-current');
     fireEvent.click(open);
 
     expect(useArtifactsStore.getState().panelOpen).toBe(true);
     expect(useArtifactsStore.getState().selectedArtifactId).toBe(CALCULATOR.id);
-    const hide = screen.getByRole('button', { name: 'Hide artifact: Desk Calculator' });
-    expect(hide).toHaveTextContent('Hide');
-    expect(hide).toHaveAttribute('aria-expanded', 'true');
+    expect(open).toHaveAttribute('aria-current', 'true');
+    expect(within(card).queryByRole('button', { name: /^Hide/ })).toBeNull();
+    expect(within(card).queryByText('Hide')).toBeNull();
 
-    fireEvent.click(hide);
-    expect(useArtifactsStore.getState().panelOpen).toBe(false);
+    fireEvent.click(open);
+    expect(useArtifactsStore.getState().panelOpen).toBe(true);
+  });
+
+  it('shows one type line under the name, with no size and no Cloud label', () => {
+    const workbook = generatedFileArtifact(
+      { type: 'spreadsheet', language: 'csv' },
+      {
+        kind: 'xlsx',
+        fileName: 'monthly_budget.xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    );
+    render(<InlineArtifactCards artifacts={[workbook]} />);
+
+    const card = screen.getByTestId('artifact-card');
+    expect(within(card).getByText('monthly_budget.xlsx')).toBeVisible();
+    expect(within(card).getByText('Spreadsheet · XLSX')).toBeVisible();
+    expect(card.textContent).not.toContain('KB');
+    expect(card.textContent).not.toContain(MANAGED_MODE);
+  });
+
+  it('keeps the trust label on a file that was not made in the cloud', () => {
+    const local = generatedFileArtifact(
+      { type: 'document', language: 'pdf' },
+      { kind: 'pdf', fileName: 'local.pdf', mimeType: 'application/pdf' },
+    );
+    const label = cardDescription({
+      ...local,
+      generatedFile: { ...local.generatedFile!, privacyMode: 'local', providerMode: 'Local' },
+    });
+    expect(label).toMatch(/^Document · PDF · .+/u);
+    expect(label).not.toContain(MANAGED_MODE);
+  });
+
+  it('groups the files of one turn in one list with a row per file', () => {
+    render(<InlineArtifactCards artifacts={[CALCULATOR, BRIEF]} />);
+
+    const list = screen.getByRole('list', { name: 'Artifacts' });
+    expect(list).toHaveClass('divide-y', 'rounded-2xl', 'border');
+    const rows = within(list).getAllByTestId('artifact-card');
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row).not.toHaveClass('border');
+    fireEvent.click(within(rows[1]!).getByRole('button', { name: 'Open artifact: Launch brief' }));
+    expect(useArtifactsStore.getState().selectedArtifactId).toBe(BRIEF.id);
   });
 
   it('describes a document by kind and extension, with the same card and panel', () => {
@@ -134,8 +178,8 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       },
     );
 
-    expect(cardDescription(workbook)).toBe(`Spreadsheet · XLSX · 2.5 KB · ${MANAGED_MODE}`);
-    expect(cardDescription(deck)).toBe(`Slides · PPTX · 2.5 KB · ${MANAGED_MODE}`);
+    expect(cardDescription(workbook)).toBe(`Spreadsheet · XLSX`);
+    expect(cardDescription(deck)).toBe(`Slides · PPTX`);
   });
 
   it.each([
@@ -143,19 +187,19 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       'CSV',
       { type: 'csv', language: 'csv' },
       { kind: 'csv', fileName: 'shop.csv', mimeType: 'text/csv' },
-      `Spreadsheet · CSV · 2.5 KB · ${MANAGED_MODE}`,
+      `Spreadsheet · CSV`,
     ],
     [
       'Markdown',
       { type: 'document', language: 'markdown' },
       { kind: 'markdown', fileName: 'brief.md', mimeType: 'text/markdown' },
-      `Document · MD · 2.5 KB · ${MANAGED_MODE}`,
+      `Document · MD`,
     ],
     [
       'PDF',
       { type: 'document', language: 'pdf' },
       { kind: 'pdf', fileName: 'report.pdf', mimeType: 'application/pdf' },
-      `Document · PDF · 2.5 KB · ${MANAGED_MODE}`,
+      `Document · PDF`,
     ],
     [
       'Word',
@@ -165,32 +209,32 @@ describe('InlineArtifactCards: the compact artifact card', () => {
         fileName: 'letter.docx',
         mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       },
-      `Document · DOCX · 2.5 KB · ${MANAGED_MODE}`,
+      `Document · DOCX`,
     ],
     [
       'image',
       { type: 'image', language: 'png' },
       { kind: 'image', fileName: 'chart.png', mimeType: 'image/png' },
-      `Image · PNG · 2.5 KB · ${MANAGED_MODE}`,
+      `Image · PNG`,
     ],
     [
       'source code',
       { type: 'code', language: 'py' },
       { kind: 'other', fileName: 'totals.py', mimeType: 'text/x-python' },
-      `Code · PY · 2.5 KB · ${MANAGED_MODE}`,
+      `Code · PY`,
     ],
   ] as const)('keeps the badge of a generated %s file', (_format, preview, file, badge) => {
     expect(cardDescription(generatedFileArtifact(preview, file))).toBe(badge);
   });
 
-  it('leaves the size out when the file reports none', () => {
+  it('shows the same type line when the file reports no size', () => {
     const empty = generatedFileArtifact(
       { type: 'document', language: 'pdf' },
       { kind: 'pdf', fileName: 'blank.pdf', mimeType: 'application/pdf' },
     );
     expect(
       cardDescription({ ...empty, generatedFile: { ...empty.generatedFile!, byteCount: 0 } }),
-    ).toBe(`Document · PDF · ${MANAGED_MODE}`);
+    ).toBe(`Document · PDF`);
   });
 
   it('names an unrecognised generated file by what is known about it, never by its preview', () => {
@@ -203,8 +247,8 @@ describe('InlineArtifactCards: the compact artifact card', () => {
       { kind: 'other', fileName: 'export', mimeType: '' },
     );
 
-    expect(cardDescription(unknownExtension)).toBe(`Code · SQLITE · 2.5 KB · ${MANAGED_MODE}`);
-    expect(cardDescription(nothingKnown)).toBe(`Code · FILE · 2.5 KB · ${MANAGED_MODE}`);
+    expect(cardDescription(unknownExtension)).toBe(`Code · SQLITE`);
+    expect(cardDescription(nothingKnown)).toBe(`Code · FILE`);
   });
 
   it('says a published artifact is published, to whom, and links to its site page', () => {
@@ -247,5 +291,14 @@ describe('InlineArtifactCards: the compact artifact card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View 2 more artifacts' }));
     expect(useArtifactsStore.getState().selectedArtifactId).toBe('artifact-3');
     expect(screen.getByRole('button', { name: 'Download all' })).toBeVisible();
+  });
+
+  it('keeps Download all outside the list, which may hold only list items', () => {
+    const { container } = render(<InlineArtifactCards artifacts={[CALCULATOR, BRIEF]} />);
+    const list = container.querySelector('[role="list"]');
+    expect(list).not.toBeNull();
+    expect(
+      [...(list?.children ?? [])].every((child) => child.getAttribute('role') === 'listitem'),
+    ).toBe(true);
   });
 });

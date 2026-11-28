@@ -16,7 +16,6 @@ export const FREE_QUOTA_EXHAUSTED_CODE = 'free_quota_exhausted';
 export const FREE_QUOTA_EXPIRED_CODE = 'free_quota_expired';
 export const FREE_ALLOWANCE_EXHAUSTED_CODE = 'free_allowance_exhausted';
 export const FREE_QUOTA_DAILY_LIMIT_CODE = 'free_quota_daily_limit';
-export const FREE_QUOTA_FALLBACK_REQUEST_KEY = 'x_free_quota_fallback' as const;
 
 export const FREE_LIMIT_REASONS = [
   'allowance_used',
@@ -459,6 +458,24 @@ export function freeMediaAvailability(
   if (catalogue.mediaAvailability?.[category]) return catalogue.mediaAvailability[category];
   const models = catalogue.models.filter((model) => model.category === category);
   if (models.some((model) => model.status === 'ready')) return 'offered';
-  if (models.some((model) => model.status === 'unavailable')) return 'unknown';
+  // A row that is unavailable for a reason a retry cannot change, such as a
+  // model the product never integrated, is not on offer. Calling it unknown
+  // left Free users on "could not be checked, please retry" with no way on;
+  // not_offered opens the Upgrade path instead.
+  if (
+    models.some(
+      (model) =>
+        model.status === 'unavailable' &&
+        !PERMANENT_FREE_MEDIA_UNAVAILABLE_REASONS.has(model.unavailableReason ?? ''),
+    )
+  ) {
+    return 'unknown';
+  }
   return 'not_offered';
 }
+
+/** Unavailable reasons that hold until someone changes the product, not until a retry. */
+const PERMANENT_FREE_MEDIA_UNAVAILABLE_REASONS: ReadonlySet<string> = new Set([
+  'not_integrated',
+  'provider_withdrawn',
+]);

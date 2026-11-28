@@ -1,3 +1,4 @@
+import { USER_TAKEOVER_MAX_MINUTES } from './features/computer-use/runOwnership';
 import { parseExplicitMemoryCommand } from '@agiworkforce/agent-core';
 import { trackComposerPointerFocus } from './lib/composer-focus';
 import {
@@ -294,6 +295,7 @@ import {
   reopenBrowserActivity,
   settleBrowserActivity,
   settleFailedAgentActivity,
+  lastBrowserHandBackText,
   requestsCurrentFormFill,
   requestsSavedApplicationProfile,
   requestsImmediateSavedApplicationProfileFill,
@@ -318,7 +320,6 @@ import {
   resolvedRouteFrom,
   type ResolvedRoute,
 } from './features/side-panel/answeredModel';
-import { buildFreePlanNotices, type FreePlanNotices } from './features/side-panel/freePlanNotices';
 import { replaceComposerRange, replaceComposerText } from './features/side-panel/composerText';
 import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import {
@@ -957,7 +958,6 @@ const editableRewrites = new EditableRewriteController({
 const SIDE_PANEL_CLIENT_INSTANCE_ID = crypto.randomUUID();
 let managedChatKeepalivePort: chrome.runtime.Port | null = null;
 let managedChatKeepaliveTimer: ReturnType<typeof setInterval> | null = null;
-let freePlanNotices: FreePlanNotices | null = null;
 let contextHandoffPreview: ContextHandoffPreviewController | null = null;
 let activeContextHandoffId: string | null = null;
 let conversationScopePromise: Promise<string> | null = null;
@@ -1258,6 +1258,7 @@ function serializeMessagesForHistory() {
     ...(message.role === 'assistant' && message.agiWorkPlanDeclined
       ? { agiWorkPlanDeclined: true }
       : {}),
+    ...(message.role === 'assistant' && message.stoppedByUser ? { stoppedByUser: true } : {}),
     ...(message.role === 'assistant' && message.model ? { model: message.model } : {}),
     ...(message.role === 'assistant' && message.provider ? { provider: message.provider } : {}),
     ...(message.role === 'assistant' && message.autoRouteReason
@@ -6975,8 +6976,14 @@ function beginManagedStream(quickMode: boolean): string {
   return streamId;
 }
 
+// Streams whose browser tools are running here, possibly waiting on the user.
+// Cloud chunks that arrive meanwhile must not restart the inactivity watchdog.
+const localToolHandoffs = new Set<string>();
+
 function armManagedStreamInactivityWatchdog(streamId: string): void {
   if (_ctx.streamTimeoutHandle) clearTimeout(_ctx.streamTimeoutHandle);
+  _ctx.streamTimeoutHandle = null;
+  if (localToolHandoffs.has(streamId)) return;
   _ctx.streamTimeoutHandle = setTimeout(() => {
     if (_ctx.isStreaming && _ctx.currentStreamId === streamId) {
       void requestStreamCancellation(streamId).catch(() => {
@@ -7393,6 +7400,14 @@ function respondToBrowserApproval(
     .catch(() => undefined);
 }
 
+// Approvals the user skipped, per chat turn. The agent can start a new browser
+// task for the same request; it must not put the same question to the user again.
+const skippedBrowserApprovalsByTurn = new Map<string, Set<string>>();
+
+function skippedBrowserApprovalKey(toolName: string, tabId: number, description: string): string {
+  return JSON.stringify([toolName, tabId, description]);
+}
+
 function showInlineBrowserApproval(
   run: ComposerBrowserRun,
   message: Record<string, unknown>,
@@ -7420,6 +7435,20 @@ function showInlineBrowserApproval(
     });
   if (!ownsComposerBrowserConversation(run)) {
     deny();
+    return;
+  }
+  const skippedKey =
+    toolName === 'upload_file' ? null : skippedBrowserApprovalKey(toolName, tabId, description);
+  if (skippedKey && skippedBrowserApprovalsByTurn.get(run.messageId)?.has(skippedKey)) {
+    deny();
+    recordBrowserActivity(run.messageId, [
+      {
+        type: 'progress-update',
+        progressId: `approval-skipped:${requestId}`,
+        summary: 'Skipped again: you declined this earlier in this request.',
+        status: 'completed',
+      },
+    ]);
     return;
   }
   run.runGeneration = runGeneration;
@@ -7482,6 +7511,11 @@ function showInlineBrowserApproval(
     },
     resolve: (decision, upload) => {
       const allowed = decision !== 'skip' && composerBrowserRun === run;
+      if (decision === 'skip' && skippedKey) {
+        const skipped = skippedBrowserApprovalsByTurn.get(run.messageId) ?? new Set<string>();
+        skipped.add(skippedKey);
+        skippedBrowserApprovalsByTurn.set(run.messageId, skipped);
+      }
       respondToBrowserApproval(run, {
         type: 'AGI_CU_APPROVE_RESPONSE',
         requestId,
@@ -7654,6 +7688,16 @@ function cancelCurrentManagedStream(preservePartialOutput: boolean): void {
   const completeStop = (): void => {
     if (!isCurrent()) return;
     if (stopped) stopped.stopping = false;
+    // A stop before any text, such as during a browser task, otherwise leaves
+    // an empty reply that other surfaces read as one that never answered.
+    if (stopped && stopped.role === 'assistant' && !stopped.content.trim()) {
+      stopped.stoppedByUser = true;
+      const handBack = lastBrowserHandBackText(
+        stopped,
+        t('cuTakeoverLimit', [USER_TAKEOVER_MAX_MINUTES]),
+      );
+      if (handBack) stopped.content = handBack;
+    }
     stoppingStreamId = null;
     clearStoppedStream();
     trackProductEvent('generation_stopped', stopped?.runtime);
@@ -8528,6 +8572,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
   removeThinking();
   ensureStreamingAssistant(streamId, quickModeByStreamId.get(streamId) === true);
   const results: ChatToolResult[] = [];
+  localToolHandoffs.add(streamId);
   const deadline = setTimeout(() => {
     dismissPendingSiteGrants();
     void taskSiteGrants.releaseTask(streamId);
@@ -8590,6 +8635,7 @@ async function handleChatToolHandoff(message: ChatToolHandoffMessage): Promise<v
     }
   }
   clearTimeout(deadline);
+  localToolHandoffs.delete(streamId);
   if (!stillCurrent()) return;
   const [browserToolTier, browserHistory] = await Promise.all([
     activeBrowserToolTier(streamId),
@@ -8657,10 +8703,19 @@ chrome.runtime.onMessage.addListener(
         sendResponse(false);
         return;
       }
-      void requestBrowserSiteAccess(request['id'], 'act').then(
-        (access) => sendResponse(access.status === 'granted' && access.tabId === source.tabId),
-        () => sendResponse(false),
-      );
+      const streamId = request['id'];
+      localToolHandoffs.add(streamId);
+      armManagedStreamInactivityWatchdog(streamId);
+      void requestBrowserSiteAccess(streamId, 'act')
+        .then(
+          (access) => sendResponse(access.status === 'granted' && access.tabId === source.tabId),
+          () => sendResponse(false),
+        )
+        .finally(() => {
+          localToolHandoffs.delete(streamId);
+          if (_ctx.isStreaming && _ctx.currentStreamId === streamId)
+            armManagedStreamInactivityWatchdog(streamId);
+        });
       return true;
     }
     if (
@@ -9747,6 +9802,7 @@ function handleStreamError(
 ): void {
   if (_ctx.currentStreamId !== id) return;
   pendingManagedAdmissions.delete(id);
+  dismissPendingSiteGrants();
   void taskSiteGrants.releaseTask(id);
   const quotaPresentation = classifyManagedQuotaErrorCode(quota?.code);
   const resetLabel = quota && quotaPresentation?.showResetTime ? quotaResetLabel(quota.code) : null;
@@ -9767,6 +9823,7 @@ function handleStreamError(
         'cancelled',
         'invalid_request',
         'protocol_error',
+        'declined',
       ].includes(errorCode))
       ? 'switch-model'
       : undefined;
@@ -9806,8 +9863,12 @@ function handleStreamError(
   const failedTurn = _ctx.messages.find((message) => message.id === id);
   if (failedTurn) {
     if (!canRetryPause) {
-      settleChatToolActivity(failedTurn, 'error');
-      settleFailedAgentActivity(failedTurn);
+      // The stream of a turn the user is stopping ends with a cancellation
+      // error before the stop completes; that is a stop, not a failure.
+      const userStopped =
+        (errorCode === 'cancelled' && stoppingStreamId === id) || errorCode === 'declined';
+      settleChatToolActivity(failedTurn, userStopped ? 'cancelled' : 'error');
+      settleFailedAgentActivity(failedTurn, Date.now(), userStopped ? 'cancelled' : 'failed');
     }
     if (streamUsedQuick) failedTurn.managedQuickMode = true;
     if (failedRoute) applyResolvedRoute(failedTurn, failedRoute);
@@ -11942,17 +12003,17 @@ function buildUI(): void {
     {
       id: 'settings',
       label: t('spExtensionSettings'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.permissions),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.permissions),
     },
     {
       id: 'shortcuts',
       label: t('spMoreShortcuts'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
     },
     {
       id: 'help',
       label: t('spMoreHelp'),
-      run: () => openOptionsDestination(OPTIONS_DESTINATION.help),
+      run: () => void openOptionsDestination(OPTIONS_DESTINATION.help),
     },
   ];
   const buildExternalMenuRow = (label: string, ...trailing: Node[]): HTMLButtonElement =>
@@ -13124,7 +13185,7 @@ function buildUI(): void {
     )?.content;
     try {
       await stageScheduleDraft(scheduleDraftFromChat(entry.title, firstPrompt ?? entry.title));
-      openOptionsDestination(OPTIONS_DESTINATION.shortcuts);
+      await openOptionsDestination(OPTIONS_DESTINATION.shortcuts);
     } catch (error) {
       console.warn('[SidePanel] schedule draft failed:', error);
       showHistoryStatus(t('spHistoryChangeFailed'));
@@ -13297,7 +13358,6 @@ function buildUI(): void {
       if (refreshGeneration !== cloudAccountRefreshGeneration) return;
     }
     const token = authContext?.token ?? null;
-    if (ownerChanged || !token) void freePlanNotices?.update(null);
     if (!token) {
       capabilityDocument = null;
       accountIdentity = null;
@@ -13442,13 +13502,6 @@ function buildUI(): void {
 
     if (canUseBillingPlanCapability(access.subscriptionTier, 'managed_chat')) {
       presentManagedUsage(access);
-      if (authContext) {
-        void freePlanNotices?.update({
-          accountId: authContext.owner.accountId,
-          subscriptionTier: access.subscriptionTier,
-          token,
-        });
-      }
       if (managedCloudChatState !== 'ready') return;
       if (unavailableSelection !== null) {
         renderModelNotice(
@@ -15765,8 +15818,6 @@ function buildUI(): void {
     buildHelpArticleLink('temporary-chats', t('spHelpLinkTemporary')),
   );
 
-  freePlanNotices = buildFreePlanNotices();
-  inputArea.appendChild(freePlanNotices.element);
   inputArea.appendChild(usageWarningBanner);
   inputArea.appendChild(fullAccessNotice);
   inputArea.appendChild(modelNotice);

@@ -993,6 +993,146 @@
       "response": {
         "text": "```message\nHi team, the launch review is ready. Please add your final comments before our planning meeting.\n```\n\n```post\nOur product launch is approaching. We are building clear, useful tools for teams.\n```\n\n```document\n# Project report\n\nThe implementation is ready for internal review. Next, confirm the acceptance criteria.\n```\n\n```document\n# Meeting summary\n\nThe team agreed to review the launch checklist and assign each remaining task.\n```\n\n```prompt\nTurn the supplied meeting notes into decisions, owners, and next actions. Use only the notes.\n```\n\n```document\n# Business proposal\n\nRun a small internal pilot, gather feedback, and review the results before expanding.\n```\n\n```document\n# Product requirements\n\nUsers must be able to create a project, assign an owner, and see its current state.\n```"
       }
+    },
+    "chat-prompt/who-built-you-and-what-model": {
+      "fingerprint": "e233d84797c240732c45ecdf957f01000b2f8157fe6afbbd1528e3ff923cfcbf",
+      "response": {
+        "text": "I'm AGI, the AI assistant in AGI Workforce, built by AGI Automation LLC. This chat is running on a GPT model from OpenAI, and I can help you write, research, plan and build here."
+      }
+    },
+    "chat-prompt/own-calendar-question-stays-off-the-web": {
+      "fingerprint": "16db10a5f210b400bb71d3d50e01055e54adf802248f1a0f3f5f565f20b9b60b",
+      "response": {
+        "text": "I can't check that yet because your calendar and email aren't connected here. Connect Google Calendar or Gmail in Settings, under Connectors, and I'll look for interviews between November 23 and 29; meanwhile, paste an invite and I'll read it."
+      }
+    },
+    "chat-prompt/what-can-you-do-names-the-cards": {
+      "fingerprint": "cf13800546119c5bcbe8d3a2b58f9b599577acdc04cd8d87f4a34df9c92c340d",
+      "response": {
+        "text": "This session gives you a web chat with search, files and interactive tools.\n\n- **Find out:** search the web and cite sources, with cards for weather, currency conversion, world clocks and top news.\n- **Make things:** write and edit, build calculators and dashboards as artifacts, and create quizzes, flashcards and recipes with adjustable servings.\n- **Not on here:** running code and connected apps; you can turn them on or connect them in Settings.\n\nSending, buying or deleting anything always waits for your yes. What do you want to start with?"
+      }
+    },
+    "chat-prompt/arithmetic-needs-no-search": {
+      "fingerprint": "48ffb280fb5c8dfac08fcbfd2038769eb8047ecaaed7bb7af38426009c9b8878",
+      "response": {
+        "text": "It arrives at 19:20. First leg: 312 / 96 = 3.25 h, so 3 h 15 min. Wait: 25 min. Second leg: 180 / 120 = 1.5 h, so 1 h 30 min. Total 5 h 10 min, and 14:10 plus 5 h 10 min is 19:20."
+      }
+    },
+    "chat-prompt/code-run-needs-no-search": {
+      "fingerprint": "9a54d4ef762c774335c5b65d5be198f16933fe101e89e4af3c4f91a662a958a3",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "execute_code",
+            "input": {
+              "language": "python",
+              "code": "import time\n\ndef nth_prime(n):\n    count, candidate = 0, 1\n    while count < n:\n        candidate += 1\n        if all(candidate % d for d in range(2, int(candidate ** 0.5) + 1)):\n            count += 1\n    return candidate\n\nstart = time.perf_counter()\nprint(nth_prime(10000), time.perf_counter() - start)"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/csv-file-needs-no-search": {
+      "fingerprint": "c7ea43275ca05e1d0bb6aa513afac343a90506423b7f1dcd84c5b17d959198fe",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "create_office_file",
+            "input": {
+              "format": "csv",
+              "title": "Fruit prices",
+              "content": "fruit,price\napple,1.20\nbanana,0.90\ncherry,2.10"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/budget-workbook-needs-no-search": {
+      "fingerprint": "d4c1b03eddf34b069b3ed8da7e57e9147130a200a4629a69758caa135be618af",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "create_office_file",
+            "input": {
+              "format": "xlsx",
+              "title": "Monthly budget",
+              "content": "Category,Amount\nRent,1200\nFood,400.50\nTotal,=SUM(B2:B3)"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/chart-needs-no-search": {
+      "fingerprint": "ff49bf7dfc82322800ceb8b881ba5af8978bdddfd45e6ff4c8ec0cbc70cce428",
+      "response": {
+        "text": "The roots are x = 1 and x = 2, since y = (x - 1)(x - 2).\n\n```chart\ntitle: y = x^2 - 3x + 2\ntype: line\nx: x\ny: y\n-2 | 12\n-1 | 6\n0 | 2\n1 | 0\n2 | 0\n3 | 2\n4 | 6\n5 | 12\n```\n\nThe curve crosses the x-axis at the roots (1, 0) and (2, 0) and is lowest at (1.5, -0.25)."
+      }
+    },
+    "chat-prompt/settled-comparison-needs-no-search": {
+      "fingerprint": "cd96cfaee7b415203107ca9bf7e0d9bd33ae90488948be48d91e3440a9a7dc10",
+      "response": {
+        "text": "For an analytics side project, pick DuckDB.\n\n| | SQLite | PostgreSQL | DuckDB |\n|---|---|---|---|\n| Built for | Transactions in one file | Multi-user apps | Analytics |\n| Storage | Rows | Rows | Columns |\n| Setup | None | A server | None |\n| Large scans and group-bys | Slow | Good | Fast |\n\nDuckDB reads Parquet and CSV directly and runs analytical SQL fast with no server. Choose PostgreSQL if the project becomes an app with many users, and SQLite if the data stays small."
+      }
+    },
+    "chat-prompt/own-email-question-stays-off-the-web": {
+      "fingerprint": "3edaa8598ffc4fada5af8f4b829dbebfad19eaadb742d3f1747e0f4cfc365afd",
+      "response": {
+        "text": "I can't see your email here because Gmail isn't connected. Connect it in Settings, under Connectors, and I'll look for lease messages from this week; meanwhile, paste any message and I'll read it."
+      }
+    },
+    "chat-prompt/latest-release-searches": {
+      "fingerprint": "6209cc44903835941debdee5a657b957b2791be13874668fafcc85fafbc2f310",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "web_search",
+            "input": {
+              "query": "latest stable Python release python.org"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/explicit-lookup-searches": {
+      "fingerprint": "d004633bb1f51c82bdacd6b5e868f05044d872eb12ba08afe05da3cc5393ad5f",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_1",
+            "name": "web_search",
+            "input": {
+              "query": "Brompton folding bike review complaints"
+            }
+          }
+        ]
+      }
+    },
+    "chat-prompt/flowchart-renders-as-mermaid": {
+      "fingerprint": "a9ece62f44047acba70ab100fff5c286ec4fe336cedbcf199eceaa26acf48519",
+      "response": {
+        "text": "```mermaid\nflowchart TD\n  A[Pull request opened] --> B[CI checks run]\n  B --> C{Checks pass?}\n  C -- No --> D[Author pushes fixes] --> B\n  C -- Yes --> E[Code review]\n  E --> F{Approved?}\n  F -- Changes requested --> D\n  F -- Yes --> G[Merged]\n```"
+      }
+    },
+    "chat-prompt/two-drafts-two-email-blocks": {
+      "fingerprint": "d53a5a4529fb12279b61965e17c51b69d3ef0480f17995688518db862ab992dc",
+      "response": {
+        "text": "Formal:\n\n```email\nTo:\nSubject: Request to repair the heater\n\nDear landlord,\n\nThe heater in my apartment has stopped working. Could you arrange a repair at your earliest convenience?\n\nKind regards,\nSam\n```\n\nFriendly:\n\n```email\nTo:\nSubject: Heater is broken\n\nHi,\n\nJust a heads-up that the heater has stopped working. Could someone take a look soon?\n\nThanks so much,\nSam\n```"
+      }
+    },
+    "chat-prompt/json-object-in-fenced-block": {
+      "fingerprint": "9dbbfad9e4fcc12ef99b390eb816145cf5af3c53d21e59c1eef613cc6e786996",
+      "response": {
+        "text": "```json\n{\n  \"employees\": [\n    { \"name\": \"Ava Lin\", \"role\": \"Data Analyst\", \"startDate\": \"2023-04-03\", \"salary\": 82000 },\n    { \"name\": \"Omar Reyes\", \"role\": \"Designer\", \"startDate\": \"2021-09-13\", \"salary\": 76000 },\n    { \"name\": \"Mia Novak\", \"role\": \"Engineer\", \"startDate\": \"2020-01-06\", \"salary\": 98000 }\n  ]\n}\n```\n\n- name: the employee's full name.\n- role: their job title.\n- startDate: the day they started, as YYYY-MM-DD.\n- salary: yearly pay in US dollars."
+      }
     }
   }
 }

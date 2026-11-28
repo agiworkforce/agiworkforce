@@ -99,7 +99,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Web: with a valid separate https sandbox address, the panel frames that address with sandbox 'allow-scripts allow-same-origin', waits for a ready message, then posts the render payload (SandboxedIframe.tsx:263-300, 399). The renderer shows HTML as a real nested document, React through a pinned in-page compiler (needs a default export or App), SVG through a sanitiser, Mermaid with security level 'strict' (infrastructure/sandbox/index.html:636, 694-810, 812, 841-854).
+- Web: with a valid separate https sandbox address, the panel frames that address with sandbox 'allow-scripts allow-same-origin allow-forms', waits for a ready message, then posts the render payload (SandboxedIframe.tsx:263-300, 399). The renderer shows HTML as a real nested document, React through a pinned in-page compiler (needs a default export or App), SVG through a sanitiser, Mermaid with security level 'strict' (infrastructure/sandbox/index.html:636, 694-810, 812, 841-854).
 - Web: Mermaid previews render client-side, not in the sandbox frame (ArtifactPreview.tsx:3282-3290 area; renderMermaidPreview).
 - Mobile: HTML, SVG, Mermaid and React render in a WebView under the shared content policy; JavaScript only for HTML, React and Mermaid, no storage, incognito (SafeArtifactPreview.tsx:99, 280-282; sandboxedArtifactHtml.ts:193-215). The brief says React is missing on mobile; the code has it.
 - Desktop Tauri: registers an 'artifact://' scheme for a dedicated renderer origin (apps/desktop/src-tauri/src/ui/artifact_sandbox.rs; lib.rs:220) and the shared panel routes previews there (packages/ui/unified-chat/src/lib/artifact-sandbox.ts:209-218).

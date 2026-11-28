@@ -32,6 +32,7 @@ export interface MediaBillingRefusal {
 export interface MediaPaywallRecoveryHandlers {
   openSettings: (section: 'billing' | 'usage') => void;
   openUpgrade: (targetTier: SelfServeIndividualPlanTier) => void;
+  openSupport: () => void;
 }
 
 type PaywallSlot = NonNullable<MessageMetadata['paywall']>;
@@ -204,6 +205,10 @@ export function runMediaPaywallRecovery(
 ): void {
   if (selection.recoveryAction === 'manage_billing') {
     handlers.openSettings('billing');
+    return;
+  }
+  if (selection.recoveryAction === 'contact_support') {
+    handlers.openSupport();
     return;
   }
   if (selection.recoveryAction === 'view_usage') {

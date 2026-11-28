@@ -281,6 +281,7 @@ export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderA
         try {
           const responsesParams = translateChatRequestToResponses(req, {
             compat: detected.defaults,
+            promptCacheBreakpoints: true,
             ...(config.responsesStore !== undefined ? { store: config.responsesStore } : {}),
             ...(config.serviceTier ? { serviceTier: config.serviceTier } : {}),
           });

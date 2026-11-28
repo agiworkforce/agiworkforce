@@ -783,7 +783,7 @@ describe('workbook preparation number formats', () => {
         ),
         stylesXml: stylesXml([0, 11, 164, 165, 166], {
           164: '[Red]0.00',
-          165: '0.00;(0.00)',
+          165: '0.00;(0)',
           166: '#,##0,',
         }),
       }),
@@ -1247,5 +1247,43 @@ describe('workbook preparation long cells', () => {
 
     expect(text).toContain(`${long.slice(0, 200)}…,7`);
     expect(text).toContain('short,8');
+  });
+});
+
+describe('workbook preparation of a formatted template', () => {
+  it('profiles only the rows that hold text, not the formatted empty rows or their list choices', async () => {
+    const blankRows = [2, 3, 4]
+      .map(
+        (row) =>
+          `<row r="${row}"><c r="A${row}" s="1" t="n"></c><c r="B${row}" s="1" t="n"></c><c r="C${row}" s="1" t="n"></c>` +
+          `<c r="D${row}" s="1" t="str"><f>IFERROR(INDEX($A$2:$A$4,${row - 1}),"")</f><v></v></c></row>`,
+      )
+      .join('');
+    const { profile, text } = await preparedSheet(
+      await singleSheetWorkbook({
+        sheetName: 'Tasks',
+        sheetXml:
+          '<?xml version="1.0"?><worksheet><dimension ref="A1:D4"/><sheetData>' +
+          '<row r="1"><c r="A1" t="inlineStr"><is><t>Owner</t></is></c><c r="B1" t="inlineStr"><is><t>Task</t></is></c>' +
+          '<c r="C1" t="inlineStr"><is><t>Status</t></is></c><c r="D1" t="inlineStr"><is><t>Open</t></is></c></row>' +
+          blankRows +
+          '</sheetData><dataValidations count="1"><dataValidation type="list" sqref="C2:C4"><formula1>"Open,Done"</formula1></dataValidation></dataValidations></worksheet>',
+      }),
+    );
+
+    expect(profile).toMatchObject({ rowCount: 0 });
+    expect(text).toBe(
+      [
+        '## Sheet: Tasks (A1:D4)',
+        '0 rows after the header, 4 columns.',
+        '- Owner: empty',
+        '- Task: empty',
+        '- Status: empty',
+        '- Open: empty',
+        '',
+        'First 0 rows:',
+        'Owner,Task,Status,Open',
+      ].join('\n'),
+    );
   });
 });

@@ -773,8 +773,11 @@ enum Command {
         /// that isn't the configured default.
         #[arg(long)]
         provider: Option<String>,
+        /// Run every tool without asking, commands and file edits included. Use it
+        /// only in a folder the run may change.
         #[arg(long)]
         full_auto: bool,
+        /// Print the result as JSON.
         #[arg(long)]
         json: bool,
     },
@@ -7452,20 +7455,45 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     println!("No authentication configured.");
                     println!("Run `agi login` to authenticate.");
                 } else {
-                    println!(
-                        "{:<18} {:<10} {:<12} {:<14} Last used",
-                        "Provider", "Type", "Status", "Expires"
-                    );
-                    println!("{}", "-".repeat(76));
-                    for s in &statuses {
-                        println!(
-                            "{:<18} {:<10} {:<12} {:<14} {}",
-                            s.provider,
-                            s.auth_type,
-                            s.status,
-                            s.expires_in.as_deref().unwrap_or("-"),
-                            s.last_used.as_deref().unwrap_or("never"),
-                        );
+                    let rows: Vec<[&str; 5]> = statuses
+                        .iter()
+                        .map(|s| {
+                            [
+                                s.provider.as_str(),
+                                s.auth_type.as_str(),
+                                s.status.as_str(),
+                                s.expires_in.as_deref().unwrap_or("-"),
+                                s.last_used.as_deref().unwrap_or("never"),
+                            ]
+                        })
+                        .collect();
+                    let header = ["Provider", "Type", "Status", "Expires", "Last used"];
+                    // Size each column to its longest value: fixed widths let
+                    // "expires in 158h 46m" run into the next column.
+                    let widths: Vec<usize> = (0..header.len())
+                        .map(|column| {
+                            rows.iter()
+                                .map(|row| row[column].chars().count())
+                                .chain([header[column].len()])
+                                .max()
+                                .unwrap_or(0)
+                        })
+                        .collect();
+                    let line = |cells: &[&str; 5]| {
+                        cells
+                            .iter()
+                            .zip(&widths)
+                            .map(|(cell, width)| format!("{cell:<width$}"))
+                            .collect::<Vec<_>>()
+                            .join("  ")
+                            .trim_end()
+                            .to_string()
+                    };
+                    println!("{}", line(&header));
+                    let rule = widths.iter().sum::<usize>() + 2 * (widths.len() - 1);
+                    println!("{}", "-".repeat(rule));
+                    for row in &rows {
+                        println!("{}", line(row));
                     }
                 }
                 Ok(())

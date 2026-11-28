@@ -55,34 +55,15 @@ exports[`shared-primitive DOM snapshots > locks the GeneratedFileCard rendered s
         </span>
         <span
           aria-live="polite"
-          class="inline-flex items-center gap-1 rounded-full bg-success-fill/10 px-2 py-0.5 text-caption font-medium uppercase tracking-wide text-success-text"
+          class="sr-only"
           role="status"
         >
-          <svg
-            aria-hidden="true"
-            class="lucide lucide-shield-check h-3 w-3"
-            fill="none"
-            height="24"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
-            />
-            <path
-              d="m9 12 2 2 4-4"
-            />
-          </svg>
           Ready
         </span>
       </div>
       <div
-        class="flex flex-wrap items-center gap-2 text-caption text-[var(--chat-text-muted)]"
+        class="flex flex-wrap items-center gap-x-1 text-caption text-[var(--chat-text-muted)]"
+        title="SHA-256 abc · Local · Desktop"
       >
         <span>
           PDF
@@ -92,18 +73,9 @@ exports[`shared-primitive DOM snapshots > locks the GeneratedFileCard rendered s
           4.0 KB
         </span>
         <span
-          title="SHA-256 (first 12 hex chars)"
+          class="inline-flex items-center gap-1"
         >
           · 
-          abc
-        </span>
-      </div>
-      <div
-        class="flex flex-wrap items-center gap-1.5 pt-0.5"
-      >
-        <span
-          class="inline-flex items-center gap-1 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
-        >
           <svg
             aria-hidden="true"
             class="lucide lucide-lock h-3 w-3"
@@ -130,16 +102,6 @@ exports[`shared-primitive DOM snapshots > locks the GeneratedFileCard rendered s
             />
           </svg>
           Local
-        </span>
-        <span
-          class="inline-flex items-center rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
-        >
-          Local
-        </span>
-        <span
-          class="inline-flex items-center rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
-        >
-          Desktop
         </span>
       </div>
     </div>

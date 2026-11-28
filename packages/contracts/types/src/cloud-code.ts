@@ -294,15 +294,19 @@ export interface CloudCodeAgentTurnRecord {
   inputTokens: number;
   outputTokens: number;
   /**
-   * When the reader asked this turn to stop. A stopped turn and a turn whose
-   * connection dropped both end as `cancelled`, and this is what tells them
-   * apart: null means nobody asked, so the turn ended for a reason the reader
-   * did not choose.
+   * When the reader asked this turn to stop. Null means nobody asked, so a
+   * turn that still ended short ended for a reason the reader did not choose.
    */
   cancelRequestedAt: string | null;
   finalMessage: string;
   errorMessage: string | null;
   createdAt: string;
+  /**
+   * When the turn row last changed: its start, an approval resuming it, a stop
+   * request or its end, never a step. A turn still unfinished long after this
+   * has no run behind it.
+   */
+  updatedAt?: string;
   steps: CloudCodeAgentStep[];
 }
 

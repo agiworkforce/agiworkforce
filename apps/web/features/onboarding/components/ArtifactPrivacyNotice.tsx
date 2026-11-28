@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle, Button } from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
 
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 
@@ -30,7 +31,7 @@ function markNoticeSeen(): void {
   }
 }
 
-export function ArtifactPrivacyNotice() {
+export function ArtifactPrivacyNotice({ className }: { className?: string } = {}) {
   const [dismissed, setDismissed] = useState(true);
   const { openSettings } = useSettingsModal();
 
@@ -46,16 +47,23 @@ export function ArtifactPrivacyNotice() {
   };
 
   return (
-    <Alert className="mx-3 mt-3 w-auto">
-      <AlertTitle>{ARTIFACT_STORAGE_NOTICE_TITLE}</AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        <p>{ARTIFACT_STORAGE_NOTICE_SAVED}</p>
-        <p>{ARTIFACT_STORAGE_NOTICE_SHARED}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={dismiss}>
+    <Alert className={cn('w-auto px-3 py-2.5', className)}>
+      <AlertTitle className="text-sm">{ARTIFACT_STORAGE_NOTICE_TITLE}</AlertTitle>
+      <AlertDescription className="flex flex-col gap-2 text-xs">
+        <p>
+          <span>{ARTIFACT_STORAGE_NOTICE_SAVED}</span> <span>{ARTIFACT_STORAGE_NOTICE_SHARED}</span>
+        </p>
+        <div className="flex items-center gap-3">
+          <Button type="button" size="sm" variant="outline" className="h-7" onClick={dismiss}>
             {ARTIFACT_STORAGE_NOTICE_DISMISS_LABEL}
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openSettings('privacy')}>
+          <Button
+            type="button"
+            size="sm"
+            variant="link"
+            className="h-7 px-0 text-xs text-muted-foreground"
+            onClick={() => openSettings('privacy')}
+          >
             {ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL}
           </Button>
         </div>

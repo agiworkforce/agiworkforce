@@ -315,9 +315,10 @@ describe('ArtifactPreview · PDF viewer', () => {
       <ArtifactPreview variant="panel" artifact={artifact} versionHistory={[initialVersion]} />,
     );
 
-    expect(screen.getByTestId('artifact-version-chip')).toHaveTextContent('v1/1');
-    expect(screen.getByRole('button', { name: 'Previous version' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next version' })).toBeDisabled();
+    expect(screen.getByTestId('artifact-version-label')).toHaveTextContent('v1');
+    expect(screen.queryByTestId('artifact-version-chip')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Previous version' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next version' })).toBeNull();
   });
 
   it('REJECTS a cross-origin storage url on a generated file (fallback, no off-origin iframe)', () => {

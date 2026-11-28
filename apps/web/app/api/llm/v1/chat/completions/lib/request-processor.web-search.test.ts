@@ -101,15 +101,9 @@ const GENERIC_SEARCH_FALLBACK_MODEL = (() => {
   if (!model) throw new Error('No managed-servable generic-fallback search fixture exists');
   return model;
 })();
-const ANTHROPIC_PLATFORM_FETCH_MODEL = (() => {
-  const model = listCanonicalModels().find(
-    (candidate) =>
-      candidate.provider === 'anthropic' &&
-      candidate.providerCompatibility?.nativeWebFetch === false,
-  );
-  if (!model) throw new Error('Canonical Anthropic platform-fetch fixture is missing');
-  return model.id;
-})();
+const ANTHROPIC_CHAT_MODELS = listCanonicalModels().filter(
+  (candidate) => candidate.provider === 'anthropic' && candidate.capabilities.tools !== false,
+);
 const FREE_CHAT_MODEL = (() => {
   const model = getAllowedModelsForTier('economy')
     .map((modelId) => getModelMetadataById(modelId))
@@ -402,7 +396,7 @@ describe('Free capability gate, model-agnostic web search', () => {
     if (result.ok) {
       expect(result.chatRequest.code_execution).toBe(false);
       for (const name of ['web_search', 'url_fetch', EXECUTE_CODE_TOOL]) {
-        expect(result.llmRequest.tools).not.toContainEqual(
+        expect(result.llmRequest.tools ?? []).not.toContainEqual(
           expect.objectContaining({ function: expect.objectContaining({ name }) }),
         );
       }
@@ -946,7 +940,7 @@ describe('resolveWebFetchTools', () => {
     stream: boolean | undefined;
   }) => unknown[] | undefined;
 
-  it('uses AGI url_fetch when catalog metadata disables the Anthropic native tool', () => {
+  it('offers the Anthropic server-side fetch to every current Anthropic chat model', () => {
     const resolveWebFetchTools = (
       requestProcessorModule as unknown as {
         resolveWebFetchTools?: ResolveWebFetchTools;
@@ -954,21 +948,17 @@ describe('resolveWebFetchTools', () => {
     ).resolveWebFetchTools;
 
     expect(resolveWebFetchTools).toBeTypeOf('function');
-    const tools = resolveWebFetchTools?.({
-      providerLower: 'anthropic',
-      model: ANTHROPIC_PLATFORM_FETCH_MODEL,
-      tools: undefined,
-      toolsCapable: true,
-      stream: true,
-    });
-
-    expect(tools).toContainEqual(
-      expect.objectContaining({
-        type: 'function',
-        function: expect.objectContaining({ name: 'url_fetch' }),
-      }),
-    );
-    expect(tools).not.toContainEqual(expect.objectContaining({ name: 'web_fetch' }));
+    expect(ANTHROPIC_CHAT_MODELS.length).toBeGreaterThan(0);
+    for (const model of ANTHROPIC_CHAT_MODELS) {
+      const tools = resolveWebFetchTools?.({
+        providerLower: 'anthropic',
+        model: model.id,
+        tools: undefined,
+        toolsCapable: true,
+        stream: true,
+      });
+      expect(tools, model.id).toContainEqual(expect.objectContaining({ name: 'web_fetch' }));
+    }
   });
 });
 

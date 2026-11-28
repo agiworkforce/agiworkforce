@@ -36,7 +36,7 @@ export function SidebarPlanBadge({
 }) {
   if (!tierLabel || isFreeTier) return null;
   return (
-    <span className="shrink-0 rounded-full bg-muted/60 px-1.5 py-0.5 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
+    <span className="shrink-0 rounded-full bg-muted/60 px-1.5 py-0.5 text-caption font-semibold text-muted-foreground">
       {tierLabel}
     </span>
   );

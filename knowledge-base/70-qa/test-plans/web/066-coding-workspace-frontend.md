@@ -154,7 +154,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Expected:** The user chooses a mode in which the agent may edit files and run tools on its own (edit/agent mode) versus asking first.
 - **Code:** partial. Evidence present: apps/web/lib/e2b/gate.ts:16
 - **Known to be unfinished:** switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code
-- **Where to find it:** Code > new session or open session > composer "Mode" control (the approval control, labelled "Approval mode") > choose one of "Ask before every action", "Run read-only actions without asking", "Skip approvals" or "Plan" (labels found in the code)
+- **Where to find it:** Code > new session or open session > composer "Mode" control (the approval control, labelled "Approval mode") > choose one of "Ask before every action", "Run read-only actions without asking", "Run actions without asking" or "Plan" (labels found in the code)
 - **Needs:** none for reading the options; a running session is needed to see the effect
 - **Steps:**
   1. Open Code and look at the composer below the message box.
@@ -168,12 +168,12 @@ The line **Code** says what the code audit found and whether the code it pointed
 - **Code:** partial. Evidence present: apps/web/lib/e2b/gate.ts:16
 - **Known to be unfinished:** switch-on: set AGI_E2B_EXECUTION=1 and E2B_API_KEY in Vercel Production and redeploy (read by e2bProvisioningReady, apps/web/lib/e2b/gate.ts:16-30; the sandbox rate card is already priceable, compute-metering.ts:73; AGI_MANAGED_COMPUTE_PRIVATE_BETA is on when unset, do not set it to 0); then live-check the feature in /code
 - **Earlier check in the running app:** UI_ONLY: E056 [UI_ONLY; Approval and network mode controls; runtime enforcement not exercised]: Isolated, Trusted hosts and Full internet choices visible. Kept Isolated; no security setting changed and no network isolation enforcement claim.
-- **Where to find it:** Code > composer "Approval mode" control > "Ask before every action" / "Run read-only actions without asking" / "Skip approvals"; network choice "Isolated", "Trusted hosts", "Full internet" in the environment settings (labels found in the code)
+- **Where to find it:** Code > composer "Approval mode" control > "Ask before every action" / "Run read-only actions without asking" / "Run actions without asking"; network choice "Isolated", "Trusted hosts", "Full internet" in the environment settings (labels found in the code)
 - **Needs:** a running cloud or local session; a task that uses tools
 - **Steps:**
   1. Open the composer approval control and pick one option, for example "Ask before every action".
   2. Start a task that needs a tool or a write, and see whether the agent waits for an approval card.
-  3. Change the option to "Skip approvals" and start another task.
+  3. Change the option to "Run actions without asking" and start another task.
   4. Compare what the agent does with Expected (the chosen mode is honoured while the session runs).
 
 ## S66.27 Context-usage indicator.

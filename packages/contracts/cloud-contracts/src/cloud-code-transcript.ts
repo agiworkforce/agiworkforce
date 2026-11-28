@@ -1,4 +1,5 @@
 import {
+  CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS,
   cloudCodeStopReasonIsRetryable,
   type CloudCodeAgentStep,
   type CloudCodeAgentStopReason,
@@ -28,6 +29,22 @@ export interface CodeTurnRecord {
   steps: CloudCodeAgentStep[];
   /** A turn the reader can start again, unchanged, from the transcript. */
   retryable: boolean;
+}
+
+/**
+ * Whether a stored turn is still being worked on. No healthy run outlives the
+ * route ceiling from its last row update, so an unfinished turn older than
+ * that was stranded by a killed run and is not shown as working. A record
+ * without an update time is taken at its word.
+ */
+export function isCloudCodeTurnLive(
+  turn: Pick<CloudCodeAgentTurnRecord, 'stopReason' | 'updatedAt'>,
+  now: number,
+): boolean {
+  if (turn.stopReason !== null) return false;
+  if (turn.updatedAt === undefined) return true;
+  const updatedAt = Date.parse(turn.updatedAt);
+  return Number.isNaN(updatedAt) || now - updatedAt < CLOUD_CODE_AGENT_TURN_REQUEST_LIMIT_MS;
 }
 
 export function toCodeTurnRecord(record: CloudCodeAgentTurnRecord): CodeTurnRecord {

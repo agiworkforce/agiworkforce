@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { after } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type {
   CancellationSemantics,
@@ -114,9 +115,9 @@ const MAX_STEP_OUTPUT_LENGTH = 100_000;
 const CANCELLATION_POLL_INTERVAL_MS = 2_500;
 
 interface TurnDeadline {
-  /** The signal handed to the loop: aborts on client disconnect, budget OR stop. */
+  /** The signal handed to the loop: aborts on the caller's signal, the budget or a stop. */
   signal: AbortSignal;
-  /** True once the budget, rather than the client, caused the abort. */
+  /** True once the budget, rather than the caller's signal or a stop, caused the abort. */
   expired: () => boolean;
   /** True once the reader asked for this turn to stop. */
   cancelled: () => boolean;
@@ -126,9 +127,9 @@ interface TurnDeadline {
 /**
  * The loop only consults its own budget between steps, so a provider stream or a
  * sandbox command that hangs sails straight past it and into the platform kill.
- * Compose the request signal with a budget timer so the in-flight call is
- * aborted too, and remember which of the two fired so a budget abort is not
- * mislabelled as a client cancellation.
+ * Compose the caller's signal with a budget timer so the in-flight call is
+ * aborted too, and remember which of them fired so a budget abort is not
+ * mislabelled as a stop.
  */
 function withTurnDeadline(
   requestSignal: AbortSignal,
@@ -538,6 +539,16 @@ function turnStateFor(stopReason: CloudCodeAgentResult['stopReason']): string {
   }
 }
 
+function stoppedOnRequest(result: CloudCodeAgentResult): CloudCodeAgentResult {
+  return {
+    stopReason: 'cancelled',
+    stepsUsed: result.stepsUsed,
+    usage: result.usage,
+    finalMessage: result.finalMessage,
+    messages: result.messages,
+  };
+}
+
 function preservedWorkSentence(preservedFiles: number): string {
   if (preservedFiles <= 0) return '';
   const files = preservedFiles === 1 ? '1 file' : `${preservedFiles} files`;
@@ -565,11 +576,9 @@ function terminalErrorMessage(
     case 'denied':
       return `Agent turn stopped: a required command was denied.${preserved}`;
     case 'cancelled':
-      // Both end as `cancelled`, and they are not the same event to a reader:
-      // one they asked for, one happened to them.
       return stoppedByUser
         ? `You stopped this turn. Nothing further was run.${preserved}`
-        : `The connection to this turn dropped before it finished, so it stopped where it was.${preserved}`;
+        : `This turn stopped before it finished.${preserved}`;
     default:
       return null;
   }
@@ -653,6 +662,32 @@ export async function executePersistedAgentTurn(
       claimed.leaseToken,
     );
   }
+}
+
+function holdInvocationUntilSettled(task: Promise<unknown>): void {
+  const settled = task.then(
+    () => undefined,
+    () => undefined,
+  );
+  try {
+    after(settled);
+  } catch {
+    // Outside a request scope there is no invocation to hold open.
+  }
+}
+
+/**
+ * Runs a turn that belongs to the server rather than to the request that
+ * started it. A reload, a closed tab or a page that navigates must not end the
+ * turn: only a stop, the time budget or the step bound do. `after` holds the
+ * invocation open until the turn settles even once its client has gone.
+ */
+export function executeDetachedAgentTurn(
+  input: Omit<PersistedAgentTurnExecution, 'signal'>,
+): Promise<CloudCodeAgentTurnOutcome> {
+  const running = executePersistedAgentTurn({ ...input, signal: new AbortController().signal });
+  holdInvocationUntilSettled(running);
+  return running;
 }
 
 async function runClaimedAgentTurn(
@@ -744,12 +779,25 @@ async function runClaimedAgentTurn(
   // the case the unwind must also preserve work for.
   let outcomeStopReason: CloudCodeAgentResult['stopReason'] | null = null;
   let preservedFiles = 0;
+  const isStopRequested = () =>
+    input.isCancellationRequested
+      ? input.isCancellationRequested()
+      : isCloudCodeTurnCancellationRequested(db, owner, turnId);
   const deadline = withTurnDeadline(input.signal, CLOUD_CODE_AGENT_TURN_BUDGET_MS, {
-    isRequested: () =>
-      input.isCancellationRequested
-        ? input.isCancellationRequested()
-        : isCloudCodeTurnCancellationRequested(db, owner, turnId),
+    isRequested: isStopRequested,
   });
+  let stopConfirmed = false;
+  // A stop kills the sandbox processes at once, before the poll above notices,
+  // so a turn that ended short asks once more whether a stop caused it.
+  const endedByStop = async (stopReason: CloudCodeAgentResult['stopReason']) => {
+    if (deadline.cancelled()) return true;
+    if (stopReason !== 'cancelled' && stopReason !== 'error') return false;
+    stopConfirmed = await isStopRequested().catch((error: unknown) => {
+      logger.warn({ error, turnId }, 'Could not read the Managed Code turn cancellation request');
+      return false;
+    });
+    return stopConfirmed;
+  };
   const resumingOwnLoop = Boolean(input.preApproved ?? input.priorMessages);
   const harness = resumingOwnLoop ? null : selectHarnessRunner(session.runtimeId);
 
@@ -842,14 +890,13 @@ async function runClaimedAgentTurn(
       });
     }
 
-    if (deadline.cancelled()) {
-      // The reader pressed stop. That outranks both the budget and a client
-      // disconnect: whatever the loop reported, this turn ended because it was
-      // asked to.
-      result = { ...result, stopReason: 'cancelled' };
+    if (await endedByStop(result.stopReason)) {
+      // The reader pressed stop. That outranks the budget and whatever the
+      // aborted provider stream or killed command reported on the way out.
+      result = stoppedOnRequest(result);
     } else if (deadline.expired() && result.stopReason === 'cancelled') {
-      // The loop saw our budget abort, not a client disconnect. Persisting that
-      // as `cancelled` would blame the user for the clock.
+      // The loop saw our budget abort. Persisting that as `cancelled` would
+      // blame the user for the clock.
       result = { ...result, stopReason: 'timeout' };
     }
     outcomeStopReason = result.stopReason;
@@ -860,7 +907,7 @@ async function runClaimedAgentTurn(
       finalMessage: '',
       messages: [],
     };
-    if (deadline.cancelled()) {
+    if (await endedByStop('error')) {
       // Our own abort, raised because the reader stopped the turn. The work
       // already done still settles; only the rest of it is abandoned.
       logger.info({ turnId, sessionId }, 'Managed Code agent turn stopped on request');
@@ -912,7 +959,7 @@ async function runClaimedAgentTurn(
 
   const state = turnStateFor(result.stopReason);
   const cumulativeSteps = initialStepIndex + result.stepsUsed;
-  const stoppedByUser = deadline.cancelled();
+  const stoppedByUser = deadline.cancelled() || stopConfirmed;
 
   // The terminal row and the settlement are two writes that must both happen.
   // The row used to be written first and un-guarded, so a failure there returned

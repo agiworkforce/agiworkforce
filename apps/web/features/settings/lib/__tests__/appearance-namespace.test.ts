@@ -19,7 +19,6 @@ const WEB_DEFAULTS: AppearanceSettings = {
   codeBlockWrap: false,
   codeTheme: 'github',
   sendWithEnter: true,
-  defaultWorkMode: 'chat',
   followUpSuggestionsEnabled: true,
   followUpBehavior: 'queue',
   dictationEnabled: true,
@@ -41,8 +40,8 @@ describe('the appearance namespace web and mobile share', () => {
     expect(projected.font).toBe('system');
   });
 
-  it('calls the AGI amber accent what mobile calls it, in both directions', () => {
-    expect(toAppearanceNamespace(WEB_DEFAULTS).accentColor).toBe('amber');
+  it('stores the default blue accent as blue and reads a phone amber back as the default', () => {
+    expect(toAppearanceNamespace(WEB_DEFAULTS).accentColor).toBe('blue');
     expect(fromAppearanceNamespace({ accentColor: 'amber' }).accentColor).toBe('default');
   });
 
@@ -57,7 +56,7 @@ describe('the appearance namespace web and mobile share', () => {
       local,
     );
 
-    expect(acknowledged).toMatchObject({ accentColor: 'amber', theme: 'dark', futureKey: 'x' });
+    expect(acknowledged).toMatchObject({ accentColor: 'blue', theme: 'dark', futureKey: 'x' });
     expect(appearanceDelta(acknowledged, local)).toEqual({ theme: 'system' });
   });
 
@@ -76,7 +75,6 @@ describe('the appearance namespace web and mobile share', () => {
       codeBlockWrap: true,
       codeTheme: 'catppuccin',
       sendWithEnter: false,
-      defaultWorkMode: 'agiwork',
       followUpSuggestionsEnabled: false,
       followUpBehavior: 'steer',
       dictationEnabled: false,
@@ -85,6 +83,11 @@ describe('the appearance namespace web and mobile share', () => {
     };
 
     expect(fromAppearanceNamespace(toAppearanceNamespace(settings))).toEqual(settings);
+  });
+
+  it('no longer carries a default chat or Work mode either way', () => {
+    expect(toAppearanceNamespace(WEB_DEFAULTS)).not.toHaveProperty('defaultWorkMode');
+    expect(fromAppearanceNamespace({ defaultWorkMode: 'agiwork' })).toEqual({});
   });
 
   it('ignores stored values outside each control’s options', () => {

@@ -1,3 +1,4 @@
+import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import type React from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Alert, View } from 'react-native';
@@ -91,7 +92,7 @@ export default function ProfileScreen() {
       clerkUser?.fullName ||
       clerkUser?.firstName ||
       clerkUser?.username ||
-      cloudEmail?.split('@')[0] ||
+      emailDisplayName(cloudEmail) ||
       'AGI Cloud'
     : personalization.nickname || personalization.fullName || 'Local profile';
   const subtitle = isCloudMode

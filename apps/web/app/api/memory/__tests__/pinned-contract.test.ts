@@ -64,7 +64,11 @@ function params(callIndex = 0): unknown[] {
 }
 
 describe('/api/memory pinned contract', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Reads that a test does not queue, such as the memory policy, find no rows.
+    mocks.query.mockResolvedValue([]);
+  });
 
   it('GET /api/memory returns pinned and orders pinned facts first', async () => {
     mocks.query.mockResolvedValueOnce([row()]);

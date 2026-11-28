@@ -357,12 +357,20 @@ function usageDetail(
 
 function BalanceRow({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-      <div style={ROW}>
-        <dt style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>{label}</dt>
-        <dd style={{ fontSize: 14, color: 'var(--text-1)', margin: 0 }}>{value}</dd>
-      </div>
-      <dd style={{ ...DETAIL, margin: 0 }}>{detail}</dd>
+    // A dl group may be one div whose children are dt and dd only, so the label and
+    // value share the first grid row and the detail spans the second.
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '1fr auto',
+        alignItems: 'baseline',
+        columnGap: 'var(--space-3)',
+        rowGap: 'var(--space-1)',
+      }}
+    >
+      <dt style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-2)' }}>{label}</dt>
+      <dd style={{ fontSize: 14, color: 'var(--text-1)', margin: 0, textAlign: 'end' }}>{value}</dd>
+      <dd style={{ ...DETAIL, margin: 0, gridColumn: '1 / -1' }}>{detail}</dd>
     </div>
   );
 }
@@ -791,14 +799,17 @@ function VoiceEstimateRow({
   minuteCredits: number | null;
 }) {
   if (!credits) return null;
-  const minutes = estimateVoiceMinutes(
-    [
-      credits.weekly.remaining,
-      credits.monthly.remaining,
-      ...(credits.five_hour ? [credits.five_hour.remaining] : []),
-    ],
-    minuteCredits,
+  const plan = Math.min(
+    credits.weekly.remaining,
+    credits.monthly.remaining,
+    ...(credits.five_hour ? [credits.five_hour.remaining] : []),
   );
+  // With extra usage on, a reached plan limit does not stop voice: it goes on
+  // to bonus and then bought credits, as chat does.
+  const beyondPlan = credits.purchased.overage_enabled
+    ? (credits.bonus?.remaining ?? 0) + (credits.purchased.remaining ?? 0)
+    : 0;
+  const minutes = estimateVoiceMinutes([plan + beyondPlan], minuteCredits);
   if (minutes === null) return null;
   return (
     <div style={ROW} data-testid="usage-voice-estimate">

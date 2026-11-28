@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  BILLING_PERIOD_NOT_RENEWED_CODE,
   classifyManagedQuotaErrorCode,
   getNextUpgradeTier,
   isContractPricedPlan,
@@ -79,7 +80,7 @@ export class ManagedUsageRequestError extends Error {
 }
 
 export interface ManagedQuotaRecovery {
-  action: 'top_up' | 'upgrade' | 'view_usage' | 'contact_support';
+  action: 'top_up' | 'upgrade' | 'view_usage' | 'contact_support' | 'manage_billing';
   href: string;
 }
 
@@ -90,6 +91,11 @@ export function resolveManagedQuotaRecovery(input: {
 }): ManagedQuotaRecovery | null {
   const block = classifyManagedQuotaErrorCode(input.code);
   if (!block) return null;
+  if (input.code?.trim().toLowerCase() === BILLING_PERIOD_NOT_RENEWED_CODE) {
+    return input.billedByStripe
+      ? { action: 'manage_billing', href: TOP_UP_HREF }
+      : { action: 'contact_support', href: BLOCK_APPEAL_PATH };
+  }
   const planTier = normalizeBillingPlanTier(input.planTier);
   if (block.clearedByCredits && input.billedByStripe && isSelfServePaidPlanTier(planTier)) {
     return { action: 'top_up', href: TOP_UP_HREF };
@@ -758,6 +764,8 @@ export async function reserveManagedUsageRequest(
     funding?: 'plan' | 'extra_usage';
     /** The app whose page made this call; its calls and spend are capped per app as well. */
     artifactSubject?: ArtifactRuntimeUsageSubject;
+    /** The in-flight request this one runs inside; its own hold is not counted against this one's rolling windows. */
+    parentIdempotencyKey?: string;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageRequestReservation> {
   if (input.artifactSubject && input.funding === 'extra_usage') {
@@ -848,7 +856,9 @@ export async function reserveManagedUsageRequest(
             input.db,
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
-      $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean
+      $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
+        input.parentIdempotencyKey ? ', 0::bigint, $13::text' : ''
+      }
     )`,
             [
               input.userId,
@@ -863,6 +873,7 @@ export async function reserveManagedUsageRequest(
               caps?.weekly ?? null,
               caps?.flagshipWeekly ?? null,
               input.isFlagship,
+              ...(input.parentIdempotencyKey ? [input.parentIdempotencyKey] : []),
             ],
           );
 

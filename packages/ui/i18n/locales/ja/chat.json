@@ -117,6 +117,10 @@
     "newChatInProject": "プロジェクト内に新しいチャット",
     "newChatInProjectNamed": "{{name}} に新しいチャット",
     "newProject": "新しいプロジェクト",
+    "navMore": "その他",
+    "navMoreUpdates": "更新あり",
+    "pinNavItem": "{{label}}を固定",
+    "unpinNavItem": "{{label}}の固定を解除",
     "noArchivedConversations": "アーカイブされた会話はありません",
     "noConversations": "まだ会話がありません",
     "noConversationsFound": "会話が見つかりません",
@@ -342,6 +346,12 @@
     "sources_other": "{{count}} 件のソース",
     "intermediateSteps_one": "{{count}} 件の途中計算",
     "intermediateSteps_other": "{{count}} 件の途中計算",
+    "createdFiles_one": "ファイルを 1 件作成しました",
+    "createdFiles_other": "ファイルを {{count}} 件作成しました",
+    "sharedFiles_one": "ファイルを 1 件共有しました",
+    "sharedFiles_other": "ファイルを {{count}} 件共有しました",
+    "moreSteps_one": "さらに {{count}} 件のステップ",
+    "moreSteps_other": "さらに {{count}} 件のステップ",
     "conversations_one": "{{count}} 件の会話",
     "conversations_other": "{{count}} 件の会話",
     "tools_one": "{{count}} 個のツール",
@@ -526,7 +536,8 @@
   },
   "streaming": {
     "reconnecting": "再接続中…",
-    "stopping": "クラウドタスクを停止しています…"
+    "stopping": "停止しています…",
+    "stoppingTask": "{{product}}タスクを停止しています…"
   },
   "toolSummary": {
     "list": "{{items}}、および{{last}}",

@@ -17,7 +17,7 @@ const USAGE_HISTORY_PATH: &str = "/api/usage/history";
 const USAGE_TURNS_PATH: &str = "/api/usage/turns/";
 const TURN_SETTLEMENT_POLL_DELAYS_MS: [u64; 4] = [0, 500, 1_000, 2_000];
 const BILLING_PATH: &str = "/settings/billing";
-const PRICING_PATH: &str = "/pricing";
+pub(crate) const PRICING_PATH: &str = "/pricing";
 const USAGE_SETTINGS_PATH: &str = "/settings/usage";
 const FLAGSHIP_LIMIT_CODE: &str = "flagship_weekly_limit_reached";
 const ENTITLED_SUBSCRIPTION_STATUSES: [&str; 2] = ["active", "trialing"];
@@ -182,8 +182,13 @@ enum TurnSettlementOutcome {
     Unavailable,
 }
 
-fn web_link(path: &str) -> String {
-    format!("{}{path}", tier_cache::default_api_base())
+/// A page on the deployment this CLI talks to: a local or staging
+/// `AGIWORKFORCE_API_BASE` gets its own pricing and billing pages, never
+/// production's.
+pub(crate) fn web_link(path: &str) -> String {
+    let base = crate::app_server::account::managed_api_base()
+        .unwrap_or_else(|| tier_cache::default_api_base().to_string());
+    format!("{}{path}", base.trim_end_matches('/'))
 }
 
 pub fn recovery_link(href: &str) -> String {

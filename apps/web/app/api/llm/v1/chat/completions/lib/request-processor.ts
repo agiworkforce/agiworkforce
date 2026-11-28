@@ -47,6 +47,7 @@ import type {
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
   IMAGE_CARD_KIND,
+  BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
   PRODUCT_NAMES,
   EDIT_IMAGE_TOOL_NAME,
@@ -60,6 +61,12 @@ import { ToolCallResponseSchema } from '@/lib/validations/tool-calls';
 import { modelSupportsResearch } from '@/features/chat/lib/research-capability-gate';
 import { readActiveStudyInstruction } from '@/features/study/server/study-session-store';
 import { AgiWorkGoalSchema, AgiWorkSuppliedPlanSchema } from './agiwork-plan';
+import {
+  autoWorkGoal,
+  demoteAutoPromotedWork,
+  resolveTurnWorkMode,
+  type TurnWorkModeResolution,
+} from './turn-work-mode';
 import {
   FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
   FREE_USAGE_LIMIT_REACHED_MESSAGE,
@@ -88,7 +95,7 @@ import { logger } from '@/lib/logger';
 import { stagedAttachmentPaths, type TurnAttachment } from '@/lib/e2b/attachment-staging';
 import { EXECUTE_CODE_TOOL, resolveTurnCodeExecutionTools } from '@/lib/e2b/execution-tools';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
-import { e2bChatTemplate } from '@/lib/e2b/chat-template';
+import { e2bChatTemplate, officeTurnsUseSandbox } from '@/lib/e2b/chat-template';
 import { hostedCodeExecutionReserveMicrousd } from '@/lib/e2b/hosted-code-execution';
 import {
   DEVICE_HOST_HEADER,
@@ -98,8 +105,16 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
-import { URL_FETCH_TOOL, urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
 import {
+  URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN,
+  URL_FETCH_MAX_CALLS_PER_TURN,
+  URL_FETCH_TOOL,
+  urlFetchToolDef,
+} from '@/lib/url-fetch/url-fetch-tool';
+import {
+  WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN,
+  WEB_SEARCH_MAX_CALLS_PER_TURN,
+  WEB_SEARCH_MAX_RESULTS,
   WEB_SEARCH_TOOL,
   webSearchToolDef,
   webSearchBackendConfigured,
@@ -153,6 +168,12 @@ import {
   latestTurnImage,
 } from '@/app/api/media/image/lib/image-chat-tools';
 import { placesSearchMicrousdPerCall } from '@/lib/places/places-config';
+import { imageSearchMicrousdPerCall } from '@/lib/web-search/image-search-cost';
+import {
+  imageSearchBackendConfigured,
+  imageSearchToolDefinition,
+  imageSearchToolOffered,
+} from '@/lib/web-search/image-search-tool';
 import {
   PLACES_UNAVAILABLE_SYSTEM_NOTICE,
   REQUIRED_PLACES_SYSTEM_NUDGE,
@@ -249,7 +270,8 @@ import {
 } from '@/lib/services/clarify-tool-service';
 import {
   ANTHROPIC_THINKING_BUDGET,
-  CLOUD_WORK_MODES,
+  CLOUD_WORK_MODE_REQUESTS,
+  type CloudWorkMode,
   getEconomyFallbackModels,
   getModelMetadataById,
   getModelRegistryFacts,
@@ -257,6 +279,7 @@ import {
   getModelReasoning,
   clampEffortToEntitlement,
   clampReasoningEffort,
+  resolveTurnEffort,
   isAutoModeModelId,
   WORKSPACE_FEATURE_LABELS,
   type Effort,
@@ -267,9 +290,13 @@ import {
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
   isFreeBillingPlanTier,
+  isFreeOfChargePlanTier,
   normalizeBillingPlanTier,
   isValidIanaTimeZone,
   resolveMaxOutputTokens,
+  resolveModelOutputTokenLimit,
+  resolveTurnOutputTokens,
+  type ReasoningOutputInput,
   resolvePromptCachePrivacyClass,
   getDefaultModelFor,
   getDefaultAutoRoutingProfile,
@@ -479,11 +506,18 @@ import {
 import type { PastChatCitation } from '@agiworkforce/types';
 import {
   createSkillToolDefinition,
+  formatAutoLoadedSkill,
   formatSkillsForToolPrompt,
   SKILL_TOOL_NAME,
   type Skill,
 } from '@agiworkforce/skills';
-import { selectOfferedSkills } from './skill-offer';
+import {
+  modelNeedsPreloadedFormatSkill,
+  officeFormatsForTurn,
+  selectAutoLoadedFormatSkills,
+  selectSkillIndex,
+  skillIndexRidesOnTurn,
+} from './skill-offer';
 import {
   loadSelectableSkillCatalog,
   memoizeAsync,
@@ -510,6 +544,42 @@ import {
   type ModelSelection,
 } from './capability-preamble';
 import { createManagedOfficeFileToolDefinition } from '@/lib/services/managed-office-file-service';
+import {
+  createTranslationToolDefinition,
+  hasTranslationIntent,
+  TRANSLATION_CARD_KIND,
+  TRANSLATION_TOOL_NAME,
+} from '@/lib/services/translation-tool-service';
+import {
+  createTimeToolDefinition,
+  hasTimeIntent,
+  TIME_TOOL_NAME,
+} from '@/lib/services/time-tool-service';
+import {
+  createCurrencyToolDefinition,
+  CURRENCY_TOOL_NAME,
+  currencyToolEnabled,
+  hasCurrencyIntent,
+} from '@/lib/services/currency-tool-service';
+import {
+  createQuizToolDefinition,
+  hasQuizIntent,
+  QUIZ_CARD_KIND,
+  QUIZ_TOOL_NAME,
+} from '@/lib/services/quiz-tool-service';
+import {
+  createStockQuoteToolDefinition,
+  hasStockQuoteIntent,
+  resolveStockQuoteProvider,
+  STOCK_QUOTE_CARD_KIND,
+  STOCK_QUOTE_TOOL_NAME,
+} from '@/lib/services/stock-quote/stock-quote-tool-service';
+import {
+  createWeatherToolDefinition,
+  hasWeatherIntent,
+  WEATHER_TOOL_NAME,
+  weatherToolEnabled,
+} from '@/lib/services/weather-tool-service';
 import {
   createMapSearchToolDefinition,
   hasMapSearchIntent,
@@ -568,6 +638,7 @@ import {
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
+import { offeredForConversation, stableTurnToolsEnabled } from './stable-turn-tools';
 
 const ResearchDomainRulesSchema = z
   .array(
@@ -766,6 +837,7 @@ export const ChatCompletionRequestSchema = z
               type: z.enum(['search', 'read', 'analyze', 'synthesize', 'verify']),
               description: z.string().trim().min(1).max(500),
               status: z.enum(['pending', 'running', 'completed', 'failed']),
+              query: z.string().trim().min(1).max(500).optional(),
             }),
           )
           .max(50)
@@ -791,7 +863,7 @@ export const ChatCompletionRequestSchema = z
      * omission preserves discovery for older and third-party clients.
      */
     connector_tools_enabled: z.boolean().optional(),
-    work_mode: z.enum(CLOUD_WORK_MODES).optional(),
+    work_mode: z.enum(CLOUD_WORK_MODE_REQUESTS).optional(),
     agi_work_goal: AgiWorkGoalSchema.optional(),
     agi_work_plan: AgiWorkSuppliedPlanSchema.optional(),
     agi_work_plan_approval: z.boolean().optional(),
@@ -879,7 +951,11 @@ export const ChatCompletionRequestSchema = z
     }
   });
 
-export type ChatCompletionRequest = z.infer<typeof ChatCompletionRequestSchema>;
+export type ChatCompletionWireRequest = z.infer<typeof ChatCompletionRequestSchema>;
+
+export type ChatCompletionRequest = Omit<ChatCompletionWireRequest, 'work_mode'> & {
+  work_mode?: CloudWorkMode;
+};
 
 export function parseChatCompletionRequestBody(body: unknown) {
   return ChatCompletionRequestSchema.safeParse(
@@ -911,9 +987,17 @@ const RE_CODE_EXECUTION_SUBJECT =
 const RE_DATA_EXECUTION_ACTION = /\b(analyze|calculate|compute|process|plot|chart)\b/i;
 const RE_DATA_EXECUTION_SUBJECT = /\b(data|dataset|csv|spreadsheet|table|statistics?)\b/i;
 
-const RE_OFFICE_CREATION_ACTION = /\b(create|generate|make|prepare|produce|export|build)\b/i;
+// Editing a file made earlier in the chat needs the same tool: without it the
+// model answers that it cannot edit the workbook it just made.
+const RE_OFFICE_CREATION_ACTION =
+  /\b(create|generate|make|prepare|produce|export|build|update|edit|modify|change|revise|add|insert|append|remove|fix|correct|convert|reformat|put|save|write|give|turn|compile|organi[sz]e|draft|fill|format|send)\b/i;
 const RE_OFFICE_CREATION_ARTIFACT =
   /\.(docx|pptx|xlsx|pdf|csv)\b|\b(word document|powerpoint|slide deck|presentation|office file|excel|spreadsheet|workbook|pdf|csv)\b/i;
+// A file named as where the answer goes ("put them in a spreadsheet", "as a
+// Word document") asks for the file whatever the verb. Without the tool the
+// model can only say it cannot attach one.
+const RE_OFFICE_CREATION_DELIVERY =
+  /\b(?:in\s+(?:an?|the)\s+|(?:into|as|to)\s+(?:an?\s+|the\s+)?)(?:\.?(?:docx|pptx|xlsx|pdf|csv)|word doc(?:ument)?|powerpoint|slide deck|presentation|excel(?: file| sheet| workbook)?|spreadsheet|workbook|pdf|csv)\b/i;
 
 export type ImplicitManagedToolIntentContext = {
   prompt: string;
@@ -991,10 +1075,25 @@ export function applyImplicitManagedToolIntent(
 
   if (
     request.office_creation === undefined &&
-    RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
-    RE_OFFICE_CREATION_ARTIFACT.test(context.prompt)
+    ((RE_OFFICE_CREATION_ACTION.test(context.prompt) &&
+      RE_OFFICE_CREATION_ARTIFACT.test(context.prompt)) ||
+      RE_OFFICE_CREATION_DELIVERY.test(context.prompt))
   ) {
     request.office_creation = true;
+  }
+
+  const sandboxSurface =
+    context.surface === undefined || !IMPLICIT_SANDBOX_EXCLUDED_SURFACES.has(context.surface);
+  if (
+    request.office_creation === true &&
+    request.code_execution === undefined &&
+    sandboxSurface &&
+    !hasExplicitCodeExecutionOptOut(context.prompt) &&
+    !isFreeOfChargePlanTier(normalizeBillingPlanTier(context.planTier)) &&
+    officeTurnsUseSandbox() &&
+    e2bProvisioningReady()
+  ) {
+    request.code_execution = true;
   }
 
   const hasExplicitCodeExecutionIntent =
@@ -1019,12 +1118,14 @@ export function applyImplicitManagedToolIntent(
  * reaches this runtime either from a client that executes the tools it declares,
  * which is tool-calling agentic work, or as plain text, which is ordinary chat.
  * Routing it as a task this runtime cannot serve answered every such prompt with
- * a model-availability error.
+ * a model-availability error. A picture request is the same: a chat turn cannot
+ * dispatch the media harness, so the chat model makes it with the image tools.
  */
 function taskTypeServedByWebRuntime(
   taskType: RoutingTaskType,
   request: Pick<ChatCompletionRequest, 'tools'>,
 ): RoutingTaskType {
+  if (taskType === 'image_generation') return 'general';
   if (runtimeProfileImplementsTask(MANAGED_CLOUD_RUNTIME_PROFILE_ID, taskType)) return taskType;
   return (request.tools?.length ?? 0) > 0 ? 'agentic' : 'general';
 }
@@ -1063,10 +1164,9 @@ export function applyManagedSkillSelection(
     ...(request.tools ?? []).filter((tool) => tool.function.name !== 'skill'),
     createSkillToolDefinition(),
   ];
-  request.tool_choice = {
-    type: 'function',
-    function: { name: SKILL_TOOL_NAME },
-  };
+  if (modelAcceptsForcedToolChoice(request.model)) {
+    request.tool_choice = forcedFunctionToolChoice(SKILL_TOOL_NAME);
+  }
   return { ok: true };
 }
 
@@ -1076,36 +1176,101 @@ export type ImplicitManagedSkillOfferContext = {
   prompt: string;
   surface: CloudChatSurface;
   toolsCapable: boolean;
+  preloadFormatSkill: boolean;
   loadCatalog: () => Promise<readonly Skill[]>;
 };
 
+export type ImplicitManagedSkillOffer = {
+  indexed: string[];
+  indexText: string;
+  preloaded: string[];
+  turnMessage: ChatCompletionRequest['messages'][number] | null;
+};
+
+const NO_IMPLICIT_SKILL_OFFER: ImplicitManagedSkillOffer = {
+  indexed: [],
+  indexText: '',
+  preloaded: [],
+  turnMessage: null,
+};
+
+/**
+ * Picks the skill index and, for a model that does not chain tool calls, the
+ * preloaded format skill body, which goes in now as a message the caller marks
+ * as per-turn. The index waits for `attachSkillIndexToToolTurn`, once the
+ * turn's own tools are known.
+ */
 export async function applyImplicitManagedSkillOffer(
   request: ChatCompletionRequest,
   context: ImplicitManagedSkillOfferContext,
-): Promise<string[]> {
-  if (request.skill_name) return [];
-  if (!context.toolsCapable) return [];
-  if (SKILL_OFFER_EXCLUDED_SURFACES.has(context.surface)) return [];
-  if (request.tool_choice !== undefined) return [];
-  if (!context.prompt.trim()) return [];
+): Promise<ImplicitManagedSkillOffer> {
+  if (request.skill_name) return NO_IMPLICIT_SKILL_OFFER;
+  if (!context.toolsCapable) return NO_IMPLICIT_SKILL_OFFER;
+  if (SKILL_OFFER_EXCLUDED_SURFACES.has(context.surface)) return NO_IMPLICIT_SKILL_OFFER;
+  if (request.tool_choice !== undefined) return NO_IMPLICIT_SKILL_OFFER;
 
   let catalog: readonly Skill[];
   try {
     catalog = await context.loadCatalog();
   } catch (error) {
-    if (error instanceof SkillCatalogUnavailableError) return [];
+    if (error instanceof SkillCatalogUnavailableError) return NO_IMPLICIT_SKILL_OFFER;
     throw error;
   }
 
-  const relevant = selectOfferedSkills(catalog, context.prompt);
-  if (relevant.length === 0) return [];
+  const index = selectSkillIndex(catalog);
+  const preloaded =
+    context.preloadFormatSkill && request.office_creation === true
+      ? selectAutoLoadedFormatSkills(
+          catalog,
+          officeFormatsForTurn(context.prompt, request.office_format),
+        )
+      : [];
+  if (index.listed.length === 0 && preloaded.length === 0) return NO_IMPLICIT_SKILL_OFFER;
 
-  request.messages.unshift({ role: 'system', content: formatSkillsForToolPrompt(relevant) });
-  request.tools = [
-    ...(request.tools ?? []).filter((tool) => tool.function.name !== SKILL_TOOL_NAME),
+  const turnMessage: ImplicitManagedSkillOffer['turnMessage'] =
+    preloaded.length > 0
+      ? {
+          role: 'system',
+          content: preloaded
+            .map(({ skill, format }) =>
+              formatAutoLoadedSkill(skill, `this turn creates a .${format} file`),
+            )
+            .join('\n\n'),
+        }
+      : null;
+  if (turnMessage) request.messages.unshift(turnMessage);
+  return {
+    indexed: index.listed.map((skill) => skill.name),
+    indexText: index.text,
+    preloaded: preloaded.map((entry) => entry.skill.name),
+    turnMessage,
+  };
+}
+
+/**
+ * Puts the skill index and the skill tool on a turn whose tools already run
+ * the tool loop. The index is an unmarked system message at the front of the
+ * static messages, so it sits in the cached prefix right after the preamble.
+ */
+export function attachSkillIndexToToolTurn(
+  offer: Pick<ImplicitManagedSkillOffer, 'indexText'>,
+  messages: ProcessedRequest['llmRequest']['messages'],
+  tools: unknown[] | undefined,
+): unknown[] | undefined {
+  if (!offer.indexText || !skillIndexRidesOnTurn(tools)) return tools;
+  messages.unshift({
+    role: 'system',
+    content: offer.indexText,
+    multimodal_content: undefined,
+    tool_calls: undefined,
+    tool_call_id: undefined,
+  });
+  return [
+    ...(tools ?? []).filter(
+      (tool) => (tool as { function?: { name?: unknown } }).function?.name !== SKILL_TOOL_NAME,
+    ),
     createSkillToolDefinition(),
   ];
-  return relevant.map((skill) => skill.name);
 }
 
 const AMBIENT_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
@@ -1129,6 +1294,7 @@ export function applyMemoryToolCapability(
     isTemporary: boolean;
     ambientToolsAllowed: boolean;
     userMessage: string;
+    stableTools?: boolean;
   },
 ): void {
   if (
@@ -1141,7 +1307,7 @@ export function applyMemoryToolCapability(
     request.personalization === false ||
     request.memory_command !== undefined ||
     !AMBIENT_TOOL_SURFACES.has(params.surface) ||
-    !asksForMemory(params.userMessage)
+    !offeredForConversation(params.stableTools === true, () => asksForMemory(params.userMessage))
   ) {
     return;
   }
@@ -1204,10 +1370,15 @@ export function applyScheduleToolCapability(
     ambientToolsAllowed: boolean;
     schedulesAllowed: boolean;
     userMessage: string;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (!params.schedulesAllowed || !scheduleToolSurfaceEligible(request, params)) return null;
-  if (!asksForSchedule(params.userMessage)) return null;
+  if (
+    !offeredForConversation(params.stableTools === true, () => asksForSchedule(params.userMessage))
+  ) {
+    return null;
+  }
   const definition = scheduleToolDefinition();
   request.tools = [
     ...(request.tools ?? []).filter((tool) => !isScheduleTool(tool.function.name)),
@@ -1243,10 +1414,17 @@ export function applyPluginDraftToolCapability(
     ambientToolsAllowed: boolean;
     pluginDraftsAllowed: boolean;
     userMessage: string;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (!params.pluginDraftsAllowed || !pluginDraftToolSurfaceEligible(request, params)) return null;
-  if (!asksForPluginDraft(params.userMessage)) return null;
+  if (
+    !offeredForConversation(params.stableTools === true, () =>
+      asksForPluginDraft(params.userMessage),
+    )
+  ) {
+    return null;
+  }
   const definition = pluginDraftToolDefinition();
   request.tools = [
     ...(request.tools ?? []).filter((tool) => !isPluginDraftTool(tool.function.name)),
@@ -1273,6 +1451,7 @@ export function applyClarifyCardCapability(
     toolsCapable: boolean;
     userMessage: string;
     hasAttachment: boolean;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
@@ -1281,12 +1460,14 @@ export function applyClarifyCardCapability(
     !request.stream ||
     request.research === true ||
     !request.x_interactive_cards?.supported.includes('clarify.v1') ||
-    !turnWarrantsClarifyTool({
-      userMessage: params.userMessage,
-      hasAttachment: params.hasAttachment,
-      research: false,
-      agiWork: request.work_mode === 'agiwork',
-    })
+    !offeredForConversation(params.stableTools === true, () =>
+      turnWarrantsClarifyTool({
+        userMessage: params.userMessage,
+        hasAttachment: params.hasAttachment,
+        research: false,
+        agiWork: request.work_mode === 'agiwork',
+      }),
+    )
   ) {
     return null;
   }
@@ -1329,6 +1510,7 @@ export function applyMapSearchCardCapability(
      * a second tool choice and ending the turn on a card with no answer.
      */
     placesSearchOffered: boolean;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
@@ -1336,8 +1518,8 @@ export function applyMapSearchCardCapability(
     !params.toolsCapable ||
     !request.stream ||
     !request.x_interactive_cards?.supported.includes('map-search.v1') ||
-    params.placesSearchOffered ||
-    !hasMapSearchIntent(params.userMessage)
+    (params.stableTools !== true &&
+      (params.placesSearchOffered || !hasMapSearchIntent(params.userMessage)))
   ) {
     return null;
   }
@@ -1345,13 +1527,156 @@ export function applyMapSearchCardCapability(
     ...(request.tools ?? []).filter((tool) => tool.function.name !== MAP_SEARCH_TOOL_NAME),
     createMapSearchToolDefinition(),
   ];
-  if (request.tool_choice === undefined) {
-    request.tool_choice = {
-      type: 'function',
-      function: { name: MAP_SEARCH_TOOL_NAME },
-    };
+  return { name: MAP_SEARCH_TOOL_NAME, fitsTurn: !params.placesSearchOffered };
+}
+
+type CardToolOfferParams = {
+  surface: CloudChatSurface;
+  toolsCapable: boolean;
+  userMessage: string;
+  stableTools?: boolean;
+};
+
+/**
+ * Live weather: offered, not forced, when the turn talks about the weather, so a
+ * forecast or a weather-dependent plan uses real figures instead of a web search
+ * or a guess. The result renders as an answer card.
+ */
+export function applyWeatherToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !weatherToolEnabled() ||
+    !offeredForConversation(params.stableTools === true, () => hasWeatherIntent(params.userMessage))
+  ) {
+    return null;
   }
-  return { name: MAP_SEARCH_TOOL_NAME, fitsTurn: true };
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== WEATHER_TOOL_NAME),
+    createWeatherToolDefinition(),
+  ];
+  return { name: WEATHER_TOOL_NAME, fitsTurn: true };
+}
+
+/**
+ * Live stock quotes: offered when the turn asks about a stock and a market-data
+ * provider is configured. The result renders as a stock card.
+ */
+/** A compact translation card (one copyable row per language, romanization) for a translate request. */
+export function applyTranslationToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(TRANSLATION_CARD_KIND) !== true ||
+    !offeredForConversation(params.stableTools === true, () =>
+      hasTranslationIntent(params.userMessage),
+    )
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== TRANSLATION_TOOL_NAME),
+    createTranslationToolDefinition(),
+  ];
+  return { name: TRANSLATION_TOOL_NAME, fitsTurn: true };
+}
+
+/** A world-clock card for local-time and time-zone questions. */
+export function applyTimeToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !offeredForConversation(params.stableTools === true, () => hasTimeIntent(params.userMessage))
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== TIME_TOOL_NAME),
+    createTimeToolDefinition(),
+  ];
+  return { name: TIME_TOOL_NAME, fitsTurn: true };
+}
+
+/** A currency converter card, with live reference rates, for an exchange-rate question. */
+export function applyCurrencyToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !currencyToolEnabled() ||
+    !offeredForConversation(params.stableTools === true, () =>
+      hasCurrencyIntent(params.userMessage),
+    )
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== CURRENCY_TOOL_NAME),
+    createCurrencyToolDefinition(),
+  ];
+  return { name: CURRENCY_TOOL_NAME, fitsTurn: true };
+}
+
+/** An interactive quiz card when the turn asks for a quiz, flashcards or to be tested. */
+export function applyQuizToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(QUIZ_CARD_KIND) !== true ||
+    !offeredForConversation(params.stableTools === true, () => hasQuizIntent(params.userMessage))
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== QUIZ_TOOL_NAME),
+    createQuizToolDefinition(),
+  ];
+  return { name: QUIZ_TOOL_NAME, fitsTurn: true };
+}
+
+export function applyStockQuoteToolCapability(
+  request: ChatCompletionRequest,
+  params: CardToolOfferParams,
+): TurnToolOffer {
+  if (
+    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
+    !params.toolsCapable ||
+    request.stream !== true ||
+    request.x_interactive_cards?.supported.includes(STOCK_QUOTE_CARD_KIND) !== true ||
+    !offeredForConversation(params.stableTools === true, () =>
+      hasStockQuoteIntent(params.userMessage),
+    ) ||
+    resolveStockQuoteProvider() === null
+  ) {
+    return null;
+  }
+  request.tools = [
+    ...(request.tools ?? []).filter((tool) => tool.function.name !== STOCK_QUOTE_TOOL_NAME),
+    createStockQuoteToolDefinition(),
+  ];
+  return { name: STOCK_QUOTE_TOOL_NAME, fitsTurn: true };
 }
 
 const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
@@ -1368,6 +1693,7 @@ export function applyItineraryToolCapability(
     toolsCapable: boolean;
     userMessage: string;
     placesAvailable: boolean;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
@@ -1376,7 +1702,7 @@ export function applyItineraryToolCapability(
     !request.stream ||
     !params.placesAvailable ||
     !request.x_interactive_cards?.supported.includes(ITINERARY_CARD_KIND) ||
-    !asksForItinerary(params.userMessage)
+    !offeredForConversation(params.stableTools === true, () => asksForItinerary(params.userMessage))
   ) {
     return null;
   }
@@ -1388,15 +1714,51 @@ export function applyItineraryToolCapability(
   return { name: definition.function.name, fitsTurn: true };
 }
 
+/**
+ * The live cards this surface and account can show, for the capability
+ * overview: the same gates as each card's own offer, without the intent check,
+ * so "what can you do" names a card only when a request for it would get one.
+ * Recipe and news cards are drawn by the web client from the reply itself.
+ */
+export function liveCardFacts(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean; placesAvailable: boolean },
+): string[] {
+  if (!CARD_TOOL_SURFACES.has(params.surface) || !params.toolsCapable || request.stream !== true) {
+    return [];
+  }
+  const supported = request.x_interactive_cards?.supported ?? [];
+  const answerUi = params.surface !== 'desktop' && supported.includes(ANSWER_UI_CARD_KIND);
+  const cards: string[] = [];
+  if (answerUi && weatherToolEnabled()) cards.push('weather');
+  if (
+    params.surface !== 'desktop' &&
+    supported.includes(STOCK_QUOTE_CARD_KIND) &&
+    resolveStockQuoteProvider() !== null
+  ) {
+    cards.push('stocks');
+  }
+  if (answerUi && currencyToolEnabled()) cards.push('currency');
+  if (answerUi) cards.push('world_time', 'translation');
+  if (params.surface !== 'desktop' && supported.includes(QUIZ_CARD_KIND)) cards.push('quiz');
+  if (params.placesAvailable && supported.includes(ITINERARY_CARD_KIND)) cards.push('places');
+  if (supported.includes(PRODUCT_COMPARISON_CARD_KIND)) cards.push('product_comparison');
+  if (params.surface === 'web') cards.push('recipe', 'news');
+  return cards;
+}
+
 export function placesToolOffer(params: {
   surface: CloudChatSurface;
   requirement: PlacesRequirement;
   toolsCapable: boolean;
   stream: boolean | undefined;
   backendConfigured: boolean;
+  stableTools?: boolean;
 }): TurnToolOffer {
   if (!params.toolsCapable || params.stream !== true || !params.backendConfigured) return null;
-  if (!params.requirement.offered) return null;
+  const offeredToConversation =
+    params.stableTools === true && CARD_TOOL_SURFACES.has(params.surface);
+  if (!offeredToConversation && !params.requirement.offered) return null;
   return { name: placesSearchToolDef().function.name, fitsTurn: true };
 }
 
@@ -1407,6 +1769,7 @@ export function productComparisonOffer(
     toolsCapable: boolean;
     userMessage: string;
     tools: readonly unknown[] | undefined;
+    stableTools?: boolean;
   },
 ): TurnToolOffer {
   if (
@@ -1415,7 +1778,9 @@ export function productComparisonOffer(
     request.stream !== true ||
     classifyAttachedSearchTool(params.tools) === null ||
     request.x_interactive_cards?.supported.includes(PRODUCT_COMPARISON_CARD_KIND) !== true ||
-    !asksForProductComparison(params.userMessage)
+    !offeredForConversation(params.stableTools === true, () =>
+      asksForProductComparison(params.userMessage),
+    )
   ) {
     return null;
   }
@@ -1427,14 +1792,20 @@ export function imageToolsForTurn(
   params: {
     surface: CloudChatSurface;
     toolsCapable: boolean;
+    toolsConfirmed?: boolean;
     planTier: string | null | undefined;
     userMessage: string;
     hasSourceImage?: boolean;
   },
 ): ReturnType<typeof imageChatToolDefinitions> {
-  const intent = classifyImageToolIntent(params.userMessage);
+  const intent =
+    params.toolsConfirmed === true
+      ? null
+      : classifyImageToolIntent(params.userMessage, {
+          conversationHasImage: params.hasSourceImage === true,
+        });
   if (
-    intent === null ||
+    (params.toolsConfirmed !== true && intent === null) ||
     !params.toolsCapable ||
     request.stream !== true ||
     request.x_interactive_cards?.supported.includes(IMAGE_CARD_KIND) !== true
@@ -1442,15 +1813,15 @@ export function imageToolsForTurn(
     return [];
   }
   const offer = imageChatToolOffer(params.planTier, params.surface);
-  return offer
-    ? imageChatToolDefinitions(offer).filter(
-        (tool) =>
-          (tool.function.name === GENERATE_IMAGE_TOOL_NAME &&
-            imageToolIntentAllows(intent, 'generate', params.hasSourceImage === true)) ||
-          (tool.function.name === EDIT_IMAGE_TOOL_NAME &&
-            imageToolIntentAllows(intent, 'edit', params.hasSourceImage === true)),
-      )
-    : [];
+  if (!offer) return [];
+  if (params.toolsConfirmed === true) return imageChatToolDefinitions(offer);
+  return imageChatToolDefinitions(offer).filter(
+    (tool) =>
+      (tool.function.name === GENERATE_IMAGE_TOOL_NAME &&
+        imageToolIntentAllows(intent, 'generate', params.hasSourceImage === true)) ||
+      (tool.function.name === EDIT_IMAGE_TOOL_NAME &&
+        imageToolIntentAllows(intent, 'edit', params.hasSourceImage === true)),
+  );
 }
 
 export function validationRefusalMessage(error: z.ZodError): string {
@@ -1460,14 +1831,21 @@ export function validationRefusalMessage(error: z.ZodError): string {
   return path === '' ? issue.message : `${path}: ${issue.message}`;
 }
 
-export function applyWorkMode(chatRequest: ChatCompletionRequest): void {
+export function applyWorkMode(
+  chatRequest: ChatCompletionRequest,
+  options: { autoPromoted?: boolean } = {},
+): void {
   if (chatRequest.work_mode !== 'agiwork') return;
 
-  const excluded = new Set(chatRequest.agi_work_goal?.excludedTools ?? []);
   chatRequest.stream = true;
-  chatRequest.web_search = !excluded.has('web_search');
-  chatRequest.web_fetch = !excluded.has('web_search');
-  chatRequest.code_execution = !excluded.has('code_execution');
+  // A turn the server promoted keeps the chat turn's tools and holds, so Work
+  // can never be refused for usage the person did not ask to spend.
+  if (!options.autoPromoted) {
+    const excluded = new Set(chatRequest.agi_work_goal?.excludedTools ?? []);
+    chatRequest.web_search = !excluded.has('web_search');
+    chatRequest.web_fetch = !excluded.has('web_search');
+    chatRequest.code_execution = !excluded.has('code_execution');
+  }
   chatRequest.messages.unshift({
     role: 'system',
     content:
@@ -1617,6 +1995,14 @@ export type ProcessedRequest = {
   estimatedPromptTokens: number;
   maxTokens: number;
   responseBudget?: ResponseBudgetPlan;
+  /** The prompt versions this turn served, as the routing decision recorded them. */
+  promptIds?: readonly string[];
+  /** `maxTokens` includes room for the reasoning the request asks for, not only the answer. */
+  reasoningRoomInOutputCap?: boolean;
+  /** The effort the person picked; `llmRequest.effort` is what this turn sends. */
+  requestedEffort?: Effort;
+  /** What this turn may read from the web; absent on requests built outside the processor. */
+  webAllowance?: TurnWebAllowance;
   usedFallback: boolean;
   fallbackReason: string | undefined;
   originalModel: string;
@@ -1662,6 +2048,7 @@ export type ProcessedRequest = {
    */
   freeLane?: FreeLanePlan;
   routeLane?: RouteLane;
+  workModeResolution?: TurnWorkModeResolution;
   routePlanId?: string;
   retries?: number;
   resolvedTaskType: RoutingTaskType;
@@ -1958,6 +2345,25 @@ export function buildThinkingConfig({
   return {
     type: 'enabled',
     budget_tokens: typeof budgetMax === 'number' ? Math.min(preset, budgetMax) : preset,
+  };
+}
+
+/**
+ * The reasoning a turn's output cap must make room for, or null when the cap
+ * stays the answer ceiling: a Free, promotion or free-lane turn keeps the cap
+ * its allowance was sized on, and a caller that sent its own cap owns it.
+ */
+export function reasoningOutputRoomFor(input: {
+  callerSetOutputCap: boolean;
+  freeTurn: boolean;
+  effort: Effort | undefined;
+  thinking: { type: string; budget_tokens?: number } | undefined;
+}): ReasoningOutputInput | null {
+  if (input.freeTurn || input.callerSetOutputCap) return null;
+  return {
+    effort: input.effort,
+    thinkingType: input.thinking?.type,
+    thinkingBudgetTokens: input.thinking?.budget_tokens,
   };
 }
 
@@ -2560,11 +2966,100 @@ export function resolveNativeSearchMaxUses(researchMode: boolean): number {
   return envInt('AGI_NATIVE_SEARCH_MAX_USES', fallback, 1, 50);
 }
 
+const DEEP_WEB_EFFORTS: ReadonlySet<string> = new Set(['high', 'xhigh', 'max']);
+const DEEP_WEB_SEARCHES = 8;
+const DEEP_WEB_PAGE_FETCHES = 12;
+const FOCUSED_SEARCH_RESULTS = 2;
+
+/**
+ * Which search a turn that earned the research allowance uses: the function
+ * tool (every chat turn's default), provider-hosted search for every turn, or
+ * hosted search only for research-allowance turns. `AGI_CHAT_SEARCH_PATH`
+ * sets it so the same prompt can be measured both ways.
+ */
+const CHAT_SEARCH_PATH_SETTINGS = ['function', 'hosted', 'hosted_for_research'] as const;
+type ChatSearchPathSetting = (typeof CHAT_SEARCH_PATH_SETTINGS)[number];
+
+function chatSearchPathSetting(): ChatSearchPathSetting {
+  const raw = process.env['AGI_CHAT_SEARCH_PATH'];
+  return CHAT_SEARCH_PATH_SETTINGS.find((setting) => setting === raw) ?? 'function';
+}
+
+/** How much of the web one turn may read: searches of either kind, and pages opened. */
+export interface TurnWebAllowance {
+  nativeSearches: number;
+  functionSearches: number;
+  pageFetches: number;
+  /** How much page text a provider-hosted search hands the model per call. */
+  hostedSearchContext: 'low' | 'medium' | 'high';
+  /** The search a chat turn is offered; deep research always keeps hosted search. */
+  searchPath: 'function' | 'hosted';
+  /**
+   * Results one function search returns. A chat turn gets a focused few and
+   * reaches breadth by searching again within its allowance; deep research
+   * and AGI Work keep the full page per call.
+   */
+  resultsPerSearch: number;
+}
+
+/**
+ * A paid turn that asks for research, or for high reasoning or more, reads
+ * about as many sources as the leaders do for the same ask (9 and 11 pages on
+ * the 2026-11-26 comparison prompt). Every other turn, Free and promotion
+ * included, keeps the allowance it had. Function searches are reserved per
+ * call before they run and opened pages are input tokens each step's hold
+ * covers; provider-hosted searches are settled after the turn, as before.
+ */
+export function resolveTurnWebAllowance(input: {
+  researchMode: boolean;
+  agiWork: boolean;
+  freeTurn: boolean;
+  effort: string | undefined;
+  researchTask: boolean;
+}): TurnWebAllowance {
+  const deep =
+    !input.freeTurn &&
+    (input.researchTask || (input.effort !== undefined && DEEP_WEB_EFFORTS.has(input.effort)));
+  const setting = chatSearchPathSetting();
+  const base: TurnWebAllowance = {
+    nativeSearches: resolveNativeSearchMaxUses(input.researchMode),
+    functionSearches: input.agiWork
+      ? WEB_SEARCH_MAX_CALLS_PER_AGI_WORK_TURN
+      : WEB_SEARCH_MAX_CALLS_PER_TURN,
+    pageFetches: input.agiWork
+      ? URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN
+      : URL_FETCH_MAX_CALLS_PER_TURN,
+    hostedSearchContext: input.researchMode ? 'high' : 'low',
+    searchPath:
+      setting === 'hosted' || (setting === 'hosted_for_research' && deep) ? 'hosted' : 'function',
+    resultsPerSearch:
+      input.researchMode || input.agiWork ? WEB_SEARCH_MAX_RESULTS : FOCUSED_SEARCH_RESULTS,
+  };
+  if (!deep) return base;
+  const searches = envInt('AGI_DEEP_WEB_SEARCH_MAX_USES', DEEP_WEB_SEARCHES, 1, 50);
+  return {
+    nativeSearches: Math.max(base.nativeSearches, searches),
+    functionSearches: Math.max(base.functionSearches, searches),
+    pageFetches: Math.max(
+      base.pageFetches,
+      envInt('AGI_DEEP_WEB_PAGE_FETCH_MAX_CALLS', DEEP_WEB_PAGE_FETCHES, 1, 50),
+    ),
+    hostedSearchContext: input.researchMode ? 'high' : 'medium',
+    searchPath: base.searchPath,
+    resultsPerSearch: base.resultsPerSearch,
+  };
+}
+
 export function appendWebSearchTool(
   providerLower: string,
   tools: unknown[] | undefined,
   caps: { search?: boolean } | undefined,
-  options: { researchMode?: boolean; googleGroundingPoolAvailable?: boolean } = {},
+  options: {
+    researchMode?: boolean;
+    googleGroundingPoolAvailable?: boolean;
+    nativeSearches?: number;
+    hostedSearchContext?: TurnWebAllowance['hostedSearchContext'];
+  } = {},
 ): unknown[] | undefined {
   if (!(caps?.search ?? true)) return tools;
   if (providerLower === 'anthropic') {
@@ -2574,7 +3069,8 @@ export function appendWebSearchTool(
         type: 'web_search_20260209',
         name: 'web_search',
         allowed_callers: ['direct'],
-        max_uses: resolveNativeSearchMaxUses(options.researchMode ?? false),
+        max_uses:
+          options.nativeSearches ?? resolveNativeSearchMaxUses(options.researchMode ?? false),
       },
     ];
   }
@@ -2585,7 +3081,15 @@ export function appendWebSearchTool(
     return [...(tools ?? []), { google_search: {} }];
   }
   if (providerLower === 'openai') {
-    return [...(tools ?? []), { type: 'web_search' }];
+    return [
+      ...(tools ?? []),
+      {
+        type: 'web_search',
+        ...(options.hostedSearchContext
+          ? { search_context_size: options.hostedSearchContext }
+          : {}),
+      },
+    ];
   }
   return tools;
 }
@@ -2604,6 +3108,7 @@ export function resolveWebFetchTools({
   toolsCapable,
   stream,
   nativeFetchPermitted = true,
+  pageFetches,
 }: {
   providerLower: string;
   model: string;
@@ -2611,6 +3116,7 @@ export function resolveWebFetchTools({
   toolsCapable: boolean;
   stream: boolean | undefined;
   nativeFetchPermitted?: boolean;
+  pageFetches?: number;
 }): unknown[] | undefined {
   if (!toolsCapable) return tools;
 
@@ -2621,7 +3127,12 @@ export function resolveWebFetchTools({
   ) {
     return [
       ...(tools ?? []),
-      { type: 'web_fetch_20260209', name: 'web_fetch', allowed_callers: ['direct'] },
+      {
+        type: 'web_fetch_20260209',
+        name: 'web_fetch',
+        allowed_callers: ['direct'],
+        ...(pageFetches !== undefined ? { max_uses: pageFetches } : {}),
+      },
     ];
   }
 
@@ -2642,6 +3153,26 @@ export function resolveWebFetchTools({
  * production, so the tool is never offered as a promise the server can't back
  * up).
  */
+/**
+ * A chat turn searches through the configured backend's function tool rather
+ * than the provider-hosted search. Hosted search runs one query at a time inside
+ * the model's reasoning (two searches took about 8.5 s before the first word,
+ * measured 2026-11-26), while the function tool lets one step issue several
+ * queries at once and each returns in about a second. Deep research keeps the
+ * hosted search and its larger budget. AGI_WEB_SEARCH_PREFER_NATIVE=1 restores
+ * hosted search for every turn.
+ */
+export function preferFunctionWebSearch(input: {
+  researchMode: boolean;
+  stream: boolean | undefined;
+  backendConfigured: boolean;
+  searchPath?: TurnWebAllowance['searchPath'];
+}): boolean {
+  if (process.env['AGI_WEB_SEARCH_PREFER_NATIVE'] === '1') return false;
+  if (input.searchPath === 'hosted') return false;
+  return !input.researchMode && input.stream === true && input.backendConfigured;
+}
+
 export function shouldOfferGenericWebSearchTool({
   providerLower,
   toolsCapable,
@@ -2891,6 +3422,23 @@ export function autoModelMove(
   return { movedFromModel: priorModelKey, movedReason: routeDecision.reason ?? null };
 }
 
+/** A model the caller named that only a higher plan includes. */
+function modelNotOnPlanResponse(model: string): NextResponse {
+  const requiredTierKey = getMinimumRequiredTier(model) ?? 'pro';
+  const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
+  return NextResponse.json(
+    {
+      error: {
+        message: `Model ${model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
+        type: 'invalid_request_error',
+        code: 'model_not_available',
+        requiredTier: requiredTierKey,
+      },
+    },
+    { status: 403 },
+  );
+}
+
 function checkModelTierAccess(model: string, subscriptionTier: string): boolean {
   const allowed = canAccessModel(model, subscriptionTier);
   if (!allowed && !isFreeBillingPlanTier(subscriptionTier.toLowerCase())) {
@@ -3040,7 +3588,7 @@ async function planLimitContext(input: {
   }
 }
 
-export const BILLING_PERIOD_NOT_RENEWED_CODE = 'billing_period_not_renewed';
+export { BILLING_PERIOD_NOT_RENEWED_CODE };
 
 /** True when the plan's paid period has ended and no credit account covers now. */
 export function billingPeriodLapsed(
@@ -3063,7 +3611,7 @@ export function handleBillingPeriodLapsed(subscription?: SubscriptionInfo): Next
       })
     : null;
   const error = new ManagedUsageRequestError(
-    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes; otherwise check Settings > Billing.`,
+    `Your plan's billing period ended${ended ? ` on ${ended}` : ''} and has not renewed yet, so there are no credits to use. If you just renewed, try again in a few minutes.`,
     402,
     BILLING_PERIOD_NOT_RENEWED_CODE,
   );
@@ -3512,7 +4060,34 @@ async function processAdmittedRequest(
 
   const managedRequestHash = fingerprintManagedUsageRequest(validationResult.data);
 
-  const chatRequest = validationResult.data;
+  const { work_mode: requestedWorkMode, ...wireRequest } = validationResult.data;
+  const requestedUserMessage = wireRequest.messages
+    .filter((message) => message.role === 'user')
+    .at(-1);
+  const requestedUserText = requestedUserMessage
+    ? extractTextContent(requestedUserMessage.content)
+    : '';
+  let workModeResolution = resolveTurnWorkMode({
+    requested: requestedWorkMode,
+    lastUserText: requestedUserText,
+    planTier: subscription.plan_tier,
+    workspaceAllowsWork: workspaceControls?.featureAccess.work !== false,
+    research: wireRequest.research === true,
+  });
+  const chatRequest: ChatCompletionRequest = {
+    ...wireRequest,
+    ...(workModeResolution.resolved ? { work_mode: workModeResolution.resolved } : {}),
+  };
+  if (workModeResolution.autoPromoted) {
+    const goal = autoWorkGoal(requestedUserText);
+    if (goal) chatRequest.agi_work_goal = goal;
+  }
+  const demoteAutoWork = (): void => {
+    if (!workModeResolution.autoPromoted) return;
+    workModeResolution = demoteAutoPromotedWork(workModeResolution);
+    chatRequest.work_mode = 'chat';
+    delete chatRequest.agi_work_goal;
+  };
   if (
     chatRequest.caller_tool_handoff_version !== undefined &&
     chatRequest.caller_tool_max_steps === undefined
@@ -3692,6 +4267,25 @@ async function processAdmittedRequest(
   creditBalancePromise?.catch(() => {});
 
   const chatSurface = resolveAuthenticatedSurface(request, auth);
+  if (workModeResolution.autoPromoted) {
+    const { organizationId: autoWorkWorkspaceId } = await scopedDbPromise;
+    const autoWorkGate = await readKillSwitchGate(
+      buildFlagSubject(request, {
+        userId,
+        workspaceId: autoWorkWorkspaceId,
+        role: null,
+        plan: subscription.plan_tier,
+        surface: chatSurface,
+      }),
+    ).catch(() => null);
+    if (
+      !autoWorkGate ||
+      autoWorkGate.tenantLockedDown ||
+      !autoWorkGate.capabilityAllowed(WORK_CAPABILITY)
+    ) {
+      demoteAutoWork();
+    }
+  }
   if (chatRequest.speed === 'fast') {
     const { organizationId: fastWorkspaceId } = await scopedDbPromise;
     const fastSubject = buildFlagSubject(request, {
@@ -4403,6 +4997,7 @@ async function processAdmittedRequest(
       };
     }
 
+    demoteAutoWork();
     if (isFreeTierBlockedAddOn(chatRequest)) {
       return {
         ok: false,
@@ -4421,7 +5016,7 @@ async function processAdmittedRequest(
     }
   }
 
-  applyWorkMode(chatRequest);
+  applyWorkMode(chatRequest, { autoPromoted: workModeResolution.autoPromoted });
 
   for (let mi = 0; mi < chatRequest.messages.length; mi++) {
     const msg = chatRequest.messages[mi]!;
@@ -4951,6 +5546,17 @@ async function processAdmittedRequest(
         ),
       };
     }
+    // Routing refuses a named model the plan does not include before the plan
+    // check below runs, so name the plan here rather than a generic refusal.
+    if (
+      routeDecision.code === 'explicit_model_ineligible' &&
+      !ownership.selectedRouteId &&
+      !freeTrialEnabled &&
+      !isAutoModeModelId(requestedModel) &&
+      !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
+    ) {
+      return { ok: false, response: modelNotOnPlanResponse(chatRequest.model) };
+    }
     logger.warn(
       {
         userId,
@@ -5333,21 +5939,9 @@ async function processAdmittedRequest(
     !isAutoModeModelId(requestedModel) &&
     !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
   ) {
-    const requiredTierKey = getMinimumRequiredTier(chatRequest.model) ?? 'pro';
-    const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
     return {
       ok: false,
-      response: NextResponse.json(
-        {
-          error: {
-            message: `Model ${chatRequest.model} is on the ${requiredPlan} plan, not yours. Choose a model your plan includes. ${PAID_UPGRADE_ACCESS_NOTE}`,
-            type: 'invalid_request_error',
-            code: 'model_not_available',
-            requiredTier: requiredTierKey,
-          },
-        },
-        { status: 403 },
-      ),
+      response: modelNotOnPlanResponse(chatRequest.model),
     };
   }
 
@@ -5361,6 +5955,7 @@ async function processAdmittedRequest(
 
   const preSkillMessageCount = chatRequest.messages.length;
   let selectedSkill: Skill | null = null;
+  let skillOffer: ImplicitManagedSkillOffer = NO_IMPLICIT_SKILL_OFFER;
   const loadSkillInstallOverrides = (): Promise<SkillInstallOverrides> =>
     skillInstallOverridesPromise;
   const loadSkillCatalog = async (
@@ -5439,22 +6034,26 @@ async function processAdmittedRequest(
       };
     }
   } else if (!workspaceControls || workspaceControls.featureAccess.skills) {
-    const offeredSkills = await timePhase(CHAT_TURN_PHASE.skillCatalog, () =>
+    skillOffer = await timePhase(CHAT_TURN_PHASE.skillCatalog, () =>
       applyImplicitManagedSkillOffer(chatRequest, {
         prompt: lastUserText,
         surface: chatSurface,
         toolsCapable: resolvedModelCaps?.tools !== false,
+        preloadFormatSkill: modelNeedsPreloadedFormatSkill(resolvedModelCaps),
         loadCatalog: () => loadSkillCatalog({ includeNetworkBackedDirectorySkills: false }),
       }),
     );
-    if (offeredSkills.length > 0) {
+    if (skillOffer.turnMessage) {
+      dynamicSystemMessageRefs.set(skillOffer.turnMessage as object, 'developer');
+    }
+    if (skillOffer.preloaded.length > 0) {
       logger.info(
-        { requestId, userId, offeredSkills },
-        '[skills] offered relevance-matched skills without an explicit selection',
+        { requestId, userId, preloadedSkills: skillOffer.preloaded },
+        '[skills] preloaded format skills for a model that does not chain tool calls',
       );
     }
   }
-  if (chatRequest.messages.length > preSkillMessageCount) {
+  if (chatRequest.skill_name && chatRequest.messages.length > preSkillMessageCount) {
     dynamicSystemMessageRefs.set(chatRequest.messages[0] as object, 'developer');
   }
 
@@ -5516,6 +6115,7 @@ async function processAdmittedRequest(
     };
   }
 
+  const stableTools = ambientToolsAllowed && stableTurnToolsEnabled();
   const placesAvailable =
     placesBackendConfigured() &&
     (!freeTrialEnabled || fitsFreeTrialWindow(placesSearchMicrousdPerCall()));
@@ -5531,14 +6131,59 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesAvailable,
+    stableTools,
   });
-  const itineraryOffered = itineraryOffer?.fitsTurn === true;
+  const itineraryOffered =
+    itineraryOffer?.fitsTurn === true && (!stableTools || asksForItinerary(lastUserText));
 
   const mapSearchOffer = applyMapSearchCardCapability(chatRequest, {
     surface: chatSurface,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     placesSearchOffered: placesRequirement.offered || itineraryOffered,
+    stableTools,
+  });
+
+  applyTranslationToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools,
+  });
+
+  applyTimeToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools,
+  });
+
+  applyCurrencyToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools,
+  });
+
+  applyQuizToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools,
+  });
+
+  applyStockQuoteToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools,
+  });
+
+  applyWeatherToolCapability(chatRequest, {
+    surface: chatSurface,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    userMessage: lastUserText,
+    stableTools,
   });
 
   applyMemoryToolCapability(chatRequest, {
@@ -5548,6 +6193,7 @@ async function processAdmittedRequest(
     isTemporary: conversationIsTemporary,
     ambientToolsAllowed,
     userMessage: lastUserText,
+    stableTools,
   });
 
   applyFileSearchToolCapability(chatRequest, {
@@ -5580,6 +6226,7 @@ async function processAdmittedRequest(
   const scheduleOffer = applyScheduleToolCapability(chatRequest, {
     ...ambientToolSurface,
     userMessage: lastUserText,
+    stableTools,
     schedulesAllowed:
       scheduleToolSurfaceEligible(chatRequest, ambientToolSurface) &&
       (await buildWorkspaceFeatureGateResponse(userId, request, 'schedules', chatSurface)) === null,
@@ -5588,6 +6235,7 @@ async function processAdmittedRequest(
   const pluginDraftOffer = applyPluginDraftToolCapability(chatRequest, {
     ...ambientToolSurface,
     userMessage: lastUserText,
+    stableTools,
     pluginDraftsAllowed:
       userSkillAuthoringEnabled() &&
       pluginDraftToolSurfaceEligible(chatRequest, ambientToolSurface) &&
@@ -5602,6 +6250,7 @@ async function processAdmittedRequest(
     userMessage: lastUserText,
     hasAttachment:
       Array.isArray(lastUserContent) && lastUserContent.some((part) => part.type !== 'text'),
+    stableTools,
   });
 
   applyAnswerUiCapability(chatRequest, { toolsCapable: resolvedModelCaps?.tools ?? true });
@@ -5825,7 +6474,7 @@ async function processAdmittedRequest(
   let fastTier =
     chatRequest.speed === 'fast' ? fastTierFor(providerLower, chatRequest.model) : null;
 
-  const effectiveEffort = clampReasoningEffort(
+  const requestedEffort = clampReasoningEffort(
     resolveRequestEffort(
       providerLower,
       chatRequest.model,
@@ -5834,6 +6483,20 @@ async function processAdmittedRequest(
     ),
     workspaceControls?.maxReasoningEffort ?? null,
   );
+  const effectiveEffort = resolveTurnEffort({
+    requested: requestedEffort,
+    modelId: chatRequest.model,
+    taskType: resolvedTaskType,
+    answerDepth: planResponseBudget({ message: lastUserText, taskType: resolvedTaskType }).depth,
+    messageChars: lastUserText.length,
+    enabled: process.env['AGI_EFFORT_AS_CEILING'] !== '0',
+    deepWork:
+      researchMode ||
+      chatRequest.work_mode === 'agiwork' ||
+      chatRequest.research === true ||
+      turnAttachments.length > 0 ||
+      currentTurnTaskType !== resolvedTaskType,
+  });
   let thinkingConfig: ReturnType<typeof buildThinkingConfig>;
   try {
     thinkingConfig = buildThinkingConfig({
@@ -5877,10 +6540,31 @@ async function processAdmittedRequest(
             ?.responseBudgetFloorTokens,
           semanticAssessment: semanticResponseAssessment.assessment,
         });
-  let maxTokens =
+  const answerTokens =
     responseBudget?.outputTokenBudget ??
     requestedMaxOutputTokens ??
     resolveMaxOutputTokens(chatRequest.model);
+  const freeTurn =
+    freeTrialEnabled || freeLanePlan !== null || isFreePlanTier(subscription.plan_tier);
+  const reasoningOutput = reasoningOutputRoomFor({
+    callerSetOutputCap: requestedMaxOutputTokens !== undefined,
+    freeTurn,
+    effort: effectiveEffort,
+    thinking: thinkingConfig,
+  });
+  const webAllowance = resolveTurnWebAllowance({
+    researchMode,
+    agiWork: chatRequest.work_mode === 'agiwork',
+    freeTurn,
+    effort: requestedEffort,
+    researchTask:
+      chatRequest.research === true ||
+      currentTurnTaskType === 'research' ||
+      resolvedTaskType === 'research',
+  });
+  const turnOutputTokensFor = (model: string): number =>
+    reasoningOutput ? resolveTurnOutputTokens(model, answerTokens, reasoningOutput) : answerTokens;
+  let maxTokens = turnOutputTokensFor(chatRequest.model);
   if (
     providerLower === 'anthropic' &&
     thinkingConfig?.type === 'enabled' &&
@@ -5888,7 +6572,7 @@ async function processAdmittedRequest(
     thinkingConfig.budget_tokens >= maxTokens
   ) {
     maxTokens = Math.min(
-      64000,
+      resolveModelOutputTokenLimit(chatRequest.model),
       thinkingConfig.budget_tokens +
         (responseBudget?.outputTokenBudget ?? requestedMaxOutputTokens ?? 1024),
     );
@@ -5929,6 +6613,7 @@ async function processAdmittedRequest(
     stream: chatRequest.stream,
     e2bEnabled: e2bProvisioningReady(),
     officeRendering: e2bChatTemplate() !== null,
+    pageRendering: true,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     codeExecutionCapable:
       resolvedModelCaps?.codeExecution === true &&
@@ -6091,11 +6776,12 @@ async function processAdmittedRequest(
           return monthlyLimitRefusal();
         }
         const fallbackPromptTokens = promptTokensFor(fallbackModel.model);
+        const fallbackMaxTokens = Math.min(maxTokens, turnOutputTokensFor(fallbackModel.model));
         const fallbackCostMicrousd = LLMCostCalculator.estimateCostMicrousd(
           fallbackProvider,
           fallbackModel.model,
           fallbackPromptTokens,
-          maxTokens,
+          fallbackMaxTokens,
         );
 
         const hasFallbackCredits = await CreditService.checkAvailableMicrousd(
@@ -6111,6 +6797,7 @@ async function processAdmittedRequest(
           chatRequest.model = fallbackModel.model;
           provider = fallbackProvider;
           estimatedPromptTokens = fallbackPromptTokens;
+          maxTokens = fallbackMaxTokens;
           estimatedCostMicrousd = fallbackCostMicrousd;
           fastTier = null;
         } else {
@@ -6253,20 +6940,25 @@ async function processAdmittedRequest(
     webSearchEnabled: chatRequest.web_search,
     searchRequested: chatRequest.search_requested === true,
     agiWorkRun: chatRequest.work_mode === 'agiwork',
-    researchTask: chatRequest.research === true || currentTurnTaskType === 'research',
+    researchTask: chatRequest.research === true,
     userMessage: lastUserText,
   });
-  const offerWebSearch = shouldOfferWebSearchForTurn({
+  const webSearchOptOut =
+    chatSurface === 'web' &&
+    chatRequest.search_requested !== true &&
+    hasExplicitWebSearchOptOut(lastUserText);
+  const webSearchFitsTurn = shouldOfferWebSearchForTurn({
     webSearchEnabled: chatRequest.web_search,
     requirement: searchRequirement,
     modelPolicy: webSearchToolOfferPolicy,
     surface: chatSurface,
     userMessage: lastUserText,
-    userOptOut:
-      chatSurface === 'web' &&
-      chatRequest.search_requested !== true &&
-      hasExplicitWebSearchOptOut(lastUserText),
+    userOptOut: webSearchOptOut,
   });
+  const offerWebSearch = webSearchFitsTurn || (stableTools && chatRequest.web_search === true);
+  const webSearchOffer: TurnToolOffer = offerWebSearch
+    ? { name: WEB_SEARCH_TOOL, fitsTurn: stableTools ? !webSearchOptOut : webSearchFitsTurn }
+    : null;
 
   let resolvedTools: unknown[] | undefined = chatRequest.tools;
   if (offerWebSearch && (chatRequest.stream || nativeToolPermitted(WEB_SEARCH_TOOL))) {
@@ -6275,6 +6967,8 @@ async function processAdmittedRequest(
     resolvedTools = appendWebSearchTool(providerLower, resolvedTools, resolvedModelCaps, {
       researchMode,
       googleGroundingPoolAvailable,
+      nativeSearches: webAllowance.nativeSearches,
+      hostedSearchContext: webAllowance.hostedSearchContext,
     });
 
     if (
@@ -6293,8 +6987,34 @@ async function processAdmittedRequest(
         resolvedTools,
         chatRequest.stream === true && webSearchBackendConfigured(),
       );
+    } else if (
+      preferFunctionWebSearch({
+        researchMode,
+        stream: chatRequest.stream,
+        backendConfigured: webSearchBackendConfigured(),
+        searchPath: webAllowance.searchPath,
+      })
+    ) {
+      resolvedTools = replaceNativeWebSearchTool(resolvedTools, true);
     }
   }
+
+  const imageSearchTool = imageSearchToolOffered({
+    surface: chatSurface,
+    webSearchOffered: offerWebSearch,
+    toolsCapable: (resolvedModelCaps?.tools ?? true) && turnToolProhibition?.allTools !== true,
+    stream: chatRequest.stream === true,
+    supportedCardKinds: chatRequest.x_interactive_cards?.supported,
+    domainRestricted: Boolean(webSearchDomainPolicy),
+    backendConfigured: imageSearchBackendConfigured(),
+    affordable: !freeTrialEnabled || fitsFreeTrialWindow(imageSearchMicrousdPerCall()),
+  })
+    ? imageSearchToolDefinition()
+    : null;
+  if (imageSearchTool) resolvedTools = [...(resolvedTools ?? []), imageSearchTool];
+  const imageSearchOffer: TurnToolOffer = imageSearchTool
+    ? { name: imageSearchTool.function.name, fitsTurn: webSearchOffer?.fitsTurn === true }
+    : null;
 
   const placesOffer = placesToolOffer({
     surface: chatSurface,
@@ -6302,6 +7022,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     stream: chatRequest.stream,
     backendConfigured: placesAvailable,
+    stableTools,
   });
   if (placesOffer) {
     resolvedTools = [...(resolvedTools ?? []), placesSearchToolDef()];
@@ -6312,6 +7033,7 @@ async function processAdmittedRequest(
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
     tools: resolvedTools,
+    stableTools,
   });
   if (productComparison) {
     resolvedTools = [...(resolvedTools ?? []), productComparisonToolDefinition()];
@@ -6324,9 +7046,14 @@ async function processAdmittedRequest(
     clarifyOffer,
     placesOffer,
     productComparison,
+    webSearchOffer,
+    imageSearchOffer,
   ]);
 
-  const imageIntent = classifyImageToolIntent(lastUserText);
+  const imageToolsConfirmed = resolvedModelCaps?.tools === true;
+  const imageIntent = imageToolsConfirmed
+    ? null
+    : classifyImageToolIntent(lastUserText, { conversationHasImage: true });
   const imageSourceAvailable =
     (imageIntent === 'edit' || imageIntent === 'continuation') &&
     chatRequest.stream === true &&
@@ -6349,6 +7076,7 @@ async function processAdmittedRequest(
       : imageToolsForTurn(chatRequest, {
           surface: chatSurface,
           toolsCapable: resolvedModelCaps?.tools ?? true,
+          toolsConfirmed: imageToolsConfirmed,
           planTier: subscription.plan_tier,
           userMessage: lastUserText,
           hasSourceImage: imageSourceAvailable,
@@ -6403,6 +7131,7 @@ async function processAdmittedRequest(
       toolsCapable: resolvedModelCaps?.tools ?? true,
       stream: chatRequest.stream,
       nativeFetchPermitted: nativeToolPermitted(URL_FETCH_TOOL) && !webSearchDomainPolicy,
+      pageFetches: webAllowance.pageFetches,
     });
   }
 
@@ -6425,6 +7154,7 @@ async function processAdmittedRequest(
     codeExecutionUnavailable = turnCodeExecution.unavailable;
   }
   if (turnToolProhibition?.allTools) resolvedTools = undefined;
+  resolvedTools = attachSkillIndexToToolTurn(skillOffer, internalMessages, resolvedTools);
 
   let largeFileTurn: LargeFileTurn | undefined;
   if (largeFiles.length > 0) {
@@ -6529,6 +7259,15 @@ async function processAdmittedRequest(
         productCapabilities !== undefined &&
         productArtifactConnectors(subscription.plan_tier, productCapabilities),
       ...(productCapabilities ? { productCapabilities } : {}),
+      ...(productCapabilities
+        ? {
+            liveCards: liveCardFacts(chatRequest, {
+              surface: chatSurface,
+              toolsCapable: toolsSupported && turnToolProhibition?.allTools !== true,
+              placesAvailable,
+            }),
+          }
+        : {}),
       sourceLinks: chatRequest[PAST_CHAT_LINKS_REQUEST_KEY] === true,
       writingCards: surfaceRendersWritingCards(chatSurface),
       artifactApps: surfacePublishesArtifactApps(chatSurface),
@@ -6581,11 +7320,17 @@ async function processAdmittedRequest(
         tool_call_id: undefined,
       });
     }
+    const inventoryInsertIndex = internalMessages.findIndex((message) => message.role !== 'system');
+    internalMessages.splice(
+      inventoryInsertIndex === -1 ? internalMessages.length : inventoryInsertIndex,
+      0,
+      toolInventory,
+    );
     if (dynamicPreambleBlock) {
       // Inserted after every other leading system message (the client's own
-      // system text, JSON/research mode directives) so those
-      // stay ahead of the boundary too: none of them vary with the timestamp
-      // or matched skills/memories, so none belong in the uncacheable tail.
+      // system text, JSON/research mode directives, the tool inventory) so
+      // those stay ahead of the boundary too: none of them vary with the
+      // timestamp or matched skills/memories, so none belong in the uncacheable tail.
       const firstNonSystemIndex = internalMessages.findIndex((msg) => msg.role !== 'system');
       const dynamicInsertIndex =
         firstNonSystemIndex === -1 ? internalMessages.length : firstNonSystemIndex;
@@ -6597,12 +7342,6 @@ async function processAdmittedRequest(
         tool_call_id: undefined,
       });
     }
-    const firstNonSystemIndex = internalMessages.findIndex((message) => message.role !== 'system');
-    internalMessages.splice(
-      firstNonSystemIndex === -1 ? internalMessages.length : firstNonSystemIndex,
-      0,
-      toolInventory,
-    );
   } else {
     if (dynamicTurnInstruction) {
       turnSystemNotices.push(dynamicTurnInstruction);
@@ -6651,12 +7390,17 @@ async function processAdmittedRequest(
   const officeOutputToolChoice =
     officeOutputFormat &&
     chatRequest.tool_choice === undefined &&
-    modelAcceptsForcedToolChoice(chatRequest.model) &&
-    hasGenericFunctionTool(resolvedTools, MANAGED_OFFICE_FILE_TOOL_NAME)
+    modelAcceptsForcedToolChoice(chatRequest.model, thinkingConfig?.type) &&
+    hasGenericFunctionTool(resolvedTools, MANAGED_OFFICE_FILE_TOOL_NAME) &&
+    !hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL)
       ? forcedFunctionToolChoice(MANAGED_OFFICE_FILE_TOOL_NAME)
       : undefined;
   if (officeOutputFormat) {
-    turnSystemNotices.push(chatOutputFormatInstruction(officeOutputFormat));
+    turnSystemNotices.push(
+      chatOutputFormatInstruction(officeOutputFormat, {
+        sandboxOffered: hasGenericFunctionTool(resolvedTools, EXECUTE_CODE_TOOL),
+      }),
+    );
   }
   const withheldToolsNotice = resolvedTools ? withheldToolsTurnNotice(turnWithheldTools) : null;
   if (withheldToolsNotice) turnSystemNotices.push(withheldToolsNotice);
@@ -6921,6 +7665,10 @@ async function processAdmittedRequest(
     estimatedPromptTokens,
     maxTokens,
     ...(responseBudget ? { responseBudget } : {}),
+    promptIds: routingPromptIds,
+    ...(reasoningOutput ? { reasoningRoomInOutputCap: true } : {}),
+    ...(requestedEffort ? { requestedEffort } : {}),
+    webAllowance,
     usedFallback,
     fallbackReason,
     originalModel,
@@ -6931,6 +7679,7 @@ async function processAdmittedRequest(
     fallbackRoutes: failoverRoutes,
     servingHarnessId: routeDecision.harnessId,
     ...(freeLanePlan ? { freeLane: freeLanePlan, routeLane: ROUTE_LANES.free } : {}),
+    workModeResolution,
     // Carried, not re-read: the OpenRouter route-retry inside managed failover
     // is outside the plan above and must answer to this same snapshot.
     modelPolicy: workspaceModelPolicy,

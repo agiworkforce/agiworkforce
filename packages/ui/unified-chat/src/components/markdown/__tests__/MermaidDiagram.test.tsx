@@ -75,6 +75,23 @@ describe('MermaidDiagram', () => {
     expect(screen.getByRole('region', { name: 'Diagram' })).toHaveProperty('tabIndex', 0);
   });
 
+  it('fits the column inline and draws at full size once expanded', async () => {
+    renderMock.mockResolvedValue({
+      svg: '<svg width="100%" viewBox="0 0 1200.2 320"><g><text>Build</text></g></svg>',
+    });
+    const { container } = render(<MermaidDiagram source={FLOWCHART} />);
+    await waitFor(() => expect(container.querySelector('[data-mermaid="ready"]')).toBeTruthy());
+    const inline = container.querySelector<HTMLElement>('.mermaid-diagram');
+    expect(inline?.dataset['size']).toBe('fit');
+    expect(inline?.style.getPropertyValue('--mermaid-natural-width')).toBe('1201px');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Expand diagram' }));
+    const expanded = screen.getByRole('dialog', { name: 'Diagram' });
+    expect(expanded.querySelector<HTMLElement>('.mermaid-diagram')?.dataset['size']).toBe(
+      'natural',
+    );
+  });
+
   it('renders a Markdown diagram outside code preformatted semantics', async () => {
     renderMock.mockResolvedValue({ svg: '<svg viewBox="0 0 640 120"><text>User</text></svg>' });
     const { MarkdownContent } = await import('../MarkdownContent');

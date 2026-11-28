@@ -1,6 +1,11 @@
 import type { SearchResponse, SearchResult } from './search-media';
-import { isEffort, type CloudWorkMode, type Effort } from '@agiworkforce/types';
-import type { FreeLimitReason } from '@agiworkforce/cloud-contracts';
+import {
+  isEffort,
+  type CloudWorkMode,
+  type CloudWorkModeRequest,
+  type Effort,
+} from '@agiworkforce/types';
+import type { FreeLimitReason, WorkWithheldReason } from '@agiworkforce/cloud-contracts';
 import type { ArtifactDerivationPolicy } from '@agiworkforce/artifacts';
 import { isChatOutputFormat, type ChatOutputFormat } from '@/lib/chat-output-format';
 export type { SearchResponse, SearchResult, MediaGenerationResult } from './search-media';
@@ -69,7 +74,7 @@ export function createSendReplayMetadata(params: {
   codeExecutionEnabled?: boolean;
   officeCreationEnabled?: boolean;
   officeOutputFormat?: ChatOutputFormat;
-  workMode?: CloudWorkMode;
+  workMode?: CloudWorkModeRequest;
   styleMode?: string;
   hasSkillInstruction?: boolean;
   skillName?: string;
@@ -121,11 +126,14 @@ export interface FreeLimitSlot {
   byokHref?: string;
 }
 
+export type PaywallRecoveryAction =
+  'upgrade' | 'subscribe' | 'manage_billing' | 'view_usage' | 'top_up' | 'contact_support';
+
 export interface PaywallSlot {
   feature: string;
   requiredTier: string;
   reason?: string;
-  recoveryAction?: 'upgrade' | 'subscribe' | 'manage_billing' | 'view_usage' | 'top_up';
+  recoveryAction?: PaywallRecoveryAction;
   showUpgradeCta?: boolean;
   showResetTime?: boolean;
   suggestStandardModel?: boolean;
@@ -162,6 +170,8 @@ export interface WebChatMessageMetadata {
   model?: string;
   provider?: string;
   routeLane?: string;
+  /** The server would have run this turn as Work on a plan that includes it. */
+  workWithheld?: WorkWithheldReason;
   cost?: number;
   totalDurationMs?: number;
   selectionReason?: string;

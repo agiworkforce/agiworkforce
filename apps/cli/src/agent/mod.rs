@@ -2496,13 +2496,19 @@ impl AgentSession {
     /// No-op under `--no-session-persistence`, including on a `--resume`d
     /// session: the file that was read stays exactly as it was on disk.
     pub fn start_fresh_managed_session(&mut self) -> Result<()> {
+        self.leave_managed_session();
+        self.enable_managed_session()
+    }
+
+    /// Empty the conversation and let go of its saved session without writing
+    /// to it, so the file keeps the conversation as it last stood.
+    fn leave_managed_session(&mut self) {
         self.clear();
         self.managed_session = None;
         self.managed_session_path = None;
         self.checkpoint_log = checkpoints::CheckpointLog::in_memory();
         self.checkpoint_captures.clear();
         self.session_activity = Default::default();
-        self.enable_managed_session()
     }
 
     pub(crate) fn can_own_child_tasks(&self) -> bool {
@@ -2661,7 +2667,10 @@ impl AgentSession {
                 .find(|message| message.role == "user")
                 .map(Message::text_content)
                 .map(|text| {
-                    text.split_whitespace()
+                    // The words the user typed, never the turn context the
+                    // CLI put in front of them for the model.
+                    user_words(&text)
+                        .split_whitespace()
                         .collect::<Vec<_>>()
                         .join(" ")
                         .chars()
@@ -3594,6 +3603,61 @@ mod tests {
                 assert!(session.plan_mode);
             }
         }
+    }
+
+    #[test]
+    fn a_session_title_is_what_the_user_typed() {
+        let temp = tempfile::tempdir().expect("session fixture");
+        let store =
+            crate::runtime::session_control::ManagedSessionStore::new(temp.path().to_path_buf());
+        let mut session = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        session.set_session_persistence(true);
+        session
+            .create_managed_session_in(&store, None)
+            .expect("session");
+        session.messages.push(Message::text(
+            "user",
+            &with_turn_context("[plan-mode] Call update_plan first.", "Plan the sum fix"),
+        ));
+        session.persist_managed_session().expect("save");
+        assert_eq!(
+            session
+                .managed_session
+                .as_ref()
+                .and_then(|managed| managed.title.as_deref()),
+            Some("Plan the sum fix")
+        );
+    }
+
+    #[test]
+    fn leaving_a_session_keeps_its_saved_conversation_and_opens_another() {
+        let temp = tempfile::tempdir().expect("session fixture");
+        let store =
+            crate::runtime::session_control::ManagedSessionStore::new(temp.path().to_path_buf());
+        let mut session = AgentSession::new("fixture-local-model:latest", &test_context(), None);
+        session.set_session_persistence(true);
+        session
+            .create_managed_session_in(&store, None)
+            .expect("first session");
+        session
+            .messages
+            .push(Message::text("user", "The QA marker is QA-MARKER-7731."));
+        session.messages.push(Message::text("assistant", "OK"));
+        session.persist_managed_session().expect("save first");
+        let first_path = session.managed_session_path.clone().expect("first path");
+
+        session.leave_managed_session();
+        session
+            .create_managed_session_in(&store, None)
+            .expect("second session");
+        session.persist_managed_session().expect("save second");
+
+        assert_ne!(session.managed_session_path.as_ref(), Some(&first_path));
+        let first = std::fs::read_to_string(&first_path).expect("first file");
+        assert!(first.contains("QA-MARKER-7731"), "{first}");
+        let second = std::fs::read_to_string(session.managed_session_path.as_ref().unwrap())
+            .expect("second file");
+        assert!(!second.contains("QA-MARKER-7731"), "{second}");
     }
 
     #[test]

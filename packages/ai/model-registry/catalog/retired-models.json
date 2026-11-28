@@ -63,7 +63,8 @@
     "kimi-k2.7-code",
     "qwen-3.6-27b",
     "openrouter-free",
-    "gemini-3.1-pro-preview"
+    "gemini-3.1-pro-preview",
+    "gpt-6.1-sol"
   ],
   "retiredModels": [
     {
@@ -1269,6 +1270,38 @@
       "retiredOn": "2026-10-18",
       "replacedBy": "gemini-4-argon",
       "metadataSource": "catalog/models.curation.json#gemini-3.1-pro-preview"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "displayName": "GPT-6.1 Sol",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "contextWindow": 1050000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 2026",
+      "retiredOn": "2026-11-26",
+      "replacedBy": "gpt-6.2-sol",
+      "metadataSource": "catalog/models.curation.json#gpt-6.1-sol"
     }
   ],
   "grandfatheredWithoutMetadata": [

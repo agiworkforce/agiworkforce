@@ -5,6 +5,7 @@ import {
   citationPublishedLabel,
   citationPublisherDomain,
   citationRetrievedLabel,
+  citationShortName,
   citationSnippet,
   isRoutingRedirectUrl,
 } from '../citationPublisher';
@@ -123,5 +124,36 @@ describe('citation hover labels', () => {
     );
     expect(citationRetrievedLabel({ retrievedAt: 'yesterday' })).toBeUndefined();
     expect(citationRetrievedLabel({})).toBeUndefined();
+  });
+});
+
+describe('citationShortName', () => {
+  it.each([
+    ['https://github.com/qdrant/qdrant', 'github'],
+    ['https://www.geekflare.com/vector-db', 'geekflare'],
+    ['https://docs.python.org/3/', 'python'],
+    ['https://www.bbc.co.uk/news', 'bbc'],
+    ['https://1bench.dev/vector', '1bench'],
+    ['https://qdrant.tech/blog', 'qdrant.tech'],
+    ['https://blog.google/technology/two', 'blog.google'],
+    ['http://10.0.0.25/status', '10.0.0.25'],
+  ])('shortens %s to %s', (url, expected) => {
+    expect(citationShortName({ url })).toBe(expected);
+  });
+
+  it('prefers a site name the source gave over the domain', () => {
+    expect(citationShortName({ url: 'https://github.com/x', siteName: 'GitHub' })).toBe('GitHub');
+  });
+
+  it('ignores a site name that is only a hostname', () => {
+    expect(citationShortName({ url: 'https://github.com/x', siteName: 'github.com' })).toBe(
+      'github',
+    );
+  });
+
+  it('shortens the publisher behind a routing redirect, not the router', () => {
+    expect(citationShortName({ url: GROUNDING_REDIRECT, title: 'anthropic.com' })).toBe(
+      'anthropic',
+    );
   });
 });

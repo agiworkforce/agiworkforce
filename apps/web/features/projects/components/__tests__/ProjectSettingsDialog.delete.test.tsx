@@ -103,7 +103,7 @@ describe('ProjectSettingsDialog, delete fires a real server request', () => {
     const warning = confirm.closest('[role="alertdialog"]')?.textContent ?? '';
     expect(warning).toMatch(/knowledge files/i);
     expect(warning).toMatch(/uploaded file contents/i);
-    expect(warning).toMatch(/cannot be undone/i);
+    expect(warning).toMatch(/can’t be undone/i);
   });
 
   it('sends DELETE /api/projects/[id], then removes locally and toasts success', async () => {

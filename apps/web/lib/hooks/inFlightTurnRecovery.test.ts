@@ -3,7 +3,9 @@ import { listCanonicalModels } from '@agiworkforce/types';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import type { Message } from '@shared/stores/web-chat-store';
 import {
+  IN_FLIGHT_TURN_SETTLED_EVENT,
   IN_FLIGHT_TURN_STALL_DEADLINE_MS,
+  announceInFlightTurnSettled,
   askWhetherTurnIsRunning,
   readInFlightTurnVerdict,
   shouldAskWhetherTurnIsRunning,
@@ -276,5 +278,20 @@ describe('reading liveness off the run rows', () => {
         { state: 'running', staleForMs: 10 },
       ]),
     ).toBe('running');
+  });
+});
+
+describe('announceInFlightTurnSettled', () => {
+  it('tells the page which conversation to read again', () => {
+    const seen: string[] = [];
+    const listener = (event: Event) =>
+      seen.push((event as CustomEvent<{ conversationId: string }>).detail.conversationId);
+    window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, listener);
+    try {
+      announceInFlightTurnSettled(CONVERSATION_ID);
+    } finally {
+      window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, listener);
+    }
+    expect(seen).toEqual([CONVERSATION_ID]);
   });
 });

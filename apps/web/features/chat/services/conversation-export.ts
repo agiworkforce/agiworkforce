@@ -6,6 +6,7 @@ import {
   type MessageResearchSourceMetadata,
 } from '@agiworkforce/unified-chat/message-sources';
 import { sourceDisplayHost } from '../utils/research-sources';
+import { withoutSandboxLinks } from '../lib/conversation-markdown';
 
 export interface ExportContentOptions {
   includeTimestamps?: boolean;
@@ -102,7 +103,7 @@ export class ChatExportService {
       if (includeTimestamps) {
         markdown += `*${message.createdAt.toLocaleString()}*\n\n`;
       }
-      markdown += `${message.content}\n\n`;
+      markdown += `${withoutSandboxLinks(message.content)}\n\n`;
 
       const attachments = message.metadata?.attachments as
         Array<{ name: string; size: number }> | undefined;

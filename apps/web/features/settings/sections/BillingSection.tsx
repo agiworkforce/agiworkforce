@@ -125,6 +125,18 @@ function formatSignedCredits(cents: number): string {
   return `${cents < 0 ? '-' : '+'}${formatCredits(cents)}`;
 }
 
+/** A ledger entry's exact credits when the server states them, else its whole cents. */
+function formatEntryCredits(entry: { credits?: number; balance_effect_cents: number }): string {
+  if (typeof entry.credits !== 'number' || !Number.isFinite(entry.credits))
+    return formatSignedCredits(entry.balance_effect_cents);
+  const amount = formatCreditsShared(Math.abs(entry.credits), {
+    maximumFractionDigits: CREDIT_FRACTION_DIGITS,
+  });
+  if (amount === formatCreditsShared(0, { maximumFractionDigits: CREDIT_FRACTION_DIGITS }))
+    return amount;
+  return `${entry.credits < 0 ? '-' : '+'}${amount}`;
+}
+
 type BillingListState<T> =
   | { status: 'idle' | 'loading'; items: T[] }
   | { status: 'ready'; items: T[] }
@@ -792,7 +804,13 @@ export function BillingSection() {
           ) : (
             <span
               role="status"
-              style={{ flexShrink: 0, color: 'var(--text-3)', fontSize: 14, lineHeight: 1.4 }}
+              style={{
+                flexShrink: 1,
+                minWidth: 0,
+                color: 'var(--text-3)',
+                fontSize: 14,
+                lineHeight: 1.4,
+              }}
             >
               {planChangeBlockedCopy}
             </span>
@@ -1271,6 +1289,7 @@ export function BillingSection() {
               <tbody>
                 {creditHistory.items.map((entry, idx) => {
                   const cents = entry.balance_effect_cents;
+                  const signed = typeof entry.credits === 'number' ? entry.credits : cents;
                   return (
                     <tr
                       key={entry.id}
@@ -1302,12 +1321,12 @@ export function BillingSection() {
                         style={{
                           padding: 'var(--space-3) var(--space-4)',
                           textAlign: 'right',
-                          color: cents < 0 ? 'var(--text-2)' : 'var(--text-1)',
+                          color: signed < 0 ? 'var(--text-2)' : 'var(--text-1)',
                           fontFamily: 'var(--mono)',
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        {formatSignedCredits(cents)}
+                        {formatEntryCredits(entry)}
                       </td>
                     </tr>
                   );
@@ -1334,7 +1353,7 @@ export function BillingSection() {
             <p style={{ fontSize: 14, color: 'var(--text-3)', margin: 0 }}>
               {creditHistory.status === 'loading' || creditHistory.status === 'idle'
                 ? 'Loading credit history…'
-                : 'No credit activity yet. Purchases, refunds, bonus grants, adjustments, and per-task usage debits will appear here as they happen.'}
+                : 'No credit activity yet.'}
             </p>
           </div>
         )}

@@ -7,6 +7,7 @@ let configured = true;
 vi.mock('@/lib/server/media-storage', () => ({
   isGeneratedMediaStorageConfigured: () => configured,
   storeMedia: (...args: unknown[]) => storeMedia(...args),
+  storePagePreviewObject: vi.fn(),
   deleteStoredMedia: vi.fn(),
 }));
 vi.mock('@/lib/server/media-assets', () => ({

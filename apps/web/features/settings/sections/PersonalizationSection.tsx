@@ -1,5 +1,6 @@
 'use client';
 
+import { emailDisplayName } from '@agiworkforce/utils/display-name';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Switch } from '@agiworkforce/ui';
@@ -186,7 +187,7 @@ export function PersonalizationSection() {
       serverProfile?.display_name ??
       user?.name ??
       identityUser?.fullName ??
-      accountEmail.split('@')[0] ??
+      emailDisplayName(accountEmail) ??
       '';
     const fallbackPreferredName =
       serverProfile?.preferred_name ??

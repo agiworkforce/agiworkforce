@@ -39,6 +39,9 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 }));
 
 vi.mock('./request-processor', () => ({
+  appendWebSearchTool: vi.fn((provider: string, tools: unknown[] | undefined) =>
+    provider === 'openai' ? [...(tools ?? []), { type: 'web_search' }] : tools,
+  ),
   resolveRequestEffort: vi.fn(() => undefined),
   buildThinkingConfig: vi.fn(() => undefined),
   fastTierFor: vi.fn((provider: string, model: string) =>
@@ -574,6 +577,8 @@ describe('rotation eligibility (gateway parity)', () => {
 
     expect(attempt?.model).toBe('candidate-a');
     expect(attempt?.provider).toBe('openai');
+    // Google's search shape is rebuilt as OpenAI's, never sent to OpenAI as is.
+    expect(attempt?.processed.llmRequest.tools).toEqual([{ type: 'web_search' }]);
   });
 
   it('spends at most one same-provider retry on a grounded request before giving up on that provider', () => {

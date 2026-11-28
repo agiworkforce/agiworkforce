@@ -7,6 +7,12 @@ import { SKILL_TOOL_NAME } from '@agiworkforce/skills';
 import { isManagedOfficeFileTool } from '@/lib/services/managed-office-file-service';
 import { isMapSearchTool } from '@/lib/services/map-search-tool-service';
 import { isAnswerUiTool } from '@/lib/services/answer-ui-tool-service';
+import { isCurrencyTool } from '@/lib/services/currency-tool-service';
+import { isQuizTool } from '@/lib/services/quiz-tool-service';
+import { isStockQuoteTool } from '@/lib/services/stock-quote/stock-quote-tool-service';
+import { isTimeTool } from '@/lib/services/time-tool-service';
+import { isTranslationTool } from '@/lib/services/translation-tool-service';
+import { isWeatherTool } from '@/lib/services/weather-tool-service';
 import { isFileSearchTool } from '@/lib/server/tools/file-search-tool';
 import { isMemoryTool } from '@/lib/server/tools/memory-tools';
 import { isPluginDraftTool } from '@/lib/server/tools/plugin-draft-tool';
@@ -15,6 +21,7 @@ import {
   ITINERARY_TOOL_NAME,
   PLACES_SEARCH_TOOL_NAME,
   PRODUCT_COMPARISON_TOOL_NAME,
+  WEB_IMAGES_TOOL_NAME,
   isImageChatToolName,
 } from '@agiworkforce/types';
 import {
@@ -36,6 +43,7 @@ export interface ToolLoopInputClassification {
   hasPlaceTools: boolean;
   hasProductComparisonTools: boolean;
   hasAnswerUiTools: boolean;
+  hasCardTools: boolean;
   hasImageTools: boolean;
   hasDeviceStepTools: boolean;
   hasFileSearchTools: boolean;
@@ -93,6 +101,16 @@ export function classifyToolLoopInputs(
   );
   const hasProductComparisonTools = names.includes(PRODUCT_COMPARISON_TOOL_NAME);
   const hasAnswerUiTools = names.some(isAnswerUiTool);
+  const hasCardTools = names.some(
+    (name) =>
+      isWeatherTool(name) ||
+      isTimeTool(name) ||
+      isTranslationTool(name) ||
+      isCurrencyTool(name) ||
+      isQuizTool(name) ||
+      isStockQuoteTool(name) ||
+      name === WEB_IMAGES_TOOL_NAME,
+  );
   const hasImageTools = names.some(isImageChatToolName);
   // A device step is carried out by the user's own machine while the loop is
   // suspended. Without the loop there is nothing to suspend, and the raw tool
@@ -114,6 +132,7 @@ export function classifyToolLoopInputs(
     hasPlaceTools,
     hasProductComparisonTools,
     hasAnswerUiTools,
+    hasCardTools,
     hasImageTools,
     hasDeviceStepTools,
     hasFileSearchTools,
@@ -131,6 +150,7 @@ export function classifyToolLoopInputs(
       hasMapSearchTools ||
       hasPlaceTools ||
       hasProductComparisonTools ||
+      hasCardTools ||
       hasImageTools ||
       hasDeviceStepTools ||
       hasFileSearchTools ||

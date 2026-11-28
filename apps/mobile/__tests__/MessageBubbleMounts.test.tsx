@@ -219,6 +219,7 @@ import {
   resolveModelEscalation,
 } from '@agiworkforce/unified-chat/model-escalation';
 import { MessageBubble } from '@/src/features/chat/components/MessageBubble';
+import { WEB_SEARCH_NOTICE_TEXT } from '@/src/features/chat/components/messageTurnNotices';
 import {
   ChatScrollIntoView,
   type ScrollableChatList,
@@ -1568,11 +1569,7 @@ describe('the notices web shows under a finished answer', () => {
         onRetryMessage={onRetryMessage}
       />,
     );
-    expect(
-      screen.getByText(
-        "The answer used the model's own knowledge. Ask to search the web for current sources.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Answered without a web search.')).toBeOnTheScreen();
     fireEvent.press(
       screen.getByRole('button', { name: 'Send this turn again with a web search required' }),
     );
@@ -1610,11 +1607,7 @@ describe('the notices web shows under a finished answer', () => {
         onRetryMessage={jest.fn()}
       />,
     );
-    expect(
-      screen.getByText(
-        "Web search didn't return results for this turn, so the answer relies on the model's own knowledge.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Web search found no results.')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Retry this response with web search' }),
     ).toBeOnTheScreen();
@@ -1630,16 +1623,14 @@ describe('the notices web shows under a finished answer', () => {
         onRetryMessage={jest.fn()}
       />,
     );
-    expect(
-      screen.getByText(
-        "Web search didn't return results for this turn, so the answer relies on the model's own knowledge.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Web search found no results.')).toBeOnTheScreen();
   });
 
   it('shows no search notice when web search was only a standing setting', () => {
     render(<MessageBubble message={answer({ metadata: { webSearchRequested: true } })} />);
-    expect(screen.queryByText(/search the web for current sources/)).toBeNull();
+    for (const notice of Object.values(WEB_SEARCH_NOTICE_TEXT)) {
+      expect(screen.queryByText(notice)).toBeNull();
+    }
   });
 });
 
@@ -1720,7 +1711,7 @@ describe('an answer the person ended by declining the web search', () => {
     render(<MessageBubble message={declinedAnswer('denied')} onRetryMessage={jest.fn()} />);
     expect(screen.getByText('Stopped')).toBeOnTheScreen();
     expect(screen.queryByText('Failed')).toBeNull();
-    expect(screen.queryByText(/Web search didn't return results/)).toBeNull();
+    expect(screen.queryByText('Web search found no results.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Retry this response with web search' }),
     ).toBeNull();
@@ -1770,7 +1761,7 @@ describe('an answer the person ended by declining the web search', () => {
       />,
     );
     expect(screen.getByTestId('message-answer-body')).toBeOnTheScreen();
-    expect(screen.queryByText(/Web search didn't return results/)).toBeNull();
+    expect(screen.queryByText('Web search found no results.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Retry this response with web search' }),
     ).toBeNull();

@@ -1,7 +1,25 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-16",
+  "lastUpdated": "2026-11-27",
   "verificationLog": [
+    {
+      "date": "2026-11-26",
+      "verifiedBy": "anthropic-thinking-and-define-tools-pages",
+      "status": "ADDITION",
+      "notes": "Added providers.anthropic.forcedToolChoiceWithManualThinking false. platform.claude.com/docs/en/build-with-claude/thinking and /agents-and-tools/tool-use/define-tools, read through Context7 on 2026-11-26: with manual extended thinking (thinking.type enabled) only tool_choice auto or none is accepted and any or tool is a 400; adaptive thinking accepts forced tool use except on Claude Opus 5.5, Claude Sonnet 5.5 and Claude Fable 5.1 (and Fable 5.2, Mythos 5.1 and 5.2, not in this catalog), which reject it on every request. Those three rows already carry providerCompatibility.forcedToolChoice false, re-checked against the same pages. No live provider call was made."
+    },
+    {
+      "date": "2026-11-26",
+      "verifiedBy": "anthropic-web-fetch-tool-page",
+      "status": "CORRECTION",
+      "notes": "claude-opus-5-5 providerCompatibility.nativeWebFetch false -> true. It was set false on 2026-09-29 (361f50ee8e) with no recorded reason. platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool, read through Context7 on 2026-11-26, says the web fetch tool is available on every model and eligible for zero data retention, that the _20260209 versions need allowed_callers [direct] on models without programmatic tool calling (the request already sends it), that max_uses limits fetches per turn with no default, and that fetch has no charge beyond the fetched content's tokens. The function url_fetch tool stays the fallback wherever native fetch is not permitted. No live provider call was made."
+    },
+    {
+      "date": "2026-11-26",
+      "verifiedBy": "openai-reasoning-guide-anthropic-sdk-gemini-thinking-guide-deepseek-api-reference",
+      "status": "ADDITION",
+      "notes": "Added providers.<id>.outputLimitIncludesReasoning for openai, anthropic, google and deepseek: on these APIs the output cap a request sends bounds reasoning and visible tokens together, so a reasoning turn sized only for its answer can end incomplete before any visible text. OpenAI: developers.openai.com/api/docs/guides/reasoning (max_output_tokens caps reasoning and visible output; reserve at least 25,000 tokens when starting) and the openai SDK 7.34 doc comments on max_output_tokens and max_completion_tokens. Anthropic: the @anthropic-ai/sdk 0.135 doc comments (thinking tokens count toward max_tokens). Google: ai.google.dev/gemini-api/docs/thinking (max_output_tokens includes thought tokens). DeepSeek: api-docs.deepseek.com create-message reference (the output limit includes thinking tokens). Read through Context7 and node_modules on 2026-11-26. xai, qwen, moonshot, perplexity, zhipu, groq and open_router were not verified and carry no flag, so their reasoning turns keep the answer-only cap. No live provider call was made."
+    },
     {
       "date": "2026-11-16",
       "verifiedBy": "official-anthropic-vision-and-pdf-guides-and-openai-images-vision-and-pdf-files-guides",
@@ -577,6 +595,18 @@
       "verifiedBy": "owner-direction-2026-11-16",
       "status": "ROSTER",
       "notes": "On the owner's instruction of 2026-11-16 that Free accounts get the fast OpenAI model and Claude Haiku 5.5, the anthropic/claude-haiku family joins tierAllowedModels.economy and claude-haiku-5-5 takes tierPolicy.minTier free. Together those are what admit a model to the Free plan, as they already do for the openai/gpt-fast family, so the Free roster, the web and phone pickers and the server's Free admission all read the same answer. A Free turn on it is metered against the Free usage windows in packages/contracts/types/src/managed-usage-limits.ts like any other Free turn; it does not go through the ended free model promotion. Paid plans already reached the model, because its price put its derived floor at Basic, so no paid plan gains or loses a model. No routing slot, task route or default changes: Auto on Free stays on the free_workhorse slot. The row lists $0.10/$0.50 per million input/output for prompts up to 100,000 tokens, the same as gpt-6-luna. No provider call was made."
+    },
+    {
+      "date": "2026-11-26",
+      "verifiedBy": "owner-direction-2026-11-26",
+      "status": "ADDITION",
+      "notes": "On the owner's instruction of 2026-11-26 to change GPT-6.1 Sol to GPT-6.2 Sol everywhere, gpt-6.2-sol replaces gpt-6.1-sol in the openai/gpt-balanced slot and gpt-6.1-sol is retired with replacedBy gpt-6.2-sol. Read from developers.openai.com/api/docs/models/gpt-6.2-sol on 2026-11-26: 1,050,000 token context, 922,000 input, 128,000 output, Jun 01 2026 cutoff, text and image input, text output, reasoning tokens. The launch post (openai.com/index/introducing-gpt-6-2-astra-sol, 2026-11-17) says Sol keeps GPT-6.1 Sol’s rates of $2 input, $0.10 cached input and $10 output; cache write $2.50 and the 272K tier are carried from GPT-6.1 Sol. Effort levels low to max with medium the default and none rejected are carried from GPT-6.1 Sol; OpenAI’s model page was not read for them. No live call was made and the eval gate was not run."
+    },
+    {
+      "date": "2026-11-27",
+      "verifiedBy": "owner-direction-2026-11-27",
+      "status": "ROSTER",
+      "notes": "On the owner's instruction of 2026-11-27 to remove the Experiential Labs free models, the five experientiallabs-free-* provider offerings leave providerOfferings, with the Free-only route that served them. The experientiallabs provider, its gateway, harnesses and model routes stay, because paid managed routing still uses them when gateway routing is configured. No model, slot, tier, route or price changed, and no provider call was made."
     }
   ],
   "providers": {
@@ -612,6 +642,7 @@
     },
     "openai": {
       "label": "OpenAI",
+      "outputLimitIncludesReasoning": true,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1, "completion": 1 },
       "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 1 },
@@ -622,7 +653,7 @@
         "fast_completion": "gpt-6-luna",
         "code_generation": "gpt-6-astra",
         "complex_reasoning": "gpt-6-astra",
-        "chat": "gpt-6.1-sol",
+        "chat": "gpt-6.2-sol",
         "vision": "gpt-6-astra",
         "long_context": "gpt-6-astra",
         "computer_use": "gpt-6-astra"
@@ -631,6 +662,8 @@
     },
     "anthropic": {
       "label": "Anthropic",
+      "outputLimitIncludesReasoning": true,
+      "forcedToolChoiceWithManualThinking": false,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1.05, "completion": 1.05 },
       "defaultPricing": { "inputPerMillion": 3, "outputPerMillion": 15 },
@@ -650,6 +683,7 @@
     },
     "google": {
       "label": "Google",
+      "outputLimitIncludesReasoning": true,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 0.95, "completion": 0.95 },
       "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 5 },
@@ -686,6 +720,7 @@
     },
     "deepseek": {
       "label": "DeepSeek",
+      "outputLimitIncludesReasoning": true,
       "sseDelimiter": "\n\n",
       "tokenMultiplier": { "prompt": 1.05, "completion": 1.05 },
       "defaultPricing": { "inputPerMillion": 0.3, "outputPerMillion": 1.2 },
@@ -1051,11 +1086,11 @@
         "source": "catalog/model-families.json#openai/gpt-frontier"
       }
     },
-    "gpt-6.1-sol": {
-      "id": "gpt-6.1-sol",
-      "apiModelId": "gpt-6.1-sol",
-      "openRouterSlug": "openai/gpt-6.1-sol",
-      "name": "GPT-6.1 Sol",
+    "gpt-6.2-sol": {
+      "id": "gpt-6.2-sol",
+      "apiModelId": "gpt-6.2-sol",
+      "openRouterSlug": "openai/gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
       "provider": "openai",
       "developer": "openai",
       "modelType": "reasoning",
@@ -1085,8 +1120,8 @@
       "qualityTier": "best",
       "bestFor": ["Balanced Intelligence & Cost", "Coding", "Agentic Tasks", "General Chat"],
       "description": "Strong all-rounder for coding and everyday chat.",
-      "newUntil": "2026-11-06",
-      "released": "September 2026",
+      "newUntil": "2026-12-17",
+      "released": "November 2026",
       "deprecation_date": null,
       "inputTokenPricingTiers": [
         {
@@ -1097,12 +1132,12 @@
           "outputCost": 15
         }
       ],
-      "pricingNote": "Standard rates are $2 input, $0.10 cached input, $2.50 cache write and $10 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex take 50% off and fast mode doubles the applicable rates. Prompt caching needs at least 1,024 tokens, a cached prefix stays reusable for 30 minutes, cache writes cost 1.25x input and explicit breakpoints are supported, all stated for GPT-5.6 and later. Reasoning cannot be turned off: none is not accepted and low is the floor. Temperature, top_p and top_logprobs are rejected while reasoning is on, so the row declares rejectsSamplingParameters. Tool calling needs the Responses API; Chat Completions serves this model without tools. OpenAI gives no release date; the OpenRouter slug is dated 2026-09-29, so the row records September 2026. Verified against developers.openai.com/api/docs/models/gpt-6.1-sol, the latest-model guide and the prompt caching guide, retrieved 2026-10-07.",
+      "pricingNote": "Standard rates are $2 input, $0.10 cached input, $2.50 cache write and $10 output per million tokens, carried forward from GPT-6.1 Sol per OpenAI's GPT-6.2 launch post. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Reasoning cannot be turned off: none returns 400 and low is the floor. Verified against developers.openai.com/api/docs/models/gpt-6.2-sol (1,050,000 context, 922,000 input, 128,000 output, Jun 01 2026 cutoff, text and image input) and openai.com/index/introducing-gpt-6-2-astra-sol, retrieved 2026-11-26. OpenAI released it on 2026-11-17.",
       "openWeight": false,
       "license": "proprietary",
       "maxInputTokens": 922000,
       "maxOutputTokens": 128000,
-      "knowledgeCutoff": "2026-04-30",
+      "knowledgeCutoff": "2026-06-01",
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1130,7 +1165,7 @@
       "tierPolicy": { "minTier": "pro" },
       "lifecycle": {
         "stage": "promoted",
-        "stagedOn": "2026-10-07",
+        "stagedOn": "2026-11-26",
         "source": "catalog/model-families.json#openai/gpt-balanced"
       }
     },
@@ -1355,7 +1390,7 @@
       "tierPolicy": { "minTier": "max" },
       "fastTier": { "priceMultiplier": 2 },
       "promptCacheMinimumTokens": 512,
-      "providerCompatibility": { "nativeWebFetch": false, "forcedToolChoice": false },
+      "providerCompatibility": { "nativeWebFetch": true, "forcedToolChoice": false },
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-07",
@@ -1401,7 +1436,7 @@
       "newUntil": "2026-11-06",
       "released": "September 28, 2026",
       "deprecation_date": null,
-      "pricingNote": "claude-sonnet-5-5 is a fixed id with no date suffix. $2/$10 per million input/output, 5-minute cache write $2.50, 1-hour cache write $4, batch 50% off, the full 1M context at the standard rate. Anthropic's pages disagree on the cache read price: the pricing table and the model page say $0.20, while the pricing page's caching text and the what's-new page say $0.10 (0.05x the input price); the higher figure is recorded so cost is never understated. Adaptive thinking is on by default (default effort high, all five levels). thinking.type disabled returns 400: the lowest setting is thinking.type between_tools, accepted at low, medium and high effort only, and it takes no other field. Manual budgets return 400. Forced tool_choice (any or a named tool) returns 400; auto and none are accepted. Non-default temperature, top_p or top_k returns 400. Notes written between tool calls come back as thinking blocks whose text is empty at the default display setting. Computer use needs computer_toolset_20260801 on the Claude API. Thinking blocks are bound to the model, the conversation prefix and the account. Minimum cacheable prompt is 512 tokens. Verified against platform.claude.com/docs/en/models/sonnet-5-5/overview, its what's-new page, and the pricing, effort and prompt caching pages, retrieved 2026-10-07; no live call was made when this row was written.",
+      "pricingNote": "claude-sonnet-5-5 is a fixed id with no date suffix. $2/$10 per million input/output, 5-minute cache write $2.50, 1-hour cache write $4, batch 50% off, the full 1M context at the standard rate. Cache read is $0.10 (0.05x the input price): the pricing page's model table and its prompt caching table both say so, re-read on 2026-11-26. Adaptive thinking is on by default (default effort high, all five levels). thinking.type disabled returns 400: the lowest setting is thinking.type between_tools, accepted at low, medium and high effort only, and it takes no other field. Manual budgets return 400. Forced tool_choice (any or a named tool) returns 400; auto and none are accepted. Non-default temperature, top_p or top_k returns 400. Notes written between tool calls come back as thinking blocks whose text is empty at the default display setting. Computer use needs computer_toolset_20260801 on the Claude API. Thinking blocks are bound to the model, the conversation prefix and the account. Minimum cacheable prompt is 512 tokens. Verified against platform.claude.com/docs/en/models/sonnet-5-5/overview, its what's-new page, and the pricing, effort and prompt caching pages, retrieved 2026-10-07; no live call was made when this row was written.",
       "openWeight": false,
       "license": "proprietary",
       "maxInputTokens": 1000000,
@@ -19320,46 +19355,6 @@
     }
   },
   "providerOfferings": {
-    "experientiallabs-free-claude-opus-5.5": {
-      "provider": "experientiallabs",
-      "providerModelId": "claude-opus-5.5",
-      "displayName": "Claude Opus 5.5 · Experiential Labs Free",
-      "category": "chat",
-      "identityStatus": "exact",
-      "quotaProbeProtocol": "chat"
-    },
-    "experientiallabs-free-gpt-6-luna": {
-      "provider": "experientiallabs",
-      "providerModelId": "gpt-6-luna",
-      "displayName": "GPT-6 Luna · Experiential Labs Free",
-      "category": "chat",
-      "identityStatus": "exact",
-      "quotaProbeProtocol": "chat"
-    },
-    "experientiallabs-free-gpt-6-sol": {
-      "provider": "experientiallabs",
-      "providerModelId": "gpt-6-sol",
-      "displayName": "GPT-6 Sol · Experiential Labs Free",
-      "category": "chat",
-      "identityStatus": "exact",
-      "quotaProbeProtocol": "chat"
-    },
-    "experientiallabs-free-gpt-5.6-luna": {
-      "provider": "experientiallabs",
-      "providerModelId": "gpt-5.6-luna",
-      "displayName": "GPT-5.6 Luna · Experiential Labs Free",
-      "category": "chat",
-      "identityStatus": "exact",
-      "quotaProbeProtocol": "chat"
-    },
-    "experientiallabs-free-nemotron-3-ultra-550b-a55b": {
-      "provider": "experientiallabs",
-      "providerModelId": "nemotron-3-ultra-550b-a55b",
-      "displayName": "Nemotron 3 Ultra · Experiential Labs Free",
-      "category": "chat",
-      "identityStatus": "exact",
-      "quotaProbeProtocol": "chat"
-    },
     "qwen-quota-001": {
       "provider": "qwen",
       "providerModelId": "qwen3.8-max",
@@ -21629,7 +21624,7 @@
       "claude-haiku-5-5"
     ],
     "pro_additions": [
-      "gpt-6.1-sol",
+      "gpt-6.2-sol",
       "claude-sonnet-5-5",
       "gemini-4-argon",
       "deepseek-flash",

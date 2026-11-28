@@ -47,6 +47,24 @@ import {
   PRODUCT_COMPARISON_TITLE_MAX_LENGTH,
   isKnownInteractiveCardKind,
   type InteractiveCard,
+  STOCK_QUOTE_CHART_RANGES,
+  STOCK_QUOTE_MAX_CHART_POINTS,
+  STOCK_QUOTE_MAX_STATS,
+  STOCK_QUOTE_SYMBOL_PATTERN,
+  QUIZ_EXPLANATION_MAX_LENGTH,
+  QUIZ_HINT_MAX_LENGTH,
+  QUIZ_MAX_OPTIONS,
+  QUIZ_MAX_QUESTIONS,
+  QUIZ_MIN_OPTIONS,
+  QUIZ_OPTION_MAX_LENGTH,
+  QUIZ_PROMPT_MAX_LENGTH,
+  QUIZ_TITLE_MAX_LENGTH,
+  TRANSLATION_CARD_LIMITS,
+  WEB_IMAGES_MAX_IMAGES,
+  WEB_IMAGES_QUERY_MAX_LENGTH,
+  WEB_IMAGES_TITLE_MAX_LENGTH,
+  WEB_IMAGE_MAX_DIMENSION_PX,
+  WEB_IMAGE_TITLE_MAX_LENGTH,
 } from '@agiworkforce/types';
 
 export { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl };
@@ -578,6 +596,156 @@ export const ProductComparisonCardBodySchema = z
     }
   });
 
+const FiniteNumber = z.number().finite();
+const StockPointSchema = z.tuple([z.number().int().nonnegative(), FiniteNumber]);
+
+export const StockQuoteCardBodySchema = z
+  .object({
+    symbol: z.string().regex(STOCK_QUOTE_SYMBOL_PATTERN),
+    name: z.string().min(1).max(120),
+    exchange: z.string().min(1).max(40).optional(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    logoUrl: HttpsUrlSchema.optional(),
+    price: FiniteNumber,
+    change: FiniteNumber,
+    changePercent: FiniteNumber,
+    asOf: IsoDate,
+    session: z.enum(['regular', 'pre', 'post', 'closed']),
+    extended: z
+      .object({
+        session: z.enum(['pre', 'post']),
+        price: FiniteNumber,
+        change: FiniteNumber,
+        changePercent: FiniteNumber,
+        asOf: IsoDate,
+      })
+      .strict()
+      .optional(),
+    previousClose: FiniteNumber.optional(),
+    chart: z
+      .object({
+        range: z.enum(STOCK_QUOTE_CHART_RANGES),
+        timeZone: z.string().min(1).max(64),
+        points: z.array(StockPointSchema).min(2).max(STOCK_QUOTE_MAX_CHART_POINTS),
+        regularStart: z.number().int().nonnegative().optional(),
+        regularEnd: z.number().int().nonnegative().optional(),
+      })
+      .strict()
+      .optional(),
+    stats: z
+      .array(
+        z.object({ label: z.string().min(1).max(40), value: z.string().min(1).max(60) }).strict(),
+      )
+      .max(STOCK_QUOTE_MAX_STATS),
+    source: z.object({ name: z.string().min(1).max(80), url: HttpsUrlSchema }).strict(),
+    sample: z.literal(true).optional(),
+  })
+  .strict();
+
+const QuizIdSchema = z.string().regex(/^[a-z0-9_-]{1,32}$/i);
+
+export const QuizCardBodySchema = z
+  .object({
+    title: z.string().min(1).max(QUIZ_TITLE_MAX_LENGTH),
+    description: z.string().min(1).max(QUIZ_PROMPT_MAX_LENGTH).optional(),
+    initialMode: z.enum(['quiz', 'flashcards']),
+    questions: z
+      .array(
+        z
+          .object({
+            id: QuizIdSchema,
+            prompt: z.string().min(1).max(QUIZ_PROMPT_MAX_LENGTH),
+            options: z
+              .array(
+                z
+                  .object({ id: QuizIdSchema, text: z.string().min(1).max(QUIZ_OPTION_MAX_LENGTH) })
+                  .strict(),
+              )
+              .min(QUIZ_MIN_OPTIONS)
+              .max(QUIZ_MAX_OPTIONS),
+            correctOptionId: QuizIdSchema,
+            explanation: z.string().min(1).max(QUIZ_EXPLANATION_MAX_LENGTH),
+            hint: z.string().min(1).max(QUIZ_HINT_MAX_LENGTH).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(QUIZ_MAX_QUESTIONS),
+  })
+  .strict()
+  .superRefine((body, ctx) => {
+    const questionIds = new Set<string>();
+    body.questions.forEach((question, index) => {
+      if (questionIds.has(question.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', index, 'id'],
+          message: 'duplicate question id',
+        });
+      }
+      questionIds.add(question.id);
+      const optionIds = question.options.map((option) => option.id);
+      if (new Set(optionIds).size !== optionIds.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', index, 'options'],
+          message: 'duplicate option id',
+        });
+      }
+      if (!optionIds.includes(question.correctOptionId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', index, 'correctOptionId'],
+          message: 'the correct option is not one of the options',
+        });
+      }
+    });
+  });
+
+const TranslationText = (max: number) => z.string().trim().min(1).max(max);
+
+export const TranslationCardBodySchema = z
+  .object({
+    sourceLanguage: TranslationText(TRANSLATION_CARD_LIMITS.languageLength),
+    translations: z
+      .array(
+        z
+          .object({
+            language: TranslationText(TRANSLATION_CARD_LIMITS.languageLength),
+            text: TranslationText(TRANSLATION_CARD_LIMITS.textLength),
+            pronunciation: TranslationText(TRANSLATION_CARD_LIMITS.textLength).optional(),
+            register: TranslationText(TRANSLATION_CARD_LIMITS.registerLength).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(TRANSLATION_CARD_LIMITS.maxTranslations),
+  })
+  .strict();
+
+const WebImageDimension = z.number().int().positive().max(WEB_IMAGE_MAX_DIMENSION_PX);
+
+export const WebImagesCardBodySchema = z
+  .object({
+    query: z.string().trim().min(1).max(WEB_IMAGES_QUERY_MAX_LENGTH),
+    title: z.string().trim().min(1).max(WEB_IMAGES_TITLE_MAX_LENGTH).optional(),
+    images: z
+      .array(
+        z
+          .object({
+            imageUrl: HttpsUrlSchema,
+            sourceUrl: HttpsUrlSchema,
+            title: z.string().trim().min(1).max(WEB_IMAGE_TITLE_MAX_LENGTH),
+            width: WebImageDimension.optional(),
+            height: WebImageDimension.optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(WEB_IMAGES_MAX_IMAGES),
+  })
+  .strict();
+
 export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | null {
   const envelope = InteractiveCardEnvelopeSchema.safeParse(
     (payload as { card?: unknown } | null | undefined)?.card,
@@ -607,7 +775,15 @@ export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | n
                 ? PlacesCardBodySchema.safeParse(rawBody)
                 : kind === 'product-comparison.v1'
                   ? ProductComparisonCardBodySchema.safeParse(rawBody)
-                  : McpAppCardBodySchema.safeParse(rawBody);
+                  : kind === 'stock-quote.v1'
+                    ? StockQuoteCardBodySchema.safeParse(rawBody)
+                    : kind === 'quiz.v1'
+                      ? QuizCardBodySchema.safeParse(rawBody)
+                      : kind === 'translation.v1'
+                        ? TranslationCardBodySchema.safeParse(rawBody)
+                        : kind === 'web-images.v1'
+                          ? WebImagesCardBodySchema.safeParse(rawBody)
+                          : McpAppCardBodySchema.safeParse(rawBody);
   if (!parsed.success) return { ...common, recognized: false, kind };
 
   return { ...common, recognized: true, kind, body: parsed.data } as InteractiveCard;

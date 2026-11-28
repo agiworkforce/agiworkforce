@@ -2,19 +2,35 @@ import 'server-only';
 
 import type { AgentEventStopReason, AgentTaskState } from '@agiworkforce/types/protocol';
 
-import { managedCloudAgentRunPath } from '@agiworkforce/cloud-contracts';
+import { z } from 'zod';
+
+import {
+  GENERATED_FILE_SURFACES,
+  GeneratedFileWireSchema,
+  managedCloudAgentRunPath,
+  parseAgentEventDelta,
+  type GeneratedFileWire,
+} from '@agiworkforce/cloud-contracts';
+import { resolveGeneratedFileKind, type AgentEventEnvelope } from '@agiworkforce/types';
+import { citedSourcesFirst } from '@agiworkforce/unified-chat/message-sources';
+import { finishOpenTurnActivity, foldTurnEvidence } from '@agiworkforce/unified-chat/turn-evidence';
 
 import { logger } from '@/lib/logger';
 
 import {
   canPersistAssistantTurn,
   persistAssistantTurn,
+  type AssistantTurnSnapshot,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import { recordStoppedRunAssistantTurn } from '@/app/api/llm/v1/chat/completions/lib/stopped-run-turn';
 import {
   buildPersistedTurnResearch,
   type PersistedTurnResearch,
 } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-research';
+import {
+  AssistantTurnSourceCollector,
+  type PersistedTurnGeneratedFile,
+} from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-sources';
 import {
   readRunResearchReport,
   recordResearchRunSettledCost,
@@ -122,6 +138,152 @@ async function workflowFinishReason(
     : undefined;
 }
 
+// The run's own receipts, across every leg and resume of it: a step that
+// continues keeps nothing in memory, so the journal is the only place every
+// file the turn attached is still recorded. The catalog row supplies what the
+// event does not carry, the same values the live `x_generated_files` frame sent.
+const SELECT_RUN_GENERATED_FILES_SQL = `select event.envelope,
+            asset.byte_size,
+            asset.metadata as asset_metadata
+       from public.cloud_agent_events event
+       join public.media_assets asset
+         on asset.id = case
+              when event.envelope->'event'->>'artifactId'
+                     ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                then (event.envelope->'event'->>'artifactId')::uuid
+            end
+        and asset.user_id = event.user_id
+        and asset.deleted_at is null
+      where event.run_id = $1
+        and event.user_id = $2
+        and event.envelope->'event'->>'type' = 'artifact-produced'
+      order by event.sequence`;
+
+const StoredGeneratedFileMetadataSchema = z.object({
+  checksumSha256: z.string().optional().catch(undefined),
+  renderIdentity: z.string().optional().catch(undefined),
+  surface: z.enum(GENERATED_FILE_SURFACES).optional().catch(undefined),
+  previewable: z.boolean().optional().catch(undefined),
+});
+
+function generatedFileWireFromReceipt(row: {
+  envelope: unknown;
+  byte_size: number | string | null;
+  asset_metadata: unknown;
+}): GeneratedFileWire | null {
+  const event = parseAgentEventDelta(row.envelope)?.event;
+  if (event?.type !== 'artifact-produced') return null;
+  const stored = StoredGeneratedFileMetadataSchema.safeParse(row.asset_metadata);
+  const metadata = stored.success ? stored.data : {};
+  const catalogedBytes = Number(row.byte_size);
+  const wire = GeneratedFileWireSchema.safeParse({
+    id: event.artifactId,
+    file_name: event.name,
+    mime_type: event.mimeType,
+    uri: event.uri,
+    byte_count:
+      event.sizeBytes ?? (Number.isFinite(catalogedBytes) ? Math.max(0, catalogedBytes) : 0),
+    kind: resolveGeneratedFileKind(event.name, event.mimeType),
+    ...(metadata.checksumSha256 ? { checksum_sha256: metadata.checksumSha256 } : {}),
+    ...(metadata.renderIdentity ? { render_identity: metadata.renderIdentity } : {}),
+    ...(metadata.surface ? { surface: metadata.surface } : {}),
+    ...(metadata.previewable === undefined ? {} : { previewable: metadata.previewable }),
+  });
+  return wire.success ? wire.data : null;
+}
+
+async function readRunGeneratedFiles(
+  db: ReturnType<typeof getNeonDb>,
+  input: CloudAgentWorkflowInput,
+): Promise<readonly PersistedTurnGeneratedFile[] | undefined> {
+  try {
+    const scopedDb = createClaimedUserScopedDb(db, {
+      userId: input.userId,
+      organizationId: input.processed.organizationId ?? null,
+    });
+    const rows = await scopedDb.query<{
+      envelope: unknown;
+      byte_size: number | string | null;
+      asset_metadata: unknown;
+    }>(SELECT_RUN_GENERATED_FILES_SQL, [input.runId, input.userId]);
+    const collector = new AssistantTurnSourceCollector();
+    collector.ingestGeneratedFileWires(
+      rows.flatMap((row) => {
+        const wire = generatedFileWireFromReceipt(row);
+        return wire ? [wire] : [];
+      }),
+    );
+    return collector.generatedFilesSnapshot();
+  } catch (error) {
+    logger.warn(
+      { error, runId: input.runId },
+      "The run's generated files could not be read; the turn is saved without them",
+    );
+    return undefined;
+  }
+}
+
+// Every event of the run, across its legs and resumes: the same envelopes the
+// browser folds live and replays on return, so the steps and pages saved here
+// are the ones a watched turn would have saved.
+const SELECT_RUN_EVENT_ENVELOPES_SQL = `select envelope
+       from public.cloud_agent_events
+      where run_id = $1
+        and user_id = $2
+      order by sequence`;
+
+const OPEN_ACTIVITY_CLOSE_STATUS: Readonly<
+  Record<WorkflowTerminalOutcome, 'completed' | 'failed' | 'cancelled' | null>
+> = {
+  completed: 'completed',
+  failed: 'failed',
+  cancelled: 'cancelled',
+  awaiting_input: null,
+  paused: null,
+};
+
+async function readRunStreamEvidence(
+  db: ReturnType<typeof getNeonDb>,
+  input: CloudAgentWorkflowInput,
+  outcome: WorkflowTerminalOutcome,
+  settlementState: AgentTaskState | null,
+  answerText: string,
+): Promise<AssistantTurnSnapshot['streamEvidence']> {
+  try {
+    const scopedDb = createClaimedUserScopedDb(db, {
+      userId: input.userId,
+      organizationId: input.processed.organizationId ?? null,
+    });
+    const rows = await scopedDb.query<{ envelope: unknown }>(SELECT_RUN_EVENT_ENVELOPES_SQL, [
+      input.runId,
+      input.userId,
+    ]);
+    const envelopes = rows.flatMap((row): AgentEventEnvelope[] => {
+      const envelope = parseAgentEventDelta(row.envelope);
+      return envelope ? [envelope] : [];
+    });
+    const folded = foldTurnEvidence(envelopes);
+    if (!folded.agentActivity) return undefined;
+    const close = OPEN_ACTIVITY_CLOSE_STATUS[outcome];
+    const agentActivity = close
+      ? finishOpenTurnActivity(folded.agentActivity, {
+          status: close === 'completed' && settlementState === 'partial' ? 'partial' : close,
+          completedAtMs: folded.agentActivity.updatedAtMs,
+        })
+      : folded.agentActivity;
+    return {
+      agentActivity,
+      searchResults: citedSourcesFirst(answerText, folded.searchResults),
+    };
+  } catch (error) {
+    logger.warn(
+      { error, runId: input.runId },
+      "The run's steps and sources could not be rebuilt; the turn is saved without them",
+    );
+    return undefined;
+  }
+}
+
 async function persistWorkflowAssistantTurn(
   db: ReturnType<typeof getNeonDb>,
   input: CloudAgentWorkflowInput,
@@ -139,6 +301,14 @@ async function persistWorkflowAssistantTurn(
     runId: input.runId,
   });
   const finishReason = await workflowFinishReason(db, input, outcome);
+  const generatedFiles = await readRunGeneratedFiles(db, input);
+  const streamEvidence = await readRunStreamEvidence(
+    db,
+    input,
+    outcome,
+    settlement.state,
+    journal.text,
+  );
   await persistAssistantTurn({
     processed,
     userId: input.userId,
@@ -151,6 +321,8 @@ async function persistWorkflowAssistantTurn(
       truncated: outcome === 'cancelled' || finishReason === 'error',
       ...(finishReason === undefined ? {} : { finishReason }),
       interactiveCards: journal.interactiveCards,
+      ...(generatedFiles ? { generatedFiles } : {}),
+      ...(streamEvidence ? { streamEvidence } : {}),
       ...(research ? { research } : {}),
       runReference: {
         runId: input.runId,

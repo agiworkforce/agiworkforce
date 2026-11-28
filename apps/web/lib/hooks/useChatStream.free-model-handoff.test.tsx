@@ -1,9 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  FREE_QUOTA_COMPLETIONS_PATH,
-  FREE_QUOTA_FALLBACK_REQUEST_KEY,
-} from '@agiworkforce/cloud-contracts';
+import { FREE_QUOTA_COMPLETIONS_PATH } from '@agiworkforce/cloud-contracts';
 import { CHINESE_HQ_PROVIDER_NOT_OPTED_IN_CODE } from '@agiworkforce/compliance';
 import { getProviderOfferings, getRoutingSlotModel } from '@agiworkforce/types';
 import { NAMED_PROVIDER_CONSENT_REQUIRED_EVENT } from '@/features/models/lib/named-provider-consent-client';
@@ -371,16 +368,6 @@ describe('a message sent with a free model selected', () => {
     expect(server.turns[0]!.path).toBe(FREE_QUOTA_COMPLETIONS_PATH);
     expect(server.turns[0]!.body['model']).toBe(FREE_VISION_MODEL);
     expect(lastAssistant()?.fallbackReason).toBeUndefined();
-  });
-
-  it('never asks for another free model to answer a handed-over message', async () => {
-    const server = serve();
-
-    await send('IANA example domains', { searchRequested: true });
-    await send('A plain follow-up.', { model: FREE_DEFAULT });
-
-    expect(server.turns[0]!.body).not.toHaveProperty(FREE_QUOTA_FALLBACK_REQUEST_KEY);
-    expect(server.turns[1]!.body[FREE_QUOTA_FALLBACK_REQUEST_KEY]).toBe(true);
   });
 
   it('asks for the provider notice when the free route refuses for want of the agreement', async () => {

@@ -193,6 +193,7 @@ export const CloudCodeAgentTurnRecordSchema = z.object({
   finalMessage: z.string(),
   errorMessage: z.string().nullable(),
   createdAt: z.string(),
+  updatedAt: z.string().optional(),
   steps: z.array(CloudCodeAgentStepSchema),
 });
 

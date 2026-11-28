@@ -29,22 +29,22 @@ vi.mock('@/lib/cors', () => ({
 
 const { GET } = await import('./route');
 
-// The badge needs the mode a task was STARTED in. `cloud_agent_runs` already
-// records it per turn, so the list derives it there instead of adding a column
-// that every existing conversation would be missing.
+// A conversation is Work once any turn ran as Work, else its earliest run's
+// mode. `cloud_agent_runs` already records it per turn, so the list derives it
+// there instead of adding a column that every existing conversation would miss.
 describe('GET /api/chat/conversations work mode', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.query.mockResolvedValue([]);
   });
 
-  it('derives the mode from the conversation earliest agent run', async () => {
+  it('prefers any Work run, then the earliest run', async () => {
     await GET(new NextRequest('https://agiworkforce.com/api/chat/conversations'));
 
     const [sql] = mocks.query.mock.calls[0]! as [string];
     expect(sql).toContain('from cloud_agent_runs r');
     expect(sql).toContain('r.conversation_id = web_conversations.id');
-    expect(sql).toContain('order by r.created_at asc');
+    expect(sql).toContain("order by (r.work_mode = 'agiwork') desc, r.created_at asc");
     expect(sql).toContain('as work_mode');
   });
 

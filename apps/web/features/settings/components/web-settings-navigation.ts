@@ -54,7 +54,6 @@ type SettingsNavFields = NonNullable<SettingsNavItem['fields']>;
 export const WEB_SETTINGS_NAV_FIELDS: Partial<Record<SettingsNavKey, SettingsNavFields>> = {
   general: [
     { label: 'Reasoning effort', keywords: ['thinking'] },
-    { label: 'New chats start in' },
     { label: 'Send with Enter', keywords: ['enter key', 'new line'] },
     { label: 'Show follow-up suggestions in chats', keywords: ['suggested replies'] },
     { label: 'Follow-up behavior' },

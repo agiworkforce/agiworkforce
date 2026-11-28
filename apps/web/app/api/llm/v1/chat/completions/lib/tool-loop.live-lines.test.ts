@@ -121,6 +121,9 @@ function consume(generator: AsyncGenerator<Uint8Array>): {
   return { seen: () => out, done };
 }
 
+const ANSWER_OPENING = 'first\n\n';
+const ANSWER_OPENING_WIRE = JSON.stringify({ content: ANSWER_OPENING }).slice(1, -1);
+
 function occurrences(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1;
 }
@@ -146,10 +149,10 @@ describe('runToolLoop, provider lines reach the client while the step is still r
     mockBuildToolLoopStream.mockResolvedValue(provider.stream);
 
     const reader = consume(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
-    provider.push(chunk({ content: 'first' }));
+    provider.push(chunk({ content: ANSWER_OPENING }));
     await settle();
 
-    expect(reader.seen()).toContain('"content":"first"');
+    expect(reader.seen()).toContain(ANSWER_OPENING_WIRE);
 
     provider.push(chunk({ content: 'second' }));
     provider.push(chunk({}, 'stop'));
@@ -157,9 +160,9 @@ describe('runToolLoop, provider lines reach the client while the step is still r
     await reader.done;
 
     const output = reader.seen();
-    expect(occurrences(output, '"content":"first"')).toBe(1);
+    expect(occurrences(output, ANSWER_OPENING_WIRE)).toBe(1);
     expect(occurrences(output, '"content":"second"')).toBe(1);
-    expect(output.indexOf('"content":"first"')).toBeLessThan(output.indexOf('"content":"second"'));
+    expect(output.indexOf(ANSWER_OPENING_WIRE)).toBeLessThan(output.indexOf('"content":"second"'));
   });
 
   it('fails over without leaking a leading thinking trace that was held from the client', async () => {
@@ -302,10 +305,10 @@ describe('runToolLoop, provider lines reach the client while the step is still r
     const decoder = new TextDecoder();
     const abandoned = (async () => {
       for await (const value of generator) {
-        if (decoder.decode(value).includes('"content":"first"')) break;
+        if (decoder.decode(value).includes(ANSWER_OPENING_WIRE)) break;
       }
     })();
-    provider.push(chunk({ content: 'first' }));
+    provider.push(chunk({ content: ANSWER_OPENING }));
 
     await expect(
       Promise.race([

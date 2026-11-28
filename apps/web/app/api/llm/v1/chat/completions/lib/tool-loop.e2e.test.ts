@@ -238,13 +238,14 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(output).toContain('data: [DONE]');
 
     const activity = agentEvents(output);
-    expect(activity.map((entry) => entry.sequence)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(activity.map((entry) => entry.sequence)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     expect(activity.map((entry) => entry.event.type)).toEqual([
       'task-state-changed',
       'task-state-changed',
       'lifecycle',
       'tool-execution-start',
       'tool-execution-end',
+      'progress-update',
       'text-delta',
       'task-state-changed',
       'stop',
@@ -284,17 +285,22 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       output: '2\n',
       isError: false,
     });
-    expect(activity[5]?.event).toEqual({
+    expect(activity[5]?.event).toMatchObject({
+      type: 'progress-update',
+      summary: 'The answer is 2.',
+      status: 'running',
+    });
+    expect(activity[6]?.event).toEqual({
       type: 'text-delta',
       delta: 'The answer is 2.',
     });
-    expect(activity[6]?.event).toMatchObject({
+    expect(activity[7]?.event).toMatchObject({
       type: 'task-state-changed',
       taskId: 'req-1',
       previousState: 'running',
       state: 'ready_for_review',
     });
-    expect(activity[7]?.event).toEqual({ type: 'stop', reason: 'end-turn' });
+    expect(activity[8]?.event).toEqual({ type: 'stop', reason: 'end-turn' });
   });
 
   it('tells the model that a failed notebook cell has no process exit code', async () => {
@@ -1146,6 +1152,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       },
       {
         type: 'progress-update',
+        progressId: expect.stringMatching(/^narration:/),
+        summary: 'Final answer.',
+        status: 'running',
+      },
+      {
+        type: 'progress-update',
         progressId: 'provider-step:1',
         summary: 'Prepared the response',
         status: 'completed',
@@ -1203,6 +1215,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
         type: 'progress-update',
         progressId: 'provider-step:2',
         summary: 'Reviewing results and choosing next steps',
+        status: 'running',
+      },
+      {
+        type: 'progress-update',
+        progressId: expect.stringMatching(/^narration:/),
+        summary: 'Four.',
         status: 'running',
       },
       {

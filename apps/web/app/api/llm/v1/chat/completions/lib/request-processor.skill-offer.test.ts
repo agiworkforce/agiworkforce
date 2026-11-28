@@ -1,7 +1,8 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getDefaultModelFor } from '@agiworkforce/types';
 import { SKILL_TOOL_NAME, type Skill } from '@agiworkforce/skills';
+import { SYSTEM_PROMPT_CACHE_BOUNDARY } from '@agiworkforce/provider-protocol';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule1 = typeof import('./chat-attachment-hydration');
 type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service');
@@ -82,7 +83,14 @@ vi.mock('@/lib/services/plugin-installation-service', async (importOriginal) => 
 });
 
 import { CreditService } from '@/lib/services/credit-service';
-import { processRequest } from './request-processor';
+import {
+  applyImplicitManagedSkillOffer,
+  attachSkillIndexToToolTurn,
+  processRequest,
+  type ChatCompletionRequest,
+  type ProcessedRequest,
+} from './request-processor';
+import { modelNeedsPreloadedFormatSkill, skillIndexRidesOnTurn } from './skill-offer';
 import type { AuthGateSuccess } from './auth-gate';
 
 const DISABLED_POLICY = {
@@ -184,44 +192,124 @@ beforeEach(() => {
   vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(true);
 });
 
-describe('progressive-disclosure skill offer', () => {
-  it('offers a relevance-matched skill when the caller sent no skill_name', async () => {
+function skillIndexOf(messages: readonly { role: string; content?: unknown }[]) {
+  return messages
+    .filter((message) => message.role === 'system')
+    .map((message) => String(message.content))
+    .find((content) => content.startsWith('<skill_index>'));
+}
+
+function cachedSystemPrefix(messages: readonly { role: string; content?: unknown }[]) {
+  const joined = messages
+    .filter((message) => message.role === 'system')
+    .map((message) => String(message.content))
+    .join('\n\n');
+  const boundary = joined.indexOf(SYSTEM_PROMPT_CACHE_BOUNDARY);
+  return boundary === -1 ? joined : joined.slice(0, boundary);
+}
+
+const TOOL_TURN = { office_creation: true } as const;
+
+const toolNames = (tools: readonly unknown[] | undefined) =>
+  (tools ?? []).map((tool) => (tool as { function?: { name?: string } }).function?.name);
+
+describe('skill index on a turn that already runs the tool loop', () => {
+  it('offers every skill as an index and the skill tool on a turn with another tool attached', async () => {
     const result = await processRequest(
-      chatRequestFor('skill-offer-1', 'Review the interface polish for this release.'),
+      chatRequestFor('skill-offer-1', 'Review the interface polish for this release.', TOOL_TURN),
       auth(),
     );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.chatRequest.tools?.map((tool) => tool.function.name) ?? []).toContain(
-      SKILL_TOOL_NAME,
+    expect(toolNames(result.llmRequest.tools)).toEqual(
+      expect.arrayContaining([OFFICE_TOOL_NAME, SKILL_TOOL_NAME]),
     );
-    const systemMessages = result.chatRequest.messages
-      .filter((message) => message.role === 'system')
-      .map((message) => String(message.content));
-    expect(systemMessages.some((content) => content.includes('<name>design-review</name>'))).toBe(
-      true,
-    );
-    expect(systemMessages.some((content) => content.includes('sales-forecast'))).toBe(false);
-    expect(JSON.stringify(result.chatRequest.messages)).not.toContain('PRIVATE SKILL BODY');
+    const index = skillIndexOf(result.llmRequest.messages);
+    expect(index).toContain('- design-review: Review interface polish before a release.');
+    expect(index).toContain('- sales-forecast: Model quarterly pipeline revenue.');
+    expect(index).toContain('- document-creation: Draft a formatted document.');
+    expect(JSON.stringify(result.llmRequest.messages)).not.toContain('PRIVATE SKILL BODY');
     expect(result.chatRequest.tool_choice).toBeUndefined();
   });
 
-  it('leaves an unrelated prompt untouched', async () => {
+  it('gives a plain turn neither the index nor the skill tool, so it stays inline', async () => {
     const result = await processRequest(
-      chatRequestFor('skill-offer-2', 'What time does the museum close tomorrow?'),
+      chatRequestFor('skill-offer-plain', 'Review the interface polish for this release.'),
       auth(),
     );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.chatRequest.tools?.map((tool) => tool.function.name) ?? []).not.toContain(
-      SKILL_TOOL_NAME,
-    );
+    expect(result.llmRequest.tools ?? []).toEqual([]);
+    expect(skillIndexOf(result.llmRequest.messages)).toBeUndefined();
   });
 
-  it('lists a personal skill and a plugin skill on a prompt that matches neither', async () => {
+  it('gives an unrelated prompt the same index, so the model decides what to load', async () => {
+    const first = await processRequest(
+      chatRequestFor('skill-offer-2a', 'Review the interface polish for this release.', TOOL_TURN),
+      auth(),
+    );
+    const second = await processRequest(
+      chatRequestFor('skill-offer-2b', 'What time does the museum close tomorrow?', TOOL_TURN),
+      auth(),
+    );
+
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    expect(toolNames(second.llmRequest.tools)).toContain(SKILL_TOOL_NAME);
+    expect(skillIndexOf(second.llmRequest.messages)).toBe(skillIndexOf(first.llmRequest.messages));
+  });
+
+  it('keeps the index byte-identical and ahead of the cache boundary across two turns of one chat', async () => {
+    const followUp = (key: string, content: string) =>
+      new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': key,
+          'x-agi-surface': 'web',
+        },
+        body: JSON.stringify({
+          model: PRO_CHAT_MODEL,
+          stream: true,
+          ...TOOL_TURN,
+          messages: [
+            { role: 'user', content: 'Review the interface polish for this release.' },
+            { role: 'assistant', content: 'The spacing on the settings page is uneven.' },
+            { role: 'user', content },
+          ],
+        }),
+      });
+    const turnOne = await processRequest(
+      chatRequestFor(
+        'skill-offer-cache-1',
+        'Review the interface polish for this release.',
+        TOOL_TURN,
+      ),
+      auth(),
+    );
+    const turnTwo = await processRequest(
+      followUp('skill-offer-cache-2', 'Which page is the worst?'),
+      auth(),
+    );
+
+    expect(turnOne.ok && turnTwo.ok).toBe(true);
+    if (!turnOne.ok || !turnTwo.ok) return;
+    const indexOne = skillIndexOf(turnOne.llmRequest.messages);
+    expect(indexOne).toBeDefined();
+    expect(skillIndexOf(turnTwo.llmRequest.messages)).toBe(indexOne);
+
+    const prefixOne = cachedSystemPrefix(turnOne.llmRequest.messages);
+    const prefixTwo = cachedSystemPrefix(turnTwo.llmRequest.messages);
+    const throughIndex = (prefix: string) =>
+      prefix.slice(0, prefix.indexOf(indexOne!) + indexOne!.length);
+    expect(prefixOne).toContain(indexOne!);
+    expect(throughIndex(prefixTwo)).toBe(throughIndex(prefixOne));
+  });
+
+  it('lists the person’s own skills first, then plugin skills, then built-in ones by name', async () => {
     mocks.managedSkillCatalog.mockResolvedValue([
       ...CATALOG,
       { ...catalogSkill('weekly-digest', 'Summarize my week.'), source: 'personal' },
@@ -231,22 +319,28 @@ describe('progressive-disclosure skill offer', () => {
       },
     ]);
     const result = await processRequest(
-      chatRequestFor('skill-offer-always-listed', 'What time does the museum close tomorrow?'),
+      chatRequestFor(
+        'skill-offer-always-listed',
+        'What time does the museum close tomorrow?',
+        TOOL_TURN,
+      ),
       auth(),
     );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.chatRequest.tools?.map((tool) => tool.function.name) ?? []).toContain(
-      SKILL_TOOL_NAME,
-    );
-    const catalog = result.chatRequest.messages
-      .filter((message) => message.role === 'system')
-      .map((message) => String(message.content))
-      .find((content) => content.includes('<available_skills>'));
-    expect(catalog).toContain('<name>weekly-digest</name>');
-    expect(catalog).toContain('<name>plugin-review</name>');
-    expect(catalog).not.toContain('design-review');
+    expect(toolNames(result.llmRequest.tools)).toContain(SKILL_TOOL_NAME);
+    const names = (skillIndexOf(result.llmRequest.messages) ?? '')
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => line.slice(2, line.indexOf(':')));
+    expect(names).toEqual([
+      'weekly-digest',
+      'plugin-review',
+      'design-review',
+      'document-creation',
+      'sales-forecast',
+    ]);
     expect(result.chatRequest.tool_choice).toBeUndefined();
   });
 
@@ -303,21 +397,19 @@ describe('per-user skill install overrides', () => {
     );
 
     const result = await processRequest(
-      chatRequestFor('skill-offer-overrides-1', 'Review the interface polish for this release.'),
+      chatRequestFor(
+        'skill-offer-overrides-1',
+        'Review the interface polish for this release.',
+        TOOL_TURN,
+      ),
       auth(),
     );
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    const systemMessages = result.chatRequest.messages
-      .filter((message) => message.role === 'system')
-      .map((message) => String(message.content));
-    expect(systemMessages.some((content) => content.includes('<name>design-review</name>'))).toBe(
-      false,
-    );
-    expect(result.chatRequest.tools?.map((tool) => tool.function.name) ?? []).not.toContain(
-      SKILL_TOOL_NAME,
-    );
+    const index = skillIndexOf(result.llmRequest.messages);
+    expect(index).not.toContain('design-review');
+    expect(index).toContain('- sales-forecast:');
   });
 
   it('refuses to load an uninstalled skill by explicit name with the standard not-found response', async () => {
@@ -413,6 +505,234 @@ describe('selected skill requirements', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.chatRequest.tools?.map((tool) => tool.function.name)).toContain(OFFICE_TOOL_NAME);
+  });
+});
+
+describe('format skills load before the first call', () => {
+  const formatCatalog = [
+    ...CATALOG.filter((skill) => skill.name !== 'document-creation'),
+    {
+      ...catalogSkill('document-creation', 'Draft a formatted document.'),
+      body: 'DOCX SKILL BODY',
+      metadata: { formats: ['docx'], requires: { tools: [OFFICE_TOOL_NAME] } },
+    },
+    {
+      ...catalogSkill('presentation-creation', 'Build a deck.'),
+      body: 'PPTX SKILL BODY',
+      metadata: { formats: ['pptx'], requires: { tools: [OFFICE_TOOL_NAME] } },
+    },
+  ];
+
+  const systemText = (messages: readonly { role: string; content?: unknown }[]) =>
+    messages
+      .filter((message) => message.role === 'system')
+      .map((message) => String(message.content))
+      .join('\n');
+
+  const officeTurn = (prompt: string, format?: string): ChatCompletionRequest =>
+    ({
+      model: PRO_CHAT_MODEL,
+      stream: true,
+      office_creation: true,
+      ...(format ? { office_format: format } : {}),
+      messages: [{ role: 'user', content: prompt }],
+    }) as ChatCompletionRequest;
+
+  const offerContext = (prompt: string, preloadFormatSkill: boolean) => ({
+    prompt,
+    surface: 'web' as const,
+    toolsCapable: true,
+    preloadFormatSkill,
+    loadCatalog: async () => formatCatalog,
+  });
+
+  it('leaves the deck skill to the model’s own skill call when the model chains tool calls', async () => {
+    mocks.managedSkillCatalog.mockResolvedValue(formatCatalog);
+    const result = await processRequest(
+      chatRequestFor('format-skill-1', 'Make a 6-slide deck on our launch plan.', {
+        office_creation: true,
+        office_format: 'pptx',
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const system = systemText(result.llmRequest.messages);
+    expect(system).toContain('- presentation-creation: Build a deck.');
+    expect(system).not.toContain('PPTX SKILL BODY');
+    expect(toolNames(result.llmRequest.tools)).toContain(SKILL_TOOL_NAME);
+  });
+
+  it('preloads the pptx body behind the index for a model that does not chain tool calls', async () => {
+    const request = officeTurn('Make a 6-slide deck on our launch plan.', 'pptx');
+    const offer = await applyImplicitManagedSkillOffer(
+      request,
+      offerContext('Make a 6-slide deck on our launch plan.', true),
+    );
+
+    expect(offer.preloaded).toEqual(['presentation-creation']);
+    expect(request.messages[0]).toBe(offer.turnMessage);
+    const body = String(offer.turnMessage?.content);
+    expect(body).toContain('The presentation-creation skill is already loaded for this turn');
+    expect(body).toContain('PPTX SKILL BODY');
+    expect(body).not.toContain('DOCX SKILL BODY');
+    expect(offer.indexText).toMatch(/^<skill_index>/);
+    expect(offer.indexText).not.toContain('SKILL BODY');
+  });
+
+  it('reads the format from the prompt for the preload when the client did not set one', async () => {
+    const request = officeTurn('Put the offer letter in a Word document.');
+    const offer = await applyImplicitManagedSkillOffer(
+      request,
+      offerContext('Put the offer letter in a Word document.', true),
+    );
+
+    expect(offer.preloaded).toEqual(['document-creation']);
+    expect(String(offer.turnMessage?.content)).toContain('DOCX SKILL BODY');
+    expect(String(offer.turnMessage?.content)).not.toContain('PPTX SKILL BODY');
+  });
+
+  it('preloads nothing when the model chains tool calls, and the index is the same either way', async () => {
+    const chaining = officeTurn('Make a 6-slide deck on our launch plan.', 'pptx');
+    const preloading = officeTurn('Make a 6-slide deck on our launch plan.', 'pptx');
+    const offer = await applyImplicitManagedSkillOffer(
+      chaining,
+      offerContext('Make a 6-slide deck on our launch plan.', false),
+    );
+    const preloadedOffer = await applyImplicitManagedSkillOffer(
+      preloading,
+      offerContext('Make a 6-slide deck on our launch plan.', true),
+    );
+
+    expect(offer.preloaded).toEqual([]);
+    expect(offer.turnMessage).toBeNull();
+    expect(JSON.stringify(chaining.messages)).not.toContain('SKILL BODY');
+    expect(offer.indexText).toBe(preloadedOffer.indexText);
+  });
+
+  it('attaches the index and the skill tool only when the turn’s tools run the loop', () => {
+    const officeTool = { type: 'function', function: { name: OFFICE_TOOL_NAME, parameters: {} } };
+    const withTools: ProcessedRequest['llmRequest']['messages'] = [{ role: 'user', content: 'hi' }];
+    const attached = attachSkillIndexToToolTurn(
+      { indexText: '<skill_index>\n- a: A.\n</skill_index>' },
+      withTools,
+      [officeTool],
+    );
+    expect(toolNames(attached)).toEqual([OFFICE_TOOL_NAME, SKILL_TOOL_NAME]);
+    expect(withTools[0]).toMatchObject({
+      role: 'system',
+      content: expect.stringMatching(/^<skill_index>/),
+    });
+
+    const plain: ProcessedRequest['llmRequest']['messages'] = [{ role: 'user', content: 'hi' }];
+    expect(
+      attachSkillIndexToToolTurn({ indexText: '<skill_index>' }, plain, undefined),
+    ).toBeUndefined();
+    expect(plain).toHaveLength(1);
+    expect(skillIndexRidesOnTurn([{ type: 'web_search' }])).toBe(false);
+    expect(skillIndexRidesOnTurn([officeTool])).toBe(true);
+  });
+
+  it.each([
+    [{ tools: true, agentic: false }, true],
+    [{ tools: true, agentic: true }, false],
+    [{ tools: false, agentic: false }, false],
+    [undefined, false],
+  ])('preloads for capabilities %j: %s', (capabilities, expected) => {
+    expect(modelNeedsPreloadedFormatSkill(capabilities)).toBe(expected);
+  });
+
+  it('loads no skill body on a turn that creates no file', async () => {
+    mocks.managedSkillCatalog.mockResolvedValue(formatCatalog);
+    const result = await processRequest(
+      chatRequestFor('format-skill-3', 'Give me tips for presenting my slides.', {
+        office_creation: false,
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(JSON.stringify(result.chatRequest.messages)).not.toContain('SKILL BODY');
+  });
+});
+
+describe('a deck turn on a paid plan with the office template', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('offers the file tool, the sandbox, the page check, the skill tool and every document skill', async () => {
+    vi.stubEnv('AGI_E2B_CHAT_TEMPLATE', 'office-template');
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+    const actual = await vi.importActual<ScanModule5>('@/lib/services/skill-catalog-service');
+    mocks.managedSkillCatalog.mockImplementation(() => actual.getManagedSkillCatalog());
+
+    const result = await processRequest(
+      chatRequestFor(
+        'office-sandbox-deck-1',
+        'Make a five-slide PowerPoint deck introducing a neighborhood composting program.',
+      ),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.office_creation).toBe(true);
+    expect(result.chatRequest.code_execution).toBe(true);
+    expect(toolNames(result.llmRequest.tools)).toEqual(
+      expect.arrayContaining([OFFICE_TOOL_NAME, 'execute_code', 'render_pages', SKILL_TOOL_NAME]),
+    );
+    const index = skillIndexOf(result.llmRequest.messages) ?? '';
+    for (const name of [
+      'document-creation',
+      'presentation-creation',
+      'spreadsheet-creation',
+      'pdf-creation',
+    ]) {
+      expect(index).toContain(`- ${name}: `);
+    }
+  });
+
+  it('does not force the file tool first when the person picked PowerPoint and the sandbox is on', async () => {
+    vi.stubEnv('AGI_E2B_CHAT_TEMPLATE', 'office-template');
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+
+    const result = await processRequest(
+      chatRequestFor('office-sandbox-deck-2', 'Make a deck about composting.', {
+        office_creation: true,
+        office_format: 'pptx',
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).toContain('execute_code');
+    expect(result.llmRequest.tool_choice).toBeUndefined();
+    expect(JSON.stringify(result.llmRequest.messages)).toContain('Load the skill for .pptx files');
+  });
+
+  it('still forces the file tool on a deck turn when no sandbox can start', async () => {
+    vi.stubEnv('AGI_E2B_CHAT_TEMPLATE', 'office-template');
+    const result = await processRequest(
+      chatRequestFor('office-sandbox-deck-3', 'Make a deck about composting.', {
+        office_creation: true,
+        office_format: 'pptx',
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).not.toContain('execute_code');
+    expect(result.llmRequest.tool_choice).toEqual({
+      type: 'function',
+      function: { name: OFFICE_TOOL_NAME },
+    });
   });
 });
 

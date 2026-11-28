@@ -139,6 +139,43 @@ describe('AccountMemoryStore', () => {
     expect(storage.get<Record<string, string>>(ACCOUNT_MEMORY_VERSIONS_KEY)).toEqual({ m1: '7' });
   });
 
+  it('reports the account memory switch from the pull, pulling once when it is unknown', async () => {
+    let memoryEnabled: boolean | undefined = false;
+    const pullAll = vi.fn(async () => ({
+      memories: [],
+      cursor: '7',
+      hasMore: false,
+      ...(memoryEnabled === undefined ? {} : { memoryEnabled }),
+    }));
+    const store = new AccountMemoryStore(
+      makeMemento(),
+      makeSecrets(SIGNED_IN_TOKEN),
+      makeMemento({ [WORKSPACE_MEMORY_ADOPTED_KEY]: true }),
+      makeClient({ pullAll }),
+    );
+
+    expect(await store.accountMemoryOff()).toBe(true);
+    expect(pullAll).toHaveBeenCalledTimes(1);
+    // Known now, so asking again does not pull.
+    expect(await store.accountMemoryOff()).toBe(true);
+    expect(pullAll).toHaveBeenCalledTimes(1);
+
+    memoryEnabled = true;
+    await store.refresh();
+    expect(await store.accountMemoryOff()).toBe(false);
+  });
+
+  it('treats an account switch the server does not report as on', async () => {
+    const store = new AccountMemoryStore(
+      makeMemento(),
+      makeSecrets(SIGNED_IN_TOKEN),
+      makeMemento({ [WORKSPACE_MEMORY_ADOPTED_KEY]: true }),
+      makeClient(),
+    );
+
+    expect(await store.accountMemoryOff()).toBe(false);
+  });
+
   it('drops a memory the account has tombstoned', async () => {
     const storage = makeMemento();
     const workspaceState = makeMemento({ [WORKSPACE_MEMORY_ADOPTED_KEY]: true });

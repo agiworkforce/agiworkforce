@@ -3151,7 +3151,7 @@ svg + .menuRowLabel {
 
 .terminalLatestOutput {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-content);
   inset-block-start: 8px;
   inset-inline-end: 12px;
   background: var(--chat-input-bg);

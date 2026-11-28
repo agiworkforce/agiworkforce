@@ -281,9 +281,7 @@ describe('ImageScene preview', () => {
     expect(COMPOSER_SOURCE).toMatch(/>\s+Style\s+<ChevronDown className="h-4 w-4" \/>/u);
     expect(COMPOSER_SOURCE).toMatch(/>\s+Transparent\s+<\/button>/u);
     expect(COMPOSER_SOURCE).toContain('{imageModelSupportsEdit && (');
-    expect(COMPOSER_SOURCE).toContain(
-      'projectPicker && canUseAgiWork && !imageMode && !videoMode && (',
-    );
+    expect(COMPOSER_SOURCE).toContain('{projectPicker && !imageMode && !videoMode && (');
     expect(composer.querySelector('.agi-app-seg')).toBeNull();
     expect(COMPOSER_SOURCE).toContain(`<span className="max-w-[${MODEL_LABEL_CAP}px] truncate">`);
     expect(SCENE_CSS).toMatch(

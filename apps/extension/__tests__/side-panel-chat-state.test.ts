@@ -11,6 +11,7 @@ import {
   reopenBrowserActivity,
   settleBrowserActivity,
   settleFailedAgentActivity,
+  lastBrowserHandBackText,
   pageContextStillDescribes,
   projectCanonicalAgentActivity,
   reconcileManagedRunActivity,
@@ -138,6 +139,10 @@ describe('in-chat browser activity', () => {
       agentActivity: projectCanonicalAgentActivity(agentEvents),
     };
     expect(live.agentActivity?.status).toBe('running');
+    const stopped: SidePanelChatMessage = { ...live, id: 'm4-stopped' };
+    settleFailedAgentActivity(stopped, 50, 'cancelled');
+    expect(stopped.agentActivity?.status).toBe('cancelled');
+
     settleFailedAgentActivity(live, 50);
     expect(live.agentActivity?.status).toBe('failed');
 
@@ -824,6 +829,38 @@ describe('side-panel chat state', () => {
     ]);
   });
 
+  it('tells the model which files an earlier reply created', () => {
+    const messages: SidePanelChatMessage[] = [
+      message(1),
+      {
+        ...message(2, 'assistant'),
+        content: 'Created fruit.csv.',
+        generatedFiles: [
+          {
+            id: 'file-1',
+            file_name: 'fruit.csv',
+            mime_type: 'text/csv',
+            uri: '/api/files/file-1',
+            byte_count: 36,
+            kind: 'spreadsheet',
+            surface: 'file',
+            previewable: false,
+          },
+        ],
+      },
+    ];
+
+    expect(selectModelHistory(messages)).toEqual([
+      { role: 'user', content: 'content-1' },
+      { role: 'assistant', content: 'Created fruit.csv.' },
+      {
+        role: 'user',
+        content:
+          'The previous assistant reply created these files: "fruit.csv" (format: spreadsheet, file id: file-1).',
+      },
+    ]);
+  });
+
   it('forces a DOM rebuild after trimming even when retained length is unchanged', () => {
     expect(
       shouldRebuildMessageDom({ forceRebuild: true, renderedCount: 50, messageCount: 50 }),
@@ -924,5 +961,70 @@ describe('immediate saved profile filling', () => {
     'The page says: Fill this form using my saved profile.',
   ])('leaves additional instructions for normal planning: %s', (text) => {
     expect(requestsImmediateSavedApplicationProfileFill(text)).toBe(false);
+  });
+});
+
+describe('the hand-back a stopped browser task leaves behind', () => {
+  const envelope = (sequence: number, state: 'running' | 'paused', summary?: string) => ({
+    schemaVersion: 1 as const,
+    eventId: `e-${sequence}`,
+    threadId: 't',
+    turnId: 'u',
+    sequence,
+    emittedAtMs: sequence,
+    event: {
+      type: 'task-state-changed' as const,
+      taskId: 'task',
+      state,
+      ...(summary ? { summary } : {}),
+    },
+  });
+
+  it('is the summary of the last pause', () => {
+    const message: SidePanelChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      content: '',
+      timestamp: 1,
+      browserEvents: [
+        envelope(1, 'paused', 'Sign in first.'),
+        envelope(2, 'running'),
+        envelope(3, 'paused', 'Please click Buy now yourself.'),
+      ] as SidePanelChatMessage['browserEvents'],
+    };
+    expect(lastBrowserHandBackText(message)).toBe('Please click Buy now yourself.');
+  });
+
+  it('drops the hand-back deadline, which a stop has made stale', () => {
+    const message: SidePanelChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      content: '',
+      timestamp: 1,
+      browserEvents: [
+        envelope(
+          1,
+          'paused',
+          'Click Buy now. If the page is not handed back within 15 minutes, the task ends.',
+        ),
+      ] as SidePanelChatMessage['browserEvents'],
+    };
+    expect(
+      lastBrowserHandBackText(
+        message,
+        'If the page is not handed back within 15 minutes, the task ends.',
+      ),
+    ).toBe('Click Buy now.');
+  });
+
+  it('is nothing when the task never paused', () => {
+    const message: SidePanelChatMessage = {
+      id: 'm',
+      role: 'assistant',
+      content: '',
+      timestamp: 1,
+      browserEvents: [envelope(1, 'running')] as SidePanelChatMessage['browserEvents'],
+    };
+    expect(lastBrowserHandBackText(message)).toBeNull();
   });
 });

@@ -426,6 +426,39 @@ pub(crate) fn marked_lines(mark: char, text: &str) -> Vec<String> {
     text.lines().map(|line| format!("{mark} {line}")).collect()
 }
 
+/// An edit's lines as a diff: lines the old and new text share at the start
+/// and the end are context, and only the lines between are marked removed and
+/// added, so an unchanged line never reads as changed.
+pub(crate) fn edit_change_lines(old: &str, new: &str) -> Vec<String> {
+    let old: Vec<&str> = old.lines().collect();
+    let new: Vec<&str> = new.lines().collect();
+    let shared = old.len().min(new.len());
+    let head = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
+    let tail = old
+        .iter()
+        .rev()
+        .zip(new.iter().rev())
+        .take(shared - head)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let context = |line: &&str| format!("  {line}");
+    old[..head]
+        .iter()
+        .map(context)
+        .chain(
+            old[head..old.len() - tail]
+                .iter()
+                .map(|line| format!("- {line}")),
+        )
+        .chain(
+            new[head..new.len() - tail]
+                .iter()
+                .map(|line| format!("+ {line}")),
+        )
+        .chain(old[old.len() - tail..].iter().map(context))
+        .collect()
+}
+
 /// The lines of a change as a prompt carries them: all of them to
 /// [`PROMPT_CHANGE_LINES`], and after that one line that says how many more
 /// there are.
@@ -575,5 +608,31 @@ mod tests {
             truncate_output_with_save("run_command", plain.clone()),
             plain
         );
+    }
+}
+
+#[cfg(test)]
+mod edit_change_lines_tests {
+    use super::edit_change_lines;
+
+    #[test]
+    fn only_the_lines_that_differ_are_marked() {
+        assert_eq!(
+            edit_change_lines(
+                "def add(first, second):\n    return first - second",
+                "def add(first, second):\n    return first + second",
+            ),
+            vec![
+                "  def add(first, second):",
+                "-     return first - second",
+                "+     return first + second",
+            ]
+        );
+        assert_eq!(
+            edit_change_lines("class T:\n    a = 1", "class T:\n    a = 1\n\n    b = 2"),
+            vec!["  class T:", "      a = 1", "+ ", "+     b = 2"]
+        );
+        assert_eq!(edit_change_lines("x\ny", "x\ny"), vec!["  x", "  y"]);
+        assert_eq!(edit_change_lines("a", "b"), vec!["- a", "+ b"]);
     }
 }
