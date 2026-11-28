@@ -47,6 +47,8 @@
     "capabilityBoundaries": "pnpm check:capability-boundaries",
     "moduleReachability": "pnpm check:module-reachability",
     "surfaceReachability": "pnpm check:surface-reachability",
+    "surfaceFeatureMatrix": "pnpm check:surface-feature-matrix",
+    "surfaceFeatureMatrixGenerate": "pnpm generate:surface-feature-matrix",
     "surfaceInvariants": "pnpm check:surface-invariants",
     "trustBoundaries": "pnpm check:trust-boundaries",
     "structureConventions": "pnpm check:structure-conventions",
