@@ -34,6 +34,39 @@ def machine_gb():
             return None
 
 
+def segments(command):
+    """Split on &&, ||, |, ; and newlines outside quotes, so a quoted argument that
+    merely mentions a tool is not read as a separate command."""
+    parts, current, quote, index = [], [], None, 0
+    while index < len(command):
+        char = command[index]
+        if quote:
+            current.append(char)
+            if char == "\\" and quote == '"' and index + 1 < len(command):
+                current.append(command[index + 1])
+                index += 1
+            elif char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+            current.append(char)
+        elif char == "\\" and index + 1 < len(command):
+            current.append(command[index : index + 2])
+            index += 1
+        elif command.startswith("&&", index) or command.startswith("||", index):
+            parts.append("".join(current))
+            current = []
+            index += 1
+        elif char in "|;\n":
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+        index += 1
+    parts.append("".join(current))
+    return parts
+
+
 def words(segment):
     try:
         tokens = shlex.split(segment)
@@ -95,7 +128,7 @@ def main():
     size = machine_gb()
     if size is None or size > SMALL_MACHINE_GB:
         return
-    for segment in re.split(r"&&|\|\||;|\||\n", command):
+    for segment in segments(command):
         if is_heavy(words(segment.strip())):
             reason = (
                 "This machine has %d GB of RAM, so heavy local jobs run one at a time. "

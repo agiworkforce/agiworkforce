@@ -8,9 +8,11 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 // Product source, tests, builds and current documentation must not depend on one developer's
-// machine (docs/decisions/2026-11-28-founder-decisions.md, D-2026-11-28-35). The names to refuse
-// come from the machine running the check, so no developer's name is written into the repository;
-// placeholder users in fixtures (someone, alice, /home/user) never match.
+// machine (docs/decisions/2026-11-28-founder-decisions.md, D-2026-11-28-35). A home-directory
+// path may name only a fictional or platform account listed in
+// scripts/config/developer-path-placeholders.json, so the result is the same on every machine and
+// in CI; the running user's own name is refused even if someone lists it.
+const PLACEHOLDERS = 'scripts/config/developer-path-placeholders.json';
 const SCOPE = [
   'apps/',
   'packages/',
@@ -33,7 +35,7 @@ const SCOPE = [
   'docs/standards/',
   'docs/agent-context/',
 ];
-const OUT_OF_SCOPE = ['docs/agent-context/generated/'];
+const OUT_OF_SCOPE = ['docs/agent-context/generated/', 'scripts/check-developer-paths.test.mjs'];
 const ROOT_FILE = /^[^/]+$/;
 const ROOT_FILE_EXCLUDED = new Set(['CHANGELOG.md']);
 const TEXT =
@@ -65,23 +67,31 @@ export function developerNames(env = process.env) {
   return [...names].filter((name) => name && !SHARED_ACCOUNTS.has(name.toLowerCase()));
 }
 
-function escape(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const HOME_PATH =
+  /(?<![A-Za-z0-9._~-])(?:\/Users\/|\/home\/|[A-Za-z]:(?:\\{1,2}|\/)Users(?:\\{1,2}|\/))([A-Za-z0-9._-]+)/g;
+
+export function loadPlaceholders(root) {
+  const config = JSON.parse(fs.readFileSync(path.join(root, PLACEHOLDERS), 'utf8'));
+  return new Set(
+    [...Object.keys(config.platformAccounts ?? {}), ...(config.fixtures ?? [])].map((name) =>
+      name.toLowerCase(),
+    ),
+  );
 }
 
-export function findDeveloperPaths(files, names) {
-  if (names.length === 0) return [];
-  const alternation = names.map(escape).join('|');
-  const pattern = new RegExp(
-    `(?:/Users/|/home/|[A-Za-z]:(?:\\\\{1,2}|/)Users(?:\\\\{1,2}|/))(?:${alternation})(?![A-Za-z0-9._-])`,
-    'i',
-  );
+export function findDeveloperPaths(files, { placeholders, refused = [] }) {
+  const refusedSet = new Set(refused.map((name) => name.toLowerCase()));
   const findings = [];
   for (const [file, text] of files) {
     const lines = text.split('\n');
     for (let index = 0; index < lines.length; index += 1) {
-      const match = pattern.exec(lines[index]);
-      if (match) findings.push({ file, line: index + 1, text: match[0] });
+      for (const match of lines[index].matchAll(HOME_PATH)) {
+        const name = match[1].toLowerCase().replace(/\.+$/, '');
+        if (!name || name.startsWith('.')) continue;
+        if (refusedSet.has(name) || !placeholders.has(name)) {
+          findings.push({ file, line: index + 1, text: match[0] });
+        }
+      }
     }
   }
   return findings;
@@ -112,21 +122,25 @@ function main() {
       continue;
     }
   }
-  const names = developerNames();
-  const findings = findDeveloperPaths(files, names);
+  const findings = findDeveloperPaths(files, {
+    placeholders: loadPlaceholders(root),
+    refused: developerNames(),
+  });
   if (findings.length === 0) {
     console.log(
-      `Developer path check passed: ${files.size} files, no path under this machine's home directory.`,
+      `Developer path check passed: ${files.size} files name only placeholder or platform accounts.`,
     );
     return;
   }
-  console.error('Developer path check failed: these files name a path on this developer machine.');
+  console.error(
+    `Developer path check failed: these home-directory paths name an account that is not in ${PLACEHOLDERS}.`,
+  );
   for (const finding of findings.slice(0, 50)) {
     console.error(`- ${finding.file}:${finding.line} (${finding.text})`);
   }
   if (findings.length > 50) console.error(`- ...and ${findings.length - 50} more.`);
   console.error(
-    'Use a repository-relative path, a configured test resource, or a placeholder user such as /Users/someone.',
+    'Use a repository-relative path, a configured test resource, or a listed placeholder such as /Users/someone.',
   );
   process.exit(1);
 }
