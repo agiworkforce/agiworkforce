@@ -61,10 +61,7 @@ describe('ResearchReportView', () => {
     const favicons = [
       ...container.querySelectorAll('section[aria-labelledby="research-report-sources"] img'),
     ].map((img) => img.getAttribute('src'));
-    expect(favicons).toEqual([
-      'https://www.google.com/s2/favicons?domain=nodejs.org&sz=32',
-      'https://www.google.com/s2/favicons?domain=nodejs.org&sz=32',
-    ]);
+    expect(favicons).toEqual(['/api/favicon?domain=nodejs.org', '/api/favicon?domain=nodejs.org']);
   });
 
   it('falls back to the globe placeholder when a citation url is not a url', () => {

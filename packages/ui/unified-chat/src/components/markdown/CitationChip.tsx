@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import type React from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { cn } from '../../lib/utils';
+import { sourceFaviconPathFor } from '../../lib/message-sources';
 import { FaviconImage } from '../FaviconImage';
 import {
   citationPublishedLabel,
@@ -47,7 +48,7 @@ function citationFaviconSrc(citation: MarkdownCitation): string | undefined {
   // the routing vendor, so drawing from it gave every source in an answer the
   // same favicon.
   const domain = citationPublisherDomain(citation);
-  return domain ? `https://www.google.com/s2/favicons?domain=${domain}&sz=32` : undefined;
+  return domain ? sourceFaviconPathFor(domain) : undefined;
 }
 
 function citationSiteName(citation: MarkdownCitation): string {

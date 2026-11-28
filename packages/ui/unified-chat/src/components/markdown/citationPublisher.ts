@@ -22,6 +22,8 @@
  * streaming translation path.
  */
 
+import { displaySourceSnippet } from '../../lib/message-sources';
+
 /**
  * Hosts that stand in front of a publisher rather than being one.
  *
@@ -137,7 +139,7 @@ const CITATION_DATE_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 export function citationSnippet(citation: { snippet?: string }): string | undefined {
-  const trimmed = citation.snippet?.replace(/\s+/g, ' ').trim();
+  const trimmed = displaySourceSnippet(citation.snippet).replace(/\s+/g, ' ');
   if (!trimmed) return undefined;
   return trimmed.length > CITATION_SNIPPET_MAX_CHARS
     ? `${trimmed.slice(0, CITATION_SNIPPET_MAX_CHARS).trimEnd()}\u2026`

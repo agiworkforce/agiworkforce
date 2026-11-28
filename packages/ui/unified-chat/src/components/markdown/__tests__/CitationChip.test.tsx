@@ -47,7 +47,9 @@ describe('CitationChip: single source', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
     expect(link.textContent).toBe('anthropic');
-    expect(link.querySelector('img')).not.toBeNull();
+    const icon = link.querySelector('img');
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute('src')).toBe('/api/favicon?domain=anthropic.com');
     expect(screen.queryByText('+1')).toBeNull();
   });
 

@@ -69,7 +69,41 @@ function isOpaque(text: string): boolean {
 export function displaySourceSnippet(value: unknown): string {
   if (typeof value !== 'string') return '';
   const text = value.replace(CONTROL_CHARACTERS, '').trim();
-  return text && !isOpaque(text) ? text : '';
+  return text && !isOpaque(text) ? plainSnippetText(text) : '';
+}
+
+const TABLE_RULE_LINE = /^\s*\|?(?:\s*:?-{2,}:?\s*\|)+\s*(?::?-{2,}:?\s*)?$/;
+const LINE_MARKER = /^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+)/;
+const TABLE_CELL_BREAK = /\s*\|\s*/g;
+const MARKDOWN_IMAGE = /!\[([^\]]*)\]\([^)]*\)/g;
+const MARKDOWN_LINK = /\[([^\]]+)\]\([^)]*\)/g;
+const STRONG_OR_STRIKE = /(\*\*|__|~~)(?=\S)([^]*?\S)\1/g;
+const EMPHASIS = /(?<![\w*])([*_])(?=\S)([^*_\n]*?\S)\1(?![\w*])/g;
+const INLINE_CODE = /`([^`]*)`/g;
+
+/** Source text read from a page arrives as markdown; the panel shows it as plain words. */
+function plainSnippetText(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !TABLE_RULE_LINE.test(line))
+    .map((line) => {
+      const unmarked = line.replace(LINE_MARKER, '');
+      return unmarked.includes('|')
+        ? unmarked
+            .replace(/^\s*\|/, '')
+            .replace(/\|\s*$/, '')
+            .replace(TABLE_CELL_BREAK, ' \u00b7 ')
+        : unmarked;
+    })
+    .map((line) => line.trim())
+    .join('\n')
+    .replace(MARKDOWN_IMAGE, '$1')
+    .replace(MARKDOWN_LINK, '$1')
+    .replace(INLINE_CODE, '$1')
+    .replace(STRONG_OR_STRIKE, '$2')
+    .replace(EMPHASIS, '$2')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
 }
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
@@ -408,3 +442,9 @@ export function citedSourceCount(
 ): number {
   return orderSourcesByCitation(content, citationsByMarker, dedupedSources).cited.length;
 }
+
+export {
+  SOURCE_FAVICON_DOMAIN_PARAM,
+  SOURCE_FAVICON_PATH,
+  sourceFaviconPathFor,
+} from '@agiworkforce/types';
