@@ -19,7 +19,8 @@ const USAGE = `usage: pnpm evidence:record --id <ledger id | test:path> --surfac
   --method <runtime|automated|static|provider-api> --outcome <pass|fail|partial|blocked|inconclusive>
   --evidence <path or URL> --by <who> [--model <catalog key>] [--provider <id>] [--plan <id>]
   [--prompt <name@version>] [--browser <name version>] [--app <build>] [--config key=value ...]
-  [--tests a,b] [--deps a,b] [--recheck-days <n>] [--limitations <text>]`;
+  [--tests a,b] [--deps a,b] [--recheck-days <n>] [--limitations <text>]
+  [--tested-checkout <path of the worktree whose build was exercised>]`;
 
 function git(args, root) {
   return execFileSync('git', args, {
@@ -52,8 +53,14 @@ function main() {
     process.exit(2);
   }
   const root = git(['rev-parse', '--show-toplevel'], process.cwd());
+  // The build that was exercised may live in another worktree of this repository (for example the
+  // checkout a local server was built from); its commit and files are what the record rests on,
+  // and the record is still written to this checkout's ledger.
+  const tested = options['tested-checkout']
+    ? git(['rev-parse', '--show-toplevel'], path.resolve(options['tested-checkout']))
+    : root;
   const ledgerCells = new Map(
-    loadLedgerCells(root).map((cell) => [`${cell.id}/${cell.surface}`, cell.evidence]),
+    loadLedgerCells(tested).map((cell) => [`${cell.id}/${cell.surface}`, cell.evidence]),
   );
   const configuration = {
     ...(options.model ? { model: options.model } : {}),
@@ -66,8 +73,8 @@ function main() {
     id: options.id,
     surface: options.surface,
     tested_on: new Date().toISOString().slice(0, 10),
-    build_tested: git(['rev-parse', 'HEAD'], root),
-    worktree_clean: git(['status', '--porcelain'], root) === '',
+    build_tested: git(['rev-parse', 'HEAD'], tested),
+    worktree_clean: git(['status', '--porcelain'], tested) === '',
     method: options.method,
     outcome: options.outcome,
     ...(Object.keys(configuration).length ? { configuration } : {}),
@@ -88,12 +95,18 @@ function main() {
     console.error(USAGE);
     process.exit(2);
   }
-  const closure = dependencyClosure(loadGraph(root), seedsFor(record, ledgerCells));
-  record.inputs = fingerprint(root, closure);
-  record.context = contextFingerprint(root, record, closure);
+  const closure = dependencyClosure(loadGraph(tested), seedsFor(record, ledgerCells));
+  record.inputs = fingerprint(tested, closure);
+  record.context = contextFingerprint(tested, record, closure);
   const problems = recordProblems(record, {
-    ledgerIds: new Set([...ledgerCells.keys()].map((key) => key.split('/')[0])),
-    fileExists: (file) => fs.existsSync(path.join(root, file)),
+    ledgerIds: new Set(
+      fs
+        .readFileSync(path.join(tested, 'audit/ledger/ecosystem-capability-ledger.jsonl'), 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line).id),
+    ),
+    fileExists: (file) => fs.existsSync(path.join(tested, file)),
     commitExists: () => true,
   });
   if (problems.length > 0) {
