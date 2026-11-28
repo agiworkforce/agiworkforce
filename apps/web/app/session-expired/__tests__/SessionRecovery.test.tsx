@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
 import {
@@ -50,60 +50,85 @@ function leaveAttemptsAt(...ages: number[]): void {
   );
 }
 
-function expectTheMessage(): void {
+async function expectTheMessage(): Promise<void> {
+  expect(await screen.findByRole('heading', EXPIRED_HEADING)).toBeInTheDocument();
   expect(replace).not.toHaveBeenCalled();
-  expect(screen.getByRole('heading', EXPIRED_HEADING)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Sign in again' })).toBeInTheDocument();
 }
 
 describe('arriving on the session-expired page', () => {
-  it('reloads the requested page once, as a full document load, without saying the session expired', () => {
+  it('reloads the requested page once, as a full document load, without saying the session expired', async () => {
     arrive(RETURN_PATH);
 
-    expect(replace).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     expect(replace).toHaveBeenCalledWith(RETURN_PATH);
     expect(screen.queryByRole('heading', EXPIRED_HEADING)).toBeNull();
     expect(screen.getByRole('status', { name: 'Restoring your session' })).toBeInTheDocument();
     expect(recordedAttempts()).toEqual([{ path: RETURN_PATH, at: expect.any(Number) }]);
   });
 
-  it('says the session expired, and navigates nowhere, when it is reached again soon after an attempt', () => {
+  it('waits out the short window and retries quietly when it is reached again soon after an attempt', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     arrive(RETURN_PATH);
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
     cleanup();
     replace.mockReset();
 
     arrive(RETURN_PATH);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_RECOVERY_WINDOW_MS / 2);
+    });
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', EXPIRED_HEADING)).toBeNull();
+    expect(screen.getByRole('status', { name: 'Restoring your session' })).toBeInTheDocument();
 
-    expectTheMessage();
-    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
-      'href',
-      SIGN_IN_AGAIN_HREF,
-    );
-  });
-
-  it('tries again once the last attempt is older than the short window and the budget allows', () => {
-    leaveAttemptsAt(SESSION_RECOVERY_WINDOW_MS + 1);
-
-    arrive(RETURN_PATH);
-
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_RECOVERY_WINDOW_MS);
+    });
     expect(replace).toHaveBeenCalledWith(RETURN_PATH);
     expect(recordedAttempts()).toHaveLength(2);
   });
 
-  it('stops after two attempts in ten minutes, however far apart they were', () => {
+  it('refreshes the session token before each retry and says it expired only when the session is gone', async () => {
+    const getToken = vi.fn().mockResolvedValue(null);
+    Object.defineProperty(window, 'Clerk', {
+      configurable: true,
+      value: { session: { getToken } },
+    });
+    try {
+      arrive(RETURN_PATH);
+
+      await expectTheMessage();
+      expect(getToken).toHaveBeenCalledWith({ skipCache: true });
+      expect(window.sessionStorage.getItem(SESSION_RECOVERY_STORAGE_KEY)).toBeNull();
+    } finally {
+      Reflect.deleteProperty(window, 'Clerk');
+    }
+  });
+
+  it('tries again once the last attempt is older than the short window and the budget allows', async () => {
+    leaveAttemptsAt(SESSION_RECOVERY_WINDOW_MS + 1);
+
+    arrive(RETURN_PATH);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(RETURN_PATH));
+    expect(recordedAttempts()).toHaveLength(2);
+  });
+
+  it('stops after two attempts in ten minutes, however far apart they were', async () => {
     leaveAttemptsAt(5 * 60_000, SESSION_RECOVERY_WINDOW_MS + 1);
 
     arrive(RETURN_PATH);
 
-    expectTheMessage();
+    await expectTheMessage();
   });
 
-  it('forgets attempts older than ten minutes', () => {
+  it('forgets attempts older than ten minutes', async () => {
     leaveAttemptsAt(SESSION_RECOVERY_BUDGET_WINDOW_MS + 1, SESSION_RECOVERY_BUDGET_WINDOW_MS + 2);
 
     arrive(RETURN_PATH);
 
-    expect(replace).toHaveBeenCalledWith(RETURN_PATH);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(RETURN_PATH));
     expect(recordedAttempts()).toEqual([{ path: RETURN_PATH, at: expect.any(Number) }]);
   });
 
@@ -116,29 +141,29 @@ describe('arriving on the session-expired page', () => {
     ['an API path', '/api/me'],
     ['the API root', '/api'],
     ['this page itself', '/session-expired?redirectTo=%2Fchat'],
-  ])('says the session expired, and navigates nowhere, for %s', (_case, redirectTo) => {
+  ])('says the session expired, and navigates nowhere, for %s', async (_case, redirectTo) => {
     arrive(redirectTo);
 
-    expectTheMessage();
+    await expectTheMessage();
     expect(window.sessionStorage.getItem(SESSION_RECOVERY_STORAGE_KEY)).toBeNull();
   });
 
-  it('says the session expired, and navigates nowhere, when session storage throws', () => {
+  it('says the session expired, and navigates nowhere, when session storage throws', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('storage disabled');
     });
 
     arrive(RETURN_PATH);
 
-    expectTheMessage();
+    await expectTheMessage();
   });
 
-  it('says the session expired, and navigates nowhere, when the stored record is unreadable', () => {
+  it('says the session expired, and navigates nowhere, when the stored record is unreadable', async () => {
     window.sessionStorage.setItem(SESSION_RECOVERY_STORAGE_KEY, '{not json');
 
     arrive(RETURN_PATH);
 
-    expectTheMessage();
+    await expectTheMessage();
   });
 
   it('shows only the heading and the sign-in button', () => {
@@ -166,6 +191,6 @@ describe('arriving on the session-expired page', () => {
       }),
     );
 
-    expectTheMessage();
+    await expectTheMessage();
   });
 });

@@ -31,4 +31,14 @@ describe('Providers toaster', () => {
     expect(toaster?.style.getPropertyValue('--offset-top')).toBe('56px');
     expect(toaster?.style.getPropertyValue('--mobile-offset-top')).toBe('56px');
   });
+
+  it('follows the appearance the person chose, not the operating system', async () => {
+    window.localStorage.setItem('theme', 'dark');
+    const { container, findByText } = render(<Providers>{null}</Providers>);
+    toast.info('Project updated');
+    await findByText('Project updated');
+
+    const toaster = container.ownerDocument.querySelector<HTMLElement>('[data-sonner-toaster]');
+    expect(toaster?.getAttribute('data-sonner-theme')).toBe('dark');
+  });
 });

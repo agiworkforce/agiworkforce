@@ -27,15 +27,16 @@ import { AuthSecondFactorStep } from './AuthSecondFactorStep';
 import { IdentityBotProtection, useIdentityAuthClient } from './IdentityAuthAdapter';
 import { useAuthCopy } from './authCopy';
 import { rememberAuthMethod } from './lastUsedMethod';
-import type {
-  AuthMethodId,
-  AuthPhase,
-  AuthProvider,
-  AuthProviderId,
-  AuthRedirects,
-  AuthResult,
-  AuthSecondFactor,
-  AuthStep,
+import {
+  AUTH_ACCOUNT_CHECK_TIMEOUT_MS,
+  type AuthMethodId,
+  type AuthPhase,
+  type AuthProvider,
+  type AuthProviderId,
+  type AuthRedirects,
+  type AuthResult,
+  type AuthSecondFactor,
+  type AuthStep,
 } from './authContract';
 
 const INITIAL_STEP: AuthStep = { kind: 'email' };
@@ -140,6 +141,23 @@ export function AuthFlow({
       lastAction.current = { action, phase: nextPhase };
       setPhase(nextPhase);
       let handingOff = false;
+      const stalled =
+        nextPhase === 'checking_account'
+          ? setTimeout(() => {
+              if (running !== attempt.current) return;
+              attempt.current += 1;
+              inFlight.current = false;
+              setPhase(RESTING_PHASE);
+              apply({
+                status: 'failed',
+                kind: 'network_unreachable',
+                message: copy.text(
+                  'flow.accountCheckTimeout',
+                  'The security check did not finish. Try again.',
+                ),
+              });
+            }, AUTH_ACCOUNT_CHECK_TIMEOUT_MS)
+          : null;
       try {
         const result = await action();
         if (running !== attempt.current) return;
@@ -158,6 +176,7 @@ export function AuthFlow({
         const kind = classifyAuthError(error).kind;
         apply({ status: 'failed', kind, message: copy.errorCopy(kind).message });
       } finally {
+        if (stalled) clearTimeout(stalled);
         if (!handingOff && running === attempt.current) {
           inFlight.current = false;
           setPhase(RESTING_PHASE);

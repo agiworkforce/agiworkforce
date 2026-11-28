@@ -29,7 +29,7 @@ vi.mock('../IdentityAuthAdapter', () => ({
 import { AuthFlow } from '../AuthFlow';
 import { AUTH_ERROR_SOURCE_COPY } from '@/lib/auth/error-taxonomy.copy';
 import type { AuthNoticeKind } from '@/lib/auth/error-taxonomy';
-import type { AuthProvider, AuthResult } from '../authContract';
+import { AUTH_ACCOUNT_CHECK_TIMEOUT_MS, type AuthProvider, type AuthResult } from '../authContract';
 
 const PROVIDERS: readonly AuthProvider[] = [{ id: 'google', label: 'Google' }];
 const EMAIL = 'person@example.com';
@@ -121,6 +121,34 @@ describe('AuthFlow named states', () => {
       step: { kind: 'password', email: EMAIL, methods: ['password'] },
     });
     await waitFor(() => expect(screen.getByTestId('auth-phase')).toBeEmptyDOMElement());
+  });
+
+  it('stops waiting for the security check, says so and offers Try again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const gate = held<AuthResult>();
+      client.startWithEmail.mockReturnValueOnce(gate.promise);
+      renderFlow();
+      await submitEmail();
+      expect(screen.getByTestId('auth-phase')).toHaveTextContent('security check');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(AUTH_ACCOUNT_CHECK_TIMEOUT_MS + 1);
+      });
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The security check did not finish. Try again.',
+      );
+      expect(screen.getByTestId('auth-phase')).toBeEmptyDOMElement();
+      client.startWithEmail.mockResolvedValueOnce({
+        status: 'next',
+        step: { kind: 'password', email: EMAIL, methods: ['password'] },
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(client.startWithEmail).toHaveBeenCalledTimes(2));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('holds the form once the account is signed in, so a second Continue sends nothing', async () => {
