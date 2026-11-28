@@ -27,6 +27,8 @@ module.exports = {
       '<rootDir>/../../packages/ui/unified-chat/src/lib/continue-generation.ts',
     '^@agiworkforce/unified-chat/continuation-seam$':
       '<rootDir>/../../packages/ui/unified-chat/src/lib/continuation-seam.ts',
+    '^@agiworkforce/unified-chat/thinking-duration$':
+      '<rootDir>/../../packages/ui/unified-chat/src/lib/thinking-duration.ts',
     '^expo-audio$': '<rootDir>/__mocks__/expo-audio.js',
     '^expo-clipboard$': '<rootDir>/__mocks__/expo-clipboard.js',
     '^expo-sqlite$': '<rootDir>/__mocks__/expo-sqlite.js',

@@ -127,6 +127,32 @@ describe('a phone-saved row the server marked stopped', () => {
     expect(hydrated.metadata?.['thinkingDuration']).toBe(4);
   });
 
+  it('shows the whole turn’s thinking time when the web saved several reasoning blocks', () => {
+    const pulled = assistant(SHOWN, {
+      thinkingDurationSeconds: 0,
+      thinkingSegments: [
+        {
+          id: 'think-0',
+          content: 'first',
+          isStreaming: false,
+          startedAt: '2026-11-28T03:04:00.891Z',
+          completedAt: '2026-11-28T03:04:08.116Z',
+          durationSeconds: 7,
+        },
+        {
+          id: 'think-1',
+          content: 'second',
+          isStreaming: false,
+          startedAt: '2026-11-28T03:04:27.087Z',
+          completedAt: '2026-11-28T03:04:27.154Z',
+          durationSeconds: 0,
+        },
+      ],
+    });
+
+    expect(hydrateStoredCloudMessage(pulled).metadata?.['thinkingDuration']).toBe(8);
+  });
+
   it('does not call a phone-saved failure stopped', () => {
     const failed = assistant(KEPT_BY_SERVER, { ...RUN, finishReason: null });
     const unmarked = assistant(KEPT_BY_SERVER, { ...RUN });

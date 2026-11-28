@@ -233,6 +233,8 @@ export interface GeneratedFileMetadataEntry {
 export interface MessageMetadata {
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
+  /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
+  requestedModel?: string;
   artifactDerivation?: ArtifactDerivationPolicy;
   /**
    * D-2026-09-05-06. The model Auto left, and why, when this turn escalated off
@@ -581,7 +583,7 @@ export interface Message {
   routeLane?: string;
   /**
    * The model id the composer asked for, kept beside the served `model` so a
-   * turn can say Auto picked its answer. Per-turn and not persisted.
+   * turn can say Auto picked its answer. Saved in the turn's metadata.
    */
   requestedModel?: string;
   /**
@@ -1274,7 +1276,10 @@ export const useChatStore = create<ChatState>()(
         addConversation: (conversation) =>
           set(
             (state) => ({
-              conversations: [conversation, ...state.conversations],
+              conversations: [
+                conversation,
+                ...state.conversations.filter(({ id }) => id !== conversation.id),
+              ],
             }),
             undefined,
             'chat/addConversation',

@@ -4,6 +4,11 @@ import {
   TOOL_APPROVAL_SCOPE_DECISIONS,
 } from '@agiworkforce/cloud-contracts';
 import type { LifecycleStatus, LifecycleStatusAlias, ToolStatus } from '@agiworkforce/types';
+import {
+  reasoningBlockSeconds,
+  turnThinkingSeconds,
+  type TimedReasoningBlock,
+} from '@agiworkforce/unified-chat/thinking-duration';
 import { getDurableGeneratedImagePath } from '@/src/features/image/services/imagegen';
 import { attachmentsFromPersistedMetadata } from '@/stores/chat/messageAttachments';
 import { sourcesFromPersistedMetadata } from '@/src/features/chat/utils/messageSources';
@@ -253,12 +258,29 @@ function storedReasoning(message: ChatMessage, metadata: Metadata): Partial<Chat
   return typeof reasoning === 'string' && reasoning.trim().length > 0 ? { reasoning } : {};
 }
 
+function storedTurnThinkingSeconds(metadata: NonNullable<Metadata>): number | undefined {
+  const segments = metadata['thinkingSegments'];
+  if (Array.isArray(segments) && segments.length > 0) {
+    const total = turnThinkingSeconds(
+      segments.filter(
+        (segment): segment is TimedReasoningBlock =>
+          typeof segment === 'object' && segment !== null,
+      ),
+    );
+    if (total !== undefined) return total;
+  }
+  const seconds = metadata['thinkingDurationSeconds'];
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
+    ? reasoningBlockSeconds({ durationSeconds: seconds })
+    : undefined;
+}
+
 function storedThinkingTimes(metadata: Metadata): Record<string, unknown> | undefined {
   if (!metadata) return undefined;
   const patch: Record<string, unknown> = {};
-  const seconds = metadata['thinkingDurationSeconds'];
-  if (typeof metadata['thinkingDuration'] !== 'number' && typeof seconds === 'number') {
-    if (Number.isFinite(seconds) && seconds >= 0) patch['thinkingDuration'] = seconds;
+  const seconds = storedTurnThinkingSeconds(metadata);
+  if (typeof metadata['thinkingDuration'] !== 'number' && seconds !== undefined) {
+    patch['thinkingDuration'] = seconds;
   }
   const startedAt = metadata['thinkingStartedAt'];
   if (typeof startedAt === 'string') {

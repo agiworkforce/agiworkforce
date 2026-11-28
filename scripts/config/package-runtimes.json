@@ -282,6 +282,7 @@
       "./assistant-fence-edits": "universal",
       "./continue-generation": "universal",
       "./continuation-seam": "universal",
+      "./thinking-duration": "universal",
       "./shiki-highlighter": "universal",
       "./agi-work-progress": "universal",
       "./task-display": "universal",
