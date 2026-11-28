@@ -75,6 +75,15 @@ describe('research panel store (per-conversation scoping)', () => {
     expect(after.sourcesFor('conv-a').cited).toHaveLength(2);
   });
 
+  it('takes the new conversation sources while the panel is open on another chat', () => {
+    const store = useResearchPanelStore.getState();
+    store.openPanel('conv-a', 'msg-1', SRC_A, []);
+    store.setSources('conv-b', 'msg-2', SRC_B, []);
+    expect(store.sourcesFor('conv-a').cited).toEqual([]);
+    expect(useResearchPanelStore.getState().sourcesFor('conv-b').cited).toEqual(SRC_B);
+    expect(useResearchPanelStore.getState().panelOpen).toBe(true);
+  });
+
   it('keeps the memories an answer used with that conversation only', () => {
     const memories = { count: 3, memories: [{ id: 'mem-1', excerpt: 'Prefers short replies' }] };
     const store = useResearchPanelStore.getState();

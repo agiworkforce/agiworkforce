@@ -8,7 +8,10 @@ import { Button, EmptyState, translateUiPlural } from '@agiworkforce/ui';
 import { citationPublisherDomain, FaviconImage } from '@agiworkforce/unified-chat';
 import { useResearchPanelStore, type ResearchSource } from '../../stores/research-panel-store';
 import { formatSourceDate } from '../../utils/research-sources';
-import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
+import {
+  displaySourceSnippet,
+  sourceFaviconPathFor,
+} from '@agiworkforce/unified-chat/message-sources';
 import {
   selectConversationMessages,
   useChatStore,
@@ -72,6 +75,11 @@ export function humanizedPathTitle(url: string): string | undefined {
   }
 }
 
+function inCitationOrder(sources: readonly ResearchSource[]): ResearchSource[] {
+  if (!sources.every((source) => source.citationIndex !== undefined)) return [...sources];
+  return [...sources].sort((a, b) => (a.citationIndex ?? 0) - (b.citationIndex ?? 0));
+}
+
 function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }) {
   // The publisher, not the router: a grounded result's own host is the routing
   // vendor, so reading the URL here printed the same vendor under every source
@@ -96,15 +104,12 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
     .filter(Boolean)
     .join(' · ');
 
-  // Fall back to Google's favicon service when no favicon was provided, drawn
+  // Fall back to this app's own favicon route when no favicon was provided, drawn
   // for the PUBLISHER's domain. A grounded result's URL host is the routing
   // vendor, so deriving from it drew the same icon for every source in an
   // answer and claimed Google had published all of them.
   const faviconSrc =
-    source.favicon ??
-    (publisherDomain
-      ? `https://www.google.com/s2/favicons?domain=${publisherDomain}&sz=32`
-      : undefined);
+    source.favicon ?? (publisherDomain ? sourceFaviconPathFor(publisherDomain) : undefined);
 
   return (
     <a
@@ -551,7 +556,7 @@ export function ResearchPanel({
                 {cited.length > 0 && (
                   <div className="space-y-2">
                     <h3 className={SECTION_HEADING_CLASS}>Citations</h3>
-                    {cited.map((source, index) => (
+                    {inCitationOrder(cited).map((source, index) => (
                       <SourceRow
                         key={`${source.url}-${index}`}
                         source={source}
@@ -611,7 +616,7 @@ function sourceDisplay(source: ResearchSource): { host: string; favicon?: string
   if (!domain) return { host: source.url, favicon: source.favicon };
   return {
     host: domain,
-    favicon: source.favicon ?? `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
+    favicon: source.favicon ?? sourceFaviconPathFor(domain),
   };
 }
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
 import {
   Download,
   ExternalLink,
@@ -16,6 +17,7 @@ import {
   SendHorizontal,
   Telescope,
   TriangleAlert,
+  X,
 } from 'lucide-react';
 import {
   creditsFromMicrousd,
@@ -77,9 +79,7 @@ function CitationRow({ citation, index }: { citation: Citation; index: number })
   try {
     const parsed = new URL(citation.url);
     host = parsed.hostname.replace(/^www\./, '');
-    // Same provider-agnostic favicon source ResearchPanel's SourceRow and
-    // SourcePill already use; `Citation` carries no favicon field of its own.
-    faviconSrc = `https://www.google.com/s2/favicons?domain=${parsed.hostname}&sz=32`;
+    faviconSrc = sourceFaviconPathFor(parsed.hostname);
   } catch {
     // Non-URL string: show it raw rather than hiding the source, and show the
     // globe placeholder instead of guessing a favicon domain.
@@ -363,40 +363,42 @@ export function ResearchReportView({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-sm"
+              className="h-7 w-7 p-0"
               onClick={() => onRunAgain(report.query!)}
               data-testid="research-report-run-again"
               aria-label="Run this research again for current sources"
+              title="Run again"
             >
-              <RefreshCw className="h-3 w-3" aria-hidden="true" />
-              Run again
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           ) : null}
           {onCreateArtifact && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-sm"
+              className="h-7 w-7 p-0"
               onClick={() => onCreateArtifact(researchReportToArtifact(report))}
               data-testid="research-report-create-artifact"
               aria-label="Turn this report into an artifact"
+              title="Open as artifact"
             >
-              <FileCode className="h-3 w-3" aria-hidden="true" />
-              Artifact
+              <FileCode className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
           {onSaveToLibrary && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 gap-1 px-2 text-sm"
+              className="h-7 w-7 p-0"
               disabled={savingToLibrary}
               onClick={() => void handleSaveToLibrary()}
               data-testid="research-report-save-to-library"
               aria-label="Save this report to your library"
+              title={
+                savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Save to library'
+              }
             >
-              <Library className="h-3 w-3" aria-hidden="true" />
-              {savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Library'}
+              <Library className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
           {projects.length > 0 && (
@@ -405,13 +407,13 @@ export function ResearchReportView({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 gap-1 px-2 text-sm"
+                  className="h-7 w-7 p-0"
                   disabled={savingProjectId !== null}
                   data-testid="research-report-save-to-project"
                   aria-label="Save this report to a project"
+                  title={savingProjectId ? 'Saving…' : 'Save to project'}
                 >
-                  <FolderPlus className="h-3 w-3" aria-hidden="true" />
-                  {savingProjectId ? 'Saving…' : 'Project'}
+                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -431,12 +433,13 @@ export function ResearchReportView({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 gap-1 px-2 text-sm"
+                className="h-7 w-7 p-0"
                 disabled={exportingFormat !== null}
                 data-testid="research-report-download"
+                aria-label="Download"
+                title={exportingFormat ? 'Downloading…' : 'Download'}
               >
-                <Download className="h-3 w-3" aria-hidden="true" />
-                {exportingFormat ? 'Downloading…' : 'Download'}
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -472,11 +475,12 @@ export function ResearchReportView({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-sm"
+              className="h-7 w-7 p-0"
               onClick={onClose}
               aria-label="Close research report"
+              title="Close"
             >
-              Close
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           )}
         </div>

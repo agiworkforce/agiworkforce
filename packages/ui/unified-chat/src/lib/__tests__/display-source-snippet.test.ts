@@ -33,6 +33,14 @@ describe('displaySourceSnippet', () => {
     );
   });
 
+  it('shows page markdown as plain words', () => {
+    const page =
+      '## Jensen Huang\n|--|--|\n| Role | CEO |\n**Nvidia** founder, see [the bio](https://example.com/bio) and `GPU`.';
+    expect(displaySourceSnippet(page)).toBe(
+      'Jensen Huang\nRole \u00b7 CEO\nNvidia founder, see the bio and GPU.',
+    );
+  });
+
   it('strips control characters but keeps line breaks', () => {
     expect(displaySourceSnippet('line one\u0000\nline two')).toBe('line one\nline two');
   });

@@ -5,6 +5,7 @@ import { Check, Circle, LoaderCircle } from 'lucide-react';
 import type { ResearchStep } from '@agiworkforce/types';
 import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import { cn } from '@shared/lib/utils';
+import { sourceFaviconPathFor } from '@agiworkforce/unified-chat/message-sources';
 
 const TOP_DOMAINS = 4;
 
@@ -19,7 +20,7 @@ export function sourceDomain(url: string): string | null {
 }
 
 export function faviconFor(domain: string): string {
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+  return sourceFaviconPathFor(domain);
 }
 
 export function topDomains(

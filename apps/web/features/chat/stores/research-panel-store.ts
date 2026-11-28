@@ -84,7 +84,9 @@ export const useResearchPanelStore = create<ResearchPanelState & ResearchPanelAc
     togglePanel: () => set((state) => ({ panelOpen: !state.panelOpen })),
     setSources: (conversationId, messageId, cited, more, query, memories = null) =>
       set((state) =>
-        state.panelOpen ? state : { cited, more, query, memories, conversationId, messageId },
+        state.panelOpen && state.conversationId === conversationId
+          ? state
+          : { cited, more, query, memories, conversationId, messageId },
       ),
     sourcesFor: (conversationId) => {
       const state = get();

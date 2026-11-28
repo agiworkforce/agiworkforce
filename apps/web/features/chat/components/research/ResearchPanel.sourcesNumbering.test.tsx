@@ -40,6 +40,26 @@ describe('ResearchPanel · citation numbering', () => {
     expect(within(moreGroup as HTMLElement).getByText('Fourth')).toBeInTheDocument();
   });
 
+  it('lists Citations in citation order even when the answer cited them out of order', async () => {
+    useResearchPanelStore.getState().openPanel(
+      CONVERSATION_ID,
+      'msg-order',
+      [
+        { url: 'https://a.com/3', title: 'Third', citationIndex: 3 },
+        { url: 'https://a.com/1', title: 'First', citationIndex: 1 },
+        { url: 'https://a.com/2', title: 'Second', citationIndex: 2 },
+      ],
+      [],
+    );
+    render(<ResearchPanel />);
+
+    const group = (await screen.findByText('Citations')).closest('div') as HTMLElement;
+    const titles = within(group)
+      .getAllByRole('heading', { level: 4 })
+      .map((heading) => heading.textContent);
+    expect(titles).toEqual(['First', 'Second', 'Third']);
+  });
+
   it('counts only the sources the answer cites in the header badge, not the ones it merely searched', async () => {
     useResearchPanelStore.getState().openPanel(
       CONVERSATION_ID,
