@@ -3005,6 +3005,9 @@
     "AFFECTED_TESTS_COMMAND": [
       "scripts/check-model-change-suites.mjs"
     ],
+    "affectedClosure": [
+      "scripts/evidence-affected.mjs"
+    ],
     "affects_turn_status": [
       "crates/agiworkforce-protocol/src/protocol.rs"
     ],
@@ -9560,9 +9563,15 @@
     "assertWritable": [
       "apps/desktop/electron/runtime/pathGuard.ts"
     ],
+    "assess": [
+      "scripts/evidence-affected.mjs"
+    ],
     "assessModelSwitchCache": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/model-switch-cache.ts"
+    ],
+    "assessRecord": [
+      "scripts/lib/verification-records.mjs"
     ],
     "assessRisk": [
       "apps/web/lib/server/risk-signals.ts"
@@ -22432,6 +22441,9 @@
       "apps/desktop/electron/runtime/developerSessionService.ts",
       "apps/web/features/desktop-host/index.ts",
       "apps/web/features/desktop-host/lib/runtime-client.ts"
+    ],
+    "closedFlawIds": [
+      "scripts/flaw-closure-message.mjs"
     ],
     "closeErasureTombstone": [
       "apps/web/lib/server/account-erasure.ts"
@@ -39588,6 +39600,9 @@
     "DependencyCategory": [
       "apps/web/lib/config/dependency-readiness.ts"
     ],
+    "dependencyClosure": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "DependencyContext": [
       "apps/web/features/plugins/server/directory/dependencies.ts"
     ],
@@ -41708,6 +41723,9 @@
     "DeveloperModelUnreachable": [
       "packages/contracts/local-runtime/src/developer-sessions.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "developerNames": [
+      "scripts/check-developer-paths.mjs"
     ],
     "DeveloperPlanStep": [
       "crates/agiworkforce-protocol/bindings/DeveloperPlanStep.ts",
@@ -53351,6 +53369,9 @@
     "findDevAccountUserId": [
       "apps/web/scripts/dev-accounts/clerk.ts"
     ],
+    "findDeveloperPaths": [
+      "scripts/check-developer-paths.mjs"
+    ],
     "findDevtoolsActivation": [
       "apps/desktop/scripts/check-no-devtools.mjs"
     ],
@@ -53777,6 +53798,9 @@
     ],
     "findWriteOnlyStorageKeys": [
       "scripts/check-surface-invariants.mjs"
+    ],
+    "fingerprint": [
+      "scripts/lib/verification-records.mjs"
     ],
     "fingerprintCloudAgentOperation": [
       "apps/web/lib/services/cloud-agent-execution-service.ts"
@@ -65382,6 +65406,9 @@
     "ids_for_close": [
       "apps/desktop/gpui/src/terminal.rs"
     ],
+    "idsMissingFromMessage": [
+      "scripts/flaw-closure-message.mjs"
+    ],
     "IF_MATCH_HEADER": [
       "apps/web/lib/server/workspace-revision.ts"
     ],
@@ -66049,6 +66076,9 @@
     ],
     "ImportedTextFormat": [
       "packages/contracts/types/src/memory-import.ts"
+    ],
+    "importersOf": [
+      "scripts/evidence-affected.mjs"
     ],
     "importFromJsonString": [
       "apps/desktop/src/api/memory.ts"
@@ -67025,6 +67055,9 @@
     ],
     "InputWatchLease": [
       "apps/extension/src/features/computer-use/inputWatch.ts"
+    ],
+    "inScope": [
+      "scripts/check-developer-paths.mjs"
     ],
     "inSeedOrder": [
       "apps/web/scripts/dev-accounts/catalog.ts"
@@ -77163,6 +77196,9 @@
     "loadGaps": [
       "scripts/check-capability-advertisement.mjs"
     ],
+    "loadGraph": [
+      "scripts/evidence-affected.mjs"
+    ],
     "loadImageDataUrl": [
       "apps/extension/src/features/side-panel/generatedFiles.ts"
     ],
@@ -77202,6 +77238,9 @@
     ],
     "loadLabels": [
       "tools/evals/semantic-decisions/suites/score.mts"
+    ],
+    "loadLedgerCells": [
+      "scripts/evidence-affected.mjs"
     ],
     "loadLegacyWorkspaceFacts": [
       "apps/extension-vscode/src/memory/memoryStore.ts"
@@ -77332,6 +77371,12 @@
     ],
     "loadReadAloudSettings": [
       "apps/extension/src/features/read-aloud/index.ts"
+    ],
+    "loadRecordedResults": [
+      "scripts/evidence-affected.mjs"
+    ],
+    "loadRecords": [
+      "scripts/lib/verification-records.mjs"
     ],
     "loadRegistry": [
       "scripts/check-concept-registry.mjs",
@@ -87955,6 +88000,9 @@
     "methods": [
       "crates/agiworkforce-mcp/tests/support/mod.rs"
     ],
+    "METHODS": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "METRIC_LABEL_BOUND": [
       "apps/web/lib/observability/cardinality.ts"
     ],
@@ -96367,6 +96415,9 @@
     ],
     "outcomeOf": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
+    ],
+    "OUTCOMES": [
+      "scripts/lib/verification-records.mjs"
     ],
     "outcomeUnknownMessage": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-idempotency.ts"
@@ -113726,6 +113777,9 @@
       "apps/web/lib/server/chat-file-preparation/index.ts",
       "apps/web/lib/server/chat-file-preparation/progress-store.ts"
     ],
+    "recordProblems": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "recordProductAnalyticsEvents": [
       "apps/web/lib/server/product-analytics.ts"
     ],
@@ -113775,6 +113829,9 @@
     "recordRoutingDecision": [
       "apps/web/lib/observability/metrics.ts",
       "apps/web/lib/services/model-rollout/routing-decision-trace-service.ts"
+    ],
+    "RECORDS": [
+      "scripts/lib/verification-records.mjs"
     ],
     "recordScanAttempt": [
       "apps/web/lib/server/chat-file-intake/store.ts"
@@ -114829,6 +114886,9 @@
       "apps/cli/src/features/exec/tools/registry.rs",
       "apps/desktop/src-tauri/src/core/agent/triggers.rs",
       "apps/web/instrumentation.ts"
+    ],
+    "REGISTER": [
+      "scripts/flaw-closure-message.mjs"
     ],
     "register_additional_workspace_root": [
       "apps/cli/src/path_security.rs"
@@ -129547,6 +129607,9 @@
     "seedPublicFixtures": [
       "scripts/public-runtime/database.mjs"
     ],
+    "seedsFor": [
+      "scripts/lib/verification-records.mjs"
+    ],
     "seedText": [
       "packages/ui/unified-chat/src/composer-editor/__tests__/harness.ts"
     ],
@@ -142206,7 +142269,8 @@
       "apps/web/lib/marketing-constants.ts"
     ],
     "SURFACES": [
-      "apps/web/features/marketing/components/landing/landing-content.ts"
+      "apps/web/features/marketing/components/landing/landing-content.ts",
+      "scripts/lib/verification-records.mjs"
     ],
     "SURFACES_SECTION": [
       "apps/web/features/marketing/components/landing/landing-content.ts"
