@@ -542,7 +542,7 @@ those owners; do not create a duplicate competitive-document hierarchy.
 AGENTS.md                                           # concise standing rule and link
 docs/product/competitive-guidance.md                # this policy and 192-point inventory
 docs/research/*-YYYY-MM-DD.md                       # dated sources, observations and deltas
-docs/product/surface-feature-matrix.{json,md}       # generated reachability inventory
+docs/product/surface-feature-matrix.{json,md}       # generated from audit/ledger; edit the ledger
 audit/prior-audits/parity-implementation-matrix.md                  # current implementation evidence
 docs/decisions/README.md                            # governing product decisions
 ```
