@@ -980,6 +980,17 @@ describe('unavailable tool notices', () => {
     });
   });
 
+  it('shows a declined optional search as not needed, never as a failed tool', () => {
+    const entry = endWithError(
+      'This request can be answered from the conversation. Write or render the requested output without web search. No web search was performed.',
+      true,
+    );
+    expect(entry).toMatchObject({
+      unavailable: true,
+      summary: 'Web search was not needed for this request.',
+    });
+  });
+
   it('leaves a genuine tool failure styled as a failure', () => {
     const entry = endWithError('TypeError: x is not a function');
     expect(entry.unavailable).toBe(false);
@@ -1106,4 +1117,28 @@ it('preserves an existing partial outcome and closes unfinished partial work wit
   expect(finishAgentActivityLocally(partial, { status: 'completed', completedAtMs: 3000 })).toBe(
     partial,
   );
+});
+
+describe('generation progress phases', () => {
+  it('restarts the phase clock when the model moves from reasoning to writing', () => {
+    const envelope = (sequence: number, emittedAtMs: number, event: Record<string, unknown>) =>
+      ({
+        schemaVersion: 1,
+        sessionId: 's',
+        turnId: 't',
+        sequence,
+        emittedAtMs,
+        event,
+      }) as never;
+    let state = applyAgentActivityEvent(
+      undefined,
+      envelope(0, 1_000, { type: 'reasoning-delta', delta: 'a' }),
+    );
+    state = applyAgentActivityEvent(state, envelope(1, 11_000, { type: 'text-delta', delta: 'b' }));
+    const generation = state.entries.filter(
+      (entry) => entry.kind === 'progress' && entry.progressId === 'generation',
+    );
+    expect(generation).toHaveLength(1);
+    expect(generation[0]).toMatchObject({ summary: 'Writing response', startedAtMs: 11_000 });
+  });
 });

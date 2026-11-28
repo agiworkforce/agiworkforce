@@ -38,8 +38,11 @@ export {
   hasUnavailableWebSearch,
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
+  isToolDraftActivityEntry,
+  TOOL_DRAFT_PROGRESS_PREFIX,
   isNarrationProgressEntry,
   REASONING_PROGRESS_SUMMARY,
+  WRITING_RESPONSE_PROGRESS_SUMMARY,
   startAgentActivityLocally,
   withoutGenerationProgress,
 } from './agentActivity';
