@@ -3122,6 +3122,9 @@
     "admitFreeModelPromotionTurn": [
       "apps/web/app/api/llm/v1/chat/completions/lib/free-model-promotion-turn.ts"
     ],
+    "admitInteractiveCard": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "admitLiveDeveloperProjectForKey": [
       "apps/web/lib/services/developer-project-service.ts"
     ],
@@ -17458,6 +17461,9 @@
     ],
     "CapabilityUnavailable": [
       "apps/mobile/src/lib/Capabilities.tsx"
+    ],
+    "capInteractiveCards": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "CapModal": [
       "apps/desktop/src/features/v3/CapModal.tsx",
@@ -37995,6 +38001,9 @@
     ],
     "decorateCitations": [
       "apps/extension/src/features/side-panel/sources.ts"
+    ],
+    "DECORATIVE_INTERACTIVE_CARD_KINDS": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "decrypt": [
       "apps/desktop/src-tauri/src/sys/security/master_password_encryption.rs"
@@ -72555,6 +72564,9 @@
     "isPriceIdRegistered": [
       "apps/web/lib/price-tier-mapping.ts"
     ],
+    "isPrimaryInteractiveCardKind": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "isPrivacyMode": [
       "packages/contracts/types/src/trust-mode-contract.ts"
     ],
@@ -73788,6 +73800,9 @@
     "ITINERARY_CARD_KIND": [
       "apps/web/lib/places/itinerary-tool.ts"
     ],
+    "ITINERARY_DAY_LABEL_MAX_LENGTH": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "ITINERARY_MAP_UNAVAILABLE_MESSAGE": [
       "apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx"
     ],
@@ -73818,13 +73833,28 @@
     "ItineraryCardProps": [
       "apps/web/features/chat/components/messages/cards/ItineraryCard.tsx"
     ],
+    "ItineraryDay": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "itineraryDays": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "ItineraryExecutionContext": [
       "apps/web/lib/places/itinerary-tool.ts"
+    ],
+    "itineraryPlaceNotice": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "ItineraryPlaceNotice": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "ItineraryRoute": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
     "ItineraryRouteLeg": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "itineraryRouteNotice": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
     "ItineraryStop": [
@@ -97481,6 +97511,9 @@
       "apps/web/lib/prompts/instruction-precedence.ts",
       "packages/contracts/context/src/instruction-precedence.ts"
     ],
+    "orderInteractiveCards": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "orderLoadersByBudgetPriority": [
       "packages/platform/context-engine/src/engine.ts"
     ],
@@ -107001,6 +107034,9 @@
     "primary_display": [
       "apps/desktop/src-tauri/src/automation/computer_use/control.rs"
     ],
+    "PRIMARY_INTERACTIVE_CARD_KINDS": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "PRIMARY_OWNER_DEFINITION": [
       "apps/web/features/workspace-console/components/WorkspaceRoles.tsx"
     ],
@@ -111783,6 +111819,9 @@
     ],
     "rankFindings": [
       "packages/guardian/core/src/rank.ts"
+    ],
+    "rankInteractiveCards": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "rankMemoriesByRelevance": [
       "apps/web/lib/services/managed-memory-context-service.ts"

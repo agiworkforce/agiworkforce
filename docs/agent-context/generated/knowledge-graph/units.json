@@ -2464,7 +2464,7 @@
       "lanes": [
         "chrome-extension"
       ],
-      "files": 617,
+      "files": 618,
       "roles": {
         "asset": 12,
         "config": 6,
@@ -2472,7 +2472,7 @@
         "other": 31,
         "source": 244,
         "style": 3,
-        "test": 318
+        "test": 319
       }
     },
     {
@@ -2622,7 +2622,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8829,
+      "files": 8831,
       "roles": {
         "asset": 51,
         "config": 104,
@@ -2632,7 +2632,7 @@
         "other": 36,
         "source": 3684,
         "style": 37,
-        "test": 4108
+        "test": 4110
       }
     },
     {
