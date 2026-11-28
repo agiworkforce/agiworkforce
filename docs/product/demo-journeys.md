@@ -104,11 +104,11 @@ BYOK journeys follow when the desktop and mobile apps are verified (D-2026-11-28
 
 ## Recordings
 
-| Journey | Last recorded | Build | Evidence |
-| ------- | ------------- | ----- | -------- |
-| J1      | not yet       |       |          |
-| J2      | not yet       |       |          |
-| J3      | not yet       |       |          |
-| J4      | not yet       |       |          |
-| J5      | not yet       |       |          |
-| J6      | not yet       |       |          |
+| Journey | Last recorded             | Build             | Evidence                                                              |
+| ------- | ------------------------- | ----------------- | --------------------------------------------------------------------- |
+| J1      | 2026-11-28 (Claude model) | qa/web 16bb58ce3b | S22.12 record; 13 s vs about 60 s on Claude.ai; gap: no day-plan card |
+| J2      | not yet                   |                   |                                                                       |
+| J3      | not yet                   |                   |                                                                       |
+| J4      | not yet                   |                   |                                                                       |
+| J5      | not yet                   |                   |                                                                       |
+| J6      | not yet                   |                   |                                                                       |
