@@ -51,6 +51,7 @@ const meta: Required<ComposerSendMeta> = {
   searchRequested: true,
   styleInstruction: 'Use a concise project brief.',
   artifactInstruction: 'Return a marked HTML artifact.',
+  attachmentRefusalNote: '[attachment unavailable: cut.jpg could not be sent.]',
   skillName: 'Planning',
   mcpContext: { resources: [{ connectorId: 'connector-1', uri: 'mcp://brief' }] },
   agiWorkGoal: { goal: 'Build the release plan', deliverable: 'A checked plan' },

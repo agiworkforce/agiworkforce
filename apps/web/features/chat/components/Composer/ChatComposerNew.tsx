@@ -197,6 +197,7 @@ import {
   decideComposerPaste,
   findShortcut,
   matchMentionQuery,
+  ComposerNoticeBar,
   matchesShortcut,
   pastedCodeFence,
   resolveFollowUpState,
@@ -382,6 +383,8 @@ export interface ComposerSendMeta {
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
   artifactInstruction?: string;
+  /** Model-only note naming files this draft refused; never part of the person's message. */
+  attachmentRefusalNote?: string;
   /** Exact server-catalog skill name; the server resolves and loads its body. */
   skillName?: string;
   /** Explicit user-selected MCP Prompt/Resources for this one turn. */
@@ -526,6 +529,8 @@ interface ChatComposerProps {
     enabled: boolean;
     limitReached: boolean;
   };
+  /** Rendered as the top section of the composer card, so it shares its border and radius. */
+  notice?: React.ReactNode;
   /**
    * Account-wide capacity the plan has spent. Unlike a refusal about one
    * request, it applies to every next send, so it is stated here and the
@@ -813,6 +818,7 @@ const ChatComposerNewComponent = ({
   onModelChange,
   freeTrial,
   usageBlock,
+  notice,
   onGenerateImage,
   onGenerateVideo,
   projectPicker,
@@ -1045,6 +1051,9 @@ const ChatComposerNewComponent = ({
   const imageDecision = useCapabilityDecision('canUseImages');
   const videoDecision = useCapabilityDecision('canUseVideoGeneration');
   const agiWorkDecision = useCapabilityDecision('canUseAgiWork');
+  const connectorsDecision = useCapabilityDecision('canUseConnectors');
+  const connectorsNeedUpgrade =
+    connectorsDecision?.allowed === false && connectorsDecision.reason === 'requires_upgrade';
   const canUseAgiWork =
     billingPolicyReady &&
     !isFreeTrial &&
@@ -3855,15 +3864,13 @@ const ChatComposerNewComponent = ({
 
       /**
        * A file this draft refused never reached the request, but the sentence
-       * that asked about it still does. Naming the refusal in the turn is what
-       * stops the model inventing contents for a file it was never sent, and it
-       * is the record the reader keeps once the composer notice is cleared. Added
-       * here rather than at the top so an image or video prompt, which refuses
-       * attachments outright and returns above, never carries one.
+       * that asked about it still does. The model is told through its own
+       * context so it does not invent contents for a file it was never sent; the
+       * person's message text stays exactly what they typed. Computed here rather
+       * than at the top so an image or video prompt, which refuses attachments
+       * outright and returns above, never carries one.
        */
       const refusalNotes = chatDraftRefusalNotes(refusedAttachments);
-      if (refusalNotes.length > 0)
-        outgoingContent = [outgoingContent, ...refusalNotes].join('\n\n');
 
       const sendArgs: Parameters<typeof onSend> = [
         outgoingContent,
@@ -3882,6 +3889,7 @@ const ChatComposerNewComponent = ({
           researchEnabled,
           styleInstruction: getStyleInstruction(responseStyle, activeCustomStyleId, responseLength),
           artifactInstruction,
+          ...(refusalNotes.length > 0 ? { attachmentRefusalNote: refusalNotes.join('\n') } : {}),
           skillName: selectedSkillName ?? undefined,
           mcpContext: selectedMcpContext ?? undefined,
           disabledConnectorIds: disabledConnectorIds.length > 0 ? disabledConnectorIds : undefined,
@@ -5026,22 +5034,6 @@ const ChatComposerNewComponent = ({
         </ul>
       )}
 
-      {trialExhausted && (
-        <div
-          role="alert"
-          className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-warning-fill/40 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text"
-        >
-          <span>Free usage limit reached. Upgrade to continue.</span>
-          <button
-            type="button"
-            onClick={() => onUpgradeRequest?.()}
-            className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
-          >
-            Upgrade
-          </button>
-        </div>
-      )}
-
       {!trialExhausted && usageBlock && agiWorkActive && (
         <WorkUsageCard
           creditTopUpTier={usageBlock.creditTopUpTier}
@@ -5072,49 +5064,6 @@ const ChatComposerNewComponent = ({
             ) : undefined
           }
         />
-      )}
-
-      {!trialExhausted && usageBlock && !agiWorkActive && (
-        <div
-          role="alert"
-          data-testid="composer-usage-block"
-          className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-warning-fill/40 bg-warning-fill/10 px-3 py-2 text-xs text-warning-text"
-        >
-          <span className="min-w-0">
-            {usageBlock.reason}
-            {usageBlockResetLabel ? (
-              <span className="opacity-80"> {usageBlockResetLabel}.</span>
-            ) : null}
-          </span>
-          <span className="flex shrink-0 items-center gap-3">
-            {onRemindAtReset &&
-              (usageResetReminder && usageResetReminder !== 'pending' ? (
-                <span role="status" data-testid="composer-usage-reminder-status">
-                  {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleRemindAtReset}
-                  disabled={usageResetReminder === 'pending'}
-                  aria-busy={usageResetReminder === 'pending'}
-                  className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill disabled:cursor-wait"
-                >
-                  {usageResetReminder === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
-                  Notify me when it resets
-                </button>
-              ))}
-            {usageBlock.onRecover && usageBlock.actionLabel && (
-              <button
-                type="button"
-                onClick={usageBlock.onRecover}
-                className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
-              >
-                {usageBlock.actionLabel}
-              </button>
-            )}
-          </span>
-        </div>
       )}
 
       {/* Selected Skill Badge */}
@@ -5457,6 +5406,64 @@ const ChatComposerNewComponent = ({
         onBlurCapture={composerFocusEvents.onBlurCapture}
         className="chat-composer-focus @container relative z-[var(--z-control)] rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
       >
+        {notice}
+        {trialExhausted && (
+          <ComposerNoticeBar role="alert" tone="warning" attached>
+            <span>Free usage limit reached. Upgrade to continue.</span>
+            <button
+              type="button"
+              onClick={() => onUpgradeRequest?.()}
+              className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
+            >
+              Upgrade
+            </button>
+          </ComposerNoticeBar>
+        )}
+
+        {!trialExhausted && usageBlock && !agiWorkActive && (
+          <ComposerNoticeBar
+            role="alert"
+            data-testid="composer-usage-block"
+            tone="warning"
+            attached
+          >
+            <span className="min-w-0">
+              {usageBlock.reason}
+              {usageBlockResetLabel ? (
+                <span className="opacity-80"> {usageBlockResetLabel}.</span>
+              ) : null}
+            </span>
+            <span className="flex shrink-0 items-center gap-3">
+              {onRemindAtReset &&
+                (usageResetReminder && usageResetReminder !== 'pending' ? (
+                  <span role="status" data-testid="composer-usage-reminder-status">
+                    {USAGE_RESET_REMINDER_COPY[usageResetReminder]}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRemindAtReset}
+                    disabled={usageResetReminder === 'pending'}
+                    aria-busy={usageResetReminder === 'pending'}
+                    className="inline-flex min-h-6 items-center gap-1.5 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill disabled:cursor-wait"
+                  >
+                    {usageResetReminder === 'pending' ? <Spinner size="sm" aria-hidden /> : null}
+                    Notify me when it resets
+                  </button>
+                ))}
+              {usageBlock.onRecover && usageBlock.actionLabel && (
+                <button
+                  type="button"
+                  onClick={usageBlock.onRecover}
+                  className="shrink-0 rounded-sm font-semibold text-warning-text underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-fill"
+                >
+                  {usageBlock.actionLabel}
+                </button>
+              )}
+            </span>
+          </ComposerNoticeBar>
+        )}
+
         {/* Slash Command Menu */}
         {showSlashMenu && (
           <SlashCommandMenu
@@ -6009,6 +6016,7 @@ const ChatComposerNewComponent = ({
                   onOpenSettings={openSettings}
                   connectorsSubmenuOpen={connectorsSubmenuOpen}
                   onToggleConnectorsSubmenu={() => setConnectorsSubmenuOpen((open) => !open)}
+                  connectorsNeedUpgrade={connectorsNeedUpgrade}
                   connectorsLoading={connectorsLoading}
                   connectors={connectedConnectorOptions}
                   disabledConnectorIds={disabledConnectorIds}
@@ -7232,6 +7240,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.freeTrial?.enabled === next.freeTrial?.enabled &&
     prev.freeTrial?.limitReached === next.freeTrial?.limitReached &&
     prev.usageBlock === next.usageBlock &&
+    prev.notice === next.notice &&
     prev.projectPicker?.projects === next.projectPicker?.projects &&
     prev.projectPicker?.activeProjectId === next.projectPicker?.activeProjectId &&
     prev.projectPicker?.onSelectProject === next.projectPicker?.onSelectProject &&
