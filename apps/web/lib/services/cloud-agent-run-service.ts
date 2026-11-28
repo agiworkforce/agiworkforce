@@ -55,7 +55,7 @@ import {
   type AgentRunNotice,
 } from './agent-notification-service';
 import {
-  isFinishedChatReply,
+  isChatReply,
   isPhoneChatReply,
   notifyChatReplyReady,
 } from './chat-reply-notification-service';
@@ -167,7 +167,7 @@ async function announceAgentRunEvent(
       await notifyChatReplyReady(run);
       return;
     }
-    if (run && isFinishedChatReply(run, notice.event)) {
+    if (run && isChatReply(run)) {
       trackAgentRunOutcome(notice);
       return;
     }
@@ -175,7 +175,7 @@ async function announceAgentRunEvent(
       trackAgentRunOutcome(notice);
       return;
     }
-    await notifyAgentRunEvent(db, notice);
+    await notifyAgentRunEvent(db, run ? { ...notice, workMode: run.workMode } : notice);
   } catch (error) {
     logger.warn({ error, runId: notice.runId }, 'Cloud agent run notification failed');
   }

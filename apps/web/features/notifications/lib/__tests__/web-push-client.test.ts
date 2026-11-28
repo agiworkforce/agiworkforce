@@ -219,6 +219,15 @@ describe('syncExistingSubscription', () => {
     expect(mocks.fetch.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(true);
   });
 
+  it('registers no worker when the deployment publishes no VAPID key', async () => {
+    installBrowser({ permission: 'granted', existing: subscription() });
+    mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+
+    await syncExistingSubscription();
+
+    expect(navigator.serviceWorker.register).not.toHaveBeenCalled();
+  });
+
   it('posts nothing when the browser holds no subscription', async () => {
     installBrowser({ permission: 'default' });
 

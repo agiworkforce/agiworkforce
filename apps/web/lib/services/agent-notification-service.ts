@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import type { CloudCodeAgentStopReason } from '@agiworkforce/types';
+import { AGI_WORK_MODE, PRODUCT_NAMES, type CloudCodeAgentStopReason } from '@agiworkforce/types';
 import {
   codeSessionActivityNotice,
   type LocalCodeSessionActivity,
@@ -60,6 +60,8 @@ const FEED_SEVERITY: Record<AgentRunNotificationEvent, NotificationSeverity> = {
 
 const RESEARCH_MOBILE_ROUTE = '/(app)/reports';
 
+const RESEARCH_WORK_MODE = 'research';
+
 async function loadAgentPushPreference(db: DatabaseAdapter, userId: string): Promise<boolean> {
   try {
     const [row] = await db.query<{ notifications: unknown }>(
@@ -96,6 +98,20 @@ export interface AgentRunNotice {
   event: AgentRunNotificationEvent;
   /** Qualified name of the tool the run is blocked on, when there is one. */
   toolName?: string | null;
+  workMode?: string;
+}
+
+function failedRunNotice(workMode: string | undefined): { title: string; body: string } {
+  if (workMode === AGI_WORK_MODE) {
+    return {
+      title: `${PRODUCT_NAMES.work} task failed`,
+      body: `Your ${PRODUCT_NAMES.work} task stopped before it finished.`,
+    };
+  }
+  if (workMode === RESEARCH_WORK_MODE) {
+    return { title: 'Research failed', body: 'Your research stopped before it finished.' };
+  }
+  return { title: 'Agent run failed', body: 'Your agent stopped before it finished.' };
 }
 
 function describeAgentRunEvent(notice: AgentRunNotice): { title: string; body: string } {
@@ -122,7 +138,7 @@ function describeAgentRunEvent(notice: AgentRunNotice): { title: string; body: s
     case 'completed':
       return { title: 'Agent run finished', body: 'Your agent finished its run.' };
     case 'failed':
-      return { title: 'Agent run failed', body: 'Your agent stopped before it finished.' };
+      return failedRunNotice(notice.workMode);
   }
 }
 
