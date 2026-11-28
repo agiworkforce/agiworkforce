@@ -22,8 +22,8 @@
 
 import {
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
+  orderInteractiveCards,
   parseProjectFileCitations,
-  rankInteractiveCards,
 } from '@agiworkforce/types';
 
 import {
@@ -251,10 +251,9 @@ function boundAttachments(value: unknown): unknown {
 }
 
 /**
- * Cards go in priority order (the answer's own card, then utility cards, then photos), so when a
- * turn's cards overflow their share the trailing cards dropped are the least needed. Renderers
- * order cards themselves and text offsets are keyed by card id, so the stored order carries no
- * meaning of its own.
+ * Cards are stored in the order they are shown (the answer's own card, then utility cards, then
+ * photos), so a reopened reply looks like the live one and, when a turn's cards overflow their
+ * share, the trailing cards dropped are the least needed.
  */
 function boundInteractiveCards(value: unknown): unknown {
   if (!Array.isArray(value)) return value;
@@ -262,7 +261,7 @@ function boundInteractiveCards(value: unknown): unknown {
     (entry): entry is Record<string, unknown> & { kind: string } =>
       isRecord(entry) && typeof entry['kind'] === 'string',
   );
-  return [...rankInteractiveCards(cards), ...value.filter((entry) => !cards.includes(entry))];
+  return [...orderInteractiveCards(cards), ...value.filter((entry) => !cards.includes(entry))];
 }
 
 function boundCodeExecutionResult(value: unknown): unknown {
@@ -498,7 +497,7 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   agentActivity: 4_000,
   // One whole card fits. A card trimmed below its own size no longer parses and
   // vanished when the chat was reopened; trailing cards are dropped whole instead,
-  // and boundInteractiveCards puts them in priority order first.
+  // and boundInteractiveCards puts them in display order first.
   interactiveCards: INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   generatedFiles: 2_000,
   research: 2_500,

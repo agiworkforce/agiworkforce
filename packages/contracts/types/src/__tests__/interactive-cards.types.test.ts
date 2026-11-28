@@ -11,7 +11,6 @@ import {
   itineraryPlaceNotice,
   itineraryRouteNotice,
   orderInteractiveCards,
-  rankInteractiveCards,
   type ItineraryStop,
   type InteractiveCard,
   type ItineraryRoute,
@@ -306,12 +305,13 @@ describe('itinerary presentation helpers', () => {
     expect(admitInteractiveCard(full, utility('weather'), 2)).toBe(full);
   });
 
-  it('ranks cards for trimming: the plan, then utility cards, then photos', () => {
-    expect(
-      rankInteractiveCards([extra('photos'), utility('weather'), plan('plan')]).map(
-        (card) => card.cardId,
-      ),
-    ).toEqual(['plan', 'weather', 'photos']);
+  it('shows the plan, then utility cards, then photos, whatever order they arrived in', () => {
+    const arrivals = [utility('currency'), extra('photos'), plan('plan'), utility('weather')];
+    const shown = orderInteractiveCards(arrivals).map((card) => card.cardId);
+    expect(shown).toEqual(['plan', 'currency', 'weather', 'photos']);
+    expect(orderInteractiveCards(orderInteractiveCards(arrivals))).toEqual(
+      orderInteractiveCards(arrivals),
+    );
   });
 
   it('caps stored cards by the same rule as live ones', () => {
