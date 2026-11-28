@@ -116,6 +116,14 @@ describe('AgentEditorPage', () => {
     },
   );
 
+  it('names each icon choice apart from the sidebar destinations', () => {
+    render(<AgentEditorPage agentId={null} api={fakeApi()} />);
+    const icons = within(screen.getAllByRole('group', { name: 'Icon' })[0]!);
+
+    expect(icons.getByRole('button', { name: 'Chat icon' })).toBeInTheDocument();
+    expect(icons.queryByRole('button', { name: 'Chat' })).toBeNull();
+  });
+
   it('offers a clean Cancel at the end of the form without creating anything', async () => {
     const api = fakeApi();
     render(<AgentEditorPage agentId={null} api={api} />);

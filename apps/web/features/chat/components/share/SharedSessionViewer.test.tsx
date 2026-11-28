@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { getModels, isModelLive } from '@agiworkforce/types';
 import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat';
 import { SkipLinks } from '@/shared/components/accessibility/SkipLinks';
 
@@ -96,7 +97,10 @@ describe('SharedSessionViewer attachments', () => {
 
 describe('SharedSessionViewer model identity', () => {
   it('names the model through the shared ModelBadge', () => {
-    const modelId = 'fixture-shared-model';
+    const modelId = getModels({ requireCapabilities: { streaming: true } }).find(
+      (model) => isModelLive(model) && model.modelType !== 'image' && model.modelType !== 'video',
+    )?.id;
+    if (!modelId) throw new Error('catalog has no live chat model');
     const { container } = render(
       <SharedSessionViewer
         session={{ ...BASE_SESSION, model_id: modelId }}
@@ -116,6 +120,71 @@ describe('SharedSessionViewer model identity', () => {
     );
 
     expect(container.querySelector('[data-model-badge]')).toBeNull();
+  });
+});
+
+describe('SharedSessionViewer answer rendering', () => {
+  it('renders an assistant answer as markdown, not literal syntax', () => {
+    const { container } = render(
+      <SharedSessionViewer
+        session={{
+          ...BASE_SESSION,
+          messages: [{ role: 'assistant', content: '- Keep it warm.\n- Feed it often.' }],
+          total_messages: 1,
+        }}
+        token="tok123"
+        signedIn={false}
+      />,
+    );
+
+    expect(container.querySelectorAll('li')).toHaveLength(2);
+    expect(screen.queryByText(/^- Keep it warm/)).toBeNull();
+  });
+
+  it('renders a user message as markdown, the way the live chat does', () => {
+    const { container } = render(
+      <SharedSessionViewer
+        session={{
+          ...BASE_SESSION,
+          messages: [{ role: 'user', content: '- apples\n- pears' }],
+          total_messages: 1,
+        }}
+        token="tok123"
+        signedIn={false}
+      />,
+    );
+
+    expect(container.querySelectorAll('li')).toHaveLength(2);
+    expect(screen.queryByText(/^- apples/)).toBeNull();
+  });
+
+  it('keeps html a person typed as literal text', () => {
+    render(
+      <SharedSessionViewer
+        session={{
+          ...BASE_SESSION,
+          messages: [{ role: 'user', content: 'Use <b>bold</b> here' }],
+          total_messages: 1,
+        }}
+        token="tok123"
+        signedIn={false}
+      />,
+    );
+
+    expect(screen.getByText(/<b>bold<\/b>/)).toBeInTheDocument();
+  });
+
+  it('shows no model badge for a model that no longer resolves', () => {
+    const { container } = render(
+      <SharedSessionViewer
+        session={{ ...BASE_SESSION, model_id: 'retired-model-that-never-existed' }}
+        token="tok123"
+        signedIn={false}
+      />,
+    );
+
+    expect(container.querySelector('[data-model-badge]')).toBeNull();
+    expect(screen.queryByText('Unavailable model')).toBeNull();
   });
 });
 
