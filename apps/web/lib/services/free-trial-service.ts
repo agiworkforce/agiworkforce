@@ -148,7 +148,10 @@ const FREE_USAGE_SNAPSHOT_SQL = `
   ),
   relevant_usage as (
     select reservation.created_at,
-           coalesce(reservation.actual_cost_microusd, reservation.reserved_microusd) as used_microusd
+           coalesce(
+             reservation.actual_cost_microusd,
+             case when $4::boolean then reservation.reserved_microusd else 0 end
+           ) as used_microusd
     from public.free_daily_usage_reservations as reservation
     cross join account_period
     where reservation.user_id = $1
@@ -508,12 +511,14 @@ function bindingResetAt(snapshot: FreeTrialUsageSnapshotRow): string | null {
 async function readFreeUsageSnapshot(
   db: DatabaseAdapter,
   userId: string,
+  countHolds: boolean,
 ): Promise<FreeTrialUsageSnapshotRow | undefined> {
   const { fiveHourWindowHours, weeklyWindowHours } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
   const [snapshot] = await db.query<FreeTrialUsageSnapshotRow>(FREE_USAGE_SNAPSHOT_SQL, [
     userId,
     fiveHourWindowHours,
     weeklyWindowHours,
+    countHolds,
   ]);
   return snapshot;
 }
@@ -529,7 +534,7 @@ export async function getFreeTrialPublicUsage(
     weeklyWindowHours,
     monthlyBudgetMicrousd,
   } = FREE_TRIAL_INTERNAL_USAGE_POLICY;
-  const snapshot = await readFreeUsageSnapshot(db, userId);
+  const snapshot = await readFreeUsageSnapshot(db, userId, false);
 
   if (!snapshot) {
     return {
@@ -565,7 +570,7 @@ export async function getFreeTrialPublicUsage(
 export async function freeTrialResetAt(userId: string): Promise<string | null> {
   const db = createClaimedUserScopedDb(getNeonDb(), { userId, organizationId: null });
   try {
-    const snapshot = await readFreeUsageSnapshot(db, userId);
+    const snapshot = await readFreeUsageSnapshot(db, userId, true);
     return snapshot ? bindingResetAt(snapshot) : null;
   } catch (error) {
     logger.warn({ error, userId }, 'Free-tier reset time could not be read');
@@ -660,7 +665,7 @@ export async function beginFreeTrialRequest(params: {
     );
     if (existingReservation) return { ok: false, code: 'budget_reached', resetAt: null };
 
-    const snapshot = await readFreeUsageSnapshot(tx, params.userId);
+    const snapshot = await readFreeUsageSnapshot(tx, params.userId, true);
     if (!snapshot) throw new Error('Free-tier usage snapshot unavailable');
 
     const remainingMicrousd = remainingFromSnapshot(snapshot);

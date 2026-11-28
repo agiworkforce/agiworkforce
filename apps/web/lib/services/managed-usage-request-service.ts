@@ -50,6 +50,7 @@ import {
 import { currentScheduleRun } from '@/lib/schedules/schedule-run-scope';
 import { attemptErrorClass, type GenerationAttempt } from '@/lib/services/generation-attempt';
 import { resolvePromotionalCaps } from '@/lib/services/usage-limit-promotion-service';
+import { isManagedUsageIdempotencyKey } from '@/lib/services/managed-usage-key-format';
 
 export const MANAGED_CHAT_CONTRACT_VERSION = '2026-07-15' as const;
 
@@ -57,7 +58,6 @@ export const TOP_UP_HREF = '/settings/billing';
 export const UPGRADE_HREF = '/pricing';
 export const USAGE_HREF = '/settings/usage';
 
-const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 const PROVIDER_OPERATION_KEY_PATTERN = /^provider:[1-9]\d{0,8}$/;
 
 export interface ManagedUsageLimitContext {
@@ -250,7 +250,7 @@ export function parseManagedUsageIdempotencyKey(header: string | null): string {
     );
   }
   const key = header.trim();
-  if (!IDEMPOTENCY_KEY_PATTERN.test(key)) {
+  if (!isManagedUsageIdempotencyKey(key)) {
     throw new ManagedUsageRequestError(
       'Idempotency-Key must be 8-128 characters using letters, digits, dot, underscore, colon, or hyphen.',
       400,

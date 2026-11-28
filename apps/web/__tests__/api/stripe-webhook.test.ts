@@ -551,6 +551,31 @@ describe('Stripe Webhook Security Tests', () => {
 
       expect(response.status).toBe(200);
     });
+
+    it('leaves the plan alone when a failed invoice belongs to no subscription', async () => {
+      const { POST } = await import('@/app/api/stripe-webhook/route');
+
+      const eventPayload = JSON.stringify({
+        id: 'evt_payment_failed_one_off',
+        type: 'invoice.payment_failed',
+        data: { object: { id: 'in_test_one_off', customer: 'cus_test_123', subscription: null } },
+      });
+      const { signature } = generateStripeSignature(eventPayload, mockEnv.STRIPE_WEBHOOK_SECRET);
+
+      const response = await POST(
+        new NextRequest('http://localhost/api/stripe-webhook', {
+          method: 'POST',
+          body: eventPayload,
+          headers: { 'content-type': 'application/json', 'stripe-signature': signature },
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const statusWrites = [...mockExecute.mock.calls, ...mockQuery.mock.calls].filter(
+        ([sql]) => typeof sql === 'string' && /update subscriptions set status/i.test(sql),
+      );
+      expect(statusWrites).toEqual([]);
+    });
   });
 
   describe('Billing owner handoff', () => {

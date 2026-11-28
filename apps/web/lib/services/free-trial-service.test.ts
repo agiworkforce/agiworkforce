@@ -305,7 +305,28 @@ describe('the Free usage windows', () => {
     });
     const [sql, params] = tx.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain('from public.free_daily_usage_reservations');
-    expect(params).toEqual(['user-1', 5, 168]);
+    expect(params).toEqual(['user-1', 5, 168, false]);
+  });
+
+  it('leaves a turn in flight out of what the windows report, so a hold is not shown as spent', async () => {
+    useWindows({ fiveHour: 5_000, weekly: 5_000, monthly: 5_000 });
+
+    await getFreeTrialPublicUsage(scopedRead, 'user-1');
+
+    const [sql, params] = tx.query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/coalesce\(\s*reservation\.actual_cost_microusd,\s*case when \$4::boolean/);
+    expect(params[3]).toBe(false);
+  });
+
+  it('counts a turn in flight against the windows when it decides whether to admit one', async () => {
+    useWindows({});
+
+    await beginFreeTrialRequest({ ...BEGIN, estimatedMicrousd: 1_000 });
+
+    const snapshotCall = tx.query.mock.calls.find(([sql]) =>
+      String(sql).includes('with account_anchor'),
+    ) as [string, unknown[]];
+    expect(snapshotCall[1][3]).toBe(true);
   });
 
   it('says nothing is left once any one window is spent', async () => {

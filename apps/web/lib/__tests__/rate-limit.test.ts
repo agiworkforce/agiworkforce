@@ -658,6 +658,40 @@ describe('verified-user bucketing binds Clerk tokens to an authorized party', ()
     expect(clerk.verifyToken).not.toHaveBeenCalled();
     expect(result.identifier).not.toBe('user:user_rl_3');
   });
+
+  it('buckets a signed CLI or IDE token by its user, not by the network it came from', async () => {
+    const savedSecret = process.env['JWT_SECRET'];
+    process.env['JWT_SECRET'] = 'rate-limit-developer-secret';
+    try {
+      const { issueDeveloperToken } = await import('../server/developer-token');
+      const { accessToken } = issueDeveloperToken({ userId: 'user_dev_1' });
+      const { checkRateLimit } = await import('../rate-limit');
+
+      const result = await checkRateLimit(bearerRequest(accessToken), 'chat-conversation');
+
+      expect(result.identifier).toBe('user:user_dev_1');
+      expect(clerk.verifyToken).not.toHaveBeenCalled();
+    } finally {
+      if (savedSecret === undefined) delete process.env['JWT_SECRET'];
+      else process.env['JWT_SECRET'] = savedSecret;
+    }
+  });
+
+  it('keeps a token whose developer signature does not verify off the user bucket', async () => {
+    const savedSecret = process.env['JWT_SECRET'];
+    process.env['JWT_SECRET'] = 'rate-limit-developer-secret';
+    try {
+      const { checkRateLimit } = await import('../rate-limit');
+      const result = await checkRateLimit(
+        bearerRequest('not.a.developer-token'),
+        'chat-conversation',
+      );
+      expect(result.identifier.startsWith('user:')).toBe(false);
+    } finally {
+      if (savedSecret === undefined) delete process.env['JWT_SECRET'];
+      else process.env['JWT_SECRET'] = savedSecret;
+    }
+  });
 });
 
 describe('run-following has a bucket of its own', () => {

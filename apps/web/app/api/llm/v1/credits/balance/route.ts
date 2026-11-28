@@ -54,16 +54,16 @@ async function handleGetBalance(request: NextRequest) {
     logger.error({ error: balanceResult.reason, userId: userId }, 'Failed to fetch balance');
   }
 
-  if (!entitlement || !subscription) {
+  if (!entitlement) {
     return NextResponse.json(
       {
         error: {
-          message: 'No active subscription found',
-          type: 'invalid_request_error',
-          code: 'subscription_required',
+          message: 'Your plan could not be read right now. Please try again shortly.',
+          type: 'server_error',
+          code: 'entitlement_unavailable',
         },
       },
-      { status: 403 },
+      { status: 503, headers: { ...getCorsHeaders(request), 'Retry-After': '5' } },
     );
   }
 
@@ -71,8 +71,8 @@ async function handleGetBalance(request: NextRequest) {
 
   const billingPeriodEnd =
     balance?.period_end ??
-    subscription.current_period_end?.toISOString?.() ??
-    subscription.current_period_end ??
+    subscription?.current_period_end?.toISOString?.() ??
+    subscription?.current_period_end ??
     null;
   const nextMonthReset = billingPeriodEnd ? new Date(billingPeriodEnd) : null;
   const secondsUntilMonthlyReset =
@@ -110,15 +110,22 @@ async function handleGetBalance(request: NextRequest) {
 
   const responseBody: ManagedUsageBalanceResponse = {
     object: 'credit_balance',
-    subscription: {
-      plan_tier: wirePlanOf(subscription.plan_tier).tier,
-      ...seatTypeField(wirePlanOf(subscription.plan_tier).seatType),
-      status: subscription.status,
-      current_period_end:
-        subscription.current_period_end instanceof Date
-          ? subscription.current_period_end.toISOString()
-          : (subscription.current_period_end ?? null),
-    },
+    subscription: subscription
+      ? {
+          plan_tier: wirePlanOf(subscription.plan_tier).tier,
+          ...seatTypeField(wirePlanOf(subscription.plan_tier).seatType),
+          status: subscription.status,
+          current_period_end:
+            subscription.current_period_end instanceof Date
+              ? subscription.current_period_end.toISOString()
+              : (subscription.current_period_end ?? null),
+        }
+      : {
+          plan_tier: wirePlanOf(entitlement.plan).tier,
+          ...seatTypeField(wirePlanOf(entitlement.plan).seatType),
+          status: 'active',
+          current_period_end: null,
+        },
     credits: {
       usage_percentage: isFreePlan ? null : toPublicUsagePercentage(used, allocated),
       usage_visible: !isFreePlan,

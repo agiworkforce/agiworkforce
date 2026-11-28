@@ -243,11 +243,6 @@ export async function dispatchStripeEvent(
           actualStatus,
           stripeSubId,
         ]);
-      } else if (stripeCustomerId) {
-        await db.execute(
-          "update subscriptions set status = 'past_due' where stripe_customer_id = $1",
-          [stripeCustomerId],
-        );
       }
       await recordEnterpriseInvoiceEvent(db, invoice, { eventCreatedAt: event.created });
       await notifyInvoicePaymentFailed(db, invoice, stripeSubId, stripeCustomerId);
