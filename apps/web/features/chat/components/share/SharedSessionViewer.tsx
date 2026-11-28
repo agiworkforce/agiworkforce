@@ -3,7 +3,11 @@
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
 import { ModelBadge } from '@agiworkforce/ui';
-import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat';
+import {
+  getManagedModelPresentationLabel,
+  MarkdownContent,
+  UNAVAILABLE_MODEL_LABEL,
+} from '@agiworkforce/unified-chat';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
 
 interface ToolCall {
@@ -47,6 +51,7 @@ export function SharedSessionViewer({
 }) {
   const sharePath = `/share/${token}`;
   const continuePath = `/chat/from-share/${token}`;
+  const modelLabel = session.model_id ? getManagedModelPresentationLabel(session.model_id) : '';
 
   return (
     <main id="main-content" className="min-h-screen bg-background text-foreground">
@@ -75,16 +80,16 @@ export function SharedSessionViewer({
       </div>
 
       {/* Header */}
-      <div className="border-b border-border px-6 py-4">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+      <div className="border-b border-border px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
-            <h1 className="truncate text-h3" title={session.title}>
+            <h1 className="line-clamp-2 break-words text-h3" title={session.title}>
               {session.title}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              {session.model_id && (
-                <ModelBadge label={getManagedModelPresentationLabel(session.model_id)} />
-              )}
+              {modelLabel && modelLabel !== UNAVAILABLE_MODEL_LABEL ? (
+                <ModelBadge label={modelLabel} />
+              ) : null}
               {session.shared_by ? (
                 <span className="max-w-full truncate">Shared by {session.shared_by}</span>
               ) : null}
@@ -97,7 +102,7 @@ export function SharedSessionViewer({
           <Link
             href={signedIn ? continuePath : webEntryHref(continuePath)}
             prefetch={false}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="shrink-0 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             Open in AGI
           </Link>
@@ -112,14 +117,20 @@ export function SharedSessionViewer({
             className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] rounded-xl px-4 py-3 text-sm ${
-                message.role === 'user' ? 'user-bubble' : 'bg-muted text-foreground'
+              data-role={message.role === 'user' ? 'user' : 'assistant'}
+              className={`prose dark:prose-invert message-text wrap-anywhere text-start ${
+                message.role === 'user' ? 'user-bubble max-w-[75%]' : 'min-w-0 max-w-none flex-1'
               }`}
             >
               {message.tool_calls && message.tool_calls.length > 0 && (
                 <div className="mb-2 space-y-1">
                   {message.tool_calls.map((tool, ti) => (
-                    <details key={ti} className="rounded-compact bg-background px-2 py-1 text-xs">
+                    <details
+                      key={ti}
+                      className={`rounded-compact px-2 py-1 text-xs ${
+                        message.role === 'user' ? 'bg-background' : 'bg-muted'
+                      }`}
+                    >
                       <summary className="cursor-pointer text-foreground">{tool.tool_name}</summary>
                       {tool.display_args && (
                         <pre className="mt-1 whitespace-pre-wrap text-muted-foreground">
@@ -142,7 +153,7 @@ export function SharedSessionViewer({
                   ))}
                 </div>
               )}
-              <p className="whitespace-pre-wrap break-words">{message.content}</p>
+              <MarkdownContent content={message.content} literalHtml={message.role === 'user'} />
             </div>
           </div>
         ))}

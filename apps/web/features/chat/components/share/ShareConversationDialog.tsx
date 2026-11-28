@@ -252,7 +252,7 @@ function ShareConversationDialogImpl({
       {confirming ? confirmDialog : null}
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent ref={contentRef} className="max-w-lg">
-          <DialogHeader>
+          <DialogHeader className="text-start">
             <DialogTitle className="flex items-center gap-2">
               {activeShare ? (
                 <Check className="h-5 w-5 text-success-text" />

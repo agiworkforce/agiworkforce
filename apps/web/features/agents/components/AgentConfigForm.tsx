@@ -403,7 +403,7 @@ export function AgentConfigForm({
                   key={entry.id}
                   type="button"
                   aria-pressed={selected}
-                  aria-label={entry.label}
+                  aria-label={`${entry.label} icon`}
                   title={entry.label}
                   onClick={() => onChange({ icon: entry.id })}
                   className={cn(
