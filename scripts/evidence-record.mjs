@@ -7,6 +7,8 @@ import process from 'node:process';
 import { loadGraph, loadLedgerCells } from './evidence-affected.mjs';
 import {
   RECORDS,
+  contextFingerprint,
+  currentEnvironment,
   dependencyClosure,
   fingerprint,
   recordProblems,
@@ -15,8 +17,9 @@ import {
 
 const USAGE = `usage: pnpm evidence:record --id <ledger id | test:path> --surface <surface>
   --method <runtime|automated|static|provider-api> --outcome <pass|fail|partial|blocked|inconclusive>
-  --evidence <path or URL> --by <who> [--model <id>] [--provider <id>] [--plan <id>]
-  [--config key=value ...] [--tests a,b] [--deps a,b] [--limitations <text>]`;
+  --evidence <path or URL> --by <who> [--model <catalog key>] [--provider <id>] [--plan <id>]
+  [--prompt <name@version>] [--browser <name version>] [--app <build>] [--config key=value ...]
+  [--tests a,b] [--deps a,b] [--recheck-days <n>] [--limitations <text>]`;
 
 function git(args, root) {
   return execFileSync('git', args, {
@@ -56,6 +59,7 @@ function main() {
     ...(options.model ? { model: options.model } : {}),
     ...(options.provider ? { provider: options.provider } : {}),
     ...(options.plan ? { plan: options.plan } : {}),
+    ...(options.prompt ? { prompt: options.prompt } : {}),
     ...options.config,
   };
   const record = {
@@ -73,6 +77,11 @@ function main() {
       ? { regression_tests: options.tests.split(',').map((item) => item.trim()) }
       : {}),
     ...(options.limitations ? { limitations: options.limitations } : {}),
+    ...(options['recheck-days'] ? { recheck_after_days: Number(options['recheck-days']) } : {}),
+    environment: currentEnvironment({
+      ...(options.browser ? { browser: options.browser } : {}),
+      ...(options.app ? { app: options.app } : {}),
+    }),
     recorded_by: options.by,
   };
   if (!record.id) {
@@ -81,6 +90,7 @@ function main() {
   }
   const closure = dependencyClosure(loadGraph(root), seedsFor(record, ledgerCells));
   record.inputs = fingerprint(root, closure);
+  record.context = contextFingerprint(root, record, closure);
   const problems = recordProblems(record, {
     ledgerIds: new Set([...ledgerCells.keys()].map((key) => key.split('/')[0])),
     fileExists: (file) => fs.existsSync(path.join(root, file)),

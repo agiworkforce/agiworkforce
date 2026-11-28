@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   assessRecord,
+  contextFingerprint,
   dependencyClosure,
   fingerprint,
   recordProblems,
@@ -18,30 +19,60 @@ const graph = new Map([
 ]);
 const ledgerCells = new Map([['S1.01/web', ['app/page.ts']]]);
 
+function write(root, file, text) {
+  fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  fs.writeFileSync(path.join(root, file), text);
+}
+
 function workspace() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'verification-records-'));
-  for (const [file, text] of [
-    ['app/page.ts', 'import "../lib/util";'],
-    ['lib/util.ts', 'export const a = 1;'],
-    ['lib/other.ts', 'export const b = 2;'],
-  ]) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), text);
-  }
+  write(root, 'app/page.ts', 'import "../lib/util";');
+  write(root, 'app/package.json', '{"name":"app","dependencies":{"lib":"1.0.0"}}');
+  write(root, 'lib/util.ts', 'export const a = 1;');
+  write(root, 'lib/other.ts', 'export const b = 2;');
+  write(
+    root,
+    'pnpm-lock.yaml',
+    'importers:\n\n  app:\n    dependencies:\n      lib: 1.0.0\n\n  other:\n    x: 1\n',
+  );
+  write(
+    root,
+    'packages/ai/model-registry/generated/registry.json',
+    JSON.stringify({ models: { 'model-a': { identity: { key: 'model-a' }, price: 1 } } }),
+  );
+  write(
+    root,
+    'apps/web/lib/prompts/published-prompt-versions.json',
+    JSON.stringify({ digests: { 'chat.system@6': 'sha256:aaa' } }),
+  );
   return root;
 }
 
-const baseRecord = (inputs) => ({
-  id: 'S1.01',
-  surface: 'web',
-  tested_on: '2026-11-28',
-  build_tested: 'abcdef1',
-  worktree_clean: true,
-  method: 'runtime',
-  outcome: 'pass',
-  inputs,
-  evidence: 'knowledge-base/70-qa/evidence/web/x.png',
-  recorded_by: 'tester',
+function recordFor(root, configuration = {}) {
+  const closure = dependencyClosure(graph, seedsFor({ id: 'S1.01', surface: 'web' }, ledgerCells));
+  const record = {
+    id: 'S1.01',
+    surface: 'web',
+    tested_on: '2026-11-28',
+    build_tested: 'abcdef1',
+    worktree_clean: true,
+    method: 'runtime',
+    outcome: 'pass',
+    configuration,
+    environment: { platform: 'darwin' },
+    evidence: 'knowledge-base/70-qa/evidence/web/x.png',
+    recorded_by: 'tester',
+  };
+  record.inputs = fingerprint(root, closure);
+  record.context = contextFingerprint(root, record, closure);
+  return record;
+}
+
+const at = (root, day) => ({
+  root,
+  graphFiles: graph,
+  ledgerCells,
+  now: Date.parse(day),
 });
 
 test('the closure follows imports from the ledger evidence', () => {
@@ -49,42 +80,96 @@ test('the closure follows imports from the ledger evidence', () => {
   assert.deepEqual(dependencyClosure(graph, seeds), ['app/page.ts', 'lib/util.ts']);
 });
 
-test('a record stays valid until a file it depends on changes, and expires by age', () => {
+test('a record holds until code it rests on changes; unrelated changes keep it', () => {
   const root = workspace();
   try {
-    const inputs = fingerprint(root, ['app/page.ts', 'lib/util.ts']);
-    const record = baseRecord(inputs);
-    const context = {
-      root,
-      graphFiles: graph,
-      ledgerCells,
-      now: Date.parse('2026-11-29'),
-      maxAgeDays: 30,
-    };
-    assert.equal(assessRecord(record, context), 'valid');
-    fs.writeFileSync(path.join(root, 'lib/other.ts'), 'export const b = 3;');
-    assert.equal(assessRecord(record, context), 'valid', 'an unrelated change keeps the evidence');
-    fs.writeFileSync(path.join(root, 'lib/util.ts'), 'export const a = 2;');
-    assert.equal(assessRecord(record, context), 'stale', 'a dependency change invalidates it');
-    assert.equal(assessRecord(record, { ...context, now: Date.parse('2027-02-01') }), 'expired');
+    const record = recordFor(root);
+    assert.equal(assessRecord(record, at(root, '2026-11-29')).state, 'valid');
+    write(root, 'lib/other.ts', 'export const b = 3;');
+    assert.equal(assessRecord(record, at(root, '2026-11-29')).state, 'valid');
+    write(root, 'lib/util.ts', 'export const a = 2;');
+    assert.deepEqual(assessRecord(record, at(root, '2026-11-29')), {
+      state: 'stale',
+      reasons: ['code changed'],
+    });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('a record must name a real item, commit, method and outcome', () => {
+test('dependency versions, the model entry and the system prompt each invalidate it', () => {
+  const root = workspace();
+  try {
+    const record = recordFor(root, { model: 'model-a', prompt: 'chat.system@6' });
+    assert.equal(assessRecord(record, at(root, '2026-11-29')).state, 'valid');
+    write(root, 'pnpm-lock.yaml', 'importers:\n\n  app:\n    dependencies:\n      lib: 1.1.0\n');
+    assert.deepEqual(assessRecord(record, at(root, '2026-11-29')).reasons, [
+      'dependency versions changed',
+    ]);
+    write(
+      root,
+      'packages/ai/model-registry/generated/registry.json',
+      JSON.stringify({ models: { 'model-a': { identity: { key: 'model-a' }, price: 2 } } }),
+    );
+    write(
+      root,
+      'apps/web/lib/prompts/published-prompt-versions.json',
+      JSON.stringify({ digests: { 'chat.system@6': 'sha256:bbb' } }),
+    );
+    assert.deepEqual(assessRecord(record, at(root, '2026-11-29')).reasons, [
+      'dependency versions changed',
+      'model entry changed',
+      'system prompt changed',
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('runtime evidence ages out sooner than evidence that only ran repository code', () => {
+  const root = workspace();
+  try {
+    const runtime = recordFor(root);
+    assert.equal(assessRecord(runtime, at(root, '2026-12-20')).state, 'expired');
+    const automated = { ...runtime, method: 'automated' };
+    assert.equal(assessRecord(automated, at(root, '2026-12-20')).state, 'valid');
+    assert.equal(
+      assessRecord({ ...runtime, recheck_after_days: 60 }, at(root, '2026-12-20')).state,
+      'valid',
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a record must name a real item, commit, method, outcome and runtime environment', () => {
   const context = {
     ledgerIds: new Set(['S1.01']),
     fileExists: (file) => file === 'scripts/a.test.mjs',
     commitExists: (sha) => sha === 'abcdef1',
   };
-  const good = baseRecord({ files: 2, sha256: 'a'.repeat(64) });
+  const good = {
+    id: 'S1.01',
+    surface: 'web',
+    tested_on: '2026-11-28',
+    build_tested: 'abcdef1',
+    worktree_clean: true,
+    method: 'automated',
+    outcome: 'pass',
+    inputs: { files: 2, sha256: 'a'.repeat(64) },
+    evidence: 'e',
+    recorded_by: 'tester',
+  };
   assert.deepEqual(recordProblems(good, context), []);
   assert.deepEqual(recordProblems({ ...good, id: 'test:scripts/a.test.mjs' }, context), []);
-  const bad = recordProblems(
-    { ...good, id: 'S9.99', build_tested: 'fffffff', method: 'vibes', outcome: 'ok' },
-    context,
+  assert.equal(
+    recordProblems(
+      { ...good, id: 'S9.99', build_tested: 'fffffff', method: 'vibes', outcome: 'ok' },
+      context,
+    ).length,
+    4,
   );
-  assert.equal(bad.length, 4);
-  assert.deepEqual(recordProblems({ ...good, evidence: '' }, context), ['missing evidence']);
+  assert.deepEqual(recordProblems({ ...good, method: 'runtime' }, context), [
+    'a runtime record needs the environment it ran in',
+  ]);
 });

@@ -12,9 +12,9 @@ const LEDGER = 'audit/ledger/ecosystem-capability-ledger.jsonl';
 const RESULTS_DIR = 'knowledge-base/70-qa/results';
 const APPS = ['web', 'desktop', 'mobile', 'cli', 'vscode', 'chrome'];
 const NOT_COVERED =
-  'This is a lower bound built from import edges only: HTTP, IPC, SQL, configuration and ' +
-  'cross-surface API coupling are not seen, nor are provider behaviour, platform and dependency ' +
-  'versions, environment and accounts. Recheck those when they change, or by age.';
+  'Changes are found through import edges, dependency versions, model catalog entries and prompt ' +
+  'digests; HTTP, IPC, SQL, configuration and cross-surface API coupling are not seen, and ' +
+  "unversioned provider or service behaviour is covered only by each record's recheck age.";
 
 function git(args, root) {
   return execFileSync('git', args, {
@@ -202,7 +202,10 @@ function summary(report, limit) {
     'Records to re-verify',
     (report.verification ?? [])
       .filter((record) => record.state !== 'valid')
-      .map((record) => `${record.id} ${record.surface}: ${record.state}`),
+      .map(
+        (record) =>
+          `${record.id} ${record.surface}: ${record.state} (${record.reasons.join(', ')})`,
+      ),
   );
   out.push(NOT_COVERED);
   return out.join('\n');
@@ -253,18 +256,21 @@ function main() {
   const ledgerCells = new Map(
     loadLedgerCells(root).map((cell) => [`${cell.id}/${cell.surface}`, cell.evidence]),
   );
-  const maxAgeDays = Number(option('--max-age-days', '30'));
-  report.verification = loadRecords(root).records.map((record) => ({
+  const ageOverride = option('--max-age-days', '');
+  const latest = new Map();
+  for (const record of loadRecords(root).records)
+    latest.set(`${record.id}/${record.surface}`, record);
+  report.verification = [...latest.values()].map((record) => ({
     id: record.id,
     surface: record.surface,
     outcome: record.outcome,
     tested_on: record.tested_on,
-    state: assessRecord(record, {
+    ...assessRecord(record, {
       root,
       graphFiles: files,
       ledgerCells,
       now: Date.now(),
-      maxAgeDays,
+      maxAgeDays: ageOverride ? Number(ageOverride) : undefined,
     }),
   }));
   if (args.includes('--json')) console.log(JSON.stringify(report, null, 2));
