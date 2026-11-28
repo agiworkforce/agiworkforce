@@ -94,6 +94,8 @@
 {"path":"docs/decisions/2026-11-10-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-12-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-13-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/decisions/2026-11-28-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/decisions/2026-11-28-recorded-founder-instructions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/wire-or-cut.md","unit":"docs","role":"doc","unparsed":"oversize"}
 {"path":"docs/development/add-a-gateway.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
@@ -248,6 +250,7 @@
 {"path":"docs/standards/qa-governance.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/service-layer.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/standards/ui-colour-and-interaction.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/standards/working-method.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/work/app-store-listing.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/work/public-readiness-audit-2026-11-22.md","unit":"docs","role":"doc","unparsed":"oversize"}

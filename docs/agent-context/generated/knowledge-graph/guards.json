@@ -348,6 +348,12 @@
       ]
     },
     {
+      "path": "scripts/check-developer-paths.mjs",
+      "pnpm": [
+        "check:developer-paths"
+      ]
+    },
+    {
       "path": "scripts/check-device-auth-grant.mjs",
       "pnpm": [
         "check:device-auth-grant"
@@ -1355,6 +1361,12 @@
       "path": "scripts/check-vercel-cost-loops.mjs",
       "pnpm": [
         "check:vercel-cost-loops"
+      ]
+    },
+    {
+      "path": "scripts/check-verification-records.mjs",
+      "pnpm": [
+        "check:verification-records"
       ]
     },
     {
