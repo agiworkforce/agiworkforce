@@ -51,6 +51,12 @@ const PPTX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.presentati
 const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const PDF_MIME_TYPE = 'application/pdf';
 const CSV_MIME_TYPE = 'text/csv';
+const TXT_MIME_TYPE = 'text/plain';
+const MD_MIME_TYPE = 'text/markdown';
+
+export const TEXT_FILE_FORMATS = ['txt', 'md', 'csv'] as const;
+export const OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE =
+  'Word, Excel, PowerPoint and PDF files need a paid plan. Upgrade to create one, or I can make a .txt, .md or .csv file.';
 
 const FileNameSchema = z
   .string()
@@ -216,6 +222,22 @@ const ManagedOfficeFileInputSchema = z.discriminatedUnion('format', [
       rows: z.array(z.array(CellSchema).max(200)).min(1).max(20_000),
     })
     .strict(),
+  z
+    .object({
+      format: z.literal('txt'),
+      filename: FileNameSchema,
+      title: z.string().trim().min(1).max(200).optional(),
+      content: z.string().min(1).max(100_000),
+    })
+    .strict(),
+  z
+    .object({
+      format: z.literal('md'),
+      filename: FileNameSchema,
+      title: z.string().trim().min(1).max(200).optional(),
+      content: z.string().min(1).max(100_000),
+    })
+    .strict(),
 ]);
 
 type ManagedOfficeFileInput = z.infer<typeof ManagedOfficeFileInputSchema>;
@@ -230,17 +252,62 @@ export type GeneratedManagedOfficeFile = {
     | typeof PPTX_MIME_TYPE
     | typeof XLSX_MIME_TYPE
     | typeof PDF_MIME_TYPE
-    | typeof CSV_MIME_TYPE;
+    | typeof CSV_MIME_TYPE
+    | typeof TXT_MIME_TYPE
+    | typeof MD_MIME_TYPE;
 };
 
 export type ManagedOfficeFileGenerationFailure = {
   ok: false;
-  code: 'invalid_office_file_request' | 'office_file_generation_failed';
+  code:
+    | 'invalid_office_file_request'
+    | 'office_file_generation_failed'
+    | 'office_format_needs_paid_plan';
   message: string;
 };
 
 export type ManagedOfficeFileGenerationResult =
   GeneratedManagedOfficeFile | ManagedOfficeFileGenerationFailure;
+
+export function createTextFileToolDefinition() {
+  return {
+    type: 'function' as const,
+    function: {
+      name: MANAGED_OFFICE_FILE_TOOL_NAME,
+      description:
+        'Create and attach a downloadable text file: plain text (.txt), Markdown (.md) or CSV (.csv). Use this whenever the user asks for a file of one of those kinds, instead of printing the content in the reply. txt and md take content, the complete text of the file; csv takes rows and never content. Word, Excel, PowerPoint and PDF files are not available on this plan.',
+      parameters: {
+        type: 'object',
+        properties: {
+          format: {
+            type: 'string',
+            enum: [...TEXT_FILE_FORMATS],
+            description: 'The file format to create.',
+          },
+          filename: {
+            type: 'string',
+            maxLength: 120,
+            description: 'Download name only, such as summary.txt, notes.md or data.csv.',
+          },
+          title: { type: 'string', maxLength: 200, description: 'Optional title of the file.' },
+          content: {
+            type: 'string',
+            maxLength: 100_000,
+            description: 'txt and md only. The complete text of the file.',
+          },
+          rows: {
+            type: 'array',
+            maxItems: 20_000,
+            description: 'csv only: rows of cells, the first row usually the headers.',
+            items: { type: 'array', maxItems: 200, items: { type: ['string', 'number'] } },
+          },
+        },
+        required: ['format', 'filename'],
+        additionalProperties: false,
+      },
+    },
+  };
+}
 
 export function createManagedOfficeFileToolDefinition(
   format?: ChatOutputFormat,
@@ -1000,9 +1067,20 @@ export async function generateManagedOfficeFile(
     attachments?: readonly TurnAttachment[];
     executor?: () => Promise<E2BExecutor | null>;
     signal?: AbortSignal;
+    textFilesOnly?: boolean;
   } = {},
 ): Promise<ManagedOfficeFileGenerationResult> {
   const request = withoutOtherFormatFields(value);
+  if (options.textFilesOnly) {
+    const requested = (request as Record<string, unknown> | null)?.['format'];
+    if (!(TEXT_FILE_FORMATS as readonly unknown[]).includes(requested)) {
+      return {
+        ok: false,
+        code: 'office_format_needs_paid_plan',
+        message: OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE,
+      };
+    }
+  }
   const parsed = ManagedOfficeFileInputSchema.safeParse(request);
   if (!parsed.success) {
     return invalidOfficeFileRequest(describeInvalidRequest(request, parsed.error));
@@ -1128,6 +1206,14 @@ export async function generateManagedOfficeFile(
           data: generateCsv(parsed.data.rows),
           filename,
           mimeType: CSV_MIME_TYPE,
+        };
+      case 'txt':
+      case 'md':
+        return {
+          ok: true,
+          data: Buffer.from(parsed.data.content, 'utf8'),
+          filename,
+          mimeType: parsed.data.format === 'md' ? MD_MIME_TYPE : TXT_MIME_TYPE,
         };
     }
   } catch (error) {

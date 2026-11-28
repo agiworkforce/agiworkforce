@@ -1,6 +1,7 @@
 import { formatSkillIndex, type Skill } from '@agiworkforce/skills';
 import type { ModelCapabilities } from '@agiworkforce/types';
 
+import { TEXT_FILE_FORMATS } from '@/lib/services/managed-office-file-service';
 import { isPluginOwnedSkill } from '@/lib/services/skill-catalog-service';
 import { classifyToolLoopInputs } from './tool-loop-routing';
 
@@ -91,6 +92,21 @@ export function officeFormatsForTurn(
     }
   }
   return formats;
+}
+
+const TEXT_FILE_FORMAT_SET: ReadonlySet<string> = new Set(TEXT_FILE_FORMATS);
+
+/**
+ * A skill whose declared output includes a file the turn's file tool cannot
+ * make on a text-files-only plan, so offering or loading it only steers the
+ * model toward a format it will be refused.
+ */
+export function skillNeedsPaidFileFormat(skill: Skill): boolean {
+  return (skill.metadata.formats ?? []).some((format) => !TEXT_FILE_FORMAT_SET.has(format));
+}
+
+export function skillsForPlanFormats(catalog: readonly Skill[], textFilesOnly: boolean): Skill[] {
+  return textFilesOnly ? catalog.filter((skill) => !skillNeedsPaidFileFormat(skill)) : [...catalog];
 }
 
 export type AutoLoadedFormatSkill = { skill: Skill; format: OfficeSkillFormat };
