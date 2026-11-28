@@ -218,25 +218,33 @@ function ImageThumbnail({
         disabled={disableRemove}
       />
       <div
-        className="h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"
+        className="relative h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"
         title={`${preview.file.name}, ${formatSize(preview.file.size)}`}
       >
         <img
           src={preview.url}
           alt={preview.file.name}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
           draggable={false}
         />
+        {order !== undefined && (
+          <span
+            data-testid="attachment-order"
+            className="absolute bottom-1 start-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background/90 px-1 text-caption font-semibold tabular-nums text-foreground shadow-e1"
+          >
+            <span className="sr-only">{IMAGE_ORDER_PREFIX}</span>
+            {order}
+          </span>
+        )}
       </div>
-      {order !== undefined && (
-        <span
-          data-testid="attachment-order"
-          className="absolute bottom-1 start-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background/90 px-1 text-caption font-semibold tabular-nums text-foreground shadow-e1"
-        >
-          <span className="sr-only">{IMAGE_ORDER_PREFIX}</span>
-          {order}
-        </span>
-      )}
+      <div
+        className="mt-1 w-24 truncate text-caption text-muted-foreground"
+        data-testid="attachment-image-name"
+        title={preview.file.name}
+      >
+        <span aria-hidden="true">{middleTruncateFileName(preview.file.name, 16)}</span>
+        <span className="sr-only">{preview.file.name}</span>
+      </div>
       <UploadStatus
         fileName={preview.file.name}
         status={status}

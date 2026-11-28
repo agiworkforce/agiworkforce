@@ -218,7 +218,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
     }
   }
 
-  async function handleUpload(file: File) {
+  async function uploadSource(file: File) {
     setUploadState({ status: 'uploading', fileName: file.name, progress: 0 });
 
     try {
@@ -233,11 +233,19 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       setLoadState('loading');
       setRetryToken((token) => token + 1);
     } catch (err) {
+      setUploadState({ status: 'idle' });
+      throw err;
+    }
+  }
+
+  async function handleUpload(file: File) {
+    try {
+      await uploadSource(file);
+    } catch (err) {
       setUploadState({
         status: 'error',
-        message: toUserMessage(err, 'Upload failed.'),
+        message: toUserMessage(err, `Could not add ${file.name}.`),
       });
-      throw err;
     }
   }
 
@@ -288,10 +296,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       if (notice) toast.info(notice);
       return 'added';
     } catch (err) {
-      setUploadState({
-        status: 'error',
-        message: toUserMessage(err, 'Google Drive files could not be added.'),
-      });
+      setUploadState({ status: 'idle' });
       throw err;
     }
   }
@@ -301,7 +306,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
     const fileName = `${safeTitle}.txt`;
     const blob = new Blob([text], { type: 'text/plain' });
     const file = new File([blob], fileName, { type: 'text/plain' });
-    await handleUpload(file);
+    await uploadSource(file);
   }
 
   const displayedFiles = useMemo(() => {
@@ -853,7 +858,7 @@ export function SourcesPanel({ projectId, readOnly = false }: Props) {
       <AddSourcesModal
         open={addSourcesOpen && !readOnly}
         onClose={() => setAddSourcesOpen(false)}
-        onUploadFile={handleUpload}
+        onUploadFile={uploadSource}
         onUploadText={handleUploadText}
         onAddFromGoogleDrive={handleAddFromGoogleDrive}
         isUploading={isUploading}
