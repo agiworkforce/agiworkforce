@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-11-24
+Last updated: 2026-11-28
 
 Every defect this repository knows about and has not fixed, one section per surface,
 open rows only. Check it before reporting a bug as new.
@@ -309,6 +309,8 @@ restating it.
 | WEB-RECOVERY-SIGNOUT-ENDS-HOLD-01 | High | Sign out on the recovery-hold screen ends the only session that can finish recovery, and the one-time recovery key stays spent | `apps/web/features/account-security/components/AccountSecurityVerify.tsx:185` | 2026-11-22 | Web account security | Second check confirmed. completeRecovery accepts only the session that started the hold. The button does not say that signing out makes Finish recovery fail. |
 | WEB-SECURITY-ALERT-EMAIL-SKIPPED-01 | High | When the in-app security notification insert fails, the security email is skipped, so a password, email, sign-in, or two-factor change can go out with no notice | `apps/web/lib/services/account-activity-notifications.ts:43` | 2026-11-22 | Web account security | Second check confirmed. recordNotification returns failed true when the insert throws, and the caller returns on any recorded false, including that failure. |
 | WEB-AGENT-SHARE-PAGE-DROPS-GRANTS-01 | High | Saving Specific people sharing replaces every grant with the ids from the first page of 100 workspace members, so a coworker who was not on that page loses the published agent | `apps/web/app/api/custom-agents/[id]/share/route.ts:88` | 2026-11-22 | Web agents | Second check confirmed. shareState loads at most AGENT_SHARE_PEOPLE_MAX members. The panel saves only the checked ids from that page. shareAgent deletes every user_agent_access row not in that list. |
+| WEB-FIRST-CHAT-BRANCHES-404-01 | Low | An account's first chat asks for the branches of a conversation the server has not saved yet and logs a 404 in the console, because the pending check counts an empty conversation list as loaded | `apps/web/features/chat/hooks/use-conversation-branches.ts:55` | 2026-11-28 | Web chat | Seen in the J1 demo run on a seeded account with no chats. The chat store has no flag for a loaded list; give it one and skip the request until the list has loaded or the conversation is listed |
+| WEB-CAPPED-CARD-STILL-DESCRIBED-01 | Low | When a reply already holds its four cards, a lower-priority card is refused or an earlier photo strip is dropped, but the tool result the model reads still says the user sees it, so the text can point at a card that is not there | `apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts:6416` | 2026-11-28 | Web chat | The cap (`admitInteractiveCard` in packages/contracts/types) runs where cards are kept, after the tool result is written. Apply it in the tool loop as well and tell the model when its card is not shown |
 
 ## Desktop
 
