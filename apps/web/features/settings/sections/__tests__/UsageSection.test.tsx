@@ -456,7 +456,7 @@ describe('UsageSection stated in credits', () => {
     ).toBeTruthy();
     expect(screen.getByText('60 credits')).toBeTruthy();
     expect(screen.getByText(/^Next expiry /)).toBeTruthy();
-    expect(screen.getByText('423.7 credits')).toBeTruthy();
+    expect(screen.getByText('423.70 credits')).toBeTruthy();
     expect(screen.getByText("Purchased credits don't expire.")).toBeTruthy();
     expect(screen.queryByText(/\$\d/)).toBeNull();
   });
@@ -588,6 +588,25 @@ describe('UsageSection voice estimate', () => {
     expect((await screen.findByTestId('usage-voice-estimate')).textContent).toContain(
       'No voice left until a limit above resets',
     );
+  });
+
+  it('does not say voice is gone while a window still has credits below one minute', async () => {
+    stubUsageApi({
+      summary: () =>
+        answer(
+          proSummary({
+            five_hour: creditWindow(50, 40),
+            purchased: { remaining: 423.7, overage_enabled: false },
+          }),
+        ),
+      limits: () => answer(monthlyLimits({ voiceMinuteCredits: 13.05 })),
+      history: () => FAILED,
+    });
+    renderSection();
+
+    const row = await screen.findByTestId('usage-voice-estimate');
+    expect(row.textContent).toContain("Less than a minute of voice left at today's price");
+    expect(row.textContent).not.toContain('No voice left');
   });
 
   it('counts bonus and bought credits once a limit is reached and extra usage is on', async () => {

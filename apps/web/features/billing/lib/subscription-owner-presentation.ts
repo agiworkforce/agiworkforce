@@ -16,11 +16,12 @@ export function isPersonalGrantPlan(
   return ownership?.subscription_source === 'manual' && ownership.billing_owner === 'personal';
 }
 
-export type PlanPeriodEndKind = 'renews' | 'trial' | 'ends' | 'period';
+export type PlanPeriodEndKind = 'renews' | 'trial' | 'ends' | 'period' | 'lapsed';
 
 export interface PlanPeriodEndSubject extends VisibleBillingOwnership {
   status?: string | null;
   cancel_at_period_end?: boolean;
+  current_period_end?: number | null;
 }
 
 const RENEWING_BILLING_SOURCES: ReadonlySet<MeSubscriptionSource> = new Set([
@@ -31,11 +32,13 @@ const RENEWING_BILLING_SOURCES: ReadonlySet<MeSubscriptionSource> = new Set([
 
 /**
  * A plan granted without a purchase carries a period end that nothing
- * enforces, so it gets no renewal or end date unless it is set to end.
+ * enforces while it runs, so it gets no renewal or end date unless it is set to
+ * end. Once that period has passed with no credit account behind it the server
+ * refuses usage, so the date is shown as lapsed.
  */
 export function planPeriodEndKind(
   subject: PlanPeriodEndSubject | null | undefined,
-  options: { endingSoon?: boolean } = {},
+  options: { endingSoon?: boolean; now?: number } = {},
 ): PlanPeriodEndKind | null {
   if (!subject) return null;
   const status = (subject.status ?? '').trim().toLowerCase();
@@ -43,7 +46,10 @@ export function planPeriodEndKind(
   const source = subject.subscription_source;
   if (source === 'manual') {
     if (endingSoon) return 'ends';
-    return status === 'trialing' ? 'trial' : null;
+    if (status === 'trialing') return 'trial';
+    const end = subject.current_period_end;
+    const now = options.now ?? Date.now();
+    return typeof end === 'number' && Number.isFinite(end) && end * 1000 <= now ? 'lapsed' : null;
   }
   if (endingSoon || status === 'canceled' || status === 'cancelled') return 'ends';
   if (status === 'trialing') return 'trial';

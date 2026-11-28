@@ -3,7 +3,7 @@ import {
   MICROUSD_PER_USD,
   centsFromCredits,
   creditsFromMicrousd,
-  formatCredits,
+  formatCreditAmount,
 } from '@agiworkforce/types';
 import { invoke } from '../../lib/tauri-mock';
 import { cloudAccountAuth } from '../../services/cloudAccountAuth';
@@ -15,7 +15,7 @@ export function creditsFromProviderUsd(usd: number | null | undefined): number {
 }
 
 export function formatProviderCostCredits(usd: number | null | undefined): string {
-  return formatCredits(creditsFromProviderUsd(usd), { maximumFractionDigits: 2 });
+  return formatCreditAmount(creditsFromProviderUsd(usd));
 }
 
 export function providerUsdFromCredits(credits: number): number {

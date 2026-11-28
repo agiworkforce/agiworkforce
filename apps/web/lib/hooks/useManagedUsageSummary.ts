@@ -61,11 +61,13 @@ function publish(next: Partial<SharedUsageState>): void {
 
 /**
  * Concurrent callers join the request already in flight rather than starting
- * another. A background revalidation never clears a reading the user can see:
+ * another, unless the caller asked because something just changed: that caller
+ * waits for the read in flight, which may predate the change, and reads again.
+ * A background revalidation never clears a reading the user can see:
  * it marks the data stale instead, so a flaky poll cannot blank the meter.
  */
 function loadUsage(background: boolean): Promise<void> {
-  if (inFlight) return inFlight;
+  if (inFlight) return background ? inFlight : inFlight.then(() => loadUsage(false));
   if (!background) publish({ loading: true, error: null });
 
   inFlight = (async () => {
@@ -130,7 +132,7 @@ export function useManagedUsageSummary(): ManagedUsageSummaryState {
     const notify = () => setSnapshot(shared);
     subscribers.add(notify);
     startRevalidating();
-    if (shared.usage === null && inFlight === null && isBrowserUserActive()) void loadUsage(false);
+    if (shared.usage === null && inFlight === null) void loadUsage(false);
     else notify();
     return () => {
       subscribers.delete(notify);

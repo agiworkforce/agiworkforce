@@ -1,4 +1,8 @@
-import { formatCredits, getAutoRoutingProfiles, getModelMetadataById } from '@agiworkforce/types';
+import {
+  formatCreditAmount,
+  getAutoRoutingProfiles,
+  getModelMetadataById,
+} from '@agiworkforce/types';
 import {
   describeScheduleRunTiming,
   type ManagedCloudScheduleCondition,
@@ -245,8 +249,6 @@ export interface ScheduleRunUsage {
   credits: number | null;
 }
 
-const RUN_CREDIT_FRACTION_DIGITS = 2;
-
 export function scheduleRunUsage(run: ScheduleRun): ScheduleRunUsage | null {
   const result = run.result ?? {};
   const usage = result['usage'];
@@ -270,7 +272,7 @@ export function scheduleRunUsage(run: ScheduleRun): ScheduleRunUsage | null {
 }
 
 export function formatRunCredits(credits: number): string {
-  return formatCredits(credits, { maximumFractionDigits: RUN_CREDIT_FRACTION_DIGITS });
+  return formatCreditAmount(credits);
 }
 
 export function formatTokenCount(tokens: number): string {

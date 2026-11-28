@@ -43,7 +43,7 @@ import {
   isSelfServeIndividualPlanTier,
   creditsFromCents,
   creditsFromMicrousd,
-  formatCredits as formatCreditsShared,
+  formatCreditAmount,
   COMPANY_SITE_NAME,
 } from '@agiworkforce/types';
 import { AgiMark } from '@shared/components/agi/AgiMark';
@@ -69,6 +69,7 @@ const PERIOD_END_ROW_LABEL: Record<PlanPeriodEndKind, string> = {
   ends: 'Ends on',
   renews: 'Renews on',
   period: 'Current period ends',
+  lapsed: 'Period ended on',
 };
 
 interface PaymentMethod {
@@ -112,16 +113,18 @@ const CREDIT_TRANSACTION_LABELS: Record<string, string> = {
   adjustment: 'Adjustment',
 };
 
-const CREDIT_FRACTION_DIGITS = 2;
+const CREDIT_CENT_FRACTION = 100;
+
+function roundedCredits(credits: number): number {
+  return Math.round(credits * CREDIT_CENT_FRACTION) / CREDIT_CENT_FRACTION;
+}
 
 function formatCredits(cents: number): string {
-  return formatCreditsShared(creditsFromCents(Math.abs(cents)), {
-    maximumFractionDigits: CREDIT_FRACTION_DIGITS,
-  });
+  return formatCreditAmount(roundedCredits(creditsFromCents(Math.abs(cents))));
 }
 
 function formatSignedCredits(cents: number): string {
-  if (cents === 0) return formatCredits(cents);
+  if (roundedCredits(creditsFromCents(cents)) === 0) return formatCreditAmount(0);
   return `${cents < 0 ? '-' : '+'}${formatCredits(cents)}`;
 }
 
@@ -129,12 +132,9 @@ function formatSignedCredits(cents: number): string {
 function formatEntryCredits(entry: { credits?: number; balance_effect_cents: number }): string {
   if (typeof entry.credits !== 'number' || !Number.isFinite(entry.credits))
     return formatSignedCredits(entry.balance_effect_cents);
-  const amount = formatCreditsShared(Math.abs(entry.credits), {
-    maximumFractionDigits: CREDIT_FRACTION_DIGITS,
-  });
-  if (amount === formatCreditsShared(0, { maximumFractionDigits: CREDIT_FRACTION_DIGITS }))
-    return amount;
-  return `${entry.credits < 0 ? '-' : '+'}${amount}`;
+  const rounded = roundedCredits(Math.abs(entry.credits));
+  if (rounded === 0) return formatCreditAmount(0);
+  return `${entry.credits < 0 ? '-' : '+'}${formatCreditAmount(rounded)}`;
 }
 
 type BillingListState<T> =
@@ -1228,7 +1228,7 @@ export function BillingSection() {
             </p>
             <p style={{ margin: 'var(--space-1) 0 0', fontSize: 12, color: 'var(--text-3)' }}>
               {overageAvailableCredits > 0
-                ? `Spend your credits when a usage limit stops you. ${formatCreditsShared(overageAvailableCredits, { maximumFractionDigits: CREDIT_FRACTION_DIGITS })} available.`
+                ? `Spend your credits when a usage limit stops you. ${formatCreditAmount(overageAvailableCredits)} available.`
                 : 'Spend your credits when a usage limit stops you. Buy credits above to use this.'}
             </p>
             {overageError && (

@@ -650,6 +650,17 @@ describe('BillingSection', () => {
     expect(screen.getByText('Ends on')).toBeTruthy();
     expect(screen.queryByText('Renews on')).toBeNull();
   });
+
+  it('says a plan given without a purchase has ended once its period has passed', () => {
+    global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response);
+    mockSubscription.subscription_source = 'manual';
+    mockSubscription.billing_owner = 'personal';
+    mockSubscription.current_period_end = Math.floor(Date.UTC(2026, 10, 19) / 1000);
+
+    render(<BillingSection />);
+    expect(screen.getByText('Period ended on')).toBeTruthy();
+    expect(screen.queryByText('Renews on')).toBeNull();
+  });
 });
 
 describe('BillingSection saved cards and plan comparison', () => {
@@ -815,7 +826,7 @@ describe('BillingSection credit history', () => {
     render(<BillingSection />);
 
     const usage = (await screen.findByText('Usage: A model')).closest('tr');
-    expect(usage).toHaveTextContent('-0.2 credits');
+    expect(usage).toHaveTextContent('-0.20 credits');
   });
 });
 

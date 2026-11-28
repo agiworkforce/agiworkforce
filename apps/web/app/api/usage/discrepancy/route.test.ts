@@ -194,17 +194,17 @@ describe('POST /api/usage/discrepancy', () => {
     for (const line of [
       'Usage record attached by the server when this report was filed.',
       'Window: 2026-08-01 to 2026-08-31 (UTC)',
-      'Settled: 9 requests, 12.5 credits',
+      'Settled: 9 requests, 12.50 credits',
       'Still settling: 1 requests',
-      '  2026-08-22: 5 requests, 7.5 credits',
-      '  model-a: 9 requests, 12.5 credits',
-      '  chat: 9 requests, 12.5 credits',
+      '  2026-08-22: 5 requests, 7.50 credits',
+      '  model-a: 9 requests, 12.50 credits',
+      '  chat: 9 requests, 12.50 credits',
       `  Plan: ${getBillingPlanPricing('pro').label}`,
       '  5-hour window: used 12.25 credits of 50 credits',
       '  Week: used 120 credits of 500 credits',
       '  Month: used 400 credits of 2,000 credits, resets 2026-09-01T00:00:00.000Z',
       '  Bonus credits: 60 credits, next expiry 2026-10-15T12:00:00.000Z',
-      '  Purchased credits: 423.7 credits',
+      '  Purchased credits: 423.70 credits',
     ]) {
       expect(message).toContain(line);
     }

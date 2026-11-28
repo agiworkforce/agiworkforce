@@ -29,6 +29,24 @@ describe('planPeriodEndKind', () => {
     ).toBe('ends');
   });
 
+  it('says a granted plan whose period has passed has lapsed', () => {
+    const now = Date.UTC(2026, 10, 20);
+    const ended = Math.floor(Date.UTC(2026, 10, 19) / 1000);
+    const running = Math.floor(Date.UTC(2026, 11, 19) / 1000);
+    expect(
+      planPeriodEndKind(
+        { subscription_source: 'manual', status: 'active', current_period_end: ended },
+        { now },
+      ),
+    ).toBe('lapsed');
+    expect(
+      planPeriodEndKind(
+        { subscription_source: 'manual', status: 'active', current_period_end: running },
+        { now },
+      ),
+    ).toBeNull();
+  });
+
   it('keeps the trial end of a granted trial, which the trial expiry job enforces', () => {
     expect(planPeriodEndKind({ subscription_source: 'manual', status: 'trialing' })).toBe('trial');
   });

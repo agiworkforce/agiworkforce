@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useId, useLayoutEffect, useMemo, useState } from 'react';
-import { formatCredits } from '@agiworkforce/types';
+import { formatCredits, formatCreditAmount } from '@agiworkforce/types';
 import {
   Button,
   Card,
@@ -93,7 +93,7 @@ function projectUsageLabel(
   if (status === 'loading') return 'Loading usage';
   if (status === 'unavailable') return 'Usage unavailable';
   const credits = usage?.credits ?? 0;
-  const spent = formatCredits(credits, { maximumFractionDigits: 2 });
+  const spent = formatCreditAmount(credits);
   if (monthlyCreditLimit === null) return `${spent} this month, no monthly limit`;
   return `${spent} of ${formatCredits(monthlyCreditLimit, { maximumFractionDigits: 0 })} this month`;
 }

@@ -13,6 +13,8 @@ import {
   managedUsageComparisonLabel,
   managedUsageComparisonLines,
   normalizeBillingPlanTier,
+  planIncludesAgiCode,
+  PRODUCT_NAMES,
   type BillingPlanCapability,
   type BillingPlanLimit,
   type BillingPlanPricing,
@@ -224,6 +226,10 @@ export function summarizePlanChange(
   };
 }
 
+export function planCodeFeatureLabel(plan: BillingPlanTier): string | null {
+  return planIncludesAgiCode(plan) ? PRODUCT_NAMES.code : null;
+}
+
 export interface BillingPlanDisplay {
   pricing: BillingPlanPricing;
   monthlyPriceUsd: number | null;
@@ -247,6 +253,16 @@ export function getBillingPlanDisplay(
   }
   if (limits) {
     features.push(limitLabel(limits.projects, 'project', 'projects', 'counts.planProjects'));
+    if (limits.maxScheduledTasks !== 0) {
+      features.push(
+        limitLabel(
+          limits.maxScheduledTasks,
+          'scheduled task',
+          'scheduled tasks',
+          'counts.planScheduledTasks',
+        ),
+      );
+    }
     if (connectorsReleased(release.connectors)) {
       features.push(
         limitLabel(
@@ -258,6 +274,8 @@ export function getBillingPlanDisplay(
       );
     }
   }
+  const codeFeature = planCodeFeatureLabel(plan);
+  if (codeFeature) features.push(codeFeature);
   for (const capability of FEATURED_CAPABILITIES) {
     if (offered(capability)) {
       features.push(planCapabilityLabel(capability, release));
