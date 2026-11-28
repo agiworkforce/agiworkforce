@@ -4,7 +4,9 @@ import type { CloudWorkMode } from '@agiworkforce/types';
 import {
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
+  isToolDraftActivityEntry,
   REASONING_PROGRESS_SUMMARY,
+  WRITING_RESPONSE_PROGRESS_SUMMARY,
   type AgentActivityEntry,
   type AgentActivityState,
   type AgentActivityToolEntry,
@@ -50,6 +52,7 @@ const GENERIC_START_LABEL = THINKING_LABEL;
 const STOPPED_RUN_LABEL = 'Stopped';
 const GENERIC_START_WINDOW_MS = 1_000;
 const LABEL_MIN_DWELL_MS = 1_000;
+const THINKING_SETTLE_MS = 1_500;
 const LIVE_COUNTER_AFTER_MS = 5_000;
 const SECONDS_PER_MINUTE = 60;
 const MIN_REPORTED_DURATION_SECONDS = 1;
@@ -61,6 +64,11 @@ const NO_NOTES: readonly string[] = [];
 const NO_REASONING: readonly AgentActivityReasoning[] = [];
 const THOUGHT_PREFIX = 'Thought for';
 const THOUGHT_FALLBACK_LABEL = 'Thought process';
+const LIVE_REASONING_TAIL_CHARS = 240;
+const LIVE_REASONING_ELLIPSIS = '…';
+const REASONING_PARAGRAPH_BREAK = /\n\s*\n/u;
+const REASONING_MARKDOWN_MARKERS = /\*\*|__|`|^#{1,6}\s+/gmu;
+const REASONING_WHITESPACE = /\s+/gu;
 const INPUT_WAIT_LABEL = 'Waiting for your input';
 const STEP_FAVICON_MAX = 3;
 const WRITING_ANNOUNCEMENT = 'Agent working: writing the answer';
@@ -264,6 +272,26 @@ function labelForActivity(
   return undefined;
 }
 
+function runningGenerationStartedAtMs(activity: AgentActivityState): number | undefined {
+  for (let index = activity.entries.length - 1; index >= 0; index -= 1) {
+    const entry = activity.entries[index];
+    if (entry && isGenerationProgressEntry(entry) && entry.status === 'running') {
+      return entry.startedAtMs;
+    }
+  }
+  return undefined;
+}
+
+function lastSettledAtMs(activity: AgentActivityState): number {
+  let latest = activity.startedAtMs;
+  for (const entry of activity.entries) {
+    if ((entry.kind === 'tool' || entry.kind === 'progress') && entry.completedAtMs !== undefined) {
+      latest = Math.max(latest, entry.completedAtMs);
+    }
+  }
+  return latest;
+}
+
 function liveStepStartedAtMs(
   activity: AgentActivityState,
   answerStarted: boolean,
@@ -308,6 +336,20 @@ function hasOnlyAnswerProgress(entries: readonly AgentActivityEntry[]): boolean 
   );
 }
 
+function didAnyStepSucceed(activity: AgentActivityState): boolean {
+  return activity.entries.some((entry) => entry.kind === 'tool' && entry.status === 'completed');
+}
+
+function isWebOnlyRun(entries: readonly AgentActivityEntry[]): boolean {
+  const toolEntries = entries.filter(
+    (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
+  );
+  return (
+    toolEntries.length > 0 &&
+    toolEntries.every((entry) => entry.category === 'web-search' || isWebFetchStep(entry))
+  );
+}
+
 function isSearchOnlyRun(entries: readonly AgentActivityEntry[]): boolean {
   const toolEntries = entries.filter(
     (entry): entry is AgentActivityToolEntry => entry.kind === 'tool',
@@ -323,6 +365,27 @@ function formatElapsedDuration(startedAtMs: number, endedAtMs: number): string {
   const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
   const seconds = totalSeconds % SECONDS_PER_MINUTE;
   return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}
+
+export function formatWaitingLabel(label: string, startedAtMs: number, nowMs: number): string {
+  return nowMs - startedAtMs >= LIVE_COUNTER_AFTER_MS
+    ? `${label} ${formatElapsedDuration(startedAtMs, nowMs)}`
+    : label;
+}
+
+export function WaitingActivityLabel({
+  label,
+  startedAtMs,
+}: {
+  label: string;
+  startedAtMs: number;
+}) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <>{formatWaitingLabel(label, startedAtMs, nowMs)}</>;
 }
 
 function formatRunDuration(activity: AgentActivityState): string {
@@ -375,7 +438,9 @@ function recoveredFailures(entries: readonly AgentActivityEntry[]): ReadonlySet<
 
 function liveNarration(activity: AgentActivityState): string | undefined {
   const last = activity.entries[activity.entries.length - 1];
-  return last?.kind === 'progress' && last.status === 'running' && isNarrationEntry(last)
+  return last?.kind === 'progress' &&
+    (last.status === 'running' || last.status === 'completed') &&
+    isNarrationEntry(last)
     ? last.summary
     : undefined;
 }
@@ -441,6 +506,11 @@ export function buildAgentActivitySummary(
   if (status === 'paused') return active ?? 'Paused';
   if (status === 'failed') return finalSummary(activity) ?? 'Failed';
   if (status === 'partial') {
+    if (answerStarted && didAnyStepSucceed(activity)) {
+      return isWebOnlyRun(activity.entries)
+        ? webSearchCompletedLabel(turnSourceCount ?? 0)
+        : `${AGI_WORK_COMPLETED_PREFIX} ${formatRunDuration(activity)}`;
+    }
     return finalSummary(activity) ?? 'Finished with errors';
   }
   if (status === 'cancelled') {
@@ -469,7 +539,7 @@ export function buildAgentActivitySummary(
   if ((answerStarted || !withinGenericWindow) && isWritingResponse(activity, answerStarted)) {
     return isSearchOnlyRun(activity.entries)
       ? collapsedCompletionSummary(activity, turnSourceCount)
-      : `${AGI_WORK_COMPLETED_PREFIX} ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
+      : WRITING_RESPONSE_PROGRESS_SUMMARY;
   }
   if (withinGenericWindow || liveLabel === undefined) return GENERIC_START_LABEL;
   return liveLabel;
@@ -885,6 +955,33 @@ function placeReasoning(
   return slots;
 }
 
+export function liveReasoningExcerpt(content: string): string {
+  const paragraphs = content
+    .split(REASONING_PARAGRAPH_BREAK)
+    .map((paragraph) =>
+      paragraph.replace(REASONING_MARKDOWN_MARKERS, '').replace(REASONING_WHITESPACE, ' ').trim(),
+    )
+    .filter(Boolean);
+  const latest = paragraphs[paragraphs.length - 1] ?? '';
+  if (latest.length <= LIVE_REASONING_TAIL_CHARS) return latest;
+  const tail = latest.slice(-LIVE_REASONING_TAIL_CHARS);
+  const wordStart = tail.indexOf(' ');
+  return `${LIVE_REASONING_ELLIPSIS}${wordStart >= 0 ? tail.slice(wordStart + 1) : tail}`;
+}
+
+function LiveReasoning({ content }: { content: string }) {
+  const excerpt = liveReasoningExcerpt(content);
+  if (!excerpt) return null;
+  return (
+    <p
+      data-testid="activity-live-reasoning"
+      className="mb-1 break-words text-sm text-muted-foreground"
+    >
+      {excerpt}
+    </p>
+  );
+}
+
 function ReasoningRow({ block }: { block: AgentActivityReasoning }) {
   const [open, setOpen] = useState(false);
   const label = block.isStreaming ? THINKING_LABEL : thoughtLabel([block]);
@@ -916,6 +1013,8 @@ function ReasoningRow({ block }: { block: AgentActivityReasoning }) {
         >
           {block.content}
         </p>
+      ) : block.isStreaming ? (
+        <LiveReasoning content={block.content} />
       ) : null}
     </div>
   );
@@ -959,7 +1058,11 @@ function useHeldRunningSummary(
       return;
     }
     if (rawSummary === committedRef.current) return;
-    const remaining = LABEL_MIN_DWELL_MS - (Date.now() - committedAtRef.current);
+    const dwellRemaining = LABEL_MIN_DWELL_MS - (Date.now() - committedAtRef.current);
+    const remaining =
+      rawSummary === THINKING_LABEL && committedRef.current !== THINKING_LABEL
+        ? Math.max(dwellRemaining, THINKING_SETTLE_MS)
+        : dwellRemaining;
     if (remaining <= 0) {
       commit();
       return;
@@ -1119,6 +1222,10 @@ export function AgentActivityTimeline({
     () => reasoning.filter((block) => block.content.trim().length > 0),
     [reasoning],
   );
+  const liveReasoningBlock =
+    !answerStarted && settledStatus === 'running'
+      ? shownReasoning.filter((block) => block.isStreaming).pop()
+      : undefined;
   const thoughtOnly =
     !isAgiWork &&
     !isReasoning &&
@@ -1178,6 +1285,7 @@ export function AgentActivityTimeline({
       !recoveredFailureIds.has(entry.id) &&
       !isAgiWorkGoalEntry(entry) &&
       !isAgiWorkPlanOverviewEntry(entry) &&
+      !isToolDraftActivityEntry(entry) &&
       !isWritingResponseEntry(entry),
   );
   const visibleEntryCount =
@@ -1236,12 +1344,24 @@ export function AgentActivityTimeline({
     !narrating;
   const stepStartedAtMs =
     sweeping && !isAgiWork ? liveStepStartedAtMs(activity, answerStarted) : undefined;
+  const countsFromRunStart =
+    !isAgiWork &&
+    settledStatus === 'running' &&
+    !waitingForInput &&
+    ((sweeping && summary === GENERIC_START_LABEL) ||
+      (writingResponse && summary === WRITING_RESPONSE_PROGRESS_SUMMARY));
+  const counterStartedAtMs =
+    stepStartedAtMs ??
+    (countsFromRunStart
+      ? ((writingResponse ? runningGenerationStartedAtMs(activity) : undefined) ??
+        lastSettledAtMs(activity))
+      : undefined);
   const liveCounter =
-    stepStartedAtMs !== undefined &&
+    counterStartedAtMs !== undefined &&
     summary === rawSummary &&
     !failureReason &&
-    nowMs - stepStartedAtMs >= LIVE_COUNTER_AFTER_MS
-      ? ` ${formatElapsedDuration(stepStartedAtMs, nowMs)}`
+    nowMs - counterStartedAtMs >= LIVE_COUNTER_AFTER_MS
+      ? ` ${formatElapsedDuration(counterStartedAtMs, nowMs)}`
       : '';
 
   return (
@@ -1291,6 +1411,10 @@ export function AgentActivityTimeline({
         ) : null}
         {failureActions && <div className="flex shrink-0 items-center">{failureActions}</div>}
       </div>
+
+      {liveReasoningBlock && !isOpen ? (
+        <LiveReasoning content={liveReasoningBlock.content} />
+      ) : null}
 
       {liveNote && !isOpen && (
         <p

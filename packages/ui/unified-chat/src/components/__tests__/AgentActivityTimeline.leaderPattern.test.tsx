@@ -230,7 +230,7 @@ describe('the running status line', () => {
     expect(summaryLabel().classList.contains('chat-activity-shimmer')).toBe(true);
   });
 
-  it('says how long it worked while the answer streams, without sweeping or a writing row', () => {
+  it('keeps Worked for until the turn ends: while the answer streams it says it is writing, with the time beside it', () => {
     vi.useFakeTimers();
     vi.setSystemTime(13_000);
     try {
@@ -253,12 +253,12 @@ describe('the running status line', () => {
           })}
         />,
       );
-      expect(summaryLabel().textContent).toBe('Worked for 12s');
+      expect(summaryLabel().textContent).toBe('Writing response 10s');
       expect(summaryLabel().classList.contains('chat-activity-shimmer')).toBe(false);
       act(() => {
         vi.advanceTimersByTime(2_000);
       });
-      expect(summaryLabel().textContent).toBe('Worked for 14s');
+      expect(summaryLabel().textContent).toBe('Writing response 12s');
       const live = document.querySelector('[aria-live="polite"]');
       expect(live?.textContent).toBe('Agent working: writing the answer');
       act(() => {
@@ -266,7 +266,7 @@ describe('the running status line', () => {
       });
       expect(live?.textContent).toBe('Agent working: writing the answer');
       fireEvent.click(summaryButton());
-      expect(screen.queryByText('Writing response')).toBeNull();
+      expect(screen.getAllByText(/^Writing response/)).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }
@@ -420,6 +420,10 @@ describe('the live label sequence', () => {
       expect(summaryLabel().textContent).toBe('Searching the web');
       act(() => {
         vi.advanceTimersByTime(1_000);
+      });
+      expect(summaryLabel().textContent).toBe('Searching the web');
+      act(() => {
+        vi.advanceTimersByTime(500);
       });
       expect(summaryLabel().textContent).toBe('Thinking');
       expect(summaryButton().textContent).not.toMatch(/Working/);
