@@ -11,8 +11,8 @@ requirement_items: ["S22.17", "S22.18", "S22.19", "S22.22", "S22.23"]
 depends_on: ["F022-04", "F022-01", "SYS-chat-turn-pipeline", "SYS-agents-tools-and-automation", "SYS-execution-boundaries", "SYS-subscriptions-entitlements-and-usage", "SYS-data-model-and-migrations", "surface:web", "surface:desktop", "surface:mobile", "surface:chrome", "mode:cloud"]
 basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
-last_reviewed: "2026-11-28"
-revision: "82e1eb720b"
+last_reviewed: "2026-11-24"
+revision: "f51d16e747"
 ---
 # F022-06 Shopping, travel and booking
 
@@ -103,8 +103,8 @@ From reading the code. Not a test result.
 - plan_itinerary tool with up to 12 stops, an optional day label per stop, and routes when places are looked up (apps/web/lib/places/itinerary-tool.ts). Without a places provider, or when the usage window cannot cover the charged lookups, it still draws the card: places are `not_looked_up`, the route is `provider_unavailable`, and nothing is charged. A refused call tells the model which field to fix (for example 13 stops for a limit of 12), so it can call again.
 - Shared presentation helpers `itineraryDays`, `itineraryPlaceNotice`, `itineraryRouteNotice` and `orderInteractiveCards` in packages/contracts/types/src/interactive-cards.ts keep the web, mobile and Chrome renderers in step.
 - Web, Mobile and Chrome renderers for both kinds (InteractiveCardBlock.tsx:38-55; mobile InteractiveCardBlock.tsx:1113-1124; apps/extension/src/features/side-panel/bubbles.ts:247-249).
-- Leading placement: comparison and itinerary render before prose, and ahead of utility cards such as weather and currency in the same placement (interactive-cards.ts, `PRIMARY_INTERACTIVE_CARD_KINDS`).
-- One rule decides which four cards a reply keeps (`admitInteractiveCard` in packages/contracts/types/src/interactive-cards.ts): when a reply is full, a new card replaces the newest card of a lower priority, ranked plan, places or comparison first, then utility cards such as weather and currency, then photo strips. The web stream, the server's stored turn, the stored-card reader, Chrome and Mobile all use it, and the stored-metadata projection trims in the same order. Before 2026-11-28 the first four cards won, so a plan that arrived after the converter, the weather and the photos never showed.
+- Leading placement: comparison and itinerary render before prose. Cards show in one order on every surface, live and reopened: plan, places or comparison first, then utility cards such as weather and currency, then photo strips (`orderInteractiveCards` in packages/contracts/types/src/interactive-cards.ts).
+- One rule decides which four cards a reply keeps (`admitInteractiveCard` in the same file): when a reply is full, a new card replaces the newest card of a lower priority in that order. The web stream, the server's stored turn, the stored-card reader, Chrome and Mobile all use it, and the stored-metadata projection trims in the same order. Before 2026-11-28 the first four cards won, so a plan that arrived after the converter, the weather and the photos never showed.
 - Web text-heuristic comparison card behind a toggle (apps/web/features/chat/components/messages/MessageBubble.tsx:2200,2916).
 
 **Incomplete**
@@ -238,9 +238,11 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/extension/__tests__/side-panel-bubbles.test.ts`: Chrome cards including a map card and a read-only unknown card (test names read)
 - `packages/contracts/types/src/__tests__/interactive-cards.types.test.ts`: Card types (file exists)
 - `apps/web/lib/places/places-tool.test.ts`: Places lookups used by itinerary (file exists)
-- `apps/web/lib/places/itinerary-tool.test.ts`: plan without a places provider, uncharged refusal path, day labels, the refused-input message
-- `apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx` and `apps/extension/__tests__/side-panel-itinerary.test.ts`: days drawn without failure notes
-- `apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx` and `apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts`: a plan arriving after the cap is still kept
+- `apps/web/lib/places/itinerary-tool.test.ts`: Plan without a places provider, the uncharged refusal path, day labels, the refused-input message
+- `apps/web/features/chat/components/messages/cards/ItineraryCard.test.tsx`: Web days drawn without failure notes
+- `apps/extension/__tests__/side-panel-itinerary.test.ts`: Chrome days drawn without failure notes
+- `apps/web/lib/hooks/useChatStream.interactive-cards.test.tsx`: A plan arriving after the four-card cap is still kept live
+- `apps/web/app/api/llm/v1/chat/completions/lib/managed-agent-stream.test.ts`: A plan arriving after the four-card cap is still stored
 
 **Test scenarios**
 
@@ -250,7 +252,7 @@ What has actually been seen by a person is in the Status table above. This secti
   - Expected: Every price and link was returned by this turn's search; an unknown price shows 'Price not found'.
 - **Itinerary**
   1. Ask for a three-day trip with weather and a currency conversion (demo journey J1).
-  - Expected: The plan card leads, grouped by day, then the weather and currency cards; without a places key the stops have no address, map or route and no failure notes.
+  - Expected: The plan card leads, grouped by day, then the weather and currency cards when the model fetched them; without a places key the stops have no address, map or route and no failure notes.
 - **Mobile Local**
   1. Run the same on Mobile in Local mode.
   - Expected: No card (tools are cloud side); in Cloud mode the map shows.
