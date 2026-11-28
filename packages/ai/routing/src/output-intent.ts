@@ -39,6 +39,11 @@ const EXTERNAL_FACTS =
 // request is not self-contained, so the turn is offered search; nothing forces it.
 const EXTERNAL_SERIES =
   /\b(?:(?:stock|share|equity|crypto(?:currency)?|bitcoin|ether(?:eum)?|commodity|oil|gold|bond|treasury|exchange)\s+(?:prices?|quotes?|performance|returns?|yields?|rates?|valuations?)|(?:unemployment|inflation|interest|mortgage|exchange)\s+rates?|\b(?:gdp|cpi)\b|(?:over|for|in|during|across)\s+the\s+(?:last|past|previous)\s+(?:\d+\s+|few\s+|several\s+|(?:two|three|four|five|six|twelve)\s+)?(?:days?|weeks?|months?|quarters?|years?|decades?)|(?:year|quarter|month)[- ]to[- ]date|\bytd\b)\b/iu;
+// A transformation of material the request names but does not contain: a
+// reference work, an address, or a page to go and read. The words to work on
+// have to be fetched first, so the turn is offered search; nothing forces it.
+const NAMED_WEB_SOURCE =
+  /\b(?:wikipedia|https?:\/\/\S+|www\.\S+|[a-z0-9-]+\.(?:com|org|net|io|gov|edu|co\.uk)\b|(?:article|page|web\s*page|website|web\s*site|blog\s*post|news\s+story|report|paper)\s+(?:on|about|from|at|titled|called)\b|(?:latest|today'?s|recent|newest)\b)/iu;
 const DRAW_SUBJECT = /^(?:draw|paint)\s+(?!up\b)/iu;
 const DATA_RENDERING_REQUEST =
   /^(?:render|show|display|visuali[sz]e|present|demonstrate|build|create|make|generate|design)\b[^.!?\n]*\b(?:data|charts?|graphs?|plots?|diagrams?|ui|interfaces?|components?|artifacts?|forms?|cards?|carousels?|galler(?:y|ies)|tables?|checklists?|calculators?|equations?|formulas?|theorems?|matri(?:x|ces)|integrals?|summations?|math)\b/iu;
@@ -140,8 +145,9 @@ export function isSelfContainedResponseRequest(message: string): boolean {
     classifyResponseOutputIntent(message) !== 'unknown' &&
     !signals.includes('search_verb') &&
     !signals.includes('sources') &&
-    (TEXT_TRANSFORMATION.test(request) ||
-      (!EXTERNAL_FACTS.test(request) && !EXTERNAL_SERIES.test(request)))
+    (TEXT_TRANSFORMATION.test(request)
+      ? !NAMED_WEB_SOURCE.test(request.split(/:\s/u)[0] ?? request)
+      : !EXTERNAL_FACTS.test(request) && !EXTERNAL_SERIES.test(request))
   );
 }
 

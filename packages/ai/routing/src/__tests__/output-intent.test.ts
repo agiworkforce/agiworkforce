@@ -114,6 +114,23 @@ describe('response output intent', () => {
     expect(requestsNonImageOutput(message)).toBe(true);
   });
 
+  it.each([
+    "Summarize Wikipedia's article on the Eiffel Tower",
+    'Summarize https://example.com/story in three bullets',
+    'Summarize the article about the new tax law from nytimes.com',
+    'Summarize the latest report on inflation',
+  ])('offers search when a transformation names a web source: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(false);
+  });
+
+  it.each([
+    'Summarize this paragraph: "The tower is tall and made of iron."',
+    'Translate the following sentence into French',
+    'Rewrite this email to sound friendlier',
+  ])('keeps a transformation of supplied text self-contained: %s', (message) => {
+    expect(isSelfContainedResponseRequest(message)).toBe(true);
+  });
+
   it('does not treat quoted instructions as an image request', () => {
     expect(classifyResponseOutputIntent('Rewrite this prompt: "generate an image of a tree"')).toBe(
       'text',
