@@ -105,6 +105,7 @@ vi.mock('@/lib/services/connector-policy-gate', () => ({
 
 import { createError } from '@/lib/errors';
 import { POST } from '../route';
+import { bindAuthenticatedSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 
 function request(body?: unknown): NextRequest {
   return new NextRequest('http://localhost/api/connectors/bank-accounts/exchange', {
@@ -118,10 +119,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.withRateLimit.mockResolvedValue(null);
-  mocks.getUserScopedDb.mockResolvedValue({
-    db: mocks.db,
-    userId: 'user-1',
-    organizationId: 'org-1',
+  mocks.getUserScopedDb.mockImplementation(async (request: Request) => {
+    bindAuthenticatedSurface(request, 'web');
+    return { db: mocks.db, userId: 'user-1', organizationId: 'org-1', surface: 'web' };
   });
   mocks.bankAccountsUnavailableReason.mockReturnValue(null);
   mocks.sensitiveDataRegionRefusal.mockReturnValue(null);

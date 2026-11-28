@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { buildWorkspaceFeatureGateResponse } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withAdmittedRateLimitHeaders } from '@/lib/rate-limit-headers';
 import { createError } from '@/lib/errors';
@@ -216,7 +216,7 @@ async function handleCreateSkill(request: NextRequest) {
     userId,
     request,
     'skills',
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
   );
   if (featureGate) return featureGate;
   const uploaded = (request.headers.get('content-type') ?? '').includes(MULTIPART_CONTENT_TYPE);

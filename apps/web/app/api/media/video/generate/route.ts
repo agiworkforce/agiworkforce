@@ -61,7 +61,7 @@ import {
   buildSpendLimitGateResponse,
   buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -921,7 +921,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
       provider: 'managed-media',
       model: 'video-generation',
       feature: 'media_video_generation',
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     },
     {
       ...getCorsHeaders(request),
@@ -938,29 +938,10 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
   const entitlement = await resolveEntitlementBundle((await callerScope()).db, userId);
   const subscription = entitlement.subscription;
 
-  if (!subscription) {
-    return NextResponse.json(
-      {
-        error: {
-          message: 'No active subscription found. Please subscribe to use video generation.',
-          type: 'invalid_request_error',
-          code: 'subscription_required',
-          required_plans: billingPlanCapabilityWireTiers('video_generation'),
-        },
-      },
-      {
-        status: 403,
-        headers: { ...getCorsHeaders(request), ...getSecurityHeaders() },
-      },
-    );
-  }
-
-  const subscriptionAccess = await evaluateManagedComputeSubscriptionAccess(
-    (await callerScope()).db,
-    userId,
-    subscription,
-  );
-  if (!subscriptionAccess.allowed) {
+  const subscriptionAccess = subscription
+    ? await evaluateManagedComputeSubscriptionAccess((await callerScope()).db, userId, subscription)
+    : null;
+  if (subscription && subscriptionAccess && !subscriptionAccess.allowed) {
     return NextResponse.json(
       {
         error: {
@@ -1006,7 +987,7 @@ async function handleVideoGeneration(request: NextRequest): Promise<NextResponse
       workspaceId: (await callerScope()).organizationId ?? null,
       role: null,
       plan: userTier,
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     }),
     'canUseVideoGeneration',
     'Video generation',

@@ -37,11 +37,17 @@ vi.mock('@/lib/server/rls-db', () => ({
   ACTIVE_ORG_HEADER: vi.fn(),
   getCurrentUserRlsDb: vi.fn(),
   getVerifiedBearerUserScopedDb: vi.fn(),
-  getUserScopedDb: async () => ({
-    db: { query: (...args: unknown[]) => mocks.query(...args) },
-    userId: 'user-1',
-    organizationId: null,
-  }),
+  getUserScopedDb: async (request: Request) => {
+    const { bindAuthenticatedSurface } =
+      await import('@/app/api/llm/v1/chat/completions/lib/request-surface');
+    bindAuthenticatedSurface(request, 'web');
+    return {
+      db: { query: (...args: unknown[]) => mocks.query(...args) },
+      userId: 'user-1',
+      organizationId: null,
+      surface: 'web',
+    };
+  },
 }));
 vi.mock('@/lib/csrf', () => ({
   generateCsrfToken: vi.fn(),

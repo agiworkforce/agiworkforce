@@ -80,8 +80,8 @@ export function readSurfaceHint(request: NextRequest): CloudChatSurface | null {
  */
 export function resolveCloudChatSurface(
   request: NextRequest,
-  authenticatedSurfaceClass?: AuthenticatedSurfaceClass,
-  boundSurface?: BoundSurface | null,
+  authenticatedSurfaceClass: AuthenticatedSurfaceClass | undefined,
+  boundSurface: BoundSurface | null | undefined,
 ): CloudChatSurface {
   const hint = readSurfaceHint(request);
 

@@ -8,7 +8,7 @@ export { evictOrgSharedConnectorCaches } from '@/lib/connectors/org-shared-catal
 
 import { z } from 'zod';
 import type { NextRequest } from 'next/server';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 
 import {
   buildMcpToolCatalog,
@@ -1682,7 +1682,7 @@ async function assertConnectorDiscoveryAllowed(
     connectorId: connectorRef,
     isCustom,
     ...(url ? { url } : {}),
-    ...(request ? { request, surface: resolveCloudChatSurface(request) } : {}),
+    ...(request ? { request, surface: authenticatedRequestSurface(request) } : {}),
   });
   if (!decision.allowed) throw createError.forbidden(decision.reason).asUserSafe();
 }

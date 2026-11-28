@@ -18,7 +18,7 @@ import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
 } from '@/lib/services/managed-compute-access';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
 
 export const runtime = 'nodejs';
@@ -50,7 +50,7 @@ async function handleChanges(request: NextRequest, context: RouteContext) {
       db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       {
         request,
       },
@@ -110,7 +110,7 @@ async function handleDiscard(request: NextRequest, context: RouteContext) {
       db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       { request },
     ),
   );

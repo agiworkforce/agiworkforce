@@ -39,7 +39,7 @@ import {
   getConnectorOAuthProvider,
   isConnectorOAuthSupported,
 } from '@/lib/connectors/oauth-registry';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { OUTBOUND_BLOCKED_MESSAGE } from '@/lib/security/outbound-content-inspection';
@@ -149,7 +149,7 @@ async function workspaceAllows(scope: MailScope, connectorId: string): Promise<b
     organizationId: scope.organizationId,
     connectorId,
     request: scope.request,
-    surface: resolveCloudChatSurface(scope.request),
+    surface: authenticatedRequestSurface(scope.request),
   });
   return decision.allowed;
 }
@@ -218,7 +218,7 @@ async function auditApproval(
     userId: scope.userId,
     organizationId: scope.organizationId,
     request: scope.request,
-    surface: resolveCloudChatSurface(scope.request),
+    surface: authenticatedRequestSurface(scope.request),
     eventType: 'tool_approval_decided',
     detail: {
       resourceType: 'tool',
@@ -242,7 +242,7 @@ async function auditExecution(
     userId: scope.userId,
     organizationId: scope.organizationId,
     request: scope.request,
-    surface: resolveCloudChatSurface(scope.request),
+    surface: authenticatedRequestSurface(scope.request),
     eventType: 'tool_executed',
     outcome: status === 'sent' ? 'success' : 'failure',
     detail: {

@@ -8,7 +8,7 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { readCloudCodeNotebookFile } from '@/lib/services/cloud-code-session-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
@@ -38,7 +38,7 @@ async function handleDownload(request: NextRequest, context: RouteContext) {
       db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       {
         request,
       },

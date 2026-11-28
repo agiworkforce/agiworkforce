@@ -753,14 +753,14 @@ describe('POST /api/media/image/generate', () => {
   });
 
   describe('Subscription checks', () => {
-    it('should return 403 when user has no subscription', async () => {
+    it('decides a user with no subscription row on the Free plan they hold', async () => {
       mockGetSubscription.mockResolvedValue(null);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();
 
       expect(response.status).toBe(403);
-      expect(data.error.code).toBe('subscription_required');
+      expect(data.error).toMatchObject({ code: 'plan_upgrade_required', current_plan: 'free' });
     });
 
     it('should return 403 when subscription status is past_due', async () => {

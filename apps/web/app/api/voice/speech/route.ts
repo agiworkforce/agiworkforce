@@ -16,7 +16,7 @@ import {
   buildManagedComputeGateResponse,
   buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   getModelMetadataById,
   getRoutingSlotModel,
@@ -146,7 +146,7 @@ async function handleSpeech(request: NextRequest) {
       scoped.db,
       userId,
       entitlement.subscription,
-      resolveCloudChatSurface(request),
+      authenticatedRequestSurface(request),
       { request },
     );
     if (!access.allowed) {

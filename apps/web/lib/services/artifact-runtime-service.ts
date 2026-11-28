@@ -7,7 +7,7 @@ import {
   connectorsAllowedWithoutRequest,
 } from '@/lib/connectors/connector-capability';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { randomUUID } from 'node:crypto';
 import { managedUsageIdempotencyKey } from '@/lib/services/managed-usage-idempotency';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -358,7 +358,7 @@ async function loadArtifactConnectorAccess(
     !(await connectorsAllowedForTurn(input.request, input.userId, {
       organizationId: input.organizationId,
       subscriptionTier: input.planTier,
-      chatSurface: resolveCloudChatSurface(input.request),
+      chatSurface: authenticatedRequestSurface(input.request),
     }))
   ) {
     return null;
