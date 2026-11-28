@@ -7044,35 +7044,6 @@
     {
       "surface": "web",
       "kind": "endpoint",
-      "url": "/api/models/experiential-free/completions",
-      "file": "apps/web/app/api/models/experiential-free/completions/route.ts",
-      "segments": [
-        "api",
-        "models",
-        "experiential-free",
-        "completions"
-      ],
-      "methods": [
-        "POST"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "endpoint",
-      "url": "/api/models/experiential-free",
-      "file": "apps/web/app/api/models/experiential-free/route.ts",
-      "segments": [
-        "api",
-        "models",
-        "experiential-free"
-      ],
-      "methods": [
-        "GET"
-      ]
-    },
-    {
-      "surface": "web",
-      "kind": "endpoint",
       "url": "/api/models/free-promotion",
       "file": "apps/web/app/api/models/free-promotion/route.ts",
       "segments": [

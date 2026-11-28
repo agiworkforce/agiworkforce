@@ -15158,9 +15158,6 @@
     "buildFreeCapacityUnavailableResponse": [
       "apps/web/lib/services/free-lane/stage.ts"
     ],
-    "buildFreePlanNotices": [
-      "apps/extension/src/features/side-panel/freePlanNotices.ts"
-    ],
     "buildFreeQuotaCatalogue": [
       "apps/web/lib/server/free-quota-catalogue.ts"
     ],
@@ -18704,9 +18701,6 @@
     "CHAT_MODEL_TYPES": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
-    "CHAT_NOTICE": [
-      "scripts/check-privacy-claims.mjs"
-    ],
     "CHAT_OUTPUT_FORMAT_LABEL": [
       "apps/web/lib/chat-output-format.ts",
       "packages/contracts/cloud-contracts/src/skills.ts"
@@ -20800,9 +20794,6 @@
     "ChromeMockup": [
       "apps/web/features/marketing/components/SurfaceMockups.tsx"
     ],
-    "chromeNoticeStore": [
-      "apps/extension/src/features/side-panel/shownOnceNotice.ts"
-    ],
     "ChromeProjectListResult": [
       "apps/extension/src/features/cloud-bridge/projectsClient.ts"
     ],
@@ -21196,9 +21187,6 @@
     ],
     "claimExpiredWaitingSession": [
       "apps/web/lib/support/handoff/store.ts"
-    ],
-    "claimFirstShowing": [
-      "apps/extension/src/features/side-panel/shownOnceNotice.ts"
     ],
     "claimFreeQuotaTurn": [
       "apps/web/lib/free-quota-authorization.ts"
@@ -27939,6 +27927,9 @@
       "apps/desktop/src-tauri/src/sys/commands/chat/compaction.rs",
       "crates/agiworkforce-agent-core/src/context.rs"
     ],
+    "COMPACT_FAST_MAX_WIDTH": [
+      "apps/mobile/src/features/chat/components/ModelSelectorButton.tsx"
+    ],
     "compact_from": [
       "apps/cli/src/agent/chat.rs"
     ],
@@ -28433,9 +28424,6 @@
     ],
     "Complexity": [
       "packages/contracts/types/src/prompt-enhancement.ts"
-    ],
-    "COMPLIANCE_ENTRYPOINT": [
-      "scripts/check-privacy-claims.mjs"
     ],
     "ComplianceCaller": [
       "apps/web/lib/server/compliance-caller.ts"
@@ -29530,9 +29518,6 @@
     ],
     "configureDevicePrompts": [
       "apps/desktop/electron/runtime/devicePrompts.ts"
-    ],
-    "configuredExperientialFreeOfferings": [
-      "apps/web/lib/server/experiential-free.ts"
     ],
     "configureDictationBarBridge": [
       "apps/desktop/electron/dictationBar.ts"
@@ -44953,9 +44938,6 @@
     "discloseProviderDetail": [
       "packages/contracts/types/src/error-taxonomy.ts"
     ],
-    "DISCLOSURE": [
-      "scripts/check-privacy-claims.mjs"
-    ],
     "DISCLOSURE_LEDGER_KEY": [
       "packages/contracts/compliance/src/article50-disclosure.ts",
       "packages/contracts/compliance/src/index.ts"
@@ -50843,6 +50825,9 @@
     "executeImageChatTool": [
       "apps/web/app/api/media/image/lib/image-chat-tools.ts"
     ],
+    "executeImageSearchTool": [
+      "apps/web/lib/web-search/image-search-tool.ts"
+    ],
     "executeItineraryTool": [
       "apps/web/lib/places/itinerary-tool.ts"
     ],
@@ -51272,18 +51257,6 @@
     ],
     "expectSdkBearerCredential": [
       "apps/web/lib/connectors/__tests__/mcp-auth-contract.ts"
-    ],
-    "experientialFreeCatalogue": [
-      "apps/web/lib/server/render-cache.ts"
-    ],
-    "experientialFreeConfiguration": [
-      "apps/web/lib/server/experiential-free.ts"
-    ],
-    "ExperientialFreeConfiguration": [
-      "apps/web/lib/server/experiential-free.ts"
-    ],
-    "ExperientialFreeOffering": [
-      "apps/web/lib/server/experiential-free.ts"
     ],
     "EXPERIMENT_ASSIGNMENT_KEYS": [
       "packages/contracts/types/src/experiment-registry.ts"
@@ -52994,9 +52967,6 @@
     ],
     "fetchFollowUpSuggestions": [
       "apps/mobile/src/features/chat/services/followUps.ts"
-    ],
-    "fetchFreeModelPromotion": [
-      "apps/extension/src/features/cloud-bridge/freeModelPromotionClient.ts"
     ],
     "fetchGitHubInstallations": [
       "apps/mobile/src/features/cloud-code/githubInstall.ts"
@@ -54794,6 +54764,9 @@
     ],
     "findVoiceForPreset": [
       "apps/mobile/src/features/voice/voicePresets.ts"
+    ],
+    "findWebImageRow": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts"
     ],
     "findWorkspaceFilesByName": [
       "apps/web/features/desktop-host/index.ts",
@@ -56787,9 +56760,6 @@
       "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts",
       "packages/contracts/cloud-contracts/src/free-quota.ts"
     ],
-    "FREE_AUTO_ROUTE_ORDERS": [
-      "apps/web/lib/server/free-pools.ts"
-    ],
     "FREE_BUDGET_REACHED_ERROR_CLASS": [
       "apps/web/lib/services/free-trial-service.ts"
     ],
@@ -56844,24 +56814,11 @@
       "apps/web/lib/chat-fallback-reason.ts",
       "packages/contracts/types/src/chat-fallback-reason.ts"
     ],
-    "FREE_MODEL_PROMOTION_DISMISS_LABEL": [
-      "apps/web/features/chat/lib/free-model-promotion-copy.ts",
-      "packages/contracts/compliance/src/free-model-promotion-copy.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
     "FREE_MODEL_PROMOTION_LIMIT_CODE": [
       "apps/web/lib/server/free-model-promotion.ts"
     ],
     "FREE_MODEL_PROMOTION_LIMIT_MESSAGE": [
       "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts"
-    ],
-    "FREE_MODEL_PROMOTION_NOTICE_STORAGE_PREFIX": [
-      "apps/extension/src/features/side-panel/freePlanNotices.ts"
-    ],
-    "FREE_MODEL_PROMOTION_NOTICE_TITLE": [
-      "apps/web/features/chat/lib/free-model-promotion-copy.ts",
-      "packages/contracts/compliance/src/free-model-promotion-copy.ts",
-      "packages/contracts/compliance/src/index.ts"
     ],
     "FREE_MODEL_PROMOTION_PATH": [
       "packages/contracts/cloud-contracts/src/free-model-promotion.ts"
@@ -56879,63 +56836,6 @@
     ],
     "FREE_PLAN_MONTHLY_SEARCH_CALLS": [
       "apps/web/lib/web-search/search-budget.ts"
-    ],
-    "FREE_PLAN_TRAINING_CHAT_NOTICE_LEAD": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_CHAT_NOTICE_TAIL": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_DATA_DISCLOSURE": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_NOTICE_DISMISS_LABEL": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_NOTICE_LEAD": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_NOTICE_LINK_LABEL": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_NOTICE_STORAGE_KEY": [
-      "apps/extension/src/features/side-panel/freePlanNotices.ts",
-      "apps/web/features/chat/components/FreePlanTrainingNotice.tsx"
-    ],
-    "FREE_PLAN_TRAINING_NOTICE_TAIL": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_NOTICE_TITLE": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_SIGNUP_NOTICE": [
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL": [
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
-    "FREE_PLAN_TRAINING_SIGNUP_STATEMENT": [
-      "apps/web/lib/compliance/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/free-plan-training-disclosure.ts",
-      "packages/contracts/compliance/src/index.ts"
     ],
     "FREE_PLATFORM_SANDBOX_DAILY_BUDGET_MICROUSD": [
       "scripts/research/unit-economics-2026-09-05.mjs"
@@ -56981,9 +56881,6 @@
     ],
     "FREE_QUOTA_FAILURE_CODES": [
       "apps/web/features/models/lib/free-quota-copy.ts"
-    ],
-    "FREE_QUOTA_FALLBACK_REQUEST_KEY": [
-      "packages/contracts/cloud-contracts/src/free-quota.ts"
     ],
     "FREE_QUOTA_MEDIA_CATEGORIES": [
       "packages/contracts/cloud-contracts/src/free-quota.ts"
@@ -57044,9 +56941,6 @@
       "packages/ai/routing/src/free-auto.ts",
       "packages/ai/routing/src/index.ts"
     ],
-    "freeAutoQuotaFirstRoute": [
-      "apps/web/lib/server/free-pools.ts"
-    ],
     "FreeAutoRejection": [
       "packages/ai/routing/src/free-auto.ts",
       "packages/ai/routing/src/index.ts"
@@ -57058,9 +56952,6 @@
     "FreeAutoRequest": [
       "packages/ai/routing/src/free-auto.ts",
       "packages/ai/routing/src/index.ts"
-    ],
-    "FreeAutoRoute": [
-      "apps/web/lib/server/free-pools.ts"
     ],
     "FreeAutoSelection": [
       "packages/ai/routing/src/free-auto.ts",
@@ -57296,19 +57187,11 @@
     "freeModelPromotionHasCapacity": [
       "apps/web/lib/server/free-model-promotion-ledger.ts"
     ],
-    "freeModelPromotionHeadline": [
-      "apps/web/features/chat/lib/free-model-promotion-copy.ts",
-      "packages/contracts/compliance/src/free-model-promotion-copy.ts",
-      "packages/contracts/compliance/src/index.ts"
-    ],
     "FreeModelPromotionHold": [
       "apps/web/app/api/llm/v1/chat/completions/lib/free-model-promotion-turn.ts"
     ],
     "FreeModelPromotionLedger": [
       "apps/web/lib/server/free-model-promotion-ledger.ts"
-    ],
-    "FreeModelPromotionNotice": [
-      "apps/web/features/chat/components/FreeModelPromotionNotice.tsx"
     ],
     "FreeModelPromotionOffer": [
       "packages/contracts/cloud-contracts/src/free-model-promotion.ts"
@@ -57387,24 +57270,6 @@
     ],
     "FreeOfferingRequestSchema": [
       "packages/contracts/cloud-contracts/src/free-quota.ts"
-    ],
-    "freeOfferingRequiresCodeExecution": [
-      "apps/web/features/models/lib/free-offering-request.ts"
-    ],
-    "freeOfferingRequiresWebAccess": [
-      "apps/web/features/models/lib/free-offering-request.ts"
-    ],
-    "FreePlanNoticeAccount": [
-      "apps/extension/src/features/side-panel/freePlanNotices.ts"
-    ],
-    "FreePlanNoticeDependencies": [
-      "apps/extension/src/features/side-panel/freePlanNotices.ts"
-    ],
-    "FreePlanNotices": [
-      "apps/extension/src/features/side-panel/freePlanNotices.ts"
-    ],
-    "FreePlanTrainingNotice": [
-      "apps/web/features/chat/components/FreePlanTrainingNotice.tsx"
     ],
     "FreePoolDecision": [
       "apps/web/lib/server/free-pools.ts"
@@ -57488,9 +57353,6 @@
     "freeQuotaChatOffering": [
       "apps/web/features/chat/lib/free-model-handoff.ts"
     ],
-    "freeQuotaChatUseOrder": [
-      "apps/web/lib/server/free-quota-catalogue.ts"
-    ],
     "FreeQuotaContext": [
       "apps/web/lib/server/free-quota-catalogue.ts"
     ],
@@ -57529,12 +57391,6 @@
     ],
     "FreeQuotaFailureContext": [
       "apps/web/features/models/lib/free-quota-copy.ts"
-    ],
-    "freeQuotaFallbackReplay": [
-      "apps/web/lib/services/free-lane/free-quota-fallback.ts"
-    ],
-    "FreeQuotaFirstAttempt": [
-      "apps/web/lib/services/free-lane/free-quota-fallback.ts"
     ],
     "freeQuotaFixtureNow": [
       "apps/web/test/free-quota-fixtures.ts"
@@ -59209,7 +59065,6 @@
       "apps/web/app/api/mobile/agent-status/route.ts",
       "apps/web/app/api/mobile/iap/catalog/route.ts",
       "apps/web/app/api/models/catalogue/route.ts",
-      "apps/web/app/api/models/experiential-free/route.ts",
       "apps/web/app/api/models/free-promotion/route.ts",
       "apps/web/app/api/models/free-quota/attestation/route.ts",
       "apps/web/app/api/models/free-quota/media-offer/route.ts",
@@ -66159,6 +66014,9 @@
     "HttpRequestLabels": [
       "apps/web/lib/observability/request-labels.ts"
     ],
+    "httpsHref": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts"
+    ],
     "HttpSseConfig": [
       "apps/desktop/src-tauri/src/core/mcp/mod.rs",
       "apps/desktop/src-tauri/src/core/mcp/transport.rs"
@@ -66727,6 +66585,27 @@
     "IMAGE_SCENE_PROMPT": [
       "apps/web/features/marketing/components/scenes/ImageScene.tsx"
     ],
+    "IMAGE_SEARCH_FEATURE": [
+      "apps/web/lib/web-search/image-search-cost.ts"
+    ],
+    "IMAGE_SEARCH_MAX_CALLS_PER_TURN": [
+      "apps/web/lib/web-search/image-search-tool.ts"
+    ],
+    "IMAGE_SEARCH_MODEL_FAMILY": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "IMAGE_SEARCH_PROVIDER_DESCRIPTOR_ID": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "IMAGE_SEARCH_PROVIDER_ID": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "IMAGE_SEARCH_RATE_LIMIT_RETRIES": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "IMAGE_SEARCH_TIMEOUT_MS": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
     "image_size": [
       ".agents/skills/presentation-creation/scripts/deckkit.py"
     ],
@@ -67068,6 +66947,9 @@
       "apps/web/features/chat/components/ImageGenerationCard.tsx",
       "apps/web/features/chat/lib/imageGenerationOptions.ts"
     ],
+    "imageRowPlacementLine": [
+      "apps/web/lib/web-search/image-search-tool.ts"
+    ],
     "ImageRun": [
       "apps/cli/src/cloud/image.rs"
     ],
@@ -67082,6 +66964,46 @@
     ],
     "ImageScenePreview": [
       "apps/web/features/marketing/components/app-preview/WorkScenePreviews.tsx"
+    ],
+    "imageSearchBackendConfigured": [
+      "apps/web/lib/web-search/image-search-tool.ts",
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "ImageSearchBilling": [
+      "apps/web/lib/web-search/image-search-cost.ts"
+    ],
+    "imageSearchEndpoint": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "ImageSearchErrorCode": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "ImageSearchExecutionContext": [
+      "apps/web/lib/web-search/image-search-tool.ts"
+    ],
+    "imageSearchMicrousdPerCall": [
+      "apps/web/lib/web-search/image-search-cost.ts"
+    ],
+    "imageSearchModels": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "ImageSearchOutcome": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "ImageSearchRequest": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "imageSearchRequestBody": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
+    "imageSearchToolDefinition": [
+      "apps/web/lib/web-search/image-search-tool.ts"
+    ],
+    "imageSearchToolOffered": [
+      "apps/web/lib/web-search/image-search-tool.ts"
+    ],
+    "ImageSearchToolOutcome": [
+      "apps/web/lib/web-search/image-search-tool.ts"
     ],
     "ImageSettings": [
       "apps/cli/src/cloud/image.rs"
@@ -71431,9 +71353,6 @@
     "isExempt": [
       "scripts/check-file-naming.mjs"
     ],
-    "isExperientialFreeOffering": [
-      "apps/web/features/chat/lib/free-quota-selection.ts"
-    ],
     "isExperimentFlagKey": [
       "apps/web/lib/feature-flags/experiments.ts"
     ],
@@ -71714,6 +71633,9 @@
     ],
     "isImageJobExhaustedAndAbandoned": [
       "apps/web/app/api/media/image/lib/image-job-executor.ts"
+    ],
+    "isImageSearchTool": [
+      "apps/web/lib/web-search/image-search-tool.ts"
     ],
     "isImageSelection": [
       "apps/web/features/chat/components/artifacts/design/design-edits.ts"
@@ -78497,9 +78419,6 @@
     ],
     "loadersFor": [
       "tools/evals/src/context-eval.ts"
-    ],
-    "loadExperientialFreeOfferings": [
-      "apps/web/lib/server/experiential-free.ts"
     ],
     "loadFamilyCatalog": [
       "packages/ai/model-registry/scripts/families.mjs"
@@ -85946,7 +85865,6 @@
       "apps/web/app/api/media/video/openrouter-webhook/route.ts",
       "apps/web/app/api/media/video/status/route.ts",
       "apps/web/app/api/mobile/intent/ask/route.ts",
-      "apps/web/app/api/models/experiential-free/completions/route.ts",
       "apps/web/app/api/models/free-quota/completions/route.ts",
       "apps/web/app/api/operator/route.ts",
       "apps/web/app/api/projects/[id]/memory/edit/route.ts",
@@ -94247,10 +94165,6 @@
     "NOTICE_SOURCE_LABEL": [
       "apps/web/app/legal/open-source/notices.ts"
     ],
-    "noticeAccountFingerprint": [
-      "packages/contracts/compliance/src/index.ts",
-      "packages/contracts/compliance/src/notice-account-fingerprint.ts"
-    ],
     "noticeForVersion": [
       "apps/mobile/src/features/release-state/releaseUpdateNotice.ts"
     ],
@@ -94286,9 +94200,6 @@
     ],
     "NoticesSummary": [
       "apps/web/app/legal/open-source/notices.ts"
-    ],
-    "NoticeStore": [
-      "apps/extension/src/features/side-panel/shownOnceNotice.ts"
     ],
     "NoticeText": [
       "apps/web/app/legal/open-source/notices.ts"
@@ -96738,6 +96649,9 @@
     ],
     "openScreenRecordingSettings": [
       "apps/web/features/skill-recorder/lib/skill-capture-client.ts"
+    ],
+    "openSearchAriaKeyShortcuts": [
+      "packages/ui/ui/src/sidebar/Sidebar.tsx"
     ],
     "openSearchShortcutLabel": [
       "packages/ui/ui/src/index.ts",
@@ -99726,6 +99640,9 @@
       "packages/client/ide-runtime/src/diagnostics.ts",
       "packages/client/ide-runtime/src/index.ts"
     ],
+    "ParsedImageSearch": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
     "ParsedImportResult": [
       "packages/contracts/types/src/memory-import.ts"
     ],
@@ -99942,6 +99859,9 @@
     ],
     "parseHistorySearchArguments": [
       "apps/extension/src/features/computer-use/historySearch.ts"
+    ],
+    "parseImageSearchResponse": [
+      "apps/web/lib/web-search/image-search.ts"
     ],
     "parseImportedMemoryText": [
       "packages/contracts/types/src/memory-import.ts"
@@ -102848,6 +102768,9 @@
     ],
     "placeDirectionsTarget": [
       "apps/mobile/src/features/chat/components/cards/mapHandoff.ts"
+    ],
+    "placedWebImageCardIds": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts"
     ],
     "placeholder": [
       "crates/agiworkforce-protocol/src/user_input.rs"
@@ -105970,7 +105893,6 @@
       "apps/web/app/api/mobile/intent-token/route.ts",
       "apps/web/app/api/mobile/intent/ask/route.ts",
       "apps/web/app/api/mobile/push-token/route.ts",
-      "apps/web/app/api/models/experiential-free/completions/route.ts",
       "apps/web/app/api/models/free-quota/attestation/route.ts",
       "apps/web/app/api/models/free-quota/completions/route.ts",
       "apps/web/app/api/operator/route.ts",
@@ -106927,9 +106849,6 @@
     ],
     "PRICING_HREF": [
       "apps/web/features/marketing/components/landing/landing-content.ts"
-    ],
-    "PRICING_PAGE": [
-      "scripts/check-privacy-claims.mjs"
     ],
     "PRICING_PATH": [
       "apps/cli/src/usage_summary.rs"
@@ -109062,12 +108981,6 @@
     ],
     "PROMOTION_GATE_FILE": [
       "scripts/lib/eval-gate-policy.mjs"
-    ],
-    "promotionalChatToolConflict": [
-      "apps/web/features/chat/lib/free-quota-selection.ts"
-    ],
-    "PromotionalChatToolConflict": [
-      "apps/web/features/chat/lib/free-quota-selection.ts"
     ],
     "PromotionalMedia": [
       "apps/web/features/chat/hooks/use-promotional-media-models.ts"
@@ -114299,9 +114212,6 @@
     "readStoreTestPurchasesAllowed": [
       "apps/web/lib/feature-flags/store-test-purchase-gate.ts"
     ],
-    "readStringConstant": [
-      "scripts/check-privacy-claims.mjs"
-    ],
     "readStringValue": [
       "packages/ai/provider-protocol/src/lib/string-utils.ts"
     ],
@@ -117902,9 +117812,6 @@
     "rememberShellSignedCliIn": [
       "apps/desktop/electron/runtime/cliAccountStore.ts"
     ],
-    "rememberShownTo": [
-      "apps/web/features/chat/lib/account-notice.ts"
-    ],
     "rememberStoppedImageGeneration": [
       "apps/mobile/src/features/image/services/imageGenerationStops.ts"
     ],
@@ -121193,6 +121100,9 @@
     ],
     "reserveGuestSpend": [
       "apps/web/lib/guest-chat/guest-chat-service.ts"
+    ],
+    "reserveImageSearchCharge": [
+      "apps/web/lib/web-search/image-search-cost.ts"
     ],
     "reserveManagedUsageProviderStep": [
       "apps/web/lib/services/managed-usage-request-service.ts"
@@ -124730,6 +124640,9 @@
     "RetryDecision": [
       "apps/extension-vscode/src/features/chat/retry.ts"
     ],
+    "retryDelayMs": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
     "retryDelaySeconds": [
       "apps/web/lib/services/schedule-service.ts"
     ],
@@ -127453,8 +127366,6 @@
       "apps/web/app/api/mobile/iap/verify/route.ts",
       "apps/web/app/api/mobile/intent/ask/route.ts",
       "apps/web/app/api/models/catalogue/route.ts",
-      "apps/web/app/api/models/experiential-free/completions/route.ts",
-      "apps/web/app/api/models/experiential-free/route.ts",
       "apps/web/app/api/models/free-promotion/route.ts",
       "apps/web/app/api/models/free-quota/attestation/route.ts",
       "apps/web/app/api/models/free-quota/completions/route.ts",
@@ -131088,6 +130999,9 @@
     "searchUnaffordableMessage": [
       "apps/web/lib/web-search/web-search-tool.ts"
     ],
+    "searchWebImages": [
+      "apps/web/lib/web-search/image-search.ts"
+    ],
     "searchWorkspaceText": [
       "apps/web/features/desktop-host/lib/runtime-client.ts"
     ],
@@ -133207,12 +133121,6 @@
     ],
     "ServedRouteAffinity": [
       "apps/web/lib/services/free-lane/runtime-state-service.ts"
-    ],
-    "serveFreeQuotaFallback": [
-      "apps/web/lib/services/free-lane/free-quota-fallback.ts"
-    ],
-    "serveFreeQuotaFirst": [
-      "apps/web/lib/services/free-lane/free-quota-fallback.ts"
     ],
     "serveFreeQuotaTurn": [
       "apps/web/lib/server/free-quota-turn.ts"
@@ -135349,6 +135257,9 @@
     "settleGuestSpend": [
       "apps/web/lib/guest-chat/guest-chat-service.ts"
     ],
+    "settleImageSearchCall": [
+      "apps/web/lib/web-search/image-search-cost.ts"
+    ],
     "settleJsonObjectCompletion": [
       "apps/web/app/api/llm/v1/chat/completions/lib/json-object-mode.ts"
     ],
@@ -135709,9 +135620,6 @@
     ],
     "SHARED_CONTRACT_PACKAGES": [
       "scripts/lib/route-shared-contracts.mjs"
-    ],
-    "SHARED_DISCLOSURE": [
-      "scripts/check-privacy-claims.mjs"
     ],
     "SHARED_HELPERS": [
       "scripts/check-security-helpers.mjs"
@@ -136774,6 +136682,12 @@
     ],
     "shownValue": [
       "apps/desktop/electron/runtime/dialogText.ts"
+    ],
+    "ShownWebImage": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts"
+    ],
+    "shownWebImages": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts"
     ],
     "showPairingWindow": [
       "apps/desktop/electron/remote/pairingWindow.ts"
@@ -157425,9 +157339,6 @@
     "useShowDiffSigns": [
       "apps/mobile/src/features/settings/code/useCodeAppearance.ts"
     ],
-    "useShownOnceNotice": [
-      "apps/web/features/chat/lib/account-notice.ts"
-    ],
     "useShowTerminal": [
       "apps/web/features/code/use-show-terminal.ts"
     ],
@@ -160774,9 +160685,6 @@
     "wasRedisReadAbandoned": [
       "apps/web/lib/server/bounded-redis-read.ts"
     ],
-    "wasShownTo": [
-      "apps/web/features/chat/lib/account-notice.ts"
-    ],
     "watch": [
       "apps/desktop/src-tauri/src/sys/filesystem/watcher.rs"
     ],
@@ -160974,6 +160882,27 @@
     ],
     "WEB_HANDOFF_PREVIEW_MAX_CHARS": [
       "apps/web/features/chat/lib/localByokHandoff.ts"
+    ],
+    "WEB_IMAGE_MAX_DIMENSION_PX": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WEB_IMAGE_TITLE_MAX_LENGTH": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WEB_IMAGES_CARD_KIND": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WEB_IMAGES_MAX_IMAGES": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WEB_IMAGES_QUERY_MAX_LENGTH": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WEB_IMAGES_TITLE_MAX_LENGTH": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WEB_IMAGES_TOOL_NAME": [
+      "packages/contracts/types/src/interactive-cards.ts"
     ],
     "WEB_INTERACTIVE_CARD_KINDS": [
       "apps/web/lib/hooks/useChatStream.ts"
@@ -161208,6 +161137,30 @@
     ],
     "WebIdentityProvider": [
       "apps/web/lib/server/identity.ts"
+    ],
+    "WebImage": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WebImageRow": [
+      "apps/mobile/src/features/chat/components/cards/WebImageRow.tsx"
+    ],
+    "webImageRowBodies": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts"
+    ],
+    "webImageRowMatches": [
+      "apps/mobile/src/features/chat/components/cards/webImages.ts",
+      "packages/ui/unified-chat/src/components/WebImageStrip.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "WebImagesCardBody": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "WebImagesCardBodySchema": [
+      "packages/contracts/cloud-contracts/src/interactive-cards.ts"
+    ],
+    "WebImageStrip": [
+      "packages/ui/unified-chat/src/components/WebImageStrip.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "WebInteractiveCardKind": [
       "apps/web/lib/hooks/useChatStream.ts"
