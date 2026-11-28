@@ -35,6 +35,7 @@
 {"path":"audit/ledger/competitive-review-2026-09-29.meta.json","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/ecosystem-capability-ledger.jsonl","unit":"audit","role":"config","unparsed":"oversize"}
 {"path":"audit/ledger/ecosystem-capability-ledger.meta.json","unit":"audit","role":"config","unparsed":"notCode"}
+{"path":"audit/ledger/known-flaws-triage-2026-11-28.jsonl","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/semantic-review-coverage-2026-09-29.jsonl","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/source-snapshot-2026-09-29.meta.json","unit":"audit","role":"config","unparsed":"notCode"}
 {"path":"audit/ledger/verification-records.jsonl","unit":"audit","role":"config","unparsed":"notCode"}
