@@ -28,6 +28,8 @@ import {
 const AXIS_FONT_SIZE_PX = 12;
 const LABELED_X_AXIS_HEIGHT_PX = 48;
 const LINE_STROKE_WIDTH = 2;
+const LINE_MARKER_MAX_POINTS = 24;
+const LINE_MARKER_RADIUS = 3;
 const PIE_OUTER_RADIUS = '75%';
 const DONUT_INNER_RADIUS = '50%';
 const DONUT_LABEL_FONT_SIZE_PX = 14;
@@ -95,6 +97,7 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
           series.map((entry) => entry.dataKey),
         )
       : null;
+  const showLineMarkers = rows.length <= LINE_MARKER_MAX_POINTS;
   const colorAt = (index: number, override?: string) =>
     override ?? palette[index % palette.length]!;
 
@@ -200,7 +203,15 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
             name={entry.name ?? entry.dataKey}
             stroke={colorAt(index, entry.color)}
             strokeWidth={LINE_STROKE_WIDTH}
-            dot={false}
+            dot={
+              showLineMarkers
+                ? {
+                    r: LINE_MARKER_RADIUS,
+                    fill: colorAt(index, entry.color),
+                    stroke: colorAt(index, entry.color),
+                  }
+                : false
+            }
             isAnimationActive={animate}
           />
         ))}

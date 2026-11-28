@@ -330,7 +330,7 @@ describe('ChartArtifact', () => {
     expect(screen.queryByTestId('chart-artifact-fallback')).toBeNull();
   });
 
-  it('keeps the download and the data table behind named hover actions', () => {
+  it('keeps the download behind a named hover action and the chart and table switch always visible', () => {
     render(
       <ChartArtifact
         artifact={chartArtifact(
@@ -345,13 +345,24 @@ describe('ChartArtifact', () => {
     expect(actions.className).toContain('[@media(hover:none)]:opacity-100');
     expect(screen.getByRole('button', { name: 'Download Sales as PNG' })).toBeDefined();
 
-    const toggle = screen.getByRole('button', { name: 'Show chart data' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const view = screen.getByTestId('chart-artifact-view');
+    expect(actions.contains(view)).toBe(false);
+    expect(view.className).not.toContain('opacity-0');
+    const chartTab = screen.getByRole('button', { name: 'Chart' });
+    const tableTab = screen.getByRole('button', { name: 'Table' });
+    expect(chartTab.getAttribute('aria-pressed')).toBe('true');
+    expect(tableTab.getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByRole('table')).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(toggle.getAttribute('aria-label')).toBe('Hide chart data');
+
+    fireEvent.click(tableTab);
+    expect(tableTab.getAttribute('aria-pressed')).toBe('true');
+    expect(chartTab.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('table', { name: 'Sales data' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Download Sales as PNG' })).toBeNull();
+
+    fireEvent.click(chartTab);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Download Sales as PNG' })).toBeDefined();
   });
 
   it('titles an untitled chart from its y axis label and does not repeat it', () => {

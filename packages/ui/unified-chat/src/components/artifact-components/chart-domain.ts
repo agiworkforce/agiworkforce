@@ -1,7 +1,10 @@
+const ZERO_BASELINE_MIN_SPREAD = 0.15;
+
 /**
- * The y range of a line chart. A line shows change, so the axis fits the data
- * with a little room, instead of starting at zero and flattening a series that
- * moves between 0.89 and 0.91. Data that comes near zero keeps zero as its floor.
+ * The y range of a line chart. A series that moves by a small fraction of its
+ * own level (0.89 to 0.91, 150 to 155) is fitted with a little room, because a
+ * zero floor would flatten it. Any series that moves by more than that keeps
+ * zero as its floor, so growth is never drawn larger than it is.
  */
 export function lineChartDomain(
   rows: ReadonlyArray<Record<string, unknown>>,
@@ -17,8 +20,9 @@ export function lineChartDomain(
   if (values.length === 0) return null;
   let lo = Math.min(...values);
   let hi = Math.max(...values);
-  const span = hi - lo || Math.abs(hi) * 0.1 || 1;
-  if (lo >= 0 && lo <= span) lo = 0;
+  const spread = hi - lo;
+  const span = spread || Math.abs(hi) * 0.1 || 1;
+  if (lo >= 0 && spread >= hi * ZERO_BASELINE_MIN_SPREAD) lo = 0;
   else lo -= span * 0.1;
   hi += span * 0.1;
   const unit = 10 ** Math.floor(Math.log10(hi - lo));

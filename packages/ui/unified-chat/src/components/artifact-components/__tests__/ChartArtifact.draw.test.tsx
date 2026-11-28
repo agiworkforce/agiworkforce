@@ -111,7 +111,7 @@ describe('ChartArtifact drawing', () => {
 
   it('exposes every plotted series value in its semantic data table', async () => {
     await drawn(twoSeries, false);
-    fireEvent.click(screen.getByRole('button', { name: 'Show chart data' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     const table = screen.getByRole('table', { name: 'Revenue data' });
     expect(
       within(table)
@@ -213,6 +213,35 @@ describe('ChartArtifact drawing', () => {
     );
 
     expect(container.querySelectorAll('.recharts-line').length).toBe(1);
+  });
+
+  it('marks each point of a small line series', async () => {
+    const container = await drawn(
+      JSON.stringify({
+        type: 'line',
+        data: [
+          { name: 'Jan', value: 1240 },
+          { name: 'Feb', value: 1310 },
+          { name: 'Mar', value: 1180 },
+          { name: 'Apr', value: 1620 },
+        ],
+      }),
+      false,
+    );
+
+    expect(container.querySelectorAll('.recharts-line-dot').length).toBe(4);
+  });
+
+  it('leaves a long line series unmarked', async () => {
+    const container = await drawn(
+      JSON.stringify({
+        type: 'line',
+        data: Array.from({ length: 40 }, (_, index) => ({ name: `d${index}`, value: index + 1 })),
+      }),
+      false,
+    );
+
+    expect(container.querySelectorAll('.recharts-line-dot').length).toBe(0);
   });
 
   it('draws one pie slice per row', async () => {
