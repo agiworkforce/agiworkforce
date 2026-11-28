@@ -64,6 +64,7 @@ export interface StreamingMarkdownContentProps {
   content: string;
   isStreaming?: boolean;
   citations?: readonly MarkdownCitation[];
+  linkifyNumericCitations?: boolean;
   trustedImageUrls?: readonly string[];
   announce?: boolean;
   onFollowUp?: (text: string) => void;
@@ -74,6 +75,7 @@ function StreamingMarkdownContentImpl({
   content,
   isStreaming = true,
   citations,
+  linkifyNumericCitations = true,
   trustedImageUrls,
   announce = true,
   onFollowUp,
@@ -146,7 +148,7 @@ function StreamingMarkdownContentImpl({
             skipPreprocess
             citations={citations}
             trustedImageUrls={trustedImageUrls}
-            linkifyNumericCitations={!isStreaming}
+            linkifyNumericCitations={linkifyNumericCitations}
             onFollowUp={onFollowUp}
             footnoteScope={footnoteScope}
           />
@@ -160,7 +162,7 @@ function StreamingMarkdownContentImpl({
         skipPreprocess
         citations={citations}
         trustedImageUrls={trustedImageUrls}
-        linkifyNumericCitations={!isStreaming}
+        linkifyNumericCitations={linkifyNumericCitations}
         onFollowUp={onFollowUp}
         footnoteScope={footnoteScope}
       />
