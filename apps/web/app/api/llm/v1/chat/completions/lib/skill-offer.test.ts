@@ -1,7 +1,7 @@
 import { SKILL_INDEX_CHARACTER_BUDGET, type Skill } from '@agiworkforce/skills';
 import { describe, expect, it } from 'vitest';
 
-import { selectSkillIndex } from './skill-offer';
+import { selectSkillIndex, skillNeedsPaidFileFormat, skillsForPlanFormats } from './skill-offer';
 
 function skill(name: string, description: string, overrides: Partial<Skill> = {}): Skill {
   return {
@@ -64,5 +64,37 @@ describe('selectSkillIndex', () => {
       SKILL_INDEX_CHARACTER_BUDGET,
     );
     expect(index.listed[0]?.name).toBe('skill-000');
+  });
+});
+
+describe('skillsForPlanFormats', () => {
+  const withFormats = (name: string, formats: string[]) =>
+    skill(name, `Make ${name}.`, { metadata: { formats } as Skill['metadata'] });
+  const OFFICE = [
+    withFormats('document-creation', ['docx']),
+    withFormats('presentation-creation', ['pptx']),
+    withFormats('spreadsheet-creation', ['xlsx', 'csv']),
+    withFormats('pdf-creation', ['pdf']),
+  ];
+  const TEXT_ONLY = withFormats('csv-cleanup', ['csv']);
+  const catalog = [...BUILT_IN, TEXT_ONLY, ...OFFICE];
+
+  it('leaves the Word, Excel, PowerPoint and PDF skills out of a text-files-only catalog', () => {
+    const offered = names(skillsForPlanFormats(catalog, true));
+    for (const entry of OFFICE) expect(offered).not.toContain(entry.name);
+    expect(offered).toEqual(expect.arrayContaining([...names(BUILT_IN), 'csv-cleanup']));
+    expect(selectSkillIndex(skillsForPlanFormats(catalog, true)).text).not.toContain(
+      'document-creation',
+    );
+  });
+
+  it('keeps every skill for a plan that makes Office files', () => {
+    expect(names(skillsForPlanFormats(catalog, false))).toEqual(names(catalog));
+  });
+
+  it('flags a skill by the formats it declares', () => {
+    expect(OFFICE.every(skillNeedsPaidFileFormat)).toBe(true);
+    expect(skillNeedsPaidFileFormat(TEXT_ONLY)).toBe(false);
+    expect(skillNeedsPaidFileFormat(BUILT_IN[0] as Skill)).toBe(false);
   });
 });

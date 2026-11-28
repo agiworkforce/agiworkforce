@@ -933,15 +933,15 @@ describe('existing workbook preservation', () => {
     );
 
     const unknownFormat = await generateManagedOfficeFile({
-      format: 'txt',
-      filename: 'notes.txt',
+      format: 'rtf',
+      filename: 'notes.rtf',
       title: 'Notes',
     });
     expect(unknownFormat).toEqual({
       ok: false,
       code: 'invalid_office_file_request',
       message:
-        'The Office file request is invalid. format must be one of docx, pptx, xlsx, pdf and csv.',
+        'The Office file request is invalid. format must be one of docx, pptx, xlsx, pdf, csv, txt and md.',
     });
 
     const wrongExtension = await generateManagedOfficeFile({
