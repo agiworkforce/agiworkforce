@@ -5,9 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ARTIFACT_PRIVACY_NOTICE_STORAGE_KEY,
   ARTIFACT_STORAGE_NOTICE_DISMISS_LABEL,
-  ARTIFACT_STORAGE_NOTICE_SAVED,
   ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL,
-  ARTIFACT_STORAGE_NOTICE_SHARED,
   ARTIFACT_STORAGE_NOTICE_TITLE,
 } from '../lib/artifact-storage-notice-copy';
 import { ArtifactPrivacyNotice } from './ArtifactPrivacyNotice';
@@ -45,20 +43,14 @@ describe('ArtifactPrivacyNotice', () => {
     expect(await screen.findByText(ARTIFACT_STORAGE_NOTICE_TITLE)).toBeInTheDocument();
   });
 
-  it('says where artifacts are saved and what gives other people access', async () => {
+  it('says only where artifacts are saved, in one line that can truncate', async () => {
     render(<ArtifactPrivacyNotice />);
 
     const notice = await screen.findByRole('alert');
+    const sentence = notice.querySelector('p');
 
-    expect(screen.getByText(ARTIFACT_STORAGE_NOTICE_SAVED)).toBeInTheDocument();
-    expect(screen.getByText(ARTIFACT_STORAGE_NOTICE_SHARED)).toBeInTheDocument();
-    expect(notice.textContent).toContain('Saved to your account');
-    expect(notice.textContent).toContain('save automatically');
-    expect(notice.textContent).toContain('except in temporary chats');
-    expect(notice.textContent).toContain(
-      'until you publish one to a public link or your workspace, or share its chat',
-    );
-    expect(notice.textContent).toContain('chats that use a local model');
+    expect(sentence?.textContent).toBe(ARTIFACT_STORAGE_NOTICE_TITLE);
+    expect(sentence).toHaveClass('min-w-0', 'truncate');
     expect(notice.textContent).not.toContain('leaves this device');
     expect(notice.textContent).not.toContain('BYOK');
   });
