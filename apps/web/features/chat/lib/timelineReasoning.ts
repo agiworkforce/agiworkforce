@@ -1,4 +1,5 @@
 import type { AgentActivityReasoning } from '@agiworkforce/unified-chat';
+import { reasoningBlockSeconds } from '@agiworkforce/unified-chat/thinking-duration';
 import type { ThinkingSegmentLike } from './mergeThinkingSegments';
 
 interface ReasoningMetadata {
@@ -8,17 +9,6 @@ interface ReasoningMetadata {
   thinkingStartedAt?: string;
   thinkingCompletedAt?: string;
   thinkingDurationSeconds?: number;
-}
-
-const MS_PER_SECOND = 1_000;
-
-function measuredSeconds(segment: ThinkingSegmentLike): number | undefined {
-  if (segment.durationSeconds !== undefined) return Math.max(1, segment.durationSeconds);
-  if (segment.isStreaming || !segment.completedAt) return undefined;
-  const elapsedMs = Date.parse(segment.completedAt) - Date.parse(segment.startedAt);
-  return Number.isFinite(elapsedMs)
-    ? Math.max(1, Math.round(elapsedMs / MS_PER_SECOND))
-    : undefined;
 }
 
 /** The turn's shown reasoning, in the shape the activity row folds in. */
@@ -45,7 +35,7 @@ export function timelineReasoning(
         : [];
   return segments.map((segment) => {
     const startedAtMs = Date.parse(segment.startedAt);
-    const durationSeconds = measuredSeconds(segment);
+    const durationSeconds = reasoningBlockSeconds(segment);
     return {
       id: segment.id,
       content: segment.content,
