@@ -161,6 +161,16 @@ export const ManagedCloudScheduleMutationSchema = z.object({
 });
 export type ManagedCloudScheduleMutation = z.infer<typeof ManagedCloudScheduleMutationSchema>;
 
+export const MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS = [
+  'credit_cap_reached',
+  'approval_required',
+  'chat_removed',
+] as const;
+export type ManagedCloudSchedulePausedReason =
+  (typeof MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS)[number];
+export const SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE =
+  'Paused because its chat was deleted or archived. Resume to run it again.';
+
 export const ManagedCloudScheduleTaskSchema = z.object({
   id: z.string().min(1),
   userId: z.string().min(1),
@@ -198,7 +208,7 @@ export const ManagedCloudScheduleTaskSchema = z.object({
   conditionState: ManagedCloudScheduleConditionStateSchema.nullable().optional(),
   creditCap: z.number().positive().nullable().optional(),
   creditsUsed: z.number().nonnegative().optional(),
-  pausedReason: z.enum(['credit_cap_reached', 'approval_required']).nullable().optional(),
+  pausedReason: z.enum(MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS).nullable().optional(),
   notificationSettings: ManagedCloudScheduleNotificationSettingsSchema.optional(),
   sources: ManagedCloudScheduleSourcesSchema.optional(),
   connectors: ManagedCloudScheduleConnectorsSchema.optional(),
@@ -258,6 +268,7 @@ export const ManagedCloudScheduleRunSchema = z.object({
   attemptCount: z.number().int().positive(),
   creditsUsed: z.number().nonnegative().nullable().optional(),
   pendingApproval: ManagedCloudScheduleRunPendingApprovalSchema.nullable().optional(),
+  conversationId: z.string().min(1).nullable().optional(),
 });
 export type ManagedCloudScheduleRun = z.infer<typeof ManagedCloudScheduleRunSchema>;
 

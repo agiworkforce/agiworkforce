@@ -44,6 +44,7 @@ import {
 } from '@/features/projects/lib/project-chat-handoff';
 import { SchedulesEntitlementLoading, SchedulesPage } from '@/features/schedules';
 import { WebAppShell } from '@shared/components/layout/WebAppShell';
+import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 import type {
@@ -1144,7 +1145,7 @@ export default function ProjectDetailPage() {
                 onClick={() => (t === tab ? undefined : confirmNavigation(() => setTab(t)))}
                 data-testid={`project-detail-tab-${t}`}
                 style={{
-                  padding: 'var(--space-3) var(--space-4)',
+                  padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-4))',
                   flexShrink: 0,
                   background: 'transparent',
                   border: 'none',
@@ -1356,11 +1357,7 @@ export default function ProjectDetailPage() {
               <SchedulesPage
                 scope={{ projectId: project.id, projectName: project.name }}
                 subscriptionTier={subscriptionTier}
-                onOpenChat={(schedule) =>
-                  router.push(
-                    `/chat?projectId=${encodeURIComponent(project.id)}&starterPrompt=${encodeURIComponent(schedule.prompt ?? schedule.name)}`,
-                  )
-                }
+                onOpenChat={(conversationId) => router.push(conversationHref(conversationId))}
               />
             )}
           </div>

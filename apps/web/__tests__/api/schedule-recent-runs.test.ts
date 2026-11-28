@@ -76,6 +76,19 @@ describe('/api/schedules/runs', () => {
     });
   });
 
+  it('returns the chat each recent run wrote into', async () => {
+    vi.mocked(listRecentScheduleRuns).mockResolvedValueOnce({
+      runs: [{ id: RUN_ID, taskName: 'Morning brief', conversationId: 'conv-1' }],
+      nextCursor: null,
+    } as never);
+
+    const response = await GET(new NextRequest('http://localhost/api/schedules/runs?limit=5'));
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { runs: Array<{ conversationId: string | null }> };
+    expect(body.runs[0]?.conversationId).toBe('conv-1');
+  });
+
   it('continues after the cursor the previous page returned', async () => {
     const cursor = { sortValue: '2026-07-15T12:00:02.000000Z', id: RUN_ID };
     const response = await GET(

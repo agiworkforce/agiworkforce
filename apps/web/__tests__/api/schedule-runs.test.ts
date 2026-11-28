@@ -47,6 +47,22 @@ describe('/api/schedules/[id]/runs', () => {
     });
   });
 
+  it('returns the chat each run wrote into, so every surface can open it', async () => {
+    vi.mocked(listScheduleRuns).mockResolvedValueOnce([
+      { id: 'run-2', taskId: 'task-1', status: 'success', conversationId: 'conv-1' },
+      { id: 'run-1', taskId: 'task-1', status: 'failed', conversationId: null },
+    ] as never);
+
+    const response = await GET(
+      new NextRequest('http://localhost/api/schedules/task-1/runs?limit=2'),
+      context,
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { runs: Array<{ conversationId: string | null }> };
+    expect(body.runs.map((run) => run.conversationId)).toEqual(['conv-1', null]);
+  });
+
   it('does not disclose a cross-user schedule', async () => {
     vi.mocked(listScheduleRuns).mockRejectedValueOnce(new ScheduleNotFoundError('not found'));
     const response = await GET(
@@ -91,6 +107,7 @@ describe('/api/schedules/[id]/runs', () => {
       id: 'run-1',
       taskId: 'task-1',
       status: 'success',
+      conversationId: 'conv-1',
     } as never);
 
     const response = await POST(
@@ -101,7 +118,9 @@ describe('/api/schedules/[id]/runs', () => {
       context,
     );
     expect(response.status).toBe(201);
-    await expect(response.json()).resolves.toMatchObject({ run: { status: 'success' } });
+    await expect(response.json()).resolves.toMatchObject({
+      run: { status: 'success', conversationId: 'conv-1' },
+    });
     expect(createManualScheduleRun).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ leaseSeconds: SCHEDULED_RUN_LEASE_SECONDS }),

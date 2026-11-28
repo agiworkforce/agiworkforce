@@ -9,7 +9,7 @@ import { SchedulesPage } from './SchedulesPage';
 import { useAgentOptions } from '@/features/agents/hooks/use-agent-options';
 import { SCHEDULE_PROMPT_QUERY_PARAM } from './schedule-from-turn';
 import { SCHEDULE_FOCUS_QUERY_PARAM } from '../lib/schedule-links';
-import type { ScheduleTask } from '../types';
+import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 
 export const SCHEDULE_SHARE_QUERY_PARAM = 'fromShare';
 export const SCHEDULE_AGENT_QUERY_PARAM = 'agent';
@@ -57,11 +57,7 @@ export function SchedulesPageWithProjects() {
             agents={agents}
             projects={projects.map((project) => ({ id: project.id, name: project.name }))}
             subscriptionTier={subscriptionTier}
-            onOpenChat={(schedule: ScheduleTask) =>
-              router.push(
-                `/chat?starterPrompt=${encodeURIComponent(schedule.prompt ?? schedule.name)}`,
-              )
-            }
+            onOpenChat={(conversationId) => router.push(conversationHref(conversationId))}
           />
         )}
       </div>

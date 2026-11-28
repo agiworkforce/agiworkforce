@@ -2,7 +2,9 @@ import 'server-only';
 
 import { ManagedCloudScheduleNotificationSettingsSchema } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { productLinkUrl, type NotificationTarget } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
+import { SITE_URL } from '@/lib/seo/site';
 import { sendPushToUser } from './push-notification-service';
 import { sendScheduleCompletionEmail } from './notification-email-service';
 import { recordNotification } from './notification-service';
@@ -15,6 +17,7 @@ export interface SchedulePreferences {
   email: boolean;
   email_address: string | null;
   enabled: boolean;
+  chatId?: string | null;
 }
 
 export async function loadSchedulePreferences(
@@ -28,6 +31,7 @@ export async function loadSchedulePreferences(
         email: string | null;
         schedule_notifications?: unknown;
         schedule_exists?: boolean;
+        schedule_chat_id?: string | null;
       }
     | undefined;
   try {
@@ -38,7 +42,12 @@ export async function loadSchedulePreferences(
                 where st.id = $2 and st.user_id = $1
                   and st.organization_id is not distinct from public.current_app_org_id()) as schedule_notifications,
               ($2::uuid is null or exists (select 1 from public.scheduled_tasks st where st.id = $2 and st.user_id = $1
-                  and st.organization_id is not distinct from public.current_app_org_id())) as schedule_exists
+                  and st.organization_id is not distinct from public.current_app_org_id())) as schedule_exists,
+              (select chat.id from public.scheduled_tasks st
+                 join public.web_conversations chat on chat.id = st.answer_conversation_id
+                where st.id = $2 and st.user_id = $1
+                  and st.organization_id is not distinct from public.current_app_org_id()
+                  and chat.user_id = $1 and chat.deleted_at is null and chat.archived = false) as schedule_chat_id
          from public.profiles as p
          left join public.user_settings as us on us.user_id = p.id
         where p.id = $1
@@ -76,6 +85,10 @@ export async function loadSchedulePreferences(
     push: enabled && schedule.push && preferences[SCHEDULE_PUSH_PREFERENCE_KEY] !== false,
     email: enabled && schedule.email && preferences[SCHEDULE_EMAIL_PREFERENCE_KEY] !== false,
     email_address: typeof row?.email === 'string' ? row.email : null,
+    chatId:
+      notice?.status === 'awaiting_approval' || typeof row?.schedule_chat_id !== 'string'
+        ? null
+        : row.schedule_chat_id,
   };
 }
 
@@ -109,6 +122,16 @@ export function scheduleNoticeKey(
   return notice.status === 'awaiting_approval'
     ? `${prefix}:${notice.runId}:approval:${notice.approvalStep ?? 0}`
     : `${prefix}:${notice.runId}`;
+}
+
+export function scheduleNoticeTarget(taskId: string, chatId: string | null): NotificationTarget {
+  return chatId ? { kind: 'chat', id: chatId } : { kind: 'schedule', id: taskId };
+}
+
+export function scheduleNoticeUrl(taskId: string, chatId: string | null): string {
+  return chatId
+    ? productLinkUrl(SITE_URL, 'chat', chatId)
+    : productLinkUrl(SITE_URL, 'schedule', taskId);
 }
 
 function noticeCopy(notice: ScheduleCompletionNotice): {
@@ -148,6 +171,7 @@ export async function notifyScheduleCompleted(
     const loaded =
       options.preferences ?? (await loadSchedulePreferences(db, notice.userId, notice));
     if (!loaded.enabled) return none;
+    const chatId = notice.status === 'awaiting_approval' ? null : (loaded.chatId ?? null);
 
     const { title, body, severity } = noticeCopy(notice);
     const quietHoursType = scheduleQuietHoursType(notice.status);
@@ -158,7 +182,7 @@ export async function notifyScheduleCompleted(
       severity,
       title,
       message: body,
-      target: { kind: 'schedule', id: notice.taskId },
+      target: scheduleNoticeTarget(notice.taskId, chatId),
       dedupeKey: notice.runId
         ? scheduleNoticeKey('schedule-run', { ...notice, runId: notice.runId })
         : null,
@@ -175,7 +199,11 @@ export async function notifyScheduleCompleted(
             {
               title,
               body,
-              data: { type: 'schedule_run', taskId: notice.taskId },
+              data: {
+                type: 'schedule_run',
+                taskId: notice.taskId,
+                ...(chatId ? { conversationId: chatId } : {}),
+              },
               ...(quietHoursType ? { quietHoursType } : {}),
             },
             // The opt-in behind `preferences.push` is settings' "Mobile push",
@@ -189,6 +217,7 @@ export async function notifyScheduleCompleted(
             to: preferences.email_address,
             taskName: notice.taskName,
             status: notice.status,
+            scheduleUrl: scheduleNoticeUrl(notice.taskId, chatId),
             ...(notice.runId
               ? {
                   idempotencyKey: scheduleNoticeKey('schedule-email', {

@@ -7,8 +7,16 @@ import {
   microusdFromCredits,
 } from '@agiworkforce/types';
 
-vi.mock('@/lib/server/claimed-user-scope-db', () => ({
+type ClaimedUserScopeDbModule = typeof import('@/lib/server/claimed-user-scope-db');
+type ScheduleRunChatModule = typeof import('./schedule-run-chat');
+
+vi.mock('@/lib/server/claimed-user-scope-db', async (importOriginal) => ({
+  ...(await importOriginal<ClaimedUserScopeDbModule>()),
   createClaimedUserScopedDb: vi.fn((db: DatabaseAdapter) => db),
+}));
+vi.mock('./schedule-run-chat', async (importOriginal) => ({
+  ...(await importOriginal<ScheduleRunChatModule>()),
+  writeScheduleRunIntoChat: vi.fn(async () => null),
 }));
 
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';

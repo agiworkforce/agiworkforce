@@ -585,8 +585,15 @@ function handleNotificationResponse(response: Notifications.NotificationResponse
       }
       break;
 
-    case 'schedule_triggered':
     case 'schedule_run':
+      if (readConversationId(data)) {
+        openConversation(readConversationId(data) as string, navigate);
+      } else {
+        navigate({ pathname: '/(app)/schedules' as const });
+      }
+      break;
+
+    case 'schedule_triggered':
       navigate({ pathname: '/(app)/schedules' as const });
       break;
 
