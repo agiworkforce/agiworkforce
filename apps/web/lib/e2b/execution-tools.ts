@@ -101,7 +101,10 @@ export function e2bExecutionToolDefs(
         name: EXECUTE_CODE_TOOL,
         description:
           'Execute code in a secure, persistent notebook-style sandbox. Use for ' +
-          'computation, data processing, and running scripts. Returns cell output ' +
+          'computation, data processing, and running scripts. Do not run it to write or check ' +
+          'creative text such as a poem or story, or to count syllables, words or letters in a ' +
+          'short text, unless the person asks you to run code; answer those yourself. ' +
+          'Returns cell output ' +
           'or an exception traceback; notebook cells do not have process exit codes. ' +
           SANDBOX_FILES_ATTACHED_NOTE +
           (options.officeRendering ? OFFICE_RENDERING_NOTE : ''),

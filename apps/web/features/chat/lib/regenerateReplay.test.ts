@@ -35,11 +35,65 @@ describe('regenerate replay decisions', () => {
     });
   });
 
-  it('restores AGI Work for legacy managed turns that predate work-mode replay metadata', () => {
+  it('keeps a chat turn a chat when its only tool use was one analysis code step (G154)', () => {
+    const decision = getRegenerateReplayDecision({
+      userMetadata: {
+        sendReplay: {
+          thinkingEffort: 'medium',
+          thinkingEnabled: false,
+          webSearchEnabled: true,
+          codeExecutionEnabled: false,
+          officeCreationEnabled: false,
+        },
+      },
+      assistantMetadata: {
+        agentActivity: {
+          status: 'completed',
+          entries: [
+            { kind: 'progress', progressId: 'provider-step:1', summary: 'Selected 1 next action' },
+            { kind: 'tool', toolName: 'execute_code', status: 'completed' },
+          ],
+        },
+        cloudAgentRun: { runId: 'run-chat' },
+        tools: [{ name: 'execute_code', status: 'completed' }],
+        thinkingContent: 'Checking the syllables',
+      },
+    });
+
+    expect(decision.ok).toBe(true);
+    expect(
+      decision.ok && (decision.replay as { workMode?: string } | undefined)?.workMode,
+    ).toBeUndefined();
+    expect(decision.ok && replayToSendOptions(decision.replay).workMode).toBeUndefined();
+  });
+
+  it('regenerates a managed chat turn with no replay metadata as a chat, not a refusal', () => {
     const decision = getRegenerateReplayDecision({
       assistantMetadata: {
-        agentActivity: { status: 'completed' },
+        agentActivity: { status: 'completed', entries: [] },
         cloudAgentRun: { runId: 'run-1' },
+        thinkingContent: 'Thinking it through',
+      },
+    });
+
+    expect(decision.ok).toBe(true);
+    expect(
+      decision.ok && (decision.replay as { workMode?: string } | undefined)?.workMode,
+    ).toBeUndefined();
+  });
+
+  it('restores AGI Work for a legacy turn whose activity shows the Work planner', () => {
+    const decision = getRegenerateReplayDecision({
+      assistantMetadata: {
+        agentActivity: {
+          status: 'completed',
+          entries: [
+            { kind: 'progress', progressId: 'agiwork:goal', summary: 'Build the CSV' },
+            { kind: 'progress', progressId: 'agiwork:plan:1', summary: '1. Write fruit.csv' },
+            { kind: 'tool', toolName: 'write_file', status: 'completed' },
+          ],
+        },
+        cloudAgentRun: { runId: 'run-work' },
       },
     });
 
@@ -50,6 +104,39 @@ describe('regenerate replay decisions', () => {
     expect(decision.ok && replayToSendOptions(decision.replay)).toMatchObject({
       workMode: 'agiwork',
     });
+  });
+
+  it('leaves a server-promoted Work turn to the server rather than forcing explicit Work', () => {
+    const decision = getRegenerateReplayDecision({
+      userMetadata: { sendReplay: { thinkingEnabled: false, webSearchEnabled: true } },
+      assistantMetadata: {
+        agentActivity: {
+          status: 'completed',
+          entries: [{ kind: 'progress', progressId: 'agiwork:goal', summary: 'Build the CSV' }],
+        },
+        cloudAgentRun: { runId: 'run-auto-work' },
+      },
+    });
+
+    expect(decision.ok).toBe(true);
+    expect(
+      decision.ok && (decision.replay as { workMode?: string } | undefined)?.workMode,
+    ).toBeUndefined();
+  });
+
+  it('keeps a recorded Work send as Work even when its run planned nothing', () => {
+    const decision = getRegenerateReplayDecision({
+      userMetadata: { sendReplay: { workMode: 'agiwork', webSearchEnabled: true } },
+      assistantMetadata: {
+        agentActivity: {
+          status: 'completed',
+          entries: [{ kind: 'tool', toolName: 'browser_navigate', status: 'completed' }],
+        },
+        cloudAgentRun: { runId: 'run-browser' },
+      },
+    });
+
+    expect(decision.ok && decision.replay?.workMode).toBe('agiwork');
   });
 
   it('blocks a skill turn recorded before the skill was named', () => {
