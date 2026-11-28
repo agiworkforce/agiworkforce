@@ -516,3 +516,69 @@ describe('translation card contract', () => {
     }
   });
 });
+
+describe('a plan drawn without a places provider', () => {
+  const plan = {
+    title: 'Three days in Lisbon',
+    summary: '',
+    summarySources: [],
+    region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+    places: [
+      { status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' },
+      { status: 'unresolved', query: 'Jerónimos Monastery', reason: 'not_looked_up' },
+    ],
+    stops: [
+      {
+        id: 's1',
+        pin: 1,
+        placeIndex: 0,
+        dayLabel: 'Day 1',
+        startTimeLabel: '9:00',
+        note: '',
+        sources: [],
+      },
+      {
+        id: 's2',
+        pin: 2,
+        placeIndex: 1,
+        dayLabel: 'Day 2',
+        startTimeLabel: 'Morning',
+        note: '',
+        sources: [],
+      },
+    ],
+    route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+  };
+
+  it('accepts day labels, places not looked up and no route', () => {
+    expect(ItineraryCardBodySchema.safeParse(clone(plan)).success).toBe(true);
+  });
+
+  it('refuses a plan that mixes places not looked up with a checked place', () => {
+    const body = clone(plan) as Record<string, unknown>;
+    (body['places'] as unknown[])[1] = {
+      status: 'resolved',
+      provider: 'test',
+      providerPlaceId: 'places/x',
+      lat: 38.69,
+      lng: -9.2,
+      displayName: 'Jerónimos Monastery',
+      formattedAddress: 'Praça do Império, Lisbon',
+      resolvedAt: '2026-11-28T09:00:00.000Z',
+      attribution: { providerLabel: 'Test Places' },
+    };
+    expect(ItineraryCardBodySchema.safeParse(body).success).toBe(false);
+  });
+
+  it('refuses a plan not looked up whose route claims missing places', () => {
+    const body = clone(plan) as Record<string, unknown>;
+    body['route'] = { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 2 };
+    expect(ItineraryCardBodySchema.safeParse(body).success).toBe(false);
+  });
+
+  it('refuses an empty day label', () => {
+    const body = clone(plan) as { stops: Array<Record<string, unknown>> };
+    body.stops[0]!['dayLabel'] = '';
+    expect(ItineraryCardBodySchema.safeParse(body).success).toBe(false);
+  });
+});

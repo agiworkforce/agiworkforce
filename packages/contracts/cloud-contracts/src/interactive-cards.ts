@@ -3,6 +3,7 @@ import { AnswerUiCardBodySchema } from './answer-ui';
 import { ManagedMediaImageAspectRatioSchema } from './managed-media';
 import { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl } from './map-urls';
 import {
+  capInteractiveCards,
   CLARIFY_HEADER_MAX_LENGTH,
   CLARIFY_MAX_OPTIONS,
   CLARIFY_MAX_QUESTIONS,
@@ -14,6 +15,7 @@ import {
   INTERACTIVE_CARDS_METADATA_KEY,
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   INTERACTIVE_CARD_SCHEMA_VERSION,
+  ITINERARY_DAY_LABEL_MAX_LENGTH,
   ITINERARY_MAX_STOPS,
   ITINERARY_NOTE_MAX_LENGTH,
   MAP_SEARCH_MAX_PLACES,
@@ -256,6 +258,7 @@ export const PlaceIdentitySchema = z.discriminatedUnion('status', [
         'provider_error',
         'rate_limited',
         'not_permitted_in_this_chat',
+        'not_looked_up',
       ]),
     })
     .strict(),
@@ -325,6 +328,7 @@ export const ItineraryCardBodySchema = z
             id: z.string().min(1).max(64),
             pin: z.number().int().positive().max(ITINERARY_MAX_STOPS),
             placeIndex: z.number().int().gte(0).lt(ITINERARY_MAX_STOPS),
+            dayLabel: z.string().min(1).max(ITINERARY_DAY_LABEL_MAX_LENGTH).optional(),
             startTimeLabel: z.string().max(24),
             note: z.string().max(ITINERARY_NOTE_MAX_LENGTH),
             thumbnail: MediaRefSchema.optional(),
@@ -395,6 +399,23 @@ export const ItineraryCardBodySchema = z
       body.route.unresolvedStopCount !== unresolved
     ) {
       ctx.addIssue({ code: 'custom', path: ['route'], message: 'unresolved count mismatch' });
+    }
+    // A plan drawn without a places provider looked nothing up, so it cannot also carry a checked
+    // place or a route built from one.
+    const notLookedUp = body.places.filter(
+      (place) => place.status === 'unresolved' && place.reason === 'not_looked_up',
+    ).length;
+    if (
+      notLookedUp > 0 &&
+      (notLookedUp !== body.places.length ||
+        body.route.status !== 'unavailable' ||
+        body.route.reason !== 'provider_unavailable')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['places'],
+        message: 'a plan with places not looked up mixes them with checked places or a route',
+      });
     }
     if (body.route.status === 'available') {
       const stopIds = new Set(body.stops.map((stop) => stop.id));
@@ -794,9 +815,9 @@ export function readPersistedInteractiveCards(metadata: unknown): InteractiveCar
   const raw = (metadata as Record<string, unknown>)[INTERACTIVE_CARDS_METADATA_KEY];
   if (!Array.isArray(raw)) return [];
   const cards: InteractiveCard[] = [];
-  for (const entry of raw.slice(0, INTERACTIVE_CARDS_MAX_PER_MESSAGE)) {
+  for (const entry of raw) {
     const card = parseInteractiveCardDelta({ card: entry });
     if (card) cards.push(card);
   }
-  return cards;
+  return capInteractiveCards(cards, INTERACTIVE_CARDS_MAX_PER_MESSAGE);
 }

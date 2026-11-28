@@ -23,6 +23,8 @@ import {
   type MutableRefObject,
 } from 'react';
 import {
+  admitInteractiveCard,
+  capInteractiveCards,
   INITIAL_STREAM_SEQUENCE_STATE,
   INTERACTIVE_CARD_DELTA_KEY,
   INTERACTIVE_CARD_REQUEST_KEY,
@@ -2133,9 +2135,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let finishReason: string | undefined;
   let streamErrorInfo: StreamErrorInfo | undefined = seedMetadata?.streamError;
   const interactiveCards = new Map<string, InteractiveCard>(
-    (seedMetadata?.interactiveCards ?? [])
-      .slice(0, INTERACTIVE_CARDS_MAX_PER_MESSAGE)
-      .map((card) => [card.cardId, card]),
+    capInteractiveCards(
+      seedMetadata?.interactiveCards ?? [],
+      INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+    ).map((card) => [card.cardId, card]),
   );
   const interactiveCardTextOffsets: Record<string, number> = {
     ...seedMetadata?.interactiveCardTextOffsets,
@@ -3645,12 +3648,18 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           const cardDelta = parsed.choices?.[0]?.delta?.[INTERACTIVE_CARD_DELTA_KEY];
           if (cardDelta) {
             const card = parseInteractiveCardDelta(cardDelta);
-            if (
-              card &&
-              (interactiveCards.has(card.cardId) ||
-                interactiveCards.size < INTERACTIVE_CARDS_MAX_PER_MESSAGE)
-            ) {
-              interactiveCards.set(card.cardId, card);
+            const current = [...interactiveCards.values()];
+            const admitted = card
+              ? admitInteractiveCard(current, card, INTERACTIVE_CARDS_MAX_PER_MESSAGE)
+              : current;
+            if (card && admitted !== current) {
+              interactiveCards.clear();
+              for (const kept of admitted) interactiveCards.set(kept.cardId, kept);
+              for (const dropped of current) {
+                if (!interactiveCards.has(dropped.cardId)) {
+                  delete interactiveCardTextOffsets[dropped.cardId];
+                }
+              }
               if (interactiveCardTextOffsets[card.cardId] === undefined) {
                 interactiveCardTextOffsets[card.cardId] = hasVisibleText(fullAssistantContent)
                   ? fullAssistantContent.length

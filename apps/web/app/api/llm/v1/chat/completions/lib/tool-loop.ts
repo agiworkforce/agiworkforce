@@ -2972,11 +2972,7 @@ async function runMcpTool(
     });
     return outcome.ok
       ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
-      : {
-          content: outcome.content,
-          isError: true,
-          ...(outcome.unaffordable ? { unavailable: true } : {}),
-        };
+      : { content: outcome.content, isError: true };
   }
 
   if (isProductComparisonTool(toolCall.qualifiedName)) {

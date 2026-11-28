@@ -6,6 +6,7 @@ import {
   currencyPairCardBody,
   groupCurrencyCards,
   legacyTranslationCardBody,
+  orderInteractiveCards,
   resolveInteractiveCardRenderer,
   type InteractiveCard,
   type InteractiveCardRegistry,
@@ -278,7 +279,7 @@ export const InteractiveCardBlock = memo(function InteractiveCardBlock({
   assistantText,
   trustedImageUrls,
 }: InteractiveCardBlockProps) {
-  const runs = useMemo(() => groupCurrencyCards(cards), [cards]);
+  const runs = useMemo(() => groupCurrencyCards(orderInteractiveCards(cards)), [cards]);
   if (cards.length === 0) return null;
   return (
     <div className={className}>

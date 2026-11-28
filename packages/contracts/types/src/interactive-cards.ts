@@ -50,6 +50,87 @@ export const LEADING_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[]
   'web-images.v1',
 ];
 
+/**
+ * Kinds that are the answer itself (a plan, a set of places, a comparison). When one shares a
+ * placement with utility cards such as weather or currency, it goes first, so a trip plan opens
+ * with the plan and not with the converter.
+ */
+export const PRIMARY_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[] = [
+  'itinerary.v1',
+  'places.v1',
+  'product-comparison.v1',
+];
+
+export function isPrimaryInteractiveCardKind(kind: string): boolean {
+  return (PRIMARY_INTERACTIVE_CARD_KINDS as readonly string[]).includes(kind);
+}
+
+/** Kinds that illustrate an answer rather than carry it; a full message gives them up first. */
+export const DECORATIVE_INTERACTIVE_CARD_KINDS: readonly KnownInteractiveCardKind[] = [
+  'web-images.v1',
+];
+
+/** 0 for the answer's own card, 1 for a utility card such as weather or currency, 2 for photos. */
+function interactiveCardPriority(kind: string): number {
+  if (isPrimaryInteractiveCardKind(kind)) return 0;
+  return (DECORATIVE_INTERACTIVE_CARD_KINDS as readonly string[]).includes(kind) ? 2 : 1;
+}
+
+/**
+ * Adds a card to a message's cards, at most `max`. A card already there is replaced in place. A
+ * full message makes room for a card by dropping the newest card of the lowest priority below it,
+ * because tools run in any order: the plan the user asked for, or the weather they asked about,
+ * often arrives after photo strips. A card with nothing below it is refused. Returns `cards`
+ * itself when nothing changed.
+ */
+export function admitInteractiveCard<T extends { readonly cardId: string; readonly kind: string }>(
+  cards: readonly T[],
+  card: T,
+  max: number = INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+): readonly T[] {
+  const existing = cards.findIndex((entry) => entry.cardId === card.cardId);
+  if (existing >= 0) return cards.map((entry, index) => (index === existing ? card : entry));
+  if (cards.length < max) return [...cards, card];
+  let dropped = -1;
+  let droppedPriority = interactiveCardPriority(card.kind);
+  for (let index = cards.length - 1; index >= 0; index -= 1) {
+    const entry = cards[index];
+    if (!entry) continue;
+    const priority = interactiveCardPriority(entry.kind);
+    if (priority > droppedPriority) {
+      dropped = index;
+      droppedPriority = priority;
+    }
+  }
+  if (dropped < 0) return cards;
+  return [...cards.slice(0, dropped), ...cards.slice(dropped + 1), card];
+}
+
+/** The cards to keep when only some fit: by priority, then in arrival order. */
+export function rankInteractiveCards<T extends { readonly kind: string }>(
+  cards: readonly T[],
+): T[] {
+  return cards
+    .map((card, index) => ({ card, index, priority: interactiveCardPriority(card.kind) }))
+    .sort((left, right) => left.priority - right.priority || left.index - right.index)
+    .map(({ card }) => card);
+}
+
+/** The cards a message keeps, admitted one by one in arrival order by {@link admitInteractiveCard}. */
+export function capInteractiveCards<T extends { readonly cardId: string; readonly kind: string }>(
+  cards: readonly T[],
+  max: number = INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+): T[] {
+  return [...cards.reduce<readonly T[]>((kept, card) => admitInteractiveCard(kept, card, max), [])];
+}
+
+export function orderInteractiveCards<T extends { readonly kind: string }>(
+  cards: readonly T[],
+): T[] {
+  const primary = (card: T) => isPrimaryInteractiveCardKind(card.kind);
+  return [...cards.filter(primary), ...cards.filter((card) => !primary(card))];
+}
+
 export function interactiveCardRendersBeforeProse(kind: string): boolean {
   return (LEADING_INTERACTIVE_CARD_KINDS as readonly string[]).includes(kind);
 }
@@ -132,7 +213,9 @@ export type PlaceUnresolvedReason =
   | 'outside_region'
   | 'provider_error'
   | 'rate_limited'
-  | 'not_permitted_in_this_chat';
+  | 'not_permitted_in_this_chat'
+  /** No places provider looked it up, so the card shows the name the plan gave and no address. */
+  | 'not_looked_up';
 
 export type PlaceIdentity =
   | {
@@ -174,6 +257,8 @@ export interface ItineraryStop {
   id: string;
   pin: number;
   placeIndex: number;
+  /** The day this stop belongs to in a plan of several days, such as Day 2 or Saturday. */
+  dayLabel?: string;
   startTimeLabel: string;
   note: string;
   thumbnail?: InteractiveCardMediaRef;
@@ -213,6 +298,48 @@ export interface ItineraryCardBody {
 
 export const ITINERARY_MAX_STOPS = 12;
 export const ITINERARY_NOTE_MAX_LENGTH = 240;
+export const ITINERARY_DAY_LABEL_MAX_LENGTH = 40;
+
+export type ItineraryPlaceNotice = 'lookup_failed' | 'not_found';
+
+/**
+ * What a stop's line says in place of an address. A stop that no provider was asked about says
+ * nothing, so a plan drawn without a places provider reads as a plan, not as a list of failures.
+ */
+export function itineraryPlaceNotice(
+  place: PlaceIdentity | undefined,
+): ItineraryPlaceNotice | null {
+  if (!place || place.status === 'resolved' || place.reason === 'not_looked_up') return null;
+  return place.reason === 'provider_error' || place.reason === 'rate_limited'
+    ? 'lookup_failed'
+    : 'not_found';
+}
+
+/** Why the card has no route, or null when it has one or none was expected. */
+export function itineraryRouteNotice(
+  route: ItineraryRoute,
+): 'missing_places' | 'unavailable' | null {
+  if (route.status === 'available') return null;
+  if (route.reason === 'too_few_stops' || route.reason === 'provider_unavailable') return null;
+  return route.reason === 'unresolved_stops' ? 'missing_places' : 'unavailable';
+}
+
+export interface ItineraryDay {
+  label: string | null;
+  stops: ItineraryStop[];
+}
+
+/** Consecutive stops that share a day label, in visiting order; one unlabelled group otherwise. */
+export function itineraryDays(stops: readonly ItineraryStop[]): ItineraryDay[] {
+  const days: ItineraryDay[] = [];
+  for (const stop of stops) {
+    const label = stop.dayLabel?.trim() || null;
+    const current = days[days.length - 1];
+    if (current && current.label === label) current.stops.push(stop);
+    else days.push({ label, stops: [stop] });
+  }
+  return days;
+}
 export const ITINERARY_TOOL_NAME = 'plan_itinerary';
 export const ITINERARY_STOPS_PER_ROUTE_LEG = 5;
 
@@ -478,6 +605,7 @@ export interface StockQuoteCardBody {
 }
 
 export interface ItineraryToolInputStop {
+  dayLabel?: string;
   startTimeLabel: string;
   note: string;
   placeQuery: string;

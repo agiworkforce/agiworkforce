@@ -21,7 +21,11 @@ import { createCloudAgentEventJournal } from '@/lib/services/cloud-agent-event-j
 import { readCloudAgentRunAssistantText } from '@/lib/services/cloud-agent-run-service';
 import { parseAgentEventDelta } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { INTERACTIVE_CARDS_MAX_PER_MESSAGE, type InteractiveCard } from '@agiworkforce/types';
+import {
+  admitInteractiveCard,
+  INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+  type InteractiveCard,
+} from '@agiworkforce/types';
 import type {
   AgentEventEnvelope,
   AgentEventStopReason,
@@ -496,12 +500,15 @@ export function buildManagedAgentStream(
             sourceCollector.ingestWireBytes(next.value);
             lastWireFinishReason = extractAssistantFinishReason(next.value) ?? lastWireFinishReason;
             for (const card of extractAssistantInteractiveCardDeltas(next.value)) {
-              if (
-                interactiveCards.has(card.cardId) ||
-                interactiveCards.size < INTERACTIVE_CARDS_MAX_PER_MESSAGE
-              ) {
-                interactiveCards.set(card.cardId, card);
-              }
+              const current = [...interactiveCards.values()];
+              const admitted = admitInteractiveCard(
+                current,
+                card,
+                INTERACTIVE_CARDS_MAX_PER_MESSAGE,
+              );
+              if (admitted === current) continue;
+              interactiveCards.clear();
+              for (const kept of admitted) interactiveCards.set(kept.cardId, kept);
             }
           }
           for (const envelope of extractManagedAgentEventEnvelopes(next.value)) {

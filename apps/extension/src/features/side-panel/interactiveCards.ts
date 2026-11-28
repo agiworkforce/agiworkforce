@@ -2,6 +2,9 @@ import { isAllowedItineraryRouteUrl } from '@agiworkforce/cloud-contracts';
 import {
   CLARIFY_OTHER_MAX_LENGTH,
   isResolvedPlace,
+  itineraryDays,
+  itineraryPlaceNotice,
+  itineraryRouteNotice,
   type ClarifyAnswer,
   type ClarifyCardBody,
   type InteractiveCard,
@@ -58,20 +61,22 @@ function itineraryDirectionsLabel(mode: ItineraryTravelMode): string {
 }
 
 function itineraryRouteMessage(route: ItineraryRoute): string | null {
-  if (route.status === 'available' || route.reason === 'too_few_stops') return null;
-  if (route.reason === 'unresolved_stops') {
+  const notice = itineraryRouteNotice(route);
+  if (notice === 'missing_places' && route.status === 'unavailable') {
     return route.unresolvedStopCount === 1
       ? t('spItineraryRouteMissingOne')
       : t('spItineraryRouteMissingMany', [String(route.unresolvedStopCount)]);
   }
-  return t('spItineraryRouteUnavailable');
+  return notice === 'unavailable' ? t('spItineraryRouteUnavailable') : null;
 }
 
-function unresolvedPlaceLabel(place: PlaceIdentity | undefined): string {
-  return place?.status === 'unresolved' &&
-    (place.reason === 'provider_error' || place.reason === 'rate_limited')
+function unresolvedPlaceLabel(place: PlaceIdentity | undefined): string | null {
+  const notice = itineraryPlaceNotice(place);
+  return notice === 'lookup_failed'
     ? t('spItineraryPlaceLookupFailed')
-    : t('spItineraryPlaceNotFound');
+    : notice === 'not_found'
+      ? t('spItineraryPlaceNotFound')
+      : null;
 }
 
 function buildItineraryStop(
@@ -93,12 +98,13 @@ function buildItineraryStop(
       place?.status === 'resolved' ? place.displayName : (place?.query ?? ''),
     ),
   );
+  const unresolved = unresolvedPlaceLabel(place);
   if (place?.status === 'resolved') {
     detail.appendChild(el('div', { class: 'sp-itinerary__address' }, place.formattedAddress));
-  } else {
+  } else if (unresolved) {
     const missing = el('div', { class: 'sp-itinerary__missing' });
     missing.appendChild(renderIcon(CircleAlert, 13));
-    missing.appendChild(document.createTextNode(unresolvedPlaceLabel(place)));
+    missing.appendChild(document.createTextNode(unresolved));
     detail.appendChild(missing);
   }
   if (stop.note) detail.appendChild(el('div', { class: 'sp-itinerary__note' }, stop.note));
@@ -151,14 +157,17 @@ export function buildItineraryCard(
     );
   }
 
-  const stops = el('ol', {
-    class: 'sp-itinerary__stops',
-    'aria-label': t('spItineraryStopsLabel'),
-  });
-  for (const stop of body.stops) {
-    stops.appendChild(buildItineraryStop(stop, body.places[stop.placeIndex]));
+  for (const day of itineraryDays(body.stops)) {
+    if (day.label) section.appendChild(el('div', { class: 'sp-itinerary__day' }, day.label));
+    const stops = el('ol', {
+      class: 'sp-itinerary__stops',
+      'aria-label': day.label ?? t('spItineraryStopsLabel'),
+    });
+    for (const stop of day.stops) {
+      stops.appendChild(buildItineraryStop(stop, body.places[stop.placeIndex]));
+    }
+    section.appendChild(stops);
   }
-  section.appendChild(stops);
 
   const legs =
     body.route.status === 'available'

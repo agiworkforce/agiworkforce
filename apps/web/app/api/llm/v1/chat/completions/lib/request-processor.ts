@@ -1692,7 +1692,6 @@ export function applyItineraryToolCapability(
     surface: CloudChatSurface;
     toolsCapable: boolean;
     userMessage: string;
-    placesAvailable: boolean;
     stableTools?: boolean;
   },
 ): TurnToolOffer {
@@ -1700,7 +1699,6 @@ export function applyItineraryToolCapability(
     !CARD_TOOL_SURFACES.has(params.surface) ||
     !params.toolsCapable ||
     !request.stream ||
-    !params.placesAvailable ||
     !request.x_interactive_cards?.supported.includes(ITINERARY_CARD_KIND) ||
     !offeredForConversation(params.stableTools === true, () => asksForItinerary(params.userMessage))
   ) {
@@ -6130,7 +6128,6 @@ async function processAdmittedRequest(
     surface: chatSurface,
     toolsCapable: resolvedModelCaps?.tools ?? true,
     userMessage: lastUserText,
-    placesAvailable,
     stableTools,
   });
   const itineraryOffered =

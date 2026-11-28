@@ -23,6 +23,7 @@
 import {
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   parseProjectFileCitations,
+  rankInteractiveCards,
 } from '@agiworkforce/types';
 
 import {
@@ -249,6 +250,21 @@ function boundAttachments(value: unknown): unknown {
   });
 }
 
+/**
+ * Cards go in priority order (the answer's own card, then utility cards, then photos), so when a
+ * turn's cards overflow their share the trailing cards dropped are the least needed. Renderers
+ * order cards themselves and text offsets are keyed by card id, so the stored order carries no
+ * meaning of its own.
+ */
+function boundInteractiveCards(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const cards = value.filter(
+    (entry): entry is Record<string, unknown> & { kind: string } =>
+      isRecord(entry) && typeof entry['kind'] === 'string',
+  );
+  return [...rankInteractiveCards(cards), ...value.filter((entry) => !cards.includes(entry))];
+}
+
 function boundCodeExecutionResult(value: unknown): unknown {
   if (!isRecord(value)) return value;
   const out: Record<string, unknown> = { ...value };
@@ -447,6 +463,7 @@ const KEY_BOUNDERS: Record<string, (value: unknown) => unknown> = {
   thinkingSegments: boundThinkingSegments,
   codeExecutionResult: boundCodeExecutionResult,
   attachments: boundAttachments,
+  interactiveCards: boundInteractiveCards,
   thinkingContent: (value) => clip(value, PERSISTED_METADATA_MAX_THINKING_CHARS),
   thinkingSteps: (value) =>
     Array.isArray(value)
@@ -480,7 +497,8 @@ const KEY_BUDGET_CHARS: Record<string, number> = {
   codeExecutionResult: 2_000,
   agentActivity: 4_000,
   // One whole card fits. A card trimmed below its own size no longer parses and
-  // vanished when the chat was reopened; trailing cards are dropped whole instead.
+  // vanished when the chat was reopened; trailing cards are dropped whole instead,
+  // and boundInteractiveCards puts them in priority order first.
   interactiveCards: INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   generatedFiles: 2_000,
   research: 2_500,
