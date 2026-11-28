@@ -1,3 +1,4 @@
+import { RESPONDABLE_INTERACTIVE_CARD_KIND } from '@agiworkforce/cloud-contracts';
 import type { InteractiveCard } from '@agiworkforce/types';
 
 const INVISIBLE_CHARACTERS = /[\u200B-\u200D\u2060\uFEFF]/g;
@@ -63,4 +64,47 @@ export function cardOnlyAssistantTurnContent(message: {
 }): string | null {
   if (message.role !== 'assistant' || hasVisibleHistoryText(message.content)) return null;
   return cardOnlyAssistantHistoryText(message.metadata?.interactiveCards ?? []);
+}
+
+const MAX_SHOWN_CARD_REFERENCES = 8;
+
+/**
+ * A reply with text and a card reaches the model as its text alone, so a line such as "your
+ * quiz is ready above" reads as a claim nothing backs, and the next turn "corrects" it by making
+ * the card again. Like the created-files turn, the note travels as a turn of its own after the
+ * reply, never inside it, and each title travels quoted, as data.
+ */
+export function shownCardsHistoryTurn(message: {
+  role: string;
+  content: string;
+  metadata?:
+    | {
+        interactiveCards?: readonly (Pick<InteractiveCard, 'fallback' | 'kind'> &
+          Partial<Pick<InteractiveCard, 'producedBy'>>)[];
+      }
+    | undefined;
+}): { role: 'user'; content: string } | null {
+  if (message.role !== 'assistant' || !hasVisibleHistoryText(message.content)) return null;
+  // A question card is a question to the user, and its answers already follow as their own turn.
+  const cards = (message.metadata?.interactiveCards ?? [])
+    .filter((card) => card.kind !== RESPONDABLE_INTERACTIVE_CARD_KIND)
+    .map((card) => ({
+      headline: singleLine(card.fallback?.headline ?? ''),
+      tool: singleLine(card.producedBy?.toolName ?? ''),
+    }))
+    .filter((card) => card.headline.length > 0)
+    .slice(0, MAX_SHOWN_CARD_REFERENCES);
+  if (cards.length === 0) return null;
+  const tools = [...new Set(cards.map((card) => card.tool).filter((tool) => tool.length > 0))];
+  const one = cards.length === 1;
+  return {
+    role: 'user',
+    content: `The previous assistant reply ${
+      tools.length > 0
+        ? `called ${tools.map((tool) => JSON.stringify(tool)).join(', ')}, which succeeded, and `
+        : ''
+    }showed the user ${one ? 'this card' : 'these cards'}: ${cards
+      .map((card) => JSON.stringify(card.headline))
+      .join(', ')}. ${one ? 'It is' : 'They are'} still on screen above.`,
+  };
 }
