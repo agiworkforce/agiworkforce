@@ -58,7 +58,7 @@ import { useSettingsModal } from '@/features/settings/components/SettingsModalPr
 import { useGreeting } from '@features/chat/components/GreetingBanner/useGreeting';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
-import { toUserMessage } from '@/lib/user-error-message';
+import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
 import { GITHUB_RECONNECT_REQUIRED_REASON } from '@/lib/github-installation-access';
 import { NotebookPanel } from '@/features/notebook/NotebookPanel';
 import { useNotebookWorkspace } from '@/features/notebook/hooks/useNotebookWorkspace';
@@ -298,6 +298,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [pageLoading, setPageLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const clearOfflineError = () =>
+      setError((current) => (current === offlineErrorMessage() ? null : current));
+    window.addEventListener('online', clearOfflineError);
+    return () => window.removeEventListener('online', clearOfflineError);
+  }, []);
   const [localStartError, setLocalStartError] = useState<{
     rootId: string;
     message: string;
@@ -1967,6 +1973,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     return true;
   };
 
+  const planUpgradeRequired =
+    availability !== null &&
+    availability.deploymentEnabled &&
+    !availability.planEntitled &&
+    !local.supported &&
+    selectedSession === null;
   const railProps = {
     sessions: railSessions,
     hiddenSessionsExist,
@@ -1981,7 +1993,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       }
       setFilters((current) => ({ ...current, ...patch }));
     },
-    onNewSession: openHome,
+    onNewSession: planUpgradeRequired ? null : openHome,
     onSelectSession: (id: string, options?: { split: boolean }) =>
       leaveLocalEdits(() => {
         if (localSession) closeLocalSession();
@@ -2208,12 +2220,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         : null
     : null;
 
-  const planUpgradeRequired =
-    availability !== null &&
-    availability.deploymentEnabled &&
-    !availability.planEntitled &&
-    !local.supported &&
-    selectedSession === null;
   const minimumPlan = agiCodeMinimumPlan();
   const upgradeFromPlan = minimumPlan
     ? CODE_COPY.upgradeFromPlan.replace(UPGRADE_PLAN_SLOT, getBillingPlanPricing(minimumPlan).label)
@@ -2793,7 +2799,13 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                             onDecideApproval={(approval, decision) =>
                               void handleApproval(approval, decision)
                             }
-                            onRetryTask={(goal, mode) => void handleSubmit(goal, mode)}
+                            onRetryTask={(goal, mode) => {
+                              if (navigator.onLine === false) {
+                                setError(offlineErrorMessage());
+                                return;
+                              }
+                              void handleSubmit(goal, mode);
+                            }}
                           />
                         )}
 
