@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useId, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Plug, Send, SquarePen } from 'lucide-react';
 import {
   Button,
@@ -19,6 +19,7 @@ import {
   type ParsedEmailBlock,
 } from './richBlocks';
 import { useRichBlockEdit } from './RichBlockEdit';
+import { useAutoHeight } from './useAutoHeight';
 import { useEmailSendCapability } from './EmailSendContext';
 
 type SendState = 'idle' | 'sending' | 'sent' | 'failed' | 'needs-recipient';
@@ -30,30 +31,6 @@ const FIELD_LABEL_CLASS =
   'w-16 shrink-0 py-2 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-writing-subject-height)] text-[var(--chat-text-secondary)]';
 const MAIL_PILL_CLASS =
   'h-9 shrink-0 gap-1.5 rounded-full bg-[var(--chat-text-primary)] px-3.5 text-sm font-medium text-[var(--chat-bg)] hover:bg-[var(--chat-text-primary)] hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--chat-surface-elevated)] pointer-coarse:min-h-11 pointer-coarse:min-w-11 @max-md:w-9 @max-md:px-0 @max-md:pointer-coarse:w-11';
-
-function useAutoHeight(value: string) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const resize = () => {
-      element.style.height = 'auto';
-      element.style.height = `${element.scrollHeight}px`;
-    };
-    resize();
-    if (typeof ResizeObserver === 'undefined') return;
-    let width = element.clientWidth;
-    const observer = new ResizeObserver(() => {
-      const nextWidth = element.clientWidth;
-      if (nextWidth === width) return;
-      width = nextWidth;
-      resize();
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [value]);
-  return ref;
-}
 
 function bodyParagraphs(body: string): string[] {
   return body.split(/\n[^\S\n]*\n+/).filter((paragraph) => paragraph.trim() !== '');

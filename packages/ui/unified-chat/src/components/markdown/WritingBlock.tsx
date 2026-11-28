@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Copy, Maximize2, SquarePen, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Maximize2, SquarePen, X } from 'lucide-react';
 import {
   Button,
   Dialog,
@@ -19,6 +19,9 @@ import {
   type RichBlockCopyState,
 } from './RichBlockCard';
 import { useRichBlockEdit } from './RichBlockEdit';
+import { useAutoHeight } from './useAutoHeight';
+import { summarizeWritingChange, useWritingLineage } from './writingLineage';
+import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 
 interface WritingBlockProps {
   source: string;
@@ -73,16 +76,26 @@ export function WritingBlock({
   const [edited, setEdited] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
-  const inlineEditorRef = useRef<HTMLTextAreaElement>(null);
-  const editTriggerRef = useRef<HTMLButtonElement>(null);
+  const [viewedVersion, setViewedVersion] = useState<number | null>(null);
+  const [earlierShown, setEarlierShown] = useState(false);
   const { confirm, dialog: discardDialog } = useConfirmAction();
   const { copyState, copy } = useRichBlockCopy();
   const { save, saving, error: saveError, canPersist } = useRichBlockEdit();
-  const text = edited ?? source;
-  const dirty = edited !== null && edited !== source;
+  const lineage = useWritingLineage(streaming ? '' : source);
+  const latestVersion = lineage ? lineage.versions.length - 1 : 0;
+  const isLatest = !lineage || lineage.index === latestVersion;
+  const versionShown = lineage && isLatest ? (viewedVersion ?? latestVersion) : null;
+  const viewingEarlierVersion =
+    lineage !== null && versionShown !== null && versionShown < latestVersion;
+  const baseText =
+    lineage && versionShown !== null ? (lineage.versions[versionShown] ?? source) : source;
+  const text = edited ?? baseText;
+  const dirty = edited !== null && edited !== baseText;
+  const inlineEditorRef = useAutoHeight(inline || editing ? text : '');
+  const editTriggerRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (editing) inlineEditorRef.current?.focus();
-  }, [editing]);
+  }, [editing, inlineEditorRef]);
 
   if (!streaming && source.trim() === '' && edited === null) return null;
 
@@ -115,27 +128,156 @@ export function WritingBlock({
       </p>
     ) : null;
 
+  const cancelEdit = () => {
+    if (!dirty) {
+      setEditing(false);
+      requestAnimationFrame(() => editTriggerRef.current?.focus());
+      return;
+    }
+    confirm({
+      title: t('richBlock.discardTitle', 'Discard unsaved changes?'),
+      description: t(
+        'richBlock.discardDescription',
+        'Your unsaved changes to this draft will be lost.',
+      ),
+      confirmLabel: t('richBlock.discardChanges', 'Discard changes'),
+      cancelLabel: t('richBlock.keepEditing', 'Keep editing'),
+      onConfirm: () => {
+        setEdited(null);
+        setEditing(false);
+        requestAnimationFrame(() => editTriggerRef.current?.focus());
+      },
+    });
+  };
+  const cancelOnEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape' || !editing || saving || isImeComposingKey(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelEdit();
+  };
+
+  if (lineage && !isLatest && !earlierShown && !editing) {
+    return (
+      <RichBlockCard
+        kind={kind}
+        label={t('richBlock.earlierVersion', '{{label}}, earlier version', { label })}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={RICH_BLOCK_ACTION_CLASS}
+            onClick={() => setEarlierShown(true)}
+          >
+            {t('richBlock.showEarlier', 'Show')}
+          </Button>
+        }
+      >
+        {null}
+      </RichBlockCard>
+    );
+  }
+
+  const versionCount = lineage ? lineage.versions.length : 0;
+  const previousVersionText =
+    lineage && versionShown !== null && versionShown > 0
+      ? lineage.versions[versionShown - 1]
+      : undefined;
+  const change =
+    previousVersionText !== undefined
+      ? summarizeWritingChange(previousVersionText, baseText)
+      : null;
+  const versionControls =
+    lineage && versionShown !== null ? (
+      <span className="flex items-center gap-0.5" data-writing-versions="">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={RICH_BLOCK_ICON_ACTION_CLASS}
+          aria-label={t('richBlock.previousVersion', 'Previous version')}
+          disabled={versionShown === 0 || editing || dirty}
+          onClick={() => setViewedVersion(versionShown - 1)}
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        <span className="text-xs tabular-nums text-[var(--chat-text-secondary)]">
+          {t('richBlock.versionOf', 'Version {{current}} of {{total}}', {
+            current: versionShown + 1,
+            total: versionCount,
+          })}
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={RICH_BLOCK_ICON_ACTION_CLASS}
+          aria-label={t('richBlock.nextVersion', 'Next version')}
+          disabled={versionShown === latestVersion || editing || dirty}
+          onClick={() => setViewedVersion(versionShown + 1)}
+        >
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </span>
+    ) : null;
+  const changeSummary = change ? (
+    <p
+      data-writing-change=""
+      className="px-5 pb-1 text-xs leading-5 text-[var(--chat-text-secondary)]"
+    >
+      {t(
+        'richBlock.changeSummary',
+        'Updated: {{changed}} of {{total}} paragraphs changed, {{before}} to {{after}} words',
+        {
+          changed: change.changedParagraphs,
+          total: change.totalParagraphs,
+          before: change.wordsBefore,
+          after: change.wordsAfter,
+        },
+      )}
+    </p>
+  ) : null;
+
   return (
     <RichBlockCard
       kind={kind}
       label={label}
-      status={failedStatus}
+      status={
+        <>
+          {failedStatus}
+          {changeSummary}
+        </>
+      }
       actions={
         streaming ? null : (
           <>
+            {versionControls}
             {copyButton}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={RICH_BLOCK_ACTION_CLASS}
-              aria-label={t('richBlock.editWriting', 'Edit text')}
-              ref={editTriggerRef}
-              onClick={() => setEditing(true)}
-            >
-              <SquarePen className="h-4 w-4" aria-hidden="true" />
-              {t('richBlock.edit', 'Edit')}
-            </Button>
+            {viewingEarlierVersion ? null : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={RICH_BLOCK_ACTION_CLASS}
+                aria-label={t('richBlock.editWriting', 'Edit text')}
+                ref={editTriggerRef}
+                onClick={() => setEditing(true)}
+              >
+                <SquarePen className="h-4 w-4" aria-hidden="true" />
+                {t('richBlock.edit', 'Edit')}
+              </Button>
+            )}
+            {lineage && !isLatest ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={RICH_BLOCK_ACTION_CLASS}
+                onClick={() => setEarlierShown(false)}
+              >
+                {t('richBlock.hideEarlier', 'Hide')}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -160,7 +302,8 @@ export function WritingBlock({
             value={text}
             readOnly={streaming || saving}
             onChange={(event) => setEdited(event.target.value)}
-            className="min-h-48 w-full resize-y border-[var(--chat-border)] bg-transparent text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] [font-weight:var(--chat-type-body-weight)] text-[var(--chat-text-primary)] focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0"
+            onKeyDown={cancelOnEscape}
+            className="min-h-24 w-full resize-none overflow-hidden border-[var(--chat-border)] bg-transparent text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] [font-weight:var(--chat-type-body-weight)] text-[var(--chat-text-primary)] focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0"
           />
         </label>
       ) : (
@@ -169,7 +312,10 @@ export function WritingBlock({
         </div>
       )}
       {(dirty || editing) && !streaming ? (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--chat-border-subtle)] px-5 py-3">
+        <div
+          className="flex flex-wrap items-center gap-2 border-t border-[var(--chat-border-subtle)] px-5 py-3"
+          onKeyDown={cancelOnEscape}
+        >
           {canPersist ? (
             <Button
               type="button"
@@ -192,33 +338,7 @@ export function WritingBlock({
               {t('richBlock.temporaryEdits', 'Edits are temporary in this view.')}
             </p>
           ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={saving}
-            onClick={() => {
-              if (!dirty) {
-                setEditing(false);
-                requestAnimationFrame(() => editTriggerRef.current?.focus());
-                return;
-              }
-              confirm({
-                title: t('richBlock.discardTitle', 'Discard unsaved changes?'),
-                description: t(
-                  'richBlock.discardDescription',
-                  'Your unsaved changes to this draft will be lost.',
-                ),
-                confirmLabel: t('richBlock.discardChanges', 'Discard changes'),
-                cancelLabel: t('richBlock.keepEditing', 'Keep editing'),
-                onConfirm: () => {
-                  setEdited(null);
-                  setEditing(false);
-                  requestAnimationFrame(() => editTriggerRef.current?.focus());
-                },
-              });
-            }}
-          >
+          <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={cancelEdit}>
             {t('richBlock.cancelEdit', 'Cancel')}
           </Button>
         </div>

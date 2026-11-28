@@ -18,6 +18,7 @@ vi.mock('../HighlightedCode', async (importOriginal) => ({
 
 const { MarkdownContent } = await import('../MarkdownContent');
 const { promoteProseEmailDraft } = await import('../richBlocks');
+const { WritingLineageContext, buildWritingLineage } = await import('../writingLineage');
 
 const EMAIL_FENCE = [
   'Here is a draft:',
@@ -395,6 +396,127 @@ describe('a stored two-draft answer with a three-line signature', () => {
       'Formal version',
       'Friendly version',
     ]);
+  });
+});
+
+describe('writing block editing', () => {
+  const editInline = () => {
+    const persist = vi.fn();
+    const { container } = render(<MarkdownContent content={WRITING_FENCE} onFenceEdit={persist} />);
+    const card = container.querySelector<HTMLElement>('[data-rich-block="writing"]')!;
+    fireEvent.click(within(card).getByRole('button', { name: 'Edit text' }));
+    return { card, persist, editor: within(card).getByRole('textbox') };
+  };
+
+  it('leaves edit mode on Escape from the text without a prompt when nothing changed', () => {
+    const { card, persist, editor } = editInline();
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    expect(within(card).queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it('asks before Escape discards changes, then leaves edit mode on confirm', async () => {
+    const { card, editor } = editInline();
+    fireEvent.change(editor, { target: { value: 'Changed text.' } });
+    fireEvent.keyDown(editor, { key: 'Escape' });
+    const prompt = await screen.findByRole('alertdialog');
+    expect(card.querySelector('textarea')).toBeTruthy();
+    fireEvent.click(within(prompt).getByRole('button', { name: 'Discard changes' }));
+    expect(card.querySelector('textarea')).toBeNull();
+    expect(card.querySelector('h2')?.textContent).toBe('Launch note');
+  });
+
+  it('leaves edit mode on Escape from the Save and Cancel row', () => {
+    const { card } = editInline();
+    fireEvent.keyDown(within(card).getByRole('button', { name: 'Cancel' }), { key: 'Escape' });
+    expect(within(card).queryByRole('textbox')).toBeNull();
+  });
+
+  it('keeps Save changes and Cancel out of the pinned header so it cannot cover them', () => {
+    const { card } = editInline();
+    const header = card.querySelector<HTMLElement>('[data-rich-block-header]')!;
+    for (const name of ['Save changes', 'Cancel']) {
+      const button = within(card).getByRole('button', { name });
+      expect(header.contains(button)).toBe(false);
+      expect(
+        header.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('sizes the editor to its text instead of a fixed number of rows', () => {
+    const { editor } = editInline();
+    expect(editor.className).toContain('resize-none');
+    expect(editor.className).not.toContain('min-h-48');
+    expect((editor as HTMLTextAreaElement).style.height).not.toBe('');
+  });
+});
+
+describe('writing block versions', () => {
+  const FIRST = [
+    '```post',
+    'Remote teams write things down. Written decisions travel further than hallway chats.',
+    '',
+    'Start a living handbook. Log every decision with its reasoning.',
+    '',
+    'Open a blank doc and begin today.',
+    '```',
+  ].join('\n');
+  const SECOND = [
+    '```post',
+    'Remote teams write things down. Written decisions travel further than hallway chats.',
+    '',
+    'Start a handbook today and log every decision.',
+    '```',
+  ].join('\n');
+
+  const renderPair = () => {
+    const lineage = buildWritingLineage([FIRST, SECOND]);
+    const first = render(
+      <WritingLineageContext.Provider value={lineage}>
+        <MarkdownContent content={FIRST} />
+      </WritingLineageContext.Provider>,
+    );
+    const second = render(
+      <WritingLineageContext.Provider value={lineage}>
+        <MarkdownContent content={SECOND} />
+      </WritingLineageContext.Provider>,
+    );
+    return { first, second };
+  };
+
+  it('folds the earlier card and turns the revision into version 2 of 2 with a one-line summary', () => {
+    const { first, second } = renderPair();
+    const earlier = first.container.querySelector<HTMLElement>('[data-rich-block="post"]')!;
+    expect(earlier.getAttribute('aria-label')).toBe('Social post, earlier version');
+    expect(within(earlier).getByRole('button', { name: 'Show' })).toBeTruthy();
+    expect(earlier.textContent).not.toContain('living handbook');
+
+    const latest = second.container.querySelector<HTMLElement>('[data-rich-block="post"]')!;
+    expect(latest.textContent).toContain('Version 2 of 2');
+    expect(latest.querySelector('[data-writing-change]')?.textContent).toBe(
+      'Updated: 1 of 2 paragraphs changed, 29 to 20 words',
+    );
+  });
+
+  it('steps back to version 1 read-only and forward again', () => {
+    const { second } = renderPair();
+    const latest = second.container.querySelector<HTMLElement>('[data-rich-block="post"]')!;
+    fireEvent.click(within(latest).getByRole('button', { name: 'Previous version' }));
+    expect(latest.textContent).toContain('Version 1 of 2');
+    expect(latest.textContent).toContain('living handbook');
+    expect(within(latest).queryByRole('button', { name: 'Edit text' })).toBeNull();
+    fireEvent.click(within(latest).getByRole('button', { name: 'Next version' }));
+    expect(latest.textContent).toContain('Version 2 of 2');
+    expect(within(latest).getByRole('button', { name: 'Edit text' })).toBeTruthy();
+  });
+
+  it('shows a card with no earlier version exactly as before', () => {
+    const { container } = render(<MarkdownContent content={SECOND} />);
+    const card = container.querySelector<HTMLElement>('[data-rich-block="post"]')!;
+    expect(card.textContent).not.toContain('Version');
+    expect(card.querySelector('[data-writing-change]')).toBeNull();
   });
 });
 
