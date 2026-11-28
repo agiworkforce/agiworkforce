@@ -11,7 +11,6 @@ import { resetLeafletMock } from '@/test/__mocks__/leaflet';
 import { resetMapTileConfigCache } from '../map/mapTileConfig';
 import { MAP_ENTER_FULLSCREEN_LABEL, MAP_EXIT_FULLSCREEN_LABEL } from '../map/LeafletMapCanvas';
 import { AnswerUiCard, type AnswerUiCardContext } from './AnswerUiCard';
-import { ANSWER_UI_CHART_DATA_LABEL } from '@agiworkforce/unified-chat/answer-ui';
 
 const TILE_CONFIG = {
   tileUrlTemplate: '/api/maps/tile/{z}/{x}/{y}',
@@ -268,7 +267,7 @@ describe('AnswerUiCard layout blocks', () => {
     ]);
     const figure = screen.getByRole('figure', { name: 'Spending' });
     expect(figure).toHaveAccessibleDescription(/Bar chart of 2 points/);
-    expect(screen.getByText(ANSWER_UI_CHART_DATA_LABEL)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     const table = screen.getByTestId('answer-ui-chart-table');
     expect(within(table).getByRole('rowheader', { name: 'Rent' })).toBeInTheDocument();
     expect(within(table).getByRole('cell', { name: '1,500' })).toBeInTheDocument();
@@ -276,6 +275,39 @@ describe('AnswerUiCard layout blocks', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Rent' }), { target: { value: '2000' } });
     expect(within(table).getByRole('cell', { name: '2,000' })).toBeInTheDocument();
   });
+
+  it.each(['bar', 'line'] as const)(
+    'gives a %s chart the Chart and Table switch and the PNG download',
+    (chart) => {
+      renderCard([
+        {
+          type: 'chart',
+          id: 'signups',
+          title: 'Monthly signups',
+          chart,
+          series: [
+            {
+              name: 'Signups',
+              points: [
+                { x: 'Jan', y: 10 },
+                { x: 'Feb', y: 20 },
+              ],
+            },
+          ],
+        },
+      ]);
+      const chartButton = screen.getByRole('button', { name: 'Chart' });
+      const tableButton = screen.getByRole('button', { name: 'Table' });
+      expect(chartButton).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByRole('button', { name: 'Download Monthly signups as PNG' }),
+      ).toBeInTheDocument();
+      fireEvent.click(tableButton);
+      expect(tableButton).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.queryByRole('button', { name: /as PNG/ })).toBeNull();
+      expect(screen.getByRole('cell', { name: '20' })).toBeInTheDocument();
+    },
+  );
 
   it('shows gallery images behind the same load-image rule as answer markdown', async () => {
     renderCard([

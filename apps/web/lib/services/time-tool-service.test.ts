@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import type { InteractiveCard } from '@agiworkforce/types';
+import { answerUiClockAngles, type InteractiveCard } from '@agiworkforce/types';
 import { executeTimeTool, hasTimeIntent, instantFor, zoneOffsetMinutes } from './time-tool-service';
 
 function clockTiles(card: InteractiveCard): string[][] {
@@ -11,7 +11,7 @@ function clockTiles(card: InteractiveCard): string[][] {
   const tiles = times?.type === 'columns' ? times.blocks : times ? [times] : [];
   return tiles.map((tile) => {
     if (tile.type !== 'card') throw new Error('not a clock card');
-    const text = tile.blocks[0];
+    const text = tile.blocks.find((block) => block.type === 'text');
     return [tile.title ?? '', tile.subtitle ?? '', text?.type === 'text' ? text.markdown : ''];
   });
 }
@@ -37,6 +37,28 @@ describe('world_time', () => {
       ['5:30 AM', 'Tokyo', 'Fri, Nov 27 · 17 h ahead'],
       ['8:30 PM', 'London', 'Thu, Nov 26 · 8 h ahead'],
     ]);
+  });
+
+  it('draws an analog face for each place at the same instant', () => {
+    const outcome = executeTimeTool(
+      { places: [{ label: 'Tokyo', time_zone: 'Asia/Tokyo' }] },
+      { toolCallId: 'c', now: NOW },
+    );
+    if (!outcome.ok || !outcome.card.recognized || outcome.card.kind !== 'answer-ui.v1')
+      throw new Error('no card');
+    const tile = outcome.card.body.blocks[0];
+    if (tile?.type !== 'card') throw new Error('not a clock card');
+    const face = tile.blocks.find((block) => block.type === 'clock');
+    expect(face).toMatchObject({
+      type: 'clock',
+      timeZone: 'Asia/Tokyo',
+      at: '2026-11-26T20:30:00.000Z',
+    });
+    expect(tile.badge).toBeTruthy();
+    expect(answerUiClockAngles(Date.parse('2026-11-26T20:30:00Z'), 'Asia/Tokyo')).toEqual({
+      hour: 165,
+      minute: 180,
+    });
   });
 
   it('keeps a table when there are more places than clock cards fit', () => {

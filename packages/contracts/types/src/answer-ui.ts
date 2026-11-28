@@ -42,6 +42,7 @@ export const ANSWER_UI_BLOCK_TYPES = [
   'slider',
   'input',
   'readout',
+  'clock',
   'disclosure',
   'gallery',
   'map',
@@ -207,6 +208,39 @@ export interface AnswerUiReadoutBlock {
   value: string;
 }
 
+export interface AnswerUiClockBlock {
+  type: 'clock';
+  id: string;
+  label: string;
+  timeZone: string;
+  at: string;
+}
+
+export interface AnswerUiClockAngles {
+  hour: number;
+  minute: number;
+}
+
+const DEGREES_PER_HOUR = 30;
+const DEGREES_PER_MINUTE = 6;
+const MINUTES_PER_HOUR = 60;
+
+export function answerUiClockAngles(instantMs: number, timeZone: string): AnswerUiClockAngles {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(new Date(instantMs));
+  const read = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  const hour = read('hour');
+  const minute = read('minute');
+  return {
+    hour: (hour % 12) * DEGREES_PER_HOUR + (minute / MINUTES_PER_HOUR) * DEGREES_PER_HOUR,
+    minute: minute * DEGREES_PER_MINUTE,
+  };
+}
+
 export interface AnswerUiGalleryImage {
   url: string;
   alt: string;
@@ -349,6 +383,7 @@ export type AnswerUiBlock =
   | AnswerUiSliderBlock
   | AnswerUiInputBlock
   | AnswerUiReadoutBlock
+  | AnswerUiClockBlock
   | AnswerUiGalleryBlock
   | AnswerUiMapBlock
   | AnswerUiActionsBlock
