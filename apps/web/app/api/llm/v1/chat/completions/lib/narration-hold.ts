@@ -3,7 +3,9 @@ import type { CollectedProviderLine } from './tool-loop';
 export const NARRATION_HOLD_MAX_CHARS = 160;
 
 const PARAGRAPH_BREAK = /\n\s*\n/u;
-const BLOCK_START = /^(?:#{1,6}\s|[-*+]\s|\d{1,9}[.)]\s|>|\||```|~~~)/u;
+const BLOCK_START = /^(?:#{1,6}\s|[-*+]\s|\d{1,9}[.)]\s|>|\||```|~~~|\*\*|__|~~)/u;
+const ENDS_AT_WORD_BOUNDARY = /[\s.!?:;,)]$/u;
+const LAST_WORD = /\S+$/u;
 const SSE_DATA_PREFIX = 'data:';
 
 export interface NarrationDecision {
@@ -58,6 +60,11 @@ function readsAsAnswer(text: string): boolean {
   );
 }
 
+function completeWords(text: string): string {
+  const trimmed = text.trim();
+  return ENDS_AT_WORD_BOUNDARY.test(text) ? trimmed : trimmed.replace(LAST_WORD, '').trimEnd();
+}
+
 function startsTool(entry: CollectedProviderLine): boolean {
   return Boolean(entry.toolCallDelta || entry.serverToolStart);
 }
@@ -93,11 +100,13 @@ export function createNarrationHold(enabled: boolean): NarrationHold {
         text += entry.publicTextDelta ?? '';
         return narrate([rawContent(entry.line) ? withoutContent(entry) : entry]);
       }
-      if (!rawContent(entry.line) && !entry.publicTextDelta) return { emit: [entry] };
+      if (!entry.publicTextDelta && (held.length === 0 || !rawContent(entry.line))) {
+        return { emit: [entry] };
+      }
       held.push(entry);
       text += entry.publicTextDelta ?? '';
       if (readsAsAnswer(text)) return releaseHeld();
-      const live = text.trim();
+      const live = completeWords(text);
       if (!live) return { emit: [] };
       shownLive = true;
       return { emit: [], live };

@@ -527,6 +527,45 @@ describe('AgentActivityTimeline', () => {
     );
   });
 
+  it('summarizes an answered partial run by its work, not by its last failed page', () => {
+    const answered = activity({
+      status: 'partial',
+      startedAtMs: 1_000,
+      completedAtMs: 4_000,
+      entries: [
+        {
+          kind: 'tool',
+          id: 'tool:call-1',
+          toolCallId: 'call-1',
+          name: 'web_search',
+          category: 'web-search',
+          summary: 'Searched the web',
+          status: 'completed',
+          startedAtMs: 1_100,
+          completedAtMs: 1_400,
+        },
+        {
+          kind: 'tool',
+          id: 'tool:call-2',
+          toolCallId: 'call-2',
+          name: 'web_fetch',
+          category: 'other',
+          summary: 'The page could not be opened for www.example.com',
+          status: 'failed',
+          startedAtMs: 1_500,
+          completedAtMs: 3_500,
+          error: 'blocked',
+        },
+      ],
+    });
+
+    render(<AgentActivityTimeline activity={answered} answerStarted sourceCount={4} />);
+    const label = screen.getByRole('button', { name: /agent activity/i }).textContent;
+    expect(label).toContain('Searched the web');
+    expect(label).toContain('4 sources');
+    expect(label).not.toContain('could not be opened');
+  });
+
   it('still reports errors on a partial run whose last step failed', () => {
     const stillBroken = activity({
       status: 'partial',
@@ -1327,7 +1366,7 @@ describe('AgentActivityTimeline failure row', () => {
     fireEvent.click(screen.getByRole('button', { name: /show agent activity/i }));
 
     expect(screen.getByText('Read the brief')).toBeTruthy();
-    expect(screen.queryByText('Writing response')).toBeNull();
+    expect(screen.getAllByText(/^Writing response/)).toHaveLength(1);
   });
 });
 

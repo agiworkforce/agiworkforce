@@ -7,6 +7,7 @@ import {
   isGenerationProgressEntry,
   isLocalPlaceholderActivityEntry,
   isNarrationProgressEntry,
+  isToolDraftActivityEntry,
 } from '@agiworkforce/client-runtime';
 import { translateUiPlural } from '@agiworkforce/ui';
 
@@ -83,6 +84,7 @@ function isCountedStep(entry: AgentActivityEntry): boolean {
     entry.status === 'completed' &&
     !isNarrationEntry(entry) &&
     !isGenerationProgressEntry(entry) &&
+    !isToolDraftActivityEntry(entry) &&
     !isLocalPlaceholderActivityEntry(entry)
   );
 }
