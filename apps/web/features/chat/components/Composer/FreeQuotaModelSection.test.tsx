@@ -35,11 +35,6 @@ const datedKey = chatKeys.find((key) => {
     offering.displayName === offering.providerModelId
   );
 })!;
-const experientialKeys = chatKeys.filter((key) => offerings[key]!.provider === 'experientiallabs');
-const experientialKey = experientialKeys[0]!;
-const DATA_USE_NOTE = /providers have not said they keep prompts out of training/;
-const PROMOTION_DESCRIPTION =
-  'Free promotion · text chat · provider quota applies Only your messages are sent. These providers have not said they keep prompts out of training.';
 const imageKeys = Object.entries(offerings)
   .filter(
     ([, offering]) => offering.category === 'image' && offering.quotaProbeProtocol === 'image-sync',
@@ -100,11 +95,8 @@ function source(
   return { status, catalogue: value, retry: vi.fn() };
 }
 
-function sources(
-  quota: FreeModelSource,
-  experiential: FreeModelSource = source('hidden'),
-): FreeModelSources {
-  return { quota, experiential };
+function sources(quota: FreeModelSource): FreeModelSources {
+  return { quota };
 }
 
 function renderSection(
@@ -310,32 +302,15 @@ describe('Free section in the composer', () => {
     ]);
   });
 
-  it('leaves a pool with no ready model out while another free source is still being checked', () => {
+  it('leaves a spent pool out and shows no retry', () => {
     renderSection(
-      sources(
-        source('ready', catalogue(chatKeys.map((key) => model(key, 'unavailable')))),
-        source('loading'),
-      ),
-    );
-
-    expect(screen.queryByText(/paused/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: `${ISSUER} free models` })).not.toBeInTheDocument();
-    expect(screen.getByText('Checking free models…')).toBeInTheDocument();
-  });
-
-  it('leaves a spent pool out and shows no retry or Experiential Labs text when that source failed', () => {
-    renderSection(
-      sources(
-        source('ready', catalogue(chatKeys.map((key) => model(key, 'exhausted')))),
-        source('error'),
-      ),
+      sources(source('ready', catalogue(chatKeys.map((key) => model(key, 'exhausted'))))),
     );
 
     expect(screen.queryByText(/used up/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/paused/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: `${ISSUER} free models` })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent(/Experiential Labs/);
   });
 
   it('still offers a retry when the main free source failed', () => {
@@ -360,7 +335,7 @@ describe('Free section in the composer', () => {
 
   it('keeps the selected free model in view, marked as being checked, until its catalogue loads', () => {
     const selected = familyA[0]!;
-    renderSection(sources(source('loading'), source('loading')), { selectedId: selected });
+    renderSection(sources(source('loading')), { selectedId: selected });
 
     const row = screen.getByRole('button', { name: name(selected) });
     expect(row).toHaveAttribute('aria-pressed', 'true');
@@ -385,16 +360,6 @@ describe('Free section in the composer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry loading free models' }));
     expect(failed.retry).toHaveBeenCalledTimes(1);
-  });
-
-  it('checks an Experiential Labs selection against its own source', () => {
-    renderSection(sources(source('ready', catalogue([model(familyA[0]!)])), source('loading')), {
-      selectedId: experientialKey,
-    });
-
-    expect(screen.getByRole('button', { name: name(experientialKey) })).toHaveAccessibleDescription(
-      /Checking availability…$/,
-    );
   });
 
   it('keeps the last free models, the selected one and a retry on screen when a refresh fails', () => {
@@ -427,18 +392,8 @@ describe('Free section in the composer', () => {
     );
   });
 
-  it('keeps a selected Experiential Labs model in view once its promotion is no longer offered', () => {
-    renderSection(sources(source('ready', catalogue([model(familyA[0]!)])), source('hidden')), {
-      selectedId: experientialKey,
-    });
-
-    const row = screen.getByRole('button', { name: name(experientialKey) });
-    expect(row).toHaveAttribute('aria-pressed', 'true');
-    expect(row).toHaveAccessibleDescription(/Not available right now$/);
-  });
-
   it('renders the rest of the section while free models load', () => {
-    renderSection(sources(source('loading'), source('loading')));
+    renderSection(sources(source('loading')));
 
     expect(screen.getByRole('button', { name: FALLBACK })).toBeInTheDocument();
     expect(screen.getByText('Checking free models…')).toBeInTheDocument();
@@ -453,144 +408,14 @@ describe('Free section in the composer', () => {
     expect(screen.getByRole('button', { name: FALLBACK })).toBeInTheDocument();
   });
 
-  it('links to data-use details without putting the long disclosure in the model picker', () => {
-    renderSection(
-      sources(
-        source('hidden'),
-        source('ready', catalogue([model(experientialKey)], 'Experiential Labs')),
-      ),
-    );
-
-    expect(screen.getByRole('link', { name: 'Data use' })).toHaveAttribute('href', '/privacy');
-    expect(screen.queryByText(/Experiential Labs captures prompts/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: name(experientialKey) })).toHaveAccessibleDescription(
-      PROMOTION_DESCRIPTION,
-    );
-  });
-
-  it('reads the data-use note on a selected Experiential Labs model pinned above the list', () => {
-    const withLabs = () =>
-      sources(
-        source('ready', catalogue(familyA.map((key) => model(key)))),
-        source(
-          'ready',
-          catalogue(
-            experientialKeys.map((key) => model(key)),
-            'Experiential Labs',
-          ),
-        ),
-      );
-    renderSection(withLabs());
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
-    const tail = within(screen.getByRole('group', { name: 'More Experiential Labs free models' }))
-      .getAllByRole('button')[0]!
-      .getAttribute('aria-label')!;
-    cleanup();
-
-    renderSection(withLabs(), {
-      selectedId: experientialKeys.find((key) => name(key) === tail)!,
-    });
-
-    const pinned = screen.getByRole('button', { name: tail });
-    expect(pinned).toHaveAttribute('aria-pressed', 'true');
-    expect(pinned).toHaveAccessibleDescription(PROMOTION_DESCRIPTION);
-  });
-
-  it('heads each pool in More models and repeats the data-use note over Experiential Labs models', () => {
-    renderSection(
-      sources(
-        source('ready', catalogue(familyA.map((key) => model(key)))),
-        source(
-          'ready',
-          catalogue(
-            experientialKeys.map((key) => model(key)),
-            'Experiential Labs',
-          ),
-        ),
-      ),
-    );
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
-    const more = screen.getByRole('group', { name: 'More free models' });
-    const cloud = within(more).getByRole('group', { name: `More ${ISSUER} free models` });
-    const labs = within(more).getByRole('group', { name: 'More Experiential Labs free models' });
-
-    expect(within(cloud).getByText(ISSUER)).toBeInTheDocument();
-    expect(within(cloud).queryByText(DATA_USE_NOTE)).not.toBeInTheDocument();
-    expect(within(labs).getByText(DATA_USE_NOTE)).toBeInTheDocument();
-    expect(within(labs).getByRole('link', { name: 'Data use' })).toHaveAttribute(
-      'href',
-      '/privacy',
-    );
-    const labsRows = within(more)
-      .getAllByRole('button')
-      .filter((row) =>
-        experientialKeys.some((key) => name(key) === row.getAttribute('aria-label')),
-      );
-    expect(labsRows.length).toBeGreaterThan(0);
-    for (const row of labsRows) {
-      expect(labs).toContainElement(row);
-      expect(row).toHaveAccessibleDescription(PROMOTION_DESCRIPTION);
-    }
-  });
-
-  it('keeps the data-use note over an Experiential Labs model found by search', () => {
-    renderSection(
-      sources(
-        source('ready', catalogue(familyA.map((key) => model(key)))),
-        source(
-          'ready',
-          catalogue(
-            experientialKeys.map((key) => model(key)),
-            'Experiential Labs',
-          ),
-        ),
-      ),
-    );
-    fireEvent.click(screen.getByRole('button', { name: /More models/ }));
-    const more = screen.getByRole('group', { name: 'More free models' });
-    const found = within(
-      within(more).getByRole('group', { name: 'More Experiential Labs free models' }),
-    )
-      .getAllByRole('button')[0]!
-      .getAttribute('aria-label')!;
-
-    fireEvent.change(within(more).getByRole('searchbox', { name: 'Search free models' }), {
-      target: { value: found },
-    });
-
-    const labs = within(more).getByRole('group', {
-      name: 'Matching Experiential Labs free models',
-    });
-    expect(within(labs).getByRole('button', { name: found })).toHaveAccessibleDescription(
-      PROMOTION_DESCRIPTION,
-    );
-    expect(within(labs).getByText(DATA_USE_NOTE)).toBeInTheDocument();
-    expect(within(labs).getByRole('link', { name: 'Data use' })).toBeInTheDocument();
-    expect(
-      within(more).queryByRole('group', { name: `Matching ${ISSUER} free models` }),
-    ).not.toBeInTheDocument();
-  });
-
   it('searches every ready free model, not only those behind More models, and never a not-ready one', () => {
     const ended = familyB[0]!;
     renderSection(
       sources(
         source('ready', catalogue([...familyA.map((key) => model(key)), model(ended, 'expired')])),
-        source(
-          'ready',
-          catalogue(
-            experientialKeys.map((key) => model(key)),
-            'Experiential Labs',
-          ),
-        ),
       ),
     );
     const featured = within(screen.getByRole('group', { name: `${ISSUER} free models` }))
-      .getAllByRole('button')[0]!
-      .getAttribute('aria-label')!;
-    const labsFeatured = within(
-      screen.getByRole('group', { name: 'Experiential Labs free models' }),
-    )
       .getAllByRole('button')[0]!
       .getAttribute('aria-label')!;
     fireEvent.click(screen.getByRole('button', { name: /More models/ }));
@@ -603,15 +428,6 @@ describe('Free section in the composer', () => {
       'aria-disabled',
     );
     expect(within(more).queryByText('No free models match.')).not.toBeInTheDocument();
-
-    fireEvent.change(search, { target: { value: labsFeatured } });
-    const labs = within(more).getByRole('group', {
-      name: 'Matching Experiential Labs free models',
-    });
-    expect(within(labs).getByText(DATA_USE_NOTE)).toBeInTheDocument();
-    expect(within(labs).getByRole('button', { name: labsFeatured })).toHaveAccessibleDescription(
-      PROMOTION_DESCRIPTION,
-    );
 
     fireEvent.change(search, { target: { value: name(ended) } });
     expect(within(more).queryByRole('button', { name: name(ended) })).not.toBeInTheDocument();
@@ -684,21 +500,11 @@ describe('Free section in the composer', () => {
 
   it('gives a thumb a 44px target on every control between the model rows', () => {
     renderSection(
-      sources(
-        source('ready', catalogue([...familyA.map((key) => model(key)), model(imageKey)])),
-        source(
-          'ready',
-          catalogue(
-            experientialKeys.map((key) => model(key)),
-            'Experiential Labs',
-          ),
-        ),
-      ),
+      sources(source('ready', catalogue([...familyA.map((key) => model(key)), model(imageKey)]))),
     );
     fireEvent.click(screen.getByRole('button', { name: /More models/ }));
 
-    const [dataUse] = screen.getAllByRole('link', { name: 'Data use' });
-    expect(dataUse).toHaveClass('min-h-6', 'pointer-coarse:min-h-11', 'pointer-coarse:w-full');
+    expect(screen.queryByRole('link', { name: 'Data use' })).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Free model category' })).toHaveClass(
       'pointer-coarse:min-h-11',
     );

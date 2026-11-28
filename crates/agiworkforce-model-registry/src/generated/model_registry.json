@@ -38616,6 +38616,13 @@
       "verifiedBy": "owner-direction-2026-11-26",
       "status": "ADDITION",
       "notes": "On the owner's instruction of 2026-11-26 to change GPT-6.1 Sol to GPT-6.2 Sol everywhere, gpt-6.2-sol replaces gpt-6.1-sol in the openai/gpt-balanced slot and gpt-6.1-sol is retired with replacedBy gpt-6.2-sol. Read from developers.openai.com/api/docs/models/gpt-6.2-sol on 2026-11-26: 1,050,000 token context, 922,000 input, 128,000 output, Jun 01 2026 cutoff, text and image input, text output, reasoning tokens. The launch post (openai.com/index/introducing-gpt-6-2-astra-sol, 2026-11-17) says Sol keeps GPT-6.1 Sol’s rates of $2 input, $0.10 cached input and $10 output; cache write $2.50 and the 272K tier are carried from GPT-6.1 Sol. Effort levels low to max with medium the default and none rejected are carried from GPT-6.1 Sol; OpenAI’s model page was not read for them. No live call was made and the eval gate was not run."
+    },
+    {
+      "id": "verification/2026-11-27/101",
+      "date": "2026-11-27",
+      "verifiedBy": "owner-direction-2026-11-27",
+      "status": "ROSTER",
+      "notes": "On the owner's instruction of 2026-11-27 to remove the Experiential Labs free models, the five experientiallabs-free-* provider offerings leave providerOfferings, with the Free-only route that served them. The experientiallabs provider, its gateway, harnesses and model routes stay, because paid managed routing still uses them when gateway routing is configured. No model, slot, tier, route or price changed, and no provider call was made."
     }
   ],
   "retiredModels": {

@@ -908,159 +908,6 @@ describe('ChatComposerNew', () => {
     );
   });
 
-  it('does not offer file upload while a text-only promotional chat model is selected', async () => {
-    const promotional = Object.entries(getProviderOfferings()).find(
-      ([, offering]) => offering.quotaProbeProtocol === 'chat',
-    );
-    expect(promotional).toBeDefined();
-    act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-
-    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-    const attach = screen.getByRole('button', { name: /Add photos & files/ });
-    expect(attach).toBeDisabled();
-    expect(attach).toHaveAttribute('title', expect.stringContaining('text only'));
-    expect(container.querySelector('input[type="file"]')).toBeDisabled();
-  });
-
-  it('keeps an existing file draft and blocks sending after switching to a text-only promotion', async () => {
-    const promotional = Object.entries(getProviderOfferings()).find(
-      ([, offering]) => offering.quotaProbeProtocol === 'chat',
-    );
-    expect(promotional).toBeDefined();
-    const onSend = vi.fn();
-    const { container } = render(<ChatComposerNew onSend={onSend} />);
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.change(input, {
-      target: { files: [new File(['port 8080'], 'example.txt', { type: 'text/plain' })] },
-    });
-    await userEvent.type(screen.getByRole('textbox', { name: /message input/i }), 'Read this');
-    act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-
-    expect(screen.getByRole('alert')).toHaveTextContent('accepts text only');
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
-    expect(onSend).not.toHaveBeenCalled();
-    expect(screen.getByRole('textbox', { name: /message input/i })).toHaveValue('Read this');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove attachments' }));
-    expect(screen.getByRole('button', { name: 'Send message' })).not.toBeDisabled();
-  });
-
-  it('persists the Free Auto recovery model through the conversation change callback', async () => {
-    useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-    const promotional = Object.entries(getProviderOfferings()).find(
-      ([, offering]) => offering.quotaProbeProtocol === 'chat',
-    );
-    expect(promotional).toBeDefined();
-    const onModelChange = vi.fn(async (modelId: string) => {
-      act(() => useModelStore.getState().setSelectedModelId(modelId));
-      return true;
-    });
-    const { container } = render(
-      <ChatComposerNew onSend={vi.fn()} onModelChange={onModelChange} />,
-    );
-    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
-      target: { files: [new File(['port 8080'], 'example.txt', { type: 'text/plain' })] },
-    });
-    act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Use Free Auto' }));
-    await waitFor(() => expect(onModelChange).toHaveBeenCalledOnce());
-    expect(isAutoModeModelId(onModelChange.mock.calls[0]![0])).toBe(true);
-    expect(screen.queryByText(/Switch to Free Auto to send files/i)).toBeNull();
-  });
-
-  it('keeps the text-only selection and file draft when saving the recovery model fails', async () => {
-    useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-    const promotional = Object.entries(getProviderOfferings()).find(
-      ([, offering]) => offering.quotaProbeProtocol === 'chat',
-    );
-    expect(promotional).toBeDefined();
-    const onModelChange = vi.fn(async () => false);
-    const { container } = render(
-      <ChatComposerNew onSend={vi.fn()} onModelChange={onModelChange} />,
-    );
-    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
-      target: { files: [new File(['port 8080'], 'example.txt', { type: 'text/plain' })] },
-    });
-    act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Use Free Auto' }));
-    await waitFor(() => expect(onModelChange).toHaveBeenCalledOnce());
-    expect(useModelStore.getState().selectedModelId).toBe(promotional![0]);
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
-    expect(screen.getByText(/Could not save this conversation’s model/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove example.txt' })).toBeInTheDocument();
-  });
-
-  it.each(['experientiallabs'])(
-    'offers an explicit Free Auto switch before submitting a web-search turn on %s, whose route still refuses it',
-    async (provider) => {
-      useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-      const promotional = Object.entries(getProviderOfferings()).find(
-        ([, offering]) => offering.provider === provider && offering.quotaProbeProtocol === 'chat',
-      );
-      expect(promotional).toBeDefined();
-      act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-      const onSend = vi.fn();
-      const onModelChange = vi.fn(async (modelId: string) => {
-        act(() => useModelStore.getState().setSelectedModelId(modelId));
-        return true;
-      });
-      render(<ChatComposerNew onSend={onSend} onModelChange={onModelChange} />);
-      const textbox = screen.getByRole('textbox', { name: /message input/i });
-      fireEvent.change(textbox, {
-        target: { value: 'Search the web for the official IANA Example Domains page.' },
-      });
-
-      await waitFor(() =>
-        expect(screen.getByRole('alert')).toHaveTextContent('cannot search the web'),
-      );
-      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
-      expect(onSend).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole('button', { name: 'Use Free Auto' }));
-      await waitFor(() => expect(onModelChange).toHaveBeenCalledOnce());
-      expect(isAutoModeModelId(onModelChange.mock.calls[0]![0])).toBe(true);
-      expect(textbox).toHaveValue('Search the web for the official IANA Example Domains page.');
-      expect(screen.queryByText(/cannot search the web/i)).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
-      expect(onSend).toHaveBeenCalledOnce();
-    },
-  );
-
-  it('does not offer Free Auto as a search recovery on the Experiential Labs route when the Free search allowance is exhausted', async () => {
-    let resolveCheck!: (response: Response) => void;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise<Response>((resolve) => (resolveCheck = resolve))),
-    );
-    useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-    const promotional = Object.entries(getProviderOfferings()).find(
-      ([, offering]) =>
-        offering.provider === 'experientiallabs' && offering.quotaProbeProtocol === 'chat',
-    );
-    expect(promotional).toBeDefined();
-    act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-    const onSend = vi.fn();
-    const onModelChange = vi.fn();
-    render(<ChatComposerNew onSend={onSend} onModelChange={onModelChange} />);
-    const textbox = screen.getByRole('textbox', { name: /message input/i });
-    fireEvent.change(textbox, { target: { value: 'Search the web for the IANA page.' } });
-
-    expect(screen.getByText('Checking Free web-search availability…')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Use Free Auto' })).not.toBeInTheDocument();
-    await act(async () => {
-      resolveCheck(
-        new Response(JSON.stringify({ status: 'exhausted', used: 20, limit: 20, windowDays: 30 })),
-      );
-    });
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('20 web searches'));
-    expect(screen.queryByRole('button', { name: 'Use Free Auto' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
-    expect(textbox).toHaveValue('Search the web for the IANA page.');
-    expect(onSend).not.toHaveBeenCalled();
-    expect(onModelChange).not.toHaveBeenCalled();
-  });
-
   it('blocks an exhausted Free Auto search before send but still permits ordinary Free chat', async () => {
     vi.stubGlobal(
       'fetch',
@@ -1147,29 +994,6 @@ describe('ChatComposerNew', () => {
       ).not.toBeInTheDocument(),
     );
     expect(textbox).toHaveValue('Search the web for the IANA page.');
-  });
-
-  it('keeps the pinned Experiential Labs model and code draft when switching models cannot be saved', async () => {
-    useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
-    const promotional = Object.entries(getProviderOfferings()).find(
-      ([, offering]) =>
-        offering.provider === 'experientiallabs' && offering.quotaProbeProtocol === 'chat',
-    );
-    expect(promotional).toBeDefined();
-    act(() => useModelStore.getState().setSelectedModelId(promotional![0]));
-    const onSend = vi.fn();
-    const onModelChange = vi.fn(async () => false);
-    render(<ChatComposerNew onSend={onSend} onModelChange={onModelChange} />);
-    const textbox = screen.getByRole('textbox', { name: /message input/i });
-    fireEvent.change(textbox, { target: { value: 'Run Python to calculate 17 * 19.' } });
-
-    expect(screen.getByRole('alert')).toHaveTextContent('cannot run code');
-    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Use Free Auto' }));
-    await waitFor(() => expect(onModelChange).toHaveBeenCalledOnce());
-    expect(useModelStore.getState().selectedModelId).toBe(promotional![0]);
-    expect(textbox).toHaveValue('Run Python to calculate 17 * 19.');
-    expect(onSend).not.toHaveBeenCalled();
   });
 
   describe('a free quota chat model', () => {
@@ -1367,7 +1191,7 @@ describe('ChatComposerNew', () => {
       ]);
     });
 
-    it('keeps the Office output row available, where Experiential Labs models have it shut', () => {
+    it('keeps the Office output row available', () => {
       selectFreeModel();
       renderFreeModel();
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));

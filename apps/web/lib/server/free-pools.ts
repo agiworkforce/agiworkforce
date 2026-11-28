@@ -48,13 +48,6 @@ function isPreviewOffering(offeringKey: string): boolean {
   return PREVIEW_MODEL_MARKER.test(getProviderOffering(offeringKey)?.providerModelId ?? '');
 }
 
-export const FREE_AUTO_ROUTE_ORDERS = ['router_first', 'quota_first'] as const;
-
-const FreeAutoRouteSchema = z.strictObject({
-  order: z.enum(FREE_AUTO_ROUTE_ORDERS),
-  quotaFirstByteTimeoutMs: z.number().int().positive(),
-});
-
 const FreeQuotaObservationSchema = z.object({
   offeringKey: z
     .string()
@@ -89,13 +82,6 @@ export const FreeQuotaInventorySchema = z
         approvedOfferingKeys: z.array(z.string().min(1)).min(1),
       })
       .nullable(),
-    freeAutoRoute: FreeAutoRouteSchema.optional(),
-    freeAutoFallback: z
-      .object({
-        offeringKeys: z.array(z.string().min(1)).min(1),
-        spendOnCapacityShortage: z.boolean(),
-      })
-      .optional(),
     chosenOnlyByName: z.array(z.string().min(1)).optional(),
   })
   .superRefine((inventory, context) => {
@@ -143,29 +129,13 @@ export const FreeQuotaInventorySchema = z
         approved.add(key);
       }
     }
-    const ranked = new Set<string>();
-    for (const key of inventory.freeAutoFallback?.offeringKeys ?? []) {
-      if (
-        !seen.has(key) ||
-        ranked.has(key) ||
-        getProviderOffering(key)?.quotaProbeProtocol !== 'chat'
-      ) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['freeAutoFallback', 'offeringKeys'],
-          message: 'The Free Auto fallback must rank distinct observed chat offerings',
-        });
-      }
-      ranked.add(key);
-    }
     const byNameOnly = new Set<string>();
     for (const key of inventory.chosenOnlyByName ?? []) {
-      if (!seen.has(key) || byNameOnly.has(key) || ranked.has(key)) {
+      if (!seen.has(key) || byNameOnly.has(key)) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['chosenOnlyByName'],
-          message:
-            'An offering chosen only by name must be a distinct observed offering that the Free Auto fallback does not rank',
+          message: 'An offering chosen only by name must be a distinct observed offering',
         });
       }
       byNameOnly.add(key);
@@ -175,14 +145,6 @@ export const FreeQuotaInventorySchema = z
 export type FreeQuotaInventory = z.infer<typeof FreeQuotaInventorySchema>;
 export type FreeQuotaObservation = z.infer<typeof FreeQuotaObservationSchema>;
 export type FreeQuotaTermsReview = NonNullable<FreeQuotaInventory['termsReview']>;
-export type FreeAutoRoute = z.infer<typeof FreeAutoRouteSchema>;
-
-export function freeAutoQuotaFirstRoute(
-  inventory: FreeQuotaInventory | undefined,
-): FreeAutoRoute | null {
-  const route = inventory?.freeAutoRoute;
-  return route?.order === 'quota_first' ? route : null;
-}
 
 export function termsReviewStanding(
   review: FreeQuotaTermsReview | null,

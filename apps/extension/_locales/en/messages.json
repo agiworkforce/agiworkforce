@@ -3134,10 +3134,6 @@
     "message": "Maths could not be displayed, so its source is shown.",
     "description": "Tooltip on maths shown as source text because the renderer failed to load"
   },
-  "spFreePlanTrainingNoticeOptOut": {
-    "message": "Opt out in your account’s privacy settings.",
-    "description": "Link in the Free plan training notice that opens the AGI web account privacy settings, where the no-training model setting lives"
-  },
   "spImageFrom": {
     "message": "Image from $HOST$",
     "description": "Notice for an answer image that has not been loaded yet",

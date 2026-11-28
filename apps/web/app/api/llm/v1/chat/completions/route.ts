@@ -21,11 +21,6 @@ import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
 import { addRouteLaneHeader } from '@/lib/services/free-lane/plan';
 import { addWorkModeHeaders } from './lib/turn-work-mode';
 import {
-  freeQuotaFallbackReplay,
-  serveFreeQuotaFallback,
-  serveFreeQuotaFirst,
-} from '@/lib/services/free-lane/free-quota-fallback';
-import {
   observeFreeLaneAttemptFailure,
   recordCredentialCooldownOutcome,
   recordCredentialOutcome,
@@ -149,7 +144,7 @@ import type {
   CloudAgentRun,
   CloudAgentWorkMode,
 } from '@agiworkforce/cloud-contracts';
-import { getVerifiedBearerUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
+import { getVerifiedBearerUserScopedDb } from '@/lib/server/rls-db';
 import { runWithPhaseTimer, timePhase } from '@/lib/observability/phase-timer';
 import { annotateActiveSpan, withSpan } from '@/lib/observability/span';
 import { OBSERVABILITY_ATTRIBUTE } from '@/lib/observability/attributes';
@@ -407,7 +402,6 @@ function recordResilienceObservation(observation: {
 async function dispatchChatCompletions(
   request: NextRequest,
   authResult: AuthGateSuccess,
-  freeQuotaFirst?: (scopedDb: Promise<UserScopedDb>) => Promise<Response | null>,
 ): Promise<NextResponse | Response> {
   const { userId, token, subscription } = authResult;
   markTurnTiming(TURN_TIMING_SEGMENT.turnSlot);
@@ -465,11 +459,6 @@ async function dispatchChatCompletions(
   if (spendGateResponse) return spendGateResponse;
   if (!workspaceControls.ok) return workspaceControls.response;
   markTurnTiming(TURN_TIMING_SEGMENT.gates);
-
-  if (freeQuotaFirst) {
-    const answered = await freeQuotaFirst(scopedDbPromise);
-    if (answered) return answered;
-  }
 
   // 2. Parse body, validate, run classifier, resolve model, quota gate, reserve credits
   const processResult = await timePhase(CHAT_TURN_PHASE.processRequest, () =>
@@ -1528,37 +1517,11 @@ async function admitAndDispatchTurn(request: NextRequest): Promise<NextResponse 
   markTurnTiming(TURN_TIMING_SEGMENT.auth);
   if (!authResult.ok) return authResult.response;
 
-  const { userId, token } = authResult;
-  const replay = freeQuotaFallbackReplay(request, {
-    planTier: authResult.subscription.plan_tier,
-    viaApiKey: Boolean(authResult.apiKeyId),
-  });
+  const { userId } = authResult;
   const response = await timePhase(CHAT_TURN_PHASE.turnSlot, () =>
-    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, async () => {
-      if (!replay) return dispatchChatCompletions(request, authResult);
-      const quotaLane = { answered: false, tried: null as string | null };
-      const dispatched = await dispatchChatCompletions(request, authResult, async (scopedDb) => {
-        const first = await serveFreeQuotaFirst({
-          request,
-          replay: replay.clone(),
-          userId,
-          scopedDb: () => scopedDb,
-        });
-        quotaLane.answered = first.response !== null;
-        quotaLane.tried = first.tried;
-        return first.response;
-      });
-      if (quotaLane.answered) return dispatched;
-      const fallback = await serveFreeQuotaFallback({
-        request,
-        replay,
-        refusal: dispatched,
-        userId,
-        scopedDb: () => getVerifiedBearerUserScopedDb(request, { userId, token }),
-        tried: quotaLane.tried,
-      });
-      return fallback ?? dispatched;
-    }),
+    withManagedTurnSlot({ userId, planTier: authResult.subscription.plan_tier }, () =>
+      dispatchChatCompletions(request, authResult),
+    ),
   );
   if (authResult.termsNotice) attachHeaders(response, authResult.termsNotice);
   if (authResult.billingNotice) attachHeaders(response, authResult.billingNotice);

@@ -424,8 +424,6 @@ import {
 import type { Conversation, Message, MessageMetadata } from '@shared/stores/web-chat-store';
 import type { ChatSession } from '@shared/types';
 import { describeModelSubstitution, type ModelSubstitution } from '@shared/stores/model-store';
-import { FreePlanTrainingNotice } from '../components/FreePlanTrainingNotice';
-import { FreeModelPromotionNotice } from '../components/FreeModelPromotionNotice';
 import { useFreeModelPromotion } from '../hooks/use-free-model-promotion';
 import { UnavailableModelNotice } from '../components/UnavailableModelNotice';
 import { LocalByokHandoffDialog, type ChatMessage } from '@agiworkforce/unified-chat';
@@ -7919,8 +7917,6 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                     )}
                     {usageBanner}
                     {unavailableModelNotice}
-                    <FreePlanTrainingNotice />
-                    <FreeModelPromotionNotice />
                     <AgiWorkAutonomyNotice
                       active={composerToggles?.workMode === AGI_WORK_MODE || isAgiWorkConversation}
                       onReviewApprovals={handleReviewApprovals}

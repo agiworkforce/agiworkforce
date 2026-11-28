@@ -13,10 +13,6 @@ import {
   type AuthProviderId,
 } from '@agiworkforce/client-runtime';
 import { validateEmail } from '@agiworkforce/utils';
-import {
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE,
-  FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL,
-} from '@agiworkforce/compliance';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { openWebContentPage } from '@/src/platform/webContentPage';
@@ -680,32 +676,6 @@ export function MobileSignUp({
                 </Text>
                 .
               </Text>
-              <View
-                testID="cloud-sign-up-data-use"
-                style={{ alignItems: 'center', gap: 4, marginTop: 24 }}
-              >
-                <Text
-                  style={{
-                    color: colors.textSecondary,
-                    fontSize: typeScale.footnote,
-                    lineHeight: 20,
-                    textAlign: 'center',
-                  }}
-                >
-                  {FREE_PLAN_TRAINING_SIGNUP_NOTICE}
-                </Text>
-                <Pressable
-                  accessibilityRole="link"
-                  onPress={() => void openWebContentPage('/data-use')}
-                  style={{ minHeight: 44, justifyContent: 'center' }}
-                >
-                  <Text
-                    style={{ color: colors.teal, fontSize: typeScale.footnote, fontWeight: '600' }}
-                  >
-                    {FREE_PLAN_TRAINING_SIGNUP_NOTICE_LINK_LABEL}
-                  </Text>
-                </Pressable>
-              </View>
             </>
           ) : null}
         </View>

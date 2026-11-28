@@ -61,7 +61,7 @@ const TOGGLES: ReadonlyArray<ToggleSpec> = [
   {
     id: 'keepOutOfProviderTraining',
     label: 'Only use models that do not train on your chats',
-    description: 'On Free, this keeps your chats off free models whose terms may allow training.',
+    description: 'Keeps your chats off models whose provider may train on them.',
     defaultValue: false,
   },
 ];
