@@ -75,15 +75,21 @@ export async function requireCurrentUserId(request?: NextRequest): Promise<strin
     return (await getClerkAuthUser(request)).userId;
   }
   const { getRequestIdentity } = await import('@/lib/server/identity');
-  const { subject: userId, sessionId } = await getRequestIdentity();
-  if (!userId) {
+  const { subject, sessionId } = await getRequestIdentity();
+  if (!subject) {
     throw createError.unauthorized();
   }
+  const { resolveAuthenticatedAccount } = await import('@/lib/server/identity-account');
+  const resolution = await resolveAuthenticatedAccount(subject);
+  if (resolution.outcome !== 'resolved') {
+    throw createError.unauthorized();
+  }
+  const userId = resolution.account.accountId;
   const { assertAccountActive } = await import('@/lib/api-auth');
   await assertAccountActive(userId);
-  const { PasskeyRequiredError, subjectSessionPassesAccountSecurity } =
+  const { PasskeyRequiredError, sessionPassesAccountSecurity } =
     await import('@/lib/server/account-security/gate');
-  if (!(await subjectSessionPassesAccountSecurity(userId, sessionId))) {
+  if (!(await sessionPassesAccountSecurity(userId, sessionId))) {
     throw new PasskeyRequiredError();
   }
   return userId;

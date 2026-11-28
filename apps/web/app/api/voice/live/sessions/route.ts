@@ -20,7 +20,7 @@ import {
   buildSpendLimitGateResponse,
   buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { isAppError } from '@/lib/errors';
 import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
@@ -209,7 +209,7 @@ async function handleCreateLiveSession(request: NextRequest) {
       provider,
       model: liveModel.id,
       feature: LIVE_VOICE_FEATURE,
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     },
     gateHeaders,
   );
@@ -303,7 +303,7 @@ async function handleCreateLiveSession(request: NextRequest) {
         workspaceId: scoped.organizationId,
         role: null,
         plan: planTier,
-        surface: resolveCloudChatSurface(request),
+        surface: authenticatedRequestSurface(request),
       }),
       'canUseVoice',
       'Voice',
@@ -468,7 +468,7 @@ async function handleCreateLiveSession(request: NextRequest) {
   const functionToolsLoad = connectorsAllowedForTurn(request, userId, {
     organizationId: scoped.organizationId,
     subscriptionTier: planTier ?? undefined,
-    chatSurface: resolveCloudChatSurface(request),
+    chatSurface: authenticatedRequestSurface(request),
   })
     .then((connectorsAllowed) =>
       resolveLiveVoiceFunctionTools({

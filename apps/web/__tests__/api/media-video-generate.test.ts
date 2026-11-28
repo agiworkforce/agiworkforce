@@ -867,7 +867,7 @@ describe('POST /api/media/video/generate', () => {
   });
 
   describe('Subscription checks', () => {
-    it('should return 403 when user has no subscription', async () => {
+    it('decides a user with no subscription row on the Free plan they hold', async () => {
       mockGetSubscription.mockResolvedValue(null);
 
       const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
@@ -875,7 +875,8 @@ describe('POST /api/media/video/generate', () => {
 
       expect(response.status).toBe(403);
       expect(data.error).toMatchObject({
-        code: 'subscription_required',
+        code: 'plan_upgrade_required',
+        current_plan: 'free',
         required_plans: ['max_15x', 'enterprise'],
       });
     });

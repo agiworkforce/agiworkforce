@@ -11,7 +11,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { runCloudCodeCommand } from '@/lib/services/cloud-code-session-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
@@ -58,7 +58,7 @@ async function handleRun(request: NextRequest, context: RouteContext) {
     db,
     userId,
     entitlement.subscription,
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
     { request },
     'code',
   );

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { buildWorkspaceFeatureGateResponse } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -65,7 +65,7 @@ async function handleInstallSkill(request: NextRequest) {
     userId,
     request,
     'skills',
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
   );
   if (featureGate) return featureGate;
   const enabledPluginIds = await listPermittedPluginIds(db, userId);

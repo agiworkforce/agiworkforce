@@ -116,6 +116,7 @@ import {
   newTraceId,
   runWithTraceContext,
 } from '@/lib/observability/trace-context';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   getCurrentCookieUserRlsDb,
   getCurrentUserRlsDb,
@@ -306,6 +307,7 @@ describe('getVerifiedBearerUserScopedDb', () => {
 describe('getCurrentUserRlsDb', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    serviceQuery.mockImplementation(ownerConnectionAnswers);
   });
 
   it('returns null when signed out', async () => {
@@ -342,6 +344,32 @@ describe('getCurrentUserRlsDb', () => {
     expect(rlsUserQuery).toHaveBeenCalledWith('select 1', undefined);
     expect(rlsWithUser).toHaveBeenCalledWith('jwt-token');
     expect(rlsWithOrg).not.toHaveBeenCalled();
+  });
+
+  it('returns the mapped account rather than the provider subject', async () => {
+    mockAuth.mockResolvedValue({ userId: 'user_subject', getToken: async () => 'jwt-token' });
+    serviceQuery.mockImplementation(async (sql, params) =>
+      String(sql).includes('left join public.identities')
+        ? [{ identity_id: 'identity-1', account_id: 'account-1', erased: false }]
+        : ownerConnectionAnswers(sql, params),
+    );
+
+    await expect(getCurrentUserRlsDb()).resolves.toMatchObject({ userId: 'account-1' });
+  });
+
+  it.each([
+    { outcome: 'unknown', row: [] },
+    { outcome: 'erased', row: [{ identity_id: null, account_id: 'account-gone', erased: true }] },
+  ])('does not scope a subject whose account is $outcome', async ({ row }) => {
+    mockAuth.mockResolvedValue({ userId: 'user_subject', getToken: async () => 'jwt-token' });
+    serviceQuery.mockImplementation(async (sql, params) =>
+      String(sql).includes('left join public.identities')
+        ? row
+        : ownerConnectionAnswers(sql, params),
+    );
+
+    await expect(getCurrentUserRlsDb()).resolves.toBeNull();
+    expect(rlsWithUser).not.toHaveBeenCalled();
   });
 });
 
@@ -409,6 +437,21 @@ describe('getUserScopedDb on a cookie session', () => {
       sessionId: null,
     });
     expect(mockAssertIpAllowList).toHaveBeenCalledWith('user_cookie', request);
+  });
+
+  it('scopes the mapped account rather than the provider subject', async () => {
+    mockAuth.mockResolvedValue({ userId: 'user_cookie', getToken: async () => 'jwt-token' });
+    serviceQuery.mockImplementation(async (sql, params) =>
+      String(sql).includes('left join public.identities')
+        ? [{ identity_id: 'identity-cookie', account_id: 'account-cookie', erased: false }]
+        : ownerConnectionAnswers(sql, params),
+    );
+
+    const scoped = await getUserScopedDb(new NextRequest('https://example.test/api/chat/sync'), {
+      resolveOrganization: false,
+    });
+
+    expect(scoped.userId).toBe('account-cookie');
   });
 
   it('refuses the request when the workspace mfa gate rejects it', async () => {
@@ -515,6 +558,35 @@ describe('authenticated surface carried by a scoped database', () => {
         ...(boundSurface ? { boundSurface } : {}),
       });
       expect(scoped.surface).toBe(expected);
+      expect(authenticatedRequestSurface(request)).toBe(expected);
+    },
+  );
+
+  it('answers unknown for a request nothing has authenticated, whatever its header claims', () => {
+    const request = new NextRequest('https://example.test/api/skills', {
+      headers: { 'x-agi-surface': 'web' },
+    });
+    expect(authenticatedRequestSurface(request)).toBe('unknown');
+  });
+
+  it.each([
+    { hint: undefined, expected: 'web' },
+    { hint: 'desktop', expected: 'desktop' },
+    { hint: 'mobile', expected: 'web' },
+  ])(
+    'binds a cookie session to the web app it came from: $expected',
+    async ({ hint, expected }) => {
+      vi.clearAllMocks();
+      serviceQuery.mockImplementation(ownerConnectionAnswers);
+      mockAuth.mockResolvedValue({ userId: 'user_cookie', getToken: async () => 'jwt-token' });
+      const request = new NextRequest('https://example.test/api/skills', {
+        headers: hint ? { 'x-agi-surface': hint } : {},
+      });
+
+      const scoped = await getUserScopedDb(request, { resolveOrganization: false });
+
+      expect(scoped.surface).toBe(expected);
+      expect(authenticatedRequestSurface(request)).toBe(expected);
     },
   );
 });

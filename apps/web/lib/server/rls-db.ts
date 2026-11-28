@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { resolveAuthenticatedSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
+import {
+  authenticatedRequestSurface,
+  bindAuthenticatedSurface,
+  resolveAuthenticatedSurface,
+} from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import type { CloudChatSurface } from '@/lib/free-chat-surface-policy';
 import type { NextRequest } from 'next/server';
 import { MANAGED_CLOUD_ORGANIZATION_HEADER } from '@agiworkforce/cloud-contracts';
@@ -18,7 +22,8 @@ import { RLS_POOL_TUNING } from '@/lib/server/db-pool-tuning';
 import { reportDatabaseConnectionError } from '@/lib/server/db-connection-error';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
-import { subjectSessionPassesAccountSecurity } from '@/lib/server/account-security/gate';
+import { sessionPassesAccountSecurity } from '@/lib/server/account-security/gate';
+import { resolveAuthenticatedAccount } from '@/lib/server/identity-account';
 
 let rlsDb: DatabaseAdapter | null = null;
 
@@ -90,8 +95,10 @@ async function scopeVerifiedBearer(
     userId: principal.userId,
     organizationId: organizationId ?? undefined,
   });
+  const surface = resolveAuthenticatedSurface(request, principal);
+  bindAuthenticatedSurface(request, surface);
   return {
-    surface: resolveAuthenticatedSurface(request, principal),
+    surface,
     db: isApiKeyToken(principal.token)
       ? createClaimedUserScopedDb(getNeonDb(), {
           userId: principal.userId,
@@ -135,26 +142,26 @@ export async function getUserScopedDb(
   }
 
   const session = await getRequestIdentity();
-  const { subject: userId, getToken } = session;
-  if (userId) {
+  const { subject, getToken } = session;
+  if (subject) {
     const token = await getToken();
     if (token) {
       if (options.mfaGateExemptForOwner) {
         const auth = await getCookieSessionAuthUser(request, session, options);
-        return scopeAuthenticatedOrganization(auth, 'web');
+        return scopeAuthenticatedOrganization(auth, authenticatedRequestSurface(request));
       }
       // The workspace mfa gate and ip allow list live in getClerkAuthUser, so a
       // cookie session that skipped it here reached the database with neither
       // policy applied while the same route on a bearer token was refused.
-      await getClerkAuthUser(request, options);
+      const { userId: accountId } = await getClerkAuthUser(request, options);
       const organizationId = resolveOrganization
-        ? await resolveRequestOrganizationId(request, userId)
+        ? await resolveRequestOrganizationId(request, accountId)
         : null;
-      setTenantScope({ userId, organizationId: organizationId ?? undefined });
+      setTenantScope({ userId: accountId, organizationId: organizationId ?? undefined });
       return {
-        surface: 'web',
+        surface: authenticatedRequestSurface(request),
         db: getRlsCapableDb().withUser(token).withOrg(organizationId),
-        userId,
+        userId: accountId,
         organizationId,
       };
     }
@@ -196,9 +203,12 @@ export async function getCurrentUserRlsDb(): Promise<CurrentUserRlsDb | null> {
     // signed out.
     return null;
   }
-  const { subject: userId, sessionId, getToken } = session;
-  if (!userId) return null;
-  if (!(await subjectSessionPassesAccountSecurity(userId, sessionId))) return null;
+  const { subject, sessionId, getToken } = session;
+  if (!subject) return null;
+  const resolution = await resolveAuthenticatedAccount(subject);
+  if (resolution.outcome !== 'resolved') return null;
+  const userId = resolution.account.accountId;
+  if (!(await sessionPassesAccountSecurity(userId, sessionId))) return null;
   const token = await getToken();
   if (!token) return null;
   setTenantScope({ userId });

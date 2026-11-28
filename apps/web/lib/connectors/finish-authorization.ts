@@ -7,7 +7,7 @@ import { connectorReleased } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { evaluateConnectorPolicyForUser } from '@/lib/services/connector-policy-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   getConnectorOAuthProvider,
@@ -91,7 +91,7 @@ export async function finishConnectorAuthorization(input: {
       isCustom: Boolean(pending.mcpUrl),
       url: pending.mcpUrl ?? provider?.mcpUrl ?? null,
       request,
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     });
     if (!decision.allowed) return unavailable;
   } catch (error) {

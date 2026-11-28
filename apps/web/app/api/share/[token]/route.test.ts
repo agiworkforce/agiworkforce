@@ -20,6 +20,7 @@ vi.mock('@/lib/feature-flags/tenant-lockdown', async (importOriginal) => ({
   assertTenantNotLockedDown: mocks.lockdown,
 }));
 vi.mock('@/lib/api-auth', () => ({
+  assertAccountActive: vi.fn(async () => undefined),
   isAccountUnavailableError: vi.fn(() => false),
   getClerkAuthUser: (...a: unknown[]) => mocks.authUser(...a),
   getCookieSessionAuthUser: (...a: unknown[]) => mocks.authUser(...a),

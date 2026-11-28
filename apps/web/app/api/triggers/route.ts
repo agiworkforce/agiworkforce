@@ -9,7 +9,7 @@ import type {
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
 import { buildWorkspaceFeatureGateResponse } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -75,7 +75,7 @@ async function handleCreateTrigger(request: NextRequest) {
     userId,
     request,
     'event_triggers',
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
   );
   if (featureGate) return featureGate;
 

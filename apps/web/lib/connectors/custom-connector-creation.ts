@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import type { NextRequest } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
@@ -84,7 +84,7 @@ export async function createCustomConnector(
     isCustom: true,
     url,
     request,
-    surface: resolveCloudChatSurface(request),
+    surface: authenticatedRequestSurface(request),
   });
   if (!hostDecision.allowed) throw createError.forbidden(hostDecision.reason).asUserSafe();
 

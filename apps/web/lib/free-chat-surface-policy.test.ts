@@ -83,7 +83,9 @@ describe('resolving the surface a request runs as', () => {
   it.each(['web', 'mobile', 'desktop', 'chrome', 'cli', 'vscode', 'api'] as const)(
     'ignores a header that claims %s on a token bound to nothing',
     (claimed) => {
-      expect(resolveCloudChatSurface(request({ 'x-agi-surface': claimed }))).toBe('unknown');
+      expect(
+        resolveCloudChatSurface(request({ 'x-agi-surface': claimed }), undefined, undefined),
+      ).toBe('unknown');
       expect(resolveCloudChatSurface(request({ 'x-agi-surface': claimed }), undefined, null)).toBe(
         'unknown',
       );
@@ -120,7 +122,11 @@ describe('resolving the surface a request runs as', () => {
 
   it('does not let a forged extension origin header stand in for the signed origin', () => {
     expect(
-      resolveCloudChatSurface(request({ origin: 'chrome-extension://abcdefghijklmnop' })),
+      resolveCloudChatSurface(
+        request({ origin: 'chrome-extension://abcdefghijklmnop' }),
+        undefined,
+        undefined,
+      ),
     ).toBe('unknown');
   });
 
@@ -128,7 +134,11 @@ describe('resolving the surface a request runs as', () => {
     it.each(['desktop', 'web', 'mobile', 'chrome'] as const)(
       'refuses to let a developer token escape into %s',
       (claimed) => {
-        const surface = resolveCloudChatSurface(request({ 'x-agi-surface': claimed }), 'developer');
+        const surface = resolveCloudChatSurface(
+          request({ 'x-agi-surface': claimed }),
+          'developer',
+          undefined,
+        );
 
         expect(getCloudChatSurfaceCapability(surface)).toBe('developer_surfaces');
         expect(canUseManagedCloudChatSurface('free', surface)).toBe(false);
@@ -140,20 +150,24 @@ describe('resolving the surface a request runs as', () => {
     it.each(['cli', 'vscode'] as const)(
       'keeps %s granularity when the header names a surface already in the class',
       (claimed) => {
-        expect(resolveCloudChatSurface(request({ 'x-agi-surface': claimed }), 'developer')).toBe(
-          claimed,
-        );
+        expect(
+          resolveCloudChatSurface(request({ 'x-agi-surface': claimed }), 'developer', undefined),
+        ).toBe(claimed);
       },
     );
 
     it('recognizes the VS Code client header inside the developer class', () => {
       expect(
-        resolveCloudChatSurface(request({ 'x-client': 'vscode-extension' }), 'developer'),
+        resolveCloudChatSurface(
+          request({ 'x-client': 'vscode-extension' }),
+          'developer',
+          undefined,
+        ),
       ).toBe('vscode');
     });
 
     it('defaults to a developer surface when no usable hint is present', () => {
-      expect(resolveCloudChatSurface(request(), 'developer')).toBe('cli');
+      expect(resolveCloudChatSurface(request(), 'developer', undefined)).toBe('cli');
     });
   });
 });

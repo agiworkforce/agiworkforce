@@ -29,7 +29,7 @@ import {
   isManagedComputePrivateBetaEnabled,
 } from '@/lib/managed-compute-gate';
 import { buildWorkspaceCodeGateResponse } from '@/lib/services/organization-policy-code-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeAccess,
@@ -112,14 +112,14 @@ export async function openCloudCodeSession(
     owner.userId,
     request,
     'code',
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
   );
   if (featureGate) return featureGate;
 
   const codeGate = await buildWorkspaceCodeGateResponse(
     db,
     owner.userId,
-    { act: 'open_cloud_session', surface: resolveCloudChatSurface(request) },
+    { act: 'open_cloud_session', surface: authenticatedRequestSurface(request) },
     request,
   );
   if (codeGate) return codeGate;
@@ -139,7 +139,7 @@ export async function openCloudCodeSession(
     db,
     owner.userId,
     entitlement.subscription,
-    resolveCloudChatSurface(request),
+    authenticatedRequestSurface(request),
     { request },
     'code',
   );

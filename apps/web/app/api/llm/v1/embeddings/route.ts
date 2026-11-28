@@ -16,7 +16,7 @@ import {
   buildSpendLimitGateResponse,
   buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { requireCsrfToken } from '@/lib/csrf';
 import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 import { createError } from '@/lib/errors';
@@ -158,7 +158,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
       provider: model.provider,
       model: model.id,
       feature: 'embeddings',
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     },
     { ...getCorsHeaders(request), ...getSecurityHeaders() },
   );

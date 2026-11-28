@@ -21,8 +21,11 @@ import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import {
   canAccessManualModelSelection,
   getBillingPlanPricing,
+  DEVELOPER_SESSION_SURFACES,
+  isSyncedAppSurface,
   SYNCED_APP_SURFACES,
   type PlatformCapability,
+  type SourceSurface,
   type SyncedAppSurface,
   seatTypeField,
   wirePlanOf,
@@ -216,11 +219,12 @@ async function handleGetMe(request: NextRequest) {
 
     const searchParams = new URL(request.url).searchParams;
     const requestedSurface = searchParams.get('surface');
-    const surface: SyncedAppSurface = (SYNCED_APP_SURFACES as readonly string[]).includes(
-      requestedSurface ?? '',
-    )
-      ? (requestedSurface as SyncedAppSurface)
+    const surface: SourceSurface = (
+      [...SYNCED_APP_SURFACES, ...DEVELOPER_SESSION_SURFACES] as readonly string[]
+    ).includes(requestedSurface ?? '')
+      ? (requestedSurface as SourceSurface)
       : 'web';
+    const capabilitySurface: SyncedAppSurface = isSyncedAppSurface(surface) ? surface : 'web';
     // A ring is opt-in, so an unrecognised or absent channel is handed nothing
     // rather than the widest population.
     const requestedChannel = searchParams.get('channel');
@@ -281,7 +285,7 @@ async function handleGetMe(request: NextRequest) {
       tier: effectiveTier,
       catalogVersion: entitlement.catalogVersion,
       revenueContext: entitlement.revenueContext,
-      surface,
+      surface: capabilitySurface,
       cloudExecutionDeploymentEnabled: feature_flags.code_execution,
       closedCapabilities: platformCapabilitiesOf([
         ...(killSwitches?.closedCapabilities ?? []),

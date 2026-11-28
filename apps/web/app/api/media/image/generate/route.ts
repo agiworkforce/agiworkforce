@@ -14,7 +14,7 @@ import {
   buildSpendLimitGateResponse,
   buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
-import { resolveCloudChatSurface } from '@/lib/free-chat-surface-policy';
+import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -74,7 +74,7 @@ async function handleImageGeneration(request: NextRequest): Promise<NextResponse
       provider: 'managed-media',
       model: 'image-generation',
       feature: 'media_image_generation',
-      surface: resolveCloudChatSurface(request),
+      surface: authenticatedRequestSurface(request),
     },
     {
       ...getCorsHeaders(request),
@@ -104,7 +104,7 @@ async function handleImageGeneration(request: NextRequest): Promise<NextResponse
           workspaceId: (await callerScope()).organizationId ?? null,
           role: null,
           plan,
-          surface: resolveCloudChatSurface(request),
+          surface: authenticatedRequestSurface(request),
         }),
         'canUseImages',
         'Image generation',
