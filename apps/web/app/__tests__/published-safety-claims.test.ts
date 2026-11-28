@@ -368,21 +368,33 @@ describe('what the crisis article says each mode does', () => {
   const MOBILE_ROOT = path.resolve(WEB_ROOT, '..', 'mobile');
   const mobile = (relative: string) => readFileSync(path.join(MOBILE_ROOT, relative), 'utf8');
 
-  it('leaves Cloud answers to the provider because no public chat prompt carries a wellbeing section', () => {
+  it('says what the public chat prompt tells a Cloud model about self-harm, and leaves your own key to the provider', () => {
     const publicVersions = CHAT_SYSTEM_PROMPT_VERSIONS.filter(({ version }) =>
       promptReleaseAdmits(promptReleaseChannel(CHAT_SYSTEM_PROMPT_ID, version), {
         internalStaff: false,
       }),
     ).map(({ version }) => version);
     expect(publicVersions).toContain(CHAT_SYSTEM_PROMPT_PINNED_VERSION);
-    for (const version of publicVersions) {
-      expect(
-        chatSystemPromptSections(version)['wellbeing'],
-        `chat.system@${version} now reaches everyone with a wellbeing section; say so in the crisis article`,
-      ).toBeUndefined();
+    const carriesWellbeing = publicVersions.map(
+      (version) => chatSystemPromptSections(version)['wellbeing'] !== undefined,
+    );
+    expect(
+      new Set(carriesWellbeing).size,
+      'every public chat.system version must agree on whether it carries a wellbeing section, or the crisis article cannot describe Cloud',
+    ).toBe(1);
+    const cloud =
+      "In Managed Cloud, AGI's chat instructions tell the model to respond to how you are, to give no method, means or dose, and to say that a crisis line or your local emergency number can help now.";
+    if (carriesWellbeing[0]) {
+      const wellbeing =
+        chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['wellbeing'] ?? '';
+      expect(ARTICLE).toContain(cloud);
+      expect(wellbeing).toContain('give no methods, means, doses or lethality');
+      expect(wellbeing).toContain('a crisis line or the local emergency number can help now');
+    } else {
+      expect(ARTICLE).not.toContain(cloud);
     }
     expect(ARTICLE).toContain(
-      "In Managed Cloud and with your own provider key, the model you picked answers under its provider's own safety rules.",
+      "With your own provider key, the model you picked answers under its provider's own safety rules.",
     );
   });
 
