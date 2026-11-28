@@ -757,7 +757,14 @@ export class OpenAIWireAssembler {
           );
         } else if (payload?.type === 'web_fetch_tool_result') {
           const result = (
-            payload as { content?: { type?: unknown; url?: unknown; error_code?: unknown } }
+            payload as {
+              content?: {
+                type?: unknown;
+                url?: unknown;
+                error_code?: unknown;
+                content?: { title?: unknown };
+              };
+            }
           ).content;
           const isError = result?.type === 'web_fetch_tool_result_error';
           const content = isError
@@ -776,6 +783,32 @@ export class OpenAIWireAssembler {
               null,
             ),
           );
+          const fetchedUrl = typeof result?.url === 'string' ? result.url : '';
+          if (!isError && fetchedUrl) {
+            const fetchedTitle = result?.content?.title;
+            out.push(
+              this.chunkEnvelope(
+                {
+                  x_search_results: {
+                    tool: 'url_fetch',
+                    tool_use_id: chunk.toolUseId,
+                    content: [
+                      {
+                        type: 'web_search_result',
+                        url: fetchedUrl,
+                        title:
+                          typeof fetchedTitle === 'string' && fetchedTitle
+                            ? fetchedTitle
+                            : fetchedUrl,
+                        encrypted_content: '',
+                      },
+                    ],
+                  },
+                },
+                null,
+              ),
+            );
+          }
         }
         break;
       }

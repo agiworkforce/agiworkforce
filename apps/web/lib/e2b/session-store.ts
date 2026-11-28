@@ -36,7 +36,7 @@ export interface E2BSessionScope {
   userId: string;
   conversationId?: string;
   resource?: {
-    kind: 'code_session';
+    kind: 'code_session' | 'chat_run';
     id: string;
   };
   networkAccess?: CloudCodeNetworkAccess;
@@ -64,7 +64,7 @@ export interface E2BSessionScope {
 
 export const MANAGED_CLOUD_E2B_TENANT_ID = 'managed-cloud';
 
-// Single source of truth for the scope-less chat sandbox's egress policy. It runs
+// Single source of truth for the chat sandbox's egress policy. It runs
 // model-directed code that can act on untrusted content, so it gets the trusted
 // package/source allowlist plus deny-all rather than the SDK's internet-open default.
 export const CHAT_SANDBOX_NETWORK_ACCESS: CloudCodeNetworkAccess = 'trusted';
@@ -74,6 +74,14 @@ export function managedCloudE2BSessionScope(
   conversationId: string,
 ): E2BSessionScope {
   return { tenantId: MANAGED_CLOUD_E2B_TENANT_ID, userId, conversationId };
+}
+
+export function managedCloudChatRunE2BSessionScope(userId: string, runId: string): E2BSessionScope {
+  return {
+    tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
+    userId,
+    resource: { kind: 'chat_run', id: runId },
+  };
 }
 
 export function managedCloudCodeSessionScope(

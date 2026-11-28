@@ -321,7 +321,7 @@ export function planScopedToolApprovals(
       return {
         ok: false,
         message:
-          'This tool can delete or send data that cannot be recovered, so it asks every time and cannot be allowed always.',
+          'This tool can move money or delete data that cannot be recovered, so it asks every time and cannot be allowed always.',
       };
     }
     if (decision === 'approved-for-session' && !conversationId) {

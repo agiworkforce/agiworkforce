@@ -95,7 +95,7 @@ describe('/features/tools, the gate order it prints', () => {
     expect(page).toContain('asks every time, whatever the account default says.');
   });
 
-  it('says no account default runs an unclassified connector tool', () => {
+  it('says only the most permissive account default runs an unclassified connector tool', () => {
     expect(resolveToolMetadata(UNCLASSIFIED_CONNECTOR_TOOL)).toBe(UNKNOWN_TOOL_METADATA);
     expect(UNKNOWN_TOOL_METADATA).toMatchObject({
       actionClass: 'write',
@@ -105,7 +105,11 @@ describe('/features/tools, the gate order it prints', () => {
     expect(read(WEB_ROOT, 'app/api/llm/v1/chat/completions/lib/tool-loop-routing.ts')).toMatch(
       /approvalMode:\s*hasMcpTools \|\|/u,
     );
-    for (const policy of TOOL_APPROVAL_POLICIES) {
+    expect(policyAutoApprovesTool('autonomous', UNCLASSIFIED_CONNECTOR_TOOL)).toBe(true);
+    expect(policyAutoApprovesTool('autonomous', 'mcp__unclassified-server__create_payment')).toBe(
+      false,
+    );
+    for (const policy of TOOL_APPROVAL_POLICIES.filter((name) => name !== 'autonomous')) {
       expect(policyAutoApprovesTool(policy, UNCLASSIFIED_CONNECTOR_TOOL)).toBe(false);
       expect(
         resolveToolCallGate(
@@ -125,7 +129,7 @@ describe('/features/tools, the gate order it prints', () => {
       ).toBe('ask');
     }
     expect(page).toContain(
-      'is treated as an irreversible write that can send data out, so no account default runs it on its own.',
+      'is treated as an irreversible write that can send data out. Only the most permissive account default runs it on its own',
     );
   });
 

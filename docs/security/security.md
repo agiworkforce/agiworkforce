@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-11-13
+Last updated: 2026-11-27
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -71,8 +71,15 @@ offered tool is one the account's `ToolApprovalPolicy` does not auto-approve.
 **Website account default:** every unconfigured website account with readable
 settings and a workspace that permits Run actions without asking resolves to `autonomous`
 (`WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY` in
-`apps/web/shared/types/toolApprovalPolicy.ts`). Eligible built-in tools run
-without prompting, while destructive and unknown tools still ask. Saved
+`apps/web/shared/types/toolApprovalPolicy.ts`). Under `autonomous` every tool
+below the critical risk tier runs without prompting, the way a tool set to
+Always allow runs: sends, connector writes, tools with no metadata, and
+`workspaceOnly` tools (`write_file`, `edit_file`, `create_folder`,
+`execute_code`). A critical tool asks: a payment or purchase, or a delete that
+cannot be recovered. A tool with no metadata reaches the critical tier when
+its MCP server sets `destructiveHint` or its name reads as a payment
+(`pay`, `purchase`, `checkout`, `charge`, `refund`, `transfer`, `order` and the
+like). Saved
 per-tool verdicts and workspace restrictions outrank that default. The shared
 `DEFAULT_TOOL_APPROVAL_POLICY` remains `ask_every_time` for unreadable policy
 data, missing identity, and other fail-closed paths; under it
@@ -82,93 +89,93 @@ Every declared platform tool, and what each policy does with it. The rows are
 `PLATFORM_TOOL_METADATA` in `tool-metadata.ts` and the answers are
 `policyAutoApprovesTool`:
 
-| Tool                           | Under `ask_every_time` | Under `auto_approve_read_only` | Declared metadata (`tool-metadata.ts`)                                           |
-| ------------------------------ | ---------------------- | ------------------------------ | -------------------------------------------------------------------------------- |
-| `web_search`                   | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
-| `search_maps`                  | asks                   | runs                           | read, reversible                                                                 |
-| `search_images`                | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
-| `show_translation`             | asks                   | runs                           | read, reversible                                                                 |
-| `world_time`                   | asks                   | runs                           | read, reversible                                                                 |
-| `convert_currency`             | asks                   | runs                           | read, reversible                                                                 |
-| `create_quiz`                  | asks                   | runs                           | read, reversible                                                                 |
-| `get_stock_quote`              | asks                   | runs                           | read, reversible                                                                 |
-| `get_weather`                  | asks                   | runs                           | read, reversible                                                                 |
-| `search_places`                | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
-| `ask_clarifying_questions`     | asks                   | runs                           | read, reversible                                                                 |
-| `plan_itinerary`               | asks                   | runs                           | read, reversible                                                                 |
-| `compare_products`             | asks                   | runs                           | read, reversible                                                                 |
-| `render_answer_ui`             | asks                   | runs                           | read, reversible                                                                 |
-| `url_fetch`                    | asks                   | runs                           | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
-| `execute_code`                 | asks                   | runs                           | execute, not reversible, createsEgressPath, autoInReadOnlyMode                   |
-| `run_command`                  | asks                   | asks                           | execute, not reversible, acceptsUntrustedContent, createsEgressPath              |
-| `write_file`                   | asks                   | asks                           | write, not reversible                                                            |
-| `create_folder`                | asks                   | asks                           | write, reversible                                                                |
-| `list_files`                   | asks                   | runs                           | read, reversible                                                                 |
-| `render_pages`                 | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
-| `read_file`                    | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
-| `edit_file`                    | asks                   | asks                           | write, not reversible                                                            |
-| `delete_file`                  | asks                   | asks                           | delete, not reversible                                                           |
-| `create_office_file`           | asks                   | asks                           | write, reversible                                                                |
-| `generate_image`               | asks                   | asks                           | write, reversible                                                                |
-| `edit_image`                   | asks                   | asks                           | write, reversible                                                                |
-| `skill`                        | asks                   | runs                           | read, reversible                                                                 |
-| `read_tool_result`             | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
-| `load_connector_tools`         | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
-| `save_memory`                  | asks                   | asks                           | write, reversible                                                                |
-| `search_memory`                | asks                   | runs                           | read, reversible                                                                 |
-| `forget_memory`                | asks                   | asks                           | delete, not reversible                                                           |
-| `search_files`                 | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
-| `open_file`                    | asks                   | runs                           | read, reversible, acceptsUntrustedContent                                        |
-| `create_schedule`              | asks                   | asks                           | write, reversible                                                                |
-| `draft_plugin`                 | asks                   | runs                           | read, reversible                                                                 |
-| `agi_work`                     | asks                   | asks                           | write, reversible                                                                |
-| `device_read_file`             | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_list_folder`           | asks                   | asks                           | read, reversible                                                                 |
-| `device_find_files`            | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_search_text`           | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_write_file`            | asks                   | asks                           | write, not reversible                                                            |
-| `device_edit_file`             | asks                   | asks                           | write, not reversible                                                            |
-| `device_run_command`           | asks                   | asks                           | execute, not reversible, acceptsUntrustedContent, createsEgressPath              |
-| `device_start_command`         | asks                   | asks                           | execute, not reversible, acceptsUntrustedContent, createsEgressPath              |
-| `device_command_output`        | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_command_stop`          | asks                   | asks                           | write, reversible                                                                |
-| `device_screenshot`            | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_zoom`                  | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_move`                  | asks                   | asks                           | write, reversible                                                                |
-| `device_scroll`                | asks                   | asks                           | write, reversible                                                                |
-| `device_wait`                  | asks                   | asks                           | write, reversible                                                                |
-| `device_open_app`              | asks                   | asks                           | write, reversible                                                                |
-| `device_click`                 | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_drag`                  | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_type`                  | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_key`                   | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_browser_read_page`     | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_browser_screenshot`    | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_browser_console`       | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_browser_network`       | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_browser_navigate`      | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_browser_click`         | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_browser_type`          | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `device_browser_download`      | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_read_page`            | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `browser_screenshot`           | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `browser_console`              | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `browser_network`              | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `browser_navigate`             | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_open_tab`             | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_click`                | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_type`                 | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_download`             | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_find`                 | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `browser_fill_form`            | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_history`              | asks                   | asks                           | external_send, not reversible, createsEgressPath                                 |
-| `browser_stop`                 | asks                   | asks                           | write, not reversible, createsEgressPath                                         |
-| `browser_list_tabs`            | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `agi_reconnect`                | asks                   | runs                           | read, reversible                                                                 |
-| `device_calendar_events`       | asks                   | asks                           | read, reversible, acceptsUntrustedContent                                        |
-| `device_calendar_availability` | asks                   | asks                           | read, reversible                                                                 |
-| `device_calendar_create_event` | asks                   | asks                           | write, reversible                                                                |
-| `device_reminder_create`       | asks                   | asks                           | write, reversible                                                                |
+| Tool                           | Under `ask_every_time` | Under `auto_approve_read_only` | Under `autonomous` | Declared metadata (`tool-metadata.ts`)                                           |
+| ------------------------------ | ---------------------- | ------------------------------ | ------------------ | -------------------------------------------------------------------------------- |
+| `web_search`                   | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
+| `search_maps`                  | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `search_images`                | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
+| `show_translation`             | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `world_time`                   | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `convert_currency`             | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `create_quiz`                  | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `get_stock_quote`              | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `get_weather`                  | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `search_places`                | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
+| `ask_clarifying_questions`     | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `plan_itinerary`               | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `compare_products`             | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `render_answer_ui`             | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `url_fetch`                    | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent, createsEgressPath, autoInReadOnlyMode |
+| `execute_code`                 | asks                   | runs                           | runs               | execute, not reversible, createsEgressPath, autoInReadOnlyMode, workspaceOnly    |
+| `run_command`                  | asks                   | asks                           | runs               | execute, not reversible, acceptsUntrustedContent, createsEgressPath              |
+| `write_file`                   | asks                   | asks                           | runs               | write, not reversible, workspaceOnly                                             |
+| `create_folder`                | asks                   | asks                           | runs               | write, reversible, workspaceOnly                                                 |
+| `list_files`                   | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `render_pages`                 | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
+| `read_file`                    | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
+| `edit_file`                    | asks                   | asks                           | runs               | write, not reversible, workspaceOnly                                             |
+| `delete_file`                  | asks                   | asks                           | asks               | delete, not reversible                                                           |
+| `create_office_file`           | asks                   | asks                           | runs               | write, reversible                                                                |
+| `generate_image`               | asks                   | asks                           | runs               | write, reversible                                                                |
+| `edit_image`                   | asks                   | asks                           | runs               | write, reversible                                                                |
+| `skill`                        | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `read_tool_result`             | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
+| `load_connector_tools`         | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
+| `save_memory`                  | asks                   | asks                           | runs               | write, reversible                                                                |
+| `search_memory`                | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `forget_memory`                | asks                   | asks                           | asks               | delete, not reversible                                                           |
+| `search_files`                 | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
+| `open_file`                    | asks                   | runs                           | runs               | read, reversible, acceptsUntrustedContent                                        |
+| `create_schedule`              | asks                   | asks                           | runs               | write, reversible                                                                |
+| `draft_plugin`                 | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `agi_work`                     | asks                   | asks                           | runs               | write, reversible                                                                |
+| `device_read_file`             | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_list_folder`           | asks                   | asks                           | asks               | read, reversible                                                                 |
+| `device_find_files`            | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_search_text`           | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_write_file`            | asks                   | asks                           | asks               | write, not reversible                                                            |
+| `device_edit_file`             | asks                   | asks                           | asks               | write, not reversible                                                            |
+| `device_run_command`           | asks                   | asks                           | asks               | execute, not reversible, acceptsUntrustedContent, createsEgressPath              |
+| `device_start_command`         | asks                   | asks                           | asks               | execute, not reversible, acceptsUntrustedContent, createsEgressPath              |
+| `device_command_output`        | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_command_stop`          | asks                   | asks                           | asks               | write, reversible                                                                |
+| `device_screenshot`            | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_zoom`                  | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_move`                  | asks                   | asks                           | asks               | write, reversible                                                                |
+| `device_scroll`                | asks                   | asks                           | asks               | write, reversible                                                                |
+| `device_wait`                  | asks                   | asks                           | asks               | write, reversible                                                                |
+| `device_open_app`              | asks                   | asks                           | asks               | write, reversible                                                                |
+| `device_click`                 | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_drag`                  | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_type`                  | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_key`                   | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_browser_read_page`     | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_browser_screenshot`    | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_browser_console`       | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_browser_network`       | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_browser_navigate`      | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_browser_click`         | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_browser_type`          | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `device_browser_download`      | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_read_page`            | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `browser_screenshot`           | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `browser_console`              | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `browser_network`              | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `browser_navigate`             | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_open_tab`             | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_click`                | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_type`                 | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_download`             | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_find`                 | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `browser_fill_form`            | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_history`              | asks                   | asks                           | asks               | external_send, not reversible, createsEgressPath                                 |
+| `browser_stop`                 | asks                   | asks                           | asks               | write, not reversible, createsEgressPath                                         |
+| `browser_list_tabs`            | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `agi_reconnect`                | asks                   | runs                           | runs               | read, reversible                                                                 |
+| `device_calendar_events`       | asks                   | asks                           | asks               | read, reversible, acceptsUntrustedContent                                        |
+| `device_calendar_availability` | asks                   | asks                           | asks               | read, reversible                                                                 |
+| `device_calendar_create_event` | asks                   | asks                           | asks               | write, reversible                                                                |
+| `device_reminder_create`       | asks                   | asks                           | asks               | write, reversible                                                                |
 
 `load_connector_tools` exposes input schemas from the connected-tool catalog
 already available to the turn. It does not call a connected app or change its
@@ -184,10 +191,18 @@ permission.
 
 A connector or MCP tool forces `approvalMode: 'manual'` on the whole turn. An
 undeclared one resolves to `UNKNOWN_TOOL_METADATA`, an irreversible write with
-egress, which no policy auto-approves, so it asks under every policy. The three
-GitHub built-ins are declared, so `get_pull_request_diff` runs under
+egress, which asks under `ask_every_time` and `auto_approve_read_only` and runs
+under `autonomous` only while it stays below the critical tier. The three GitHub
+built-ins are declared, so `get_pull_request_diff` runs under
 `auto_approve_read_only` while `post_issue_comment` and
-`post_pull_request_review` ask under every policy.
+`post_pull_request_review` never run unasked under the two stricter policies and
+run under `autonomous`.
+
+A send is rated high, not critical, so its card offers Always allow and a saved
+Always allow is honoured wherever `decisionTimeConnectorLevel` decides: the
+tool loop (also when an approval or resume re-enters it), research, voice and
+scheduled runs. Only a
+critical tool is refused a standing allow and asks on every call.
 
 The `device_*` steps run on the user's own computer through the desktop app. On
 a turn that carries a device host they pass at rank 2 and the desktop asks
@@ -198,7 +213,12 @@ screen or a signed-in page is declared `readsPrivateData`, so offering it counts
 as a reachable sensitive source for the trifecta check.
 
 `write_file` / `create_folder` / `create_office_file` / `execute_code` act inside
-the conversation's own E2B sandbox workspace, not on the user's device. The
+the conversation's own E2B sandbox workspace, not on the user's device.
+Attachments and stored files reach that workspace as copies, and a file
+changed there comes back as a new download, so a `workspaceOnly` tool is rated medium
+risk and its approval card does not carry the cannot-be-undone notice. A
+connector tool that shares one of these names is not workspace-confined and
+keeps its destructive rating. The
 three Memory tools are offered only on the web, desktop and mobile apps and the
 Chrome extension, only while Memory is on and the chat is not temporary. A
 memory the model saves passes the same write admission and never-remember list
@@ -210,7 +230,9 @@ reads worse than the reality.
 
 Escalates auto-approval to a human ask when all three hold at once: untrusted
 content in context (U) + a sensitive source reachable (S) + the pending call
-creates an egress path (E). Documented in-file (`tool-call-gate.ts`) as a
+creates an egress path (E). Under `autonomous` the E leg is narrower: an outward
+send (`external_send`) or a tool with no metadata, so sandbox code, search and
+page fetches run after untrusted content there. Documented in-file (`tool-call-gate.ts`) as a
 mitigation, not a proof. The limits are published verbatim on `/agent-permissions`
 because a security reviewer will find them anyway:
 
@@ -218,6 +240,20 @@ because a security reviewer will find them anyway:
   image the user attached, a project knowledge file, or connector context the user
   selected. Text the user **pasted is not counted**, a real injection vector the
   heuristic does not see.
+- A skill that ships with the platform (the bundled catalog filtered by the
+  `skills-lock.json` audience manifest, or an operator skill layer) does not raise U. A skill installed from the
+  directory or uploaded by an account raises U when the model loads it through
+  the `skill` tool. Every skill body stays
+  fenced as untrusted text in the prompt either way.
+- Pages rendered from a deliverable this turn's own code created do not raise
+  U. Pages of any other file, an upload or a file from an earlier turn, do.
+- Both provenances are read in the live turn only. A resumed or later turn
+  re-derives U from the transcript by tool name, so there `render_pages` still
+  counts and a third-party `skill` does not, and a call batched beside the
+  `skill` load is gated before that load runs.
+- Code output is not counted as U, although the chat sandbox can fetch from
+  its allowlisted package and GitHub hosts. A file such code downloads and the
+  same turn renders is therefore not counted either.
 - S is derived from the offered catalog, not from what was actually read, so it
   over-triggers rather than under-triggers (deliberate).
 - E is per-tool metadata, so an MCP server that exfiltrates through an undeclared

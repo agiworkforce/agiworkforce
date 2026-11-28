@@ -69,6 +69,19 @@ describe('resolveToolLoopPolicy', () => {
     });
   });
 
+  it('gives a high-effort chat turn a deeper loop so a file build is not cut at ten steps', () => {
+    const withEffort = (effort: string): ProcessedRequest =>
+      ({
+        ...processed('chat'),
+        llmRequest: { effort },
+      }) as unknown as ProcessedRequest;
+    expect(resolveToolLoopPolicy(withEffort('medium'), {}).maxSteps).toBe(10);
+    expect(resolveToolLoopPolicy(withEffort('high'), {}).maxSteps).toBe(20);
+    expect(resolveToolLoopPolicy(withEffort('xhigh'), {}).maxSteps).toBe(30);
+    expect(resolveToolLoopPolicy(withEffort('max'), {}).maxSteps).toBe(40);
+    expect(resolveToolLoopPolicy(withEffort('max'), { maxSteps: 3 }).maxSteps).toBe(3);
+  });
+
   it('gives paid AGI Work a deeper loop with headroom under the five-minute function limit', () => {
     expect(resolveToolLoopPolicy(processed('agiwork'), {})).toEqual({
       maxSteps: 100,

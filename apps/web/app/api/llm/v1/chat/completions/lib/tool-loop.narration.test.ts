@@ -273,6 +273,29 @@ describe('runToolLoop, text before a tool call becomes a narration line', () => 
     await turn.done;
   });
 
+  it('releases an emphasis-marked opening as the answer instead of showing its markup live', async () => {
+    const turn = watch(fileCreationTurn());
+    turn.provider.push(chunk({ content: '**Spend one day in old Tokyo, one in Harajuku and Sh' }));
+    await settle();
+    expect(answerContent(turn.seen())).toBe('**Spend one day in old Tokyo, one in Harajuku and Sh');
+    expect(narrationEvents(turn.seen())).toEqual([]);
+    turn.provider.push(chunk({}, 'stop'));
+    turn.provider.close();
+    await turn.done;
+  });
+
+  it('shows only whole words of a held opening in the live line', async () => {
+    const turn = watch(fileCreationTurn());
+    turn.provider.push(chunk({ content: 'I will build the dec' }));
+    await settle();
+    expect(narrationEvents(turn.seen()).map((event) => event['summary'])).toEqual([
+      'I will build the',
+    ]);
+    turn.provider.push(chunk({}, 'stop'));
+    turn.provider.close();
+    await turn.done;
+  });
+
   it('leaves other surfaces streaming as before', async () => {
     const processed = { ...fileCreationTurn(), chatSurface: 'cli' as const } as ProcessedRequest;
     const output = await run(processed, [

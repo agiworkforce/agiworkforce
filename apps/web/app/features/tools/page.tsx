@@ -95,8 +95,8 @@ export default function FeaturesToolsPage() {
               </h2>
             </div>
             <Prose>
-              Under {ACCOUNT_DEFAULT.label}, eligible reads, searches, and sandboxed code run on
-              their own, while destructive actions and connector tools AGI does not know still ask.
+              Under {ACCOUNT_DEFAULT.label}, every tool runs on its own except one that spends money
+              or deletes what cannot be undone, and a send right after untrusted content.
               {CONNECTORS_RELEASED ? null : ` ${CONNECTORS_COMING_SOON_DETAIL}`}
             </Prose>
             <Ledger
@@ -121,7 +121,7 @@ export default function FeaturesToolsPage() {
                 {
                   label: 'Unknown tools',
                   value:
-                    'A connector or MCP tool AGI has not classified is treated as an irreversible write that can send data out, so no account default runs it on its own.',
+                    'A connector or MCP tool AGI has not classified is treated as an irreversible write that can send data out. Only the most permissive account default runs it on its own, and not when its name reads as spending money or its server marks it destructive.',
                 },
                 {
                   label: 'Escalation',

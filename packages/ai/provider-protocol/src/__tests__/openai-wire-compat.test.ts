@@ -321,6 +321,43 @@ describe('OpenAIWireAssembler streaming', () => {
     });
   });
 
+  it('registers the page a native web_fetch read as a url_fetch source, so its [n] marker can link', () => {
+    const assembler = new OpenAIWireAssembler({
+      model: FIXTURE_MODEL_ID,
+      now: NOW,
+      wireMode: 'legacy-web',
+    });
+
+    const completed = assembler.sseChunks({
+      type: 'server-tool-result',
+      toolUseId: 'wf_3',
+      payload: {
+        type: 'web_fetch_tool_result',
+        tool_use_id: 'wf_3',
+        content: {
+          type: 'web_fetch_result',
+          url: 'https://www.python.org/downloads/',
+          content: { type: 'document', title: 'Download Python' },
+        },
+      },
+    });
+
+    expect((completed[1] as { choices: Array<{ delta: unknown }> }).choices[0]?.delta).toEqual({
+      x_search_results: {
+        tool: 'url_fetch',
+        tool_use_id: 'wf_3',
+        content: [
+          {
+            type: 'web_search_result',
+            url: 'https://www.python.org/downloads/',
+            title: 'Download Python',
+            encrypted_content: '',
+          },
+        ],
+      },
+    });
+  });
+
   it('closes a native web_fetch tool call as failed for a web_fetch_tool_result_error', () => {
     const assembler = new OpenAIWireAssembler({
       model: FIXTURE_MODEL_ID,

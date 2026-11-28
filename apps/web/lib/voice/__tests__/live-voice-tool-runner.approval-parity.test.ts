@@ -41,11 +41,12 @@ function voiceDb(
   saved: readonly Record<string, string>[] = [],
   grants: readonly Record<string, string>[] = [],
   temporary = false,
+  settings: Record<string, unknown> = {},
 ): DatabaseAdapter {
   const query = vi.fn(async (sql: string) => {
     if (sql.includes('connector_tool_session_grants')) return grants;
     if (sql.includes('connector_tool_permissions')) return saved;
-    if (sql.includes('user_settings')) return [{ settings: {} }];
+    if (sql.includes('user_settings')) return [{ settings }];
     if (sql.includes('web_conversations')) return [{ is_temporary: temporary }];
     return [];
   });
@@ -98,9 +99,11 @@ describe('a live voice connector approval', () => {
     });
   });
 
-  it('retains voice approval for an explicitly empty hosted write', async () => {
+  it('retains voice approval for an explicitly empty hosted write where writes ask', async () => {
     const result = await handleLiveVoiceToolCall({
-      db: voiceDb(),
+      db: voiceDb([], [], false, {
+        'tool-approvals': { defaultPolicy: 'auto_approve_read_only' },
+      }),
       userId: 'user-1',
       organizationId: null,
       conversationId: CONVERSATION_ID,
@@ -115,6 +118,23 @@ describe('a live voice connector approval', () => {
     expect(result.status).toBe('approval_required');
   });
 
+  it('writes in the chat sandbox without asking under Run actions without asking', async () => {
+    const result = await handleLiveVoiceToolCall({
+      db: voiceDb(),
+      userId: 'user-1',
+      organizationId: null,
+      conversationId: CONVERSATION_ID,
+      modelId: 'voice-backend',
+      offeredTools: ['write_file'],
+      call: {
+        callId: 'sandbox-write',
+        name: 'write_file',
+        arguments: '{"path":"draft.txt","content":""}',
+      },
+    });
+    expect(result.status).not.toBe('approval_required');
+  });
+
   it('carries the risk and reversibility review a typed approval card shows', async () => {
     const result = await call(voiceDb(), POST_COMMENT);
 
@@ -123,7 +143,7 @@ describe('a live voice connector approval', () => {
       approval: {
         callId: 'call-1',
         name: POST_COMMENT,
-        review: { risk_tier: 'critical', destructive: true, approval_scopes: ['once'] },
+        review: { risk_tier: 'high', destructive: true, approval_scopes: ['once'] },
       },
     });
     expect(mocks.connectorCall).not.toHaveBeenCalled();

@@ -124,6 +124,23 @@ function consume(generator: AsyncGenerator<Uint8Array>): {
 const ANSWER_OPENING = 'first\n\n';
 const ANSWER_OPENING_WIRE = JSON.stringify({ content: ANSWER_OPENING }).slice(1, -1);
 
+function reasoningText(output: string): string {
+  return output
+    .split('\n')
+    .filter((line) => line.startsWith('data: ') && !line.includes('[DONE]'))
+    .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>)
+    .map(
+      (frame) =>
+        (frame['choices'] as Array<{ delta?: Record<string, unknown> }> | undefined)?.[0]?.delta?.[
+          'x_agent_event'
+        ] as { event?: Record<string, unknown> } | undefined,
+    )
+    .map((envelope) => envelope?.event)
+    .filter((event) => event?.['type'] === 'reasoning-delta')
+    .map((event) => String(event?.['delta'] ?? ''))
+    .join('');
+}
+
 function occurrences(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1;
 }
@@ -165,7 +182,7 @@ describe('runToolLoop, provider lines reach the client while the step is still r
     expect(output.indexOf(ANSWER_OPENING_WIRE)).toBeLessThan(output.indexOf('"content":"second"'));
   });
 
-  it('fails over without leaking a leading thinking trace that was held from the client', async () => {
+  it('shows a held first attempt thinking live, then fails over without forwarding its raw trace', async () => {
     const provider = openStream();
     mockBuildToolLoopStream
       .mockResolvedValueOnce(provider.stream)
@@ -176,6 +193,10 @@ describe('runToolLoop, provider lines reach the client while the step is still r
     provider.push(chunk({ content: THINKING_OPEN }));
     provider.push(chunk({ content: 'weighing the options' }));
     await settle();
+
+    expect(reasoningText(reader.seen())).toBe('weighing the options');
+    expect(reader.seen()).not.toContain('"content":"weighing the options"');
+
     provider.fail(new Error('provider dropped the connection'));
     await reader.done;
 
@@ -185,8 +206,32 @@ describe('runToolLoop, provider lines reach the client while the step is still r
     });
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
     expect(reader.seen()).toContain('"content":"rescued"');
-    expect(reader.seen()).not.toContain('weighing the options');
+    expect(reader.seen()).not.toContain('"content":"weighing the options"');
+    expect(reader.seen()).not.toContain(`"content":"${THINKING_OPEN}"`);
     expect(reader.seen()).not.toContain('x_stream_error');
+  });
+
+  it('shows thinking while the first step is held for a failover, before any answer text', async () => {
+    const provider = openStream();
+    mockBuildToolLoopStream.mockResolvedValueOnce(provider.stream);
+    const failover = rotatedOncePlan();
+
+    const reader = consume(runToolLoop(makeProcessed(), { approvalMode: 'auto', failover }));
+    provider.push(chunk({ content: `${THINKING_OPEN}Laying out the board` }));
+    await settle();
+    provider.push(chunk({ content: ' and the score counter' }));
+    await settle();
+
+    expect(reasoningText(reader.seen())).toBe('Laying out the board and the score counter');
+
+    provider.push(chunk({ content: '</thinking>Here is the game.' }));
+    provider.push(chunk({}, 'stop'));
+    provider.close();
+    await reader.done;
+
+    expect(reasoningText(reader.seen())).toBe('Laying out the board and the score counter');
+    expect(reader.seen()).toContain('Here is the game.');
+    expect(failover.next).not.toHaveBeenCalled();
   });
 
   it('emits a canonical reasoning-delta agent event for text inside a thinking block', async () => {

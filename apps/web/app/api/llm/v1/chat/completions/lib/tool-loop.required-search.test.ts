@@ -878,6 +878,45 @@ describe('runToolLoop, required web search', () => {
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
     expect(output).toContain('An ordinary answer');
   });
+
+  it('shows the thinking live while a required search step is still held', async () => {
+    const encoder = new TextEncoder();
+    let provider!: ReadableStreamDefaultController<Uint8Array>;
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          provider = controller;
+        },
+      }),
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(groundedAnswerStep('Per Reuters, ...'));
+    const decoder = new TextDecoder();
+    let output = '';
+    const done = (async () => {
+      for await (const value of runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      )) {
+        output += decoder.decode(value);
+      }
+    })();
+    provider.enqueue(encoder.encode(chunk({ content: '<thinking>Finding the headline' })));
+    for (let tick = 0; tick < 6; tick += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const reasoningNow = agentEventsOf(output)
+      .filter((event) => event['type'] === 'reasoning-delta')
+      .map((event) => event['delta'])
+      .join('');
+    expect(reasoningNow).toBe('Finding the headline');
+    expect(output).not.toContain('"content":"<thinking>');
+
+    provider.enqueue(encoder.encode(chunk({ content: '</thinking>From memory, ...' })));
+    provider.enqueue(encoder.encode(chunk({}, 'stop')));
+    provider.close();
+    await done;
+    expect(output).not.toContain('From memory');
+    expect(output).toContain('Per Reuters');
+  });
 });
 
 describe('runToolLoop, a declined required search beside other work', () => {

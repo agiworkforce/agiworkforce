@@ -400,6 +400,44 @@ describe('managed Cloud Skill tool loop', () => {
     expect(output).toContain('Unknown skill: nowhere-skill');
   });
 
+  it('refuses a Word skill load on a text-files-only plan with a plain result, not an error', async () => {
+    const wordDirectory = join(root, 'document-creation');
+    await mkdir(wordDirectory, { recursive: true });
+    await writeFile(
+      join(wordDirectory, 'SKILL.md'),
+      [
+        '---',
+        'name: document-creation',
+        'description: Make Word documents.',
+        'formats: [docx]',
+        '---',
+        '',
+        'Build the docx with the office file tool.',
+      ].join('\n'),
+      'utf-8',
+    );
+    resetManagedSkillCatalogCacheForTests();
+    provider.stream
+      .mockResolvedValueOnce(toolCallStream('document-creation'))
+      .mockResolvedValueOnce(finalAnswerStream('That needs a paid plan.'));
+    const processed = {
+      ...makeProcessed(root, false),
+      subscriptionTier: 'free',
+    } as ProcessedRequest;
+    processed.llmRequest.tools = [createSkillToolDefinition()];
+
+    const output = await collect(runToolLoop(processed, { approvalMode: 'auto' }));
+
+    expect(output).toContain('need a paid plan');
+    expect(output).not.toContain('Build the docx with the office file tool');
+    expect(output).not.toContain('Unknown skill');
+    expect(activityEvents(output)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'tool-execution-end', name: 'skill', isError: false }),
+      ]),
+    );
+  });
+
   it('refuses a hallucinated skill call when the server did not offer the tool', async () => {
     provider.stream
       .mockResolvedValueOnce(toolCallStream('design-review'))
