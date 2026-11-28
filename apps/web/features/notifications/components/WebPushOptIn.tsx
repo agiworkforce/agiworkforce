@@ -49,8 +49,6 @@ export function WebPushOptIn() {
 
     let active = true;
     void (async () => {
-      await registerNotificationWorker();
-
       const permission = readNotificationPermission();
       if (permission === 'granted') {
         await syncExistingSubscription();
@@ -59,7 +57,9 @@ export function WebPushOptIn() {
       if (permission === 'denied' || wasDismissed()) return;
 
       const publicKey = await fetchVapidPublicKey();
-      if (active && publicKey) setOffered(true);
+      if (!publicKey) return;
+      await registerNotificationWorker();
+      if (active) setOffered(true);
     })();
 
     return () => {

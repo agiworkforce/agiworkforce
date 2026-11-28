@@ -111,6 +111,17 @@ describe('notifyAgentRunEvent, in-app feed', () => {
   });
 });
 
+describe('notifyAgentRunEvent, wording of a failed run', () => {
+  it.each([
+    ['agiwork', 'Work task failed', 'Your Work task stopped before it finished.'],
+    ['research', 'Research failed', 'Your research stopped before it finished.'],
+  ])('names what failed for a %s run', async (workMode, title, message) => {
+    await notifyAgentRunEvent(callerDb, { ...notice, event: 'failed', toolName: null, workMode });
+
+    expect(mocks.record.mock.calls[0]?.[1]).toMatchObject({ title, message });
+  });
+});
+
 describe('notifyAgentRunEvent, consent', () => {
   it('sends when the account has expressed no preference', async () => {
     await expect(notifyAgentRunEvent(callerDb, notice)).resolves.toEqual({ pushed: true });

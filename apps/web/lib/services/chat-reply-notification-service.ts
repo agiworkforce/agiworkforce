@@ -14,8 +14,8 @@ export interface ChatReplyRun {
   workMode: string;
 }
 
-export function isFinishedChatReply(run: ChatReplyRun, event: string): boolean {
-  return event === 'completed' && run.workMode === 'chat';
+export function isChatReply(run: ChatReplyRun): boolean {
+  return run.workMode === 'chat';
 }
 
 export function isPhoneChatReply(

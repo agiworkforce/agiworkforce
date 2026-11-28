@@ -296,6 +296,7 @@ describe('terminal cloud agent notifications across the real termination order',
       userId: 'user-1',
       runId: RUN_ID,
       event: 'completed',
+      workMode: 'agiwork',
     });
   });
 
