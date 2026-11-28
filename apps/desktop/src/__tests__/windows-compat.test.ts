@@ -214,7 +214,7 @@ describe('SettingsStore, Windows-relevant defaults', () => {
 
     useSettingsStore.getState().setAllowedDirectories([]);
 
-    const windowsPath = 'C:\\Users\\nagul\\projects';
+    const windowsPath = 'C:\\Users\\someone\\projects';
     useSettingsStore.getState().addAllowedDirectory(windowsPath);
 
     const dirs = useSettingsStore.getState().allowedDirectories;
@@ -226,28 +226,28 @@ describe('SettingsStore, Windows-relevant defaults', () => {
 
 describe('File path handling, Windows backslash paths', () => {
   it('Windows absolute path with drive letter is a valid string', () => {
-    const winPath = 'C:\\Users\\nagul\\OneDrive\\Desktop\\agiworkforce';
+    const winPath = 'C:\\Users\\someone\\OneDrive\\Desktop\\agiworkforce';
     expect(winPath).toMatch(/^[A-Z]:\\/i);
   });
 
   it('path with mixed separators can be normalised to forward slashes', () => {
-    const winPath = 'C:\\Users\\nagul\\projects\\my-app\\src';
+    const winPath = 'C:\\Users\\someone\\projects\\my-app\\src';
     const normalised = winPath.replace(/\\/g, '/');
-    expect(normalised).toBe('C:/Users/nagul/projects/my-app/src');
+    expect(normalised).toBe('C:/Users/someone/projects/my-app/src');
   });
 
   it('basename extraction works for Windows paths', () => {
-    const winPath = 'C:\\Users\\nagul\\Documents\\report.pdf';
+    const winPath = 'C:\\Users\\someone\\Documents\\report.pdf';
     const basename = winPath.split('\\').pop();
     expect(basename).toBe('report.pdf');
   });
 
   it('dirname extraction works for Windows paths', () => {
-    const winPath = 'C:\\Users\\nagul\\Documents\\report.pdf';
+    const winPath = 'C:\\Users\\someone\\Documents\\report.pdf';
     const parts = winPath.split('\\');
     parts.pop();
     const dirname = parts.join('\\');
-    expect(dirname).toBe('C:\\Users\\nagul\\Documents');
+    expect(dirname).toBe('C:\\Users\\someone\\Documents');
   });
 
   it('UNC path (network share) is a valid string representation', () => {
@@ -288,7 +288,7 @@ describe('File path handling, Windows backslash paths', () => {
     const mockRead = vi.mocked(readTextFile);
     mockRead.mockResolvedValueOnce('file contents');
 
-    const winPath = 'C:\\Users\\nagul\\config.json';
+    const winPath = 'C:\\Users\\someone\\config.json';
     const contents = await readTextFile(winPath);
 
     expect(mockRead).toHaveBeenCalledWith(winPath);
@@ -300,7 +300,7 @@ describe('File path handling, Windows backslash paths', () => {
     const mockWrite = vi.mocked(writeTextFile);
     mockWrite.mockResolvedValueOnce(undefined);
 
-    const winPath = 'C:\\Users\\nagul\\output.txt';
+    const winPath = 'C:\\Users\\someone\\output.txt';
     await writeTextFile(winPath, 'hello windows');
 
     expect(mockWrite).toHaveBeenCalledWith(winPath, 'hello windows');
@@ -427,13 +427,13 @@ describe('Terminal, Windows shell types via terminalStore', () => {
 
     let sessionId: string | undefined;
     await act(async () => {
-      sessionId = await terminal.createSession('powershell', 'C:\\Users\\nagul');
+      sessionId = await terminal.createSession('powershell', 'C:\\Users\\someone');
     });
 
     expect(sessionId).toBe('win-session-pwsh-001');
     expect(mockInvoke).toHaveBeenCalledWith('terminal_create_session', {
       shellType: 'powershell',
-      cwd: 'C:\\Users\\nagul',
+      cwd: 'C:\\Users\\someone',
     });
   });
 
@@ -588,18 +588,18 @@ describe('Plugin mocks, Windows path integration', () => {
   it('plugin-dialog open returns a Windows file path', async () => {
     const { open } = await import('@tauri-apps/plugin-dialog');
     const mockOpen = vi.mocked(open);
-    mockOpen.mockResolvedValueOnce('C:\\Users\\nagul\\Documents\\report.pdf');
+    mockOpen.mockResolvedValueOnce('C:\\Users\\someone\\Documents\\report.pdf');
 
     const result = await open({ multiple: false, directory: false });
 
-    expect(result).toBe('C:\\Users\\nagul\\Documents\\report.pdf');
+    expect(result).toBe('C:\\Users\\someone\\Documents\\report.pdf');
     expect(result as string).toMatch(/^C:\\/);
   });
 
   it('plugin-dialog open returns multiple Windows file paths', async () => {
     const { open } = await import('@tauri-apps/plugin-dialog');
     const mockOpen = vi.mocked(open);
-    const files = ['C:\\Users\\nagul\\a.txt', 'C:\\Users\\nagul\\b.txt'];
+    const files = ['C:\\Users\\someone\\a.txt', 'C:\\Users\\someone\\b.txt'];
     mockOpen.mockResolvedValueOnce(files);
 
     const result = await open({ multiple: true });
@@ -612,11 +612,11 @@ describe('Plugin mocks, Windows path integration', () => {
   it('plugin-dialog save returns a Windows save path', async () => {
     const { save } = await import('@tauri-apps/plugin-dialog');
     const mockSave = vi.mocked(save);
-    mockSave.mockResolvedValueOnce('C:\\Users\\nagul\\Desktop\\output.json');
+    mockSave.mockResolvedValueOnce('C:\\Users\\someone\\Desktop\\output.json');
 
-    const result = await save({ defaultPath: 'C:\\Users\\nagul\\Desktop\\output.json' });
+    const result = await save({ defaultPath: 'C:\\Users\\someone\\Desktop\\output.json' });
 
-    expect(result).toBe('C:\\Users\\nagul\\Desktop\\output.json');
+    expect(result).toBe('C:\\Users\\someone\\Desktop\\output.json');
     expect(result).toContain('Desktop');
   });
 
@@ -653,8 +653,8 @@ describe('Plugin mocks, Windows path integration', () => {
     const mockMkdir = vi.mocked(mkdir);
     mockMkdir.mockResolvedValueOnce(undefined);
 
-    await mkdir('C:\\Users\\nagul\\new-folder', { recursive: true });
-    expect(mockMkdir).toHaveBeenCalledWith('C:\\Users\\nagul\\new-folder', { recursive: true });
+    await mkdir('C:\\Users\\someone\\new-folder', { recursive: true });
+    expect(mockMkdir).toHaveBeenCalledWith('C:\\Users\\someone\\new-folder', { recursive: true });
   });
 
   it('plugin-fs readDir lists files at a Windows directory path', async () => {
@@ -666,8 +666,8 @@ describe('Plugin mocks, Windows path integration', () => {
     ];
     mockReadDir.mockResolvedValueOnce(entries as never);
 
-    const result = await readDir('C:\\Users\\nagul\\Documents');
-    expect(mockReadDir).toHaveBeenCalledWith('C:\\Users\\nagul\\Documents');
+    const result = await readDir('C:\\Users\\someone\\Documents');
+    expect(mockReadDir).toHaveBeenCalledWith('C:\\Users\\someone\\Documents');
     expect(result).toHaveLength(2);
     expect(result[0]).toMatchObject({ name: 'file1.txt' });
   });
@@ -677,8 +677,8 @@ describe('Plugin mocks, Windows path integration', () => {
     const mockRemove = vi.mocked(remove);
     mockRemove.mockResolvedValueOnce(undefined);
 
-    await remove('C:\\Users\\nagul\\temp\\old-file.log');
-    expect(mockRemove).toHaveBeenCalledWith('C:\\Users\\nagul\\temp\\old-file.log');
+    await remove('C:\\Users\\someone\\temp\\old-file.log');
+    expect(mockRemove).toHaveBeenCalledWith('C:\\Users\\someone\\temp\\old-file.log');
   });
 
   it('plugin-shell open launches a Windows URL in the default browser', async () => {
@@ -695,7 +695,7 @@ describe('Plugin mocks, Windows path integration', () => {
     const mockOpen = vi.mocked(open);
     mockOpen.mockResolvedValueOnce(undefined);
 
-    await open('file:///C:/Users/nagul/Documents');
-    expect(mockOpen).toHaveBeenCalledWith('file:///C:/Users/nagul/Documents');
+    await open('file:///C:/Users/someone/Documents');
+    expect(mockOpen).toHaveBeenCalledWith('file:///C:/Users/someone/Documents');
   });
 });

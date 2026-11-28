@@ -49,10 +49,10 @@ describe('toFolderCandidates', () => {
 
   it('carries the root-relative path as the id so no home directory is uploaded', () => {
     const [candidate] = toFolderCandidates([
-      match({ relativePath: 'src/index.ts', path: '/Users/siddhartha/repo/src/index.ts' }),
+      match({ relativePath: 'src/index.ts', path: '/Users/someone/repo/src/index.ts' }),
     ]);
     expect(candidate?.relativePath).toBe('src/index.ts');
-    expect(candidate?.path).toBe('/Users/siddhartha/repo/src/index.ts');
+    expect(candidate?.path).toBe('/Users/someone/repo/src/index.ts');
   });
 
   it('preserves caller order, which is most-recently-modified first', () => {

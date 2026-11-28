@@ -13,7 +13,7 @@ const readCandidates = (candidates: readonly FolderCandidate[]) =>
 
 function candidate(overrides: Partial<FolderCandidate> = {}): FolderCandidate {
   return {
-    path: '/Users/siddhartha/repo/src/index.ts',
+    path: '/Users/someone/repo/src/index.ts',
     relativePath: 'src/index.ts',
     mimeType: 'text/plain',
     byteCount: 5,

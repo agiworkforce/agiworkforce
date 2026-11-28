@@ -43,7 +43,7 @@ describe('screen steps and the computer.use capability', () => {
     const offered = offeredDeviceStepTools(
       declaration({
         capabilities: ['filesystem.read', 'shell.execute'],
-        roots: [{ id: 'root-1', name: 'Notes', path: '/Users/sid/Notes' }],
+        roots: [{ id: 'root-1', name: 'Notes', path: '/Users/someone/Notes' }],
       }),
     );
     for (const tool of SCREEN_TOOLS) expect(offered).not.toContain(tool);
@@ -232,7 +232,7 @@ describe('phone steps', () => {
   it('keeps each host to its own capabilities', () => {
     const mixed = declaration({
       capabilities: ['shell.execute', 'calendar.read', 'reminders.write'],
-      roots: [{ id: 'root-1', name: 'Notes', path: '/Users/sid/Notes' }],
+      roots: [{ id: 'root-1', name: 'Notes', path: '/Users/someone/Notes' }],
     });
     expect(declarationForHost(mixed, 'phone')).toMatchObject({
       capabilities: ['calendar.read', 'reminders.write'],

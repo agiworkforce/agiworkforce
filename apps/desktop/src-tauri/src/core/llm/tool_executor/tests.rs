@@ -1896,7 +1896,7 @@ fn test_mcp_list_allowed_directories_payload_is_normalized() {
         "content": [
             {
                 "type": "text",
-                "text": "Allowed directories:\n- /Users/sid/Documents\n- /tmp"
+                "text": "Allowed directories:\n- /Users/someone/Documents\n- /tmp"
             }
         ]
     });
@@ -1916,7 +1916,7 @@ fn test_mcp_list_allowed_directories_payload_is_normalized() {
         .expect("directories should be present");
     assert!(directories
         .iter()
-        .any(|value| value.as_str() == Some("/Users/sid/Documents")));
+        .any(|value| value.as_str() == Some("/Users/someone/Documents")));
     assert!(directories
         .iter()
         .any(|value| value.as_str() == Some("/tmp")));

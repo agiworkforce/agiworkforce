@@ -129,8 +129,8 @@ else
 fi
 info "optional: secrets SENTRY_DSN_CLI, SENTRY_AUTH_TOKEN; variables SENTRY_ORG, SENTRY_PROJECT_CLI"
 
-# A release cannot be completed while audit/registers/known-flaws.md has an open row
-# or audit/blockers/ has a file.
+# A release cannot be completed while audit/blockers/ has a file or audit/registers/known-flaws.md
+# has a release-blocking row (D-2026-11-28-31).
 echo ""
 echo "[7/7] Known flaws and release blockers"
 if audit_progress=$(node scripts/check-audit-progress.mjs 2>&1); then

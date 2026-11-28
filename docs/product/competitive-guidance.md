@@ -548,13 +548,12 @@ docs/decisions/README.md                            # governing product decision
 ```
 
 One evidence source lives outside this repository: the owner's clean-room
-research workspace at `/Users/siddhartha/Desktop/reverse-engineer` (dated
+research workspace, a separate `reverse-engineer` folder (dated
 desktop captures of the leaders, build notes and earlier audits). It exists on
 the owner's machine only; where it is absent, work from this repository alone.
 
 - Enter through the README at its root, then one guide in its topics folder.
-  Desktop parity starts at
-  `/Users/siddhartha/Desktop/reverse-engineer/docs/topics/build.md`, Track A.
+  Desktop parity starts at its build guide (docs, topics, build), Track A.
   Read one row and the one capture folder it names; never load the corpus, its
   indexes or its unpacked vendor bundles.
 - Build only from what it marks **Proposed**. **Observed** and **Public

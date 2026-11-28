@@ -75,12 +75,12 @@
       "rule": "Use as a bounded adoption hypothesis only; it does not authorize Jev for permissions, billing, trust, or consequential actions."
     },
     {
-      "path": "/Users/siddhartha/Desktop/AGI/reference-screenshots/claude_reference",
+      "path": "external: Claude reference screenshots (outside the repository)",
       "status": "external-reference-evidence",
       "rule": "Use screenshots and notes for product parity research only. Do not copy proprietary code or assets."
     },
     {
-      "path": "/Users/siddhartha/Desktop/AGI/reference-screenshots/chatgpt_reference",
+      "path": "external: ChatGPT reference screenshots (outside the repository)",
       "status": "external-reference-evidence",
       "rule": "Use screenshots and notes for product parity research only. Do not copy proprietary code or assets."
     }

@@ -6,7 +6,7 @@ import shlex
 import subprocess
 import sys
 
-SMALL_MACHINE_GB = 24
+SMALL_MACHINE_GB = float(os.environ.get("AGI_SMALL_MACHINE_GB", "24"))
 LOCKS = ("heavy-job.sh", "light-job.sh", "heavy.sh", "light.sh")
 RUNNERS = {"pnpm", "npm", "yarn", "bun"}
 HEAVY_SCRIPTS = re.compile(
