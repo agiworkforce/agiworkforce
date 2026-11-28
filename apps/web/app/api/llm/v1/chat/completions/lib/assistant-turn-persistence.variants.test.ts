@@ -255,7 +255,7 @@ describe('persistAssistantTurn, threaded conversations', () => {
     const [sql] = executes().find(([text]) => INSERT.test(text)) as [string, unknown[]?];
     const onConflict = sql.slice(sql.indexOf('on conflict'));
 
-    expect(onConflict).toContain('set content = excluded.content');
+    expect(onConflict).toMatch(/set content = case when [\s\S]*? else excluded\.content end/);
     expect(onConflict).toContain('where web_messages.conversation_id = excluded.conversation_id');
     expect(onConflict).not.toContain('parent_id');
   });

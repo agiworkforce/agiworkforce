@@ -222,6 +222,82 @@ describe('routing', () => {
   });
 });
 
+describe('attachments', () => {
+  it('gives the titler the attached file names beside the message', async () => {
+    scheduleConversationTitleGeneration(
+      scheduleInput(fakeDb(), { attachmentNames: ['q3-budget.xlsx', 'notes.pdf'] }),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const sent = JSON.stringify(streamedRequests[0]);
+    expect(sent).toContain('Attached files: q3-budget.xlsx, notes.pdf');
+  });
+
+  it('titles a message that is only attachments', async () => {
+    scheduleConversationTitleGeneration(
+      scheduleInput(fakeDb(), { content: '', attachmentNames: ['q3-budget.xlsx'] }),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(drainToLlmResponseMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a titler that answers the message', () => {
+  it('sends the message as text to name, not as a request', async () => {
+    scheduleConversationTitleGeneration(scheduleInput(fakeDb()));
+    await new Promise((resolve) => setImmediate(resolve));
+
+    const sent = JSON.stringify(streamedRequests[0]);
+    expect(sent).toContain('<message>\\nhelp me refactor the authentication module please');
+  });
+
+  it.each([
+    'Herons stand still in shallow water. They watch for fish without moving',
+    'Please attach the route brief so I can identify the station you mean',
+  ])('keeps the truncated title when the reply is an answer: %s', async (answer) => {
+    drainToLlmResponseMock.mockResolvedValue({
+      model: 'test.model',
+      content: answer,
+      promptTokens: 12,
+      completionTokens: 24,
+      totalTokens: 36,
+    });
+    const db = fakeDb();
+
+    scheduleConversationTitleGeneration(
+      scheduleInput(db, {
+        content: 'Write a three-line note about herons and save it as heron-note.md',
+      }),
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(drainToLlmResponseMock).toHaveBeenCalledTimes(1);
+    expect(db.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('a title with abbreviations', () => {
+  it.each(['Node.js vs. Deno for scripts', 'U.S. tax filing deadlines'])(
+    'keeps %s',
+    async (title) => {
+      drainToLlmResponseMock.mockResolvedValue({
+        model: 'test.model',
+        content: title,
+        promptTokens: 12,
+        completionTokens: 6,
+        totalTokens: 18,
+      });
+      const db = fakeDb();
+
+      scheduleConversationTitleGeneration(scheduleInput(db));
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(db.executed[0]?.[0]).toBe(title);
+    },
+  );
+});
+
 describe('exact-response cache integration', () => {
   it('leaves the tiny title budget for text when the selected route admits none effort', async () => {
     const model = listCanonicalModels().find(

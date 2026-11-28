@@ -52,13 +52,21 @@ import {
   SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL,
 } from '@/lib/server/assistant-content-edits';
 import { isJsonObject, mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
+import { STOPPED_ASSISTANT_TURN_FINISH_REASON } from './stopped-run-turn';
 
 export const TRUNCATED_ASSISTANT_TURN_REASON = 'stream_cancelled';
+
+// A stopped turn keeps the text the reader had when they pressed Stop. The run
+// goes on generating until it reads the stop, so its own write of the same turn
+// lands later and longer. Only a write that continued the stored text and ran
+// to its end replaces it; a plain Continue's text arrives with the client save.
+const STOPPED_TURN_KEPT_SQL = `(web_messages.metadata ->> 'finishReason' = '${STOPPED_ASSISTANT_TURN_FINISH_REASON}'
+          and not $12::boolean)`;
 
 // parent_id is absent from the on-conflict set-list for the same reason it is
 // in INSERT_MESSAGE_SQL: lineage is decided once, by the insert that created
 // the row. A retry re-asserts the payload, never the tree.
-const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
+export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
          (id, conversation_id, role, content, model, provider, input_tokens, output_tokens, metadata, parent_id)
        select $1::uuid, c.id, 'assistant', $3::text, $4::text, $5::text,
               $6::integer, $7::integer,
@@ -69,12 +77,21 @@ const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
           and c.organization_id is not distinct from $10::uuid
           and c.deleted_at is null
        on conflict (id) do update
-          set content = excluded.content,
+          set content = case when ${STOPPED_TURN_KEPT_SQL}
+                then web_messages.content else excluded.content end,
               model = excluded.model,
               provider = excluded.provider,
               input_tokens = excluded.input_tokens,
               output_tokens = excluded.output_tokens,
-              metadata = ${mergeJsonbObjectSql('web_messages.metadata', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)}
+              metadata = case when ${STOPPED_TURN_KEPT_SQL}
+                then ${mergeJsonbObjectSql(
+                  mergeJsonbObjectSql(
+                    'web_messages.metadata',
+                    ASSISTANT_CONTENT_PRESERVED_METADATA_SQL,
+                  ),
+                  `jsonb_build_object('finishReason', '${STOPPED_ASSISTANT_TURN_FINISH_REASON}'::text, 'truncated', true)`,
+                )}
+                else ${mergeJsonbObjectSql('web_messages.metadata', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)} end
         where web_messages.conversation_id = excluded.conversation_id
           and ${SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}`;
 
@@ -423,6 +440,7 @@ export async function persistAssistantTurn(params: {
     userId,
     threadScope.organizationId,
     parentId,
+    Boolean(seed) && !snapshot.truncated,
   ];
 
   try {

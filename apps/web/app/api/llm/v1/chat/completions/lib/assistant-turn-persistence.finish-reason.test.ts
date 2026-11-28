@@ -186,3 +186,32 @@ describe('reading the finish reason the client was sent', () => {
     ).toBeNull();
   });
 });
+
+describe('which server write may replace a stopped turn', () => {
+  function stoppedTurnParam(): unknown {
+    const insert = db.execute.mock.calls.find(([sql]) => sql.includes('insert into web_messages'));
+    return insert?.[1]?.[11];
+  }
+
+  it('is only a Continue that ran to its end', async () => {
+    const continued = {
+      ...processed,
+      assistantContinuationSeed: 'The capital',
+    } as ProcessedRequest;
+
+    await persistAssistantTurn({ processed: continued, userId: USER_ID, snapshot: snapshot() });
+    expect(stoppedTurnParam()).toBe(true);
+
+    vi.clearAllMocks();
+    await persistAssistantTurn({
+      processed: continued,
+      userId: USER_ID,
+      snapshot: snapshot({ truncated: true }),
+    });
+    expect(stoppedTurnParam()).toBe(false);
+
+    vi.clearAllMocks();
+    await persistAssistantTurn({ processed, userId: USER_ID, snapshot: snapshot() });
+    expect(stoppedTurnParam()).toBe(false);
+  });
+});

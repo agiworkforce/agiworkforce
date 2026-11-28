@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getProviderOffering } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
+import { readPersistedAttachments } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { normalizeMessageMetadata, type ChatMessageRow } from '@/lib/server/neon-chat';
@@ -20,11 +21,13 @@ import {
 import {
   assertParentInConversation,
   conversationIsUnbranched,
+  deleteMessages,
   INSERT_MESSAGE_SQL,
   isHttpError,
   lockConversationThread,
   resolveParentId,
   setActiveLeaf,
+  spliceMessageChildren,
   stampLinearParents,
   type ThreadScope,
 } from './message-thread';
@@ -36,6 +39,30 @@ export interface PersistConversationMessageInput {
   model?: string;
   metadata?: unknown;
   parentId?: string | null;
+  replacesMessageIds?: readonly string[];
+}
+
+async function removeReplacedMessages(
+  tx: DatabaseAdapter,
+  scope: ThreadScope,
+  replacedIds: readonly string[],
+  leafMessageId: string | null,
+): Promise<string | null> {
+  let leafId = leafMessageId;
+  for (const messageId of replacedIds) {
+    const [target] = await tx.query<{ id: string; parent_id: string | null }>(
+      'select id, parent_id from web_messages where id = $1 and conversation_id = $2 and deleted_at is null limit 1',
+      [messageId, scope.conversationId],
+    );
+    if (!target) continue;
+    await spliceMessageChildren(tx, scope.conversationId, target.id, target.parent_id);
+    if (leafId === target.id) {
+      leafId = target.parent_id;
+      await setActiveLeaf(tx, scope, leafId);
+    }
+    await deleteMessages(tx, scope.conversationId, [target.id], scope);
+  }
+  return leafId;
 }
 
 async function markConversationActivated(
@@ -98,9 +125,17 @@ export async function persistConversationMessage(input: {
     parent,
   ];
 
+  const replacedIds = (requestedMessage.replacesMessageIds ?? []).filter(
+    (id) => id !== requestedMessage.id,
+  );
+
   let persisted: ChatMessageRow | undefined;
   try {
-    if (requestedMessage.parentId === undefined && conversation.active_leaf_message_id === null) {
+    if (
+      replacedIds.length === 0 &&
+      requestedMessage.parentId === undefined &&
+      conversation.active_leaf_message_id === null
+    ) {
       [persisted] = await db.query<ChatMessageRow>(INSERT_MESSAGE_SQL, insertParams(null));
     } else {
       persisted = await db.transaction(async (tx) => {
@@ -114,10 +149,16 @@ export async function persistConversationMessage(input: {
         ) {
           await stampLinearParents(tx, scope.conversationId);
         }
+        const leafMessageId = await removeReplacedMessages(
+          tx,
+          scope,
+          replacedIds,
+          lockedLeafMessageId,
+        );
 
         const [inserted] = await tx.query<ChatMessageRow>(
           INSERT_MESSAGE_SQL,
-          insertParams(resolveParentId(requestedMessage.parentId, lockedLeafMessageId)),
+          insertParams(resolveParentId(requestedMessage.parentId, leafMessageId)),
         );
         if (!inserted) {
           await refuseEditedAssistantOverwrite({
@@ -203,6 +244,9 @@ export async function persistConversationMessage(input: {
           userId: scope.userId,
           organizationId: scope.organizationId,
           content: requestedMessage.content,
+          attachmentNames: (readPersistedAttachments(storedMetadata['attachments']) ?? []).map(
+            (attachment) => attachment.name,
+          ),
           expectedCurrentTitle: truncatedTitle,
         });
       }
