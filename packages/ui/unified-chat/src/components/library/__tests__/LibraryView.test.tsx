@@ -90,6 +90,23 @@ describe('shared LibraryView', () => {
     expect(transport.listPage).toHaveBeenCalled();
   });
 
+  it('tells two saves of the same file apart by their time', async () => {
+    const saves = [
+      { ...ITEM, id: 'asset-1', updated_at: '2026-11-26T09:05:00.000Z' },
+      { ...ITEM, id: 'asset-2', updated_at: '2026-11-26T15:42:00.000Z' },
+    ];
+    render(<LibraryView transport={makeTransport({ listPage: pageOf(saves) })} />);
+
+    await screen.findAllByText('quarterly-report.pdf');
+    for (const save of saves) {
+      const time = new Date(save.updated_at).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      expect(screen.getAllByText((text) => text.includes(time)).length).toBeGreaterThan(0);
+    }
+  });
+
   it('shows storage and this month’s downloads against the plan caps', async () => {
     const gib = 1024 ** 3;
     const transport = makeTransport({

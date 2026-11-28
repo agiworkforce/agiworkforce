@@ -99,6 +99,33 @@ describe('SourcesPanel processing visibility', () => {
     );
   });
 
+  it('shows one failure message when an upload from the add-sources dialog fails', async () => {
+    service.list.mockResolvedValue([]);
+    service.upload.mockRejectedValueOnce(new Error('Could not prepare notes.pdf.'));
+    render(<SourcesPanel projectId="project-1" />);
+
+    fireEvent.click(await screen.findByTestId('sources-add-btn'));
+    fireEvent.change(screen.getByTestId('add-sources-file-input'), {
+      target: { files: [new File(['x'], 'notes.pdf', { type: 'application/pdf' })] },
+    });
+
+    await screen.findByText('Could not prepare notes.pdf.');
+    expect(screen.getAllByText('Could not prepare notes.pdf.')).toHaveLength(1);
+  });
+
+  it('shows the failure in the panel banner when a direct upload fails', async () => {
+    service.list.mockResolvedValue([]);
+    service.upload.mockRejectedValueOnce(new Error('Could not prepare notes.pdf.'));
+    render(<SourcesPanel projectId="project-1" />);
+
+    await screen.findByTestId('sources-empty-state');
+    fireEvent.change(screen.getByTestId('sources-file-input'), {
+      target: { files: [new File(['x'], 'notes.pdf', { type: 'application/pdf' })] },
+    });
+
+    expect(await screen.findByText('Could not prepare notes.pdf.')).toBeTruthy();
+  });
+
   it('offers the owner a retry for a failed index and applies the returned state', async () => {
     service.list.mockResolvedValueOnce([source({ indexing: failedIndexing })]);
     service.reindex.mockResolvedValueOnce({ ...failedIndexing, status: 'indexed', chunkCount: 4 });

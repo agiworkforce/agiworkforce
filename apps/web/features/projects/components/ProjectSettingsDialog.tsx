@@ -13,6 +13,8 @@ import {
   Textarea,
   useConfirmAction,
   useUnsavedChangesGuard,
+  hasKnownProjectIcon,
+  resolveProjectIcon,
 } from '@agiworkforce/ui';
 import { Label, translateUiPlural } from '@agiworkforce/ui';
 import { Copy, Download, Smile, Trash2 } from 'lucide-react';
@@ -43,6 +45,11 @@ export interface ProjectSettingsDialogProps {
   ) => void;
   onDelete: (id: string) => void;
   onDuplicated?: () => void;
+}
+
+function ProjectIcon({ iconId }: { iconId?: string | null }) {
+  const Icon = resolveProjectIcon(iconId);
+  return <Icon className="h-4 w-4" aria-hidden="true" />;
 }
 
 export function ProjectSettingsDialog(props: ProjectSettingsDialogProps) {
@@ -258,7 +265,9 @@ function ProjectSettingsSession({
                     aria-hidden="true"
                     className="absolute start-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground"
                   >
-                    {project.iconEmoji ? (
+                    {hasKnownProjectIcon(project.iconEmoji) ? (
+                      <ProjectIcon iconId={project.iconEmoji} />
+                    ) : project.iconEmoji ? (
                       <span className="text-base leading-none">{project.iconEmoji}</span>
                     ) : (
                       <Smile className="h-4 w-4" aria-hidden="true" />

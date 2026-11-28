@@ -930,7 +930,7 @@ describe('composer', () => {
       "if (mimeType === 'application/pdf') return PDF_KIND;",
       '{`${kindLabel} · ${formatSize(preview.file.size)}`}',
       "'max-w-[180px]',",
-      'className="h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"',
+      'className="relative h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"',
       "'absolute -end-1.5 -top-1.5 z-[var(--z-control)]',",
     ]);
   });
