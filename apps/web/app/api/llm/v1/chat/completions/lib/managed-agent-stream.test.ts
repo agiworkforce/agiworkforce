@@ -227,7 +227,38 @@ async function* canonicalTerminalGenerator(
   yield encoder.encode('data: [DONE]\n\n');
 }
 
-async function* cardGenerator(count = 1): AsyncGenerator<Uint8Array> {
+const PLAN_CARD = {
+  schemaVersion: 1,
+  cardId: 'tool-plan-fixture',
+  kind: 'itinerary.v1',
+  createdAt: '2026-11-28T00:00:00.000Z',
+  fallback: { headline: 'Three days in Lisbon', text: '1. Castelo de São Jorge (Day 1)' },
+  producedBy: { toolCallId: 'tool-plan-fixture', toolName: 'plan_itinerary' },
+  body: {
+    title: 'Three days in Lisbon',
+    summary: '',
+    summarySources: [],
+    region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+    places: [{ status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' }],
+    stops: [
+      {
+        id: 's1',
+        pin: 1,
+        placeIndex: 0,
+        dayLabel: 'Day 1',
+        startTimeLabel: '9:00',
+        note: '',
+        sources: [],
+      },
+    ],
+    route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+  },
+};
+
+async function* cardGenerator(
+  count = 1,
+  trailingCards: readonly unknown[] = [],
+): AsyncGenerator<Uint8Array> {
   const encoder = new TextEncoder();
   yield encoder.encode('data: {"choices":[{"delta":{"content":"Choose a map."}}]}\n\n');
   for (let index = 0; index < count; index += 1) {
@@ -262,6 +293,11 @@ async function* cardGenerator(count = 1): AsyncGenerator<Uint8Array> {
           },
         ],
       })}\n\n`,
+    );
+  }
+  for (const card of trailingCards) {
+    yield encoder.encode(
+      `data: ${JSON.stringify({ choices: [{ delta: { x_interactive_card: { card } }, index: 0 }] })}\n\n`,
     );
   }
   yield encoder.encode('data: [DONE]\n\n');
@@ -1283,6 +1319,40 @@ describe('managed agent stream', () => {
     const params = call?.[1] as unknown[] | undefined;
     const metadata = JSON.parse(String(params?.[7])) as Record<string, unknown>;
     expect(metadata['interactiveCards']).toHaveLength(INTERACTIVE_CARDS_MAX_PER_MESSAGE);
+  });
+
+  it('keeps a plan that arrives after the message already holds its cards', async () => {
+    persistenceMocks.execute.mockClear();
+    const persistable = {
+      ...processed,
+      requestId: 'request-plan-fixture',
+      conversationId: '0190a000-0000-7000-8000-000000000013',
+      assistantMessageId: '0190a000-0000-7000-8000-000000000014',
+      conversationIsTemporary: false,
+    } as ProcessedRequest;
+
+    await readAll(
+      buildManagedAgentStream({
+        generator: cardGenerator(INTERACTIVE_CARDS_MAX_PER_MESSAGE, [PLAN_CARD]),
+        processed: persistable,
+        usage: createObservedProviderUsage(),
+        completionReason: 'tool_loop_completed',
+        cancellationReason: 'client_cancelled_tool_loop',
+        userId: 'user-fixture',
+      }),
+    );
+
+    const call = persistenceMocks.execute.mock.calls.find(([sql]) =>
+      String(sql).includes('insert into web_messages'),
+    );
+    const metadata = JSON.parse(String((call?.[1] as unknown[] | undefined)?.[7])) as Record<
+      string,
+      unknown
+    >;
+    const ids = (metadata['interactiveCards'] as { cardId: string }[]).map((card) => card.cardId);
+    expect(ids).toHaveLength(INTERACTIVE_CARDS_MAX_PER_MESSAGE);
+    expect(ids).toContain('tool-plan-fixture');
+    expect(ids).toContain('tool-map-fixture-0');
   });
 
   it('persists the text of the earlier legs before this leg when an inline turn continues a run', async () => {

@@ -352,6 +352,48 @@ describe('interactive cards in a saved message', () => {
     expect(cards[0]?.recognized).toBe(true);
   });
 
+  it('keeps the plan the user asked for when the extra cards overflow the share', () => {
+    const plan = {
+      schemaVersion: 1,
+      cardId: 'call_plan',
+      kind: 'itinerary.v1',
+      createdAt: '2026-11-28T00:00:00.000Z',
+      fallback: { headline: 'Three days in Lisbon', text: '1. Castelo de São Jorge (Day 1)' },
+      producedBy: { toolCallId: 'call_plan', toolName: 'plan_itinerary' },
+      body: {
+        title: 'Three days in Lisbon',
+        summary: '',
+        summarySources: [],
+        region: { label: 'Lisbon, Portugal', timeZone: 'Europe/Lisbon' },
+        places: [{ status: 'unresolved', query: 'Castelo de São Jorge', reason: 'not_looked_up' }],
+        stops: [
+          {
+            id: 's1',
+            pin: 1,
+            placeIndex: 0,
+            dayLabel: 'Day 1',
+            startTimeLabel: '9:00',
+            note: '',
+            sources: [],
+          },
+        ],
+        route: { status: 'unavailable', reason: 'provider_unavailable', unresolvedStopCount: 0 },
+      },
+    };
+    const projected = projectPersistedMessageMetadata({
+      interactiveCards: [
+        stockCard('call_a', 190),
+        stockCard('call_b', 190),
+        stockCard('call_c', 190),
+        plan,
+      ],
+    });
+    const cards = readPersistedInteractiveCards(projected);
+    expect(cards.length).toBeLessThan(4);
+    expect(cards.map((card) => card.cardId)).toContain('call_plan');
+    expect(cards.find((card) => card.cardId === 'call_plan')?.recognized).toBe(true);
+  });
+
   it('drops a trailing card whole rather than leaving a broken one', () => {
     const projected = projectPersistedMessageMetadata({
       interactiveCards: [
