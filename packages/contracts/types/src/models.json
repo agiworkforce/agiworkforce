@@ -5,6 +5,12 @@
     {
       "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
+      "status": "CORRECTION",
+      "notes": "providers.perplexity named a retired search model as defaultModel and as the target of every task, so a lookup for the provider's default returned a model Perplexity no longer serves. Both keys are removed: defaultModel and taskRouting are optional in the schema, the TypeScript type and the Rust readers, and OpenRouter, Together and NVIDIA NIM already omit them, so a provider with no live model now resolves to none. A catalog test fails when any provider's defaultModel or taskRouting names a deprecated, retired or past-date model. No price, slot or tier changed."
+    },
+    {
+      "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
       "status": "DEPRECATION",
       "notes": "Seven rows were past their deprecation_date and still live: sonar, sonar-pro, sonar-reasoning-pro and sonar-deep-research (2026-09-27) and veo-3.1, veo-3.1-fast and veo-3.1-lite (2026-10-22). deprecation_date was only read at request time by some callers and the compiler never derived deprecated from it, so the compiled registry kept them live, selectable and managed-eligible, and resolveAutoRoute selected sonar explicitly for a Max account on managed_cloud unless the caller passed retiredModelKeys, which only the web managed-cloud request builder does. The four Sonar rows now carry deprecated true and lifecycle stage deprecated, the existing retirement rule (family-slots.mjs retire). Dates: Google's deprecations page (https://aistudio.google.com/docs/deprecations, read 2026-11-28) lists the three Veo 3.1 models with shutdown 2026-10-22 and gemini-omni-1.2-flash as the replacement. Perplexity's changelog (https://docs.perplexity.ai/changelog/changelog, read 2026-11-28) says only that Sonar Chat Completions became the Agent API in July 2026 and gives no day; the 2026-09-27 day is the catalog's own and is corroborated only by third-party pages, so confirm it on Perplexity's migration guide. The three Veo rows are NOT flagged: veo-3.1 is the active model of the google/veo family slot, which the compiler requires to be live, and a deprecated family member must name a live successor in its own family, which Veo does not have (Google's replacement, gemini-omni-1.2-flash, is not in the catalog). Web already refuses them at request time through isModelLive, so managed video is off; they wait for the owner's successor decision. No price, slot or tier changed."
     },
@@ -791,15 +797,6 @@
       "defaultPricing": { "inputPerMillion": 1, "outputPerMillion": 1 },
       "modelPrefixes": ["sonar"],
       "aliases": ["perplexity", "pplx", "sonar"],
-      "defaultModel": "sonar-deep-research",
-      "taskRouting": {
-        "fast_completion": "sonar-deep-research",
-        "code_generation": "sonar-deep-research",
-        "complex_reasoning": "sonar-deep-research",
-        "chat": "sonar-deep-research",
-        "vision": "sonar-deep-research",
-        "long_context": "sonar-deep-research"
-      },
       "canonicalization": {}
     },
     "zhipu": {

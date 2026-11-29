@@ -450,3 +450,31 @@ test('no routing slot, tier list or family slot serves a deprecated model', () =
     .map(([key, where]) => `${key} in ${where}`);
   assert.deepEqual(deprecated, []);
 });
+
+test('no provider default or task routing names a deprecated, retired or past-date model', () => {
+  const catalogDay = authoredCuration.lastUpdated;
+  const retiredIds = new Set(retiredModels.retiredModelIds);
+  const offenders = [];
+  for (const [providerId, provider] of Object.entries(authoredCuration.providers)) {
+    const named = [
+      ['defaultModel', provider.defaultModel],
+      ...Object.entries(provider.taskRouting ?? {}).map(([task, id]) => [
+        `taskRouting.${task}`,
+        id,
+      ]),
+    ];
+    for (const [where, id] of named) {
+      // An empty string is how a provider with no model says so, as an omitted key is.
+      if (typeof id !== 'string' || id === '' || id.startsWith('family:')) continue;
+      const model = authoredCuration.models[id];
+      const gone =
+        retiredIds.has(id) ||
+        model === undefined ||
+        model.deprecated === true ||
+        model.status === 'deprecated' ||
+        (typeof model.deprecation_date === 'string' && model.deprecation_date <= catalogDay);
+      if (gone) offenders.push(`${providerId}.${where} -> ${id}`);
+    }
+  }
+  assert.deepEqual(offenders, [], 'a provider with no live model must omit defaultModel');
+});
