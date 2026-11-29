@@ -112,7 +112,13 @@ describe('channel sellability', () => {
       (basic * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD,
       9,
     );
-    expect(includedUsageCostUsd('enterprise')).toBeNull();
+    // No plan is unlimited (managed-usage-limits.ts), so Enterprise is costed at
+    // its finite per-member allowance like every other plan.
+    const enterprise = MANAGED_USAGE_LIMITS.enterprise.monthlyCredits;
+    expect(includedUsageCostUsd('enterprise')).toBeCloseTo(
+      (enterprise * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD,
+      9,
+    );
   });
 
   it('refuses a plan whose net proceeds cannot pay for its allowance, without touching the allowance', () => {
