@@ -430,7 +430,7 @@ describe('messageLengthRefusal', () => {
 });
 
 describe('the insufficient-credits fallback', () => {
-  it('reserves for what the fallback model reads, not the first model window', async () => {
+  it('offers a lighter model whose window fits what the chat would read, not the picked one', async () => {
     const windowOf = (model: string) => getModelMetadataById(model)?.contextWindow ?? 0;
     const narrowestFallbackWindow = Math.min(
       ...getEconomyFallbackModels().map((fallback) => windowOf(fallback.model)),
@@ -456,12 +456,14 @@ describe('the insufficient-credits fallback', () => {
       auth({ ...proSubscription, plan_tier: 'max' }),
     );
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.usedFallback).toBe(true);
-    expect(windowOf(result.llmRequest.model)).toBeGreaterThan(firstWindow);
-    expect(result.estimatedPromptTokens).toBeGreaterThan(firstWindow);
-    expect(result.estimatedPromptTokens).toBeLessThanOrEqual(windowOf(result.llmRequest.model));
+    // The pick is not swapped; the lighter model it names must hold this chat.
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const body = (await result.response.json()) as {
+      error: { code: string; alternative_model?: string };
+    };
+    expect(body.error.code).toBe('model_exceeds_remaining_usage');
+    expect(windowOf(body.error.alternative_model ?? '')).toBeGreaterThan(firstWindow);
   });
 });
 

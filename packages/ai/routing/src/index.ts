@@ -71,6 +71,8 @@ export {
   observedRoutePenalty,
   previewAutoRoute,
   resolveAutoRoute,
+  routeCostsAboveCreditPrice,
+  routePriceExceedsCreditPrice,
   resolveTierMaximumProfile,
   runtimeProfileImplementsTask,
   shadowMirroringEnabled,

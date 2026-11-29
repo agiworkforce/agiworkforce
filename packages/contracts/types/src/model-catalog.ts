@@ -155,7 +155,7 @@ export function getRegistryRoute(routeId: string): RegistryRoute | null {
   const routes = modelRegistry.routes as Readonly<Record<string, RegistryRoute>>;
   return routes[routeId] ?? null;
 }
-import { normalizeBillingPlanTier } from './billing-catalog';
+import { LEGACY_BILLING_PLAN_TIER_ALIASES, normalizeBillingPlanTier } from './billing-catalog';
 import { CENTS_PER_USD, MICROUSD_PER_USD } from './credits';
 import type { Provider } from './provider';
 import type { ModelInfo } from './provider-adapter';
@@ -2067,7 +2067,11 @@ const SUBSCRIPTION_ACCESS_TIER_ORDER: readonly SubscriptionAccessTier[] = Object
 ]);
 
 export function normalizeSubscriptionAccessTier(tier: string): SubscriptionAccessTier {
-  switch (tier.toLowerCase()) {
+  // A retired spelling the billing catalog still maps (pro_plus is Max today)
+  // must reach the tier it bills as, not fall through to Free.
+  const lowered = tier.toLowerCase();
+  const legacy = LEGACY_BILLING_PLAN_TIER_ALIASES[lowered];
+  switch (legacy ?? lowered) {
     case 'basic':
     case 'hobby':
       return 'basic';
@@ -2308,6 +2312,24 @@ export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro
       : 'basic';
   }
   return deriveMinimumRequiredTier(canonicalModelId);
+}
+
+/**
+ * The one definition of a flagship model: a model whose plan floor is Max.
+ *
+ * Read through `tierAllowedModels.flagship_additions` for the families the
+ * catalog names and through the price-derived floor for a chat model it names
+ * nowhere. Every surface that meters the flagship weekly share asks this and
+ * nothing else, so a model cannot be gated as a Max model in the picker and
+ * metered as an ordinary one on the turn.
+ *
+ * Deliberately not a routing-slot test: a model sits in several slots and a
+ * slot lookup returns only the first, which silently missed the very models
+ * the share exists for.
+ */
+export function isFlagshipModel(modelId: string | null | undefined): boolean {
+  if (!modelId) return false;
+  return getMinimumRequiredTier(modelId) === 'max';
 }
 
 export function canAccessModelForSubscriptionTier(

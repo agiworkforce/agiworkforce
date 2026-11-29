@@ -247,7 +247,27 @@ describe('every attribution the conversation contract declares', () => {
     expect(metadata['reasoningProfile']).toEqual({
       thinking: true,
       effort: 'high',
+      requestedEffort: 'high',
       budgetTokens: 4096,
+    });
+    // Ran at the effort it was sent at: no picked effort to disclose.
+    expect(metadata['appliedEffort']).toBe('high');
+    expect(metadata['requestedEffort']).toBeNull();
+  });
+
+  it('names the picked effort beside the one that ran when the turn ran below it', async () => {
+    await persistAssistantTurn({
+      processed: { ...processed, requestedEffort: 'xhigh' } as ProcessedRequest,
+      userId: USER_ID,
+      snapshot: snapshot(),
+    });
+
+    const metadata = storedMetadata();
+    expect(metadata['appliedEffort']).toBe('high');
+    expect(metadata['requestedEffort']).toBe('xhigh');
+    expect(metadata['reasoningProfile']).toMatchObject({
+      effort: 'high',
+      requestedEffort: 'xhigh',
     });
   });
 

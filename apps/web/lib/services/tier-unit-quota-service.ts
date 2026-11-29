@@ -160,6 +160,8 @@ const CONSUMPTION_QUERIES: Readonly<Record<TierMeteredUnit, ConsumptionReader>> 
   },
 });
 
+export const COMPUTER_USE_MONTHLY_LIMIT_CODE = 'computer_use_monthly_limit_reached';
+
 const EXHAUSTED_UNIT_ERRORS: Readonly<Record<TierMeteredUnit, { code: string; message: string }>> =
   Object.freeze({
     video_seconds: {
@@ -173,7 +175,7 @@ const EXHAUSTED_UNIT_ERRORS: Readonly<Record<TierMeteredUnit, { code: string; me
         'Your plan’s monthly voice allowance is used up. Wait for the next month or upgrade for more voice minutes.',
     },
     computer_use_requests: {
-      code: 'computer_use_monthly_limit_reached',
+      code: COMPUTER_USE_MONTHLY_LIMIT_CODE,
       message:
         'Your plan’s monthly computer use allowance is used up. Wait for the next month or upgrade for a higher limit.',
     },
