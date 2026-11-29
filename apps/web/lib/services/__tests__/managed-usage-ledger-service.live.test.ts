@@ -2,6 +2,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
+type UsageLimitPromotionServiceModule =
+  typeof import('@/lib/services/usage-limit-promotion-service');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
+type ProductAnalyticsModule = typeof import('@/lib/server/product-analytics');
+type AutoReloadServiceModule = typeof import('@/lib/services/auto-reload-service');
+type LoggerModule = typeof import('@/lib/logger');
+
 /**
  * The managed usage service against real PostgreSQL, with the failure injected
  * at the provider: `AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL` holds the full
@@ -23,19 +30,28 @@ for (const url of [fullChainUrl, productionShapeUrl]) {
 
 const cogsDb = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => {
     if (!cogsDb.current) throw new Error('fixture database is not bound');
     return cogsDb.current;
   },
 }));
-vi.mock('@/lib/server/product-analytics', () => ({ trackMeteredCapability: vi.fn() }));
-vi.mock('@/lib/services/auto-reload-service', () => ({ maybeTriggerAutoReload: vi.fn() }));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/server/product-analytics', async (importOriginal) => ({
+  ...(await importOriginal<ProductAnalyticsModule>()),
+  trackMeteredCapability: vi.fn(),
+  trackAuditedProductEvent: vi.fn(),
+}));
+vi.mock('@/lib/services/auto-reload-service', async (importOriginal) => ({
+  ...(await importOriginal<AutoReloadServiceModule>()),
+  maybeTriggerAutoReload: vi.fn(),
+}));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/services/usage-limit-promotion-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/usage-limit-promotion-service')>()),
+  ...(await importOriginal<UsageLimitPromotionServiceModule>()),
   resolvePromotionalCaps: vi.fn(async ({ caps }: { caps: unknown }) => caps),
 }));
 

@@ -3,9 +3,12 @@ import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
 
+type ManagedUsageRequestServiceModule =
+  typeof import('@/lib/services/managed-usage-request-service');
+
 const finalize = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/managed-usage-request-service')>()),
+  ...(await importOriginal<ManagedUsageRequestServiceModule>()),
   finalizeManagedUsageRequest: finalize,
   markManagedUsageClientDelivered: vi.fn(async () => {}),
 }));
