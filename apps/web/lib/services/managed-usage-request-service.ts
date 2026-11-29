@@ -1238,6 +1238,35 @@ async function settleLateManagedUsage(
   }
 }
 
+/** Cost-of-goods rows for provider spend the user was not charged for; kept apart from `managed_usage:` reconciliation. */
+export const ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX = 'absorbed_managed_usage:';
+
+/**
+ * What the ledger actually collected for a completed request. A settlement
+ * refused terminally leaves the hold as the charge: a turn that cost more than
+ * its hold was charged the hold and the rest was absorbed, and one that cost
+ * less kept the whole hold.
+ */
+function collectedCharge(input: {
+  operationResult: unknown;
+  requestStatus: unknown;
+  settlementStatus: unknown;
+  settledCostMicrousd: number;
+  heldMicrousd: number;
+}): { collectedMicrousd: number; uncollectedMicrousd: number } {
+  if (
+    input.operationResult === 'finalized' &&
+    input.requestStatus === 'completed' &&
+    input.settlementStatus === 'terminal'
+  ) {
+    return {
+      collectedMicrousd: input.heldMicrousd,
+      uncollectedMicrousd: Math.max(0, input.settledCostMicrousd - input.heldMicrousd),
+    };
+  }
+  return { collectedMicrousd: input.settledCostMicrousd, uncollectedMicrousd: 0 };
+}
+
 export async function finalizeManagedUsageRequest(
   input: ManagedUsageRequestReservation & {
     outcome: 'completed' | 'failed';
@@ -1252,6 +1281,13 @@ export async function finalizeManagedUsageRequest(
     providerCostCents?: number;
     usage?: Record<string, unknown>;
     attempt?: GenerationAttempt | null;
+    /**
+     * What a failed turn still cost the company: the provider billed tokens it
+     * produced before failing. The user is charged nothing for it; it is
+     * recorded as absorbed cost of goods under `absorbedReason`.
+     */
+    absorbedProviderCostMicrousd?: number;
+    absorbedReason?: string;
   },
 ): Promise<ManagedUsageFinalization> {
   const billedMicrousd =
@@ -1347,9 +1383,13 @@ export async function finalizeManagedUsageRequest(
   // delivered path uses keeps the COGS ledger honest, and `billedCents` is
   // already zero for an undelivered outcome, so no user is charged twice.
   if (operationResult === 'already_finalized' && requestStatus === 'outcome_unknown') {
+    // Recovery (0431) already settled the spend the turn recorded, as the row's
+    // actual cost; only what the turn cost beyond it is still owed.
+    const recoveredMicrousd = ledgerAmount(row['actual_cost_microusd']) ?? 0;
+    const lateMicrousd = Math.max(0, actualCostMicrousd - recoveredMicrousd);
     const lateSettlement =
-      input.outcome === 'completed' && actualCostMicrousd > 0
-        ? await settleLateManagedUsage(input, actualCostMicrousd)
+      input.outcome === 'completed' && lateMicrousd > 0
+        ? await settleLateManagedUsage(input, lateMicrousd)
         : null;
 
     logger.error(
@@ -1377,6 +1417,27 @@ export async function finalizeManagedUsageRequest(
   if (settledTaskOutcome !== null && recordsProviderCost) {
     const providerEstimatedMicrousd =
       providerSuppliedMicrousd === undefined ? settledCostMicrousd : providerCostMicrousd;
+    const collection = collectedCharge({
+      operationResult,
+      requestStatus,
+      settlementStatus,
+      settledCostMicrousd,
+      heldMicrousd: estimateMicrousdOf(input),
+    });
+    if (collection.uncollectedMicrousd > 0) {
+      logger.error(
+        {
+          event: 'managed_usage_shortfall_uncollected',
+          userId: input.userId,
+          idempotencyKey: input.idempotencyKey,
+          settledCostMicrousd,
+          collectedMicrousd: collection.collectedMicrousd,
+          uncollectedMicrousd: collection.uncollectedMicrousd,
+          errorCode: row['error_code'] ?? null,
+        },
+        'Managed usage cost above its hold could not be charged; the shortfall is recorded as absorbed',
+      );
+    }
     await recordSettledProviderCost({
       userId: input.userId,
       provider: servedRoute?.provider ?? input.provider ?? 'unknown',
@@ -1384,11 +1445,36 @@ export async function finalizeManagedUsageRequest(
       routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
       actualCostCents: ledgerCentsFromMicrousd(providerEstimatedMicrousd),
       providerEstimatedCostMicrousd: providerEstimatedMicrousd,
-      customerCanonicalMicrousd: settledCostMicrousd,
+      customerCanonicalMicrousd: collection.collectedMicrousd,
       sourceRef: `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
       taskOutcome: settledTaskOutcome,
       taskRef: input.requestHash,
-      usage,
+      usage:
+        collection.uncollectedMicrousd > 0
+          ? {
+              ...usage,
+              uncollectedMicrousd: collection.uncollectedMicrousd,
+              uncollectedReason: 'settlement_refused_above_hold',
+            }
+          : usage,
+      ...attribution,
+    });
+  }
+
+  const absorbedMicrousd = Math.max(0, Math.round(input.absorbedProviderCostMicrousd ?? 0));
+  if (operationResult === 'finalized' && requestStatus === 'released' && absorbedMicrousd > 0) {
+    await recordSettledProviderCost({
+      userId: input.userId,
+      provider: servedRoute?.provider ?? input.provider ?? 'unknown',
+      model: servedRoute?.model ?? input.model ?? null,
+      routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
+      actualCostCents: ledgerCentsFromMicrousd(absorbedMicrousd),
+      providerEstimatedCostMicrousd: absorbedMicrousd,
+      customerCanonicalMicrousd: 0,
+      sourceRef: `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
+      taskOutcome: 'undelivered',
+      taskRef: input.requestHash,
+      usage: { ...usage, absorbedReason: input.absorbedReason ?? 'provider_failed' },
       ...attribution,
     });
   }
