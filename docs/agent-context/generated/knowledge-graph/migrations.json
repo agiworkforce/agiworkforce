@@ -2606,6 +2606,28 @@
       "follows": "apps/web/db/neon/0430_cogs_summary_absorbed_and_uncollected.sql"
     },
     {
+      "path": "apps/web/db/neon/0432_managed_usage_reservations_only_through_admission.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0431_lease_recovery_settles_recorded_spend.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0433_voice_sessions_funded_cutoff.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0432_managed_usage_reservations_only_through_admission.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0434_live_voice_admissions.sql",
+      "tables": [
+        "public.live_voice_admissions"
+      ],
+      "follows": "apps/web/db/neon/0433_voice_sessions_funded_cutoff.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0435_voice_sessions_outlive_their_conversation.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0434_live_voice_admissions.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4279,6 +4301,26 @@
       "path": "apps/web/db/neon/down/0431_lease_recovery_settles_recorded_spend.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0430_cogs_summary_absorbed_and_uncollected.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0432_managed_usage_reservations_only_through_admission.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0431_lease_recovery_settles_recorded_spend.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0433_voice_sessions_funded_cutoff.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0432_managed_usage_reservations_only_through_admission.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0434_live_voice_admissions.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0433_voice_sessions_funded_cutoff.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0435_voice_sessions_outlive_their_conversation.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0434_live_voice_admissions.down.sql"
     }
   ]
 }
