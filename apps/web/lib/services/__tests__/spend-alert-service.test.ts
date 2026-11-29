@@ -25,7 +25,11 @@ vi.mock('@/lib/services/notification-email-service', () => ({
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { formatCredits } from '@agiworkforce/types';
-import { dispatchSpendAlertIfDue, dueSpendAlertKind } from '../spend-alert-service';
+import {
+  announceSpendCeilingCrossings,
+  dispatchSpendAlertIfDue,
+  dueSpendAlertKind,
+} from '../spend-alert-service';
 import type { SpendState } from '../spend-limit-service';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -40,6 +44,7 @@ function state(overrides: Partial<SpendState> = {}): SpendState {
     usedPct: 85,
     overCap: false,
     overThreshold: true,
+    ceiling: null,
     ...overrides,
   };
 }
@@ -241,5 +246,64 @@ describe('dispatchSpendAlertIfDue', () => {
       expect.stringContaining('delete from public.organization_spend_alerts'),
       expect.anything(),
     );
+  });
+});
+
+describe('announceSpendCeilingCrossings', () => {
+  function ceilingHarness(crossings: Array<Record<string, unknown>>) {
+    const h = harness();
+    const base = h.query.getMockImplementation()!;
+    h.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('update public.organization_spend_ceiling_alerts')) return crossings;
+      return base(sql);
+    });
+    return h;
+  }
+
+  it('announces nothing when the hook recorded no unannounced crossing', async () => {
+    const h = ceilingHarness([]);
+
+    expect(await announceSpendCeilingCrossings(ORG, h.db)).toBe(0);
+    expect(mocks.recordNotification).not.toHaveBeenCalled();
+    expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it('claims each crossing and tells every owner and admin, never a plain member', async () => {
+    const h = ceilingHarness([
+      {
+        threshold_pct: 80,
+        period_start: '2026-11-01',
+        billing_state: 'active',
+        ceiling_source: 'contract',
+        ceiling_microusd: '100000000',
+        used_microusd: '85000000',
+      },
+      {
+        threshold_pct: 100,
+        period_start: '2026-11-01',
+        billing_state: 'active',
+        ceiling_source: 'contract',
+        ceiling_microusd: '100000000',
+        used_microusd: '99000000',
+      },
+    ]);
+
+    expect(await announceSpendCeilingCrossings(ORG, h.db)).toBe(2);
+
+    const claim = String(h.query.mock.calls[0]?.[0]);
+    expect(claim).toContain('set notified_at = now()');
+    expect(claim).toContain('notified_at is null');
+    const notified = mocks.recordNotification.mock.calls.map(
+      (call) =>
+        (call as unknown as [unknown, { userId: string; dedupeKey: string; severity: string }])[1],
+    );
+    expect(notified.map((entry) => entry.userId).sort()).toEqual(
+      ['admin-1', 'admin-1', 'admin-2', 'admin-2', 'owner-1', 'owner-1'].sort(),
+    );
+    expect(
+      notified.some((entry) => entry.dedupeKey === `spend-ceiling:${ORG}:2026-11-01:100`),
+    ).toBe(true);
+    expect(notified.filter((entry) => entry.severity === 'error')).toHaveLength(3);
+    expect(mocks.recordAuditEvent).toHaveBeenCalledTimes(2);
   });
 });

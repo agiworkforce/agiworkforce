@@ -32,14 +32,17 @@
 --              the contract names both an overage price and a cap. A contract
 --              that sets no usage value gets the configured default per seat.
 --          and its billing state:
---            activation_pending  no invoice paid yet, or no contract on record:
---                                the activation ceiling applies on top;
+--            activation_pending  no invoice paid yet (a Stripe invoice marked
+--                                paid, including out of band, or a reconciled
+--                                bank transfer), no contract on record, or an
+--                                order form that is unsigned or disagrees with
+--                                Stripe: the activation ceiling applies on top;
 --            active              normal;
 --            invoice_overdue     the oldest open invoice is past due, still
 --                                admitted, alerts continue;
---            suspended           overdue by the configured number of days, the
---                                order is unsigned, or the contract has ended:
---                                no managed spend is admitted.
+--            suspended           overdue by the configured number of days, or
+--                                the contract has ended: no managed spend is
+--                                admitted.
 --          The state is derived from the invoice dates and now() on each call,
 --          never from the collection cron's stored stage, so a missed cron run
 --          cannot leave an overdue organization admitted. Nothing here deletes,
@@ -72,7 +75,9 @@
 --          threshold to organization_spend_ceiling_alerts in the same
 --          transaction.
 --
--- Order  : after 0429 (the hook, observed_cost_microusd).
+-- Order  : after 0426, 0429, 0430 and 0431, and before any code that reads
+--          the ceiling: that code refuses every governed turn with 503 until
+--          this is applied.
 --
 -- Backfill: requests created this calendar month, or still in flight, by
 --          anyone who owns or belongs to an organization get their funding
@@ -80,7 +85,7 @@
 --          month.
 --
 -- Depends: 0429 (hook, observed_cost_microusd), 0163 and 0228
---          (organization_billing_contracts), 0142 (organization_spend_limits),
+--          (organization_billing_contracts), 0288 (offline payments), 0142 (organization_spend_limits),
 --          0076 (organization_admin_policies), 0085 (organizations billing
 --          columns), 0182 (microUSD request columns)
 -- =============================================================================
@@ -367,20 +372,27 @@ begin
     if v_has_contract and v_contract.ended_at is not null then
       v_state := 'suspended';
       v_source := 'contract_ended';
-    elsif v_has_contract and v_contract.activation_blocked_reason is not null then
-      v_state := 'suspended';
-      v_source := 'activation_blocked';
     elsif v_has_contract and v_contract.oldest_open_invoice_due_at is not null
       and now() >= v_contract.oldest_open_invoice_due_at + make_interval(days => v_suspend_after) then
       v_state := 'suspended';
       v_source := 'invoice_overdue';
-    elsif not v_has_contract or not exists (
-      select 1
-      from public.organization_billing_invoices invoice_row
-      where invoice_row.organization_id = p_organization_id
-        and invoice_row.status = 'paid'
-        and invoice_row.amount_paid_cents > 0
-    ) then
+    elsif not v_has_contract
+      or v_contract.activation_blocked_reason is not null
+      or not (
+        exists (
+          select 1
+          from public.organization_billing_invoices invoice_row
+          where invoice_row.organization_id = p_organization_id
+            and invoice_row.status = 'paid'
+            and invoice_row.amount_due_cents > 0
+        )
+        or exists (
+          select 1
+          from public.enterprise_offline_payment_records payment_row
+          where payment_row.organization_id = p_organization_id
+            and payment_row.reconciled_at is not null
+        )
+      ) then
       v_state := 'activation_pending';
       v_activation_ceiling := coalesce(
         case when v_has_contract then v_contract.activation_ceiling_cents_per_period * 10000 end,
