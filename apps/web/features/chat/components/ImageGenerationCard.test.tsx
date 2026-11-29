@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ImageGenerationCard, ShareModal, imageDownloadFilename } from './ImageGenerationCard';
 import { IMAGE_MODELS, resolveImageGenerationRequestOptions } from '../lib/imageGenerationOptions';
+
+beforeEach(() => {
+  useSettingsStore.setState({ showModelName: true });
+});
 
 const { admissionFor, toastError } = vi.hoisted(() => ({
   admissionFor: vi.fn(),
@@ -284,6 +289,24 @@ describe('ImageGenerationCard model disclosure', () => {
     );
 
     expect(screen.getByText(`Generating with ${OPENAI_IMAGE_MODEL_LABEL}`)).toBeVisible();
+  });
+
+  it('leaves the model off the finished image caption by default and keeps it in the menu', () => {
+    useSettingsStore.setState({ showModelName: false });
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/original"
+        isGenerating={false}
+        prompt="Draw a star"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+      />,
+    );
+
+    expect(screen.queryByText(/Generated with/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByTestId('image-model-details')).toHaveTextContent(
+      `Made with ${OPENAI_IMAGE_MODEL_LABEL}`,
+    );
   });
 
   it('names the catalog model on the finished image card', () => {

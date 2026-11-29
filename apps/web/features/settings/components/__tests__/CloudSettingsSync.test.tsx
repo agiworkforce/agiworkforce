@@ -91,6 +91,7 @@ beforeEach(() => {
     codeTheme: 'github',
     sendWithEnter: true,
     followUpSuggestionsEnabled: true,
+    showModelName: false,
     followUpBehavior: 'queue',
     dictationEnabled: true,
     voiceSpeed: 'normal',
@@ -134,6 +135,7 @@ describe('signing in', () => {
             codeTheme: 'github',
             sendWithEnter: true,
             followUpSuggestions: false,
+            showModelName: false,
             followUpBehavior: 'steer',
             dictationEnabled: false,
             voiceSpeed: 'fast',
@@ -303,6 +305,7 @@ describe('changing a control on web', () => {
             codeTheme: 'github',
             sendWithEnter: true,
             followUpSuggestions: true,
+            showModelName: false,
             followUpBehavior: 'queue',
             dictationEnabled: true,
             voiceSpeed: 'normal',
@@ -326,6 +329,45 @@ describe('changing a control on web', () => {
     );
   });
 
+  it('saves "show model name under responses" as a partial update of the appearance namespace', async () => {
+    session.isSignedIn = true;
+    preferences.fetchStoredPreferenceNamespace.mockImplementation(async (namespace: string) =>
+      namespace === 'appearance'
+        ? {
+            theme: 'system',
+            accentColor: 'blue',
+            font: 'default',
+            textSize: 'default',
+            motion: 'system',
+            highContrast: false,
+            codeBlockWrap: false,
+            codeTheme: 'github',
+            sendWithEnter: true,
+            followUpSuggestions: true,
+            showModelName: false,
+            followUpBehavior: 'queue',
+            dictationEnabled: true,
+            voiceSpeed: 'normal',
+            hiddenNavIds: [],
+          }
+        : { locale: 'en' },
+    );
+
+    render(<CloudSettingsSync />);
+    await settle();
+
+    act(() => {
+      useSettingsStore.getState().setShowModelName(true);
+    });
+    await flushDebounce();
+
+    expect(preferences.savePreferenceNamespace).toHaveBeenCalledWith(
+      'appearance',
+      { showModelName: true },
+      { merge: true, keepalive: true },
+    );
+  });
+
   it('leaves a value the phone holds and web cannot render untouched until web edits it', async () => {
     session.isSignedIn = true;
     preferences.fetchStoredPreferenceNamespace.mockImplementation(async (namespace: string) =>
@@ -341,6 +383,7 @@ describe('changing a control on web', () => {
             codeTheme: 'github',
             sendWithEnter: true,
             followUpSuggestions: true,
+            showModelName: false,
             followUpBehavior: 'queue',
             dictationEnabled: true,
             voiceSpeed: 'normal',
@@ -383,6 +426,7 @@ describe('changing a control on web', () => {
             codeTheme: 'github',
             sendWithEnter: true,
             followUpSuggestions: true,
+            showModelName: false,
             followUpBehavior: 'queue',
             dictationEnabled: true,
             voiceSpeed: 'normal',
@@ -460,6 +504,7 @@ describe('changing a control while the account settings are still being read', (
         codeTheme: 'github',
         sendWithEnter: true,
         followUpSuggestions: true,
+        showModelName: false,
         followUpBehavior: 'queue',
         dictationEnabled: true,
         voiceSpeed: 'normal',

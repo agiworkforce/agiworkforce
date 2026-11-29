@@ -1,3 +1,4 @@
+import { SHOW_MODEL_NAME_KEY } from '@agiworkforce/types';
 import { isCodeThemeId, type CodeThemeId } from '@agiworkforce/unified-chat/shiki-highlighter';
 import type {
   AccentColor,
@@ -24,6 +25,7 @@ export interface AppearanceSettings {
   codeTheme: CodeThemeId;
   sendWithEnter: boolean;
   followUpSuggestionsEnabled: boolean;
+  showModelName: boolean;
   followUpBehavior: FollowUpBehavior;
   dictationEnabled: boolean;
   voiceSpeed: VoiceSpeed;
@@ -41,6 +43,7 @@ export interface AppearanceNamespace {
   codeTheme?: CodeThemeId;
   sendWithEnter?: boolean;
   followUpSuggestions?: boolean;
+  [SHOW_MODEL_NAME_KEY]?: boolean;
   followUpBehavior?: FollowUpBehavior;
   dictationEnabled?: boolean;
   voiceSpeed?: VoiceSpeed;
@@ -115,6 +118,7 @@ export function toAppearanceNamespace(settings: AppearanceSettings): Required<Ap
     codeTheme: settings.codeTheme,
     sendWithEnter: settings.sendWithEnter,
     followUpSuggestions: settings.followUpSuggestionsEnabled,
+    [SHOW_MODEL_NAME_KEY]: settings.showModelName,
     followUpBehavior: settings.followUpBehavior,
     dictationEnabled: settings.dictationEnabled,
     voiceSpeed: settings.voiceSpeed,
@@ -155,6 +159,9 @@ export function fromAppearanceNamespace(stored: unknown): Partial<AppearanceSett
 
   const followUpSuggestions = boolean(source['followUpSuggestions']);
   if (followUpSuggestions !== undefined) patch.followUpSuggestionsEnabled = followUpSuggestions;
+
+  const showModelName = boolean(source[SHOW_MODEL_NAME_KEY]);
+  if (showModelName !== undefined) patch.showModelName = showModelName;
 
   const followUpBehavior = oneOf(FOLLOW_UP_BEHAVIORS, source['followUpBehavior']);
   if (followUpBehavior) patch.followUpBehavior = followUpBehavior;

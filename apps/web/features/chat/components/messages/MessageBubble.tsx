@@ -215,6 +215,7 @@ import {
   type GeneratedFileMetadataEntry,
   type MessageMetadata as StoreMessageMetadata,
 } from '@shared/stores/web-chat-store';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { AGI_WORK_FEEDBACK_LABEL, DELIVERABLES_LABEL } from '../../lib/agi-work';
 import { DeliverableCard } from './DeliverableCard';
@@ -1192,6 +1193,7 @@ const MessageBubbleComponent = function MessageBubble({
     selectIsAgiWorkConversation(message.sessionId ?? activeConversationId),
   );
   const taskRunId = message.metadata?.cloudAgentRun?.runId ?? null;
+  const showModelName = useSettingsStore((s) => s.showModelName);
   const activeConversationModel = useChatStore(
     (s) => s.conversations.find((c) => c.id === s.activeConversationId)?.model ?? null,
   );
@@ -4492,7 +4494,7 @@ const MessageBubbleComponent = function MessageBubble({
                   </TooltipProvider>
                 )}
               </div>
-              {!isUser && answeredByChipLabel && (
+              {!isUser && showModelName && answeredByChipLabel && (
                 <span
                   data-testid="message-answered-by"
                   className={cn(
