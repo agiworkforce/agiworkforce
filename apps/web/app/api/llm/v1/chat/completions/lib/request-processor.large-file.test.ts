@@ -304,6 +304,10 @@ beforeEach(() => {
   vi.spyOn(CreditService, 'checkAvailableMicrousd').mockResolvedValue(true);
 });
 
+// Every production resume route passes resumedCheckpoint, which keeps the
+// server's saved system messages out of platform moderation (approve/route.ts).
+const RESUMED_CHECKPOINT = { resumedCheckpoint: {} };
+
 describe('processRequest with a large attached file', () => {
   it('gives the turn a ledger, the large-file card and text, and the file tools', async () => {
     assets.set(LARGE_ID, {
@@ -463,7 +467,7 @@ describe('processRequest with a large attached file', () => {
       }),
     });
 
-    const resumed = await processRequest(replay, auth());
+    const resumed = await processRequest(replay, auth(), RESUMED_CHECKPOINT);
 
     expect(resumed.ok).toBe(true);
     if (!resumed.ok) return;
@@ -548,7 +552,7 @@ describe('processRequest with a large attached file', () => {
         }),
       });
 
-      const resumed = await processRequest(replay, auth());
+      const resumed = await processRequest(replay, auth(), RESUMED_CHECKPOINT);
 
       expect(resumed.ok).toBe(true);
       if (!resumed.ok) return;
