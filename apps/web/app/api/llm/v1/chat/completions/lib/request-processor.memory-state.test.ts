@@ -46,8 +46,24 @@ vi.mock('@/lib/services/managed-memory-context-service', async (importOriginal) 
 
 import { loadManagedMemoryPolicy } from '@/lib/services/managed-memory-context-service';
 import { processRequest } from './request-processor';
+import {
+  CHAT_SYSTEM_PROMPT_PINNED_VERSION,
+  chatSystemPromptSections,
+} from '@/lib/prompts/chat-system-prompt';
 
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+
+// The pinned prompt states the memory setting as a line of its setup block.
+const MEMORY_OFF_LINE = (() => {
+  const line = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION).memory_off;
+  if (!line) throw new Error('The pinned chat prompt has no memory_off line');
+  return line;
+})();
+const MEMORY_ON_LINE = (() => {
+  const line = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION).memory_on;
+  if (!line) throw new Error('The pinned chat prompt has no memory_on line');
+  return line;
+})();
 
 const FREE_CHAT_MODEL = (() => {
   const model = getAllowedModelsForTier('economy')
@@ -101,9 +117,7 @@ async function servedSystemPrompt(idempotencyKey: string): Promise<string> {
 
 describe('the memory line the served chat prompt carries (PC-F03)', () => {
   it('says memory is off when the setting was read and memory is off', async () => {
-    expect(await servedSystemPrompt('free-memory-state-read')).toContain(
-      'Memory is off for this conversation',
-    );
+    expect(await servedSystemPrompt('free-memory-state-read')).toContain(MEMORY_OFF_LINE);
   });
 
   it('does not say memory is off when the memory setting could not be read', async () => {
@@ -111,7 +125,7 @@ describe('the memory line the served chat prompt carries (PC-F03)', () => {
 
     const prompt = await servedSystemPrompt('free-memory-state-unreadable');
 
-    expect(prompt).not.toContain('Memory is off for this conversation');
-    expect(prompt).not.toContain('Memory is on.');
+    expect(prompt).not.toContain(MEMORY_OFF_LINE);
+    expect(prompt).not.toContain(MEMORY_ON_LINE);
   });
 });
