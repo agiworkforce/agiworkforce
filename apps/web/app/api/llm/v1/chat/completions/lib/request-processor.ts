@@ -254,10 +254,7 @@ import {
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
-import {
-  listAvailableManagedProviderIds,
-  resolveProviderFromModel,
-} from '@/lib/services/provider-adapter-service';
+import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import { modelPolicyRefusalInit } from '@/lib/services/model-policy-gate';
@@ -286,6 +283,7 @@ import {
   type CloudWorkMode,
   getModelMetadataById,
   getModelRegistryFacts,
+  listManagedRoutesForModel,
   getModelReasoning,
   clampEffortToEntitlement,
   clampReasoningEffort,
@@ -426,7 +424,10 @@ import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { compactContextWindow } from './context-compaction';
 import { citationsSentAfterFit } from './reference-citations';
 import { buildInterimRoutePlanId } from '@/lib/cpst-telemetry';
-import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
+import {
+  dispatchProviderForRoute,
+  dispatchProviderForSelectedRoute,
+} from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
 import { resolveAuthenticatedSurface } from './request-surface';
 import { resolveChatWorkload } from '@/lib/billing/usage-attribution';
@@ -3586,14 +3587,11 @@ function checkModelTierAccess(model: string, subscriptionTier: string): boolean 
 /**
  * Names both provider identities of a model for the policy evaluator.
  *
- * `resolveProviderFromModel` answers a DISPATCH question, which adapter will
- * carry this request, and for the aggregator-routed vendors (MiniMax, Qwen,
- * Zhipu; see lib/services/aggregator-routing.ts) it collapses the vendor away
- * and returns `"openrouter"` the moment `OPENROUTER_API_KEY` is set. A policy
- * written about VENDORS cannot be answered with that alone: neither
- * `blockedProviders: ['minimax']` nor `allowedProviders: ['minimax']` would
- * match it. The two strings name different things, so normalization cannot
- * reconcile them.
+ * The VENDOR is who built the model; the TRANSPORT is who carries the request,
+ * which for a gateway route (OpenRouter, the Vercel gateway) is not the vendor.
+ * A policy written about vendors cannot be answered with the transport alone,
+ * and a block on a gateway cannot be answered with the vendor alone. The two
+ * strings name different things, so normalization cannot reconcile them.
  *
  * So the ask carries both, sourced from the two places that actually know:
  * the VENDOR from the canonical catalog (`getModelMetadataById(...).provider`,
@@ -3612,14 +3610,8 @@ function resolveProviderIdentities(
   vendor: string | null;
   transport: string | null;
 } {
-  let transport: string | null;
-  try {
-    transport = resolveProviderFromModel(model, routeId, {
-      trustMode: MANAGED_CLOUD_TRUST_MODE,
-    });
-  } catch {
-    transport = null;
-  }
+  const transportRouteId = routeId ?? listManagedRoutesForModel(model)[0]?.routeId;
+  const transport = transportRouteId ? (dispatchProviderForRoute(transportRouteId) ?? null) : null;
   const vendor = getModelMetadataById(model)?.provider ?? null;
   return { vendor: vendor ?? transport, transport };
 }
@@ -3641,6 +3633,47 @@ function evaluateCandidateModelAccess(
   model: string,
 ): ModelAccessDecision {
   return evaluateModelAccess(policy, modelAccessAskFor(model));
+}
+
+/**
+ * Whether the workspace policy is what left a named model with no route, and
+ * the decision that says so. Judged on the route the turn would otherwise have
+ * taken, so a block on the transport that carries the model is named as such
+ * rather than reported as a model with no route.
+ */
+function workspacePolicyRefusalFor(
+  request: AutoRoutingRequest,
+  policy: ModelAccessPolicy | null,
+  model: string,
+): ModelAccessDecision | null {
+  if (!policy) return null;
+  const ungoverned = resolveAutoRoute({ ...request, organizationPolicy: null });
+  if (ungoverned.status !== 'selected') return evaluateCandidateModelAccess(policy, model);
+  return evaluateModelAccess(policy, {
+    provider: getModelMetadataById(ungoverned.modelKey)?.provider ?? null,
+    transportProvider: ungoverned.provider,
+    modelId: ungoverned.modelKey,
+  });
+}
+
+function modelRouteUnavailableResponse(
+  providerPinned: boolean,
+  requestedModel: string,
+): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: providerPinned
+          ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
+          : isAutoModeModelId(requestedModel)
+            ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
+            : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
 }
 
 function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse {
@@ -5785,7 +5818,7 @@ async function processAdmittedRequest(
   if (routeDecision.status === 'unavailable') {
     const explicitRefusal = isAutoModeModelId(requestedModel)
       ? null
-      : evaluateCandidateModelAccess(workspaceModelPolicy, routeSelection);
+      : workspacePolicyRefusalFor(baseRoutingRequest, workspaceModelPolicy, routeSelection);
     if (explicitRefusal && !explicitRefusal.allowed) {
       logger.info(
         {
@@ -5836,20 +5869,7 @@ async function processAdmittedRequest(
     );
     return {
       ok: false,
-      response: NextResponse.json(
-        {
-          error: {
-            message: ownership.selectedRouteId
-              ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
-              : isAutoModeModelId(requestedModel)
-                ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
-                : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
-            type: 'invalid_request_error',
-            code: 'model_route_unavailable',
-          },
-        },
-        { status: 422 },
-      ),
+      response: modelRouteUnavailableResponse(Boolean(ownership.selectedRouteId), requestedModel),
     };
   }
 
@@ -6531,9 +6551,11 @@ async function processAdmittedRequest(
   let usedFallback = false;
   let fallbackReason: string | undefined;
 
-  let provider = resolveProviderFromModel(chatRequest.model, routeDecision.routeId, {
-    trustMode: MANAGED_CLOUD_TRUST_MODE,
-  });
+  // Dispatch is the route admission chose, never a substitute for it. A route
+  // whose provider holds no key here fails at dispatch with
+  // `provider_not_configured`; it is not sent through a gateway nobody
+  // admitted (policy verification W4).
+  let provider = dispatchProviderForSelectedRoute(servedRoute);
 
   // Attribution only. Metering reads the model and the turn, never a slot lookup.
   const resolvedSlot: RoutingSlot | null = getSlotForModel(chatRequest.model);
