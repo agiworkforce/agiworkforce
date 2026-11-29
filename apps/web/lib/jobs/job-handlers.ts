@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { driveImageGenerationJob } from '@/app/api/media/image/lib/image-job-drain';
+import { runVoiceFundingCheckJob } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
 import { retryAccountProviderStep } from '@/lib/server/admin-account-actions';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
@@ -366,4 +367,5 @@ export const BACKGROUND_JOB_HANDLERS: JobHandlerRegistry = {
   'data-export.build-archive': buildDataExportArchiveVolume,
   'data-export.expire-archive': expireDataExportArchive,
   'email.data-export-ready': sendDataExportReadyEmailJob,
+  'voice.funding-check': runVoiceFundingCheckJob,
 };

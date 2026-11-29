@@ -1,6 +1,11 @@
 import 'server-only';
 
 export const runtime = 'nodejs';
+/**
+ * Long enough for the invocation to outlive the first block and end the
+ * session at the provider if its tab never asks for the next one.
+ */
+export const maxDuration = 120;
 
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -72,6 +77,10 @@ import {
   type LiveVoiceReasoning,
 } from '@features/chat/lib/live-voices';
 import { resolveLiveVoiceReasoning } from '@/lib/voice/live-voice-reasoning';
+import {
+  endProviderLiveSession,
+  LIVE_VOICE_PROVIDER_KEY_ENV,
+} from '@/lib/voice/live-voice-provider-session';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 import {
   describeDelegationTools,
@@ -107,7 +116,12 @@ import {
   voiceUsageErrorResponse,
   type VoiceLimitResets,
 } from './lib/voice-session-budget';
-import { settleAbandonedVoiceSessions, settleVoiceSession } from './lib/voice-session-settlement';
+import { settleVoiceSession } from './lib/voice-session-settlement';
+import { settleAbandonedVoiceSessions } from './lib/voice-session-reconcile';
+import {
+  scheduleVoiceFundingCheck,
+  scheduleVoiceSessionFinish,
+} from './lib/voice-session-schedule';
 import {
   buildLiveVoiceBackendInstructions,
   buildLiveVoiceInstructions,
@@ -126,7 +140,7 @@ import {
 } from './lib/voice-session-store';
 
 const SESSION_CREATE_TIMEOUT_MS = 20_000;
-const OPENAI_KEY_ENV = 'OPENAI_API_KEY';
+const OPENAI_KEY_ENV = LIVE_VOICE_PROVIDER_KEY_ENV.openai;
 const MAX_SDP_LENGTH = 65_536;
 
 /**
@@ -652,6 +666,7 @@ async function handleCreateLiveSession(request: NextRequest) {
     return [];
   });
   for (const previous of superseded) {
+    await scheduleVoiceSessionFinish({ db: scoped.db, record: previous });
     await settleVoiceSession({
       db: scoped.db,
       record: previous,
@@ -680,6 +695,7 @@ async function handleCreateLiveSession(request: NextRequest) {
       language,
       pace,
       activeTools: offeredToolIds,
+      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
   } catch (error) {
     logger.error(
@@ -688,6 +704,15 @@ async function handleCreateLiveSession(request: NextRequest) {
     );
   }
   if (!record) {
+    // Nothing on our side can end or bill this session later, so it ends now.
+    await endProviderLiveSession({ provider, providerSessionId: sessionId, apiKey }).catch(
+      (error: unknown) => {
+        logger.error(
+          { event: 'live_voice_unrecorded_session_not_ended', error, userId, sessionId },
+          'A live voice session that could not be recorded could not be ended at the provider',
+        );
+      },
+    );
     await releaseReservation('voice_session_not_recorded');
     return voiceJsonError(
       request,
@@ -696,6 +721,11 @@ async function handleCreateLiveSession(request: NextRequest) {
       'The voice session could not be saved, so it was not started and nothing was charged. Try again.',
     );
   }
+  await scheduleVoiceFundingCheck({
+    db: scoped.db,
+    record,
+    fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+  });
 
   logger.info(
     {

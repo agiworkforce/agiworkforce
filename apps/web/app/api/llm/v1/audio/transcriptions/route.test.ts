@@ -14,7 +14,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 type ScanModule0 = typeof import('@/lib/voice/free-voice-allowance');
 type ScanModule1 = typeof import('@/lib/services/cogs-ledger-service');
-type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-settlement');
+type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-reconcile');
 
 const TRANSCRIPTION_MODEL = getModelMetadataById(getRoutingSlotModel('voice_transcription'))!;
 
@@ -122,7 +122,7 @@ vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   grantFreeVoiceSeconds: (...args: unknown[]) => mocks.grantFree(...args),
   settleFreeVoiceSeconds: (...args: unknown[]) => mocks.settleFree(...args),
 }));
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   settleAbandonedVoiceSessions: (...args: unknown[]) => mocks.sweep(...args),
 }));

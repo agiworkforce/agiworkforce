@@ -22,12 +22,19 @@ type ScanModule0 = typeof import('@/lib/server/provider-training-opt-out');
 type ScanModule1 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule2 = typeof import('./lib/voice-session-budget');
 type ScanModule3 = typeof import('@/lib/voice/free-voice-allowance');
-type ScanModule4 = typeof import('./lib/voice-session-settlement');
+type ScanModule4 = typeof import('./lib/voice-session-reconcile');
 
 const LIVE_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live'))!;
 const BACKEND_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live_backend'))!;
 
 const mocks = vi.hoisted(() => ({
+  scheduleCheck: vi.fn(async (..._args: unknown[]) => undefined),
+  scheduleFinish: vi.fn(async (..._args: unknown[]) => undefined),
+  endProvider: vi.fn(async (..._args: unknown[]) => ({
+    result: 'closed',
+    usageSeconds: 0,
+    reason: null,
+  })),
   reserve: vi.fn(),
   finalize: vi.fn(),
   providerStarted: vi.fn(),
@@ -142,13 +149,21 @@ vi.mock('./lib/voice-session-budget', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   assessVoiceBudget: (...args: unknown[]) => mocks.assess(...args),
 }));
+vi.mock('./lib/voice-session-schedule', () => ({
+  scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
+  scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.scheduleFinish(...args),
+}));
+vi.mock('@/lib/voice/live-voice-provider-session', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  endProviderLiveSession: (...args: unknown[]) => mocks.endProvider(...args),
+}));
 vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   ...(await importOriginal<ScanModule3>()),
   freeVoiceAllowanceSeconds: (planTier: string | null) => mocks.freeAllowanceSeconds(planTier),
   grantFreeVoiceSeconds: (...args: unknown[]) => mocks.grantFree(...args),
   settleFreeVoiceSeconds: (...args: unknown[]) => mocks.settleFree(...args),
 }));
-vi.mock('./lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('./lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<ScanModule4>()),
   settleAbandonedVoiceSessions: (...args: unknown[]) => mocks.sweep(...args),
 }));
@@ -297,6 +312,10 @@ describe('POST /api/voice/live/sessions', () => {
     ).db.query.mock.calls.find(([sql]) => sql.includes('insert into public.voice_sessions'));
     expect(reserved).toMatchObject(voiceReservationIdentity(String(insert?.[1]?.[11])));
     expect(mocks.providerStarted).toHaveBeenCalledTimes(1);
+    expect(insert?.[1]?.[12]).toBe(LIVE_VOICE_BLOCK_SECONDS);
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: LIVE_VOICE_BLOCK_SECONDS }),
+    );
     expect(mocks.grantFree).not.toHaveBeenCalled();
     expect(mocks.sweep).toHaveBeenCalledTimes(1);
     expect(mocks.reserve.mock.invocationCallOrder[0]!).toBeLessThan(
@@ -791,6 +810,11 @@ describe('POST /api/voice/live/sessions', () => {
     expect(mocks.finalize).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
     );
+    // Nothing on our side could end or bill it later, so the provider session ends now.
+    expect(mocks.endProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: 'openai', providerSessionId: 'live_3' }),
+    );
+    expect(mocks.scheduleCheck).not.toHaveBeenCalled();
   });
 
   it('answers 503 billing_unavailable when the reservation fails for another reason', async () => {
