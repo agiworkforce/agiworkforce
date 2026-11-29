@@ -9,7 +9,6 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import {
   BILLING_PLAN_PRICING,
-  billingCurrencyTerms,
   currencyMinorUnitDigits,
   getPlanPriceUsd,
   type BillingInterval,
@@ -35,8 +34,8 @@ export const CHECKOUT_AVAILABILITY_LOADING_NOTICE = 'Loading checkout availabili
 export const CHECKOUT_AVAILABILITY_ERROR_NOTICE =
   'Checkout availability could not be verified. Refresh this page to try again.';
 
-export function checkoutUnavailableInRegionNotice(plan: SelfServePaidPlanTier): string {
-  return `${BILLING_PLAN_PRICING[plan].label} checkout is not available in your region yet.`;
+export function checkoutUnavailableNotice(plan: SelfServePaidPlanTier): string {
+  return `${BILLING_PLAN_PRICING[plan].label} checkout is not available yet.`;
 }
 
 export type LocalizedPricingStatus = 'loading' | 'ready' | 'error';
@@ -91,17 +90,6 @@ export function localizedPricePerMonth(
     locale,
     interval === 'yearly' ? 12 : 1,
   );
-}
-
-/** The tax a localized price already includes, such as GST, or null when tax is added at checkout. */
-export function localizedIncludedTax(
-  plans: LocalizedPlanPrices | undefined,
-  plan: LocalizedPricedPlan,
-  interval: BillingInterval,
-): string | null {
-  const entry = localizedPriceEntry(plans, plan, interval);
-  if (!entry?.taxIncluded) return null;
-  return billingCurrencyTerms(entry.currency)?.includedTax?.label ?? null;
 }
 
 export function localizedFreePrice(

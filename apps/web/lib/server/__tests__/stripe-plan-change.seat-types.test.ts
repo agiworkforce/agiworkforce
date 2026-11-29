@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type Stripe from 'stripe';
 
 type LoggerModule = typeof import('@/lib/logger');
@@ -22,6 +22,13 @@ type PlanChange = typeof import('../stripe-plan-change');
 
 async function load(): Promise<PlanChange> {
   vi.resetModules();
+  const { catalogStripePrice, installStripeCatalogPrices } =
+    await import('@/test/stripe-catalog-prices');
+  installStripeCatalogPrices([
+    catalogStripePrice('agi_premium_monthly', PRO),
+    catalogStripePrice('agi_team_monthly', STANDARD),
+    catalogStripePrice('agi_team_premium_monthly', PREMIUM),
+  ]);
   return import('../stripe-plan-change');
 }
 
@@ -39,16 +46,6 @@ function subscription(
     },
   } as unknown as Stripe.Subscription;
 }
-
-beforeEach(() => {
-  vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', PRO);
-  vi.stubEnv('STRIPE_PRICE_TEAM_MONTHLY_USD', STANDARD);
-  vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD', PREMIUM);
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe('adding seats to a team that mixes seat types', () => {
   it('counts both lines as the current seats, whichever line Stripe lists first', async () => {

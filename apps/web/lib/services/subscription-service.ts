@@ -5,7 +5,6 @@ import {
   isContractPricedPlan,
   isFreeBillingPlanTier,
   normalizeBillingPlanTier,
-  type RevenueContext,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { CreditService } from './credit-service';
@@ -24,10 +23,6 @@ import {
   resolveSubscriptionBillingSource,
 } from '@/lib/server/subscription-billing-owner';
 import { resolveOwnerSeatPlanTier } from '@/lib/services/team-seat-entitlement';
-import {
-  revenueContextOfSubscription,
-  type SubscriptionRevenueSource,
-} from '@/lib/billing/revenue-context';
 
 export interface SubscriptionInfo {
   id: string;
@@ -87,10 +82,9 @@ interface CreditAllocationOptions {
   db: DatabaseAdapter;
   stripePriceId?: string | null;
   catalogVersion?: number | null;
-  revenueContext?: RevenueContext | null;
 }
 
-interface SubscriptionAllowanceRow extends SubscriptionRevenueSource {
+interface SubscriptionAllowanceRow {
   plan_catalog_version: number | null;
 }
 
@@ -100,8 +94,7 @@ async function readSubscriptionAllowanceRow(
   subscriptionId: string,
 ): Promise<SubscriptionAllowanceRow | null> {
   const [row] = await db.query<SubscriptionAllowanceRow>(
-    `select plan_catalog_version, stripe_price_id, apple_original_transaction_id,
-            google_purchase_token
+    `select plan_catalog_version
        from subscriptions where id = $1 and user_id = $2 limit 1`,
     [subscriptionId, userId],
   );
@@ -115,7 +108,7 @@ async function resolveAllowance(
   periodEnd: Date,
   options: CreditAllocationOptions,
 ): Promise<VersionedPlanTier> {
-  const known = options.catalogVersion !== undefined && options.revenueContext !== undefined;
+  const known = options.catalogVersion !== undefined;
   const row = known ? null : await readSubscriptionAllowanceRow(options.db, userId, subscriptionId);
   return {
     tier: await resolveOwnerSeatPlanTier(options.db, userId, planTier, null, periodEnd),
@@ -123,10 +116,6 @@ async function resolveAllowance(
       options.catalogVersion !== undefined
         ? options.catalogVersion
         : (row?.plan_catalog_version ?? null),
-    revenueContext:
-      options.revenueContext !== undefined
-        ? options.revenueContext
-        : revenueContextOfSubscription(row),
   };
 }
 
@@ -160,29 +149,24 @@ export class SubscriptionService {
   }
 
   /**
-   * The catalog version and revenue context of the open credit period. The period
+   * The catalog version of the open credit period. The period
    * points at the subscription that funds it, which for a seat member is the
    * organization owner's row, so this answers for members as well as owners.
    */
   static async readOpenCreditPeriodAllowance(
     db: DatabaseAdapter,
     userId: string,
-  ): Promise<{ catalogVersion: number | null; revenueContext: RevenueContext | null }> {
+  ): Promise<{ catalogVersion: number | null }> {
     const [row] = await db.query<SubscriptionAllowanceRow>(
-      `select credits.plan_catalog_version, subs.stripe_price_id,
-              subs.apple_original_transaction_id, subs.google_purchase_token
+      `select credits.plan_catalog_version
          from public.token_credits credits
-         left join public.subscriptions subs on subs.id = credits.subscription_id
         where credits.user_id = $1
           and credits.period_end > now()
         order by credits.period_end desc
         limit 1`,
       [userId],
     );
-    return {
-      catalogVersion: row?.plan_catalog_version ?? null,
-      revenueContext: revenueContextOfSubscription(row),
-    };
+    return { catalogVersion: row?.plan_catalog_version ?? null };
   }
 
   static async getSubscription(
@@ -343,15 +327,12 @@ export class SubscriptionService {
     db: DatabaseAdapter,
     catalogVersions: { previous?: number | null; next?: number | null } = {},
   ): Promise<string> {
-    const revenueContext = revenueContextOfSubscription(
-      await readSubscriptionAllowanceRow(db, userId, subscriptionId),
-    );
     const previousBudgetCents = getPlanUsageBudgetCents(
-      { tier: previousPlanTier, catalogVersion: catalogVersions.previous, revenueContext },
+      { tier: previousPlanTier, catalogVersion: catalogVersions.previous },
       'monthly',
     );
     const nextBudgetCents = getPlanUsageBudgetCents(
-      { tier: nextPlanTier, catalogVersion: catalogVersions.next, revenueContext },
+      { tier: nextPlanTier, catalogVersion: catalogVersions.next },
       'monthly',
     );
     if (previousBudgetCents <= 0 || nextBudgetCents < previousBudgetCents) {

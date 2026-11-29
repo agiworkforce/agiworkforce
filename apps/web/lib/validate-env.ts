@@ -22,8 +22,6 @@ import {
 } from './config/optional-features';
 import { recordConfigurationState } from './observability/metrics';
 import { DEFAULT_OTEL_SERVICE_NAME } from './observability/otel-config';
-import { getAllRegisteredPriceIds, isGrandfatheredPriceId } from './price-tier-mapping';
-import { STRIPE_PRICE_IDS } from './pricing';
 import { totpKeysourceValidationError } from './crypto/totp-keysource';
 import { parseMaintenanceWindow } from './service-notices/maintenance-window';
 
@@ -75,28 +73,6 @@ export function validateRequiredEnvVars(): ValidationResult {
     'IP_HASH_PEPPER',
   ];
 
-  const priceIdVars = [
-    'STRIPE_PRICE_BASIC_MONTHLY_USD',
-    'STRIPE_PRICE_BASIC_MONTHLY_INR',
-    'STRIPE_PRICE_PRO_MONTHLY',
-    'STRIPE_PRICE_MAX_MONTHLY',
-    'STRIPE_PRICE_MAX_20X_MONTHLY',
-  ];
-
-  const optionalPriceVars = [
-    'STRIPE_PRICE_TEAM_MONTHLY_USD',
-    'STRIPE_PRICE_TEAM_MONTHLY_INR',
-    'STRIPE_PRICE_TEAM_YEARLY_USD',
-    'STRIPE_PRICE_TEAM_YEARLY_INR',
-    'STRIPE_PRICE_PRO_MONTHLY_INR',
-    'STRIPE_PRICE_MAX_MONTHLY_INR',
-    'STRIPE_PRICE_MAX_20X_MONTHLY_INR',
-    'STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD',
-    'STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD',
-    'STRIPE_PRICE_ENTERPRISE_MONTHLY',
-    'STRIPE_PRICE_ENTERPRISE_YEARLY',
-  ];
-
   for (const varName of criticalVars) {
     if (!process.env[varName]) {
       errors.push(`Missing critical environment variable: ${varName}`);
@@ -133,18 +109,6 @@ export function validateRequiredEnvVars(): ValidationResult {
     else warnings.push(message);
   }
 
-  for (const varName of priceIdVars) {
-    if (!process.env[varName]) {
-      errors.push(`Missing Stripe price ID: ${varName}`);
-    }
-  }
-
-  for (const varName of optionalPriceVars) {
-    if (!process.env[varName]) {
-      warnings.push(`Optional Stripe price ID not set: ${varName} (checkout remains closed)`);
-    }
-  }
-
   const optionalLLMKeys = ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GOOGLE_API_KEY'];
 
   for (const varName of optionalLLMKeys) {
@@ -167,56 +131,45 @@ export function validateRequiredEnvVars(): ValidationResult {
   };
 }
 
+/**
+ * Billing variables the global USD catalog retired. Stripe prices are found by
+ * their lookup key (`lib/stripe-price-registry.ts`), so none of these is read;
+ * one still set is left over from before the cutover and is removed from the
+ * deployment once the new configuration is verified.
+ */
+export const RETIRED_BILLING_ENV_VARS = [
+  'STRIPE_PRICE_BASIC_MONTHLY_USD',
+  'STRIPE_PRICE_BASIC_MONTHLY_INR',
+  'STRIPE_PRICE_PRO_MONTHLY',
+  'STRIPE_PRICE_PRO_MONTHLY_INR',
+  'STRIPE_PRICE_PRO_YEARLY',
+  'STRIPE_PRICE_MAX_MONTHLY',
+  'STRIPE_PRICE_MAX_MONTHLY_INR',
+  'STRIPE_PRICE_MAX_20X_MONTHLY',
+  'STRIPE_PRICE_MAX_20X_MONTHLY_INR',
+  'STRIPE_PRICE_TEAM_MONTHLY_USD',
+  'STRIPE_PRICE_TEAM_MONTHLY_INR',
+  'STRIPE_PRICE_TEAM_YEARLY_USD',
+  'STRIPE_PRICE_TEAM_YEARLY_INR',
+  'STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD',
+  'STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD',
+  'STRIPE_PRICE_ENTERPRISE_MONTHLY',
+  'STRIPE_PRICE_ENTERPRISE_YEARLY',
+  'PRICE_ID_OVERRIDES',
+] as const;
+
 export function validatePriceIdConsistency(): ValidationResult {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-
-  try {
-    const envPriceIds = Object.values(STRIPE_PRICE_IDS).flatMap((plan) =>
-      Object.values(plan).filter((id): id is string => typeof id === 'string' && id.length > 0),
-    );
-
-    const registeredPriceIds = getAllRegisteredPriceIds();
-
-    const unregisteredIds = envPriceIds.filter((id) => !registeredPriceIds.includes(id));
-
-    if (unregisteredIds.length > 0) {
-      warnings.push(`Price IDs in environment variables: ${unregisteredIds.join(', ')}`);
-      warnings.push('These are loaded dynamically from STRIPE_PRICE_* environment variables');
-    }
-
-    const unusedRegisteredIds = registeredPriceIds.filter(
-      (id) => !envPriceIds.includes(id) && !isGrandfatheredPriceId(id),
-    );
-
-    if (unusedRegisteredIds.length > 0) {
-      warnings.push(
-        `Price IDs in hardcoded mapping but not in environment variables: ${unusedRegisteredIds.join(', ')}`,
-      );
-      warnings.push('These may be old price IDs that should be removed from price-tier-mapping.ts');
-    }
-
-    const expectedMappings = {
-      pro_monthly: STRIPE_PRICE_IDS.pro.monthly,
-      max_monthly: STRIPE_PRICE_IDS.max.monthly,
-    };
-
-    if (process.env.NODE_ENV !== 'production') {
-      console.debug('[validate-env] Price ID mappings:');
-      for (const [key, value] of Object.entries(expectedMappings)) {
-        console.debug(`  ${key}: ${value}`);
-      }
-    }
-  } catch (error) {
-    errors.push(
-      `Error validating price ID consistency: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-
+  const leftover = RETIRED_BILLING_ENV_VARS.filter((name) => Boolean(process.env[name]?.trim()));
   return {
-    valid: errors.length === 0,
-    errors,
-    warnings,
+    valid: true,
+    errors: [],
+    warnings:
+      leftover.length === 0
+        ? []
+        : [
+            `Retired billing variables are still set and are not read: ${leftover.join(', ')}. ` +
+              'Stripe prices resolve by lookup key; remove these once the catalog sync is verified.',
+          ],
   };
 }
 
@@ -653,6 +606,25 @@ function secret(key: string, facets: Facets, where = EVERY_ENVIRONMENT): ConfigK
 
 function published(key: string, facets: Facets, where = EVERY_ENVIRONMENT): ConfigKeyDescriptor {
   return { key, secrecy: 'public', allowedEnvironments: where, lifecycle: 'in-use', ...facets };
+}
+
+const STRIPE_LOOKUP_KEYS_REPLACE_PRICE_IDS =
+  'nothing: Stripe prices resolve by their agi_* lookup key and agi_plan metadata (apps/web/lib/stripe-price-registry.ts)';
+
+/** A billing key the global USD catalog retired; nothing reads it. */
+function retiredBillingKey(key: string, description: string): ConfigKeyDescriptor {
+  return {
+    key,
+    secrecy: 'public',
+    allowedEnvironments: EVERY_ENVIRONMENT,
+    lifecycle: 'deprecated',
+    supersededBy: STRIPE_LOOKUP_KEYS_REPLACE_PRICE_IDS,
+    type: 'string',
+    owner: 'apps/web/lib/billing',
+    defaultValue: null,
+    requiredIn: [],
+    description: `retired and not read: ${description}`,
+  };
 }
 
 /**
@@ -1280,13 +1252,10 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     validate: isBooleanish,
     description: 'whether the pricing page offers checkout; kept equal to the server switch',
   }),
-  published('PRICE_ID_OVERRIDES', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'a json map that redirects a plan to another price without a deploy',
-  }),
+  retiredBillingKey(
+    'PRICE_ID_OVERRIDES',
+    'a json map that redirects a plan to another price without a deploy',
+  ),
   published('STRIPE_PRODUCT_ENTERPRISE', {
     type: 'string',
     owner: 'apps/web/lib/billing',
@@ -1302,126 +1271,74 @@ const CONFIG_KEY_DESCRIPTORS: readonly ConfigKeyDescriptor[] = [
     description:
       'where the collection sweep escalates internally when an owner does not ' + 'answer',
   }),
-  published('STRIPE_PRICE_BASIC_MONTHLY_USD', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price the basic monthly plan is charged at in USD',
-  }),
-  published('STRIPE_PRICE_BASIC_MONTHLY_INR', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price the basic monthly plan is charged at in INR',
-  }),
-  published('STRIPE_PRICE_PRO_MONTHLY', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price the pro monthly plan is charged at',
-  }),
-  published('STRIPE_PRICE_PRO_MONTHLY_INR', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the GST-inclusive Stripe price the pro monthly plan is charged at in INR',
-  }),
-  published('STRIPE_PRICE_PRO_YEARLY', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description:
-      'the retired yearly pro Stripe price, kept so subscriptions bought before 2026-09-27 renew as pro',
-  }),
-  published('STRIPE_PRICE_MAX_MONTHLY', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price the max monthly plan is charged at',
-  }),
-  published('STRIPE_PRICE_MAX_MONTHLY_INR', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the GST-inclusive Stripe price the max monthly plan is charged at in INR',
-  }),
-  published('STRIPE_PRICE_MAX_20X_MONTHLY_INR', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the GST-inclusive Stripe price the higher max monthly tier is charged at in INR',
-  }),
-  published('STRIPE_PRICE_MAX_20X_MONTHLY', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price the higher max monthly tier is charged at',
-  }),
-  published('STRIPE_PRICE_TEAM_MONTHLY_USD', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price a team seat is charged monthly at in USD',
-  }),
-  published('STRIPE_PRICE_TEAM_MONTHLY_INR', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price a team seat is charged monthly at in INR',
-  }),
-  published('STRIPE_PRICE_TEAM_YEARLY_USD', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price a team seat is charged yearly at in USD',
-  }),
-  published('STRIPE_PRICE_TEAM_YEARLY_INR', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the GST-inclusive Stripe price a team seat is charged yearly at in INR',
-  }),
-  published('STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price a team premium seat is charged monthly at in USD',
-  }),
-  published('STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price a team premium seat is charged yearly at in USD',
-  }),
-  published('STRIPE_PRICE_ENTERPRISE_MONTHLY', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price an enterprise contract is charged monthly at',
-  }),
-  published('STRIPE_PRICE_ENTERPRISE_YEARLY', {
-    type: 'string',
-    owner: 'apps/web/lib/billing',
-    defaultValue: null,
-    requiredIn: [],
-    description: 'the Stripe price an enterprise contract is charged yearly at',
-  }),
+  retiredBillingKey(
+    'STRIPE_PRICE_BASIC_MONTHLY_USD',
+    'the Stripe price the basic monthly plan is charged at in USD',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_BASIC_MONTHLY_INR',
+    'the Stripe price the basic monthly plan is charged at in INR',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_PRO_MONTHLY',
+    'the Stripe price the pro monthly plan is charged at',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_PRO_MONTHLY_INR',
+    'the GST-inclusive Stripe price the pro monthly plan is charged at in INR',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_PRO_YEARLY',
+    'the retired yearly pro Stripe price, kept so subscriptions bought before 2026-09-27 renew as pro',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_MAX_MONTHLY',
+    'the Stripe price the max monthly plan is charged at',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_MAX_MONTHLY_INR',
+    'the GST-inclusive Stripe price the max monthly plan is charged at in INR',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_MAX_20X_MONTHLY_INR',
+    'the GST-inclusive Stripe price the higher max monthly tier is charged at in INR',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_MAX_20X_MONTHLY',
+    'the Stripe price the higher max monthly tier is charged at',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_TEAM_MONTHLY_USD',
+    'the Stripe price a team seat is charged monthly at in USD',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_TEAM_MONTHLY_INR',
+    'the Stripe price a team seat is charged monthly at in INR',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_TEAM_YEARLY_USD',
+    'the Stripe price a team seat is charged yearly at in USD',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_TEAM_YEARLY_INR',
+    'the GST-inclusive Stripe price a team seat is charged yearly at in INR',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD',
+    'the Stripe price a team premium seat is charged monthly at in USD',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD',
+    'the Stripe price a team premium seat is charged yearly at in USD',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_ENTERPRISE_MONTHLY',
+    'the Stripe price an enterprise contract is charged monthly at',
+  ),
+  retiredBillingKey(
+    'STRIPE_PRICE_ENTERPRISE_YEARLY',
+    'the Stripe price an enterprise contract is charged yearly at',
+  ),
   published('MOBILE_IAP_ENABLED', {
     type: 'boolean',
     owner: 'apps/web/lib/server',

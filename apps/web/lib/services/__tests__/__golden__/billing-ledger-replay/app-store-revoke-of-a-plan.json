@@ -62,7 +62,7 @@
         "google_purchase_token": null,
         "id": "<id 3>",
         "last_stripe_event_at": null,
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "plan_tier": "free",
         "status": "canceled",
         "stripe_customer_id": null,
@@ -80,7 +80,7 @@
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "subscription_id": "<id 3>",
         "top_up_allocated_cents": 0,
         "top_up_allocated_microusd": 0

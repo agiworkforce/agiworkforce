@@ -19,12 +19,8 @@ vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueSt
 vi.mock('stripe', () => ({
   default: class MockStripe {
     products = { list: vi.fn().mockResolvedValue({ data: [] }) };
-    prices = { retrieve: vi.fn() };
+    prices = { retrieve: vi.fn(), list: () => (async function* () {})() };
   },
-}));
-vi.mock('@/lib/price-tier-mapping', () => ({
-  getConfiguredStripePriceIds: vi.fn(() => []),
-  isGrandfatheredPriceId: vi.fn(() => false),
 }));
 vi.mock('@/lib/server/identity', () => ({
   getIdentityAuthorizedParties: vi.fn(),

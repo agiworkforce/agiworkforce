@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  retiredStripePrice,
+} from '@/test/stripe-catalog-prices';
+import type { StripePriceLike } from '@/lib/stripe-price-registry';
 type ScanModule0 = typeof import('@agiworkforce/types');
 
 vi.mock('server-only', () => ({}));
@@ -14,8 +20,6 @@ const mocks = vi.hoisted(() => ({
   getProviderAvailabilityMap: vi.fn(),
   readJobQueueStats: vi.fn(),
   getStripeClientOrNull: vi.fn(),
-  getConfiguredStripePriceIds: vi.fn(),
-  getPricePointForPriceId: vi.fn(),
   checkIdentityReachable: vi.fn(),
 }));
 
@@ -26,14 +30,6 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/server/key-value', () => ({ getKeyValueStore: mocks.getKeyValueStore }));
 vi.mock('@/lib/server/stripe-client', () => ({
   getStripeClientOrNull: mocks.getStripeClientOrNull,
-}));
-vi.mock('@/lib/price-tier-mapping', () => ({
-  getConfiguredStripePriceIds: mocks.getConfiguredStripePriceIds,
-  isGrandfatheredPriceId: vi.fn(() => false),
-}));
-vi.mock('@/lib/pricing', async (importOriginal) => ({
-  ...(await importOriginal<PricingModule>()),
-  getPricePointForPriceId: mocks.getPricePointForPriceId,
 }));
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -63,8 +59,6 @@ vi.mock('@/lib/server/identity', () => ({
 import { createMemoryKeyValueStore } from '@agiworkforce/key-value';
 
 import { NOT_CONFIGURED, runHealthChecks } from '../health-check';
-
-type PricingModule = typeof import('@/lib/pricing');
 
 const ROUTED_PROVIDER = 'provider-under-test';
 const OTHER_PROVIDER = 'second-provider';
@@ -102,8 +96,6 @@ beforeEach(() => {
   mocks.getProviderAvailabilityMap.mockResolvedValue({});
   mocks.readJobQueueStats.mockResolvedValue([healthyQueue('default')]);
   mocks.getStripeClientOrNull.mockReturnValue(null);
-  mocks.getConfiguredStripePriceIds.mockReturnValue([]);
-  mocks.getPricePointForPriceId.mockReturnValue(null);
   mocks.checkIdentityReachable.mockResolvedValue(undefined);
 });
 
@@ -120,7 +112,7 @@ describe('capability health checks', () => {
   it('reports account email as not configured, without degrading the platform, while no sender is set', async () => {
     mocks.getStripeClientOrNull.mockReturnValue({
       products: { list: vi.fn().mockResolvedValue({ data: [] }) },
-      prices: { retrieve: vi.fn() },
+      prices: { list: () => (async function* () {})() },
     });
     vi.stubEnv('RESEND_API_KEY', '');
     vi.stubEnv('AGI_NOTIFICATIONS_FROM_EMAIL', '');
@@ -343,15 +335,16 @@ describe('overall status', () => {
 });
 
 describe('billing health', () => {
-  const SOLD_PRICE = 'price_sold_monthly';
-  const RETIRED_PRICE = 'price_retired_yearly';
+  const BASIC = 'price_fixture_basic8';
 
   function stripeAnswering({
-    inactive = [],
+    prices = [catalogStripePrice('agi_basic_monthly', BASIC)],
     apiDown = false,
+    listDown = false,
   }: {
-    inactive?: readonly string[];
+    prices?: StripePriceLike[];
     apiDown?: boolean;
+    listDown?: boolean;
   } = {}) {
     return {
       products: {
@@ -360,26 +353,18 @@ describe('billing health', () => {
           : vi.fn().mockResolvedValue({ data: [] }),
       },
       prices: {
-        retrieve: vi.fn(async (id: string) => ({
-          id,
-          active: !inactive.includes(id),
-          type: 'recurring',
-          recurring: { interval: 'month' },
-        })),
+        list: (params: { active: boolean }) =>
+          (async function* () {
+            if (listDown) throw new Error('stripe unreachable');
+            yield* prices.filter((price) => (price.active !== false) === params.active);
+          })(),
       },
     };
   }
 
-  beforeEach(() => {
-    mocks.getConfiguredStripePriceIds.mockReturnValue([SOLD_PRICE, RETIRED_PRICE]);
-    mocks.getPricePointForPriceId.mockImplementation((priceId: string) =>
-      priceId === SOLD_PRICE
-        ? { plan: 'basic', interval: 'monthly', currency: 'usd', envVar: 'STRIPE_PRICE_SOLD' }
-        : null,
-    );
-  });
+  beforeEach(() => clearStripeCatalogPrices());
 
-  it('reports billing healthy when every configured price can be sold', async () => {
+  it('reports billing healthy when every keyed price matches the catalog', async () => {
     mocks.getStripeClientOrNull.mockReturnValue(stripeAnswering());
 
     const result = await runHealthChecks();
@@ -387,20 +372,24 @@ describe('billing health', () => {
     expect(result.checks.stripe).toEqual({ status: 'healthy' });
   });
 
-  it('flags a stale price no plan on sale uses without calling billing blocked', async () => {
-    mocks.getStripeClientOrNull.mockReturnValue(stripeAnswering({ inactive: [RETIRED_PRICE] }));
+  it('does not count a catalog point that has no price yet, or a retired price, against billing', async () => {
+    mocks.getStripeClientOrNull.mockReturnValue(
+      stripeAnswering({
+        prices: [retiredStripePrice('price_fixture_basic7', 'basic', 'monthly')],
+      }),
+    );
 
     const result = await runHealthChecks();
 
-    expect(result.checks.stripe).toEqual({
-      status: 'unhealthy',
-      message: 'unavailable',
-      blocksBilling: false,
-    });
+    expect(result.checks.stripe).toEqual({ status: 'healthy' });
   });
 
-  it('calls billing blocked when a plan on sale has no usable price', async () => {
-    mocks.getStripeClientOrNull.mockReturnValue(stripeAnswering({ inactive: [SOLD_PRICE] }));
+  it('calls billing blocked when a keyed price cannot be sold at the catalog terms', async () => {
+    mocks.getStripeClientOrNull.mockReturnValue(
+      stripeAnswering({
+        prices: [catalogStripePrice('agi_basic_monthly', BASIC, { unit_amount: 700 })],
+      }),
+    );
 
     const result = await runHealthChecks();
 
@@ -413,6 +402,18 @@ describe('billing health', () => {
 
   it('calls billing blocked when Stripe itself does not answer', async () => {
     mocks.getStripeClientOrNull.mockReturnValue(stripeAnswering({ apiDown: true }));
+
+    const result = await runHealthChecks();
+
+    expect(result.checks.stripe).toEqual({
+      status: 'unhealthy',
+      message: 'unavailable',
+      blocksBilling: true,
+    });
+  });
+
+  it('calls billing blocked when the price list cannot be read and none was read before', async () => {
+    mocks.getStripeClientOrNull.mockReturnValue(stripeAnswering({ listDown: true }));
 
     const result = await runHealthChecks();
 

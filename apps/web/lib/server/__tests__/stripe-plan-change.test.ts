@@ -90,7 +90,7 @@ const MONTHLY_PRO = {
   currency: 'usd',
   recurring: { interval: 'month', interval_count: 1 },
 };
-const MONTHLY_AMOUNTS: Record<string, number> = { basic: 700, pro: 2_000, max: 10_000 };
+const MONTHLY_AMOUNTS: Record<string, number> = { basic: 800, pro: 2_000, max: 10_000 };
 
 function managedOn(
   price: typeof YEARLY_PRO,
@@ -136,7 +136,7 @@ describe('a yearly Pro subscription after individual plans became monthly only',
     expect(state.price).toEqual({ amountCents: 20_000, currency: 'usd', interval: 'yearly' });
     expect(state.scheduledChange).toBeNull();
     expect(state.downgradeTargets).toEqual([
-      { plan: 'basic', price: { amountCents: 700, currency: 'usd', interval: 'monthly' } },
+      { plan: 'basic', price: { amountCents: 800, currency: 'usd', interval: 'monthly' } },
     ]);
     expect(state.cadenceSwitch).toEqual({
       plan: 'pro',

@@ -257,7 +257,23 @@ const GOOGLE_PLAY_FEE_ROLLOUT_COUNTRIES: ReadonlySet<string> = new Set([
   ...EEA_COUNTRY_CODES,
   'GB',
   'US',
+  'AU',
+  'JP',
 ]);
+
+/**
+ * Apple's App Store Small Business Program: 15% on subscriptions and other
+ * in-app purchases for an enrolled developer with up to 1 million USD of
+ * proceeds a year (https://developer.apple.com/app-store/small-business-program/).
+ * Enrollment is an Account Holder action in App Store Connect and is not
+ * recorded as done, so the standard rates apply until it is.
+ */
+export const APPLE_SMALL_BUSINESS_PROGRAM = Object.freeze({
+  enrolled: false,
+  basisPoints: 1_500,
+  source: 'https://developer.apple.com/app-store/small-business-program/',
+  verifiedOn: '2026-11-28',
+});
 
 /**
  * What each store keeps of a sale. Neither Apple's Small Business Program nor
@@ -265,12 +281,12 @@ const GOOGLE_PLAY_FEE_ROLLOUT_COUNTRIES: ReadonlySet<string> = new Set([
  * rates apply; `oneTimeBasisPoints` is the rate wherever no market row matches,
  * including a purchase whose country is unknown.
  *
- * Google Play, read 2026-10-10: from 2026-06-30 in the EEA, UK and US an
- * auto-renewing subscription is a 10% service fee plus a 5% billing fee, and any
- * other in-app purchase on an install made since then is 20% plus 5%. This app
- * was not on Google Play before that date, so every install is a new install.
- * Elsewhere a subscription is 15% and any other purchase is 30% outside the 15%
- * tier.
+ * Google Play, read 2026-11-28: an auto-renewing subscription is a 10% service
+ * fee plus a 5% billing fee in the EEA, UK and US (from 2026-06-30) and in
+ * Australia and Japan (from 2026-09-30), and 15% elsewhere. Any other in-app
+ * purchase on an install made since the rollout is 20% plus 5% there, and 30%
+ * elsewhere outside the 15% tier. This app was not on Google Play before those
+ * dates, so every install is a new install.
  */
 export const MOBILE_IAP_STORE_COMMISSION: Readonly<
   Record<MobileIapPlatform, MobileIapStoreCommission>
@@ -291,11 +307,12 @@ export const MOBILE_IAP_STORE_COMMISSION: Readonly<
       {
         countries: GOOGLE_PLAY_FEE_ROLLOUT_COUNTRIES,
         basisPoints: 2_500,
-        basis: '20% service fee plus 5% billing fee on installs made since the 2026-06-30 rollout',
+        basis:
+          '20% service fee plus 5% billing fee on installs made since the 2026-06-30 (EEA, UK, US) or 2026-09-30 (Australia, Japan) rollout',
       },
     ],
     source: 'https://support.google.com/googleplay/android-developer/answer/112622',
-    verifiedOn: '2026-10-10',
+    verifiedOn: '2026-11-28',
   },
 });
 
@@ -305,6 +322,9 @@ export function mobileIapStoreCommissionBasisPoints(input: {
   afterFirstYear: boolean;
   purchaseCountry?: string | null;
 }): number {
+  if (input.platform === 'ios' && APPLE_SMALL_BUSINESS_PROGRAM.enrolled) {
+    return APPLE_SMALL_BUSINESS_PROGRAM.basisPoints;
+  }
   const commission = MOBILE_IAP_STORE_COMMISSION[input.platform];
   if (input.kind === 'top_up') {
     const country = input.purchaseCountry?.trim().toUpperCase();
