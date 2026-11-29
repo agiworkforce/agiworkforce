@@ -121,7 +121,7 @@ describe('settleStreamBilling call sites report client cancellation', () => {
   it('settles a stopped turn on the usage that reached the reader', () => {
     expect(settleCall('async cancel()')).toContain('streamBillingUsage(stoppedUsage()');
     expect(settleCall('llm_stream_threw_mid_stream')).toContain(
-      'streamBillingUsage(stoppedUsage()',
+      'request.signal.aborted ? stoppedUsage() : usage',
     );
   });
 
