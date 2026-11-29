@@ -1,9 +1,12 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { chargeMicrousdForProviderCost, getModelMetadataById } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  getModelMetadataById,
+  type RateCardFeature,
+} from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
-import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
@@ -12,7 +15,6 @@ import {
   LIVE_SESSION_PROVIDER_COST_SOURCE,
   LIVE_VOICE_BLOCK_SECONDS,
   LIVE_VOICE_FEATURE,
-  LIVE_VOICE_LEASE_SECONDS,
   liveSessionChargeMicrousd,
   liveSessionProviderCostMicrousd,
   liveVoiceBlockChargeMicrousd,
@@ -24,10 +26,13 @@ import {
 } from '@/lib/voice/live-voice-backend-cost';
 import { readVoiceReservation, voiceReservationIdentity } from './voice-session-budget';
 import {
-  closeExpiredVoiceSessions,
+  markVoiceSessionSettled,
   meteredVoiceSessionSeconds,
   type VoiceSessionRecord,
 } from './voice-session-store';
+
+/** The rate-card feature the founder economics view classes live voice spend under. */
+export const LIVE_VOICE_RATE_CARD_FEATURE = 'voice_live_minute' satisfies RateCardFeature;
 
 export interface VoiceSettlement {
   billedSeconds: number;
@@ -61,6 +66,7 @@ export async function settleVoiceSession(input: {
   });
   if (allowanceSeconds !== null) {
     await recordFreeAllowanceSessionCost(input, span, allowanceSeconds);
+    await markVoiceSessionSettled({ db, record, billedSeconds: allowanceSeconds });
     return { billedSeconds: allowanceSeconds, actualCostMicrousd: 0 };
   }
   const blockCharge = liveVoiceBlockChargeMicrousd(model, input.backendModelId) ?? 0;
@@ -138,6 +144,7 @@ export async function settleVoiceSession(input: {
       reported: input.backend,
     });
   }
+  await markVoiceSessionSettled({ db, record, billedSeconds });
   return { billedSeconds, actualCostMicrousd };
 }
 
@@ -164,6 +171,7 @@ async function recordFreeAllowanceSessionCost(
       providerEstimatedCostMicrousd: providerCostMicrousd,
       customerCanonicalMicrousd: 0,
       sourceRef: `free_voice_allowance:${record.userId}:${record.id}`,
+      feature: LIVE_VOICE_RATE_CARD_FEATURE,
       taskOutcome: 'delivered',
       taskRef: record.id,
       usage: {
@@ -194,53 +202,4 @@ async function recordFreeAllowanceSessionCost(
       reported: input.backend,
     });
   }
-}
-
-/**
- * Closes sessions whose tab stopped checking in a lease ago, at its last
- * check-in, and settles their reservations there. One user's on a session start;
- * every user's from the reservation sweep, each settled as its owner.
- */
-export async function settleAbandonedVoiceSessions(input: {
-  db: DatabaseAdapter;
-  userId: string | null;
-  backendModelFor: (record: VoiceSessionRecord) => Promise<string>;
-  limit?: number;
-  claimOwner?: boolean;
-}): Promise<number> {
-  const closed = await closeExpiredVoiceSessions({
-    db: input.db,
-    userId: input.userId,
-    maxOpenSeconds: LIVE_VOICE_LEASE_SECONDS,
-    ...(input.limit === undefined ? {} : { limit: input.limit }),
-  });
-  let settled = 0;
-  for (const record of closed) {
-    try {
-      const ownerDb = input.claimOwner
-        ? createClaimedUserScopedDb(input.db, {
-            userId: record.userId,
-            organizationId: record.organizationId,
-          })
-        : input.db;
-      await settleVoiceSession({
-        db: ownerDb,
-        record,
-        backendModelId: await input.backendModelFor(record),
-        reason: record.closeReason ?? 'expired',
-      });
-      settled += 1;
-    } catch (error) {
-      logger.error(
-        {
-          event: 'voice_abandoned_settlement_failed',
-          error,
-          userId: record.userId,
-          voiceSessionId: record.id,
-        },
-        'An abandoned voice session could not be settled; the reservation sweep releases it',
-      );
-    }
-  }
-  return settled;
 }

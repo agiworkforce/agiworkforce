@@ -4,15 +4,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { streamMock, metadataMock, hasKeyMock, loggerMock, providerAllowedMock } = vi.hoisted(
-  () => ({
+const { streamMock, metadataMock, hasKeyMock, loggerMock, providerAllowedMock, costEventMock } =
+  vi.hoisted(() => ({
+    costEventMock: vi.fn(async (..._args: unknown[]) => undefined),
     providerAllowedMock: vi.fn(),
     streamMock: vi.fn(),
     metadataMock: vi.fn(),
     hasKeyMock: vi.fn(),
     loggerMock: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
-  }),
-);
+  }));
 
 vi.mock('@/lib/logger', () => ({ logger: loggerMock }));
 vi.mock('@/lib/services/provider-adapter-service', () => ({
@@ -24,6 +24,18 @@ vi.mock('@/lib/server/side-call-training-policy', () => ({
   sideCallProviderAllowed: (...args: unknown[]) => providerAllowedMock(...args),
   sideCallTrainingOptOut: vi.fn(),
   noTrainingProviderIds: vi.fn(),
+}));
+vi.mock('@/lib/services/cogs-ledger-service', () => ({
+  recordProviderCostEvent: (...args: unknown[]) => costEventMock(...args),
+}));
+vi.mock('@/lib/services/credit-service', () => ({
+  ledgerCentsFromMicrousd: (microusd: number) => Math.round(microusd / 10_000),
+}));
+vi.mock('@/lib/services/llm-cost-calculator', () => ({
+  LLMCostCalculator: {
+    calculateCostMicrousd: (_provider: string, _model: string, usage: { totalTokens: number }) =>
+      usage.totalTokens * 3,
+  },
 }));
 vi.mock('@agiworkforce/provider-protocol', () => ({
   toProviderApiModelId: (id: string) => id,
@@ -128,6 +140,43 @@ describe('moderateGeneratedMedia', () => {
     if (verdict.allowed) throw new Error('expected a refusal');
     expect(verdict.reason).toBe('output_classifier');
     expect(verdict.categories).toEqual(['likeness']);
+  });
+
+  it('records what the classifier cost the company, billed to no one', async () => {
+    process.env['MEDIA_OUTPUT_MODERATION_MODEL'] = 'vision-classifier';
+    metadataMock.mockReturnValue({
+      id: 'vision-classifier',
+      provider: 'openai',
+      inputModalities: ['text', 'image'],
+    });
+    streamMock.mockImplementation(async function* () {
+      yield { type: 'text-delta' as const, delta: '{"verdict":"allow","categories":[]}' };
+      yield { type: 'usage' as const, inputTokens: 900, outputTokens: 12 };
+    });
+
+    const verdict = await moderateGeneratedMedia({
+      userId: 'user_1',
+      media: 'image',
+      operation: 'generate',
+      bytes: PNG_1X1,
+      mimeType: 'image/png',
+    });
+
+    expect(verdict.allowed).toBe(true);
+    expect(costEventMock).toHaveBeenCalledTimes(1);
+    expect(costEventMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user_1',
+        provider: 'openai',
+        model: 'vision-classifier',
+        units: 912,
+        providerEstimatedCostMicrousd: 912 * 3,
+        billedCents: 0,
+        customerCanonicalMicrousd: 0,
+        sourceRef: expect.stringMatching(/^output_moderation:/),
+        metadata: expect.objectContaining({ kind: 'output_moderation', funding: 'company' }),
+      }),
+    );
   });
 
   it('sends nothing to a classifier whose provider the user keeps their content away from', async () => {

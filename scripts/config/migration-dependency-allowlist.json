@@ -15,6 +15,21 @@
       "file": "apps/web/lib/services/schedule-service.ts",
       "migration": 427,
       "reason": "Run listings read answer_conversation_id to offer Open chat. Apply 0427 before this code reaches production, or every run listing query fails on the missing column."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 433,
+      "reason": "Live voice sessions record their funded time, provider end and settlement on voice_sessions. Apply 0433 before this code reaches production, or every voice session create, extend, close and sweep fails on the missing columns."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 433,
+      "reason": "False match: the export reads settled_at from another table, not voice_sessions; it does not depend on 0433."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts",
+      "migration": 434,
+      "reason": "Live voice starts are admitted against the plan concurrency ceiling through live_voice_admissions. Apply 0434 before this code reaches production, or every voice session start fails closed with billing unavailable."
     }
   ]
 }

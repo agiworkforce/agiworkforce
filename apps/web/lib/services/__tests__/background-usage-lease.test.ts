@@ -6,6 +6,7 @@ type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service')
 vi.mock('server-only', () => ({}));
 
 const mocks = vi.hoisted(() => ({
+  flagshipModels: new Set<string>(),
   begin: vi.fn(),
   settle: vi.fn(),
   reserve: vi.fn(),
@@ -13,6 +14,14 @@ const mocks = vi.hoisted(() => ({
   finalize: vi.fn(),
 }));
 
+vi.mock('@agiworkforce/types', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@agiworkforce/types')>();
+  return {
+    ...actual,
+    isFlagshipModel: (modelId: string | null | undefined) =>
+      Boolean(modelId && mocks.flagshipModels.has(modelId)) || actual.isFlagshipModel(modelId),
+  };
+});
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   beginFreeTrialRequest: mocks.begin,
@@ -69,6 +78,25 @@ beforeEach(() => {
 });
 
 describe('reserveBackgroundUsage on a paid plan', () => {
+  it('asks the shared flagship definition about the model it calls', async () => {
+    mocks.flagshipModels.add(MODEL);
+    try {
+      await lease('max');
+    } finally {
+      mocks.flagshipModels.delete(MODEL);
+    }
+
+    expect(mocks.reserve).toHaveBeenCalledWith(
+      expect.objectContaining({ model: MODEL, isFlagship: true }),
+    );
+  });
+
+  it('leaves a background call on an ordinary model out of the flagship share', async () => {
+    await lease('pro');
+
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ isFlagship: false }));
+  });
+
   it('reserves the call against the plan windows for its quota feature', async () => {
     await lease('pro');
 

@@ -10,7 +10,7 @@ import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { getVoiceLiveBackendModel } from '@agiworkforce/types';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
-import { settleAbandonedVoiceSessions } from '../lib/voice-session-settlement';
+import { settleAbandonedVoiceSessions } from '../lib/voice-session-reconcile';
 import {
   getActiveVoiceSessionForConversation,
   listVoiceSessionHistory,

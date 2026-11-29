@@ -11,6 +11,7 @@ import {
   billingPlanCapabilityUpgradeMessage,
   billingPlanCapabilityWireTiers,
   canUseBillingPlanCapability,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey, type ManagedMediaSurface } from '@agiworkforce/utils';
 import { aiGeneratedHeaders, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
@@ -733,7 +734,7 @@ export async function generateManagedImage(
       model: catalogModel.id,
       estimatedCostMicrousd,
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(catalogModel.id),
       leaseSeconds: IMAGE_JOB_LEASE_SECONDS,
     });
   } catch (error) {

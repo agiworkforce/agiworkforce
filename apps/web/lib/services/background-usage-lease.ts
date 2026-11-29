@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isFlagshipModel } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import {
@@ -112,7 +113,7 @@ export async function reserveBackgroundUsage(input: {
     ),
     leaseSeconds: input.leaseSeconds,
     planTier: input.planTier,
-    isFlagship: false,
+    isFlagship: isFlagshipModel(input.model),
     ...(input.quotaFeature ? { quotaFeature: input.quotaFeature } : {}),
   });
   return {
