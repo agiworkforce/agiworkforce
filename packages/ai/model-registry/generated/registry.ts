@@ -77,6 +77,31 @@ interface RouteRecord {
   dataRetention: RouteDataRetention;
   pricing: RoutePricingRecord;
   discount?: RouteDiscountRecord;
+  upstreamPin?: RouteUpstreamPin;
+  quantization?: RouteQuantization;
+}
+
+/** Where a gateway route is held to run, sent to the gateway with fallbacks off. */
+export interface RouteUpstreamPin {
+  region: string;
+  endpoints?: readonly string[];
+  source: string;
+  verifiedOn: string;
+}
+
+export type RouteQuantization =
+  'int4' | 'int8' | 'fp4' | 'mxfp4' | 'nvfp4' | 'fp6' | 'fp8' | 'mxfp8' | 'fp16' | 'bf16' | 'fp32';
+
+/** Harness features an adapter declares when it sends a route pin with fallbacks off. */
+export const UPSTREAM_REGION_PIN_FEATURE = 'upstreamRegionPin';
+export const UPSTREAM_ENDPOINT_PIN_FEATURE = 'upstreamEndpointPin';
+
+export function getRouteUpstreamPin(routeId: string): RouteUpstreamPin | null {
+  return routeRecords[routeId]?.upstreamPin ?? null;
+}
+
+export function getRouteQuantization(routeId: string): RouteQuantization | null {
+  return routeRecords[routeId]?.quantization ?? null;
 }
 
 export interface RoutePriceSheet {
@@ -145,10 +170,21 @@ export type CacheTokenBillingClass = 'additional_to_input' | 'included_in_input'
 
 export type ProviderTrainingPolicy = 'never' | 'opt_in' | 'opt_out' | 'varies_by_route' | 'unknown';
 
+export type InferenceLocationScope = 'fixed' | 'route_pin' | 'undocumented';
+
+export interface InferenceLocation {
+  scope: InferenceLocationScope;
+  regions?: readonly string[];
+  source: string;
+  verifiedOn: string;
+  note?: string;
+}
+
 interface ProviderGovernanceRecord {
   cacheTokenBillingClass?: CacheTokenBillingClass;
   reasoningTokenBillingClass?: ReasoningTokenBillingClass;
   trainsOnInputs?: ProviderTrainingPolicy;
+  inferenceLocation?: InferenceLocation;
 }
 
 const governanceRecords = registry.governance as unknown as Readonly<
@@ -157,6 +193,11 @@ const governanceRecords = registry.governance as unknown as Readonly<
 
 export function getProviderCacheTokenBillingClass(providerId: string): CacheTokenBillingClass {
   return governanceRecords[providerId]?.cacheTokenBillingClass ?? 'unknown';
+}
+
+/** Where a transport runs inference, or null when no source has been read for it. */
+export function getProviderInferenceLocation(providerId: string): InferenceLocation | null {
+  return governanceRecords[providerId]?.inferenceLocation ?? null;
 }
 
 export function getProviderTrainingPolicy(providerId: string): ProviderTrainingPolicy {

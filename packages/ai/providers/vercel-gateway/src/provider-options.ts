@@ -4,12 +4,25 @@ import type { OpenAIChatCompletionCreateParams } from '@agiworkforce/providers-o
 export type VercelGatewaySortMetric = 'cost' | 'ttft' | 'tps';
 export type VercelGatewayCachingMode = 'auto';
 
+/**
+ * Where the gateway must run inference
+ * (https://vercel.com/docs/ai-gateway/security-and-compliance/regional-inference,
+ * read 2026-11-29). A zone the gateway cannot honour fails the request with
+ * HTTP 400 instead of running elsewhere, and per-request pinning costs nothing
+ * beyond the provider's regional rate.
+ */
+export interface VercelGatewayInferenceRegion {
+  scope: 'zone';
+  geoRegion: string;
+}
+
 export interface VercelGatewayProviderOptions {
   order?: readonly string[];
   only?: readonly string[];
   sort?: VercelGatewaySortMetric;
   caching?: VercelGatewayCachingMode;
   zeroDataRetention?: boolean;
+  inferenceRegion?: VercelGatewayInferenceRegion;
 }
 
 interface VercelGatewayGatewayField {
@@ -18,6 +31,7 @@ interface VercelGatewayGatewayField {
   sort?: VercelGatewaySortMetric;
   caching?: VercelGatewayCachingMode;
   zeroDataRetention?: boolean;
+  inferenceRegion?: VercelGatewayInferenceRegion;
 }
 
 const VERCEL_GATEWAY_REQUEST_METADATA_KEY = 'vercelGatewayProviderOptions';
@@ -28,6 +42,14 @@ function isSortMetric(value: unknown): value is VercelGatewaySortMetric {
 
 function isCachingMode(value: unknown): value is VercelGatewayCachingMode {
   return value === 'auto';
+}
+
+function readInferenceRegion(value: unknown): VercelGatewayInferenceRegion | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const { scope, geoRegion } = value as Record<string, unknown>;
+  return scope === 'zone' && typeof geoRegion === 'string' && geoRegion.length > 0
+    ? { scope, geoRegion }
+    : undefined;
 }
 
 function readStringArray(value: unknown): string[] | undefined {
@@ -41,10 +63,15 @@ function readMetadataProviderOptions(
 ): VercelGatewayProviderOptions | undefined {
   const raw = metadata?.[VERCEL_GATEWAY_REQUEST_METADATA_KEY];
   if (!raw || typeof raw !== 'object') return undefined;
-  const { order, only, sort, caching, zeroDataRetention } = raw as Record<string, unknown>;
+  const { order, only, sort, caching, zeroDataRetention, inferenceRegion } = raw as Record<
+    string,
+    unknown
+  >;
   const orderList = readStringArray(order);
   const onlyList = readStringArray(only);
+  const region = readInferenceRegion(inferenceRegion);
   return {
+    ...(region !== undefined ? { inferenceRegion: region } : {}),
     ...(orderList !== undefined ? { order: orderList } : {}),
     ...(onlyList !== undefined ? { only: onlyList } : {}),
     ...(isSortMetric(sort) ? { sort } : {}),
@@ -70,7 +97,8 @@ export function applyVercelGatewayProviderOptions(
     merged.only === undefined &&
     merged.sort === undefined &&
     merged.caching === undefined &&
-    merged.zeroDataRetention === undefined
+    merged.zeroDataRetention === undefined &&
+    merged.inferenceRegion === undefined
   ) {
     return;
   }
@@ -81,6 +109,9 @@ export function applyVercelGatewayProviderOptions(
     ...(merged.caching !== undefined ? { caching: merged.caching } : {}),
     ...(merged.zeroDataRetention !== undefined
       ? { zeroDataRetention: merged.zeroDataRetention }
+      : {}),
+    ...(merged.inferenceRegion !== undefined
+      ? { inferenceRegion: { ...merged.inferenceRegion } }
       : {}),
   };
   (

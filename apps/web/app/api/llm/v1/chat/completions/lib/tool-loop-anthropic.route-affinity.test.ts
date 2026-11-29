@@ -115,6 +115,23 @@ describe('buildToolLoopStream · warm-route provider pinning', () => {
     });
   });
 
+  it('leaves a route pin with fallbacks off untouched by the warm upstream', async () => {
+    const pinned = { order: ['baseten/us'], allowFallbacks: false };
+    mockBuildChatRequest.mockReturnValueOnce({
+      model: ANTHROPIC_MODEL,
+      messages: [],
+      metadata: { openRouterProviderRouting: pinned },
+    });
+    const processed = makeProcessed({
+      routeId: `open_router/${ANTHROPIC_MODEL}`,
+      upstreamProvider: 'deepinfra',
+    });
+
+    await buildToolLoopStream('openrouter', processed, processed.llmRequest, ANTHROPIC_MODEL);
+
+    expect(dispatchedChatRequest().metadata).toEqual({ openRouterProviderRouting: pinned });
+  });
+
   it('does not pin when the served route differs from the warm one', async () => {
     const processed = makeProcessed({
       routeId: `open_router/${ANTHROPIC_PREMIUM_MODEL}`,

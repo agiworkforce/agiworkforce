@@ -76,6 +76,31 @@ describe('applyOpenRouterProviderRouting', () => {
     });
   });
 
+  it('sends a route pin as the only endpoints with fallbacks off, composed with zero retention and the ceiling', () => {
+    const params = buildParams();
+    applyOpenRouterProviderRouting(
+      params,
+      { sort: 'price' },
+      {
+        openRouterProviderRouting: {
+          maxPrice: { prompt: 0.3, completion: 1.2 },
+          order: ['baseten/us'],
+          allowFallbacks: false,
+        },
+      },
+      true,
+      { dataCollection: 'deny' },
+    );
+    expect((params as unknown as { provider?: unknown }).provider).toEqual({
+      order: ['baseten/us'],
+      allow_fallbacks: false,
+      data_collection: 'deny',
+      sort: 'price',
+      max_price: { prompt: 0.3, completion: 1.2 },
+      zdr: true,
+    });
+  });
+
   it('merges a request-metadata field that the config default did not set', () => {
     const params = buildParams();
     applyOpenRouterProviderRouting(
