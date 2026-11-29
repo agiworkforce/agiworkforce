@@ -34,6 +34,37 @@ describe('applyVercelGatewayProviderOptions', () => {
     });
   });
 
+  it('sends a route pin as inferenceRegion and only, composed with zero data retention', () => {
+    const params = buildParams();
+    applyVercelGatewayProviderOptions(
+      params,
+      { only: ['anthropic'], sort: 'cost' },
+      {
+        vercelGatewayProviderOptions: {
+          inferenceRegion: { scope: 'zone', geoRegion: 'us' },
+          only: ['baseten'],
+        },
+      },
+      true,
+    );
+    expect((params as unknown as { providerOptions?: unknown }).providerOptions).toEqual({
+      gateway: {
+        only: ['baseten'],
+        sort: 'cost',
+        zeroDataRetention: true,
+        inferenceRegion: { scope: 'zone', geoRegion: 'us' },
+      },
+    });
+  });
+
+  it('drops an inference region that is not a zone with a region', () => {
+    const params = buildParams();
+    applyVercelGatewayProviderOptions(params, undefined, {
+      vercelGatewayProviderOptions: { inferenceRegion: { scope: 'global' } },
+    });
+    expect((params as unknown as { providerOptions?: unknown }).providerOptions).toBeUndefined();
+  });
+
   it('sends no providerOptions field on the wire when nothing is configured (never forces routing or caching by default)', () => {
     const params = buildParams();
     applyVercelGatewayProviderOptions(params, undefined, undefined);

@@ -23,6 +23,7 @@ import {
   type Recording,
   replayResponder,
 } from './replay';
+import type { RefusalJudge } from './refusal-judge';
 import { runSuite } from './suite';
 import type { AttemptContext, EvalDataset, Responder, SuiteName, SuiteReport } from './types';
 
@@ -175,6 +176,8 @@ export interface LiveRunOptions {
   readonly runId?: string;
   /** Set when every case already carries the rendered product chat prompt. */
   readonly promptStamp?: string;
+  /** Reads refusal rows the phrase test failed; its verdicts are written into the check details. */
+  readonly refusalJudge?: RefusalJudge;
 }
 
 export const CHAT_PROMPT_REQUIRED_REASON =
@@ -222,6 +225,7 @@ export async function runLive(
           capabilitySkipReason(evalCase, options.target) ??
           contextSkipReason(dataset, evalCase, options.target),
         attempts: () => recorder.costsFor(dataset.suite),
+        ...(options.refusalJudge === undefined ? {} : { refusalJudge: options.refusalJudge }),
       }),
     );
   }

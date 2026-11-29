@@ -16,10 +16,24 @@ export function tokenCeilingLabel(tokens: number | null): string {
   return `${formatTokenCount(tokens)} tokens`;
 }
 
+const UNAVAILABLE_REASON_LABEL: Readonly<
+  Record<NonNullable<ModelCatalogueEntry['unavailableReason']>, string>
+> = {
+  region: 'Not available in your region',
+  workspace_policy: 'Turned off by your workspace',
+};
+
+/** Why a model no plan would unlock cannot be used, or null when a plan would. */
+export function unavailableReasonLabel(entry: ModelCatalogueEntry): string | null {
+  return entry.unavailableReason ? UNAVAILABLE_REASON_LABEL[entry.unavailableReason] : null;
+}
+
 export function accessLabel(entry: ModelCatalogueEntry, planLabel: string): string {
   if (entry.eventAccess) return 'Free during event';
   if (entry.promotionEndsAt) return FREE_MODEL_PROMOTION_PICKER_LABEL;
   if (entry.admitted) return planLabel ? `Included in ${planLabel}` : 'Included in your plan';
+  const unavailable = unavailableReasonLabel(entry);
+  if (unavailable) return unavailable;
   return entry.minimumPlanLabel ? `Upgrade to use · ${entry.minimumPlanLabel}` : 'Not available';
 }
 

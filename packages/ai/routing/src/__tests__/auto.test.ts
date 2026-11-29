@@ -27,7 +27,6 @@ const IMAGE_MODEL_ID = getRoutingSlotModel('image_generation');
 const OPENAI_DEFAULT_MODEL_ID = requireProviderDefaultModel('openai');
 const OPENAI_FAST_MODEL_ID = getTaskModelForProvider('openai', 'fast_completion');
 const OPENAI_CHAT_MODEL_ID = getTaskModelForProvider('openai', 'chat');
-const MINIMAX_MODEL_ID = requireProviderDefaultModel('minimax');
 
 if (!OPENAI_FAST_MODEL_ID || !OPENAI_CHAT_MODEL_ID) {
   throw new Error('Canonical OpenAI fast and chat routes must exist');
@@ -654,9 +653,10 @@ describe('resolveAutoRoute', () => {
     });
   });
 
+  // Not MiniMax's own endpoint: the legal exclusion refuses it for every managed request.
   it('admits AGI Work when the Web runtime executes platform tool discovery', () => {
     const result = resolveAutoRoute({
-      selection: MINIMAX_MODEL_ID,
+      selection: OPENAI_DEFAULT_MODEL_ID,
       taskType: 'agentic',
       subscriptionTier: 'max',
       trustMode: 'managed_cloud',
@@ -665,8 +665,7 @@ describe('resolveAutoRoute', () => {
 
     expect(result).toMatchObject({
       status: 'selected',
-      modelKey: MINIMAX_MODEL_ID,
-      harnessId: 'minimax/chat-completions',
+      modelKey: OPENAI_DEFAULT_MODEL_ID,
     });
   });
 

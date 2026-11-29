@@ -408,6 +408,92 @@
         }
       }
     },
+    "routeUpstreamPin": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where a gateway route is held to run. The gateway is told the region (Vercel inferenceRegion) or the exact upstream endpoints (OpenRouter provider.order), always with fallbacks off, so a request it cannot serve there fails instead of running elsewhere. A gateway route is in a region only through this pin.",
+      "required": ["region", "source", "verifiedOn"],
+      "properties": {
+        "region": { "$ref": "#/definitions/nonEmptyString" },
+        "endpoints": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/nonEmptyString" }
+        },
+        "operatorJurisdiction": {
+          "$ref": "#/definitions/countryCode",
+          "description": "Country of the company that operates the pinned endpoints, when the pin names them. The residency rule refuses a route whose host is operated from a country of concern."
+        },
+        "source": { "type": "string", "pattern": "^https://" },
+        "verifiedOn": { "$ref": "#/definitions/isoDate" }
+      }
+    },
+    "countryCode": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 country code, upper case."
+    },
+    "routeQuantization": {
+      "description": "Weight precision the upstream serves, from OpenRouter's published quantization levels (https://openrouter.ai/docs/guides/routing/provider-selection, read 2026-11-29). Absent means the precision is not declared.",
+      "enum": [
+        "int4",
+        "int8",
+        "fp4",
+        "mxfp4",
+        "nvfp4",
+        "fp6",
+        "fp8",
+        "mxfp8",
+        "fp16",
+        "bf16",
+        "fp32"
+      ]
+    },
+    "inferenceLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where this transport runs inference. fixed: every request runs in the listed regions. route_pin: a gateway whose location depends on the upstream it picks, so a route's own upstreamPin places a request and an unpinned route runs in the listed regions, where the gateway publishes them. undocumented: no published statement of where inference runs.",
+      "required": ["scope", "source", "verifiedOn"],
+      "properties": {
+        "scope": { "enum": ["fixed", "route_pin", "undocumented"] },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/nonEmptyString" }
+        },
+        "source": { "type": "string", "pattern": "^https://" },
+        "verifiedOn": { "$ref": "#/definitions/isoDate" },
+        "note": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
+    "operatorJurisdiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The country of the company that operates this transport's inference, read from a source. A transport operated from a country of concern is refused by the residency rule.",
+      "required": ["country", "source", "verifiedOn"],
+      "properties": {
+        "country": { "$ref": "#/definitions/countryCode" },
+        "source": { "type": "string", "pattern": "^https://" },
+        "verifiedOn": { "$ref": "#/definitions/isoDate" },
+        "note": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
+    "transportZeroDataRetention": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Whether zero data retention applies to a managed request through this transport. default: the transport keeps nothing by default. per_request_sent: available per request and the adapter sends it on every managed request. per_request_unsent: available per request but the adapter sends it only for a workspace that requires it. none: not offered. unknown: nothing verified.",
+      "required": ["mode", "source", "verifiedOn"],
+      "properties": {
+        "mode": {
+          "enum": ["default", "per_request_sent", "per_request_unsent", "none", "unknown"]
+        },
+        "source": { "type": "string", "pattern": "^https://" },
+        "verifiedOn": { "$ref": "#/definitions/isoDate" },
+        "note": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
     "route": {
       "type": "object",
       "additionalProperties": false,
@@ -477,6 +563,12 @@
           "items": {
             "enum": ["json_object", "json_schema"]
           }
+        },
+        "upstreamPin": {
+          "$ref": "#/definitions/routeUpstreamPin"
+        },
+        "quantization": {
+          "$ref": "#/definitions/routeQuantization"
         }
       }
     },
@@ -881,6 +973,15 @@
           "items": {
             "$ref": "#/definitions/nonEmptyString"
           }
+        },
+        "inferenceLocation": {
+          "$ref": "#/definitions/inferenceLocation"
+        },
+        "operatorJurisdiction": {
+          "$ref": "#/definitions/operatorJurisdiction"
+        },
+        "zeroDataRetention": {
+          "$ref": "#/definitions/transportZeroDataRetention"
         },
         "source": {
           "$ref": "#/definitions/nonEmptyString"
@@ -1551,6 +1652,51 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 },
             "uniqueItems": true
+          }
+        },
+        "residencyAdmission": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Two checks. Legal exclusion, for every managed route: refused when the operator of its transport or pinned hosts, or its processing location, is in an excluded jurisdiction (pending counsel review). Region pin, only when an account policy names a region or the region is listed in enforcedRegions (empty by default): the route must be documented to run inference there. exemptRoutes keeps named routes outside both checks until the owner decides them.",
+          "required": ["note", "enforcedRegions", "excludedJurisdictions", "exemptRoutes"],
+          "properties": {
+            "note": { "$ref": "#/definitions/nonEmptyString" },
+            "enforcedRegions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/definitions/nonEmptyString" }
+            },
+            "excludedJurisdictions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["countries", "source", "verifiedOn", "status"],
+              "properties": {
+                "countries": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "$ref": "#/definitions/countryCode" }
+                },
+                "source": { "type": "string", "pattern": "^https://" },
+                "verifiedOn": { "$ref": "#/definitions/isoDate" },
+                "status": { "$ref": "#/definitions/nonEmptyString" },
+                "note": { "$ref": "#/definitions/nonEmptyString" }
+              }
+            },
+            "exemptRoutes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["routeId", "reason", "decidedOn"],
+                "properties": {
+                  "routeId": { "$ref": "#/definitions/nonEmptyString" },
+                  "reason": { "$ref": "#/definitions/nonEmptyString" },
+                  "decidedOn": { "$ref": "#/definitions/isoDate" }
+                }
+              }
+            }
           }
         },
         "managedRouteCostGuard": {

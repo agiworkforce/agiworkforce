@@ -47,6 +47,15 @@ function applyWarmRouteProviderPinning(
   if (provider !== OPENROUTER_DISPATCH_PROVIDER_ID) return;
   if (!affinity || !affinity.upstreamProvider || affinity.routeId !== routeId) return;
   const existing = chatRequest.metadata?.[OPENROUTER_METADATA_ROUTING_KEY];
+  // A route pin (fallbacks off) holds the request in its region; preferring the
+  // warm upstream must never widen it back to any host.
+  if (
+    existing &&
+    typeof existing === 'object' &&
+    (existing as { allowFallbacks?: unknown }).allowFallbacks === false
+  ) {
+    return;
+  }
   chatRequest.metadata = {
     ...chatRequest.metadata,
     [OPENROUTER_METADATA_ROUTING_KEY]: {
