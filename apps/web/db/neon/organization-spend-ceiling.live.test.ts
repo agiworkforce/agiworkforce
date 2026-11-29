@@ -312,7 +312,7 @@ async function singleReserve(
   });
 }
 
-// llm-guardrail-allow: requires a local disposable _test database holding the full chain through 0438; commits rows under fresh organizations.
+// llm-guardrail-allow: requires a local disposable _test database holding the full chain through 0439; commits rows under fresh organizations.
 describe.skipIf(!connectionString)('organization spend ceiling under concurrent members', () => {
   beforeAll(async () => {
     const open = () =>
@@ -682,5 +682,60 @@ describe.skipIf(!connectionString)('organization spend ceiling under concurrent 
     }
 
     expect(await getOrganizationMonthToDateSpendCents(org.id, control)).toBe(1_200);
+  });
+  it('counts a charge settled with no request, such as a late settlement, toward the ceiling (0439)', async () => {
+    const org = await openOrganization({ spendLimitCents: 1_000 });
+    const member = org.members[0]!;
+    expect((await singleReserve(member, `late-a-${org.id.slice(0, 8)}`, 6_000_000)).decision).toBe(
+      'acquired',
+    );
+    // What settleCreditsDurably sends for a turn that delivered after its lease
+    // was recovered: a deduction with no managed_usage_request_id.
+    await control.transaction(async (tx) => {
+      await actAs(tx, member, null);
+      const [settled] = await tx.query<{ settlement_status: string; deduction_success: boolean }>(
+        `select * from public.enqueue_credit_settlement_microusd($1, $2, $3, $4::jsonb, $5)`,
+        [
+          member,
+          3_500_000,
+          'Managed usage late settlement after recovery',
+          JSON.stringify({ idempotency_key: `late-${org.id}`, request_hash: 'a'.repeat(64) }),
+          `late-settlement:${org.id}`,
+        ],
+      );
+      expect(settled).toMatchObject({ settlement_status: 'succeeded', deduction_success: true });
+    });
+
+    // 6,000,000 held plus 3,500,000 settled late leaves 500,000 of 10,000,000.
+    expect(
+      (await singleReserve(org.members[1]!, `late-b-${org.id.slice(0, 8)}`, 1_000_000)).decision,
+    ).toBe('organization_spend_cap');
+    expect(
+      (await singleReserve(org.members[1]!, `late-c-${org.id.slice(0, 8)}`, 500_000)).decision,
+    ).toBe('acquired');
+    const members = await control.query<{ user_id: string; settled_microusd: string }>(
+      `select * from public.organization_member_spend_microusd($1, null, 10) where user_id = $2`,
+      [org.id, member],
+    );
+    expect(Number(members[0]?.settled_microusd)).toBe(3_500_000);
+  });
+  it('enforces the workspace policy cap at reservation, at the billed price', async () => {
+    const org = await openOrganization({});
+    await control.execute(
+      `insert into public.organization_admin_policies (organization_id, metadata)
+       values ($1, jsonb_build_object('monthlySpendCapCents', 100))`,
+      [org.id],
+    );
+    expect(await ceilingOf(org)).toMatchObject({
+      governed: true,
+      ceiling: 1_000_000,
+      source: 'workspace_policy',
+    });
+    expect(
+      (await singleReserve(org.members[0]!, `pol-a-${org.id.slice(0, 8)}`, 1_200_000)).decision,
+    ).toBe('organization_spend_cap');
+    expect(
+      (await singleReserve(org.members[0]!, `pol-b-${org.id.slice(0, 8)}`, 900_000)).decision,
+    ).toBe('acquired');
   });
 });
