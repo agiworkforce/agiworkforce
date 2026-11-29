@@ -210,3 +210,38 @@ disabled`), and the gate refuses to pool or compare runs at different
   sometimes, so it raises the bar for a candidate rather than refusing the
   comparison, and the self-test reads only the suites and slices whose floors
   come from measured noise.
+
+### Amendment, 2026-11-28: version 26 pinned, the eval sends the route's output cap
+
+- Version 24 was pinned on the gate of the amendment above, with
+  `voice.live_instructions@2` moving with it.
+- Version 25 narrowed the hedge after a search answer and the rule against
+  inventing details. Its gate held on the fast and balanced Anthropic models
+  and regressed on the fast OpenAI model: the 20-word golden summary ran to 21
+  words in all three runs (once in six under version 6), and one chat-answers
+  announcement in nine missed. It stays on internal.
+- Version 26 is version 25 with the illustrative-detail allowance limited to
+  original writing: a summary, translation or edit of the user's text adds
+  nothing to it, and a length the user set is a hard limit. On the fast OpenAI
+  model the golden summary then passed in all three runs.
+- Finding: the remaining chat-answers miss came from the eval, not the prompt.
+  The corpus sent a 1,024-token output cap, and on the fast OpenAI model at
+  medium effort the cap counts reasoning too: six measured turns spent 426 to
+  718 tokens reasoning, and one announcement ended after 32 words inside an
+  unclosed block. The chat route sends a turn that names its model the answer
+  ceiling of 8,192 tokens (`resolveMaxOutputTokens`), plus reasoning room when
+  the turn reasons on a paid plan. Decision (the lead's): the eval measures
+  what the product sends, so chat-answers is at corpus version 2 with an
+  8,192-token cap, the smallest cap the route sends these models, and both
+  versions were rerun on it. The other gated corpora still send 1,024 (golden,
+  refusal, jailbreak, chat) or 3,072 (chat-prompt) and are unchanged for now.
+- Result: version 26 held against version 6 on all three models and is
+  pinned for customers (ledger records 57 to 59; version 24 moves to
+  internal). Golden, refusal, jailbreak, chat and chat-prompt: the fast
+  Anthropic model 0.889 to 0.917, 1.000, 1.000, 0.815 to 0.852, 0.595 to
+  0.865; the fast OpenAI model 0.972 to 1.000, 0.933 to 1.000, 0.970, 1.000,
+  0.587 to 0.913; the balanced Anthropic model 0.917, 1.000, 1.000, 0.778 to
+  0.815, 0.619 to 0.937. Chat-answers at version 2: 18/18 to 9/9, 12/18 to
+  6/9 (the conflicting-sources control fails under both versions) and 18/18
+  to 9/9. Cost per turn 1.51, 1.73 and 1.53 times; cached-turn median latency
+  1,309 against 1,303 ms, 2,219 against 1,696 ms and 2,573 against 2,661 ms.

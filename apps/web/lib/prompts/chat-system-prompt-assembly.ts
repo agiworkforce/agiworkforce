@@ -130,6 +130,9 @@ const TURN_NEED_PATTERNS: Readonly<Record<TurnNeed, RegExp>> = {
     /\b(?:show|draw|sketch|diagrams?|flow\s*-?charts?|charts?|graphs?|plot|visuali[sz]e|timeline|mind\s*-?maps?|tables?|maps?|cards?|forms?|quiz|flashcards?|checklist|carousel|gallery|render\w*|ui|layout|sequence|stats|statistics|compare|comparison|versus|steps|process|workflow|pipeline|architecture|hierarchy|equation|formula)\b/iu,
 };
 
+const UNASKED_VISUAL_PATTERN =
+  /\b(?:invest\w*|compound\w*|interest|grow(?:s|th|ing)?|savings?|loans?|mortgages?|returns?|over\s+(?:\d+|the\s+next)\s+(?:years?|months?)|per\s+(?:year|month)|trends?|how\s+(?:does|do|did|is|are)|step[\s-]*by[\s-]*step|explain\w*|protocols?|handshake|vs\.?|versus|differences?|pros\s+and\s+cons|plan(?:s|ning|ned)?|itinerar(?:y|ies)|trips?|budgets?|(?:should\s+i|which\s+(?:is|one|should))\b[^?\n]{0,80}\bor)\b/iu;
+
 const ENGLISH_FUNCTION_WORDS =
   /\b(?:the|a|an|is|are|was|be|you|your|i|my|me|we|what|how|why|can|could|please|to|of|and|for|in|on|it|this|that|with)\b/iu;
 
@@ -137,13 +140,19 @@ const ENGLISH_FUNCTION_WORDS =
  * The sections a version that attaches by need sends on this turn, read from
  * the whole conversation so a section stays once a request called for it. A
  * message the patterns cannot read, such as one with no English words, gets
- * every section.
+ * every section. A version that draws visuals unasked also sends the visual
+ * sections for a calculation, process, comparison or plan the user did not ask
+ * to see drawn.
  */
-export function turnNeeds(conversation: ChatTurnConversation): ReadonlySet<TurnNeed> {
+export function turnNeeds(
+  conversation: ChatTurnConversation,
+  options: { readonly unaskedVisuals?: boolean } = {},
+): ReadonlySet<TurnNeed> {
   const latest = conversation.userTexts[conversation.userTexts.length - 1] ?? '';
   if (!ENGLISH_FUNCTION_WORDS.test(latest)) return new Set(TURN_NEEDS);
   const text = conversation.userTexts.join('\n');
   const needs = new Set<TurnNeed>(TURN_NEEDS.filter((need) => TURN_NEED_PATTERNS[need].test(text)));
+  if (options.unaskedVisuals === true && UNASKED_VISUAL_PATTERN.test(text)) needs.add('visual');
   if (conversation.attachments) needs.add('documents');
   if (needs.has('personal')) needs.add('setup');
   if (conversation.assistantTexts.some((reply) => reply.includes('```'))) {
@@ -665,7 +674,12 @@ export function assembleChatSystemPrompt(
 
   const needs =
     sections['turn_guidance'] !== undefined && state.conversation
-      ? withStateNeeds(turnNeeds(state.conversation), state.setup)
+      ? withStateNeeds(
+          turnNeeds(state.conversation, {
+            unaskedVisuals: sections['visual_unasked'] !== undefined,
+          }),
+          state.setup,
+        )
       : null;
   const blocks: string[] = [];
   const attached: string[] = [];
@@ -787,6 +801,9 @@ export function assembleChatSystemPrompt(
         inlineBlocksSectionKey(sections, state.richInlineBlocks, artifactsOff, visualizationsOff),
       ),
     );
+    if (state.richInlineBlocks !== false && !visualizationsOff) {
+      attach('visual', section('visual_unasked'));
+    }
   }
   if (state.artifactRuntime !== false && !artifactsOff) {
     attach('artifacts', section('artifact_runtime'));

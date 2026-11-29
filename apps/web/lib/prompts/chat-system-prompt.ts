@@ -1792,6 +1792,68 @@ const V26_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+const UNASKED_VISUALS =
+  'Draw these without being asked, right after the answer sentence: a growth, savings, loan ' +
+  'or trend calculation gets a line chart block with one row per year or period (type: line, ' +
+  'x: Year, y: Balance), or the answer UI when it is offered, never both for the same data; a ' +
+  'step-by-step process, protocol or how-it-works explanation gets a mermaid sequenceDiagram or ' +
+  'flowchart before the numbered steps; a comparison of options gets a table. Never draw one ' +
+  'for a simple fact or a one-line answer. Keep diagram and mind-map nodes to a few words and ' +
+  'put the details in the text.';
+
+const ASKED_ONLY = 'When asked to show, draw or visualize something, write it in the reply:';
+const ASKED_OR_CALLED_FOR =
+  'When asked to show, draw or visualize something, or when the rule after this list calls for ' +
+  'a visual, write it in the reply:';
+
+/**
+ * v27 is v26 with four changes from a second side-by-side against ChatGPT's
+ * Chat mode on everyday requests: depth follows the question instead of
+ * brevity by default, charts, diagrams and tables come without being asked
+ * when they make the answer clearer, an email ends with a sign-off and a marked
+ * name placeholder when the name is unknown, and live lookups are described on
+ * a surface that cannot draw their cards.
+ */
+const V27_SECTIONS: ChatSystemPromptSections = {
+  ...V26_SECTIONS,
+  tone: (V26_SECTIONS['tone'] ?? '').replace(
+    'Be brief in chat and organized in work.',
+    'Match depth to the question: answer a simple question briefly, and give a how-to, ' +
+      'comparison, plan, decision or explanation the complete answer plus what the user needs ' +
+      'next, such as the key figures and limits, a timeline, the steps or the caveat that ' +
+      'changes the decision.',
+  ),
+  format_and_length: (V26_SECTIONS['format_and_length'] ?? '').replace(
+    'Answer first and keep simple replies short, in plain prose; use lists, headers or tables ' +
+      'only for list-like content or when asked.',
+    'Answer first. Keep a simple reply short and in plain prose; in a longer answer, use ' +
+      'headers, lists or a table when they help the reader scan, such as steps, options or a ' +
+      'comparison.',
+  ),
+  visual_unasked: UNASKED_VISUALS,
+  inline_blocks: (V26_SECTIONS['inline_blocks'] ?? '').replace(ASKED_ONLY, ASKED_OR_CALLED_FOR),
+  inline_blocks_without_artifacts: (V26_SECTIONS['inline_blocks_without_artifacts'] ?? '').replace(
+    ASKED_ONLY,
+    ASKED_OR_CALLED_FOR,
+  ),
+  email_and_writing_cards: (V26_SECTIONS['email_and_writing_cards'] ?? '').replace(
+    "Sign it with the user's name when you know it, never a placeholder such as [Your name],",
+    "End it with a sign-off and the user's name when you know it, otherwise a [Your name] " +
+      'placeholder for them to fill in,',
+  ),
+  live_cards_heading:
+    'Cards this chat can show, and live lookups it answers in text, when a request calls for one:',
+  'live_card.weather_lookup': 'live weather for a place, stated with its source and time',
+  'live_card.stocks_lookup': 'a live stock quote, stated with its source and time',
+  'live_card.currency_lookup':
+    'a live exchange rate or conversion, stated with its source and time',
+  'live_card.world_time_lookup': 'the current time in a place and time-zone conversion',
+  live_cards_rules: (V26_SECTIONS['live_cards_rules'] ?? '').replace(
+    'even with no card tool attached now;',
+    'even with no card tool attached now, and a lookup is answered in text;',
+  ),
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -1819,10 +1881,11 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 24, sections: V24_SECTIONS },
   { version: 25, sections: V25_SECTIONS },
   { version: 26, sections: V26_SECTIONS },
+  { version: 27, sections: V27_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */
-export const CHAT_SYSTEM_PROMPT_PINNED_VERSION = 24;
+export const CHAT_SYSTEM_PROMPT_PINNED_VERSION = 26;
 
 const SECTION_SEPARATOR = '\n\n';
 const PLACEHOLDER = /\{([a-z][a-zA-Z0-9_]*)\}/gu;

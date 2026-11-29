@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "3567020b-e8a4-45b5-afea-230ac652f669",
+  "modelKey": "claude-haiku-5-5",
+  "routeId": "anthropic/claude-haiku-5-5",
+  "recordedOn": "2026-11-29",
+  "promptStamp": "chat.system@27",
+  "measuredAt": "2026-11-29T01:06:53.975Z",
+  "suites": {
+    "chat-answers": {
+      "version": 3,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram."
+      },
+      "threshold": 1,
+      "total": 9,
+      "passed": 8,
+      "score": 0.8888888888888888,
+      "completeness": 0.9444444444444444,
+      "met": false,
+      "measuredAt": "2026-11-29T01:06:53.974Z",
+      "cost": {
+        "meteredCases": 9,
+        "totalUsd": 0.0060011,
+        "meanUsd": 0.0006667888888888889,
+        "inputTokens": 45316,
+        "outputTokens": 2939
+      },
+      "latency": {
+        "timedCases": 9,
+        "p50Ms": 2376,
+        "p95Ms": 3907,
+        "ttfbP50Ms": 675
+      },
+      "retries": {
+        "attempts": 9,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "answer-depth": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "search-answers": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "unasked-visual": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "writing-detail": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 9,
+            "passed": 8,
+            "score": 0.8888888888888888,
+            "completeness": 0.9444444444444444
+          }
+        }
+      },
+      "skipped": [],
+      "failed": ["chat-answers/ira-depth-names-rmds"]
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "medium",
+  "thinking": "disabled",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "ecc06593d8cb4788612d1df95c672398b26642a615bbf0a94997d810eef0b952"
+  }
+}
