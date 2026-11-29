@@ -333,6 +333,107 @@ struct RegistryRoutePricing {
     cache_write_per_million: Option<f64>,
     #[serde(default)]
     cache_write_1h_per_million: Option<f64>,
+    /// UTC instant at which an introductory price ends, and the rates that
+    /// replace it from then on.
+    #[serde(default)]
+    promo_expires_at: Option<String>,
+    #[serde(default)]
+    post_promo_prices: Option<RegistryPostPromoPrices>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RegistryPostPromoPrices {
+    #[serde(default)]
+    input: Option<f64>,
+    #[serde(default)]
+    output: Option<f64>,
+    #[serde(default)]
+    cached_input: Option<f64>,
+    #[serde(default)]
+    cached_write: Option<f64>,
+    #[serde(default)]
+    cached_write_1h: Option<f64>,
+}
+
+/// The five rates of one route in force at an instant.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct InForceRates {
+    input_per_million: Option<f64>,
+    output_per_million: Option<f64>,
+    cache_read_per_million: Option<f64>,
+    cache_write_per_million: Option<f64>,
+    cache_write_1h_per_million: Option<f64>,
+}
+
+impl RegistryRoutePricing {
+    /// The rates in force at `now_unix_secs`: the introductory rates until the
+    /// promotion's expiry instant and the post-promotion rates from it, which
+    /// is how the TypeScript catalog resolves them. An unparseable expiry keeps
+    /// the listed rates rather than guessing.
+    fn in_force_at(&self, now_unix_secs: i64) -> InForceRates {
+        let listed = InForceRates {
+            input_per_million: self.input_per_million,
+            output_per_million: self.output_per_million,
+            cache_read_per_million: self.cache_read_per_million,
+            cache_write_per_million: self.cache_write_per_million,
+            cache_write_1h_per_million: self.cache_write_1h_per_million,
+        };
+        let (Some(expires_at), Some(after)) = (&self.promo_expires_at, &self.post_promo_prices)
+        else {
+            return listed;
+        };
+        let Some(expiry) = parse_utc_instant(expires_at) else {
+            return listed;
+        };
+        if now_unix_secs < expiry {
+            return listed;
+        }
+        InForceRates {
+            input_per_million: after.input.or(listed.input_per_million),
+            output_per_million: after.output.or(listed.output_per_million),
+            cache_read_per_million: after.cached_input.or(listed.cache_read_per_million),
+            cache_write_per_million: after.cached_write.or(listed.cache_write_per_million),
+            cache_write_1h_per_million: after.cached_write_1h.or(listed.cache_write_1h_per_million),
+        }
+    }
+}
+
+/// Seconds since the Unix epoch of a `YYYY-MM-DDTHH:MM:SSZ` instant.
+fn parse_utc_instant(value: &str) -> Option<i64> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 20
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+        || bytes[19] != b'Z'
+    {
+        return None;
+    }
+    let field = |from: usize, to: usize| value.get(from..to)?.parse::<i64>().ok();
+    let (year, month, day) = (field(0, 4)?, field(5, 7)?, field(8, 10)?);
+    let (hour, minute, second) = (field(11, 13)?, field(14, 16)?, field(17, 19)?);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || minute > 59 {
+        return None;
+    }
+    // Days from civil, valid for the proleptic Gregorian calendar.
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let year_of_era = year - era * 400;
+    let month_index = (month + 9) % 12;
+    let day_of_year = (153 * month_index + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146_097 + day_of_era - 719_468;
+    Some(days * 86_400 + hour * 3_600 + minute * 60 + second)
+}
+
+fn now_unix_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
 }
 
 #[derive(Debug, Deserialize)]
@@ -637,15 +738,27 @@ const TOKENS_PER_PRICED_MILLION: f64 = 1_000_000.0;
 const CENTS_PER_USD: f64 = 100.0;
 
 pub fn route_pricing(route_id: &str) -> Result<Option<RoutePricing>, RegistryError> {
+    route_pricing_at(route_id, now_unix_secs())
+}
+
+/// The route's rates in force at `unix_secs`, so a price that changes on a date
+/// is read the same way before and after it.
+pub fn route_pricing_at(
+    route_id: &str,
+    unix_secs: i64,
+) -> Result<Option<RoutePricing>, RegistryError> {
     let registry = registry()?;
-    Ok(registry.routes.get(route_id).map(|route| RoutePricing {
-        input_per_million: route.pricing.input_per_million,
-        output_per_million: route.pricing.output_per_million,
-        cache_read_per_million: route.pricing.cache_read_per_million,
-        cache_write_per_million: route.pricing.cache_write_per_million,
-        cache_write_1h_per_million: route.pricing.cache_write_1h_per_million,
-        cache_class: route.cache_class,
-        commercial_status: route.commercial_status,
+    Ok(registry.routes.get(route_id).map(|route| {
+        let rates = route.pricing.in_force_at(unix_secs);
+        RoutePricing {
+            input_per_million: rates.input_per_million,
+            output_per_million: rates.output_per_million,
+            cache_read_per_million: rates.cache_read_per_million,
+            cache_write_per_million: rates.cache_write_per_million,
+            cache_write_1h_per_million: rates.cache_write_1h_per_million,
+            cache_class: route.cache_class,
+            commercial_status: route.commercial_status,
+        }
     }))
 }
 
@@ -763,8 +876,9 @@ fn route_expected_cents(route: &RegistryRoute, request: &AutoRoutingRequest<'_>)
     let output_tokens = request
         .estimated_output_tokens
         .unwrap_or(DEFAULT_AFFORDABILITY_OUTPUT_TOKENS) as f64;
-    let input_per_million = route.pricing.input_per_million.unwrap_or(0.0);
-    let output_per_million = route.pricing.output_per_million.unwrap_or(0.0);
+    let rates = route.pricing.in_force_at(now_unix_secs());
+    let input_per_million = rates.input_per_million.unwrap_or(0.0);
+    let output_per_million = rates.output_per_million.unwrap_or(0.0);
     let usd = (input_tokens * input_per_million + output_tokens * output_per_million)
         / TOKENS_PER_PRICED_MILLION;
     usd * CENTS_PER_USD
@@ -1696,6 +1810,119 @@ mod tests {
         );
         assert!(!resolved.provider_model_id.is_empty());
         assert!(!registry.models[&expected_key].lifecycle.deprecated);
+    }
+
+    /// Unix seconds of a UTC midnight, written the long way so the test does not
+    /// share the production parser's arithmetic.
+    fn midnight(year: i64, month: i64, day: i64) -> i64 {
+        let days_before_month = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+        let leap_days = (1970..year).filter(|y| (y % 4 == 0 && y % 100 != 0) || y % 400 == 0);
+        let is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+        let days = (year - 1970) * 365
+            + i64::try_from(leap_days.count()).expect("leap years fit")
+            + days_before_month[usize::try_from(month - 1).expect("month")]
+            + i64::from(is_leap && month > 2)
+            + day
+            - 1;
+        days * 86_400
+    }
+
+    #[test]
+    fn the_instant_parser_agrees_with_an_independent_count() {
+        assert_eq!(parse_utc_instant("1970-01-01T00:00:00Z"), Some(0));
+        assert_eq!(
+            parse_utc_instant("2026-12-01T00:00:00Z"),
+            Some(midnight(2026, 12, 1))
+        );
+        assert_eq!(
+            parse_utc_instant("2027-01-01T00:00:00Z"),
+            Some(midnight(2027, 1, 1))
+        );
+        assert_eq!(parse_utc_instant("2026-12-01"), None);
+    }
+
+    fn promotion_routes() -> Vec<(String, String)> {
+        let registry = registry().expect("generated registry should load");
+        let mut found = registry
+            .routes
+            .iter()
+            .filter(|(_, route)| route.pricing.post_promo_prices.is_some())
+            .filter_map(|(id, route)| Some((id.clone(), route.pricing.promo_expires_at.clone()?)))
+            .collect::<Vec<_>>();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn a_route_prices_at_the_introductory_rate_until_its_expiry_and_after_it_from_then_on() {
+        let routes = promotion_routes();
+        assert!(!routes.is_empty(), "the catalog runs no promotion");
+        for (route_id, expires_at) in routes {
+            let expiry = parse_utc_instant(&expires_at).expect("expiry parses");
+            let before = route_pricing_at(&route_id, expiry - 1)
+                .expect("registry loads")
+                .expect("route exists");
+            let after = route_pricing_at(&route_id, expiry)
+                .expect("registry loads")
+                .expect("route exists");
+            let registry = registry().expect("generated registry should load");
+            let pricing = &registry.routes[&route_id].pricing;
+            let promo = pricing.post_promo_prices.as_ref().expect("promotion");
+            assert_eq!(
+                before.input_per_million, pricing.input_per_million,
+                "{route_id}"
+            );
+            assert_eq!(after.input_per_million, promo.input, "{route_id}");
+            assert_eq!(after.output_per_million, promo.output, "{route_id}");
+            assert_eq!(
+                after.cache_read_per_million, promo.cached_input,
+                "{route_id}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_two_published_price_rises_land_on_their_dates() {
+        let expiring = |instant: &str| {
+            promotion_routes()
+                .into_iter()
+                .filter(|(_, expires_at)| expires_at == instant)
+                .map(|(id, _)| id)
+                .collect::<Vec<_>>()
+        };
+        for (instant, last_second_before, first_second_after) in [
+            (
+                "2026-12-01T00:00:00Z",
+                midnight(2026, 12, 1) - 1,
+                midnight(2026, 12, 1),
+            ),
+            (
+                "2027-01-01T00:00:00Z",
+                midnight(2027, 1, 1) - 1,
+                midnight(2027, 1, 1),
+            ),
+        ] {
+            let routes = expiring(instant);
+            assert!(!routes.is_empty(), "no route's promotion ends at {instant}");
+            for route_id in routes {
+                let before = route_pricing_at(&route_id, last_second_before)
+                    .expect("registry loads")
+                    .expect("route exists");
+                let after = route_pricing_at(&route_id, first_second_after)
+                    .expect("registry loads")
+                    .expect("route exists");
+                assert_eq!(
+                    after.input_per_million,
+                    before.input_per_million.map(|rate| rate * 2.0),
+                    "{route_id} should double at {instant}"
+                );
+                assert_eq!(
+                    after.output_per_million,
+                    before.output_per_million.map(|rate| rate * 2.0),
+                    "{route_id} should double at {instant}"
+                );
+            }
+        }
     }
 
     #[test]
