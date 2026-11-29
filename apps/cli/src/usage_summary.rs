@@ -233,6 +233,7 @@ fn limit_window_reset<'a>(usage: &'a AccountUsage, code: &str) -> Option<&'a str
         "insufficient_credits"
         | "monthly_limit_exceeded"
         | "monthly_credit_limit_reached"
+        | "model_exceeds_remaining_usage"
         | "free_trial_token_budget_reached" => credits
             .and_then(|credits| credits.monthly.reset_at.as_deref())
             .or(usage.usage_reset_at.as_deref()),

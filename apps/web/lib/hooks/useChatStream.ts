@@ -32,7 +32,9 @@ import {
   inspectStreamSequence,
   isStreamEnvelope,
   messageKindForAgentEvent,
+  readUsageLimitStop,
   TERMINAL_AGENT_TASK_STATES,
+  USAGE_LIMIT_STOP_DELTA_KEY,
   type InteractiveCard,
   type InteractiveCardClientCapability,
   type AnswerUiValue,
@@ -88,7 +90,11 @@ import { readLocalPersonalContext } from '@features/chat/lib/local-personal-cont
 import { logger } from '@shared/lib/logger';
 import { trackProductEvent } from '@shared/lib/product-analytics';
 import {
+  APPLIED_EFFORT_HEADER,
+  REQUESTED_EFFORT_HEADER,
   getModelMetadataById,
+  readServedModelFrame,
+  SERVED_MODEL_DELTA_KEY,
   MANAGED_MEMORY_CITATIONS_HEADER,
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
@@ -441,6 +447,7 @@ class ChatApiError extends Error {
   retryAt: string | undefined;
   recovery: readonly ServerQuotaRecovery[];
   freeLimit: FreeLimit | undefined;
+  alternativeModel: string | undefined;
 
   constructor(
     message: string,
@@ -451,6 +458,7 @@ class ChatApiError extends Error {
       retryAt?: string;
       recovery?: readonly ServerQuotaRecovery[];
       freeLimit?: FreeLimit;
+      alternativeModel?: string;
     } = {},
   ) {
     super(message);
@@ -461,6 +469,7 @@ class ChatApiError extends Error {
     this.retryAt = options.retryAt;
     this.recovery = options.recovery ?? NO_RECOVERY_OPTIONS;
     this.freeLimit = options.freeLimit;
+    this.alternativeModel = options.alternativeModel;
   }
 }
 
@@ -617,6 +626,7 @@ function readChatApiErrorPayload(
   recovery?: readonly ServerQuotaRecovery[];
   retryAt?: string;
   freeLimit?: FreeLimit;
+  alternativeModel?: string;
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallbackMessage };
@@ -638,12 +648,14 @@ function readChatApiErrorPayload(
     const recovery = readServerQuotaRecoveries(errorBody['recovery']);
     const retryAt = readRetryAt(errorBody['retry_at']);
     const freeLimit = readFreeLimit(errorBody['free_limit']);
+    const alternativeModel = readString(errorBody['alternative_model']);
     return {
       message: nestedMessage ?? topLevelMessage ?? fallbackMessage,
       code: nestedCode ?? topLevelCode,
       ...(recovery.length > 0 ? { recovery } : {}),
       ...(retryAt ? { retryAt } : {}),
       ...(freeLimit ? { freeLimit } : {}),
+      ...(alternativeModel ? { alternativeModel } : {}),
     };
   }
 
@@ -655,7 +667,7 @@ async function chatApiErrorFromResponse(
   fallbackMessage: string,
 ): Promise<ChatApiError> {
   const errorData: unknown = await response.json().catch(() => ({}));
-  const { message, code, recovery, retryAt, freeLimit } = readChatApiErrorPayload(
+  const { message, code, recovery, retryAt, freeLimit, alternativeModel } = readChatApiErrorPayload(
     errorData,
     fallbackMessage,
   );
@@ -666,6 +678,7 @@ async function chatApiErrorFromResponse(
     ...(recovery ? { recovery } : {}),
     ...(retryAt ? { retryAt } : {}),
     ...(freeLimit ? { freeLimit } : {}),
+    ...(alternativeModel ? { alternativeModel } : {}),
   });
 }
 
@@ -2115,6 +2128,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   // leave the move unexplained the next time the conversation is opened.
   const movedFromModel = response.headers.get(MOVED_FROM_MODEL_HEADER)?.trim();
   const movedReason = response.headers.get(MOVED_REASON_HEADER)?.trim();
+  // The effort that ran, and the picked one when the turn ran below it, so the
+  // reply never claims a deeper setting than the one the server sent.
+  const appliedEffort = response.headers.get(APPLIED_EFFORT_HEADER)?.trim() || undefined;
+  const requestedEffort = response.headers.get(REQUESTED_EFFORT_HEADER)?.trim() || undefined;
   const isTurnContinuation = ctx.seedContent !== undefined;
   if (!isTurnContinuation) {
     updateMessage(assistantMessageId, { fallbackReason: undefined }, conversationId);
@@ -2294,6 +2311,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       conversationId,
     );
   };
+  if (appliedEffort && !isTurnContinuation) {
+    patchMessageMeta({
+      appliedEffort,
+      ...(requestedEffort ? { requestedEffort } : { requestedEffort: undefined }),
+    });
+  }
 
   const existingSearchResults = (): SearchResult[] =>
     Array.isArray(currentSearchResults)
@@ -2822,6 +2845,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;
       if (movedReason) metadata.movedReason = movedReason;
+    }
+    if (appliedEffort) {
+      metadata.appliedEffort = appliedEffort;
+      if (requestedEffort) metadata.requestedEffort = requestedEffort;
     }
     const fallbackReason = fallbackDisclosed ? streamFallbackReason : seedMetadata?.fallbackReason;
     if (fallbackReason) {
@@ -3760,6 +3787,44 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           const streamErrorDelta = parsed.choices?.[0]?.delta?.x_stream_error;
           if (!streamErrorInfo) {
             streamErrorInfo = readStreamErrorFrame(streamErrorDelta);
+          }
+
+          // A later step answered by another model relabels the reply, since
+          // the header named only the first step's model.
+          const servedModelFrame = readServedModelFrame(
+            parsed.choices?.[0]?.delta?.[SERVED_MODEL_DELTA_KEY],
+          );
+          const servedModelId = servedModelFrame
+            ? getModelMetadataById(servedModelFrame.model)?.id
+            : undefined;
+          if (servedModelId && tokenOwnerCurrent(getAuthToken)) {
+            updateMessage(assistantMessageId, { model: servedModelId }, conversationId);
+          }
+
+          // A plan limit stopped the turn between steps: the answer so far
+          // stays, and the limit rides beside it as the same card a refused
+          // send gets, with its reset and its way out.
+          const usageLimitStop = readUsageLimitStop(
+            parsed.choices?.[0]?.delta?.[USAGE_LIMIT_STOP_DELTA_KEY],
+          );
+          if (usageLimitStop) {
+            const billing = useBillingStore.getState().subscription;
+            const limitSlot = resolveQuotaPaywallSlot({
+              code: usageLimitStop.code,
+              message: usageLimitStop.message,
+              planTier: billing?.tier,
+              subscriptionSource: billing?.subscription_source,
+              ...(usageLimitStop.resets_at ? { resetAt: usageLimitStop.resets_at } : {}),
+              ...(usageLimitStop.alternative_model
+                ? { alternativeModel: usageLimitStop.alternative_model }
+                : {}),
+            });
+            if (limitSlot) {
+              patchMessageMeta({ paywall: { ...limitSlot, keepsPartialAnswer: true } });
+              if (isAccountWideUsageBlock(limitSlot)) {
+                useChatStore.getState().setAccountUsageBlock(limitSlot);
+              }
+            }
           }
 
           // The function budget ended this connection, not the run; follow it in the journal.
@@ -6634,6 +6699,9 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
     ...(error instanceof ChatApiError && error.retryAt ? { retryAt: error.retryAt } : {}),
     ...(error instanceof ChatApiError && error.freeLimit ? { freeLimit: error.freeLimit } : {}),
+    ...(error instanceof ChatApiError && error.alternativeModel
+      ? { alternativeModel: error.alternativeModel }
+      : {}),
   });
   if (paywall) {
     if (errorCode === 'free_trial_token_budget_reached') {

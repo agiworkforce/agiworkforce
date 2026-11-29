@@ -130,6 +130,11 @@ export interface TurnEffortRule {
  *
  * Measured 2026-11-27 on one ordinary prompt: high reached the first answer
  * byte in 2.5 s and extra high in 9.9 s, where ChatGPT's top stop took 2.1 s.
+ * The parity round of 2026-11-28 measured ChatGPT's Extra High at 5.8 to
+ * 56.5 s, so the latency case for the cap is not settled; whether it stays is
+ * for the cost and quality evals. `AGI_EFFORT_AS_CEILING=0` turns it off.
+ * Either way the reply names the effort that ran (`X-AGI-Effort-Applied`), so
+ * the cap is never a hidden one.
  */
 export const TURN_EFFORT_RULES: readonly TurnEffortRule[] = Object.freeze([
   {
