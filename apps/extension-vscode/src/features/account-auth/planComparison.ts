@@ -1,12 +1,12 @@
 import * as vscode from 'vscode';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
-  PLAN_CREDIT_ALLOWANCES,
   SELF_SERVE_PAID_PLAN_TIERS,
   billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
   getBillingPlanPricing,
   isBillingPlanTier,
+  isContractPricedPlan,
   isFreeBillingPlanTier,
   managedUsageComparisonLines,
   type BillingPlanCapability,
@@ -33,7 +33,7 @@ function capabilityList(capabilities: readonly BillingPlanCapability[]): string 
 }
 
 export function planUsagePhrase(plan: BillingPlanTier): string {
-  if (PLAN_CREDIT_ALLOWANCES[plan].unlimited) return 'Usage set by your contract';
+  if (isContractPricedPlan(plan)) return 'Usage set by your contract';
   if (isFreeBillingPlanTier(plan)) return 'A usage allowance, free models only';
   const lines = managedUsageComparisonLines(plan);
   return lines.length > 0 ? lines.join(', ') : 'Included';

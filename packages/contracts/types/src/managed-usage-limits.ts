@@ -28,6 +28,20 @@ export const FLAGSHIP_OF_WEEKLY_BUDGET_RATIO = 0.3;
 
 export const ARTIFACT_RUNTIME_SHARE_OF_FIVE_HOUR_BUDGET = 0.25;
 
+const TEAM_PREMIUM_SEAT_USAGE: ManagedUsageLimit = Object.freeze({
+  monthlyCredits: 10_000,
+  weeklyCredits: 2_500,
+  fiveHourCredits: 250,
+  dailyCredits: 0,
+  unlimited: false,
+});
+
+/**
+ * No plan is financially unlimited. An Enterprise member's own allowance is the
+ * Team Premium seat's until the owner approves another default; what the whole
+ * organization may spend is its contract ceiling, enforced at reservation by
+ * organization_spend_ceiling_microusd (0437).
+ */
 export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsageLimit>> =
   Object.freeze({
     'local-only': NO_MANAGED_USAGE,
@@ -74,14 +88,8 @@ export const MANAGED_USAGE_LIMITS: Readonly<Record<BillingPlanTier, ManagedUsage
       dailyCredits: 0,
       unlimited: false,
     },
-    team_premium: {
-      monthlyCredits: 10_000,
-      weeklyCredits: 2_500,
-      fiveHourCredits: 250,
-      dailyCredits: 0,
-      unlimited: false,
-    },
-    enterprise: { ...NO_MANAGED_USAGE, unlimited: true },
+    team_premium: TEAM_PREMIUM_SEAT_USAGE,
+    enterprise: TEAM_PREMIUM_SEAT_USAGE,
   });
 
 export type ManagedUsageLimitTable = Readonly<Record<BillingPlanTier, ManagedUsageLimit>>;

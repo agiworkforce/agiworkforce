@@ -114,8 +114,10 @@ describe('revenue budget ratio', () => {
     expect(allowance.fiveHour).toBe(scaled.fiveHourCredits);
   });
 
-  it('leaves an uncapped plan uncapped', () => {
-    expect(effectiveManagedUsageLimit('enterprise', null, INDIA_WEB).unlimited).toBe(true);
+  it('keeps a contract-priced plan on its finite base allowance in every channel', () => {
+    const enterprise = effectiveManagedUsageLimit('enterprise', null, INDIA_WEB);
+    expect(enterprise.unlimited).toBe(false);
+    expect(enterprise).toEqual(MANAGED_USAGE_LIMITS.enterprise);
   });
 
   it('keeps a plan with no price in that currency on the US budget', () => {
