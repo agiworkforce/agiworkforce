@@ -226,7 +226,10 @@ function entrySummary(entry: AgentActivityEntry): string | undefined {
       return WEB_SEARCH_COMPLETED_SUMMARY;
     }
   }
-  return stepSummary(entry);
+  const summary = stepSummary(entry);
+  return entry.kind === 'tool' && entry.status === 'completed'
+    ? stepLabelForPhase(summary, 'done')
+    : summary;
 }
 
 function lastSummary(
@@ -461,7 +464,7 @@ function distinctCompletedToolSummary(activity: AgentActivityState): string | un
     ) {
       return undefined;
     }
-    return entry.summary;
+    return entry.status === 'completed' ? stepLabelForPhase(entry.summary, 'done') : entry.summary;
   }
   return undefined;
 }
