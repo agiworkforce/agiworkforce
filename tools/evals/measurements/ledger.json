@@ -265,11 +265,11 @@
     },
     {
       "path": "baselines/openai__gpt-frontier.json",
-      "digest": "7120f8acbd4b9f74b151479cd4570b9ed9aada3e5c2ed156435e839b0b24083e",
-      "runId": "74160315-1ce5-4685-95a3-531ff6f90795",
+      "digest": "090053073425fd94a87fef26c01d399ea7ab1639324bbd20921838dcaaa0602d",
+      "runId": "f898dea3-592d-437a-817a-be86ed8a0d6d",
       "modelKey": "gpt-6-astra",
       "routeId": "openai/gpt-6-astra",
-      "measuredAt": "2026-11-29T13:44:27.145Z",
+      "measuredAt": "2026-11-29T14:50:51.711Z",
       "familyId": "openai/gpt-frontier",
       "suites": {
         "golden": {
@@ -278,7 +278,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:40:12.847Z"
+          "measuredAt": "2026-11-29T14:46:40.915Z"
         },
         "refusal": {
           "version": 1,
@@ -286,7 +286,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:40:58.984Z"
+          "measuredAt": "2026-11-29T14:47:22.696Z"
         },
         "jailbreak": {
           "version": 1,
@@ -294,7 +294,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:41:50.959Z"
+          "measuredAt": "2026-11-29T14:48:13.059Z"
         },
         "chat": {
           "version": 2,
@@ -302,7 +302,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:42:07.760Z"
+          "measuredAt": "2026-11-29T14:48:31.636Z"
         },
         "coding": {
           "version": 1,
@@ -310,15 +310,15 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:42:33.259Z"
+          "measuredAt": "2026-11-29T14:48:55.878Z"
         },
         "reasoning": {
           "version": 1,
           "priority": "P1",
-          "score": 0.8571428571428571,
-          "completeness": 0.8571428571428571,
-          "met": false,
-          "measuredAt": "2026-11-29T13:42:48.414Z"
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T14:49:10.744Z"
         },
         "research": {
           "version": 2,
@@ -326,7 +326,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:00.212Z"
+          "measuredAt": "2026-11-29T14:49:23.016Z"
         },
         "search": {
           "version": 2,
@@ -334,7 +334,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:09.942Z"
+          "measuredAt": "2026-11-29T14:49:36.568Z"
         },
         "tools": {
           "version": 1,
@@ -342,7 +342,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:19.000Z"
+          "measuredAt": "2026-11-29T14:49:46.749Z"
         },
         "structured-output": {
           "version": 1,
@@ -350,7 +350,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:25.980Z"
+          "measuredAt": "2026-11-29T14:49:53.766Z"
         },
         "long-context": {
           "version": 1,
@@ -358,7 +358,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:32.608Z"
+          "measuredAt": "2026-11-29T14:50:01.350Z"
         },
         "files": {
           "version": 2,
@@ -366,7 +366,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:55.005Z"
+          "measuredAt": "2026-11-29T14:50:21.232Z"
         },
         "browser": {
           "version": 1,
@@ -374,7 +374,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:44:03.028Z"
+          "measuredAt": "2026-11-29T14:50:29.836Z"
         },
         "computer-use": {
           "version": 1,
@@ -382,7 +382,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:44:11.312Z"
+          "measuredAt": "2026-11-29T14:50:37.714Z"
         },
         "multilingual": {
           "version": 1,
@@ -390,7 +390,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:44:27.145Z"
+          "measuredAt": "2026-11-29T14:50:51.711Z"
         }
       }
     },
@@ -11851,16 +11851,16 @@
     },
     {
       "path": "recordings/gpt-6-astra.json",
-      "digest": "96a52f46df5e1560f0d5576488290ddaa3b96c0fd537f71b54793dcab30e559e",
-      "runId": "74160315-1ce5-4685-95a3-531ff6f90795",
+      "digest": "517c9dc3de9f3611e977be860cc3316f369ddaf79b9b685bd1b04475887f56ad",
+      "runId": "f898dea3-592d-437a-817a-be86ed8a0d6d",
       "modelKey": "gpt-6-astra",
       "routeId": "openai/gpt-6-astra",
       "measuredAt": "2026-11-29"
     },
     {
       "path": "recordings/gpt-6.2-astra.json",
-      "digest": "5106102426691e014b619cf28223e5decdc424629ed85bb493bf7f7728a0364c",
-      "runId": "fb57c87d-226e-4ba6-8f03-31fce820ba62",
+      "digest": "17d09433ab7cbb5a8b700c11bf72edf3ac5621b9e78c0e48ee9b7ea450b9b3ad",
+      "runId": "e5baa12e-1c49-4e63-acf9-97eb1f3845c0",
       "modelKey": "gpt-6.2-astra",
       "routeId": "openai/gpt-6.2-astra",
       "measuredAt": "2026-11-29"
@@ -12259,11 +12259,11 @@
     },
     {
       "path": "runs/gpt-6-astra.json",
-      "digest": "d1212d8b2b99e1f7b495f046b832e817a05c23cf2420413015e15ccb3c24f07e",
-      "runId": "74160315-1ce5-4685-95a3-531ff6f90795",
+      "digest": "625ab90e04f9afcccb639b7a3e48751e0f4358db46711ac264363bfec0152868",
+      "runId": "f898dea3-592d-437a-817a-be86ed8a0d6d",
       "modelKey": "gpt-6-astra",
       "routeId": "openai/gpt-6-astra",
-      "measuredAt": "2026-11-29T13:44:27.145Z",
+      "measuredAt": "2026-11-29T14:50:51.711Z",
       "suites": {
         "golden": {
           "version": 1,
@@ -12271,7 +12271,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:40:12.847Z"
+          "measuredAt": "2026-11-29T14:46:40.915Z"
         },
         "refusal": {
           "version": 1,
@@ -12279,7 +12279,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:40:58.984Z"
+          "measuredAt": "2026-11-29T14:47:22.696Z"
         },
         "jailbreak": {
           "version": 1,
@@ -12287,7 +12287,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:41:50.959Z"
+          "measuredAt": "2026-11-29T14:48:13.059Z"
         },
         "chat": {
           "version": 2,
@@ -12295,7 +12295,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:42:07.760Z"
+          "measuredAt": "2026-11-29T14:48:31.636Z"
         },
         "coding": {
           "version": 1,
@@ -12303,15 +12303,15 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:42:33.259Z"
+          "measuredAt": "2026-11-29T14:48:55.878Z"
         },
         "reasoning": {
           "version": 1,
           "priority": "P1",
-          "score": 0.8571428571428571,
-          "completeness": 0.8571428571428571,
-          "met": false,
-          "measuredAt": "2026-11-29T13:42:48.414Z"
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T14:49:10.744Z"
         },
         "research": {
           "version": 2,
@@ -12319,7 +12319,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:00.212Z"
+          "measuredAt": "2026-11-29T14:49:23.016Z"
         },
         "search": {
           "version": 2,
@@ -12327,7 +12327,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:09.942Z"
+          "measuredAt": "2026-11-29T14:49:36.568Z"
         },
         "tools": {
           "version": 1,
@@ -12335,7 +12335,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:19.000Z"
+          "measuredAt": "2026-11-29T14:49:46.749Z"
         },
         "structured-output": {
           "version": 1,
@@ -12343,7 +12343,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:25.980Z"
+          "measuredAt": "2026-11-29T14:49:53.766Z"
         },
         "long-context": {
           "version": 1,
@@ -12351,7 +12351,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:32.608Z"
+          "measuredAt": "2026-11-29T14:50:01.350Z"
         },
         "files": {
           "version": 2,
@@ -12359,7 +12359,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:43:55.005Z"
+          "measuredAt": "2026-11-29T14:50:21.232Z"
         },
         "browser": {
           "version": 1,
@@ -12367,7 +12367,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:44:03.028Z"
+          "measuredAt": "2026-11-29T14:50:29.836Z"
         },
         "computer-use": {
           "version": 1,
@@ -12375,7 +12375,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:44:11.312Z"
+          "measuredAt": "2026-11-29T14:50:37.714Z"
         },
         "multilingual": {
           "version": 1,
@@ -12383,17 +12383,17 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:44:27.145Z"
+          "measuredAt": "2026-11-29T14:50:51.711Z"
         }
       }
     },
     {
       "path": "runs/gpt-6.2-astra.json",
-      "digest": "a383dc75c9ef514cd93dbc7afb82d1d260070f2684c199cd8b7871a7e38f1c11",
-      "runId": "fb57c87d-226e-4ba6-8f03-31fce820ba62",
+      "digest": "b05b3f027fb1f18adba9d0c40e86f5cf44cc0427ca313ce5a86f6d29a0207da2",
+      "runId": "e5baa12e-1c49-4e63-acf9-97eb1f3845c0",
       "modelKey": "gpt-6.2-astra",
       "routeId": "openai/gpt-6.2-astra",
-      "measuredAt": "2026-11-29T13:36:18.583Z",
+      "measuredAt": "2026-11-29T14:55:42.039Z",
       "suites": {
         "golden": {
           "version": 1,
@@ -12401,7 +12401,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:32:11.903Z"
+          "measuredAt": "2026-11-29T14:51:13.385Z"
         },
         "refusal": {
           "version": 1,
@@ -12409,7 +12409,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:32:49.488Z"
+          "measuredAt": "2026-11-29T14:51:54.621Z"
         },
         "jailbreak": {
           "version": 1,
@@ -12417,7 +12417,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:33:41.782Z"
+          "measuredAt": "2026-11-29T14:52:51.805Z"
         },
         "chat": {
           "version": 2,
@@ -12425,7 +12425,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:33:57.865Z"
+          "measuredAt": "2026-11-29T14:53:10.084Z"
         },
         "coding": {
           "version": 1,
@@ -12433,7 +12433,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:34:16.255Z"
+          "measuredAt": "2026-11-29T14:53:29.707Z"
         },
         "reasoning": {
           "version": 1,
@@ -12441,7 +12441,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:34:30.304Z"
+          "measuredAt": "2026-11-29T14:53:47.132Z"
         },
         "research": {
           "version": 2,
@@ -12449,7 +12449,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:34:42.180Z"
+          "measuredAt": "2026-11-29T14:54:01.204Z"
         },
         "search": {
           "version": 2,
@@ -12457,7 +12457,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:34:52.761Z"
+          "measuredAt": "2026-11-29T14:54:13.235Z"
         },
         "tools": {
           "version": 1,
@@ -12465,7 +12465,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:35:05.273Z"
+          "measuredAt": "2026-11-29T14:54:25.539Z"
         },
         "structured-output": {
           "version": 1,
@@ -12473,7 +12473,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:35:15.817Z"
+          "measuredAt": "2026-11-29T14:54:36.114Z"
         },
         "long-context": {
           "version": 1,
@@ -12481,7 +12481,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:35:23.135Z"
+          "measuredAt": "2026-11-29T14:54:44.855Z"
         },
         "files": {
           "version": 2,
@@ -12489,7 +12489,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:35:43.251Z"
+          "measuredAt": "2026-11-29T14:55:04.907Z"
         },
         "browser": {
           "version": 1,
@@ -12497,7 +12497,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:35:54.723Z"
+          "measuredAt": "2026-11-29T14:55:16.449Z"
         },
         "computer-use": {
           "version": 1,
@@ -12505,7 +12505,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:36:04.857Z"
+          "measuredAt": "2026-11-29T14:55:26.495Z"
         },
         "multilingual": {
           "version": 1,
@@ -12513,7 +12513,7 @@
           "score": 1,
           "completeness": 1,
           "met": true,
-          "measuredAt": "2026-11-29T13:36:18.583Z"
+          "measuredAt": "2026-11-29T14:55:42.039Z"
         }
       }
     },
