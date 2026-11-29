@@ -910,32 +910,6 @@
         }
       ]
     },
-    "gpt-6-astra": {
-      "additionalRoutes": [
-        {
-          "provider": "experientiallabs",
-          "harnessId": "experientiallabs/chat-completions",
-          "upstreamModelId": "gpt-6-astra",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "pricing": {
-            "inputPerMillion": 10.0,
-            "outputPerMillion": 50.0,
-            "cacheReadPerMillion": 1.0
-          },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gpt-6-astra (openai at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gpt-6-astra on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
-        },
-        {
-          "provider": "cheaperinference",
-          "harnessId": "cheaperinference/chat-completions",
-          "upstreamModelId": "gpt-6-astra",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
-          "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
-        }
-      ]
-    },
     "qwen-3.8-27b": {
       "additionalRoutes": [
         {
