@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 
@@ -90,6 +90,28 @@ describe('MermaidDiagram', () => {
     expect(expanded.querySelector<HTMLElement>('.mermaid-diagram')?.dataset['size']).toBe(
       'natural',
     );
+  });
+
+  it('shows the sideways edge cue on a diagram wider than its column and keeps it keyboard reachable', async () => {
+    renderMock.mockResolvedValue({
+      svg: '<svg width="100%" viewBox="0 0 1285 600"><g><text>Mobile App</text></g></svg>',
+    });
+    const { container } = render(<MermaidDiagram source="mindmap\n  root((Mobile App))" />);
+    await waitFor(() => expect(container.querySelector('[data-mermaid="ready"]')).toBeTruthy());
+    expect(container.querySelector('[data-scroll-cue]')).toBeNull();
+
+    const scroller = screen.getByRole('region', { name: 'Diagram' });
+    expect(scroller).toHaveProperty('tabIndex', 0);
+    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 1101 });
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 736 });
+    fireEvent.scroll(scroller);
+    expect(container.querySelector('[data-scroll-cue="end"]')).not.toBeNull();
+    expect(container.querySelector('[data-scroll-cue="start"]')).toBeNull();
+
+    scroller.scrollLeft = 365;
+    fireEvent.scroll(scroller);
+    expect(container.querySelector('[data-scroll-cue="end"]')).toBeNull();
+    expect(container.querySelector('[data-scroll-cue="start"]')).not.toBeNull();
   });
 
   it('renders a Markdown diagram outside code preformatted semantics', async () => {

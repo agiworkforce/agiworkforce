@@ -288,14 +288,36 @@
   min-width: 0;
   max-width: 100%;
   overflow: auto;
-  background:
-    linear-gradient(to right, var(--chat-bg) 30%, transparent) left / 24px 100% no-repeat local,
-    linear-gradient(to left, var(--chat-bg) 30%, transparent) right / 24px 100% no-repeat local,
-    linear-gradient(to right, var(--chat-border-strong), transparent) left / 10px 100% no-repeat
-      scroll,
-    linear-gradient(to left, var(--chat-border-strong), transparent) right / 10px 100% no-repeat
-      scroll,
-    var(--chat-bg);
+  overscroll-behavior-x: contain;
+  background: var(--chat-bg);
+}
+
+/* A tint, not a fade: it says the diagram scrolls that way without hiding the text under it. */
+.mermaid-scroll-cue {
+  position: absolute;
+  inset-block: 0;
+  z-index: var(--z-content-raised);
+  width: 10px;
+  pointer-events: none;
+  --mermaid-scroll-cue-tint: color-mix(in srgb, var(--chat-text-primary) 10%, transparent);
+}
+
+.mermaid-scroll-cue[data-scroll-cue='start'] {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--mermaid-scroll-cue-tint), transparent);
+}
+
+.mermaid-scroll-cue[data-scroll-cue='end'] {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--mermaid-scroll-cue-tint), transparent);
+}
+
+.mermaid-scroll-cue[data-scroll-cue='start']:dir(rtl) {
+  background: linear-gradient(to left, var(--mermaid-scroll-cue-tint), transparent);
+}
+
+.mermaid-scroll-cue[data-scroll-cue='end']:dir(rtl) {
+  background: linear-gradient(to right, var(--mermaid-scroll-cue-tint), transparent);
 }
 
 .mermaid-diagram:focus-visible {

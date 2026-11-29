@@ -16,6 +16,7 @@ import {
   bakeDiagramPresentation,
   renderMermaidInOwnedHost,
 } from './mermaid-render';
+import { useScrollEdges } from '../ScrollEdgeCue';
 import { mermaidExternalResource } from './mermaidExternalResources';
 import { useRichBlockCopy } from './RichBlockCard';
 
@@ -91,6 +92,47 @@ function looksComplete(source: string): boolean {
  */
 const SVG_DRAWABLE_ELEMENT =
   /<(?:path|rect|circle|ellipse|line|polyline|polygon|text|image|use)\b/i;
+
+function MermaidDrawing({
+  svg,
+  size,
+  interactive,
+  label,
+}: {
+  svg: string;
+  size: 'fit' | 'natural';
+  interactive: boolean;
+  label: string;
+}) {
+  const { ref, edges } = useScrollEdges<HTMLDivElement>();
+  const naturalWidth = viewBoxSize(svg)?.width;
+  return (
+    <div className="relative">
+      <div
+        ref={ref}
+        className="mermaid-diagram"
+        data-interactive={interactive}
+        data-size={size}
+        style={
+          naturalWidth
+            ? ({ '--mermaid-natural-width': `${Math.ceil(naturalWidth)}px` } as React.CSSProperties)
+            : undefined
+        }
+        role={interactive ? 'region' : undefined}
+        aria-label={interactive ? label : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        // llm-guardrail-allow: Mermaid output is passed through the package sanitizeSvg before entering state.svg.
+        dangerouslySetInnerHTML={{ __html: svg }}
+      />
+      {edges.start ? (
+        <span aria-hidden="true" data-scroll-cue="start" className="mermaid-scroll-cue" />
+      ) : null}
+      {edges.end ? (
+        <span aria-hidden="true" data-scroll-cue="end" className="mermaid-scroll-cue" />
+      ) : null}
+    </div>
+  );
+}
 
 export type MermaidRenderResult = { svg: string } | { error: string } | null;
 
@@ -219,22 +261,13 @@ export const MermaidDiagram: React.FC<MermaidDiagramProps> = ({
   ) : null;
 
   if (state.phase === 'ready') {
-    const naturalWidth = viewBoxSize(state.svg)?.width;
     const drawing = (size: 'fit' | 'natural') => (
-      <div
-        className="mermaid-diagram"
-        data-interactive={interactive}
-        data-size={size}
-        style={
-          naturalWidth
-            ? ({ '--mermaid-natural-width': `${Math.ceil(naturalWidth)}px` } as React.CSSProperties)
-            : undefined
-        }
-        role={interactive ? 'region' : undefined}
-        aria-label={interactive ? t('markdown.diagramTitle', 'Diagram') : undefined}
-        tabIndex={interactive ? 0 : undefined}
-        // llm-guardrail-allow: Mermaid output is passed through the package sanitizeSvg before entering state.svg.
-        dangerouslySetInnerHTML={{ __html: state.svg }}
+      <MermaidDrawing
+        key={source}
+        svg={state.svg}
+        size={size}
+        interactive={interactive}
+        label={t('markdown.diagramTitle', 'Diagram')}
       />
     );
     return (
