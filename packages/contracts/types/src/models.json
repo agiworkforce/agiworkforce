@@ -3,6 +3,12 @@
   "lastUpdated": "2026-11-27",
   "verificationLog": [
     {
+      "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
+      "status": "CORRECTION",
+      "notes": "GLM-5.3-Flash carried the expired launch promotion ($0.075/$0.25/$0.015) as its price. https://docs.z.ai/guides/overview/pricing, retrieved 2026-11-28, lists $0.15 input, $0.03 cached input and $0.50 output, so costOverride now holds those and the promo_expires_at and post_promo_prices fields are removed. Route prices re-read the same day: OpenRouter lists z-ai/glm-5.3-flash at $0.15/$0.50/$0.03 (https://openrouter.ai/api/v1/models); Novita lists $0.15/$0.50 with $0.03 cache read (https://novita.ai/pricing); DeepInfra shows list $0.15/$0.50/$0.03 and a current 40% discount to $0.09/$0.30/$0.018 (https://deepinfra.com/zai-org/GLM-5.3-Flash), so the list price is recorded. The zhipu_anthropic route is the same Z.ai account and takes the Z.ai price. Together ($0.15/$0.50), Workers AI, Vercel and Experiential Labs rows already held the list price and were not re-fetched. Cheaper Inference derives from list and needs no edit. No provider call was made."
+    },
+    {
       "date": "2026-11-26",
       "verifiedBy": "anthropic-thinking-and-define-tools-pages",
       "status": "ADDITION",
@@ -2691,9 +2697,9 @@
       "inputModalities": ["text", "image", "video", "pdf"],
       "variantPartner": "glm-5.3",
       "contextWindow": 1000000,
-      "inputCost": 0.075,
-      "outputCost": 0.25,
-      "cached_input": 0.015,
+      "inputCost": 0.15,
+      "outputCost": 0.5,
+      "cached_input": 0.03,
       "capabilities": {
         "streaming": true,
         "tools": true,
@@ -2722,9 +2728,7 @@
       "description": "Fast multimodal agent and coding work.",
       "released": "August 26, 2026",
       "deprecation_date": null,
-      "promo_expires_at": "2026-09-09T16:00:00Z",
-      "post_promo_prices": { "input": 0.15, "output": 0.5, "cached_input": 0.03 },
-      "pricingNote": "Z.ai lists GLM-5.3-Flash at a 50% promotion: $0.075/1M input, $0.25/1M output, $0.015/1M cached input, against list prices of $0.15/$0.50/$0.03. The promotion ends at 24:00 on 2026-09-09 Singapore time (2026-09-09T16:00:00Z), after which post_promo_prices takes over. Cached input storage is free during the promotion. Verified against docs.z.ai/guides/overview/pricing, retrieved 2026-09-04.",
+      "pricingNote": "Z.ai lists GLM-5.3-Flash at $0.15/1M input, $0.50/1M output and $0.03/1M cached input; cached input storage is shown as limited-time free, with no dates given. The 50% launch promotion ($0.075/$0.25/$0.015) ended at 24:00 on 2026-09-09 Singapore time, so the catalog now carries the list price as the standing price and no promotion fields. Verified against https://docs.z.ai/guides/overview/pricing, retrieved 2026-11-28.",
       "openWeight": true,
       "license": "MIT",
       "maxOutputTokens": 128000,

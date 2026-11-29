@@ -434,9 +434,9 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015,
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
           }
         },
@@ -469,9 +469,9 @@
           "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "agi_direct",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015,
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
           }
         },
@@ -483,11 +483,11 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Serverless list price per 1M tokens for zai-org/GLM-5.3-Flash, verified against https://deepinfra.com/models on 2026-09-06."
+          "pricingNote": "Serverless price per 1M tokens for zai-org/GLM-5.3-Flash at list (DeepInfra currently shows a 40% discount below it) read at https://deepinfra.com/zai-org/GLM-5.3-Flash on 2026-11-28."
         },
         {
           "provider": "together",
@@ -510,11 +510,11 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "experimental_only",
           "pricing": {
-            "inputPerMillion": 0.075,
-            "outputPerMillion": 0.25,
-            "cacheReadPerMillion": 0.015
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Serverless list price per 1M tokens for zai-org/glm-5.3-flash, verified against https://novita.ai/pricing on 2026-09-06."
+          "pricingNote": "Serverless list price per 1M tokens for zai-org/glm-5.3-flash, verified against https://novita.ai/pricing on 2026-11-28."
         },
         {
           "provider": "experientiallabs",
