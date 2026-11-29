@@ -1,6 +1,7 @@
 use agiworkforce_model_registry::{
-    AutoRouteDecision, AutoRoutingRequest, RouteReason, RoutingProfile, RoutingTaskType, TrustMode,
-    UnavailableCode, is_auto_routing_selection, model_keys_for_provider, resolve_auto_route,
+    AutoRouteDecision, AutoRoutingRequest, BILLING_PLAN_UNRECOGNIZED_CODE, RegistryError,
+    RouteReason, RoutingProfile, RoutingTaskType, TrustMode, UnavailableCode,
+    is_auto_routing_selection, model_keys_for_provider, resolve_auto_route, routing_tier,
     runtime_profile,
 };
 
@@ -222,6 +223,56 @@ fn separates_basic_from_free_and_routes_team_premium_as_max() {
     assert_eq!(max_plus.effective_profile, Some(RoutingProfile::Premium));
     assert_eq!(max_plus.model_key, slot_model("coding_balanced"));
     assert_ne!(max_plus.model_key, slot_model("flagship_coding"));
+}
+
+#[test]
+fn a_plan_key_outside_the_catalog_is_refused_never_routed_as_free() {
+    for raw in [
+        "hobby",
+        "pro_plus",
+        "max_20x",
+        "max+",
+        "unknown_tier",
+        " Professional ",
+    ] {
+        let error = resolve_auto_route(&request(
+            "auto",
+            RoutingTaskType::General,
+            raw,
+            TrustMode::ManagedCloud,
+        ))
+        .expect_err("a plan key the catalog does not name must be refused");
+        let RegistryError::UnrecognizedPlan { raw: refused } = &error else {
+            panic!("{raw:?} was refused for the wrong reason: {error}");
+        };
+        assert_eq!(refused, raw.trim());
+        assert!(
+            error
+                .to_string()
+                .starts_with(BILLING_PLAN_UNRECOGNIZED_CODE)
+        );
+    }
+}
+
+#[test]
+fn an_absent_plan_routes_as_free_and_every_catalog_key_is_accepted() {
+    assert_eq!(routing_tier(None).expect("absent is Free"), "free");
+    assert_eq!(routing_tier(Some("  ")).expect("blank is absent"), "free");
+    for (key, tier) in [
+        ("free", "free"),
+        ("local-only", "free"),
+        ("byok", "byok"),
+        ("basic", "basic"),
+        ("pro", "pro"),
+        ("team", "pro"),
+        ("max", "max"),
+        ("max_15x", "max"),
+        ("team_premium", "max"),
+        ("enterprise", "enterprise"),
+        ("MAX_15X", "max"),
+    ] {
+        assert_eq!(routing_tier(Some(key)).expect("catalog key"), tier, "{key}");
+    }
 }
 
 #[test]

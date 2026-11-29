@@ -57,6 +57,18 @@ error. Retired spellings (`hobby`, `pro_plus`, `pro+`, `max-15x`, `max15x`,
 `max_20x`) were rewritten in every stored row by migration 0446, and
 `check:retired-plan-keys` fails on one spelled in product code.
 
+The Rust readers refuse the same way. The registry's Auto resolver maps a plan
+key through `routing_tier` and returns `RegistryError::UnrecognizedPlan`
+(`billing_plan_unrecognized`) for a key the catalog does not name. The CLI's
+`tier_cache::parse_plan` returns `UnrecognisedPlan`: managed Auto routing refuses
+with "plan not recognised, contact support", nothing is cached, and the model
+listings and picker lock every Cloud model instead of showing the account as
+Free. An absent or blank key is Free in every reader. One exemption: the Tauri
+desktop router (`apps/desktop/src-tauri/src/core/llm/llm_router.rs`) still spells
+`hobby` in its own budget-plan checks, because that build is not shipped. The
+registry now refuses `hobby` there as well, so that router gets no Auto policy
+candidate for it and logs the error.
+
 ## 2. Entitlement is the plan, never the channel
 
 A customer's managed usage and features come from the plan and the catalog

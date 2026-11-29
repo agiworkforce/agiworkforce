@@ -3185,7 +3185,7 @@ async fn cloud_code_model(config: &config::CliConfig, model: Option<&str>) -> Re
         None => model_catalog::resolve_auto_model(
             "auto",
             agiworkforce_model_registry::RoutingTaskType::Coding,
-            crate::tier_cache::managed_auto_routing_tier().await,
+            crate::tier_cache::managed_auto_routing_tier().await?,
             agiworkforce_model_registry::TrustMode::ManagedCloud,
         )
         .map(|route| route.model_key)
@@ -4850,6 +4850,31 @@ fn catalog_model_json(model: &provider::ModelInfo) -> serde_json::Value {
     })
 }
 
+/// Catalog models the account's plan does not include, listed as locked.
+fn locked_managed_models(
+    catalog: &models::gateway_models::GatewayCatalog,
+    tier: &tier_cache::UserTier,
+) -> Vec<serde_json::Value> {
+    model_catalog::managed_catalog_models()
+        .into_iter()
+        .filter(|id| {
+            !catalog.models.iter().any(|remote| &remote.id == id)
+                && !catalog.temporarily_unavailable.contains(id)
+                && !model_catalog::can_access_model_for_tier(id, tier)
+        })
+        .map(|id| {
+            serde_json::json!({
+                "id": id,
+                "provider": "managed_cloud",
+                "source": "gateway",
+                "user_tier": catalog.user_tier,
+                "status": "locked",
+                "requires_plan": model_catalog::managed_plan_needed(&id),
+            })
+        })
+        .collect()
+}
+
 async fn models_json_with_discovery(config: &config::CliConfig) -> serde_json::Value {
     let catalog = provider::model_catalog();
     let mut models: Vec<serde_json::Value> = catalog.iter().map(catalog_model_json).collect();
@@ -4892,22 +4917,9 @@ async fn models_json_with_discovery(config: &config::CliConfig) -> serde_json::V
                     "status": "temporarily_unavailable",
                 }));
             }
-            let tier = models::gateway_models::catalog_user_tier(&catalog);
-            for id in model_catalog::managed_catalog_models() {
-                if catalog.models.iter().any(|remote| remote.id == id)
-                    || catalog.temporarily_unavailable.contains(&id)
-                    || model_catalog::can_access_model_for_tier(&id, &tier)
-                {
-                    continue;
-                }
-                models.push(serde_json::json!({
-                    "id": id,
-                    "provider": "managed_cloud",
-                    "source": "gateway",
-                    "user_tier": catalog.user_tier,
-                    "status": "locked",
-                    "requires_plan": model_catalog::managed_plan_needed(&id),
-                }));
+            match models::gateway_models::catalog_user_tier(&catalog) {
+                Ok(tier) => models.extend(locked_managed_models(&catalog, &tier)),
+                Err(unrecognised) => eprintln!("Warning: {unrecognised}"),
             }
         }
         Err(error) => eprintln!("Warning: AGI managed model discovery unavailable: {error}"),
@@ -8045,13 +8057,10 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 )
             );
         }
-        let tier = tier_resolution
-            .cached
-            .as_ref()
-            // BYOK is not a server entitlement. The shared mapping fails it
-            // closed to the Free policy until an account tier is proven.
-            .map(|cached| cached.tier.managed_auto_routing_tier())
-            .unwrap_or("free");
+        // BYOK is not a server entitlement. The shared mapping fails it closed
+        // to the Free policy until an account tier is proven; a plan key the
+        // catalog does not name is refused instead.
+        let tier = tier_cache::managed_routing_tier_of(tier_resolution)?;
         // AUTO-ROUTER-MIGRATION-01 (CLI clause): classify the launch prompt
         // through the canonical taxonomy instead of hardcoding Coding.
         // One-shot runs classify their real prompt text; interactive launches
