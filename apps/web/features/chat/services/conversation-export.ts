@@ -1,6 +1,11 @@
 import { presignedUrlExpiresAt } from '@agiworkforce/object-storage/presign';
 import { readPersistedInteractiveCards } from '@agiworkforce/cloud-contracts';
-import { PRODUCT_COPYRIGHT_NAME, weatherCardView, type InteractiveCard } from '@agiworkforce/types';
+import {
+  PRODUCT_COPYRIGHT_NAME,
+  weatherCardView,
+  weatherSourceSegments,
+  type InteractiveCard,
+} from '@agiworkforce/types';
 import { sameSourceUrl } from '@/lib/web-search/source-url-key';
 import type { ChatSession, ChatMessage } from '../types';
 import {
@@ -137,7 +142,12 @@ function nestedCardSources(value: unknown, found: Map<string, string>, depth = 0
 /** Where the card's data came from, as the card itself names it. */
 function cardSource(card: InteractiveCard, body: Record<string, unknown> | null): string | null {
   const weather = card.recognized && card.kind === 'answer-ui.v1' ? weatherCardView(card) : null;
-  if (weather?.source.trim()) return weather.source.trim();
+  if (weather?.source.trim()) {
+    return weatherSourceSegments(weather.source)
+      .map((segment) => (segment.url ? `${segment.text} (${segment.url})` : segment.text))
+      .join('')
+      .trim();
+  }
   if (!body) return null;
   const source = asRecord(body['source']);
   if (source && typeof source['name'] === 'string') {
