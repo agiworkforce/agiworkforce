@@ -2646,6 +2646,36 @@
       "follows": "apps/web/db/neon/0437_organization_spend_overview.sql"
     },
     {
+      "path": "apps/web/db/neon/0439_early_access_cohort.sql",
+      "tables": [
+        "public.early_access_codes",
+        "public.early_access_cohort_members",
+        "public.free_usage_controls"
+      ],
+      "follows": "apps/web/db/neon/0438_organization_spend_counts_direct_settlements.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0440_free_usage_budget_ledger.sql",
+      "tables": [
+        "public.free_usage_budget_alerts",
+        "public.free_usage_budget_counters",
+        "public.free_usage_budget_lines",
+        "public.free_usage_external_spend"
+      ],
+      "follows": "apps/web/db/neon/0439_early_access_cohort.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0441_funding_class_cogs_and_plan_breaker.sql",
+      "tables": [
+        "public.managed_usage_plan_breaker_alerts",
+        "public.managed_usage_plan_breaker_holds",
+        "public.managed_usage_plan_breakers",
+        "public.managed_usage_plan_daily_accounts",
+        "public.managed_usage_plan_daily_spend"
+      ],
+      "follows": "apps/web/db/neon/0440_free_usage_budget_ledger.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4354,6 +4384,21 @@
       "path": "apps/web/db/neon/down/0438_organization_spend_counts_direct_settlements.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0437_organization_spend_overview.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0439_early_access_cohort.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0438_organization_spend_counts_direct_settlements.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0440_free_usage_budget_ledger.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0439_early_access_cohort.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0441_funding_class_cogs_and_plan_breaker.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0440_free_usage_budget_ledger.down.sql"
     }
   ]
 }
