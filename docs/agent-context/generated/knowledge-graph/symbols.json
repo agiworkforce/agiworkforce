@@ -8468,6 +8468,9 @@
     "ARTIFACT_RENDERER_CSP_CONTENT": [
       "packages/contracts/types/src/artifact-csp.ts"
     ],
+    "ARTIFACT_REPAIR_MISSING_NOTICE": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
     "artifact_rollback": [
       "apps/desktop/src-tauri/src/sys/commands/artifacts.rs"
     ],
@@ -8479,6 +8482,24 @@
     ],
     "ARTIFACT_RUNTIME_CONNECTOR_ID_PATTERN": [
       "packages/contracts/cloud-contracts/src/artifact-runtime.ts"
+    ],
+    "ARTIFACT_RUNTIME_ERROR_FORWARD_INTERVAL_MS": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
+    "ARTIFACT_RUNTIME_ERROR_MAX_COUNT": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
+    "ARTIFACT_RUNTIME_ERROR_MAX_FORWARDS": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
+    "ARTIFACT_RUNTIME_ERROR_MAX_LINE": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
+    "ARTIFACT_RUNTIME_ERROR_MAX_MESSAGE_CHARS": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
+    "ARTIFACT_RUNTIME_ERROR_TYPE": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
     ],
     "ARTIFACT_RUNTIME_MAX_ALLOWED_TOOLS": [
       "packages/contracts/cloud-contracts/src/artifact-runtime.ts"
@@ -8624,6 +8645,12 @@
     ],
     "ArtifactChangeUnit": [
       "packages/platform/artifacts/src/artifact-changes.ts"
+    ],
+    "artifactCheckNotice": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
+    "artifactCheckProgressId": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
     ],
     "artifactCloudFileName": [
       "packages/contracts/cloud-contracts/src/artifact-cloud-save.ts"
@@ -8928,6 +8955,9 @@
     "ArtifactOwnerResult": [
       "apps/desktop/src/lib/messageLookup.ts"
     ],
+    "ArtifactPageCheck": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
     "ArtifactPanel": [
       "packages/ui/unified-chat/src/components/ArtifactPanel.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -9012,6 +9042,12 @@
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/artifact-sandbox.ts"
     ],
+    "artifactRepairDirective": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
+    "artifactRepairsInTurn": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
     "artifactReplyFormat": [
       "packages/ui/unified-chat/src/lib/artifact-edit-request.ts"
     ],
@@ -9064,8 +9100,20 @@
     "ArtifactRuntimeConnectorToolSchema": [
       "packages/contracts/cloud-contracts/src/artifact-runtime.ts"
     ],
+    "ArtifactRuntimeError": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
+    "ArtifactRuntimeErrorNotice": [
+      "apps/web/features/chat/components/artifacts/ArtifactRuntimeErrorNotice.tsx"
+    ],
+    "ArtifactRuntimeErrorNoticeProps": [
+      "apps/web/features/chat/components/artifacts/ArtifactRuntimeErrorNotice.tsx"
+    ],
     "ArtifactRuntimeErrorResponseSchema": [
       "packages/contracts/cloud-contracts/src/artifact-runtime.ts"
+    ],
+    "artifactRuntimeErrorStatus": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
     ],
     "ArtifactRuntimeGoogleUserDataRouteError": [
       "apps/web/lib/services/artifact-runtime-service.ts"
@@ -9129,6 +9177,9 @@
     ],
     "ArtifactScenePreview": [
       "apps/web/features/marketing/components/app-preview/ScenePreviews.tsx"
+    ],
+    "ArtifactScriptFailure": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
     ],
     "ArtifactSelection": [
       "packages/ui/unified-chat/src/lib/artifact-selection-request.ts"
@@ -14892,6 +14943,9 @@
     "buildArtifactRenderPayload": [
       "apps/web/features/chat/components/artifacts/artifact-render.ts"
     ],
+    "buildArtifactRuntimeErrorFixRequest": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
+    ],
     "buildArtifactSandboxUrl": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/artifact-sandbox.ts"
@@ -15471,6 +15525,9 @@
     ],
     "buildOpenAIChatRequest": [
       "apps/web/app/api/llm/v1/chat/completions/lib/canonical-request.ts"
+    ],
+    "buildOpenAIImageRequestFields": [
+      "packages/contracts/types/src/image-generation.ts"
     ],
     "buildOpenRouterAdapter": [
       "apps/web/app/api/llm/v1/chat/completions/lib/adapter-factory.ts"
@@ -19906,6 +19963,9 @@
     ],
     "CheckAnnotation": [
       "packages/guardian/github/src/checks.ts"
+    ],
+    "checkArtifactPages": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
     ],
     "checkAuditImmutability": [
       "scripts/check-audit-immutability.mjs"
@@ -55263,6 +55323,9 @@
     "FirstRunDisclosureModal": [
       "apps/mobile/src/features/onboarding/components/FirstRunDisclosureModal.tsx"
     ],
+    "firstScriptSyntaxError": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
     "firstTokenDeadlineMs": [
       "apps/web/app/api/llm/v1/chat/completions/lib/provider-deadlines.ts"
     ],
@@ -66989,6 +67052,9 @@
     "image_urls": [
       "crates/agiworkforce-protocol/src/items.rs"
     ],
+    "ImageApiPathDeclaration": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
     "ImageAreaEdit": [
       "apps/mobile/src/features/image/components/ImageAreaEditor.tsx"
     ],
@@ -67154,11 +67220,17 @@
     "ImageGenerationJob": [
       "apps/web/lib/server/image-generation-jobs.ts"
     ],
+    "ImageGenerationMetadata": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
     "ImageGenerationPage": [
       "apps/web/app/features/images/page.tsx"
     ],
     "ImageGenerationPlan": [
       "apps/web/lib/server/image-generation-jobs.ts"
+    ],
+    "ImageGenerationPricing": [
+      "packages/contracts/types/src/image-generation.ts"
     ],
     "ImageGenerationRequest": [
       "apps/cli/src/cloud/image.rs",
@@ -67281,6 +67353,9 @@
     "ImageProviderHttpError": [
       "apps/web/app/api/media/image/lib/image-generation-provider.ts"
     ],
+    "imageQualityForRequest": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
     "ImageReferenceModel": [
       "apps/mobile/src/features/image/imageReferenceModel.ts"
     ],
@@ -67298,6 +67373,9 @@
     ],
     "ImageRequestOptions": [
       "apps/cli/src/cloud/image.rs"
+    ],
+    "ImageRequestRefusal": [
+      "packages/contracts/types/src/image-generation.ts"
     ],
     "imageResourceKey": [
       "packages/ui/unified-chat/src/components/markdown/assistantFenceEdits.ts"
@@ -72036,6 +72114,9 @@
     ],
     "isImageJobExhaustedAndAbandoned": [
       "apps/web/app/api/media/image/lib/image-job-executor.ts"
+    ],
+    "isImageRequestOffered": [
+      "packages/contracts/types/src/image-generation.ts"
     ],
     "isImageSearchTool": [
       "apps/web/lib/web-search/image-search-tool.ts"
@@ -85225,6 +85306,9 @@
     "MAX_ARTIFACT_COMMENT_CHARS": [
       "packages/contracts/cloud-contracts/src/artifact-comments.ts"
     ],
+    "MAX_ARTIFACT_REPAIRS_PER_TURN": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
+    ],
     "MAX_ATTACHED_PDF_PAGES": [
       "apps/cli/src/documents.rs"
     ],
@@ -96832,6 +96916,15 @@
       "packages/ai/provider-protocol/src/index.ts",
       "packages/ai/provider-protocol/src/openai-completions-compat.ts"
     ],
+    "OpenAIImagePath": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
+    "openAIImageProviderCostMicrousd": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
+    "OpenAIImageRequestOptions": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
     "OpenAiOpts": [
       "crates/agiworkforce-llm/src/lib.rs",
       "crates/agiworkforce-llm/src/spec.rs"
@@ -100026,6 +100119,9 @@
     ],
     "parseArtifactPreviewError": [
       "apps/mobile/src/features/chat/components/sandboxedArtifactHtml.ts"
+    ],
+    "parseArtifactRuntimeError": [
+      "packages/contracts/types/src/artifact-runtime-error.ts"
     ],
     "parseArtifactRuntimeRequest": [
       "apps/web/lib/artifact-sandbox.ts"
@@ -142617,6 +142713,9 @@
     "StepVerb": [
       "apps/desktop/src-tauri/src/automation/action_router/intent.rs",
       "apps/desktop/src-tauri/src/automation/action_router/mod.rs"
+    ],
+    "stepWasArtifactRepair": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/artifact-script-check.ts"
     ],
     "StickyLedger": [
       "apps/web/features/marketing/components/system/index.ts",
