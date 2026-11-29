@@ -165,6 +165,30 @@ as noise until a repeat confirms it. `--sample <k>` writes run `k` of an arm
 as its own file (`<model>.chat.system__<n>.s<k>.json`), so repeats sit side by
 side.
 
+### Cost per successful task
+
+Three more live flags make a run read like a product turn rather than a cold
+single call. `--prompt-cache` asks the adapter for the cache breakpoints the chat
+route sets, so a run reports the cache hits a warm conversation gets.
+`--max-output-tokens <n>` replaces every corpus's output cap. Use it for a
+reasoning model: the corpora cap answers at 64 to 3,072 tokens, and a model that
+thinks before answering spends that cap and stops at `max_tokens`, which the
+chat route's own cap would not do. Each run report now carries reasoning,
+cache-read and cache-write tokens per suite, and a `caseUsage` row per case.
+Cost per passed case is then the suite's cost over its passes.
+
+A provider error that survives every retry fails its case and is counted under
+`providerErrors`; it no longer ends the run. A 401, 402, 403 or 429 still ends
+the run, because it describes the key or the account, not the model.
+
+`app-tier/` measures what the harness cannot: the product's real system prompt,
+tool set, conversation history and prompt cache. `run_app.py` drives the
+signed-in local web app's chat API from a `playwright-cli` session, with the
+page function in `page-driver.txt` and the conversations in
+`everyday-chat.json`. `grade_app.py` grades the answers and reads each turn's
+tokens, route and recorded cost from the app's own `provider_cost_events`.
+Point it only at a local development host and a seeded test account.
+
 ### Promotion gate
 
 `pnpm models:families:promote` runs `scripts/promotion-gate.mjs` for every

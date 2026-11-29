@@ -159,6 +159,8 @@ async function live(args: readonly string[]): Promise<void> {
   const effort = argValue(args, '--effort');
   const thinking = thinkingArg(args);
   const tag = argValue(args, '--tag');
+  const promptCache = args.includes('--prompt-cache');
+  const maxOutputTokens = positiveIntegerArg(args, '--max-output-tokens');
   if (sample !== undefined && promptVersion === undefined) {
     throw new Error('--sample numbers repeated --chat-prompt-version runs of one arm');
   }
@@ -178,10 +180,18 @@ async function live(args: readonly string[]): Promise<void> {
       entry: { provider: string; harnessId: string },
       env: NodeJS.ProcessEnv,
       adapters: ProbeAdapters,
+      config?: Record<string, unknown>,
     ) => { adapter?: StreamingAdapter; failure?: { detail: string } };
   };
   const adapters = await probe.loadProviderAdapters();
-  const resolved = probe.resolveProbeAdapter(target.route, process.env, adapters);
+  // --prompt-cache asks the adapter for the explicit cache breakpoints the chat route sets on a
+  // cacheable turn; providers that cache automatically report their hits either way.
+  const resolved = probe.resolveProbeAdapter(
+    target.route,
+    process.env,
+    adapters,
+    promptCache ? { enableCacheControl: true, cacheRetention: 'short' } : {},
+  );
   if (resolved.adapter === undefined) {
     throw new Error(`cannot reach ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`);
   }
@@ -207,6 +217,7 @@ async function live(args: readonly string[]): Promise<void> {
           pricing: livePricing(registry, target),
           ...(effort === undefined ? {} : { effort }),
           ...(thinking === undefined ? {} : { thinking }),
+          ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
         }),
     },
   );
@@ -214,6 +225,8 @@ async function live(args: readonly string[]): Promise<void> {
     ...outcome.report,
     ...(effort === undefined ? {} : { effort }),
     ...(thinking === undefined ? {} : { thinking }),
+    ...(promptCache ? { promptCache: true } : {}),
+    ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
   };
   print(formatRun(report, outcome.reports));
 
@@ -226,6 +239,8 @@ async function live(args: readonly string[]): Promise<void> {
           renderer.stamp,
           ...(effort === undefined ? [] : [`effort-${effort}`]),
           ...(thinking === undefined ? [] : [`thinking-${thinking}`]),
+          ...(promptCache ? ['cached'] : []),
+          ...(maxOutputTokens === undefined ? [] : [`out-${maxOutputTokens}`]),
           ...(tag === undefined ? [] : [tag]),
           ...(sample === undefined ? [] : [`s${sample}`]),
         ].join('.'),

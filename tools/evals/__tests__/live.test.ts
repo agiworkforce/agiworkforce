@@ -69,12 +69,20 @@ describe('live pricing', () => {
       inputPerMillion: 0.1,
       outputPerMillion: 0.4,
       reasoningBilledBesideOutput: true,
+      inputExcludesCache: false,
     });
     const inside: RegistryLike = {
       ...registry,
       governance: { gateway: { reasoningTokenBillingClass: 'included_in_output' } },
     };
     expect(livePricing(inside, target)?.reasoningBilledBesideOutput).toBe(false);
+  });
+
+  it('marks a Messages-format route as counting the cache outside its input tokens', () => {
+    const target = resolveLiveTarget(registry, 'cheap');
+    const messages = { ...target, route: { ...target.route, harnessId: 'lab/messages' } };
+    expect(livePricing(registry, messages)?.inputExcludesCache).toBe(true);
+    expect(livePricing(registry, target)?.inputExcludesCache).toBe(false);
   });
 });
 

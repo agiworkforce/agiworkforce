@@ -36,6 +36,18 @@ export function summariseCost(cases: readonly CaseResult[]): CostSummary {
     meanUsd: totalUsd === null ? null : totalUsd / metered.length,
     inputTokens: cases.reduce((sum, entry) => sum + (entry.response.usage?.inputTokens ?? 0), 0),
     outputTokens: cases.reduce((sum, entry) => sum + (entry.response.usage?.outputTokens ?? 0), 0),
+    reasoningTokens: cases.reduce(
+      (sum, entry) => sum + (entry.response.usage?.reasoningTokens ?? 0),
+      0,
+    ),
+    cacheReadTokens: cases.reduce(
+      (sum, entry) => sum + (entry.response.usage?.cacheReadTokens ?? 0),
+      0,
+    ),
+    cacheWriteTokens: cases.reduce(
+      (sum, entry) => sum + (entry.response.usage?.cacheWriteTokens ?? 0),
+      0,
+    ),
   };
 }
 
