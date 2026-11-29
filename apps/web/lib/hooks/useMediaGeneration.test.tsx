@@ -7,6 +7,8 @@ const mediaStoreMocks = vi.hoisted(() => ({
   retireStaleJobs: vi.fn(),
 }));
 
+const toastMocks = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn(), success: vi.fn() }));
+vi.mock('sonner', () => ({ toast: toastMocks }));
 vi.mock('@shared/stores/media-store', () => ({
   useMediaStore: () => mediaStoreMocks,
 }));
@@ -759,6 +761,29 @@ describe('useMediaGeneration', () => {
         expect(error.message).toContain(expected);
       },
     );
+  });
+
+  describe('stale saved model notice', () => {
+    it('shows the server line when a saved image model fell back to Automatic', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            images: [{ url: '/api/files/fixture' }],
+            provider: GOOGLE_IMAGE_MODEL.provider,
+            catalog_model: GOOGLE_IMAGE_MODEL.id,
+            model_notice: "Fixture Image isn't available for this image, so Automatic was used.",
+          }),
+          { status: 200 },
+        ),
+      );
+      const { result } = renderHook(() => useMediaGeneration());
+
+      await result.current.generateImage('a fox');
+
+      expect(toastMocks.info).toHaveBeenCalledWith(
+        "Fixture Image isn't available for this image, so Automatic was used.",
+      );
+    });
   });
 
   describe('generateImage deadline', () => {

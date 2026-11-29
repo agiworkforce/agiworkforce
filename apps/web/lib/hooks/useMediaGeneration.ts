@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useCallback, useLayoutEffect } from 'react';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
@@ -579,8 +580,10 @@ export function useMediaGeneration() {
           persisted?: boolean;
           provider?: unknown;
           catalog_model?: unknown;
+          model_notice?: unknown;
         };
         dispatchAuthority.assertCurrent();
+        if (typeof data.model_notice === 'string') toast.info(data.model_notice);
         const first = data.images?.[0];
         const resultUrl = first?.url ?? objectUrlFromBase64(first?.b64_json);
 
@@ -668,6 +671,7 @@ export function useMediaGeneration() {
         ) {
           throw new Error('Video response did not include valid canonical model provenance');
         }
+        if (typeof started.model_notice === 'string') toast.info(started.model_notice);
         return {
           taskId: started.task_id,
           provider: started.provider,
