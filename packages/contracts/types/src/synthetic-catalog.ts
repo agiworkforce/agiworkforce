@@ -69,29 +69,29 @@ function asRecord(value: unknown, what: string): JsonRecord {
 }
 
 function managedChatTemplate(registry: JsonRecord, catalog: JsonRecord): string {
-  const routes = asRecord(registry.routes, 'registry.routes');
-  const models = asRecord(catalog.models, 'catalog.models');
+  const routes = asRecord(registry['routes'], 'registry.routes');
+  const models = asRecord(catalog['models'], 'catalog.models');
   const chatTypes = new Set(['chat', 'code', 'reasoning', 'multimodal']);
   const keys = Object.values(routes)
     .map((route) => asRecord(route, 'route'))
     .filter(
       (route) =>
-        route.isDefault === true &&
-        route.selectable === true &&
-        route.commercialStatus === 'agi_direct' &&
-        Array.isArray(route.trustModes) &&
-        route.trustModes.includes('managed_cloud'),
+        route['isDefault'] === true &&
+        route['selectable'] === true &&
+        route['commercialStatus'] === 'agi_direct' &&
+        Array.isArray(route['trustModes']) &&
+        route['trustModes'].includes('managed_cloud'),
     )
-    .map((route) => String(route.modelKey))
+    .map((route) => String(route['modelKey']))
     .filter((key) => {
       const model = models[key] as JsonRecord | undefined;
       return (
         model !== undefined &&
-        chatTypes.has(String(model.modelType)) &&
-        !model.post_promo_prices &&
-        !model.pricingSchedule &&
-        !model.inputTokenPricingTiers &&
-        !model.longContext
+        chatTypes.has(String(model['modelType'])) &&
+        !model['post_promo_prices'] &&
+        !model['pricingSchedule'] &&
+        !model['inputTokenPricingTiers'] &&
+        !model['longContext']
       );
     })
     .sort();
@@ -106,24 +106,27 @@ export function catalogWithSyntheticModels<C extends JsonRecord>(
   registry: JsonRecord,
 ): C {
   const next = clone(catalog);
-  const models = asRecord(next.models, 'catalog.models');
+  const models = asRecord(next['models'], 'catalog.models');
   const template = managedChatTemplate(registry, catalog);
   for (const spec of SPECS) {
     const copy = clone(asRecord(models[template], 'template')) as JsonRecord;
-    copy.id = spec.id;
-    copy.apiModelId = spec.id;
-    copy.name = spec.id;
-    copy.modelType = spec.modelType;
-    copy.inputCost = spec.inputCost;
-    copy.outputCost = spec.outputCost;
-    delete copy.tierPolicy;
-    delete copy.cached_input;
-    delete copy.cached_write;
-    delete copy.cached_write_1h;
-    delete copy.openRouterSlug;
-    delete copy.variantPartner;
-    delete copy.pickerRecommended;
-    copy.capabilities = { ...asRecord(copy.capabilities, 'capabilities'), tools: spec.toolCalling };
+    copy['id'] = spec.id;
+    copy['apiModelId'] = spec.id;
+    copy['name'] = spec.id;
+    copy['modelType'] = spec.modelType;
+    copy['inputCost'] = spec.inputCost;
+    copy['outputCost'] = spec.outputCost;
+    delete copy['tierPolicy'];
+    delete copy['cached_input'];
+    delete copy['cached_write'];
+    delete copy['cached_write_1h'];
+    delete copy['openRouterSlug'];
+    delete copy['variantPartner'];
+    delete copy['pickerRecommended'];
+    copy['capabilities'] = {
+      ...asRecord(copy['capabilities'], 'capabilities'),
+      tools: spec.toolCalling,
+    };
     models[spec.id] = copy;
   }
   return next;
@@ -136,35 +139,35 @@ export function registryWithSyntheticModels<R extends JsonRecord>(
 ): R {
   const next = clone(registry);
   const template = managedChatTemplate(registry, catalog);
-  const routes = asRecord(next.routes, 'registry.routes');
+  const routes = asRecord(next['routes'], 'registry.routes');
   const templateRoute = Object.entries(routes).find(([, route]) => {
     const record = asRecord(route, 'route');
-    return record.modelKey === template && record.isDefault === true;
+    return record['modelKey'] === template && record['isDefault'] === true;
   });
   if (!templateRoute) throw new Error('the template model has no default route');
   const [, templateRouteValue] = templateRoute;
-  const provider = String(asRecord(templateRouteValue, 'route').provider);
+  const provider = String(asRecord(templateRouteValue, 'route')['provider']);
   const perModel = ['models', 'capabilities', 'pricing', 'limits', 'benchmarks'] as const;
-  const providerKeys = asRecord(next.providerModelKeys, 'providerModelKeys');
+  const providerKeys = asRecord(next['providerModelKeys'], 'providerModelKeys');
   for (const spec of SPECS) {
     for (const field of perModel) {
       const table = asRecord(next[field], `registry.${field}`);
       if (table[template] === undefined) continue;
       table[spec.id] = clone(table[template]);
     }
-    const model = asRecord(asRecord(next.models, 'models')[spec.id], 'model');
-    const identity = asRecord(model.identity, 'identity');
-    identity.key = spec.id;
-    identity.displayName = spec.id;
-    identity.providerModelId = spec.id;
-    identity.aliases = [];
-    identity.family = null;
-    identity.version = null;
-    delete identity.openRouterSlug;
-    delete identity.familyPartner;
-    identity.kind = spec.modelType;
-    model.lifecycle = {
-      ...asRecord(model.lifecycle, 'lifecycle'),
+    const model = asRecord(asRecord(next['models'], 'models')[spec.id], 'model');
+    const identity = asRecord(model['identity'], 'identity');
+    identity['key'] = spec.id;
+    identity['displayName'] = spec.id;
+    identity['providerModelId'] = spec.id;
+    identity['aliases'] = [];
+    identity['family'] = null;
+    identity['version'] = null;
+    delete identity['openRouterSlug'];
+    delete identity['familyPartner'];
+    identity['kind'] = spec.modelType;
+    model['lifecycle'] = {
+      ...asRecord(model['lifecycle'], 'lifecycle'),
       stage: 'registered',
       deprecated: false,
       deprecationDate: null,
@@ -172,17 +175,17 @@ export function registryWithSyntheticModels<R extends JsonRecord>(
       availability: 'live',
       status: 'active',
     };
-    const capabilities = asRecord(asRecord(next.capabilities, 'capabilities')[spec.id], 'caps');
-    capabilities.functionCalling = spec.toolCalling;
-    const pricing = asRecord(asRecord(next.pricing, 'pricing')[spec.id], 'pricing');
-    pricing.inputPerMillion = spec.inputCost;
-    pricing.outputPerMillion = spec.outputCost;
-    delete pricing.cacheReadPerMillion;
-    delete pricing.cacheWritePerMillion;
+    const capabilities = asRecord(asRecord(next['capabilities'], 'capabilities')[spec.id], 'caps');
+    capabilities['functionCalling'] = spec.toolCalling;
+    const pricing = asRecord(asRecord(next['pricing'], 'pricing')[spec.id], 'pricing');
+    pricing['inputPerMillion'] = spec.inputCost;
+    pricing['outputPerMillion'] = spec.outputCost;
+    delete pricing['cacheReadPerMillion'];
+    delete pricing['cacheWritePerMillion'];
     const route = clone(asRecord(templateRouteValue, 'route'));
-    route.modelKey = spec.id;
-    route.providerModelId = spec.id;
-    route.pricing = {
+    route['modelKey'] = spec.id;
+    route['providerModelId'] = spec.id;
+    route['pricing'] = {
       currency: 'USD',
       unit: 'per_million_tokens',
       inputPerMillion: spec.inputCost,

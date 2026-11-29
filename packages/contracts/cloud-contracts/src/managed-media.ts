@@ -96,7 +96,9 @@ export const ManagedMediaImageGenerationRequestSchema = z
     size: ManagedMediaImageSizeSchema.optional().default('1024x1024'),
     style: z.string().trim().min(1).max(200).optional(),
     n: z.number().int().min(1).max(MANAGED_MEDIA_MAX_IMAGES).optional().default(1),
-    quality: z.enum(['standard', 'hd']).optional().default('standard'),
+    quality: z.enum(['standard', 'hd', 'xhigh', 'max']).optional().default('standard'),
+    /** Image API planning effort; only models that declare and offer it accept it. */
+    complexity: z.enum(['low', 'medium', 'high']).optional(),
     negative_prompt: z.string().max(2000).optional(),
     operation: ManagedMediaImageOperationSchema.optional().default('generate'),
     source_image: ManagedMediaImageRefSchema.optional(),
