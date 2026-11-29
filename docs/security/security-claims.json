@@ -2458,7 +2458,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/chat/conversations/[id]/mail/route.test.ts",
-          "name": "sends a retried request once and replays the first answer"
+          "name": "refuses a retried request as already sent, naming when it went"
         },
         {
           "kind": "test",

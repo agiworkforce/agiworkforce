@@ -277,6 +277,9 @@ export class ChatExportService {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${this.escapeHtml(session.title)}</title>
   <style>
+    :root {
+      --export-rule: #ddd;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       max-width: 800px;
@@ -317,7 +320,7 @@ export class ChatExportService {
     .card {
       margin-top: 10px;
       padding: 10px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--export-rule);
       border-radius: 8px;
     }
     .card-title {
@@ -327,7 +330,7 @@ export class ChatExportService {
     .attachments {
       margin-top: 10px;
       padding-top: 10px;
-      border-top: 1px solid #ddd;
+      border-top: 1px solid var(--export-rule);
     }
   </style>
 </head>

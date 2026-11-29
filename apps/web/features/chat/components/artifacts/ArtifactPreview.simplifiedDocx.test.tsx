@@ -4,10 +4,13 @@ import { ArtifactPreview, type ArtifactData } from './ArtifactPreview';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 import { resetPagePreviewCache } from '../../hooks/use-page-previews';
 
+type OfficeArchiveModule = typeof import('../../lib/office-archive');
+
 vi.mock('mammoth', () => ({
   default: { convertToHtml: vi.fn(async () => ({ value: '<p>Converted text</p>' })) },
 }));
-vi.mock('../../lib/office-archive', () => ({
+vi.mock('../../lib/office-archive', async (importOriginal) => ({
+  ...(await importOriginal<OfficeArchiveModule>()),
   storedOfficeArchive: vi.fn(async (buffer: ArrayBuffer) => buffer),
 }));
 
