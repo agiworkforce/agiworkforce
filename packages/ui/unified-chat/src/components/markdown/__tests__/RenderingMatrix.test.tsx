@@ -186,6 +186,54 @@ describe('tables', () => {
     }
   });
 
+  it('keeps a figure whole, so a minus sign never wraps away from its digits', () => {
+    const figures = [
+      '-$2,954.48',
+      '\u2212$2,954.48',
+      '($2,281.10)',
+      '-4.26%',
+      '+12.5%',
+      '$420,000',
+      '3.9 h',
+    ];
+    const container = renderMarkdown(
+      [
+        `| Year | Cash flow | Note |`,
+        '| --- | --- | --- |',
+        ...figures.map(
+          (figure) => `| 1 | ${figure} | Cash flow after debt service and the reserve |`,
+        ),
+      ].join('\n'),
+    );
+
+    const rows = Array.from(container.querySelectorAll('tbody tr'));
+    expect(rows).toHaveLength(figures.length);
+    rows.forEach((row, index) => {
+      const [year, figure, note] = Array.from(row.querySelectorAll('td'), (cell) => cell.className);
+      expect(figure, figures[index]).toContain('whitespace-nowrap');
+      expect(figure).toContain('break-words');
+      expect(figure).toContain('min-w-18');
+      expect(year).toContain('whitespace-nowrap');
+      expect(note).not.toContain('whitespace-nowrap');
+    });
+    expect(container.querySelector('[data-markdown-table-scroll]')?.className).toContain(
+      'overflow-x-auto',
+    );
+  });
+
+  it('still wraps a cell that holds words or a number inside a sentence', () => {
+    const container = renderMarkdown(
+      '| Item | Detail |\n| --- | --- |\n| Rent | 3 months in advance, then -$2,954.48 monthly |\n| Total | n/a |',
+    );
+
+    const [word, sentence, label, text] = Array.from(container.querySelectorAll('td'), (cell) =>
+      cell.className.split(/\s+/),
+    );
+    for (const classes of [word, sentence, label, text]) {
+      expect(classes).not.toContain('whitespace-nowrap');
+    }
+  });
+
   it('lets only a token too long to keep whole break anywhere, above a readable floor', () => {
     const longToken = 'a'.repeat(25);
     const longestWord = 'b'.repeat(24);
