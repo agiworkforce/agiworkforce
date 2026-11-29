@@ -10,6 +10,7 @@ import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { repairContinuationSeam } from '@agiworkforce/unified-chat/continuation-seam';
 import {
   INTERACTIVE_CARDS_METADATA_KEY,
+  isEffort,
   PROJECT_FILE_CITATIONS_METADATA_KEY,
   type AssistantTurnAttribution,
   type InteractiveCard,
@@ -292,6 +293,15 @@ function evidencedToolKeys(snapshot: AssistantTurnSnapshot): string[] {
  * Written whole on every turn. The on-conflict set-list merges metadata with
  * `||`, so a field a later write leaves out keeps the earlier attempt's value.
  */
+/**
+ * The effort the person picked, before the plan, workspace, model or turn rule
+ * lowered it, so the record never says a deeper setting ran than the one sent.
+ */
+function pickedEffort(processed: AssistantTurnOrigin): string | null {
+  const raw = processed.chatRequest?.effort;
+  return (isEffort(raw) ? raw : null) ?? processed.requestedEffort ?? null;
+}
+
 export function buildAssistantTurnAttribution(
   processed: AssistantTurnOrigin,
   snapshot: AssistantTurnSnapshot,
@@ -317,7 +327,7 @@ export function buildAssistantTurnAttribution(
     reasoningProfile: {
       thinking: processed.llmRequest?.thinking_mode === true,
       effort: processed.llmRequest?.effort ?? null,
-      requestedEffort: processed.requestedEffort ?? processed.llmRequest?.effort ?? null,
+      requestedEffort: pickedEffort(processed) ?? processed.llmRequest?.effort ?? null,
       budgetTokens: processed.llmRequest?.thinking?.budget_tokens ?? null,
     },
     toolInvocations: {
@@ -410,8 +420,8 @@ export async function persistAssistantTurn(params: {
     // the picked effort is kept only when the turn ran below it.
     appliedEffort: processed.llmRequest?.effort ?? null,
     requestedEffort:
-      processed.requestedEffort && processed.requestedEffort !== processed.llmRequest?.effort
-        ? processed.requestedEffort
+      pickedEffort(processed) && pickedEffort(processed) !== processed.llmRequest?.effort
+        ? pickedEffort(processed)
         : null,
     ...buildAssistantTurnAttribution(processed, snapshot),
     ...(snapshot.fallbackReason ? { fallbackReason: snapshot.fallbackReason } : {}),

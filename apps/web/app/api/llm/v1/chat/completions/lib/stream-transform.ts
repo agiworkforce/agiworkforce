@@ -971,7 +971,7 @@ export async function buildAdapterStreamResponse(
   addModelEscalationHeaders(streamHeaders, processed);
   addAppliedEffortHeaders(streamHeaders, {
     appliedEffort: processed.llmRequest?.effort ?? null,
-    requestedEffort: processed.requestedEffort ?? null,
+    requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
   });
   addSecretRedactionNoticeHeader(streamHeaders, processed);
   addAttachmentTruncationHeader(streamHeaders, processed);

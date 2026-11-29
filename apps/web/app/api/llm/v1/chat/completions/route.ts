@@ -792,7 +792,7 @@ async function dispatchChatCompletions(
       addModelEscalationHeaders(researchHeaders, processed);
       addAppliedEffortHeaders(researchHeaders, {
         appliedEffort: processed.llmRequest?.effort ?? null,
-        requestedEffort: processed.requestedEffort ?? null,
+        requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
       });
       addSecretRedactionNoticeHeader(researchHeaders, processed);
       addAttachmentTruncationHeader(researchHeaders, processed);
@@ -942,7 +942,7 @@ async function dispatchChatCompletions(
         addModelEscalationHeaders(headers, processed);
         addAppliedEffortHeaders(headers, {
           appliedEffort: processed.llmRequest?.effort ?? null,
-          requestedEffort: processed.requestedEffort ?? null,
+          requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
         });
         addSecretRedactionNoticeHeader(headers, processed);
         addAttachmentTruncationHeader(headers, processed);
