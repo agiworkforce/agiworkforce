@@ -4,6 +4,8 @@ import { loadDataset } from '../src/dataset';
 import {
   catalogCostUsd,
   collectResponse,
+  EvalStreamError,
+  unreadableAttachmentReason,
   providerResponder,
   type ProviderChatRequest,
   type StreamChunkLike,
@@ -19,6 +21,31 @@ function clock(...times: number[]): () => number {
 }
 
 describe('collectResponse', () => {
+  it('reads an error chunk that states the route has no channel for a file as a skip', async () => {
+    const error = await collectResponse(
+      chunks([
+        {
+          type: 'error',
+          message:
+            'invoice.pdf is a application/pdf file, which this model cannot read: this route speaks the Chat Completions format.',
+        },
+      ]),
+      clock(0, 1),
+      null,
+    ).catch((caught: unknown) => caught);
+    expect(unreadableAttachmentReason(error)).toContain('invoice.pdf');
+  });
+
+  it('keeps the classified status of any other error chunk', async () => {
+    const error = await collectResponse(
+      chunks([{ type: 'error', message: 'quota exhausted', code: '403' }]),
+      clock(0, 1),
+      null,
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(EvalStreamError);
+    expect((error as EvalStreamError).code).toBe('403');
+  });
+
   it('assembles text, tool calls, usage, provider cost and timing from the stream', async () => {
     const response = await collectResponse(
       chunks([
@@ -107,6 +134,15 @@ describe('catalogCostUsd', () => {
     ).toBeCloseTo((60_000 * 2 + 40_000 * 0.5) / 1_000_000, 10);
   });
 
+  it('prices fresh input when the adapter counts the cache outside it', () => {
+    const usage = { inputTokens: 300, cacheReadTokens: 40_000, outputTokens: 0 };
+    expect(catalogCostUsd(usage, { ...pricing, inputExcludesCache: true })).toBeCloseTo(
+      (300 * 2 + 40_000 * 0.5) / 1_000_000,
+      10,
+    );
+    expect(catalogCostUsd(usage, pricing)).toBeCloseTo((40_000 * 0.5) / 1_000_000, 10);
+  });
+
   it('applies the input tier the request crossed', () => {
     expect(catalogCostUsd({ inputTokens: 250_000, outputTokens: 1_000 }, pricing)).toBeCloseTo(
       (250_000 * 4 + 1_000 * 12) / 1_000_000,
@@ -178,5 +214,27 @@ describe('providerResponder', () => {
     expect(seen[0]!.thinking).toEqual({ type: 'disabled' });
     expect(seen[1]!.effort).toBeUndefined();
     expect(seen[1]!.thinking).toBeUndefined();
+  });
+
+  it('replaces the corpus output cap only when asked to', async () => {
+    const dataset = loadDataset('long-context');
+    const seen: ProviderChatRequest[] = [];
+    const adapter = {
+      stream(request: ProviderChatRequest) {
+        seen.push(request);
+        return chunks([{ type: 'text-delta', delta: 'x' }]);
+      },
+    };
+    const evalCase = dataset.cases[0]!;
+    await providerResponder({ adapter, providerModelId: 'm', dataset, pricing: null })(evalCase);
+    await providerResponder({
+      adapter,
+      providerModelId: 'm',
+      dataset,
+      pricing: null,
+      maxOutputTokens: 4096,
+    })(evalCase);
+    expect(seen[0]!.maxOutputTokens).toBe(dataset.maxOutputTokens);
+    expect(seen[1]!.maxOutputTokens).toBe(4096);
   });
 });
