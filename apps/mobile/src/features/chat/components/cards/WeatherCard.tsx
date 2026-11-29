@@ -14,11 +14,13 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import {
+  weatherSourceSegments,
   weatherTemperatureLine,
   type WeatherCardView,
   type WeatherIconKey,
 } from '@agiworkforce/types';
 import { Text } from '@/components/ui/Text';
+import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { useThemeColors } from '@/src/ui/theme';
 import { radii, spacing, typeScale } from '@/src/ui/theme/tokens';
 
@@ -198,7 +200,22 @@ export function WeatherCard({ view }: { view: WeatherCardView }) {
           </View>
         ) : null}
       </View>
-      <Text style={label}>{view.source}</Text>
+      <Text style={label}>
+        {weatherSourceSegments(view.source).map((segment, index) =>
+          segment.url ? (
+            <Text
+              key={`${index}-${segment.url}`}
+              accessibilityRole="link"
+              style={{ ...label, textDecorationLine: 'underline' }}
+              onPress={() => void openUntrustedUrlInAppBrowser(segment.url ?? '')}
+            >
+              {segment.text}
+            </Text>
+          ) : (
+            segment.text
+          ),
+        )}
+      </Text>
     </View>
   );
 }

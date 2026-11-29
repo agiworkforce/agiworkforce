@@ -25,7 +25,11 @@ import {
   X,
 } from 'lucide-react-native';
 import type { PlacesCardPhoto, PlacesCardPlace } from '@agiworkforce/types';
-import { PLACE_PHOTO_DETAIL_WIDTH_PX, placePhotoUrl } from '@agiworkforce/cloud-contracts';
+import {
+  PLACE_PHOTO_DETAIL_WIDTH_PX,
+  googleMapsPlaceUrl,
+  placePhotoUrl,
+} from '@agiworkforce/cloud-contracts';
 import {
   ASSISTANT_NOTE_HEADING,
   openNowLabel,
@@ -37,7 +41,7 @@ import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { useDismissOnScreenBlur } from '@/src/features/artifacts/useDismissOnScreenBlur';
 import { useThemeColors } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
-import { openPlaceDirections, openPlaceInMaps } from './mapHandoff';
+import { openPlaceDirections } from './mapHandoff';
 
 const TARGET = 44;
 const PHOTO_HEIGHT = 160;
@@ -71,6 +75,56 @@ function PhotoPlaceholder({ label }: { label: string | null }) {
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * The photo's author, linked to their Google Maps profile when Google sent one, and the photo
+ * itself on Google Maps. Google's terms require both wherever a photo is shown at this size.
+ */
+function PhotoCredit({ photo }: { photo: PlacesCardPhoto | undefined }) {
+  const colors = useThemeColors();
+  if (!photo || (!photo.attribution && !photo.sourceUrl)) return null;
+  const link = {
+    fontSize: typeScale.caption,
+    color: colors.textMuted,
+    textDecorationLine: 'underline' as const,
+  };
+  return (
+    <Text
+      variant="inline"
+      testID="places-photo-credit"
+      style={{ marginTop: 4, fontSize: typeScale.caption, color: colors.textMuted }}
+    >
+      {photo.attribution ? (
+        <>
+          {'Photo: '}
+          {photo.authorUrl ? (
+            <Text
+              variant="inline"
+              accessibilityRole="link"
+              style={link}
+              onPress={() => openInSheet(photo.authorUrl!)}
+            >
+              {photo.attribution}
+            </Text>
+          ) : (
+            photo.attribution
+          )}
+        </>
+      ) : null}
+      {photo.attribution && photo.sourceUrl ? ' · ' : null}
+      {photo.sourceUrl ? (
+        <Text
+          variant="inline"
+          accessibilityRole="link"
+          style={link}
+          onPress={() => openInSheet(photo.sourceUrl!)}
+        >
+          View on Google Maps
+        </Text>
+      ) : null}
+    </Text>
   );
 }
 
@@ -189,28 +243,6 @@ function PlacePhotos({
                       style={{ width: '100%', height: PHOTO_HEIGHT }}
                     />
                   )}
-                  {item.attribution && !photoFailed ? (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        right: 6,
-                        top: 6,
-                        maxWidth: '70%',
-                        paddingHorizontal: 6,
-                        paddingVertical: 2,
-                        borderRadius: 6,
-                        backgroundColor: colors.scrim,
-                      }}
-                    >
-                      <Text
-                        variant="inline"
-                        numberOfLines={1}
-                        style={{ fontSize: typeScale.caption, color: colors.cameraOverlayText }}
-                      >
-                        {item.attribution}
-                      </Text>
-                    </View>
-                  ) : null}
                 </View>
               );
             }}
@@ -246,6 +278,7 @@ function PlacePhotos({
           </View>
         ) : null}
       </View>
+      <PhotoCredit photo={photos[index]} />
       {showDots ? (
         <View testID="places-photo-dots" style={{ flexDirection: 'row', justifyContent: 'center' }}>
           {photos.map((photo, photoIndex) => (
@@ -287,8 +320,8 @@ function openInSheet(url: string) {
   });
 }
 
-function openDirections(url: string, destination: { latitude: number; longitude: number }) {
-  void openPlaceDirections(url, destination).then((opened) => {
+function openDirections(url: string) {
+  void openPlaceDirections(url).then((opened) => {
     if (!opened) openInSheet(url);
   });
 }
@@ -348,6 +381,7 @@ export function PlaceDetailSheet({
   total,
   note,
   photoAccess,
+  scope,
   attribution,
   termsUrl,
   onClose,
@@ -358,6 +392,7 @@ export function PlaceDetailSheet({
   total: number;
   note: string | null;
   photoAccess: PlacePhotoAccess | null;
+  scope: string;
   attribution: string;
   termsUrl: string | undefined;
   onClose: () => void;
@@ -369,6 +404,10 @@ export function PlaceDetailSheet({
   const reviews = place ? reviewCountLabel(place.reviewCount) : null;
   const open = place ? openNowLabel(place.openNow) : null;
   const summary = place ? placeSummaryLine(place) : '';
+  const name = place?.name ?? '';
+  const directionsUrl = place
+    ? (place.directionsUrl ?? googleMapsPlaceUrl(place.placeId, scope))
+    : '';
 
   return (
     <Modal
@@ -406,7 +445,7 @@ export function PlaceDetailSheet({
                 color: colors.textPrimary,
               }}
             >
-              {place.name}
+              {name}
             </Text>
             <PressableBox
               onPress={onClose}
@@ -428,7 +467,7 @@ export function PlaceDetailSheet({
               <PlacePhotos
                 key={place.placeId}
                 photos={place.photos}
-                placeName={place.name}
+                placeName={name}
                 access={photoAccess}
               />
             ) : (
@@ -485,32 +524,11 @@ export function PlaceDetailSheet({
             ) : null}
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {place.directionsUrl ? (
-                <ActionButton
-                  label="Directions"
-                  primary
-                  icon={<Navigation size={14} color={colors.accentText} />}
-                  onPress={() => openDirections(place.directionsUrl!, place)}
-                />
-              ) : null}
               <ActionButton
-                label="Open in Maps"
-                primary={!place.directionsUrl}
-                icon={
-                  <MapPinned
-                    size={14}
-                    color={place.directionsUrl ? colors.textPrimary : colors.accentText}
-                  />
-                }
-                onPress={() => {
-                  void openPlaceInMaps(place).then((opened) => {
-                    if (opened) return;
-                    Alert.alert(
-                      'Could not open Maps',
-                      'Nothing on this device could open this place.',
-                    );
-                  });
-                }}
+                label="Directions"
+                primary
+                icon={<Navigation size={14} color={colors.accentText} />}
+                onPress={() => openDirections(directionsUrl)}
               />
               {place.websiteUrl ? (
                 <ActionButton

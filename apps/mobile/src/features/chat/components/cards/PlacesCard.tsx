@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Linking, View } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { MapPinned, Star } from 'lucide-react-native';
+import { ExternalLink, MapPinned, Star } from 'lucide-react-native';
 import {
-  MAP_SEARCH_MAX_ZOOM,
-  MAP_SEARCH_MIN_ZOOM,
+  GOOGLE_MAPS_ATTRIBUTION,
   type PlacesCardBody,
   type PlacesCardPlace,
 } from '@agiworkforce/types';
 import { Image } from 'expo-image';
-import { PLACE_PHOTO_THUMBNAIL_WIDTH_PX, placePhotoUrl } from '@agiworkforce/cloud-contracts';
+import {
+  PLACE_PHOTO_THUMBNAIL_WIDTH_PX,
+  googleMapsPlaceUrl,
+  placePhotoUrl,
+} from '@agiworkforce/cloud-contracts';
 import {
   assistantNoteForPlace,
   openNowLabel,
@@ -19,93 +22,19 @@ import {
   ratingLabel,
   reviewCountLabel,
 } from '@agiworkforce/unified-chat/place-facts';
+import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
 import { useTheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { openProviderTerms, PlaceDetailSheet, type PlacePhotoAccess } from './PlaceDetailSheet';
 import { placesScope } from './placeFacts';
-import { ExpandableStaticMap } from './MapViewer';
-import {
-  FRAME_HEIGHT,
-  fitViewToPoints,
-  mapTileStyle,
-  tileUriFromTemplate,
-  useMapTileConfig,
-  type MapPoint,
-  type TileAccess,
-} from '../../services/mapTiles';
-import { MapUnavailable } from './StaticMapTiles';
+import type { TileAccess } from '../../services/mapTiles';
 
 export const PLACES_EMPTY_MESSAGE = 'No places matched this search.';
-export const PLACES_MAP_UNAVAILABLE_MESSAGE =
-  'The map could not be loaded. The places from this search are listed below.';
+export const PLACES_STORED_MESSAGE =
+  'Place details are not saved with the chat. Ask again to see them.';
 
-const MARKER_WIDTH = 56;
-const MARKER_HEIGHT = 24;
-const MARKER_HIT_SLOP = { top: 10, bottom: 10, left: 0, right: 0 };
-const FIT_PADDING = MARKER_WIDTH / 2;
-const SINGLE_PLACE_ZOOM = 15;
 const THUMBNAIL_SIZE = 48;
 const TARGET = 44;
-
-function RatingMarker({
-  place,
-  selected,
-  onPress,
-}: {
-  place: PlacesCardPlace;
-  selected: boolean;
-  onPress?: () => void;
-}) {
-  const { colors } = useTheme();
-  const rating = ratingLabel(place.rating);
-  const style = {
-    height: MARKER_HEIGHT,
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 3,
-    paddingHorizontal: 8,
-    borderRadius: MARKER_HEIGHT / 2,
-    borderWidth: selected ? 2 : 1,
-    borderColor: selected ? colors.teal : colors.border,
-    backgroundColor: colors.surfaceElevated,
-  };
-  const content = (
-    <>
-      <Star size={11} color={colors.textPrimary} fill={colors.textPrimary} />
-      <Text
-        variant="inline"
-        style={{ fontSize: typeScale.caption, fontWeight: '700', color: colors.textPrimary }}
-      >
-        {rating ?? place.name.slice(0, 1)}
-      </Text>
-    </>
-  );
-  if (!onPress) {
-    return (
-      <View
-        testID="places-viewer-marker"
-        accessible
-        accessibilityLabel={placeMarkerName(place)}
-        style={style}
-      >
-        {content}
-      </View>
-    );
-  }
-  return (
-    <PressableBox
-      testID="places-map-marker"
-      accessibilityRole="button"
-      accessibilityLabel={placeMarkerName(place)}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      hitSlop={MARKER_HIT_SLOP}
-      style={style}
-    >
-      {content}
-    </PressableBox>
-  );
-}
 
 function PlaceThumbnail({
   place,
@@ -147,6 +76,58 @@ function PlaceThumbnail({
         </View>
       )}
     </View>
+  );
+}
+
+/** A place kept only as its ID: the row opens it in Google Maps, since nothing else of it is saved. */
+function StoredPlaceRow({
+  place,
+  index,
+  scope,
+}: {
+  place: PlacesCardPlace;
+  index: number;
+  scope: string;
+}) {
+  const { colors } = useTheme();
+  const url = googleMapsPlaceUrl(place.placeId, scope);
+  return (
+    <PressableBox
+      testID="places-stored-row"
+      accessibilityRole="link"
+      accessibilityLabel={`Place ${index + 1}, open in Google Maps`}
+      onPress={() => {
+        void openUntrustedUrlInAppBrowser(url).then((opened) => {
+          if (!opened) void Linking.openURL(url).catch(() => undefined);
+        });
+      }}
+      style={{
+        minHeight: TARGET,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        padding: 8,
+        borderRadius: 12,
+        borderCurve: 'continuous',
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surfaceElevated,
+      }}
+    >
+      <Text
+        variant="inline"
+        style={{ fontSize: typeScale.subhead, fontWeight: '600', color: colors.textPrimary }}
+      >
+        {`Place ${index + 1}`}
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text variant="inline" style={{ fontSize: typeScale.caption, color: colors.textSecondary }}>
+          Open in Google Maps
+        </Text>
+        <ExternalLink size={12} color={colors.textSecondary} />
+      </View>
+    </PressableBox>
   );
 }
 
@@ -249,119 +230,18 @@ function PlaceRow({
   );
 }
 
-function PlacesMap({
-  places,
-  scope,
-  width,
-  tileBaseUrl,
-  tileAccess,
-  selectedIndex,
-  onSelect,
-  onTileAttribution,
-}: {
-  places: PlacesCardPlace[];
-  scope: string;
-  width: number;
-  tileBaseUrl: string;
-  tileAccess: TileAccess;
-  selectedIndex: number | null;
-  onSelect: (index: number) => void;
-  onTileAttribution: (attribution: string | null) => void;
-}) {
-  const { isDark } = useTheme();
-  const tileState = useMapTileConfig(tileBaseUrl, tileAccess);
-  const [tilesFailed, setTilesFailed] = useState(false);
-  const handleTilesFailed = useCallback(() => setTilesFailed(true), []);
-  const points = useMemo<MapPoint[]>(
-    () =>
-      places.map((place) => ({
-        key: place.placeId,
-        latitude: place.latitude,
-        longitude: place.longitude,
-      })),
-    [places],
-  );
-
-  const style = tileState.status === 'ready' ? mapTileStyle(tileState.config, isDark) : null;
-  const ready = tileState.status === 'ready' && tileAccess.status === 'ready' && !tilesFailed;
-  const attribution = ready && style ? style.attribution : null;
-  useEffect(() => {
-    onTileAttribution(attribution);
-  }, [attribution, onTileAttribution]);
-
-  if (!ready || !style || tileState.status !== 'ready' || tileAccess.status !== 'ready') {
-    const loading = !tilesFailed && tileState.status === 'loading';
-    return (
-      <MapUnavailable
-        frameHeight={FRAME_HEIGHT}
-        loading={loading}
-        copy={loading ? null : PLACES_MAP_UNAVAILABLE_MESSAGE}
-      />
-    );
-  }
-
-  const view = fitViewToPoints(
-    points,
-    { width, height: FRAME_HEIGHT, padding: FIT_PADDING },
-    {
-      min: Math.max(MAP_SEARCH_MIN_ZOOM, tileState.config.minZoom),
-      max: Math.min(MAP_SEARCH_MAX_ZOOM, tileState.config.maxZoom),
-      single: Math.min(SINGLE_PLACE_ZOOM, tileState.config.maxZoom),
-    },
-  );
-  if (!view) return null;
-  const focused = selectedIndex === null ? null : (places[selectedIndex] ?? null);
-  const shown = focused
-    ? {
-        latitude: focused.latitude,
-        longitude: focused.longitude,
-        zoom: Math.max(view.zoom, Math.min(SINGLE_PLACE_ZOOM, tileState.config.maxZoom)),
-      }
-    : view;
-
-  return (
-    <ExpandableStaticMap
-      title={`Map of places for ${scope}`}
-      zoomBounds={{ min: tileState.config.minZoom, max: tileState.config.maxZoom }}
-      attribution={style.attribution}
-      viewerMarker={(index) => {
-        const place = places[index];
-        return place ? <RatingMarker place={place} selected={selectedIndex === index} /> : null;
-      }}
-      latitude={shown.latitude}
-      longitude={shown.longitude}
-      zoom={shown.zoom}
-      points={points}
-      width={width}
-      frameHeight={FRAME_HEIGHT}
-      tileUri={tileUriFromTemplate(tileBaseUrl, style.urlTemplate)}
-      headers={tileAccess.headers}
-      accessibilityLabel={`Map of places for ${scope}`}
-      markerAnchor={{ width: MARKER_WIDTH, height: MARKER_HEIGHT }}
-      onAllTilesFailed={handleTilesFailed}
-      renderMarker={(index) => {
-        const place = places[index];
-        return place ? (
-          <RatingMarker
-            place={place}
-            selected={selectedIndex === index}
-            onPress={() => onSelect(index)}
-          />
-        ) : null;
-      }}
-    />
-  );
-}
-
+/**
+ * Places from Google Maps are listed, never drawn on a map of ours: Google's terms allow its
+ * place content beside its own map or with none. The tile server and its access stay as props
+ * only because place photos are served through the same authorised base.
+ */
 export function PlacesCard({
   body,
-  width,
   tileBaseUrl,
   tileAccess,
   assistantText,
 }: {
   body: PlacesCardBody;
-  width: number;
   tileBaseUrl: string;
   tileAccess: TileAccess;
   assistantText?: string;
@@ -375,9 +255,9 @@ export function PlacesCard({
     [tileAccess, tileBaseUrl],
   );
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [tileAttribution, setTileAttribution] = useState<string | null>(null);
   const places = body.places;
   const scope = placesScope(body);
+  const stored = places.length > 0 && places.every((place) => !place.name);
   const selectedPlace = selectedIndex === null ? null : (places[selectedIndex] ?? null);
 
   const step = useCallback(
@@ -435,7 +315,7 @@ export function PlacesCard({
             {scope}
           </Text>
         </View>
-        {body.localTime ? (
+        {body.localTime && !stored ? (
           <Text variant="inline" style={{ fontSize: typeScale.caption, color: colors.textMuted }}>
             {`${body.openNowRequested ? 'Open at' : 'Checked'} ${body.localTime}`}
           </Text>
@@ -456,19 +336,9 @@ export function PlacesCard({
           {PLACES_EMPTY_MESSAGE}
         </Text>
       ) : (
-        <>
-          <PlacesMap
-            places={places}
-            scope={scope}
-            width={width}
-            tileBaseUrl={tileBaseUrl}
-            tileAccess={tileAccess}
-            selectedIndex={selectedIndex}
-            onSelect={setSelectedIndex}
-            onTileAttribution={setTileAttribution}
-          />
-          <View testID="places-card-list" style={{ gap: 8, paddingHorizontal: 12, paddingTop: 8 }}>
-            {places.map((place, index) => (
+        <View testID="places-card-list" style={{ gap: 8, paddingHorizontal: 12, paddingTop: 4 }}>
+          {places.map((place, index) =>
+            place.name ? (
               <PlaceRow
                 key={place.placeId}
                 place={place}
@@ -476,10 +346,27 @@ export function PlacesCard({
                 photoAccess={photoAccess}
                 onPress={() => setSelectedIndex(index)}
               />
-            ))}
-          </View>
-        </>
+            ) : (
+              <StoredPlaceRow key={place.placeId} place={place} index={index} scope={scope} />
+            ),
+          )}
+        </View>
       )}
+
+      {stored ? (
+        <Text
+          variant="inline"
+          testID="places-card-stored"
+          style={{
+            paddingHorizontal: 12,
+            paddingTop: 8,
+            fontSize: typeScale.caption,
+            color: colors.textSecondary,
+          }}
+        >
+          {PLACES_STORED_MESSAGE}
+        </Text>
+      ) : null}
 
       <View
         style={{
@@ -497,7 +384,7 @@ export function PlacesCard({
           selectable
           style={{ fontSize: typeScale.caption, color: colors.textMuted }}
         >
-          {tileAttribution ? `${body.attribution} · ${tileAttribution}` : body.attribution}
+          {GOOGLE_MAPS_ATTRIBUTION}
         </Text>
         {body.termsUrl ? (
           <>
@@ -530,9 +417,10 @@ export function PlacesCard({
         place={selectedPlace}
         index={selectedIndex ?? 0}
         total={places.length}
-        note={selectedPlace ? assistantNoteForPlace(assistantText, selectedPlace.name) : null}
+        note={selectedPlace?.name ? assistantNoteForPlace(assistantText, selectedPlace.name) : null}
         photoAccess={photoAccess}
-        attribution={body.attribution}
+        scope={scope}
+        attribution={GOOGLE_MAPS_ATTRIBUTION}
         termsUrl={body.termsUrl}
         onClose={() => setSelectedIndex(null)}
         onStep={step}

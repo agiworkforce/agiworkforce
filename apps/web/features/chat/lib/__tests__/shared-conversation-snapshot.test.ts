@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readPersistedInteractiveCards } from '@agiworkforce/cloud-contracts';
 import {
   readSharedMessageCards,
+  SHARED_PLACES_NOTICE,
   readSnapshotMessages,
   snapshotAnswerContent,
   snapshotInteractiveCards,
@@ -80,6 +81,37 @@ describe('readSharedMessageCards', () => {
     expect(
       readSharedMessageCards({ card_summaries: [{ cardId: 1, kind: 'places.v1' }] }).summaries,
     ).toEqual([]);
+  });
+});
+
+describe('a share published before Places content was limited to the place ID', () => {
+  it('shows a places or itinerary summary without the names and addresses its text held', () => {
+    const shared = readSharedMessageCards({
+      role: 'assistant',
+      card_summaries: [
+        {
+          cardId: 'p1',
+          kind: 'places.v1',
+          headline: 'Places for ramen near Shibuya',
+          text: '1. Ichiran Shibuya (rated 4.4, 1-22-7 Jinnan)',
+        },
+        {
+          cardId: 'i1',
+          kind: 'itinerary.v1',
+          headline: 'Lisbon in a day',
+          text: '1. Castelo de S. Jorge (9:00)',
+        },
+        { cardId: 'q1', kind: 'quiz.v1', headline: 'Quiz', text: 'Question one' },
+      ],
+    });
+
+    expect(JSON.stringify(shared.summaries)).not.toMatch(/Ichiran|Jinnan|Castelo/u);
+    expect(shared.summaries.map((summary) => summary.text)).toEqual([
+      SHARED_PLACES_NOTICE,
+      SHARED_PLACES_NOTICE,
+      'Question one',
+    ]);
+    expect(shared.summaries[0]?.headline).toBe('Places for ramen near Shibuya');
   });
 });
 

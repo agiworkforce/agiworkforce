@@ -2,11 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import type { ItineraryCardBody } from '@agiworkforce/types';
 
-vi.mock('leaflet', async () => await import('@/test/__mocks__/leaflet'));
-vi.mock('framer-motion', () => ({ useReducedMotion: () => false }));
-vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
-
-import { resetMapTileConfigCache } from './map/mapTileConfig';
 import { ItineraryCard } from './ItineraryCard';
 
 const PLAN: ItineraryCardBody = {
@@ -53,7 +48,6 @@ const PLAN: ItineraryCardBody = {
 
 describe('ItineraryCard', () => {
   afterEach(() => {
-    resetMapTileConfigCache();
     vi.unstubAllGlobals();
   });
 
@@ -113,5 +107,60 @@ describe('ItineraryCard', () => {
 
     expect(screen.getAllByText('Not found on the map')).toHaveLength(3);
     expect(screen.getByText(/No route, because 3 places are missing/)).toBeInTheDocument();
+  });
+
+  describe('with stops Google Places resolved', () => {
+    const RESOLVED: ItineraryCardBody = {
+      ...PLAN,
+      places: [
+        {
+          status: 'resolved',
+          provider: 'google_places',
+          providerPlaceId: 'ChIJ_castelo',
+          query: 'Castelo de São Jorge, Lisbon',
+          displayName: 'Castelo de S. Jorge',
+          formattedAddress: 'R. de Santa Cruz do Castelo, Lisboa',
+          resolvedAt: '2026-11-28T10:00:00.000Z',
+          attribution: { providerLabel: 'Powered by Google' },
+        },
+        ...PLAN.places.slice(1),
+      ],
+    };
+
+    it('draws no map, and credits Google Maps in the words its terms require', () => {
+      const fetchMock = vi.fn().mockReturnValue(new Promise(() => undefined));
+      vi.stubGlobal('fetch', fetchMock);
+      const { container } = render(<ItineraryCard body={RESOLVED} />);
+
+      expect(container.querySelector('.leaflet-container')).toBeNull();
+      expect(screen.queryByTestId('itinerary-map-marker')).not.toBeInTheDocument();
+      expect(fetchMock).not.toHaveBeenCalled();
+      const attribution = screen.getByTestId('itinerary-attribution');
+      expect(attribution).toHaveTextContent('Google Maps');
+      expect(attribution).not.toHaveTextContent('Powered by');
+      expect(within(attribution).getByText('Google Maps')).toHaveAttribute('translate', 'no');
+      expect(screen.getByText('Castelo de S. Jorge')).toBeInTheDocument();
+      expect(screen.getByText('R. de Santa Cruz do Castelo, Lisboa')).toBeInTheDocument();
+    });
+
+    it('names a stop by the plan own words once the provider name is no longer stored', () => {
+      vi.stubGlobal('fetch', vi.fn());
+      const {
+        displayName: _name,
+        formattedAddress: _address,
+        ...kept
+      } = RESOLVED.places[0] as {
+        displayName?: string;
+        formattedAddress?: string;
+      } & Record<string, unknown>;
+      render(
+        <ItineraryCard
+          body={{ ...RESOLVED, places: [kept as never, ...RESOLVED.places.slice(1)] }}
+        />,
+      );
+
+      expect(screen.getByText('Castelo de São Jorge, Lisbon')).toBeInTheDocument();
+      expect(screen.queryByText('Castelo de S. Jorge')).not.toBeInTheDocument();
+    });
   });
 });

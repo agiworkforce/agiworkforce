@@ -249,6 +249,17 @@ export function snapshotInteractiveCards(storedMetadata: unknown): Record<string
   };
 }
 
+/**
+ * A summary of a Places or itinerary card published before Places content was limited to the
+ * place ID carries Google's names and addresses in its text, which a public page may not show.
+ */
+const PLACE_CARD_KINDS: ReadonlySet<string> = new Set<KnownInteractiveCardKind>([
+  'places.v1',
+  'itinerary.v1',
+]);
+export const SHARED_PLACES_NOTICE =
+  'Place details from Google Maps are not shown on a shared chat.';
+
 function readCardSummaries(value: unknown): SharedCardSummary[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => {
@@ -263,7 +274,9 @@ function readCardSummaries(value: unknown): SharedCardSummary[] {
     ) {
       return [];
     }
-    return [{ cardId, kind, headline, text }];
+    return [
+      { cardId, kind, headline, text: PLACE_CARD_KINDS.has(kind) ? SHARED_PLACES_NOTICE : text },
+    ];
   });
 }
 

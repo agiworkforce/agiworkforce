@@ -37,6 +37,7 @@ const WMO_CODES: Readonly<Record<number, readonly [label: string, icon: DayIcon]
   65: ['Heavy rain', 'rain'],
   66: ['Freezing rain', 'rain'],
   67: ['Freezing rain', 'rain'],
+  68: ['Sleet', 'rain'],
   71: ['Light snow', 'snow'],
   73: ['Snow', 'snow'],
   75: ['Heavy snow', 'snow'],
@@ -77,6 +78,32 @@ export function weatherIconForCode(code: unknown, night = false): WeatherIconKey
 
 export function weatherIconForCondition(condition: string, night = false): WeatherIconKey {
   return atNight(ICON_BY_LABEL.get(condition.trim().toLowerCase()) ?? 'cloudy', night);
+}
+
+export interface WeatherSourceSegment {
+  text: string;
+  /** Present when the text is a link, such as the provider's licence. Always https. */
+  url?: string;
+}
+
+const SOURCE_LINK_RE = /\[([^\]\n]{1,80})\]\((https:\/\/[^\s)]{1,200})\)/g;
+
+/**
+ * The card's source line as text and links. The line names the provider and links its
+ * licence, which the provider's terms require wherever its data is shown, so every
+ * renderer draws the links rather than the markdown that carries them.
+ */
+export function weatherSourceSegments(source: string): WeatherSourceSegment[] {
+  const segments: WeatherSourceSegment[] = [];
+  let last = 0;
+  for (const match of source.matchAll(SOURCE_LINK_RE)) {
+    const start = match.index ?? 0;
+    if (start > last) segments.push({ text: source.slice(last, start) });
+    segments.push({ text: match[1] ?? '', url: match[2] ?? '' });
+    last = start + match[0].length;
+  }
+  if (last < source.length) segments.push({ text: source.slice(last) });
+  return segments;
 }
 
 export const WEATHER_FACT_LABELS = {

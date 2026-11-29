@@ -11,7 +11,20 @@ import {
   type WeatherCardContent,
 } from '@agiworkforce/types';
 
-export { WEATHER_TOOL_NAME };
+import { geocodePlaceName } from '@/lib/services/map-geocoding-service';
+import {
+  buildMetForecast,
+  loadMetSeries,
+  type MetForecastShape,
+} from '@/lib/services/met-norway-forecast';
+import {
+  resolveWeatherSetup,
+  weatherToolEnabled,
+  type ForecastProviderId,
+  type WeatherSetup,
+} from '@/lib/services/weather-providers';
+
+export { WEATHER_TOOL_NAME, weatherToolEnabled };
 
 const WEATHER_TIMEOUT_MS = 6000;
 const DEFAULT_DAYS = 7;
@@ -39,19 +52,6 @@ const WeatherToolInputSchema = z
 
 export function isWeatherTool(name: string): boolean {
   return name === WEATHER_TOOL_NAME;
-}
-
-/**
- * Open-Meteo's free endpoints are for non-commercial use. A deployment with an
- * OPEN_METEO_API_KEY uses the customer endpoints; without one the tool runs only
- * outside production unless AGI_WEATHER_TOOL=1 turns it on deliberately.
- * AGI_WEATHER_TOOL=0 turns it off everywhere.
- */
-export function weatherToolEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env['AGI_WEATHER_TOOL'] === '0') return false;
-  if (env['OPEN_METEO_API_KEY']) return true;
-  if (env['AGI_WEATHER_TOOL'] === '1') return true;
-  return env['NODE_ENV'] !== 'production';
 }
 
 const WEATHER_INTENT_RE =
@@ -162,21 +162,6 @@ const ForecastSchema = z.object({
 });
 type Forecast = z.infer<typeof ForecastSchema>;
 
-function endpoints(env: NodeJS.ProcessEnv) {
-  const key = env['OPEN_METEO_API_KEY'];
-  return key
-    ? {
-        geocode: 'https://customer-geocoding-api.open-meteo.com/v1/search',
-        forecast: 'https://customer-api.open-meteo.com/v1/forecast',
-        key,
-      }
-    : {
-        geocode: 'https://geocoding-api.open-meteo.com/v1/search',
-        forecast: 'https://api.open-meteo.com/v1/forecast',
-        key: undefined,
-      };
-}
-
 function requestSignal(signal?: AbortSignal): AbortSignal {
   const timeout = AbortSignal.timeout(WEATHER_TIMEOUT_MS);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -203,20 +188,19 @@ function matchesHint(result: GeocodeResult, hint: string): boolean {
     });
 }
 
-async function geocode(
+async function geocodeOpenMeteo(
   location: string,
+  geocoder: Extract<WeatherSetup['geocoder'], { kind: 'open-meteo' }>,
   signal: AbortSignal,
-  env: NodeJS.ProcessEnv,
   fetchImpl: typeof fetch,
 ): Promise<GeocodeResult | null> {
-  const { geocode: base, key } = endpoints(env);
   const { name, hint } = locationHint(location);
-  const url = new URL(base);
+  const url = new URL(geocoder.url);
   url.searchParams.set('name', name);
   url.searchParams.set('count', '10');
   url.searchParams.set('language', 'en');
   url.searchParams.set('format', 'json');
-  if (key) url.searchParams.set('apikey', key);
+  if (geocoder.apiKey) url.searchParams.set('apikey', geocoder.apiKey);
   const raw = (await getJson(url, signal, fetchImpl)) as { results?: unknown[] };
   const results = (raw.results ?? [])
     .map((entry) => GeocodeResultSchema.safeParse(entry))
@@ -226,16 +210,36 @@ async function geocode(
   return (hint ? results.find((result) => matchesHint(result, hint)) : undefined) ?? results[0]!;
 }
 
-async function forecast(
+async function geocode(
+  location: string,
+  setup: WeatherSetup,
+  signal: AbortSignal,
+  env: NodeJS.ProcessEnv,
+  fetchImpl: typeof fetch,
+): Promise<GeocodeResult | null> {
+  if (setup.geocoder.kind === 'open-meteo') {
+    return geocodeOpenMeteo(location, setup.geocoder, signal, fetchImpl);
+  }
+  const found = await geocodePlaceName(location, signal, env);
+  if (!found) return null;
+  return {
+    name: found.name,
+    latitude: found.latitude,
+    longitude: found.longitude,
+    ...(found.region ? { admin1: found.region } : {}),
+    ...(found.countryCode ? { country_code: found.countryCode } : {}),
+  };
+}
+
+async function forecastOpenMeteo(
+  endpoints: NonNullable<WeatherSetup['openMeteo']>,
   place: GeocodeResult,
   days: number,
   units: 'celsius' | 'fahrenheit',
   signal: AbortSignal,
-  env: NodeJS.ProcessEnv,
   fetchImpl: typeof fetch,
 ): Promise<Forecast> {
-  const { forecast: base, key } = endpoints(env);
-  const url = new URL(base);
+  const url = new URL(endpoints.forecast);
   url.searchParams.set('latitude', String(place.latitude));
   url.searchParams.set('longitude', String(place.longitude));
   url.searchParams.set(
@@ -254,10 +258,86 @@ async function forecast(
     url.searchParams.set('temperature_unit', 'fahrenheit');
     url.searchParams.set('wind_speed_unit', 'mph');
   }
-  if (key) url.searchParams.set('apikey', key);
+  if (endpoints.apiKey) url.searchParams.set('apikey', endpoints.apiKey);
   const parsed = ForecastSchema.safeParse(await getJson(url, signal, fetchImpl));
   if (!parsed.success) throw new Error('weather provider returned an unexpected shape');
   return parsed.data;
+}
+
+async function forecastMetNorway(
+  place: GeocodeResult,
+  days: number,
+  units: 'celsius' | 'fahrenheit',
+  signal: AbortSignal,
+  fetchImpl: typeof fetch,
+  now: () => Date,
+): Promise<{ forecast: Forecast; partialFirstDay: boolean }> {
+  const series = await loadMetSeries(place.latitude, place.longitude, {
+    fetchImpl,
+    signal,
+    now: () => now().getTime(),
+  });
+  const shape: MetForecastShape | null = buildMetForecast(
+    series.points,
+    place,
+    days,
+    units,
+    now().getTime(),
+  );
+  if (!shape) throw new Error('weather provider returned no forecast');
+  const parsed = ForecastSchema.safeParse({
+    timezone: shape.timezone,
+    current: shape.current,
+    hourly: shape.hourly,
+    daily: shape.daily,
+  });
+  if (!parsed.success) throw new Error('weather provider returned an unexpected shape');
+  return { forecast: parsed.data, partialFirstDay: shape.firstDayStartsAt !== undefined };
+}
+
+interface ProviderForecast {
+  provider: ForecastProviderId;
+  forecast: Forecast;
+  partialFirstDay: boolean;
+}
+
+/**
+ * The first provider in the chain that answers. Each gets its own deadline, so one that hangs
+ * falls through to the next, and a failure never falls through to memory. Only the caller's own
+ * cancellation ends the chain.
+ */
+async function forecast(
+  place: GeocodeResult,
+  days: number,
+  units: 'celsius' | 'fahrenheit',
+  setup: WeatherSetup,
+  callerSignal: AbortSignal | undefined,
+  fetchImpl: typeof fetch,
+  now: () => Date,
+): Promise<ProviderForecast> {
+  let lastError: unknown = new Error('no weather provider is configured');
+  for (const provider of setup.forecastChain) {
+    const signal = requestSignal(callerSignal);
+    try {
+      if (provider === 'open-meteo' && setup.openMeteo) {
+        return {
+          provider,
+          forecast: await forecastOpenMeteo(setup.openMeteo, place, days, units, signal, fetchImpl),
+          partialFirstDay: false,
+        };
+      }
+      if (provider === 'met-norway') {
+        return {
+          provider,
+          ...(await forecastMetNorway(place, days, units, signal, fetchImpl, now)),
+        };
+      }
+    } catch (error) {
+      if (callerSignal?.aborted) throw error;
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 type Units = 'celsius' | 'fahrenheit';
@@ -368,8 +448,8 @@ function noonUtc(isoDate: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function dayLabel(isoDate: string, index: number): string {
-  if (index === 0) return 'Today';
+function dayLabel(isoDate: string, index: number, partialToday = false): string {
+  if (index === 0) return partialToday ? 'Today (rest of day)' : 'Today';
   const date = noonUtc(isoDate);
   if (!date) return isoDate;
   return date.toLocaleDateString('en-US', {
@@ -380,8 +460,8 @@ function dayLabel(isoDate: string, index: number): string {
   });
 }
 
-function relativeDay(isoDate: string, index: number): string {
-  if (index === 0) return 'Today';
+function relativeDay(isoDate: string, index: number, partialToday = false): string {
+  if (index === 0) return partialToday ? 'Today, rest of the day' : 'Today';
   if (index === 1) return 'Tomorrow';
   return (
     noonUtc(isoDate)?.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) ?? isoDate
@@ -450,6 +530,14 @@ export interface WeatherReport {
   days: WeatherDay[];
   /** Up to a day of hours, local time: from now for today, from midnight for a later day. */
   hours: WeatherHour[];
+  provider: ForecastProviderId;
+  /** True when the provider sends no figures for the hours of today already past. */
+  partialToday: boolean;
+}
+
+export interface WeatherReportOptions {
+  provider?: ForecastProviderId;
+  partialToday?: boolean;
 }
 
 export function buildWeatherReport(
@@ -457,6 +545,7 @@ export function buildWeatherReport(
   data: Forecast,
   units: Units,
   focusDates: readonly string[] = [],
+  options: WeatherReportOptions = {},
 ): WeatherReport {
   const name = [place.name, place.admin1, place.country]
     .filter((part, i, all): part is string => Boolean(part) && all.indexOf(part) === i)
@@ -488,7 +577,7 @@ export function buildWeatherReport(
       : [];
     return {
       date,
-      label: dayLabel(date, i),
+      label: dayLabel(date, i, options.partialToday ?? false),
       conditions: weatherConditionLabel(daily.weather_code[i] ?? undefined),
       high: round(daily.temperature_2m_max[i]),
       low: round(daily.temperature_2m_min[i]),
@@ -531,6 +620,8 @@ export function buildWeatherReport(
     focusDate,
     days,
     hours: start === -1 ? [] : allHours.slice(start, start + HOURS_REPORTED),
+    provider: options.provider ?? 'open-meteo',
+    partialToday: options.partialToday ?? false,
   };
 }
 
@@ -585,11 +676,26 @@ function stripHours(report: WeatherReport, heroIsToday: boolean): WeatherHour[] 
   return strip;
 }
 
+const SOURCE_CREDIT: Readonly<Record<ForecastProviderId, string>> = {
+  'open-meteo': 'Forecast from [Open-Meteo](https://open-meteo.com/en/license)',
+  'met-norway':
+    'Based on data from [MET Norway](https://www.met.no/en), summarized here under ' +
+    '[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)',
+};
+
+/**
+ * The provider's credit and licence link, which its terms require wherever its data is
+ * shown, then when the figures were issued. The links are markdown; each renderer draws them.
+ */
 export function weatherSourceLine(
-  report: Pick<WeatherReport, 'current'> & { timezone?: string | undefined },
+  report: Pick<WeatherReport, 'current'> & {
+    timezone?: string | undefined;
+    provider?: ForecastProviderId;
+  },
 ): string {
+  const credit = SOURCE_CREDIT[report.provider ?? 'open-meteo'];
   const updated = report.current ? localDateTime(report.current.time, report.timezone) : null;
-  return updated ? `Forecast from Open-Meteo, updated ${updated}.` : 'Forecast from Open-Meteo.';
+  return updated ? `${credit}, updated ${updated}.` : `${credit}.`;
 }
 
 export interface WeatherCardOptions {
@@ -627,7 +733,7 @@ export function weatherCardContent(
 
   return {
     title: `${options.name} weather for ${longDate(hero.date)}`,
-    placeLine: `${place} · ${relativeDay(hero.date, heroIndex)}`,
+    placeLine: `${place} · ${relativeDay(hero.date, heroIndex, report.partialToday)}`,
     conditions: hero.conditions,
     high: temperature(hero.high, hero.highOtherUnit),
     low: temperature(hero.low, hero.lowOtherUnit),
@@ -705,15 +811,25 @@ export async function executeWeatherTool(
     return { ok: false, content: 'get_weather needs a location, such as "Tokyo, Japan".' };
   }
   const env = context.env ?? process.env;
+  const setup = resolveWeatherSetup(env);
+  if (!setup) {
+    return {
+      ok: false,
+      content:
+        'Weather is not available on this deployment. Say plainly that you could not get a ' +
+        'live forecast and do not give weather figures from memory.',
+    };
+  }
   const fetchImpl = context.fetchImpl ?? fetch;
-  const signal = requestSignal(context.signal);
+  const now = context.now ?? (() => new Date());
+  const geocodeSignal = requestSignal(context.signal);
   const { location } = input.data;
   const days = input.data.days ?? DEFAULT_DAYS;
   const focusDates = input.data.focus_dates ?? [];
 
   let place: GeocodeResult | null;
   try {
-    place = await geocode(location, signal, env, fetchImpl);
+    place = await geocode(location, setup, geocodeSignal, env, fetchImpl);
   } catch {
     return {
       ok: false,
@@ -732,12 +848,11 @@ export async function executeWeatherTool(
 
   let report: WeatherReport;
   try {
-    report = buildWeatherReport(
-      place,
-      await forecast(place, days, units, signal, env, fetchImpl),
-      units,
-      focusDates,
-    );
+    const answered = await forecast(place, days, units, setup, context.signal, fetchImpl, now);
+    report = buildWeatherReport(place, answered.forecast, units, focusDates, {
+      provider: answered.provider,
+      partialToday: answered.partialFirstDay,
+    });
   } catch {
     return {
       ok: false,
@@ -766,7 +881,7 @@ export async function executeWeatherTool(
       schemaVersion: INTERACTIVE_CARD_SCHEMA_VERSION,
       cardId: context.toolCallId,
       kind: 'answer-ui.v1',
-      createdAt: (context.now ?? (() => new Date()))().toISOString(),
+      createdAt: now().toISOString(),
       fallback: { headline: content.title, text: fallbackText(report) },
       producedBy: { toolCallId: context.toolCallId, toolName: WEATHER_TOOL_NAME },
       body,

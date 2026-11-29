@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
+  weatherSourceSegments,
   weatherTemperatureLine,
   type WeatherCardView,
   type WeatherIconKey,
@@ -144,7 +145,23 @@ export function WeatherCard({ view }: { view: WeatherCardView }) {
           </ul>
         ) : null}
       </div>
-      <p className="text-sm text-[color:var(--chat-text-secondary)]">{view.source}</p>
+      <p className="text-sm text-[color:var(--chat-text-secondary)]">
+        {weatherSourceSegments(view.source).map((segment, index) =>
+          segment.url ? (
+            <a
+              key={`${index}-${segment.url}`}
+              href={segment.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2"
+            >
+              {segment.text}
+            </a>
+          ) : (
+            <span key={`${index}-text`}>{segment.text}</span>
+          ),
+        )}
+      </p>
     </section>
   );
 }

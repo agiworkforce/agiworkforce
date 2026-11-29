@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { AnswerUiCardBodySchema } from './answer-ui';
 import { ManagedMediaImageAspectRatioSchema } from './managed-media';
-import { isAllowedMapSearchProviderUrl, isAllowedPlaceDirectionsUrl } from './map-urls';
+import {
+  isAllowedMapSearchProviderUrl,
+  isAllowedPlaceDirectionsUrl,
+  isGoogleMapsLinkUrl,
+} from './map-urls';
+import { cardForStorage } from './places-storage';
 import {
   capInteractiveCards,
   CLARIFY_HEADER_MAX_LENGTH,
@@ -234,10 +239,11 @@ export const PlaceIdentitySchema = z.discriminatedUnion('status', [
       status: z.literal('resolved'),
       provider: z.string().min(1).max(64),
       providerPlaceId: z.string().min(1).max(512),
-      lat: z.number().gte(-90).lte(90),
-      lng: z.number().gte(-180).lte(180),
-      displayName: z.string().min(1).max(200),
-      formattedAddress: z.string().min(1).max(500),
+      query: z.string().min(1).max(300).optional(),
+      displayName: z.string().min(1).max(200).optional(),
+      formattedAddress: z.string().min(1).max(500).optional(),
+      lat: z.number().gte(-90).lte(90).optional(),
+      lng: z.number().gte(-180).lte(180).optional(),
       resolvedAt: IsoDate,
       attribution: z
         .object({
@@ -511,15 +517,17 @@ const PlacesCardPhotoSchema = z
   .object({
     reference: z.string().min(1).max(PLACES_CARD_PHOTO_REFERENCE_MAX_LENGTH),
     attribution: z.string().min(1).max(PLACES_CARD_ATTRIBUTION_MAX_LENGTH).optional(),
+    authorUrl: HttpsUrlSchema.refine(isGoogleMapsLinkUrl).optional(),
+    sourceUrl: HttpsUrlSchema.refine(isGoogleMapsLinkUrl).optional(),
   })
   .strict();
 
 const PlacesCardPlaceSchema = z
   .object({
     placeId: z.string().min(1).max(PLACES_CARD_PLACE_ID_MAX_LENGTH),
-    name: z.string().min(1).max(PLACES_CARD_NAME_MAX_LENGTH),
-    latitude: LatitudeSchema,
-    longitude: LongitudeSchema,
+    name: z.string().min(1).max(PLACES_CARD_NAME_MAX_LENGTH).optional(),
+    latitude: LatitudeSchema.optional(),
+    longitude: LongitudeSchema.optional(),
     address: z.string().min(1).max(PLACES_CARD_ADDRESS_MAX_LENGTH).optional(),
     rating: z.number().finite().min(PLACES_CARD_MIN_RATING).max(PLACES_CARD_MAX_RATING).optional(),
     reviewCount: z.number().int().nonnegative().optional(),
@@ -810,6 +818,11 @@ export function parseInteractiveCardDelta(payload: unknown): InteractiveCard | n
   return { ...common, recognized: true, kind, body: parsed.data } as InteractiveCard;
 }
 
+/**
+ * The cards a stored message holds, in the form a chat may keep: Places content other than the
+ * place ID is dropped here, so a message written before that rule is shown, sent on and saved
+ * again without it. The stored row is left as it is.
+ */
 export function readPersistedInteractiveCards(metadata: unknown): InteractiveCard[] {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return [];
   const raw = (metadata as Record<string, unknown>)[INTERACTIVE_CARDS_METADATA_KEY];
@@ -817,7 +830,7 @@ export function readPersistedInteractiveCards(metadata: unknown): InteractiveCar
   const cards: InteractiveCard[] = [];
   for (const entry of raw) {
     const card = parseInteractiveCardDelta({ card: entry });
-    if (card) cards.push(card);
+    if (card) cards.push(cardForStorage(card));
   }
   return capInteractiveCards(cards, INTERACTIVE_CARDS_MAX_PER_MESSAGE);
 }

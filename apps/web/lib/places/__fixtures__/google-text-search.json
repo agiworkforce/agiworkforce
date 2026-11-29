@@ -24,7 +24,13 @@
           "name": "places/ChIJ_recorded_saint_frank/photos/recorded-photo-1",
           "widthPx": 4032,
           "heightPx": 3024,
-          "authorAttributions": [{ "displayName": "A Google User" }]
+          "authorAttributions": [
+            {
+              "displayName": "A Google User",
+              "uri": "https://www.google.com/maps/contrib/1/reviews"
+            }
+          ],
+          "googleMapsUri": "https://www.google.com/maps/place/?photo=recorded-photo-1"
         }
       ]
     },

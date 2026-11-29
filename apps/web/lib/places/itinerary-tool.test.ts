@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { cardForStorage } from '@agiworkforce/cloud-contracts';
 import type { InteractiveCard } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
@@ -113,7 +114,7 @@ describe('executeItineraryTool', () => {
     expect(outcome.card.fallback.text).not.toMatch(/not found|looked up/i);
     expect(outcome.content).toContain('The stops were not looked up');
     expect(outcome.content).toContain('Do not present remembered addresses');
-    expect(outcome.content).not.toContain('numbered on a map');
+    expect(outcome.content).not.toContain('route link');
   });
 
   it('draws the same plan, uncharged, when the usage window cannot cover the lookups', async () => {
@@ -144,7 +145,66 @@ describe('executeItineraryTool', () => {
     expect(body.places.every((place) => place.status === 'resolved')).toBe(true);
     expect(body.route.status).toBe('available');
     expect(body.stops[2]?.dayLabel).toBe('Day 2');
-    expect(outcome.content).toContain('numbered on a map');
+    expect(outcome.content).toContain('route link');
+  });
+
+  it('builds the route from the stops own words and place ids, with no coordinates', async () => {
+    const google = provider({
+      id: 'google_places',
+      search: vi.fn(async ({ query }) => ({
+        ok: true as const,
+        providerId: 'google_places',
+        attribution: 'Google Maps',
+        places: [
+          { placeId: `id:${query}`, name: `${query} (Google name)`, address: 'Rua 1, Lisbon' },
+        ],
+        billableCalls: 1,
+      })),
+    });
+    const outcome = await executeItineraryTool(TRIP, { toolCallId: 'call-g', provider: google });
+
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    const body = itineraryBody(outcome.card);
+    if (body.route.status !== 'available') throw new Error('no route');
+    const url = new URL(body.route.legs[0]!.url);
+    expect(url.searchParams.get('origin')).toBe('Castelo de São Jorge, Lisbon, Portugal');
+    expect(url.searchParams.get('origin_place_id')).toBe('id:Castelo de São Jorge');
+    expect(url.searchParams.get('destination')).toBe('Jerónimos Monastery, Lisbon, Portugal');
+    expect(url.toString()).not.toMatch(/-?\d+\.\d{3,}/u);
+    expect(JSON.stringify(body)).not.toMatch(/"lat"|"lng"/u);
+  });
+
+  it('keeps only place ids and the plan own words once the card is stored', async () => {
+    const google = provider({
+      id: 'google_places',
+      search: vi.fn(async ({ query }) => ({
+        ok: true as const,
+        providerId: 'google_places',
+        attribution: 'Google Maps',
+        places: [
+          { placeId: `id:${query}`, name: `${query} (Google name)`, address: 'Rua 1, Lisbon' },
+        ],
+        billableCalls: 1,
+      })),
+    });
+    const outcome = await executeItineraryTool(TRIP, { toolCallId: 'call-s', provider: google });
+    if (!outcome.ok) throw new Error('no card');
+
+    const stored = cardForStorage(outcome.card);
+    const serialized = JSON.stringify(stored);
+
+    expect(serialized).not.toContain('Google name');
+    expect(serialized).not.toContain('Rua 1');
+    const body = itineraryBody(stored);
+    expect(body.places[0]).toMatchObject({
+      status: 'resolved',
+      providerPlaceId: 'id:Castelo de São Jorge',
+      query: 'Castelo de São Jorge, Lisbon, Portugal',
+    });
+    expect(body.places[0]).not.toHaveProperty('displayName');
+    expect(stored.fallback.text).toContain('1. Castelo de São Jorge, Lisbon, Portugal');
+    expect(body.stops[0]?.note).toBe('Start high.');
   });
 
   it('leaves the day out of a one-day plan', async () => {

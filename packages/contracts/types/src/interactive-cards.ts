@@ -220,10 +220,13 @@ export type PlaceIdentity =
       status: 'resolved';
       provider: string;
       providerPlaceId: string;
-      lat: number;
-      lng: number;
-      displayName: string;
-      formattedAddress: string;
+      /** What the plan called the place, in the plan's own words; the label once the provider's name is gone. */
+      query?: string;
+      /** Provider content: shown while the plan is on screen, never stored beyond the place ID. */
+      displayName?: string;
+      formattedAddress?: string;
+      lat?: number;
+      lng?: number;
       resolvedAt: string;
       attribution: { providerLabel: string; providerUrl?: string };
     }
@@ -232,6 +235,13 @@ export type PlaceIdentity =
       query: string;
       reason: PlaceUnresolvedReason;
     };
+
+/** What a stop's place is called: the provider's name while it is shown, else the plan's own words. */
+export function placeIdentityLabel(place: PlaceIdentity | undefined, fallback = 'Place'): string {
+  if (!place) return fallback;
+  if (place.status === 'unresolved') return place.query;
+  return place.displayName ?? place.query ?? fallback;
+}
 
 export function isResolvedPlace(
   place: PlaceIdentity,
@@ -454,13 +464,23 @@ export const PLACES_CARD_MAX_RATING = 5;
 export interface PlacesCardPhoto {
   reference: string;
   attribution?: string;
+  authorUrl?: string;
+  sourceUrl?: string;
 }
 
+/**
+ * Google Maps Platform lets an app keep a place ID and nothing else of what Places returns, so a
+ * card read back from storage holds `placeId` alone and the rest is shown only while the search
+ * that found it is on screen. Cards stored before that carry `latitude` and `longitude`; nothing
+ * draws them, because Places content may not appear on a map other than Google's.
+ */
 export interface PlacesCardPlace {
   placeId: string;
-  name: string;
-  latitude: number;
-  longitude: number;
+  name?: string;
+  /** @deprecated Read from cards stored earlier and never written; no map may draw them. */
+  latitude?: number;
+  /** @deprecated See `latitude`. */
+  longitude?: number;
   address?: string;
   rating?: number;
   reviewCount?: number;
