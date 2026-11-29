@@ -365,6 +365,33 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
       liveSessionProviderCostMicrousd(providerSeconds - LIVE_VOICE_BLOCK_SECONDS, LIVE_MODEL),
     );
 
+    // The overrun counts toward what the company pays and what it did not
+    // collect, in the cost-of-goods summary the founder view reads.
+    const [cogs] = await control.query<{
+      provider_cost_cents: string;
+      billed_cents: string;
+      uncollected_cents: string;
+    }>(
+      `select s.provider_cost_cents, s.billed_cents, s.uncollected_cents
+         from public.provider_cost_events e,
+              lateral public.cogs_summary(e.occurred_at, e.occurred_at + interval '1 microsecond') s
+        where e.source_ref = $1`,
+      [overrun!.source_ref],
+    );
+    const overrunCostMicrousd = liveSessionProviderCostMicrousd(
+      providerSeconds - LIVE_VOICE_BLOCK_SECONDS,
+      LIVE_MODEL,
+    )!;
+    expect(Number(cogs?.provider_cost_cents)).toBeGreaterThanOrEqual(
+      Math.round(overrunCostMicrousd / 10_000),
+    );
+    expect(Number(cogs?.uncollected_cents)).toBeGreaterThanOrEqual(
+      Math.round(
+        liveSessionChargeMicrousd(providerSeconds - LIVE_VOICE_BLOCK_SECONDS, LIVE_MODEL)! / 10_000,
+      ),
+    );
+    expect(Number(cogs?.uncollected_cents)).toBeGreaterThan(0);
+
     const closesBefore = provider.closesReceived;
     const again = await reconcile(fixture.userId);
     expect(again).toMatchObject({ cutOff: 0, providerEnded: 0, settled: 0, pending: 0 });

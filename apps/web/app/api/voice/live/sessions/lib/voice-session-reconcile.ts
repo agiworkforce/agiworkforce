@@ -16,6 +16,7 @@ import {
   LIVE_VOICE_BLOCK_SECONDS,
   LIVE_VOICE_FEATURE,
   LIVE_VOICE_LEASE_SECONDS,
+  liveSessionChargeMicrousd,
   liveSessionProviderCostMicrousd,
 } from '@/lib/voice/live-voice-billing';
 import {
@@ -126,6 +127,9 @@ async function recordProviderOverrun(db: DatabaseAdapter, record: VoiceSessionRe
     reason: 'provider_overrun',
     closeReason: record.closeReason,
     providerCostMicrousd,
+    // What those seconds would have charged the account: the shortfall the
+    // cost-of-goods summary reports as uncollected.
+    uncollectedMicrousd: liveSessionChargeMicrousd(overrunSeconds, record.modelId) ?? 0,
     costSource: LIVE_SESSION_PROVIDER_COST_SOURCE,
   };
   const capability = resolveCogsCapability(usage);
