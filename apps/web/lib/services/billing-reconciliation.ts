@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  BILLING_BASE_CURRENCY,
   getBillingPlanPricing,
   type BillingInterval,
   type BillingPlanTier,
@@ -26,6 +27,7 @@ export type BillingComparisonGap =
   | 'provider_cadence_unavailable'
   | 'currency_unavailable'
   | 'no_published_price'
+  | 'retired_price'
   | 'unit_amount_unavailable';
 
 export interface BillingLineDrift {
@@ -127,19 +129,18 @@ const PROVIDER_CADENCE: Record<BillingInterval, BillingRecurringObservation> = {
   yearly: { interval: 'year', intervalCount: 1 },
 };
 
-/** The list price in the smallest currency unit, or null where none is published. */
+/**
+ * The list price in the smallest currency unit, or null where none is published.
+ * Only the USD base price is published; a subscription in another currency is
+ * on an earlier regional price and has nothing current to compare against.
+ */
 export function expectedUnitAmount(
   tier: BillingPlanTier,
   interval: BillingInterval,
   currency: string,
 ): number | null {
   const pricing = getBillingPlanPricing(tier);
-  const normalized = currency.toLowerCase();
-  if (normalized === 'inr') {
-    const listedInr = interval === 'yearly' ? pricing.yearlyPriceInr : pricing.monthlyPriceInr;
-    return typeof listedInr === 'number' ? listedInr * CENTS_PER_UNIT : null;
-  }
-  if (normalized !== 'usd') return null;
+  if (currency.toLowerCase() !== BILLING_BASE_CURRENCY) return null;
   const listed = interval === 'yearly' ? pricing.yearlyPriceUsd : pricing.monthlyPriceUsd;
   return typeof listed === 'number' && listed > 0 ? listed * CENTS_PER_UNIT : null;
 }
@@ -183,9 +184,14 @@ export function compareBilledPrice(observation: BillingPriceObservation): {
   }
   if (intervalDiverged) fields.push('interval');
 
-  const pricedTier =
-    (observation.priceId ? getPricePointForPriceId(observation.priceId)?.plan : undefined) ??
-    entry.tier;
+  const point = observation.priceId ? getPricePointForPriceId(observation.priceId) : null;
+  const pricedTier = point?.plan ?? entry.tier;
+  if (point && !point.current) {
+    // An earlier price a subscriber keeps until a compliant migration moves
+    // them; it is expected to differ from today's list price.
+    gaps.push('retired_price');
+    return { fields, stripePlanTier: entry.tier, expected: null, gaps };
+  }
   const expected = observation.currency
     ? expectedUnitAmount(pricedTier, entry.interval, observation.currency)
     : null;

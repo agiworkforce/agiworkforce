@@ -49,7 +49,7 @@ const pooledSlotModels = new Set(POOL_CLAIMED_SLOTS.map((slot) => getRoutingSlot
  * an unparsed tier reaching the free ceiling is not the same claim as an
  * account being on the free plan.
  */
-const TIERS_DEFAULTED_TO_FREE = ['something-unknown', undefined] as const;
+const TIERS_DEFAULTED_TO_FREE = [undefined] as const;
 const PAID_TIERS = [
   'basic',
   'hobby',

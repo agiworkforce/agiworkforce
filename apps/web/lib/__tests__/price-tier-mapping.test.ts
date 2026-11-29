@@ -1,123 +1,107 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  installStripeCatalogPrices,
+  retiredStripePrice,
+} from '@/test/stripe-catalog-prices';
+import {
+  getAllRegisteredPriceIds,
+  getConfiguredStripePriceIds,
+  getPlanTierFromPriceId,
+  getTierMapping,
+  isGrandfatheredPriceId,
+  isPriceIdRegistered,
+  isValidPlanTier,
+  resolvePlanTier,
+} from '../price-tier-mapping';
 
 vi.mock('server-only', () => ({}));
 
 describe('price tier mapping', () => {
-  const priceEnvVars = [
-    'STRIPE_PRICE_BASIC_MONTHLY_USD',
-    'STRIPE_PRICE_BASIC_MONTHLY_INR',
-    'STRIPE_PRICE_PRO_MONTHLY',
-    'STRIPE_PRICE_PRO_YEARLY',
-    'STRIPE_PRICE_MAX_MONTHLY',
-    'STRIPE_PRICE_MAX_20X_MONTHLY',
-    'STRIPE_PRICE_TEAM_MONTHLY_USD',
-    'STRIPE_PRICE_TEAM_MONTHLY_INR',
-    'STRIPE_PRICE_TEAM_YEARLY_USD',
-    'STRIPE_PRICE_ENTERPRISE_MONTHLY',
-    'STRIPE_PRICE_ENTERPRISE_YEARLY',
-    'PRICE_ID_OVERRIDES',
-  ] as const;
+  afterEach(() => clearStripeCatalogPrices());
 
-  beforeEach(() => {
-    for (const envVar of priceEnvVars) delete process.env[envVar];
-    vi.resetModules();
+  it('maps nothing before the price registry has read the account', () => {
+    expect(getPlanTierFromPriceId('price_fixture_pro')).toBeNull();
+    expect(getAllRegisteredPriceIds()).toEqual([]);
   });
 
-  afterEach(() => {
-    for (const envVar of priceEnvVars) delete process.env[envVar];
-    vi.resetModules();
-  });
+  it('maps the Ultra price by its catalog key to the canonical tier', () => {
+    installStripeCatalogPrices([catalogStripePrice('agi_ultra_monthly', 'price_fixture_ultra')]);
 
-  it('maps and validates the Max 20x Stripe price as the canonical tier', async () => {
-    process.env['STRIPE_PRICE_MAX_20X_MONTHLY'] = 'price_max_15x_monthly';
-    const { getPlanTierFromPriceId, isValidPlanTier } = await import('../price-tier-mapping');
-
-    expect(getPlanTierFromPriceId('price_max_15x_monthly')).toBe('max_15x');
+    expect(getPlanTierFromPriceId('price_fixture_ultra')).toBe('max_15x');
     expect(isValidPlanTier('max_15x')).toBe(true);
+    expect(getConfiguredStripePriceIds()).toEqual(['price_fixture_ultra']);
   });
 
-  it('treats the registered Stripe Price as authoritative over stale metadata', async () => {
-    process.env['STRIPE_PRICE_PRO_MONTHLY'] = 'price_pro_monthly';
-    const { resolvePlanTier } = await import('../price-tier-mapping');
+  it('treats the purchased Stripe price as authoritative over stale metadata', () => {
+    installStripeCatalogPrices([catalogStripePrice('agi_premium_monthly', 'price_fixture_pro')]);
 
-    expect(resolvePlanTier({ plan_tier: 'max_15x' }, 'price_pro_monthly')).toBe('pro');
+    expect(resolvePlanTier({ plan_tier: 'max_15x' }, 'price_fixture_pro')).toBe('pro');
   });
 
-  it('does not grant a paid tier from metadata when the Stripe Price is unknown', async () => {
-    process.env['STRIPE_PRICE_PRO_MONTHLY'] = 'price_pro_monthly';
-    const { resolvePlanTier } = await import('../price-tier-mapping');
+  it('does not grant a paid tier from metadata when the Stripe price is unknown', () => {
+    installStripeCatalogPrices([catalogStripePrice('agi_premium_monthly', 'price_fixture_pro')]);
 
-    expect(resolvePlanTier({ plan_tier: 'pro' }, 'price_unregistered')).toBeNull();
+    expect(resolvePlanTier({ plan_tier: 'pro' }, 'price_fixture_unregistered')).toBeNull();
     expect(resolvePlanTier({ plan_tier: 'pro' }, null)).toBeNull();
   });
 
-  it('preserves Stripe Price case, trims whitespace, and rejects a case-variant entitlement', async () => {
-    process.env['STRIPE_PRICE_PRO_MONTHLY'] = '  price_LiveAbC123  ';
-    const { getAllRegisteredPriceIds, isPriceIdRegistered, resolvePlanTier } =
-      await import('../price-tier-mapping');
+  it('preserves Stripe price case, trims whitespace, and rejects a case variant', () => {
+    installStripeCatalogPrices([catalogStripePrice('agi_premium_monthly', 'price_LiveAbC123')]);
 
-    expect(getAllRegisteredPriceIds()).toContain('price_LiveAbC123');
-    expect(resolvePlanTier(null, 'price_LiveAbC123')).toBe('pro');
     expect(resolvePlanTier(null, '  price_LiveAbC123  ')).toBe('pro');
     expect(resolvePlanTier({ plan_tier: 'pro' }, 'price_liveabc123')).toBeNull();
     expect(isPriceIdRegistered('price_liveabc123')).toBe(false);
   });
 
-  it('keeps override Price IDs case-sensitive too', async () => {
-    process.env['PRICE_ID_OVERRIDES'] = ' price_OverrideAbC , pro , yearly ';
-    const { getPlanTierFromPriceId, getTierMapping } = await import('../price-tier-mapping');
+  it('keeps an earlier price resolvable after its key moved, including the $7 Basic and rupee prices', () => {
+    installStripeCatalogPrices([
+      catalogStripePrice('agi_basic_monthly', 'price_fixture_basic8'),
+      retiredStripePrice('price_fixture_basic7', 'basic', 'monthly'),
+      retiredStripePrice('price_fixture_basic_inr', 'basic', 'monthly', {
+        currency: 'inr',
+        unit_amount: 39_900,
+        tax_behavior: 'inclusive',
+      }),
+    ]);
 
-    expect(getPlanTierFromPriceId('price_OverrideAbC')).toBe('pro');
-    expect(getPlanTierFromPriceId('price_overrideabc')).toBeNull();
-    expect(getTierMapping()['price_OverrideAbC']).toEqual({ tier: 'pro', interval: 'yearly' });
+    for (const id of ['price_fixture_basic8', 'price_fixture_basic7', 'price_fixture_basic_inr']) {
+      expect(getPlanTierFromPriceId(id)).toBe('basic');
+    }
+    expect(getConfiguredStripePriceIds()).toEqual(['price_fixture_basic8']);
   });
 
-  it('does not report drift when configured mixed-case Price IDs differ only by whitespace', async () => {
-    process.env['STRIPE_PRICE_PRO_MONTHLY'] = '  price_LiveAbC123  ';
-    const { validatePriceIdConsistency } = await import('../validate-env');
+  it('keeps the retired yearly Premium price resolvable and grandfathered', () => {
+    installStripeCatalogPrices([retiredStripePrice('price_fixture_pro_year', 'pro', 'yearly')]);
 
-    expect(validatePriceIdConsistency()).toEqual({ valid: true, errors: [], warnings: [] });
+    expect(getTierMapping()['price_fixture_pro_year']).toEqual({ tier: 'pro', interval: 'yearly' });
+    expect(isGrandfatheredPriceId('price_fixture_pro_year')).toBe(true);
   });
 
-  it('rejects a generic Stripe override for Team even though Team is self-serve', async () => {
-    process.env['PRICE_ID_OVERRIDES'] = 'price_team_override,team,monthly';
-    const { getPlanTierFromPriceId } = await import('../price-tier-mapping');
+  it('provisions a Team Premium seat price as the Team subscription tier', () => {
+    installStripeCatalogPrices([
+      catalogStripePrice('agi_team_yearly', 'price_fixture_team_year'),
+      catalogStripePrice('agi_team_premium_monthly', 'price_fixture_team_premium'),
+    ]);
 
-    expect(getPlanTierFromPriceId('price_team_override')).toBeNull();
-  });
-
-  it('registers both configured Team Prices so the webhook can provision a purchase', async () => {
-    process.env['STRIPE_PRICE_TEAM_MONTHLY_USD'] = 'price_team_usd';
-    process.env['STRIPE_PRICE_TEAM_MONTHLY_INR'] = 'price_team_inr';
-    const { getPlanTierFromPriceId, isPriceIdRegistered, getTierMapping } =
-      await import('../price-tier-mapping');
-
-    expect(isPriceIdRegistered('price_team_usd')).toBe(true);
-    expect(isPriceIdRegistered('price_team_inr')).toBe(true);
-    expect(getPlanTierFromPriceId('price_team_usd')).toBe('team');
-    expect(getPlanTierFromPriceId('price_team_inr')).toBe('team');
-    expect(getTierMapping()['price_team_usd']).toEqual({
-      tier: 'team',
-      interval: 'monthly',
-    });
-  });
-
-  it('leaves Team unregistered when no Team Price is configured', async () => {
-    const { isPriceIdRegistered } = await import('../price-tier-mapping');
-    expect(isPriceIdRegistered('price_team_usd')).toBe(false);
-  });
-
-  it('registers the Team yearly Price at the yearly interval so the webhook can provision it', async () => {
-    process.env['STRIPE_PRICE_TEAM_MONTHLY_USD'] = 'price_team_usd';
-    process.env['STRIPE_PRICE_TEAM_YEARLY_USD'] = 'price_team_yearly_usd';
-    const { getPlanTierFromPriceId, isPriceIdRegistered, getTierMapping } =
-      await import('../price-tier-mapping');
-
-    expect(isPriceIdRegistered('price_team_yearly_usd')).toBe(true);
-    expect(getPlanTierFromPriceId('price_team_yearly_usd')).toBe('team');
-    expect(getTierMapping()['price_team_yearly_usd']).toEqual({
+    expect(getTierMapping()['price_fixture_team_year']).toEqual({
       tier: 'team',
       interval: 'yearly',
     });
+    expect(getPlanTierFromPriceId('price_fixture_team_premium')).toBe('team');
+  });
+
+  it('refuses a price without AGI metadata, and one whose key and metadata disagree', () => {
+    installStripeCatalogPrices([
+      { id: 'price_fixture_rehearsal', active: true, currency: 'usd', unit_amount: 5_000 },
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_mislabelled', {
+        metadata: { agi_plan: 'max', agi_interval: 'monthly' },
+      }),
+    ]);
+
+    expect(isPriceIdRegistered('price_fixture_rehearsal')).toBe(false);
+    expect(isPriceIdRegistered('price_fixture_mislabelled')).toBe(false);
   });
 });

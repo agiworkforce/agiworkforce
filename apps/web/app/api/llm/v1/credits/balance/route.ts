@@ -97,11 +97,7 @@ async function handleGetBalance(request: NextRequest) {
   // A Free caller gets the percentage, the reset and whether anything is left.
   const planAllowance = isFreePlan
     ? null
-    : resolvePlanCreditAllowance(
-        entitlement.plan,
-        entitlement.catalogVersion,
-        entitlement.revenueContext,
-      );
+    : resolvePlanCreditAllowance(entitlement.plan, entitlement.catalogVersion);
   const monthlyCredits = planAllowance
     ? allocated > 0
       ? creditWindow(planAllowance.monthly, creditsFromCents(used), resetAt)

@@ -340,7 +340,7 @@ describe('UpgradeOrderPanel', () => {
     beforeEach(() => {
       const checkoutRequired = new actualErrors.CheckoutRequiredError(
         'Starting this paid plan requires Stripe Checkout.',
-        700,
+        800,
         'usd',
       );
       paymentMocks.previewUpgrade.mockRejectedValue(checkoutRequired);
@@ -352,11 +352,11 @@ describe('UpgradeOrderPanel', () => {
     it('does not call the plan price a total, because tax is added at checkout', async () => {
       render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
 
-      expect(await screen.findByText('$7.00')).toBeVisible();
-      expect(screen.getByRole('definition')).toHaveTextContent('$7.00');
+      expect(await screen.findByText('$8.00')).toBeVisible();
+      expect(screen.getByRole('definition')).toHaveTextContent('$8.00');
       expect(screen.getByRole('term')).not.toHaveTextContent(/total/i);
       expect(screen.getByText(/tax is calculated at checkout/i)).toBeVisible();
-      // Quoting "$7.00 total due today" would understate the actual charge.
+      // Quoting "$8.00 total due today" would understate the actual charge.
       expect(screen.queryByText(/total due today/i)).toBeNull();
     });
 
@@ -365,7 +365,7 @@ describe('UpgradeOrderPanel', () => {
       // card errors. Checkout collects the card on its own page.
       render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
 
-      await screen.findByText('$7.00');
+      await screen.findByText('$8.00');
       expect(screen.queryByRole('region', { name: 'Payment method' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
     });
@@ -393,21 +393,21 @@ describe('UpgradeOrderPanel', () => {
       paymentMocks.previewUpgrade.mockRejectedValue(
         new actualErrors.CheckoutRequiredError(
           'Starting this paid plan requires Stripe Checkout.',
-          700,
+          800,
           'usd',
         ),
       );
       paymentMocks.fetchSavedPaymentMethods.mockResolvedValue([]);
       waitlistState.status = { joinedPlans: [], upgradeGateEnabled: true, accessGranted: false };
       holdAccount(FREE_ACCOUNT);
-      servePlanPrices({ amountMinor: 700, currency: 'usd' });
+      servePlanPrices({ amountMinor: 800, currency: 'usd' });
     });
 
     it('offers the upgrade waitlist instead of a checkout the server would refuse', async () => {
       render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
 
       expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
-      expect(await screen.findByText('$7/month + tax')).toBeVisible();
+      expect(await screen.findByText('$8/month + tax')).toBeVisible();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
       expect(screen.queryByRole('checkbox')).toBeNull();
     });
@@ -418,7 +418,7 @@ describe('UpgradeOrderPanel', () => {
 
       const order = await screen.findByRole('region', { name: 'Order details' });
       expect(await within(order).findByText('₹399/month + tax')).toBeVisible();
-      expect(within(order).queryByText(/\$7/)).toBeNull();
+      expect(within(order).queryByText(/\$8/)).toBeNull();
       expect(paymentMocks.previewUpgrade).not.toHaveBeenCalled();
     });
 
@@ -437,13 +437,13 @@ describe('UpgradeOrderPanel', () => {
           'Starting this paid plan requires Stripe Checkout.',
           0,
           'usd',
-          { days: 14, convertsAt: '2026-10-16T12:00:00.000Z', amountCents: 700 },
+          { days: 14, convertsAt: '2026-10-16T12:00:00.000Z', amountCents: 800 },
         ),
       );
       render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
 
       const order = await screen.findByRole('region', { name: 'Order details' });
-      expect(await within(order).findByText('$7/month + tax')).toBeVisible();
+      expect(await within(order).findByText('$8/month + tax')).toBeVisible();
       expect(screen.queryByText(/free trial/i)).toBeNull();
       expect(screen.queryByText(/due today/i)).toBeNull();
       expect(screen.queryByText(/you will then be charged/i)).toBeNull();
@@ -470,7 +470,7 @@ describe('UpgradeOrderPanel', () => {
       render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
 
       expect(await screen.findByRole('region', { name: 'basic upgrade waitlist' })).toBeVisible();
-      expect(await screen.findByText('$7/month + tax')).toBeVisible();
+      expect(await screen.findByText('$8/month + tax')).toBeVisible();
       expect(screen.queryByText(/You agree that AGI Workforce will charge/)).toBeNull();
       expect(screen.queryByRole('button', { name: /subscribe to/i })).toBeNull();
       expect(screen.queryByRole('region', { name: 'Payment method' })).toBeNull();
@@ -483,7 +483,7 @@ describe('UpgradeOrderPanel', () => {
 
     it('still offers the waitlist when Stripe pricing fails, with no billing trouble shown', async () => {
       paymentMocks.previewUpgrade.mockRejectedValue(
-        new Error('Checkout pricing is not configured for basic monthly in your region.'),
+        new Error('Checkout pricing is not configured for basic monthly.'),
       );
       render(<UpgradeOrderPanel plan="basic" returnPath="/upgrade/basic" />);
 
@@ -598,7 +598,7 @@ describe('UpgradeOrderPanel', () => {
     renderPanel();
 
     const notice = await screen.findByText(/auto renew/i);
-    expect(notice).toHaveTextContent(/9,999\/month including GST/);
+    expect(notice).toHaveTextContent(/9,999\/month including tax/);
     expect(notice).not.toHaveTextContent('$100');
     expect(notice).not.toHaveTextContent('plus tax');
   });
@@ -608,14 +608,12 @@ describe('UpgradeOrderPanel', () => {
   // card rendered its heading over an empty body.
   it('says there is no order rather than showing an empty card when the preview fails', async () => {
     paymentMocks.previewUpgrade.mockRejectedValue(
-      new Error('Checkout pricing is not configured for max monthly in your region.'),
+      new Error('Checkout pricing is not configured for max monthly.'),
     );
     renderPanel();
 
     expect(await screen.findByText(/no charge could be calculated/i)).toBeVisible();
-    expect(
-      screen.getByText('Checkout pricing is not configured for max monthly in your region.'),
-    ).toBeVisible();
+    expect(screen.getByText('Checkout pricing is not configured for max monthly.')).toBeVisible();
 
     // Nothing was priced, so consent cannot enable a charge either.
     const subscribe = screen.getByRole('button', { name: /subscribe to/i });

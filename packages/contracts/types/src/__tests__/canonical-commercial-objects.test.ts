@@ -84,9 +84,8 @@ describe('Plan', () => {
     expect(free.map((plan) => plan.priceMinorUnits)).toEqual([0, 0]);
   });
 
-  it('carries the rupee price as its own plan rather than a converted dollar one', () => {
-    const inr = listPlansForProduct('pro').find((plan) => plan.currency === 'inr');
-    expect(inr).toMatchObject({ interval: 'monthly', priceMinorUnits: 199900 });
+  it('carries only the USD base price, never a converted or regional one', () => {
+    expect(listPlans().every((plan) => plan.currency === 'usd')).toBe(true);
   });
 
   it('carries the per-seat flag onto each of a per-seat product plans', () => {

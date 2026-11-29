@@ -36,7 +36,7 @@ const {
 } = await import('../usage-limit-promotion-service');
 
 describe('readAccountLimitCaps', () => {
-  const freeSubject = { tier: 'free', catalogVersion: null, revenueContext: null };
+  const freeSubject = { tier: 'free', catalogVersion: null };
 
   it('holds a lapsed paid plan to the Free caps chat serves it under', async () => {
     vi.mocked(resolveEntitlementBundle).mockResolvedValueOnce({

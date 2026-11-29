@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 | service | entitlement-resolution | `apps/web/lib/services/entitlement-resolution.ts` | resolveEntitlementBundle, seat lookup, usageAllowanceSubject (lines 384, 133-167, 241). |
 | service | localized-pricing-service | `apps/web/lib/server/localized-pricing-service.ts` | Localized prices and checkout price selection from Stripe prices. |
 | config | STRIPE_PRICE_POINTS | `apps/web/lib/pricing.ts` | Maps plan, interval and currency to the environment variable holding the Stripe price id (line 54). |
-| service | regional-pricing | `apps/web/lib/regional-pricing.ts` | Country to currency and localized price resolution (lines 53, 61). |
+| service | stripe-price-registry | `apps/web/lib/stripe-price-registry.ts` | Finds each plan's Stripe price by lookup key; regional pricing retired 2026-11-28. |
 | screen | Pricing page | `apps/web/app/pricing/page.tsx` | Public plan cards, Team cadence toggle, comparison and FAQ. |
 | screen | UpgradeChooser | `apps/web/app/upgrade/UpgradeChooser.tsx` | Signed-in plan chooser headed 'Upgrade'. |
 | component | UpgradeOrderPanel | `apps/web/features/billing/components/UpgradeOrderPanel.tsx` | Order details, tax note, payment method and Subscribe button. |
@@ -245,7 +245,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/services/__tests__/entitlement-resolution.characterization.test.ts`: By file name: current entitlement behaviour. Contents not read.
 - `apps/web/lib/server/__tests__/localized-pricing-service.test.ts`: By file name: localized price and checkout readiness. Contents not read.
 - `apps/web/lib/__tests__/pricing.test.ts`: By file name: Stripe price id mapping. Contents not read.
-- `apps/web/lib/__tests__/regional-pricing.test.ts`: By file name: country to currency pricing. Contents not read.
+- `apps/web/lib/__tests__/pricing.test.ts`: One USD price point per catalog key; checkout closed for a mismatched price.
 - `apps/web/app/pricing/page.test.tsx`: By file name: pricing page render. Contents not read.
 
 **Test scenarios**

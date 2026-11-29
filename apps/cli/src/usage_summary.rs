@@ -348,10 +348,18 @@ pub enum UsageMode {
 
 pub fn usage_mode() -> UsageMode {
     let cached_tier = tier_cache::read_tier_cache().map(|cached| cached.tier);
-    if matches!(cached_tier, Some(UserTier::Byok)) {
-        return UsageMode::LocalOnly(
-            "this account runs in BYOK mode, so provider spend is billed by the provider",
-        );
+    match cached_tier {
+        Some(UserTier::Byok) => {
+            return UsageMode::LocalOnly(
+                "this account runs in BYOK mode, so provider spend is billed by the provider",
+            )
+        }
+        Some(UserTier::LocalOnly) => {
+            return UsageMode::LocalOnly(
+                "this account runs in Local Mode, so it has no managed usage",
+            )
+        }
+        _ => {}
     }
     match tier_cache::load_jwt() {
         Some(jwt) if !jwt.is_empty() => UsageMode::Managed(jwt),

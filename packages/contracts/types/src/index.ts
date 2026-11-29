@@ -108,6 +108,7 @@ export * from './billing-catalog';
 export * from './product-names';
 export * from './account-session-label';
 export * from './billing-plan-catalog';
+export * from './billing-price-points';
 export * from './product-plan';
 export * from './credits';
 export * from './model-price-copy';

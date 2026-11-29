@@ -71,7 +71,7 @@
         "google_purchase_token": null,
         "id": "<id 5>",
         "last_stripe_event_at": "T0",
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "plan_tier": "pro",
         "status": "active",
         "stripe_customer_id": "cus_ledgerReplay",
@@ -89,7 +89,7 @@
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "subscription_id": "<id 5>",
         "top_up_allocated_cents": 833,
         "top_up_allocated_microusd": 8334211

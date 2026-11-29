@@ -1,4 +1,8 @@
-import { BILLING_PLAN_PRICING, type BillingPlanTier } from '../billing-catalog';
+import {
+  BILLING_PLAN_PRICING,
+  parseBillingPlanTier,
+  type BillingPlanTier,
+} from '../billing-catalog';
 
 export type UIPlanTier = 'local' | Exclude<BillingPlanTier, 'local-only'>;
 
@@ -33,14 +37,10 @@ export function normalizeUIPlanTier(
   fallback: UIPlanTier = 'byok',
 ): UIPlanTier {
   if (!value) return fallback;
-  const normalized = value.toLowerCase();
-  if (normalized === 'local' || normalized === 'local-only') return 'local';
-  if (normalized === 'hobby') return 'basic';
-  if (normalized === 'pro_plus' || normalized === 'pro+') return 'max';
-  if (normalized in BILLING_PLAN_PRICING && normalized !== 'local-only') {
-    return normalized as Exclude<BillingPlanTier, 'local-only'>;
-  }
-  return fallback;
+  if (value.trim().toLowerCase() === 'local') return 'local';
+  const parsed = parseBillingPlanTier(value);
+  if (parsed.status !== 'plan') return fallback;
+  return parsed.plan === 'local-only' ? 'local' : parsed.plan;
 }
 
 export function isFreePlan(tier: UIPlanTier): boolean {

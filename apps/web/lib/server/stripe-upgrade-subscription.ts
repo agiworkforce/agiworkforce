@@ -5,6 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { resolvePlanTier } from '@/lib/price-tier-mapping';
+import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import {
   readBillingOwnerRow,
   resolveBillingCustomerId,
@@ -69,6 +70,7 @@ export async function resolveStripeSubscriptionForUpgrade(
   stored: StoredUpgradeSubscription,
   userId: string,
 ): Promise<ResolvedUpgradeSubscription | null> {
+  await loadStripePriceRegistry(stripe);
   if (isStripeSubscriptionId(stored.stripeSubscriptionId)) {
     try {
       const subscription = await stripe.subscriptions.retrieve(stored.stripeSubscriptionId, {

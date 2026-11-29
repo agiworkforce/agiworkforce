@@ -47,17 +47,18 @@ import type {
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
 import {
-  IMAGE_CARD_KIND,
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
-  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
-  PRODUCT_NAMES,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
+  IMAGE_CARD_KIND,
+  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
+  PRODUCT_NAMES,
+  RESEARCH_GUIDANCE_MAX_CHARS,
   getPlanMaxAttachmentsPerMessage,
   getPlanMaxScheduledTasks,
   normalizeResearchDeliverable,
-  RESEARCH_GUIDANCE_MAX_CHARS,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
 import { ToolCallResponseSchema } from '@/lib/validations/tool-calls';
@@ -310,7 +311,6 @@ import {
   canUseBillingPlanCapability,
   isFreeBillingPlanTier,
   isFreeOfChargePlanTier,
-  normalizeBillingPlanTier,
   isValidIanaTimeZone,
   resolveMaxOutputTokens,
   resolveModelOutputTokenLimit,
@@ -1131,7 +1131,7 @@ export function applyImplicitManagedToolIntent(
     request.code_execution === undefined &&
     sandboxSurface &&
     !hasExplicitCodeExecutionOptOut(context.prompt) &&
-    !isFreeOfChargePlanTier(normalizeBillingPlanTier(context.planTier)) &&
+    !isFreeOfChargePlanTier(requireBillingPlanTier(context.planTier)) &&
     officeTurnsUseSandbox() &&
     e2bProvisioningReady()
   ) {
@@ -1954,7 +1954,7 @@ export function getWorkModeEntitlementError(
 ): WorkModeEntitlementError | null {
   if (
     workMode !== 'agiwork' ||
-    canUseBillingPlanCapability(normalizeBillingPlanTier(planTier), 'agi_work')
+    canUseBillingPlanCapability(requireBillingPlanTier(planTier), 'agi_work')
   ) {
     return null;
   }
@@ -1969,7 +1969,7 @@ export function getResearchPlanRefusal(
   research: ChatCompletionRequest['research'],
   planTier: string | null | undefined,
 ): ProcessFailure | null {
-  const plan = normalizeBillingPlanTier(planTier);
+  const plan = requireBillingPlanTier(planTier);
   if (research !== true || canUseBillingPlanCapability(plan, 'deep_research')) return null;
   return {
     ok: false,

@@ -170,7 +170,7 @@ async fn resolve_trigger_model(
             requested
         );
     }
-    let tier = crate::tier_cache::managed_auto_routing_tier().await;
+    let tier = crate::tier_cache::managed_auto_routing_tier().await?;
     let route = crate::model_catalog::resolve_auto_model(
         requested,
         agiworkforce_model_registry::RoutingTaskType::General,

@@ -41,8 +41,8 @@ Local mode and BYOK are free and need no plan at all. Managed cloud plans differ
 in usage capacity and in which features they include: projects, concurrent
 responses, sandboxes and scheduled tasks all scale with the plan, as do custom
 MCP connections and connector tools. The pricing page carries the current
-prices, regional prices and per-plan limits, and adds the connector limits once
-connectors are open. {{AVAILABILITY.connectors}}
+prices and per-plan limits, and adds the connector limits once connectors are
+open. {{AVAILABILITY.connectors}}
 
 ## Team seat types
 
@@ -59,8 +59,9 @@ the current period straight away and keeps the renewal date. Moving a member
 back to Standard bills the Standard price from the next renewal: the current
 period is not refunded, and the member keeps Premium usage until it ends.
 
-Premium seats are priced in US dollars only. The pricing page carries the price
-of each seat type.
+Every plan and seat type is priced in US dollars, before tax. Checkout adds the
+tax your billing address owes and, where Stripe offers it, shows the total in
+your local currency. The pricing page carries the price of each seat type.
 
 ## Monthly and yearly billing
 

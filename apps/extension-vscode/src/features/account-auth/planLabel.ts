@@ -1,6 +1,5 @@
 import {
   BILLING_PLAN_PRICING,
-  LEGACY_BILLING_PLAN_TIER_ALIASES,
   PLAN_LABEL,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   canUseBillingPlanCapability,
@@ -11,8 +10,7 @@ export function planDisplayLabel(tier: string | null | undefined): string | unde
   const normalized = tier?.trim().toLowerCase();
   if (!normalized) return undefined;
   if (normalized === 'local') return PLAN_LABEL.local;
-  const canonical = LEGACY_BILLING_PLAN_TIER_ALIASES[normalized] ?? normalized;
-  return isBillingPlanTier(canonical) ? BILLING_PLAN_PRICING[canonical].label : undefined;
+  return isBillingPlanTier(normalized) ? BILLING_PLAN_PRICING[normalized].label : undefined;
 }
 
 export function developerAccessPlanLabel(): string | undefined {

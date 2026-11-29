@@ -1,11 +1,7 @@
 import 'server-only';
 
 import type { MeBillingOwner, MeSubscriptionSource } from '@agiworkforce/cloud-contracts';
-import {
-  isEnterprisePlanTier,
-  isTeamPlanTier,
-  normalizeBillingPlanTier,
-} from '@agiworkforce/types';
+import { isEnterprisePlanTier, isTeamPlanTier, requireBillingPlanTier } from '@agiworkforce/types';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 
 export type SubscriptionBillingSource = MeSubscriptionSource | 'unverified';
@@ -70,7 +66,7 @@ export function resolveBillingOwner(input: {
   holdsOrganizationSeat: boolean;
   planTier: string | null | undefined;
 }): MeBillingOwner {
-  const tier = normalizeBillingPlanTier(input.planTier);
+  const tier = requireBillingPlanTier(input.planTier);
   return input.holdsOrganizationSeat || isTeamPlanTier(tier) || isEnterprisePlanTier(tier)
     ? 'organization'
     : 'personal';

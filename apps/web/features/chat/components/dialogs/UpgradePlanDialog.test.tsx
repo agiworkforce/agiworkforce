@@ -421,9 +421,7 @@ describe('UpgradePlanDialog tells the pricing page story', () => {
     renderDialog();
     await showAllPlans();
 
-    expect(
-      screen.getByText(`${PLAN_LABEL.pro} checkout is not available in your region yet.`),
-    ).toBeTruthy();
+    expect(screen.getByText(`${PLAN_LABEL.pro} checkout is not available yet.`)).toBeTruthy();
     expect(screen.getByRole('button', { name: planCtaLabel('pro', t()) })).toBeDisabled();
     expect(screen.getByRole('button', { name: planCtaLabel('max', t()) })).toBeEnabled();
   });
