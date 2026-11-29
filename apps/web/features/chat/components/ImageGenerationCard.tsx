@@ -95,6 +95,9 @@ const IMAGE_EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
   'image/webp': 'webp',
 };
 
+const TRANSPARENCY_CHECKERBOARD_CLASS =
+  'bg-[conic-gradient(var(--chat-surface-hover)_25%,var(--chat-surface-base)_0_50%,var(--chat-surface-hover)_0_75%,var(--chat-surface-base)_0)] bg-[length:16px_16px]';
+
 export function imageDownloadFilename(filenameBase: string, mimeType: string): string {
   const extension = IMAGE_EXTENSION_BY_MIME[mimeType.toLowerCase()] ?? 'img';
   return `${filenameBase}.${extension}`;
@@ -1026,7 +1029,12 @@ function ResultCard({
         ) : (
           <button
             type="button"
-            className="block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              'block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              // A transparent image shows the checkerboard image tools use; an
+              // opaque one covers it completely.
+              imgLoaded && TRANSPARENCY_CHECKERBOARD_CLASS,
+            )}
             onClick={onExpand}
             disabled={!onExpand || !imgLoaded}
             aria-label="Open image"

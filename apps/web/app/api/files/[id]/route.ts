@@ -119,6 +119,10 @@ function previewTooLarge(): NextResponse {
 }
 
 interface StoredChatFile {
+  id: string;
+  kind: string;
+  mimeType: string;
+  createdAt?: string | null;
   userId: string;
   byteSize: number | null;
   storagePathname: string | null;
