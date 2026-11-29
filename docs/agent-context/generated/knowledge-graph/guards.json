@@ -993,6 +993,12 @@
       ]
     },
     {
+      "path": "scripts/check-retired-plan-keys.mjs",
+      "pnpm": [
+        "check:retired-plan-keys"
+      ]
+    },
+    {
       "path": "scripts/check-retry-semantics.mjs",
       "pnpm": [
         "check:retry-semantics"

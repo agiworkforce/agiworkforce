@@ -7009,6 +7009,9 @@
     "APPLE_INTELLIGENCE_FAILURE_SCOPES": [
       "apps/mobile/src/features/model-picker/systemModelAvailability.ts"
     ],
+    "APPLE_SMALL_BUSINESS_PROGRAM": [
+      "packages/contracts/types/src/mobile-iap.ts"
+    ],
     "appleAppSiteAssociationResponse": [
       "apps/web/lib/server/mobile-app-association.ts"
     ],
@@ -8289,9 +8292,6 @@
     ],
     "areDurableInitialTurnsEnabled": [
       "apps/web/lib/workflows/durable-initial-turns.ts"
-    ],
-    "arePriceIdsConfigured": [
-      "apps/web/lib/pricing.ts"
     ],
     "Argon2Params": [
       "apps/desktop/src-tauri/src/sys/security/master_password.rs"
@@ -9776,6 +9776,9 @@
     ],
     "assertDriveImportableProject": [
       "apps/web/lib/server/project-drive-import.ts"
+    ],
+    "assertExecutable": [
+      "scripts/ops/wipe-test-billing.mjs"
     ],
     "assertExecutionProfile": [
       "packages/contracts/types/src/sessions/execution-profile.ts"
@@ -12985,17 +12988,17 @@
     "BILLING_API_ROUTE_DEADLINE_MS": [
       "apps/web/lib/deadline-policy.ts"
     ],
+    "BILLING_BASE_CURRENCY": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "BILLING_BASE_PRICE_TAX_BEHAVIOR": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "BILLING_CATALOG": [
       "scripts/check-protocol-types.mjs"
     ],
     "BILLING_CATALOG_OWNER_PATH": [
       "scripts/check-plan-tier-predicates.mjs"
-    ],
-    "BILLING_CURRENCIES": [
-      "packages/contracts/types/src/billing-catalog.ts"
-    ],
-    "BILLING_CURRENCY_TERMS": [
-      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "BILLING_ERROR_REASONS": [
       "apps/web/lib/billing/refund-requests.ts"
@@ -13038,6 +13041,11 @@
     "BILLING_PLAN_TIERS": [
       "scripts/check-plan-tier-predicates.mjs"
     ],
+    "BILLING_PLAN_UNRECOGNIZED_CODE": [
+      "apps/cli/src/tier_cache.rs",
+      "crates/agiworkforce-model-registry/src/lib.rs",
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "BILLING_UPGRADES_CLOSED_STATUS": [
       "apps/web/lib/feature-flags/flag-admin-service.ts"
     ],
@@ -13055,15 +13063,6 @@
     ],
     "BillingComparisonGap": [
       "apps/web/lib/services/billing-reconciliation.ts"
-    ],
-    "BillingCurrency": [
-      "packages/contracts/types/src/billing-catalog.ts"
-    ],
-    "billingCurrencyTerms": [
-      "packages/contracts/types/src/billing-catalog.ts"
-    ],
-    "BillingCurrencyTerms": [
-      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "BillingError": [
       "apps/web/app/billing/error.tsx"
@@ -13175,6 +13174,9 @@
     "BillingPlanNoticesProps": [
       "apps/web/features/billing/components/BillingPlanNotices.tsx"
     ],
+    "BillingPlanParse": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "BillingPlanPricing": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
@@ -13182,6 +13184,9 @@
       "packages/contracts/types/src/billing-catalog.ts"
     ],
     "BillingPlanTier": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "billingPlanUpgradeHighlights": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
     "BillingPolicyHydrationState": [
@@ -15042,6 +15047,9 @@
     "buildChatSyncGateResponse": [
       "apps/web/lib/managed-compute-gate.ts"
     ],
+    "buildCheckoutLocalizationParams": [
+      "apps/web/lib/billing/tax-policy.ts"
+    ],
     "buildCheckoutTaxParams": [
       "apps/web/lib/billing/tax-policy.ts"
     ],
@@ -15825,6 +15833,9 @@
     ],
     "buildStreamResponse": [
       "apps/web/app/api/llm/v1/chat/completions/__tests__/support/raw-provider-stream.ts"
+    ],
+    "buildStripePriceRegistrySnapshot": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "buildSummaryComment": [
       "packages/guardian/github/src/summary.ts"
@@ -17870,9 +17881,6 @@
     "CARD_INSTALL_LABELS": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
-    "CARD_PAYMENT_FEES": [
-      "packages/contracts/types/src/billing-revenue.ts"
-    ],
     "CardContent": [
       "apps/desktop/src/ui/Card.tsx",
       "packages/ui/ui/src/index.ts",
@@ -18027,6 +18035,12 @@
       "scripts/check-domain-event-emitters.mjs",
       "scripts/compliance/collect-soc2-evidence.mjs"
     ],
+    "CATALOG_PRICE_METADATA_KEYS": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "CATALOG_PRICE_POINTS": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
     "catalog_prompt": [
       "apps/desktop/src-tauri/src/core/agi/tools/skill_tool.rs"
     ],
@@ -18038,6 +18052,12 @@
     ],
     "catalog_user_tier": [
       "apps/cli/src/models/gateway_models.rs"
+    ],
+    "catalogCheckoutPrice": [
+      "apps/web/lib/stripe-price-registry.ts"
+    ],
+    "CatalogCheckoutPrice": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "CatalogConnectorId": [
       "packages/contracts/cloud-contracts/src/connector-trust-copy.ts"
@@ -18064,11 +18084,38 @@
     "CatalogOffer": [
       "apps/web/lib/services/plan-catalog-service.ts"
     ],
+    "CatalogPriceKey": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "CatalogPricePlan": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "CatalogPricePoint": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "catalogPricePointFor": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "catalogPricePointForKey": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "catalogPriceProblems": [
+      "apps/web/lib/stripe-price-registry.ts"
+    ],
+    "catalogPriceTerms": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "CatalogPriceTerms": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
     "CatalogScope": [
       "apps/web/lib/catalog-scopes.ts"
     ],
     "CatalogScopeId": [
       "apps/web/lib/catalog-scopes.ts"
+    ],
+    "catalogStripePrice": [
+      "apps/web/test/stripe-catalog-prices.ts"
     ],
     "catalogToToolDefs": [
       "apps/web/lib/mcp-tool-executor.ts"
@@ -18440,9 +18487,21 @@
     "channelForVersion": [
       "scripts/lib/rollout/channels.mjs"
     ],
+    "ChannelOffer": [
+      "packages/contracts/types/src/billing-revenue.ts"
+    ],
+    "channelPriceUsd": [
+      "packages/contracts/types/src/billing-revenue.ts"
+    ],
     "channelRank": [
       "packages/ai/routing/src/promotion/channels.ts",
       "packages/ai/routing/src/promotion/index.ts"
+    ],
+    "channelSellability": [
+      "packages/contracts/types/src/billing-revenue.ts"
+    ],
+    "ChannelSellabilityVerdict": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "channelTransitionRejection": [
       "packages/ai/routing/src/promotion/channels.ts",
@@ -20292,6 +20351,9 @@
     "CheckoutCurrency": [
       "apps/web/lib/pricing.ts"
     ],
+    "CheckoutLocalizationParams": [
+      "apps/web/lib/billing/tax-policy.ts"
+    ],
     "CheckoutPriceSelection": [
       "apps/web/lib/server/localized-pricing-service.ts"
     ],
@@ -20313,7 +20375,7 @@
     "CheckoutTrialTerms": [
       "apps/web/features/billing/services/stripe-payments.ts"
     ],
-    "checkoutUnavailableInRegionNotice": [
+    "checkoutUnavailableNotice": [
       "apps/web/features/billing/lib/localized-pricing.ts"
     ],
     "checkPackageRuntimes": [
@@ -22381,6 +22443,9 @@
     ],
     "clearStoredAgeCheck": [
       "apps/web/features/chat/guest/guest-age-check.ts"
+    ],
+    "clearStripeCatalogPrices": [
+      "apps/web/test/stripe-catalog-prices.ts"
     ],
     "clearToolApprovalGuidanceDraft": [
       "apps/mobile/src/features/chat/utils/toolApprovalGuidanceDrafts.ts"
@@ -30171,6 +30236,9 @@
     "ConnectionStatusResponse": [
       "apps/extension/src/types.ts"
     ],
+    "connectionString": [
+      "scripts/ops/wipe-test-billing.mjs"
+    ],
     "connectMcpServer": [
       "packages/tools/mcp/src/connect.ts",
       "packages/tools/mcp/src/index.ts"
@@ -36811,6 +36879,9 @@
     ],
     "currentSessionToken": [
       "apps/mobile/src/features/auth/services/stepUp.ts"
+    ],
+    "currentStripePriceRegistry": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "currentTurnTiming": [
       "apps/web/app/api/llm/v1/chat/completions/lib/turn-timing.ts"
@@ -47808,9 +47879,6 @@
     "effectiveKeyDescriptor": [
       "apps/web/lib/crypto/cmek.ts"
     ],
-    "effectiveManagedUsageLimit": [
-      "packages/contracts/types/src/billing-revenue.ts"
-    ],
     "effectiveMemberProjectAccess": [
       "apps/web/features/projects/components/ProjectSharingControls.tsx"
     ],
@@ -51448,6 +51516,9 @@
       "apps/desktop/src-tauri/src/automation/action_router/mod.rs",
       "apps/desktop/src/stores/computerUseStore.ts"
     ],
+    "EXEMPT_PATHS": [
+      "scripts/check-retired-plan-keys.mjs"
+    ],
     "EXEMPT_PREFIXES": [
       "scripts/check-file-naming.mjs"
     ],
@@ -51589,6 +51660,9 @@
     "expectedMicroUsdFromCents": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/task-family-routing.ts"
+    ],
+    "expectedNetProceedsUsd": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "ExpectedPublicHttpStatuses": [
       "apps/web/e2e/lib/public-route-inventory.ts"
@@ -54993,6 +55067,9 @@
     ],
     "findRetiredModelFamilyOccurrences": [
       "scripts/check-no-hardcoded-model-ids.mjs"
+    ],
+    "findRetiredPlanKeys": [
+      "scripts/check-retired-plan-keys.mjs"
     ],
     "findRevealCuts": [
       "packages/ui/unified-chat/src/components/markdown/streamReveal.ts"
@@ -60677,9 +60754,6 @@
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx",
       "apps/web/lib/client/csrf.ts"
     ],
-    "getCurrencyForCountry": [
-      "apps/web/lib/regional-pricing.ts"
-    ],
     "getCurrentCookieUserRlsDb": [
       "apps/web/lib/server/rls-db.ts"
     ],
@@ -60800,9 +60874,6 @@
     ],
     "getEffectiveOrganizationPolicy": [
       "apps/web/lib/services/organization-policy-service.ts"
-    ],
-    "getEffectivePlanCreditAllowance": [
-      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "getElementIndexMap": [
       "apps/extension/src/features/computer-use/cdpDriver.ts"
@@ -61484,12 +61555,6 @@
       "apps/web/lib/server/managed-usage-policy.ts"
     ],
     "getPlanPriceCents": [
-      "packages/contracts/types/src/billing-catalog.ts"
-    ],
-    "getPlanPriceInCurrency": [
-      "packages/contracts/types/src/billing-catalog.ts"
-    ],
-    "getPlanPriceInr": [
       "packages/contracts/types/src/billing-catalog.ts"
     ],
     "getPlanPriceUsd": [
@@ -67868,6 +67933,9 @@
     "includedMonthlySearchCalls": [
       "apps/web/lib/web-search/search-budget.ts"
     ],
+    "includedUsageCostUsd": [
+      "packages/contracts/types/src/billing-revenue.ts"
+    ],
     "IncludeOutcome": [
       "apps/cli/src/platform/runtime/worktree.rs",
       "crates/agiworkforce-worktree/src/include.rs",
@@ -69265,6 +69333,12 @@
     ],
     "installSteps": [
       "scripts/check-supply-chain.mjs"
+    ],
+    "installStripeCatalogPrices": [
+      "apps/web/test/stripe-catalog-prices.ts"
+    ],
+    "installStripePriceRegistrySnapshot": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "installTauriInvokeMock": [
       "apps/desktop/e2e/mocks/llm-handler.ts"
@@ -71117,9 +71191,6 @@
     ],
     "isBearerTokenValid": [
       "apps/web/lib/csrf.ts"
-    ],
-    "isBillingCurrency": [
-      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "isBillingNoticeEmailConfigured": [
       "apps/web/lib/services/billing-notice-service.ts"
@@ -74091,6 +74162,9 @@
     "isUnreadFlagKey": [
       "apps/web/lib/feature-flags/config-schema.ts"
     ],
+    "isUnrecognizedBillingPlanError": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "isUnverifiedCustomConnector": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/settings-modal/index.ts",
@@ -74770,6 +74844,9 @@
     ],
     "kept_mode_notice": [
       "apps/cli/src/repl/mod.rs"
+    ],
+    "KEPT_TABLES": [
+      "scripts/ops/wipe-test-billing.mjs"
     ],
     "KeptAfterCancel": [
       "apps/web/features/chat/services/chat-attachment-upload.ts"
@@ -75893,9 +75970,6 @@
     "LEGACY_AGENT_TASK_STATES": [
       "packages/contracts/types/src/cross-device.ts"
     ],
-    "LEGACY_BILLING_PLAN_TIER_ALIASES": [
-      "packages/contracts/types/src/billing-catalog.ts"
-    ],
     "legacy_database_key_candidates": [
       "apps/desktop/src-tauri/src/sys/security/machine_key.rs"
     ],
@@ -75913,6 +75987,9 @@
     ],
     "legacy_keys_for_current_key": [
       "apps/desktop/src-tauri/src/sys/security/machine_key.rs"
+    ],
+    "LEGACY_LOOKUP_KEYS": [
+      "scripts/billing/stripe-catalog-plan.mjs"
     ],
     "legacy_machine_only_keys": [
       "apps/desktop/src-tauri/src/sys/security/machine_key.rs"
@@ -77061,8 +77138,14 @@
     "listCatalogOffers": [
       "apps/web/lib/services/plan-catalog-service.ts"
     ],
+    "listCatalogPriceTerms": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
     "listCells": [
       "packages/ui/unified-chat/src/components/artifact-components/SpreadsheetArtifact.tsx"
+    ],
+    "listChannelOffers": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "listChatModels": [
       "packages/contracts/types/src/model-catalog.ts"
@@ -79358,6 +79441,9 @@
     "loadSourceScanConfig": [
       "services/upload-scanner/src/config.ts"
     ],
+    "loadStripePriceRegistry": [
+      "apps/web/lib/stripe-price-registry.ts"
+    ],
     "loadStudioLibrary": [
       "apps/web/features/chat/components/artifacts/library/studio-library-client.ts"
     ],
@@ -80017,12 +80103,6 @@
     ],
     "localizedFreePrice": [
       "apps/web/features/billing/lib/localized-pricing.ts"
-    ],
-    "localizedIncludedTax": [
-      "apps/web/features/billing/lib/localized-pricing.ts"
-    ],
-    "LocalizedPlanPrice": [
-      "apps/web/lib/regional-pricing.ts"
     ],
     "LocalizedPlanPrices": [
       "apps/web/features/billing/lib/localized-pricing.ts",
@@ -81391,6 +81471,7 @@
       "scripts/check-surface-reachability.mjs",
       "scripts/check-test-integrity.mjs",
       "scripts/neon-migrate.mjs",
+      "scripts/ops/wipe-test-billing.mjs",
       "scripts/run-semgrep.py",
       "tools/skill-vetting/src/skillspector/cli.py"
     ],
@@ -81987,6 +82068,9 @@
     ],
     "managed_policy_sources": [
       "apps/cli/src/platform/policy/managed.rs"
+    ],
+    "managed_routing_tier_of": [
+      "apps/cli/src/tier_cache.rs"
     ],
     "MANAGED_RUN_CANCELLATION_CONFIRMATION_TIMEOUT_MS": [
       "apps/extension/src/features/cloud-bridge/managedRunControl.ts"
@@ -90139,6 +90223,7 @@
       "apps/web/app/workspace/usage/page.tsx"
     ],
     "METADATA": [
+      "scripts/billing/stripe-catalog-plan.mjs",
       "scripts/check-support-claims.mjs"
     ],
     "METADATA_TRUNCATED_KEY": [
@@ -90872,6 +90957,9 @@
     ],
     "MOBILE_STORE_IDS": [
       "apps/mobile/src/features/release-state/index.ts"
+    ],
+    "MOBILE_STORE_PRICE_TARGETS_USD": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "MOBILE_SUPPORTED_SCHEDULE_RECURRENCES": [
       "apps/mobile/src/features/schedules/index.ts",
@@ -92362,9 +92450,6 @@
     "MonthlyMeteredUnit": [
       "packages/contracts/types/src/account-usage-client.ts"
     ],
-    "monthlyNetRevenueUsd": [
-      "packages/contracts/types/src/billing-revenue.ts"
-    ],
     "MOONSHOT_MODEL_CATALOG": [
       "packages/ai/providers/moonshot/src/catalog.ts",
       "packages/ai/providers/moonshot/src/index.ts"
@@ -93129,6 +93214,9 @@
     ],
     "nestedDeadlineMs": [
       "apps/web/lib/deadline-policy.ts"
+    ],
+    "NetProceedsInput": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "network": [
       "apps/cli/src/errors.rs"
@@ -94208,9 +94296,6 @@
     "normalizeChatDocumentMimeType": [
       "apps/web/lib/chat-attachment-policy.ts",
       "packages/contracts/cloud-contracts/src/chat-attachments.ts"
-    ],
-    "normalizeCheckoutCurrency": [
-      "apps/web/lib/pricing.ts"
     ],
     "normalizeChromeManagedRoutingMetadata": [
       "apps/extension/src/features/cloud-bridge/managedChatHandler.ts"
@@ -98338,6 +98423,9 @@
     "ORGANIZATION_PLUGINS_ADMIN_PATH": [
       "packages/contracts/cloud-contracts/src/plugin-packages.ts"
     ],
+    "ORGANIZATION_RESET": [
+      "scripts/ops/wipe-test-billing.mjs"
+    ],
     "ORGANIZATION_SCOPED_TABLES": [
       "apps/web/lib/server/organization-erasure.ts",
       "scripts/check-retention-graph.test.mjs"
@@ -100010,6 +100098,9 @@
       "crates/agiworkforce-llm/src/error.rs",
       "crates/agiworkforce-llm/src/lib.rs"
     ],
+    "parse_plan": [
+      "apps/cli/src/tier_cache.rs"
+    ],
     "parse_plugin_reference": [
       "apps/cli/src/features/plugins/registry.rs"
     ],
@@ -100229,6 +100320,7 @@
       "scripts/compliance/collect-soc2-evidence.mjs",
       "scripts/db-restore-drill.mjs",
       "scripts/key-rotation-drill.mjs",
+      "scripts/ops/wipe-test-billing.mjs",
       "scripts/reseal-connector-secrets.mjs"
     ],
     "parseArguments": [
@@ -100253,6 +100345,9 @@
       "packages/client/client-runtime/src/authProviders.ts",
       "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
+    ],
+    "parseBillingPlanTier": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "parseBotProtectionMode": [
       "apps/web/lib/security/bot-protection.ts"
@@ -102062,6 +102157,9 @@
     ],
     "PayloadUnavailabilityReason": [
       "packages/contracts/types/src/sync/object-semantics.ts"
+    ],
+    "PAYMENT_COST_POLICY": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "PAYMENT_PROVIDER_IDS": [
       "apps/web/lib/server/payments/domain.ts",
@@ -103954,6 +104052,9 @@
       "apps/cli/src/features/plan/plan_mode.rs",
       "packages/contracts/types/src/product-plan.ts"
     ],
+    "plan_allows": [
+      "apps/cli/src/plans.rs"
+    ],
     "PLAN_BREAKER_DAILY_MAX_SETTING": [
       "apps/web/lib/server/plan-spend-breaker.ts"
     ],
@@ -104019,6 +104120,9 @@
     "plan_models_for": [
       "apps/cli/src/tier_cache.rs"
     ],
+    "PLAN_NOT_RECOGNISED": [
+      "apps/cli/src/tier_cache.rs"
+    ],
     "plan_steps": [
       "apps/cli/src/app_server/threads.rs"
     ],
@@ -104066,6 +104170,9 @@
     ],
     "PlanCatalogEntry": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
+    ],
+    "planCatalogSync": [
+      "scripts/billing/stripe-catalog-plan.mjs"
     ],
     "planChangeAnchor": [
       "apps/web/lib/server/stripe-plan-change.ts"
@@ -107756,6 +107863,15 @@
     "priceLiveVoiceBackend": [
       "apps/web/lib/voice/live-voice-backend-cost.ts"
     ],
+    "priceMetadataIdentity": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "PriceMetadataIdentity": [
+      "packages/contracts/types/src/billing-price-points.ts"
+    ],
+    "priceMismatches": [
+      "scripts/billing/stripe-catalog-plan.mjs"
+    ],
     "priceServerToolUsage": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
@@ -107771,9 +107887,6 @@
     ],
     "PRICING": [
       "apps/web/features/marketing/components/landing/landing-content.ts"
-    ],
-    "PRICING_CONFIG": [
-      "apps/web/lib/pricing.ts"
     ],
     "PRICING_HREF": [
       "apps/web/features/marketing/components/landing/landing-content.ts"
@@ -111148,9 +111261,6 @@
     ],
     "PublicCaptureRect": [
       "apps/web/e2e/lib/public-viewport-strip-capture.ts"
-    ],
-    "PublicCheckoutPlan": [
-      "apps/web/lib/regional-pricing.ts"
     ],
     "PublicContentKind": [
       "apps/web/app/api/admin/takedown/lib/public-target.ts"
@@ -117229,9 +117339,6 @@
     "REFERENCE_LOCALE": [
       "scripts/check-i18n-parity.mjs"
     ],
-    "REFERENCE_REVENUE_CONTEXT": [
-      "packages/contracts/types/src/billing-revenue.ts"
-    ],
     "referenceAnswers": [
       "tools/evals/__tests__/fixtures/harness.ts"
     ],
@@ -117911,6 +118018,12 @@
     ],
     "registeredStoreModules": [
       "scripts/lib/workspace-cache-scope.mjs"
+    ],
+    "RegisteredStripePrice": [
+      "apps/web/lib/stripe-price-registry.ts"
+    ],
+    "registeredStripePriceForId": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "RegisteredTrigger": [
       "apps/desktop/src-tauri/src/core/agent/mod.rs",
@@ -120498,6 +120611,7 @@
       "scripts/check-registry-references.mjs",
       "scripts/check-resource-metadata.mjs",
       "scripts/check-retention-graph.mjs",
+      "scripts/check-retired-plan-keys.mjs",
       "scripts/check-retry-semantics.mjs",
       "scripts/check-schedule-clock-injection.mjs",
       "scripts/check-security-helpers.mjs",
@@ -121263,6 +121377,9 @@
     ],
     "requireAvailable": [
       "apps/desktop/electron/runtime/computerUseService.ts"
+    ],
+    "requireBillingPlanTier": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "requireCatalogModel": [
       "apps/extension-vscode/src/__tests__/catalogModelFixtures.ts",
@@ -123606,9 +123723,6 @@
     "resolveLocale": [
       "apps/extension-vscode/src/l10n/index.ts"
     ],
-    "resolveLocalizedPlanPrice": [
-      "apps/web/lib/regional-pricing.ts"
-    ],
     "resolveLocalModel": [
       "apps/web/features/chat/lib/local-turn.ts"
     ],
@@ -124188,6 +124302,9 @@
     ],
     "resolveStockQuoteProvider": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
+    ],
+    "resolveStripePrice": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "resolveStripeSubscriptionForUpgrade": [
       "apps/web/lib/server/stripe-upgrade-subscription.ts"
@@ -125512,8 +125629,14 @@
     "rethrowTriggerError": [
       "apps/web/lib/triggers/trigger-errors.ts"
     ],
+    "RETIRED_BILLING_ENV_VARS": [
+      "apps/web/lib/validate-env.ts"
+    ],
     "RETIRED_MODEL_FAMILY_PATTERNS": [
       "scripts/check-no-hardcoded-model-ids.mjs"
+    ],
+    "RETIRED_PLAN_KEYS": [
+      "scripts/check-retired-plan-keys.mjs"
     ],
     "RETIRED_SPELLINGS": [
       "scripts/check-product-names.mjs"
@@ -125529,6 +125652,9 @@
     ],
     "RetiredModelRecord": [
       "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "retiredStripePrice": [
+      "apps/web/test/stripe-catalog-prices.ts"
     ],
     "retirementCapabilities": [
       "packages/ai/model-registry/scripts/family-slots.mjs"
@@ -125881,17 +126007,11 @@
       "apps/web/features/desktop-host/index.ts",
       "apps/web/features/desktop-host/lib/runtime-client.ts"
     ],
-    "revenueBudgetRatio": [
+    "REVENUE_CHANNELS": [
       "packages/contracts/types/src/billing-revenue.ts"
     ],
     "RevenueChannel": [
       "packages/contracts/types/src/billing-revenue.ts"
-    ],
-    "RevenueContext": [
-      "packages/contracts/types/src/billing-revenue.ts"
-    ],
-    "revenueContextOfSubscription": [
-      "apps/web/lib/billing/revenue-context.ts"
     ],
     "reversalErrors": [
       "scripts/check-neon-migrations.mjs"
@@ -127339,6 +127459,9 @@
     ],
     "ROUTING_TASK_TYPES": [
       "apps/extension/src/features/cloud-bridge/managedChatRouting.ts"
+    ],
+    "routing_tier": [
+      "crates/agiworkforce-model-registry/src/lib.rs"
     ],
     "ROUTING_TRACE_SCHEMA_VERSION": [
       "packages/ai/routing/src/index.ts",
@@ -129999,6 +130122,7 @@
       "scripts/check-plan-tier-predicates.mjs",
       "scripts/check-plugin-install-gate.mjs",
       "scripts/check-raw-html-sinks.mjs",
+      "scripts/check-retired-plan-keys.mjs",
       "scripts/lib/prompt-layer-assembly.mjs"
     ],
     "scan_screen": [
@@ -130049,6 +130173,7 @@
       "scripts/check-client-version-compatibility.mjs"
     ],
     "scanFiles": [
+      "scripts/check-retired-plan-keys.mjs",
       "tools/evals/scripts/pii-scan.d.mts",
       "tools/evals/scripts/pii-scan.mjs"
     ],
@@ -144046,9 +144171,6 @@
     "STRIPE_PAGE_SIZE": [
       "apps/web/app/api/stripe-webhook/lib/duplicate-subscription-settlement.ts"
     ],
-    "STRIPE_PRICE_IDS": [
-      "apps/web/lib/pricing.ts"
-    ],
     "STRIPE_PRICE_POINTS": [
       "apps/web/lib/pricing.ts",
       "scripts/research/unit-economics-2026-09-05.mjs"
@@ -144079,16 +144201,19 @@
       "apps/web/lib/server/payments/stripe-provider.ts"
     ],
     "StripePriceLike": [
-      "apps/web/lib/regional-pricing.ts"
+      "apps/web/lib/stripe-price-registry.ts"
     ],
-    "stripePriceMatchesTaxBehavior": [
-      "apps/web/lib/server/localized-pricing-service.ts"
+    "StripePriceLister": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "StripePricePoint": [
       "apps/web/lib/pricing.ts"
     ],
     "stripePricePoints": [
       "scripts/research/unit-economics-2026-09-05.mjs"
+    ],
+    "StripePriceRegistrySnapshot": [
+      "apps/web/lib/stripe-price-registry.ts"
     ],
     "StripeReconciliationDrift": [
       "apps/web/lib/services/stripe-settlement-reconciliation-service.ts"
@@ -144678,6 +144803,9 @@
       "apps/desktop/src/lib/cloudAccountTypes.ts",
       "apps/desktop/src/services/cloudAccountAuth.ts"
     ],
+    "SUBSCRIPTION_ACCESS_TIER_BY_PLAN": [
+      "packages/contracts/types/src/model-catalog.ts"
+    ],
     "SUBSCRIPTION_ACCESS_TIER_OWNER_PATH": [
       "scripts/check-plan-tier-predicates.mjs"
     ],
@@ -144765,9 +144893,6 @@
     ],
     "subscriptionPlanTierOf": [
       "packages/contracts/types/src/billing-catalog.ts"
-    ],
-    "SubscriptionRevenueSource": [
-      "apps/web/lib/billing/revenue-context.ts"
     ],
     "SubscriptionRow": [
       "apps/web/lib/server/neon-types.ts"
@@ -146053,6 +146178,9 @@
     ],
     "surfaceUsageCreditsNotice": [
       "apps/web/features/billing/lib/usage-credits-notice.ts"
+    ],
+    "survey": [
+      "scripts/ops/wipe-test-billing.mjs"
     ],
     "survives_request": [
       "apps/cli/src/repo/index_policy.rs"
@@ -149433,6 +149561,9 @@
     ],
     "Tier": [
       "apps/extension-vscode/src/integrations/tierResolver.ts"
+    ],
+    "tier_after_fetch": [
+      "apps/cli/src/tier_cache.rs"
     ],
     "tier_allowed_models": [
       "apps/cli/src/model_catalog.rs"
@@ -154693,6 +154824,12 @@
     "UnreadyDependency": [
       "apps/web/lib/server/health-check.ts"
     ],
+    "UnrecognisedPlan": [
+      "apps/cli/src/tier_cache.rs"
+    ],
+    "UnrecognizedBillingPlanError": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "UnrecognizedInteractiveCard": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
@@ -154737,9 +154874,6 @@
     ],
     "UNREPORTED_PROVIDERS": [
       "apps/web/app/api/cron/reconcile-provider-costs/lib/provider-cost-reports.ts"
-    ],
-    "UNRESOLVED_REVENUE_CONTEXT": [
-      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "UNRESOLVED_UI_GAP_STATUSES": [
       "scripts/ui-gaps-lib.mjs"
@@ -154794,6 +154928,9 @@
     ],
     "unseen_release_notes": [
       "apps/cli/src/update_check.rs"
+    ],
+    "unsellableChannelOffers": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "unsentAttachmentMessage": [
       "apps/mobile/src/features/chat/upload/uploadAttachment.ts"
@@ -162689,9 +162826,6 @@
     "WebPushToggleState": [
       "apps/web/features/notifications/components/WebPushToggle.tsx"
     ],
-    "webRevenueContextOfPrice": [
-      "apps/web/features/billing/lib/plan-display.ts"
-    ],
     "WebRtcVad": [
       "apps/desktop/src-tauri/src/features/speech/mod.rs",
       "apps/desktop/src-tauri/src/features/speech/vad.rs"
@@ -163239,11 +163373,20 @@
     "WindowTile": [
       "apps/desktop/electron/garnishCore.ts"
     ],
+    "wipe": [
+      "scripts/ops/wipe-test-billing.mjs"
+    ],
+    "WIPE_TABLES": [
+      "scripts/ops/wipe-test-billing.mjs"
+    ],
     "wipeAllLocalData": [
       "apps/mobile/services/dsarExport.ts"
     ],
     "WipeAllLocalDataOptions": [
       "apps/mobile/services/dsarExport.ts"
+    ],
+    "WipeContractError": [
+      "scripts/ops/wipe-test-billing.mjs"
     ],
     "wire": [
       "crates/agiworkforce-llm/src/lib.rs"
@@ -163869,9 +164012,6 @@
     ],
     "withinBudget": [
       "apps/web/lib/services/semantic-decisions/questions/state.ts"
-    ],
-    "withIncludedTax": [
-      "apps/web/features/billing/lib/plan-card-copy.ts"
     ],
     "withinDeadline": [
       "services/signaling-server/src/deadline.ts"

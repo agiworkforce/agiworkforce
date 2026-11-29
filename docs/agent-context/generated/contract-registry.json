@@ -19,6 +19,7 @@
     "automation-outcome",
     "billing-catalog",
     "billing-plan-catalog",
+    "billing-price-points",
     "billing-revenue",
     "billing-topups",
     "browser-bridge",

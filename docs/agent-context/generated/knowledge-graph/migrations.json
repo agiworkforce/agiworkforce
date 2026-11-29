@@ -2676,6 +2676,13 @@
       "follows": "apps/web/db/neon/0440_free_usage_budget_ledger.sql"
     },
     {
+      "path": "apps/web/db/neon/0442_canonical_plan_keys.sql",
+      "tables": [
+        "public.plan_key_migration_0446_backup"
+      ],
+      "follows": "apps/web/db/neon/0441_funding_class_cogs_and_plan_breaker.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4399,6 +4406,11 @@
       "path": "apps/web/db/neon/down/0441_funding_class_cogs_and_plan_breaker.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0440_free_usage_budget_ledger.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0442_canonical_plan_keys.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0441_funding_class_cogs_and_plan_breaker.down.sql"
     }
   ]
 }

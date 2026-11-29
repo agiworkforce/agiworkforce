@@ -54,6 +54,7 @@
 {"path":"docs/agent-context/risk-map.json","unit":"docs","role":"config","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/shared-files.md","unit":"docs","role":"doc","lanes":["repo-operability"],"unparsed":"notCode"}
 {"path":"docs/agent-context/task-manifest.schema.json","unit":"docs","role":"config","lanes":["repo-operability"],"unparsed":"notCode"}
+{"path":"docs/architecture/billing-and-pricing.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/byok-provider-strategy.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/cache-rules.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/architecture/code-knowledge-graph.md","unit":"docs","role":"doc","unparsed":"notCode"}
@@ -95,7 +96,9 @@
 {"path":"docs/decisions/2026-11-12-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-13-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-27-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/decisions/2026-11-28-basic-price-8-usd.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-28-founder-decisions.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/decisions/2026-11-28-global-usd-catalog.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/2026-11-28-recorded-founder-instructions.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/README.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/decisions/wire-or-cut.md","unit":"docs","role":"doc","unparsed":"oversize"}
@@ -185,6 +188,7 @@
 {"path":"docs/research/unit-economics-2026-09-27.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/research/unit-economics-2026-10-10.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/admin-surfaces.md","unit":"docs","role":"doc","unparsed":"notCode"}
+{"path":"docs/runbooks/billing-catalog-migration.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/break-glass-production-access.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/business-continuity.md","unit":"docs","role":"doc","unparsed":"notCode"}
 {"path":"docs/runbooks/capacity-and-load-testing.md","unit":"docs","role":"doc","unparsed":"notCode"}
