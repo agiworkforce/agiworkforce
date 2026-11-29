@@ -155,7 +155,7 @@ export function getRegistryRoute(routeId: string): RegistryRoute | null {
   const routes = modelRegistry.routes as Readonly<Record<string, RegistryRoute>>;
   return routes[routeId] ?? null;
 }
-import { normalizeBillingPlanTier } from './billing-catalog';
+import { LEGACY_BILLING_PLAN_TIER_ALIASES, normalizeBillingPlanTier } from './billing-catalog';
 import { CENTS_PER_USD, MICROUSD_PER_USD } from './credits';
 import type { Provider } from './provider';
 import type { ModelInfo } from './provider-adapter';
@@ -2067,7 +2067,11 @@ const SUBSCRIPTION_ACCESS_TIER_ORDER: readonly SubscriptionAccessTier[] = Object
 ]);
 
 export function normalizeSubscriptionAccessTier(tier: string): SubscriptionAccessTier {
-  switch (tier.toLowerCase()) {
+  // A retired spelling the billing catalog still maps (pro_plus is Max today)
+  // must reach the tier it bills as, not fall through to Free.
+  const lowered = tier.toLowerCase();
+  const legacy = LEGACY_BILLING_PLAN_TIER_ALIASES[lowered];
+  switch (legacy ?? lowered) {
     case 'basic':
     case 'hobby':
       return 'basic';
