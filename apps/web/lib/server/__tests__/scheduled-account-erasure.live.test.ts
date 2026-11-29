@@ -87,9 +87,27 @@ async function seed(): Promise<void> {
      values ($1, $2, $3, 'managed', 'probe', 'probe-model', 1, 1, 0.01, 0.02, 0.01)`,
     [fixture.organizationUsageId, fixture.organizationId, fixture.userId],
   );
+  // The plan breaker's bookkeeping (0441) names the account too.
+  await client.query(
+    `insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, legitimate_microusd)
+     values ('pro', current_date, $1, 1000)`,
+    [fixture.userId],
+  );
+  await client.query(
+    `insert into public.managed_usage_plan_breaker_holds
+       (user_id, idempotency_key, plan_tier, day, admitted_microusd)
+     values ($1, $2, 'pro', current_date, 1000)`,
+    [fixture.userId, `erasure-probe:${fixture.userId}`],
+  );
 }
 
 async function cleanup(): Promise<void> {
+  await client.query('delete from public.managed_usage_plan_daily_accounts where user_id = $1', [
+    fixture.userId,
+  ]);
+  await client.query('delete from public.managed_usage_plan_breaker_holds where user_id = $1', [
+    fixture.userId,
+  ]);
   await client.query('delete from public.provider_cost_events where id = $1', [
     fixture.providerCostEventId,
   ]);
@@ -151,6 +169,16 @@ describe.skipIf(!live)('scheduled account erasure, live PostgreSQL', () => {
       [fixture.userId, fixture.email],
     );
     expect(related[0]).toEqual({ identities: '0', credits: '0', betaApplications: '0' });
+
+    const breaker = await client.query<{ dailyAccounts: string; holds: string }>(
+      `select
+         (select count(*)::text from public.managed_usage_plan_daily_accounts where user_id = $1)
+           as "dailyAccounts",
+         (select count(*)::text from public.managed_usage_plan_breaker_holds where user_id = $1)
+           as holds`,
+      [fixture.userId],
+    );
+    expect(breaker[0]).toEqual({ dailyAccounts: '0', holds: '0' });
 
     const retained = await client.query<{
       providerCostUserId: string | null;
