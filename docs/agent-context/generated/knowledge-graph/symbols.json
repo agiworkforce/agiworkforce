@@ -3128,6 +3128,9 @@
     "admitFreeModelPromotionTurn": [
       "apps/web/app/api/llm/v1/chat/completions/lib/free-model-promotion-turn.ts"
     ],
+    "admitFreeUsage": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "admitInteractiveCard": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
@@ -9725,6 +9728,9 @@
     ],
     "assertFreeSpaceFor": [
       "apps/mobile/services/modelDownload.ts"
+    ],
+    "assertFreeVoiceAdmitted": [
+      "apps/web/lib/voice/free-voice-program.ts"
     ],
     "assertGeneratedFileTrustBoundary": [
       "packages/contracts/types/src/suite-contracts.ts"
@@ -27241,6 +27247,9 @@
     ],
     "CogsClass": [
       "apps/web/features/admin/services/economics-summary.ts"
+    ],
+    "CogsFundingClassLine": [
+      "apps/web/lib/services/cogs-ledger-service.ts"
     ],
     "CogsImportClaim": [
       "apps/web/lib/services/cogs-import-coverage.ts"
@@ -49854,6 +49863,9 @@
     "estimateEmbeddingCostMicrousd": [
       "apps/web/lib/services/retrieval-embedding-service.ts"
     ],
+    "estimateFreeTurnHoldMicrousd": [
+      "apps/web/lib/services/free-trial-service.ts"
+    ],
     "estimateGuestTurnMicrousd": [
       "apps/web/lib/guest-chat/guest-chat-service.ts"
     ],
@@ -55401,6 +55413,9 @@
     "FlagEvaluationReason": [
       "apps/web/lib/feature-flags/evaluate-flags.ts"
     ],
+    "flagFreeUsageCostOutliers": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "flagGovernanceGaps": [
       "apps/web/lib/feature-flags/flag-definition.ts"
     ],
@@ -57034,6 +57049,9 @@
       "packages/contracts/types/src/billing-catalog.ts",
       "scripts/research/unit-economics-2026-09-05.mjs"
     ],
+    "FREE_FUNDING_CLASSES": [
+      "apps/web/lib/billing/funding-class.ts"
+    ],
     "FREE_IMAGE_OFFER_UNKNOWN_ALERT": [
       "apps/mobile/src/features/chat/actions/freeImageOffer.ts"
     ],
@@ -57181,6 +57199,10 @@
     "FREE_TRIAL_MODELS": [
       "apps/web/lib/free-trial-config.ts"
     ],
+    "FREE_USAGE_FEATURES": [
+      "apps/web/lib/early-access/free-usage-constants.ts",
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "FREE_USAGE_LIMIT_NEAR_HEADLINE": [
       "packages/contracts/types/src/usage-vocabulary.ts"
     ],
@@ -57189,6 +57211,12 @@
     ],
     "FREE_USAGE_LIMIT_REACHED_MESSAGE": [
       "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts"
+    ],
+    "FREE_USAGE_OUTLIER_POLICY": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "FREE_USAGE_REFUSAL_REASONS": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "FREE_VOICE_SESSION_ALLOWANCE_SECONDS": [
       "apps/web/lib/voice/free-voice-allowance.ts"
@@ -57273,6 +57301,12 @@
     "FreeEligibility": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/runtime-state.ts"
+    ],
+    "freeFeatureAdmission": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "FreeFundingClass": [
+      "apps/web/lib/billing/funding-class.ts"
     ],
     "FreeImageOffer": [
       "apps/mobile/src/features/chat/actions/freeImageOffer.ts"
@@ -57515,6 +57549,9 @@
     ],
     "FreeModelTurnRoute": [
       "apps/web/features/chat/lib/free-model-handoff.ts"
+    ],
+    "FreeNetworkSpendStore": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "freeOfferingContentText": [
       "packages/contracts/cloud-contracts/src/free-quota.ts"
@@ -57781,6 +57818,9 @@
     "FreeQuotaWithdrawalCause": [
       "packages/contracts/cloud-contracts/src/free-quota.ts"
     ],
+    "FreeRouteClass": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "freeSandbox": [
       "scripts/research/unit-economics-2026-09-05.mjs"
     ],
@@ -57820,8 +57860,27 @@
     "FreeTurnSandboxHold": [
       "apps/web/lib/e2b/compute-metering.ts"
     ],
+    "FreeUsageAdmission": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "FreeUsageFeature": [
+      "apps/web/lib/early-access/free-usage-constants.ts",
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "freeUsageLimitMessage": [
       "apps/mobile/services/failureCopy.ts"
+    ],
+    "freeUsageRefusalMessage": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "FreeUsageRefusalReason": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "freeUsageRefusalResetAt": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "FreeUsageWindows": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "freeVoiceAllowanceSeconds": [
       "apps/web/lib/voice/free-voice-allowance.ts"
@@ -58274,6 +58333,12 @@
     ],
     "fundedSandboxLifetimeNotice": [
       "apps/web/lib/e2b/unavailability.ts"
+    ],
+    "FUNDING_CLASSES": [
+      "apps/web/lib/billing/funding-class.ts"
+    ],
+    "FundingClass": [
+      "apps/web/lib/billing/funding-class.ts"
     ],
     "fundVoiceSessionThrough": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
@@ -71754,6 +71819,9 @@
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/runtime-state.ts"
     ],
+    "isFreeFundingClass": [
+      "apps/web/lib/billing/funding-class.ts"
+    ],
     "isFreeMediaCategory": [
       "apps/web/features/models/lib/free-media.ts",
       "packages/contracts/cloud-contracts/src/free-quota.ts"
@@ -75822,6 +75890,12 @@
     ],
     "LegalTable": [
       "apps/web/features/marketing/components/system/LegalTable.tsx"
+    ],
+    "LegitimateDailySpend": [
+      "apps/web/lib/server/plan-spend-breaker.ts"
+    ],
+    "legitimateDailySpendMicrousd": [
+      "apps/web/lib/server/plan-spend-breaker.ts"
     ],
     "len": [
       "apps/cli/src/agent/checkpoints.rs",
@@ -98672,6 +98746,15 @@
     "outranks": [
       "apps/web/lib/context/precedence.ts"
     ],
+    "OUTSIDE_COHORT_DEFAULT_MODE": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "OUTSIDE_COHORT_MODES": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
+    "OutsideCohortMode": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "outstanding": [
       "apps/cli/src/features/plan/plan_mode.rs"
     ],
@@ -99875,6 +99958,9 @@
     "parseAdminSitePolicy": [
       "packages/contracts/types/src/index.ts",
       "packages/contracts/types/src/site-policy.ts"
+    ],
+    "parseAdmissionRow": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "parseAgent": [
       "apps/mobile/lib/dispatchAgentValidator.ts"
@@ -103654,6 +103740,9 @@
     "Plan": [
       "apps/cli/src/features/plan/plan_mode.rs",
       "packages/contracts/types/src/product-plan.ts"
+    ],
+    "PLAN_BREAKER_DAILY_MAX_SETTING": [
+      "apps/web/lib/server/plan-spend-breaker.ts"
     ],
     "PLAN_CHANGE_REFUSED_DURING_DELETION": [
       "apps/web/lib/services/billing-plan-change-gate.ts"
@@ -112293,6 +112382,9 @@
     "RAISED_LIMITS": [
       "services/signaling-server/__tests__/relay/in-process.ts"
     ],
+    "raiseFreeUsageAlerts": [
+      "apps/web/lib/early-access/free-usage-program.ts"
+    ],
     "rampPercentageAt": [
       "apps/web/lib/feature-flags/rollout-rings.ts"
     ],
@@ -116196,6 +116288,9 @@
     ],
     "recordFreeQuotaSuspension": [
       "apps/web/lib/free-quota-authorization.ts"
+    ],
+    "recordFreeVoiceSpend": [
+      "apps/web/lib/voice/free-voice-program.ts"
     ],
     "recordGeneratedArtifactBytes": [
       "apps/web/lib/services/infrastructure-cost.ts"
@@ -121838,6 +121933,9 @@
     ],
     "reserveFreeModelPromotionTurn": [
       "apps/web/lib/server/free-model-promotion-ledger.ts"
+    ],
+    "reserveFreeNetworkSpend": [
+      "apps/web/lib/early-access/free-usage-program.ts"
     ],
     "reserveFreeQuotaAllowance": [
       "apps/web/lib/free-quota-authorization.ts"
@@ -135379,6 +135477,9 @@
     "setPendingResultConversation": [
       "apps/extension/src/features/background/background-results.ts"
     ],
+    "setPlanBreakerAllowance": [
+      "apps/web/test/plan-breaker-allowance.ts"
+    ],
     "setPluginConnectorsEnabled": [
       "apps/web/lib/connectors/plugin-connectors.ts"
     ],
@@ -144627,6 +144728,9 @@
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
     "summarizeCogsAccountAttribution": [
+      "apps/web/lib/services/cogs-ledger-service.ts"
+    ],
+    "summarizeCogsByFundingClass": [
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
     "summarizeConnectorHealth": [
@@ -163704,6 +163808,9 @@
     ],
     "withPersistedSources": [
       "apps/mobile/src/features/chat/utils/messageSources.ts"
+    ],
+    "withPlanBreakerAllowance": [
+      "apps/web/lib/server/plan-spend-breaker.ts"
     ],
     "withPlanModelHistory": [
       "apps/web/features/code/local-code.ts"
