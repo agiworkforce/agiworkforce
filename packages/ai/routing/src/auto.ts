@@ -1442,7 +1442,13 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} availability is ${model.lifecycle.availability}`);
   }
   if (model.lifecycle.deprecated) reasons.push(`model ${modelKey} is deprecated`);
-  if (request.retiredModelKeys?.has(modelKey)) {
+  // The date itself retires the model, whether or not the catalog has flagged
+  // the row yet and whether or not the caller passed a list: a surface that
+  // forgot the list must not be able to route a model past its date.
+  if (
+    request.retiredModelKeys?.has(modelKey) ||
+    deprecationDatePassed(model.lifecycle.deprecationDate, Date.now())
+  ) {
     reasons.push(`model ${modelKey} passed its deprecation date`);
   }
   const tier = normalizeTier(request.subscriptionTier);
@@ -1795,15 +1801,18 @@ function trustModeRejection(
   };
 }
 
+function deprecationDatePassed(deprecationDate: string | null | undefined, nowMs: number): boolean {
+  if (!deprecationDate) return false;
+  const cutoffMs = Date.parse(deprecationDate);
+  return Number.isFinite(cutoffMs) && cutoffMs <= nowMs;
+}
+
 export function modelsPastDeprecationDate(now: Date = new Date()): ReadonlySet<string> {
   const nowMs = now.getTime();
   return new Set(
-    Object.entries(registry.models).flatMap(([modelKey, model]) => {
-      const deprecationDate = model.lifecycle.deprecationDate;
-      if (!deprecationDate) return [];
-      const cutoffMs = Date.parse(deprecationDate);
-      return Number.isFinite(cutoffMs) && cutoffMs <= nowMs ? [modelKey] : [];
-    }),
+    Object.entries(registry.models).flatMap(([modelKey, model]) =>
+      deprecationDatePassed(model.lifecycle.deprecationDate, nowMs) ? [modelKey] : [],
+    ),
   );
 }
 
