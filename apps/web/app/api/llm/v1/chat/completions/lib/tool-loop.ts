@@ -1381,19 +1381,25 @@ function urlFetchDomainPhrase(args: Record<string, unknown> | undefined): string
  * so the client can store them as `MessageToolEntry.parameters` and render
  * a syntax-highlighted code block in the Request section of ToolCallCard.
  *
+ * Every event carries the call's `tool_call_id`, the id its `x_tool_result`
+ * carries too: parallel calls share a name, so a reader that paired them by
+ * name gave one call's parameters to another call's result.
+ *
  * Exported for unit testing only -- external callers should not depend on the
  * SSE wire format directly.
  */
 export function toolStatusEvent(
-  toolName: string,
+  call: { readonly id: string; readonly name: string },
   status: 'running' | 'completed' | 'failed',
   responseModel: string,
   args?: Record<string, unknown>,
   parallelGroup?: string,
 ): SseLine {
+  const toolName = call.name;
   const statusPayload: Record<string, unknown> = {
     type: 'mcp_tool_use',
     name: toolName,
+    tool_call_id: call.id,
     status,
     ...(parallelGroup ? { parallel_group: parallelGroup } : {}),
   };
@@ -6202,7 +6208,7 @@ export async function* runToolLoop(
       if (isExecutionTool(tc.qualifiedName)) executionToolCalled = true;
       yield encoder.encode(
         toolStatusEvent(
-          tc.qualifiedName,
+          { id: tc.id, name: tc.qualifiedName },
           'running',
           responseModel,
           tc.args,
@@ -6632,7 +6638,9 @@ export async function* runToolLoop(
         );
         const failedElapsedMs = Math.max(0, Date.now() - (toolStartedAt.get(tc.id) ?? Date.now()));
         await auditToolCall(tc.qualifiedName, 'failed', failedElapsedMs);
-        yield encoder.encode(toolStatusEvent(tc.qualifiedName, 'failed', responseModel));
+        yield encoder.encode(
+          toolStatusEvent({ id: tc.id, name: tc.qualifiedName }, 'failed', responseModel),
+        );
         yield encoder.encode(
           toolResultEvent(tc.id, tc.qualifiedName, failText, true, responseModel),
         );
@@ -6664,7 +6672,11 @@ export async function* runToolLoop(
         untrustedContentInContext = true;
       }
       yield encoder.encode(
-        toolStatusEvent(tc.qualifiedName, isError ? 'failed' : 'completed', responseModel),
+        toolStatusEvent(
+          { id: tc.id, name: tc.qualifiedName },
+          isError ? 'failed' : 'completed',
+          responseModel,
+        ),
       );
 
       if (generatedFiles && generatedFiles.length > 0) {

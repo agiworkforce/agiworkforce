@@ -10,6 +10,36 @@ import {
 } from '../tool-events';
 
 describe('ToolStatusPayloadSchema / parseToolStatusDelta', () => {
+  it('keeps the call id and parallel group, so readers pair parallel calls by call', () => {
+    const payload = {
+      type: 'mcp_tool_use',
+      name: 'web_search',
+      tool_call_id: 'call_b',
+      status: 'running',
+      parallel_group: 'parallel:1:call_a',
+    };
+    expect(parseToolStatusDelta(payload)).toEqual(payload);
+    expect(
+      parseToolStatusDelta({
+        type: 'server_tool_use',
+        name: 'web_search',
+        status: 'searching',
+        tool_use_id: 'srvtoolu_1',
+      }),
+    ).toMatchObject({ tool_use_id: 'srvtoolu_1' });
+  });
+
+  it('drops a malformed call id instead of refusing the status', () => {
+    expect(
+      parseToolStatusDelta({
+        type: 'mcp_tool_use',
+        name: 'bash',
+        status: 'running',
+        tool_call_id: '',
+      }),
+    ).toEqual({ type: 'mcp_tool_use', name: 'bash', status: 'running' });
+  });
+
   it('accepts a running mcp_tool_use event with status_phrase and args (tool-loop.ts:239-251)', () => {
     const payload = {
       type: 'mcp_tool_use',
