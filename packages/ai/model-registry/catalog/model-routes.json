@@ -146,16 +146,24 @@
       "additionalRoutes": [
         {
           "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
-          "upstreamModelId": "deepseek/deepseek-v4-pro",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "deepseek/deepseek-v4-pro-0813",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 1.0423,
-            "outputPerMillion": 2.0845,
-            "cacheReadPerMillion": 0.0869,
-            "cacheWritePerMillion": 1.0423
-          }
+            "inputPerMillion": 1.3,
+            "outputPerMillion": 2.6,
+            "cacheReadPerMillion": 0.1,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to deepinfra/fp8 with fallbacks off. DeepSeek's own API is on the legal exclusion list, so the route is held to a downstream host chosen by three rules: the operator is not in an excluded jurisdiction and not excluded pending counsel in the provider terms review (DeepInfra: Deep Infra Inc., US, per https://openrouter.ai/api/v1/providers and the review of 2026-11-29); the endpoint is on https://openrouter.ai/api/v1/endpoints/zdr, so it serves the data_collection deny every managed request sends; and it is the cheapest that qualifies on the cost guard's reference turn. Listed 1.30/2.60/0.10 on https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints, read 2026-11-29. No second host fits: every other qualifying host (Pearl Research, Wafer us, CoreWeave, Nebius, DigitalOcean, Parasail) raises the route's price sheet, which must cover the dearest pinned host, above the list price on the reference turn, and Pearl Research is in a different jurisdiction from DeepInfra. DeepInfra's own terms (s11(a)) need a Service Order for end-user access when contracted directly; here the contract is with OpenRouter. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["deepinfra/fp8"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "quantization": "fp8"
         },
         {
           "provider": "vercel_gateway",
@@ -349,11 +357,19 @@
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 1.4,
-            "outputPerMillion": 4.4,
-            "cacheReadPerMillion": 0.14,
+            "inputPerMillion": 0.179,
+            "outputPerMillion": 1.4,
+            "cacheReadPerMillion": 0.178,
             "cacheWritePerMillion": 0
-          }
+          },
+          "pricingNote": "Pinned to wafer/us, then wafer/fp4, with fallbacks off, by the same three rules as DeepSeek V4 Pro and Kimi K3: Z.ai's own API is excluded pending counsel, Wafer has US headquarters per https://openrouter.ai/api/v1/providers, both endpoints are on https://openrouter.ai/api/v1/endpoints/zdr, and they are the cheapest that qualify on the cost guard's reference turn (0.0699/1.40/0.0689 and 0.179/1.40/0.178 on https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints, read 2026-11-29; the sheet is the dearer endpoint's). Relace is cheaper but publishes no headquarters. Both endpoints serve fp4 weights. Until 2026-11-29 this route was unpinned and could reach any operator OpenRouter chose. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["wafer/us", "wafer/fp4"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "quantization": "fp4"
         },
         {
           "provider": "vercel_gateway",
@@ -589,15 +605,22 @@
       "additionalRoutes": [
         {
           "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
+          "harnessId": "open-router/chat-completions-managed",
           "upstreamModelId": "moonshotai/kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
-            "inputPerMillion": 3,
-            "outputPerMillion": 15,
-            "cacheReadPerMillion": 0.3,
+            "inputPerMillion": 2.55,
+            "outputPerMillion": 12.95,
+            "cacheReadPerMillion": 0.255,
             "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to wafer/us, then digitalocean, with fallbacks off. Moonshot's own API is on the legal exclusion list, so the route is held to downstream hosts chosen by three rules: the operator is not in an excluded jurisdiction and not excluded pending counsel (Wafer and DigitalOcean: US headquarters per https://openrouter.ai/api/v1/providers, read 2026-11-29); the endpoint is on https://openrouter.ai/api/v1/endpoints/zdr; and they are the cheapest that qualify on the cost guard's reference turn (wafer/us 0.276/9.60/0.13, digitalocean 2.55/12.95/0.255 on https://openrouter.ai/api/v1/models/moonshotai/kimi-k3/endpoints, read 2026-11-29). Relace is cheaper but publishes no headquarters, so it cannot be shown to qualify. The sheet is the dearer host's, so the guard and the price ceiling cover both. wafer/us serves mxfp4 weights; DigitalOcean does not state its precision. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["wafer/us", "digitalocean"],
+            "operatorJurisdiction": "US",
+            "source": "https://openrouter.ai/api/v1/models/moonshotai/kimi-k3/endpoints",
+            "verifiedOn": "2026-11-29"
           }
         },
         {

@@ -6,7 +6,7 @@ import {
   listCanonicalModels,
   type ModelMetadata,
 } from '@agiworkforce/types';
-import { getRoutePricingForModel } from '@agiworkforce/model-registry';
+import { getRoutePricingForModel, getRouteUpstreamPin } from '@agiworkforce/model-registry';
 import {
   toCanonicalChatRequest,
   toCanonicalThinking,
@@ -39,8 +39,12 @@ function isPricedOpenRouterRoute(route: ReturnType<typeof getRoutePricingForMode
     !!route.outputPerMillion
   );
 }
+// An unpinned route, so the ceiling is the only OpenRouter routing the request carries;
+// a pinned route's endpoint order is covered in canonical-request.upstream-pin.test.ts.
 const OPENROUTER_PRICED_MODEL = requireCatalogModel((model) =>
-  getRoutePricingForModel(model.id).some(isPricedOpenRouterRoute),
+  getRoutePricingForModel(model.id).some(
+    (route) => isPricedOpenRouterRoute(route) && getRouteUpstreamPin(route.routeId) === null,
+  ),
 );
 const DISTINCT_API_MODEL = requireCatalogModel(
   (model) => !!model.apiModelId && model.apiModelId !== model.id && model.modelType !== 'video',
@@ -211,7 +215,9 @@ describe('toCanonicalChatRequest', () => {
   });
 
   it('sends the registry OpenRouter route price as the max_price ceiling on an OpenRouter dispatch', () => {
-    const sheet = getRoutePricingForModel(OPENROUTER_PRICED_MODEL.id).find(isPricedOpenRouterRoute);
+    const sheet = getRoutePricingForModel(OPENROUTER_PRICED_MODEL.id).find(
+      (route) => isPricedOpenRouterRoute(route) && getRouteUpstreamPin(route.routeId) === null,
+    );
     if (!sheet?.inputPerMillion || !sheet.outputPerMillion) {
       throw new Error('Canonical request test needs a priced OpenRouter route');
     }

@@ -4,6 +4,7 @@ vi.mock('server-only', () => ({}));
 
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { applyVercelGatewayProviderOptions } from '@agiworkforce/providers-vercel-gateway';
+import { applyOpenRouterProviderRouting } from '@agiworkforce/providers-openrouter';
 import type { OpenAIChatCompletionCreateParams } from '@agiworkforce/providers-openai';
 
 import { toCanonicalChatRequest } from './canonical-request';
@@ -107,4 +108,31 @@ describe('a pinned gateway route is held to its region on the wire', () => {
     expect(vercelRouteId.startsWith('vercel_gateway/')).toBe(true);
     expect(openRouterRouteId.startsWith('open_router/')).toBe(true);
   });
+});
+
+describe('a pinned managed OpenRouter route never reaches an unlisted operator', () => {
+  const pinnedRoutes = Object.entries(routes).filter(
+    ([, route]) =>
+      route.harnessId === 'open-router/chat-completions-managed' &&
+      (route.upstreamPin?.endpoints?.length ?? 0) > 0,
+  );
+
+  it('covers the developer-pinned and downstream-pinned routes', () => {
+    expect(pinnedRoutes.length).toBeGreaterThanOrEqual(11);
+  });
+
+  it.each(pinnedRoutes)(
+    '%s sends exactly its pinned endpoints, fallbacks off, collection denied',
+    (_, route) => {
+      const chatRequest = toCanonicalChatRequest(processed(route.modelKey, 'openrouter'));
+      const wire = params(route.modelKey);
+      applyOpenRouterProviderRouting(wire, { sort: 'price' }, chatRequest.metadata, false, {
+        dataCollection: 'deny',
+      });
+      const provider = (wire as unknown as { provider: Record<string, unknown> }).provider;
+      expect(provider['order']).toEqual(route.upstreamPin?.endpoints);
+      expect(provider['allow_fallbacks']).toBe(false);
+      expect(provider['data_collection']).toBe('deny');
+    },
+  );
 });

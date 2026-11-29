@@ -138,3 +138,69 @@ test('a developer-pinned OpenRouter route reaches only the developer and costs w
     );
   }
 });
+
+// OpenRouter's provider slugs for the developers' own APIs that the legal list
+// excludes, read from https://openrouter.ai/api/v1/providers on 2026-11-29.
+const EXCLUDED_DEVELOPER_ENDPOINT_PROVIDERS = new Set([
+  'deepseek',
+  'moonshotai',
+  'z-ai',
+  'minimax',
+]);
+
+test('a model whose developer API is excluded reaches managed traffic only through a gateway held to named endpoints', () => {
+  const excluded = new Set(policy.excludedJurisdictions.countries);
+  const excludedDevelopers = new Set(
+    Object.entries(registry.governance)
+      .filter(([, entry]) => excluded.has(entry.operatorJurisdiction?.country))
+      .map(([id]) => id),
+  );
+  const models = new Set(
+    Object.values(registry.routes)
+      .filter((route) => excludedDevelopers.has(route.provider))
+      .map((route) => route.modelKey),
+  );
+  const pinnedGatewayRoutes = Object.entries(registry.routes).filter(
+    ([, route]) =>
+      models.has(route.modelKey) &&
+      route.provider === 'open_router' &&
+      route.trustModes.includes('managed_cloud') &&
+      route.commercialStatus !== 'blocked',
+  );
+  // Every such model a gateway carries for managed traffic has an OpenRouter
+  // route held to named hosts, so refusing unconstrained gateways keeps it served.
+  const gatewayServed = new Set(
+    Object.values(registry.routes)
+      .filter(
+        (route) =>
+          models.has(route.modelKey) &&
+          ['open_router', 'vercel_gateway'].includes(route.provider) &&
+          route.trustModes.includes('managed_cloud') &&
+          route.commercialStatus !== 'blocked',
+      )
+      .map((route) => route.modelKey),
+  );
+  assert.ok(gatewayServed.size >= 2, 'expected gateway-served models of excluded developers');
+  for (const modelKey of gatewayServed) {
+    assert.ok(
+      pinnedGatewayRoutes.some(([, route]) => route.modelKey === modelKey),
+      `${modelKey} has no managed OpenRouter route held to named hosts`,
+    );
+  }
+  for (const [routeId, route] of pinnedGatewayRoutes) {
+    const pin = route.upstreamPin;
+    assert.ok(
+      pin?.endpoints?.length >= 1 && pin.endpoints.length <= 3,
+      `${routeId} names 1 to 3 hosts`,
+    );
+    for (const endpoint of pin.endpoints) {
+      assert.ok(
+        !EXCLUDED_DEVELOPER_ENDPOINT_PROVIDERS.has(endpoint.split('/')[0]),
+        `${routeId} is pinned to an excluded developer's own endpoint ${endpoint}`,
+      );
+    }
+    if (pin.region === undefined) {
+      assert.ok(!excluded.has(pin.operatorJurisdiction), `${routeId} pins an excluded operator`);
+    }
+  }
+});
