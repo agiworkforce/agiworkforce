@@ -50,6 +50,7 @@ import {
   type ModelMetadata,
   billingPlanCapabilityWireTiers,
   wirePlanOf,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey } from '@agiworkforce/utils';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
@@ -1429,7 +1430,7 @@ async function submitVideoCandidate(
       model: model.id,
       estimatedCostCents,
       planTier: input.planTier,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(model.id),
       leaseSeconds: 3600,
     });
   } catch (error) {

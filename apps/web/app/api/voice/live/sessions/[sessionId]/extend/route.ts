@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
  */
 export const maxDuration = 120;
 
-import { getVoiceLiveBackendModel } from '@agiworkforce/types';
+import { getVoiceLiveBackendModel, isFlagshipModel } from '@agiworkforce/types';
 import {
   GOOGLE_USER_DATA_VOICE_MESSAGE,
   storedConversationCarriesGoogleUserData,
@@ -336,7 +336,7 @@ async function handleExtendLiveSession(
       operationKey: voiceBlockOperationKey(VOICE_INITIAL_BLOCK),
       estimatedCostMicrousd: 0,
       planTier,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(record.modelId) || isFlagshipModel(backendModelId),
     });
     await reserveManagedUsageProviderStep({
       reservation,
@@ -346,7 +346,7 @@ async function handleExtendLiveSession(
         liveVoiceBlockChargeMicrousd(record.modelId, backendModelId) ??
         0,
       planTier,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(record.modelId) || isFlagshipModel(backendModelId),
     });
     await fundThroughBlock({ db: scoped.db, userId, record, block: body.block });
     return covered();

@@ -32,6 +32,7 @@ import {
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
   type PricedModel,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 // reserve_managed_usage_request_with_limits refuses any caller whose
@@ -614,7 +615,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
         model: selectedModel.id,
         estimatedCostMicrousd,
         planTier: entitlement.plan,
-        isFlagship: false,
+        isFlagship: isFlagshipModel(selectedModel.id),
         reservedUsage: {
           operation: TRANSCRIPTION_OPERATION,
           estimatedAudioSeconds: estimatedSeconds,
