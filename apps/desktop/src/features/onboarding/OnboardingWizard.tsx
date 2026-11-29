@@ -35,9 +35,6 @@ function detectProvider(apiKey: string): DetectedProvider | null {
   if (trimmed.startsWith('xai-')) {
     return { name: 'xAI', providerId: 'xai' };
   }
-  if (trimmed.startsWith('pplx-')) {
-    return { name: 'Perplexity', providerId: 'perplexity' };
-  }
   if (trimmed.startsWith('sk-or-')) {
     return { name: 'OpenRouter', providerId: 'open_router' };
   }
@@ -354,8 +351,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               id="byok-providers-hint"
               className="text-xs text-muted-foreground/60 mt-1.5 text-center"
             >
-              Auto-detects: Anthropic, OpenAI, Google, xAI, DeepSeek, Perplexity, Qwen, Moonshot,
-              Zhipu
+              Auto-detects: Anthropic, OpenAI, Google, xAI, DeepSeek, Qwen, Moonshot, Zhipu
             </p>
           </div>
 
