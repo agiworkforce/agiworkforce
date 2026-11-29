@@ -2558,14 +2558,14 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2501,
+      "files": 2502,
       "roles": {
         "asset": 4,
         "config": 14,
         "doc": 4,
         "generated": 1,
         "other": 49,
-        "source": 1238,
+        "source": 1239,
         "style": 1,
         "test": 1190
       }
@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8831,
+      "files": 8913,
       "roles": {
         "asset": 51,
         "config": 104,
         "doc": 51,
         "generated": 2,
-        "migration": 756,
+        "migration": 760,
         "other": 36,
-        "source": 3684,
+        "source": 3704,
         "style": 37,
-        "test": 4110
+        "test": 4168
       }
     },
     {
@@ -2702,11 +2702,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 259,
+      "files": 260,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 190,
+        "doc": 191,
         "generated": 46,
         "other": 1
       }
@@ -2777,13 +2777,14 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 2831,
+      "files": 2834,
       "roles": {
         "asset": 2,
         "config": 553,
         "doc": 2195,
-        "other": 43,
-        "source": 38
+        "other": 44,
+        "source": 39,
+        "test": 1
       }
     },
     {
@@ -3451,11 +3452,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 41,
+      "files": 43,
       "roles": {
         "config": 3,
         "source": 11,
-        "test": 27
+        "test": 29
       }
     },
     {
@@ -4039,11 +4040,11 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 226,
+      "files": 227,
       "roles": {
         "config": 13,
         "source": 126,
-        "test": 87
+        "test": 88
       }
     },
     {
@@ -4299,12 +4300,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1009,
+      "files": 1013,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 180,
-        "test": 144
+        "source": 182,
+        "test": 146
       }
     },
     {
@@ -5043,6 +5044,7 @@
         "./task-display",
         "./task-list",
         "./text-direction",
+        "./thinking-duration",
         "./tool-failure",
         "./turn-citations",
         "./turn-evidence",
@@ -5079,13 +5081,13 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 572,
+      "files": 591,
       "roles": {
         "config": 3,
         "other": 1,
-        "source": 263,
+        "source": 270,
         "style": 3,
-        "test": 302
+        "test": 314
       }
     },
     {
@@ -5205,10 +5207,10 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 292,
+      "files": 517,
       "roles": {
         "asset": 2,
-        "config": 193,
+        "config": 418,
         "doc": 9,
         "other": 14,
         "source": 50,
