@@ -50,6 +50,11 @@
       "file": "apps/web/lib/services/infrastructure-allocation-service.ts",
       "migration": 440,
       "reason": "Infrastructure allocation groups Free usage by free_daily_usage_reservations.feature. Apply 0440 before this code reaches production, or the allocation query fails on the missing column."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 441,
+      "reason": "Account erasure deletes the plan breaker's per-account rows (managed_usage_plan_breaker_holds, managed_usage_plan_daily_accounts). Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing tables."
     }
   ]
 }
