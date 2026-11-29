@@ -37,6 +37,7 @@ import {
   freeQuotaFixtureNow,
   servableFreeQuotaOfferings,
 } from '@/test/free-quota-fixtures';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 type ScanModule0 = typeof import('@/lib/server/key-value');
 type ScanModule1 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule2 = typeof import('@/lib/managed-compute-gate');
@@ -63,7 +64,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  ...(await importOriginal<FreeUsageProgramModule>()),
   // The Free program's decisions run against Postgres in
   // free-usage-program.live.test.ts; here the account is in the cohort.
   freeFeatureAdmission: vi.fn(async () => ({
