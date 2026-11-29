@@ -65,6 +65,7 @@ describe('/api/finance/stock-chart', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     vi.stubGlobal('fetch', mocks.fetch);
     mocks.withRateLimit.mockResolvedValue(null);
     mocks.getClerkAuthUser.mockResolvedValue({ userId: 'user-1' });

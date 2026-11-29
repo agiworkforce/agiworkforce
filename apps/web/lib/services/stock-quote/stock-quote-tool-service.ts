@@ -21,17 +21,21 @@ export function isStockQuoteTool(name: string): boolean {
   return name === STOCK_QUOTE_TOOL_NAME;
 }
 
+export const FMP_DISPLAY_LICENSE_ENV = 'AGI_FMP_DISPLAY_LICENSE';
+
 /**
- * FMP_API_KEY selects Financial Modeling Prep. Without a key, AGI_STOCK_SAMPLE=1
- * gives made-up sample prices for development and QA, never on a production
- * deployment. Otherwise there is no provider and the tool is not offered.
+ * FMP's individual plans forbid showing its data to anyone else, so the key alone never
+ * turns the provider on: AGI_FMP_DISPLAY_LICENSE=1 records that a commercial display
+ * licence is held and is set only after one is. Without the licence, AGI_STOCK_SAMPLE=1
+ * gives made-up sample prices for development and QA, never on a production deployment.
+ * Otherwise there is no provider and the tool is not offered.
  */
 export function resolveStockQuoteProvider(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): StockQuoteProvider | null {
   const key = env['FMP_API_KEY'];
-  if (key) return createFmpStockProvider(key, fetchImpl);
+  if (key && env[FMP_DISPLAY_LICENSE_ENV] === '1') return createFmpStockProvider(key, fetchImpl);
   if (env['AGI_STOCK_SAMPLE'] === '1' && env['VERCEL_ENV'] !== 'production') {
     return createSampleStockProvider();
   }
