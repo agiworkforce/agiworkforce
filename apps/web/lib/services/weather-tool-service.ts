@@ -301,18 +301,23 @@ interface ProviderForecast {
   partialFirstDay: boolean;
 }
 
-/** The first provider in the chain that answers. A failure falls to the next, never to memory. */
+/**
+ * The first provider in the chain that answers. Each gets its own deadline, so one that hangs
+ * falls through to the next, and a failure never falls through to memory. Only the caller's own
+ * cancellation ends the chain.
+ */
 async function forecast(
   place: GeocodeResult,
   days: number,
   units: 'celsius' | 'fahrenheit',
   setup: WeatherSetup,
-  signal: AbortSignal,
+  callerSignal: AbortSignal | undefined,
   fetchImpl: typeof fetch,
   now: () => Date,
 ): Promise<ProviderForecast> {
   let lastError: unknown = new Error('no weather provider is configured');
   for (const provider of setup.forecastChain) {
+    const signal = requestSignal(callerSignal);
     try {
       if (provider === 'open-meteo' && setup.openMeteo) {
         return {
@@ -328,7 +333,7 @@ async function forecast(
         };
       }
     } catch (error) {
-      if (signal.aborted) throw error;
+      if (callerSignal?.aborted) throw error;
       lastError = error;
     }
   }
@@ -817,14 +822,14 @@ export async function executeWeatherTool(
   }
   const fetchImpl = context.fetchImpl ?? fetch;
   const now = context.now ?? (() => new Date());
-  const signal = requestSignal(context.signal);
+  const geocodeSignal = requestSignal(context.signal);
   const { location } = input.data;
   const days = input.data.days ?? DEFAULT_DAYS;
   const focusDates = input.data.focus_dates ?? [];
 
   let place: GeocodeResult | null;
   try {
-    place = await geocode(location, setup, signal, env, fetchImpl);
+    place = await geocode(location, setup, geocodeSignal, env, fetchImpl);
   } catch {
     return {
       ok: false,
@@ -843,7 +848,7 @@ export async function executeWeatherTool(
 
   let report: WeatherReport;
   try {
-    const answered = await forecast(place, days, units, setup, signal, fetchImpl, now);
+    const answered = await forecast(place, days, units, setup, context.signal, fetchImpl, now);
     report = buildWeatherReport(place, answered.forecast, units, focusDates, {
       provider: answered.provider,
       partialToday: answered.partialFirstDay,
