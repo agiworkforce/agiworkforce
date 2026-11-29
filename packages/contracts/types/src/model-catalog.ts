@@ -18,6 +18,7 @@
  *   - apps/mobile/ (via API responses)
  */
 
+import type { ImageGenerationMetadata } from './image-generation';
 import modelsCatalogJson from './models.json' with { type: 'json' };
 
 export type ProviderOfferingCategory = 'chat' | 'image' | 'video' | 'audio' | 'embedding';
@@ -686,6 +687,8 @@ export interface ModelMetadata {
   sessionPerMinuteCost?: number;
   imageApi?: 'gemini' | 'imagen' | 'openai' | 'stability';
   imageOutputMimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
+  /** Per execution path, what the image model documents and what AGI offers. See `image-generation.ts`. */
+  imageGeneration?: ImageGenerationMetadata;
   videoPerSecondCost?: number;
   videoPerSecondCostByResolution?: Partial<Record<'480p' | '720p' | '1080p' | '4k', number>>;
   videoGeneration?: VideoGenerationMetadata;
