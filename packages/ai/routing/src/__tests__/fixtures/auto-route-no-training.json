@@ -298,6 +298,7 @@
   "no_training_explicit|grok-4.7|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|kimi-k3|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|minimax-m3|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
+  "no_training_explicit|minimax-m3.1-flash|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|openrouter-auto|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|openrouter-auto-beta|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|or-aion-labs-aion-2-0|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",

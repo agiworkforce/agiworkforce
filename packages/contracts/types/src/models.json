@@ -1,7 +1,13 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-28",
+  "lastUpdated": "2026-11-29",
   "verificationLog": [
+    {
+      "date": "2026-11-29",
+      "verifiedBy": "owner-decision-2026-11-29-availability",
+      "status": "ADDITION",
+      "notes": "Added minimax-m3.1-flash, a registered model with one managed route, OpenRouter inference-net/fp4/us pinned with fallbacks off at fp4 quantization, and a customer-key MiniMax route. The managed route's commercial status is blocked, like MiniMax M3's, until the owner confirms the licence notice and attribution; flipping that one status turns the model on. The pinned endpoint is on OpenRouter's public zero-data-retention endpoint list (https://openrouter.ai/api/v1/endpoints/zdr, read 2026-11-29), so it is compatible with the deny data-collection policy a zero-retention workspace sends. MiniMax M3 stays customer-key only. No provider call was made."
+    },
     {
       "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-image-models",
@@ -4175,6 +4181,51 @@
         "stage": "registered",
         "stagedOn": "2026-09-05",
         "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
+      }
+    },
+    "minimax-m3.1-flash": {
+      "id": "minimax-m3.1-flash",
+      "apiModelId": "MiniMax-M3.1-Flash",
+      "openRouterSlug": "minimax/minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "provider": "minimax",
+      "developer": "minimax",
+      "modelType": "reasoning",
+      "inputModalities": ["text"],
+      "contextWindow": 1000000,
+      "inputCost": 0.15,
+      "outputCost": 0.6,
+      "cached_input": 0.015,
+      "capabilities": {
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "json": true,
+        "thinking": true,
+        "computerUse": false,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": false,
+        "research": false,
+        "codeExecution": false,
+        "caching": true
+      },
+      "speed": "fast",
+      "quality": "excellent",
+      "qualityTier": "fast",
+      "bestFor": ["Agentic Tasks", "Coding", "Open-Weight Deployment"],
+      "description": "Fast open-weight model for agentic work.",
+      "released": "October 2026",
+      "deprecation_date": null,
+      "pricingNote": "Priced from the OpenRouter endpoint inference-net/fp4/us, which listed $0.15 input, $0.60 output and $0.015 cache read per million tokens, a 1,000,000-token context and 524,288 output tokens on 2026-11-29 (https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints); six other hosts listed the same rates. No cache-write fee is listed, and none is modelled. The endpoint lists reasoning, tools, tool choice, response format and structured outputs; the endpoint data has no streaming field, and streaming is carried from every OpenRouter chat endpoint streaming. The model accepts image and video input on OpenRouter's model listing, but input stays text only until the pinned endpoint's image input is checked. The MiniMax Community License (read 2026-11-29 at huggingface.co/MiniMaxAI/MiniMax-M3/raw/main/LICENSE, which M3.1 Flash shares) allows hosted commercial use if a 'Built with MiniMax M3' notice is displayed on a related website and a one-time notice is sent to api@minimax.io while revenue is under $20M a year. Neither is done, so the managed route stays blocked until the owner confirms both; changing that route's commercialStatus to authorized_marketplace in model-routes.json turns the model on. The direct MiniMax route's model id follows MiniMax's naming for M3 and was not called.",
+      "openWeight": true,
+      "maxOutputTokens": 524288,
+      "tierPolicy": { "minTier": "pro" },
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-11-29",
+        "source": "https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints"
       }
     },
     "or-aion-labs-aion-2-0": {
