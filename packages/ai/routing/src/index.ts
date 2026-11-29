@@ -96,6 +96,16 @@ export type {
   RoutePreviewScoreFactors,
 } from './auto';
 export { getAutoCapabilityEnvelope } from './auto-capability-envelope';
+export {
+  resolveByokAvailability,
+  resolveLocalAvailability,
+  resolveManagedAvailability,
+  resolveModelAvailability,
+  type ModeAvailability,
+  type ModelAvailabilityAnswer,
+  type ModelAvailabilityInput,
+  type ModelAvailabilityReason,
+} from './model-availability';
 export { resolveFreeAutoRoute } from './free-auto';
 export type {
   FreeAutoCandidate,

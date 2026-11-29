@@ -288,7 +288,6 @@ import {
   getEconomyFallbackModels,
   getModelMetadataById,
   getModelRegistryFacts,
-  getMinimumRequiredTier,
   getModelReasoning,
   clampEffortToEntitlement,
   clampReasoningEffort,
@@ -344,12 +343,14 @@ import {
   buildRoutingDecisionTrace,
   developerJurisdictionAllowed,
   resolveAutoRoute,
+  resolveManagedAvailability,
   runtimeProfileImplementsTask,
   speedFirstSlots,
   taskFamilyRoutingStageEnabled,
 } from '@agiworkforce/routing';
 import type {
   AutoRouteDecision,
+  AutoRoutingRequest,
   RoutingAttachment,
   RoutingRuntimeState,
   RoutingTaskType,
@@ -3506,13 +3507,35 @@ export function autoModelMove(
   return { movedFromModel: priorModelKey, movedReason: routeDecision.reason ?? null };
 }
 
+function modelNotAvailableInRegionResponse(): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_not_available_in_region',
+      },
+    },
+    { status: 403 },
+  );
+}
+
 /**
- * A model the caller named that only a higher plan includes. A model no plan
- * includes, because AGI Cloud has no route it may serve it on, is said to be
- * that instead: naming a plan there sent an Ultra account to upgrade to Premium.
+ * A model the caller named that only a higher plan includes. The plan is named
+ * only when the shared availability resolver, asked the same routing request at
+ * the model's plan floor, would serve it there, which is the same answer the
+ * picker shows. A model no plan serves is said to be that instead, and one that
+ * runs only outside the region says so: naming a plan there sent an Ultra
+ * account to upgrade to Premium.
  */
-function modelNotOnPlanResponse(model: string): NextResponse {
-  const floor = getMinimumRequiredTier(model);
+function modelNotOnPlanResponse(model: string, routingRequest: AutoRoutingRequest): NextResponse {
+  const { selection, ...managedRequest } = routingRequest;
+  const managed = resolveManagedAvailability({
+    modelKey: selection && !isAutoModeModelId(selection) ? selection : model,
+    managedRequest,
+  });
+  if (managed.reason === 'region') return modelNotAvailableInRegionResponse();
+  const floor = managed.reason === 'plan' ? managed.minimumPlan : null;
   if (floor === null) {
     return NextResponse.json(
       {
@@ -5733,19 +5756,7 @@ async function processAdmittedRequest(
         : modelMayTrainRefusal(healthSpacePromise, googleUserDataPromise);
     }
     if (routeDecision.code === 'model_not_available_in_region') {
-      return {
-        ok: false,
-        response: NextResponse.json(
-          {
-            error: {
-              message: MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE,
-              type: 'invalid_request_error',
-              code: 'model_not_available_in_region',
-            },
-          },
-          { status: 403 },
-        ),
-      };
+      return { ok: false, response: modelNotAvailableInRegionResponse() };
     }
     // Routing refuses a named model the plan does not include before the plan
     // check below runs, so name the plan here rather than a generic refusal.
@@ -5756,7 +5767,10 @@ async function processAdmittedRequest(
       !isAutoModeModelId(requestedModel) &&
       !checkModelTierAccess(chatRequest.model, subscription.plan_tier)
     ) {
-      return { ok: false, response: modelNotOnPlanResponse(chatRequest.model) };
+      return {
+        ok: false,
+        response: modelNotOnPlanResponse(chatRequest.model, baseRoutingRequest),
+      };
     }
     logger.warn(
       {
@@ -6142,7 +6156,7 @@ async function processAdmittedRequest(
   ) {
     return {
       ok: false,
-      response: modelNotOnPlanResponse(chatRequest.model),
+      response: modelNotOnPlanResponse(chatRequest.model, baseRoutingRequest),
     };
   }
 

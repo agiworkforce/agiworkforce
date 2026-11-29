@@ -17,6 +17,7 @@ import {
 } from '@/lib/billing/credit-estimates';
 import { ProviderLogo } from './ProviderLogo';
 import { FREE_MODEL_PROMOTION_PICKER_LABEL } from '@features/chat/lib/free-model-promotion-copy';
+import { unavailableReasonLabel } from '@features/models/lib/model-presentation';
 
 const FAVOURITES_RAIL_KEY = 'favourites';
 const FAVOURITES_RAIL_LABEL = 'Favourites';
@@ -452,9 +453,14 @@ export function ModelCatalogue({
       ? isEnvironmentLocked(entry.requiresEnvironment)
       : { locked: false };
     const planLocked = !entry.admitted;
+    const unavailable = unavailableReasonLabel(entry);
     const notOffered = isSelectable ? !isSelectable(entry.id) : false;
     const hardLocked =
-      comingSoon || environment.locked || entry.temporarilyUnavailable || notOffered;
+      comingSoon ||
+      environment.locked ||
+      entry.temporarilyUnavailable ||
+      notOffered ||
+      unavailable !== null;
     const locked = planLocked || hardLocked;
     const pricedInCredits =
       !temporarilyFree(entry) && !entry.freePool && (messageCredits.get(entry.id) ?? null) !== null;
@@ -472,22 +478,26 @@ export function ModelCatalogue({
               ? COMING_SOON_TAG_LABEL
               : entry.temporarilyUnavailable
                 ? UNAVAILABLE_TEXT
-                : notOffered
-                  ? NOT_OFFERED_TEXT
-                  : environment.reason
+                : unavailable
+                  ? unavailable
+                  : notOffered
+                    ? NOT_OFFERED_TEXT
+                    : environment.reason
           }
           aria-label={
             comingSoon
               ? `${entry.displayName} - ${COMING_SOON_TAG_LABEL}`
               : entry.temporarilyUnavailable
                 ? `${entry.displayName} - ${UNAVAILABLE_TEXT}`
-                : environment.locked
-                  ? `${entry.displayName} - ${environment.reason ?? ENVIRONMENT_TAG_LABEL}`
-                  : notOffered
-                    ? `${entry.displayName} - ${NOT_OFFERED_TEXT}`
-                    : planLocked && entry.minimumPlanLabel
-                      ? `${entry.displayName} - Upgrade to use, ${entry.minimumPlanLabel}`
-                      : [entry.displayName, stageLabel, costLabel].filter(Boolean).join(', ')
+                : unavailable
+                  ? `${entry.displayName} - ${unavailable}`
+                  : environment.locked
+                    ? `${entry.displayName} - ${environment.reason ?? ENVIRONMENT_TAG_LABEL}`
+                    : notOffered
+                      ? `${entry.displayName} - ${NOT_OFFERED_TEXT}`
+                      : planLocked && entry.minimumPlanLabel
+                        ? `${entry.displayName} - Upgrade to use, ${entry.minimumPlanLabel}`
+                        : [entry.displayName, stageLabel, costLabel].filter(Boolean).join(', ')
           }
           onClick={() => {
             if (hardLocked) return;
@@ -566,7 +576,12 @@ export function ModelCatalogue({
                 {UNAVAILABLE_TEXT}
               </span>
             )}
-            {notOffered && !comingSoon && !entry.temporarilyUnavailable && (
+            {unavailable && !comingSoon && !entry.temporarilyUnavailable && (
+              <span className={`${TAG_CLASS} whitespace-nowrap bg-muted/50 text-muted-foreground`}>
+                {unavailable}
+              </span>
+            )}
+            {notOffered && !unavailable && !comingSoon && !entry.temporarilyUnavailable && (
               <span className={`${TAG_CLASS} whitespace-nowrap bg-muted/50 text-muted-foreground`}>
                 {NOT_OFFERED_TEXT}
               </span>
