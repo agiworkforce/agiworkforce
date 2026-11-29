@@ -2005,7 +2005,7 @@ export function ComposerApprovalModeControl({ disabled = false }: { disabled?: b
           }
           title={applied?.hint}
           className={cn(
-            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
+            'flex h-8 min-h-0 shrink-0 items-center gap-1 rounded-full px-[var(--chat-composer-control-pad-x)] text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground sm:h-9 sm:text-sm pointer-coarse:min-h-11',
             (disabled || state === null) && 'cursor-not-allowed opacity-50',
           )}
         >

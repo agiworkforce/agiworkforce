@@ -4,6 +4,7 @@ import { signIn } from './qa-capability-harness';
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'mobile', width: 390, height: 844 },
+  { name: 'narrow phone', width: 375, height: 667 },
 ] as const;
 
 interface ComposerGeometry {
@@ -102,4 +103,44 @@ test('composer options expose labelled groups without nested menus', async ({ pa
   await expect(dialog.getByRole('group', { name: 'Connectors' })).toBeVisible();
   await expect(dialog.getByRole('group', { name: 'Plugins' })).toBeVisible();
   await expect(dialog.locator('[role="menu"]')).toHaveCount(0);
+});
+
+test('the footer row is inset to the card content and never wraps', async ({ page }) => {
+  await signIn(page);
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/chat', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+
+    const edges = await page.evaluate(() => {
+      const left = (node: Element | null) => node?.getBoundingClientRect().left ?? NaN;
+      const right = (node: Element | null) => node?.getBoundingClientRect().right ?? NaN;
+      const iconOf = (node: Element | null) => node?.querySelector('svg') ?? null;
+      const footer = document.querySelector('.chat-composer-footer');
+      const plus = document.querySelector('#chat-composer .chat-composer-card-controls button');
+      const project = footer?.querySelector(
+        '[data-testid="composer-work-bar"] button, [data-testid="composer-project-tab"] button',
+      );
+      const approvals = footer?.querySelector('[data-testid="composer-approval-mode"]');
+      const send = document.querySelector('#chat-composer .chat-composer-send button:last-child');
+      const chevrons = approvals?.querySelectorAll('svg');
+      return {
+        plusIconLeft: left(iconOf(plus ?? null)),
+        projectIconLeft: left(iconOf(project ?? null)),
+        chevronRight: right(chevrons ? (chevrons[chevrons.length - 1] ?? null) : null),
+        sendRight: right(send ?? null),
+        footerHeight: footer?.getBoundingClientRect().height ?? NaN,
+        footerScrollWidth: footer?.scrollWidth ?? NaN,
+        footerClientWidth: footer?.clientWidth ?? NaN,
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+
+    expect(Math.abs(edges.projectIconLeft - edges.plusIconLeft), viewport.name).toBeLessThanOrEqual(
+      1,
+    );
+    expect(Math.abs(edges.chevronRight - edges.sendRight), viewport.name).toBeLessThanOrEqual(1);
+    expect(edges.footerHeight, `${viewport.name} footer stays one row`).toBeLessThanOrEqual(44);
+    expect(edges.pageOverflow).toBeLessThanOrEqual(0);
+  }
 });
