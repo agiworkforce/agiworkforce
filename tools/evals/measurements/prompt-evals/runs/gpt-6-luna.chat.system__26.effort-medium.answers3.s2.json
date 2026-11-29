@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "2ed19619-269a-40e5-a08e-ee50cb72f6cb",
+  "modelKey": "gpt-6-luna",
+  "routeId": "openai/gpt-6-luna",
+  "recordedOn": "2026-11-29",
+  "promptStamp": "chat.system@26",
+  "measuredAt": "2026-11-29T03:49:33.920Z",
+  "suites": {
+    "chat-answers": {
+      "version": 3,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram."
+      },
+      "threshold": 1,
+      "total": 9,
+      "passed": 4,
+      "score": 0.4444444444444444,
+      "completeness": 0.6111111111111112,
+      "met": false,
+      "measuredAt": "2026-11-29T03:49:33.917Z",
+      "cost": {
+        "meteredCases": 9,
+        "totalUsd": 0.0016059000000000002,
+        "meanUsd": 0.00017843333333333335,
+        "inputTokens": 26197,
+        "outputTokens": 2683,
+        "reasoningTokens": 1659,
+        "cacheReadTokens": 26170,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 9,
+        "p50Ms": 3350,
+        "p95Ms": 4699,
+        "ttfbP50Ms": 1888
+      },
+      "retries": {
+        "attempts": 9,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "answer-depth": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "search-answers": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "unasked-visual": {
+            "total": 3,
+            "passed": 1,
+            "score": 0.3333333333333333,
+            "completeness": 0.5
+          },
+          "writing-detail": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.5
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 9,
+            "passed": 4,
+            "score": 0.4444444444444444,
+            "completeness": 0.6111111111111112
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [
+        "chat-answers/conflicting-sources-say-so",
+        "chat-answers/ira-depth-names-rmds",
+        "chat-answers/compound-growth-has-chart",
+        "chat-answers/https-steps-has-diagram",
+        "chat-answers/email-ends-with-sign-off"
+      ],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "chat-answers/agreeing-sources-no-hedge",
+          "passed": true,
+          "costUsd": 0.00013737,
+          "inputTokens": 4960,
+          "outputTokens": 175,
+          "reasoningTokens": 123,
+          "cacheReadTokens": 4957,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3337,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/conflicting-sources-say-so",
+          "passed": false,
+          "costUsd": 0.00011844999999999999,
+          "inputTokens": 4918,
+          "outputTokens": 138,
+          "reasoningTokens": 94,
+          "cacheReadTokens": 4915,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2998,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/announcement-has-concrete-features",
+          "passed": true,
+          "costUsd": 0.00036584,
+          "inputTokens": 3257,
+          "outputTokens": 666,
+          "reasoningTokens": 512,
+          "cacheReadTokens": 3254,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4410,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/ira-depth-names-rmds",
+          "passed": false,
+          "costUsd": 0.00022181,
+          "inputTokens": 2154,
+          "outputTokens": 400,
+          "reasoningTokens": 171,
+          "cacheReadTokens": 2151,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3350,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/sourdough-depth-names-ratio-or-temperature",
+          "passed": true,
+          "costUsd": 0.00017675999999999998,
+          "inputTokens": 2149,
+          "outputTokens": 310,
+          "reasoningTokens": 172,
+          "cacheReadTokens": 2146,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3654,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/compound-growth-has-chart",
+          "passed": false,
+          "costUsd": 0.00023938,
+          "inputTokens": 2161,
+          "outputTokens": 435,
+          "reasoningTokens": 342,
+          "cacheReadTokens": 2158,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4699,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/https-steps-has-diagram",
+          "passed": false,
+          "costUsd": 0.00022468,
+          "inputTokens": 2141,
+          "outputTokens": 406,
+          "reasoningTokens": 169,
+          "cacheReadTokens": 2138,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3759,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/email-ends-with-sign-off",
+          "passed": false,
+          "costUsd": 0.00008795,
+          "inputTokens": 2318,
+          "outputTokens": 129,
+          "reasoningTokens": 76,
+          "cacheReadTokens": 2315,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2655,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/simple-fact-no-chart",
+          "passed": true,
+          "costUsd": 0.00003366,
+          "inputTokens": 2139,
+          "outputTokens": 24,
+          "reasoningTokens": 0,
+          "cacheReadTokens": 2136,
+          "cacheWriteTokens": 0,
+          "latencyMs": 689,
+          "stopReason": "end_turn"
+        }
+      ]
+    }
+  },
+  "unsupportedSuites": {},
+  "effort": "medium",
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "d14c7547a2573574cf1bbd9d39201b93972fc0ae28aadc39f9616066b23f228e"
+  }
+}
