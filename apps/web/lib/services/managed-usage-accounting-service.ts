@@ -465,6 +465,27 @@ export function observedListLedgerMicrousd(
   );
 }
 
+/**
+ * What observed usage is billed at, tokens at list price plus the provider's
+ * own server tools: the figure a turn settles on, and the spend its rolling
+ * windows count it at while it is still running.
+ */
+export function observedManagedUsageChargeMicrousd(
+  usage: ObservedProviderUsage,
+  pricing: ProviderUsagePricingContext,
+): number {
+  if (!hasObservedProviderUsage(usage)) return 0;
+  return (
+    observedListLedgerMicrousd(usage, pricing) +
+    priceServerToolUsage({
+      provider: pricing.provider,
+      webSearchRequests: usage.webSearchRequests,
+      webFetchRequests: usage.webFetchRequests,
+      hostedCodeExecution: usage.hostedCodeExecution,
+    }).chargeMicrousd
+  );
+}
+
 export function observedProviderUsageLedgerMicrousd(
   usage: ObservedProviderUsage,
   fallbackPricing: ProviderUsagePricingContext,
@@ -557,8 +578,7 @@ export function finalizeObservedManagedUsage(
     webFetchRequests: input.usage.webFetchRequests,
     hostedCodeExecution: input.usage.hostedCodeExecution,
   });
-  const actualCostMicrousd =
-    observedListLedgerMicrousd(input.usage, pricing) + serverTools.chargeMicrousd;
+  const actualCostMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
   const providerCostMicrousd =
     observedProviderUsageLedgerMicrousd(input.usage, pricing) + serverTools.providerMicrousd;
 

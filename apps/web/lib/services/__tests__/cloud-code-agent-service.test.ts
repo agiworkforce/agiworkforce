@@ -128,7 +128,7 @@ async function runTurn(options: {
   steps?: number;
 }) {
   vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (input) => {
-    await input.onStepCommitted?.(0);
+    await input.onStepCommitted?.(0, options.turnUsage ?? NO_USAGE);
     return {
       stopReason: options.stopReason ?? 'done',
       stepsUsed: options.steps ?? 1,
