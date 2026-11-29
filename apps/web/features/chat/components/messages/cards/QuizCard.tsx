@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { QuizCardBody, QuizQuestion } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 
@@ -13,10 +13,24 @@ function correctText(question: QuizQuestion): string {
   return question.options.find((option) => option.id === question.correctOptionId)?.text ?? '';
 }
 
-function QuizMode({ body }: { body: QuizCardBody }) {
+interface QuizProgress {
+  index: number;
+  setIndex: Dispatch<SetStateAction<number>>;
+  answers: Record<string, string>;
+  setAnswers: Dispatch<SetStateAction<Record<string, string>>>;
+  hintShown: boolean;
+  setHintShown: Dispatch<SetStateAction<boolean>>;
+}
+
+function useQuizProgress(): QuizProgress {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [hintShown, setHintShown] = useState(false);
+  return { index, setIndex, answers, setAnswers, hintShown, setHintShown };
+}
+
+function QuizMode({ body, progress }: { body: QuizCardBody; progress: QuizProgress }) {
+  const { index, setIndex, answers, setAnswers, hintShown, setHintShown } = progress;
   const total = body.questions.length;
   const finished = index >= total;
   const score = body.questions.filter((q) => answers[q.id] === q.correctOptionId).length;
@@ -78,12 +92,16 @@ function QuizMode({ body }: { body: QuizCardBody }) {
               type="button"
               role="radio"
               aria-checked={isChosen}
-              disabled={answered}
+              aria-disabled={answered}
               data-testid={`quiz-option-${option.id}`}
-              onClick={() => setAnswers((prev) => ({ ...prev, [question.id]: option.id }))}
+              onClick={() => {
+                if (answered) return;
+                setAnswers((prev) => ({ ...prev, [question.id]: option.id }));
+              }}
               className={cn(
                 'min-h-11 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                 !answered && 'border-[var(--chat-border)] hover:bg-[var(--chat-border)]',
+                answered && 'cursor-default',
                 answered &&
                   isCorrect &&
                   'border-[var(--chat-success-text)] text-[color:var(--chat-success-text)]',
@@ -157,9 +175,21 @@ function QuizMode({ body }: { body: QuizCardBody }) {
   );
 }
 
-function FlashcardMode({ body }: { body: QuizCardBody }) {
+interface FlashcardProgress {
+  index: number;
+  setIndex: Dispatch<SetStateAction<number>>;
+  flipped: boolean;
+  setFlipped: Dispatch<SetStateAction<boolean>>;
+}
+
+function useFlashcardProgress(): FlashcardProgress {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  return { index, setIndex, flipped, setFlipped };
+}
+
+function FlashcardMode({ body, progress }: { body: QuizCardBody; progress: FlashcardProgress }) {
+  const { index, setIndex, flipped, setFlipped } = progress;
   const total = body.questions.length;
   const question = body.questions[index]!;
   const go = (next: number) => {
@@ -174,7 +204,6 @@ function FlashcardMode({ body }: { body: QuizCardBody }) {
       <button
         type="button"
         data-testid="flashcard"
-        aria-label={flipped ? 'Show the question' : 'Show the answer'}
         onClick={() => setFlipped((f) => !f)}
         className="mt-2 flex min-h-40 w-full flex-col items-center justify-center rounded-xl border border-[var(--chat-border)] p-4 text-center transition-colors hover:bg-[var(--chat-border)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
       >
@@ -185,6 +214,9 @@ function FlashcardMode({ body }: { body: QuizCardBody }) {
             </span>
             <span className="mt-2 text-sm text-[color:var(--chat-text-secondary)]">
               {question.explanation}
+            </span>
+            <span className="mt-3 text-xs text-[color:var(--chat-text-muted)]">
+              Select to turn back
             </span>
           </>
         ) : (
@@ -198,6 +230,9 @@ function FlashcardMode({ body }: { body: QuizCardBody }) {
           </>
         )}
       </button>
+      <p role="status" className="sr-only">
+        {flipped ? `Answer: ${correctText(question)}. ${question.explanation}` : ''}
+      </p>
       <div className="mt-3 flex justify-between">
         <button
           type="button"
@@ -220,6 +255,8 @@ function FlashcardMode({ body }: { body: QuizCardBody }) {
 
 export function QuizCard({ body }: { body: QuizCardBody }) {
   const [mode, setMode] = useState<Mode>(body.initialMode);
+  const quizProgress = useQuizProgress();
+  const flashcardProgress = useFlashcardProgress();
   return (
     <section
       aria-label={body.title}
@@ -256,7 +293,11 @@ export function QuizCard({ body }: { body: QuizCardBody }) {
           ))}
         </div>
       </header>
-      {mode === 'quiz' ? <QuizMode body={body} /> : <FlashcardMode body={body} />}
+      {mode === 'quiz' ? (
+        <QuizMode body={body} progress={quizProgress} />
+      ) : (
+        <FlashcardMode body={body} progress={flashcardProgress} />
+      )}
     </section>
   );
 }

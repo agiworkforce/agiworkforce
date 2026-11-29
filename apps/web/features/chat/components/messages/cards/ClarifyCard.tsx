@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { Spinner } from '@agiworkforce/ui';
 import { Check } from '@agiworkforce/icons';
 import type {
@@ -18,7 +18,26 @@ export interface ClarifyCardContext {
   onRespond?: (cardId: string, payload: InteractiveCardResponsePayload) => void;
   submitting?: boolean;
   submissionError?: string;
+  /** Why a reply cannot be sent right now, as the other interactive cards show it. */
+  sendBlockedReason?: string;
 }
+
+const NOT_ANSWERABLE_HERE = 'Answering is not available in this view.';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]';
+const OPTION_BUTTON = cn(
+  'flex min-h-9 w-full flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start text-sm transition-colors motion-reduce:transition-none pointer-coarse:min-h-11',
+  FOCUS_RING,
+);
+const PRIMARY_BUTTON = cn(
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--chat-accent-primary)] px-3 text-sm font-medium text-[var(--chat-accent-on-primary)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
+  FOCUS_RING,
+);
+const TEXT_BUTTON = cn(
+  'inline-flex min-h-9 items-center rounded-xl px-3 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
+  FOCUS_RING,
+);
 
 interface ClarifyCardProps {
   card: InteractiveCard;
@@ -41,6 +60,7 @@ function describeAnswer(answer: ClarifyAnswer | undefined): string {
 
 export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(body.questions));
+  const idBase = useId();
 
   const isPending = body.state.status === 'pending';
   const interactive = isPending && ctx.canRespond && typeof ctx.onRespond === 'function';
@@ -98,6 +118,7 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
     });
   }, [body.questions, card.cardId, ctx, draft]);
 
+  const blockedId = `${idBase}-blocked`;
   const dismiss = useCallback(() => {
     ctx.onRespond?.(card.cardId, { kind: 'dismiss' });
   }, [card.cardId, ctx]);
@@ -118,7 +139,7 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
       </p>
 
       {body.state.status === 'expired' && (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           These questions are no longer answerable
           {body.state.reason === 'checkpoint_gone'
             ? ': the turn that asked them has ended.'
@@ -129,7 +150,7 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
       )}
 
       {body.state.status === 'dismissed' && (
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           You answered in your own words instead.
         </p>
       )}
@@ -140,8 +161,13 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
           const settled = answersById.get(question.id);
 
           return (
-            <div key={question.id} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline gap-2">
+            <div
+              key={question.id}
+              role="group"
+              aria-labelledby={`${idBase}-${question.id}`}
+              className="flex flex-col gap-1.5"
+            >
+              <div className="flex items-baseline gap-2" id={`${idBase}-${question.id}`}>
                 <span className="rounded-compact bg-[var(--chat-surface-base)] px-1.5 py-0.5 text-caption font-medium text-muted-foreground">
                   {question.header}
                 </span>
@@ -152,7 +178,7 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
                 <p className="text-sm text-muted-foreground">{describeAnswer(settled)}</p>
               ) : (
                 <>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {question.options.map((option) => {
                       const selected = entry.optionIds.includes(option.id);
                       return (
@@ -161,18 +187,41 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
                           type="button"
                           disabled={!interactive}
                           aria-pressed={selected}
+                          aria-labelledby={`${idBase}-${question.id}-${option.id}`}
+                          aria-describedby={
+                            [
+                              option.description
+                                ? `${idBase}-${question.id}-${option.id}-hint`
+                                : '',
+                              isPending && !interactive ? blockedId : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ') || undefined
+                          }
                           onClick={() => toggleOption(question, option.id)}
-                          title={option.description}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors',
+                            OPTION_BUTTON,
                             selected
                               ? 'border-[var(--chat-accent-primary)] bg-[var(--chat-accent-primary)]/10 text-foreground'
-                              : 'border-[var(--chat-border)] text-muted-foreground hover:text-foreground',
+                              : 'border-[var(--chat-border)] text-foreground hover:bg-[var(--chat-surface-base)]',
                             !interactive && 'cursor-default opacity-70',
                           )}
                         >
-                          {selected && <Check className="h-3 w-3" aria-hidden="true" />}
-                          {option.label}
+                          <span
+                            id={`${idBase}-${question.id}-${option.id}`}
+                            className="inline-flex items-center gap-1.5 font-medium"
+                          >
+                            {selected && <Check className="h-4 w-4" aria-hidden="true" />}
+                            {option.label}
+                          </span>
+                          {option.description ? (
+                            <span
+                              id={`${idBase}-${question.id}-${option.id}-hint`}
+                              className="text-sm text-muted-foreground"
+                            >
+                              {option.description}
+                            </span>
+                          ) : null}
                         </button>
                       );
                     })}
@@ -187,7 +236,10 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
                       onChange={(e) => setOtherText(question.id, e.target.value)}
                       placeholder="Something else…"
                       aria-label={`Other answer for ${question.header}`}
-                      className="mt-1 w-full rounded-md border border-[var(--chat-border)] bg-transparent px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground disabled:opacity-70"
+                      className={cn(
+                        'mt-1 min-h-9 w-full rounded-xl border border-[var(--chat-border)] bg-transparent px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground disabled:opacity-70 pointer-coarse:min-h-11',
+                        FOCUS_RING,
+                      )}
                     />
                   )}
                 </>
@@ -197,30 +249,31 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
         })}
       </div>
 
+      {isPending && !interactive ? (
+        <p id={blockedId} className="mt-3 text-sm text-muted-foreground" role="status">
+          {ctx.sendBlockedReason ?? NOT_ANSWERABLE_HERE}
+        </p>
+      ) : null}
+
       {interactive && (
         <div className="mt-3 flex items-center gap-2" aria-busy={submitting}>
           <button
             type="button"
             disabled={!canSubmit || submitting}
             onClick={submit}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--chat-accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--chat-accent-on-primary)] disabled:opacity-40"
+            className={PRIMARY_BUTTON}
           >
             {submitting ? <Spinner className="h-3 w-3" /> : null}
             {submitting ? 'Sending' : 'Send answers'}
           </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={dismiss}
-            className="rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
-          >
+          <button type="button" disabled={submitting} onClick={dismiss} className={TEXT_BUTTON}>
             I'll just type it
           </button>
         </div>
       )}
 
       {interactive && ctx.submissionError && (
-        <p className="mt-2 text-xs text-[var(--chat-destructive-text)]" role="alert">
+        <p className="mt-2 text-sm text-[var(--chat-destructive-text)]" role="alert">
           {ctx.submissionError}
         </p>
       )}

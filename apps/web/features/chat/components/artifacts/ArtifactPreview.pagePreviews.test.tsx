@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ArtifactPreview, type ArtifactData } from './ArtifactPreview';
 import { useArtifactsStore } from '../../stores/artifacts-store';
 import { resetPagePreviewCache } from '../../hooks/use-page-previews';
@@ -226,5 +226,58 @@ describe('ArtifactPreview · rendered pages of a generated file', () => {
 
     await waitFor(() => expect(screen.getByTitle('Plan.pdf')).toBeInTheDocument());
     expect(screen.queryByTestId('rendered-pages')).toBeNull();
+  });
+
+  const openDownloadMenu = () =>
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Download artifact' }), {
+      key: 'Enter',
+    });
+
+  it('says the PDF and HTML of a rendered deck are made from its text, not the file', async () => {
+    stubFiles(MANIFEST);
+    seed('pptx');
+
+    showArtifact();
+    await screen.findByTestId('rendered-deck');
+    openDownloadMenu();
+
+    expect(screen.getByRole('menuitem', { name: 'Download text as PDF' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Download text as HTML' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Download as PDF' })).toBeNull();
+    expect(screen.queryByTestId('artifact-simplified-preview')).toBeNull();
+  });
+
+  it('keeps the plain labels for a deck that is its own source', () => {
+    stubFiles(MANIFEST);
+    seed('inline-deck');
+
+    showArtifact();
+    openDownloadMenu();
+
+    expect(screen.getByRole('menuitem', { name: 'Download as PDF' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Download as HTML' })).toBeInTheDocument();
+    expect(screen.queryByTestId('artifact-simplified-preview')).toBeNull();
+  });
+
+  it('labels the text view of a designed deck whose pages could not be rendered as simplified', async () => {
+    stubFiles({ pages: [], totalPages: 0, sandboxMade: true });
+    seed('pptx');
+
+    showArtifact();
+
+    await waitFor(() => expect(screen.getByTestId('presentation-workspace')).toBeInTheDocument());
+    expect(await screen.findByTestId('artifact-simplified-preview')).toHaveTextContent(
+      'Simplified preview',
+    );
+  });
+
+  it('does not call the text view of a deck the simple builder made simplified', async () => {
+    stubFiles({ pages: [], totalPages: 0, sandboxMade: false });
+    seed('pptx');
+
+    showArtifact();
+
+    await waitFor(() => expect(screen.getByTestId('presentation-workspace')).toBeInTheDocument());
+    expect(screen.queryByTestId('artifact-simplified-preview')).toBeNull();
   });
 });

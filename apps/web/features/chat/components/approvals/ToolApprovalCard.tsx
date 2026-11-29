@@ -21,7 +21,7 @@ import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import type { ToolApprovalDecision } from '@/lib/hooks/useChatStream';
 
-const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
+export const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
   low: 'text-muted-foreground',
   medium: 'text-warning-text',
   high: 'text-danger-text',
