@@ -408,6 +408,7 @@ import {
 import {
   addToolSpend,
   accumulateObservedProviderUsage,
+  observedManagedUsageChargeMicrousd,
   createObservedProviderUsage,
   mergeObservedProviderUsage,
   observedTurnCost,
@@ -7714,6 +7715,10 @@ export async function* runToolLoop(
             estimatedCostMicrousd: estimateMicrousdOf(processed),
             planTier: processed.subscriptionTier ?? '',
             isFlagship: processed.isFlagshipRequest,
+            observedCostMicrousd: observedManagedUsageChargeMicrousd(observedUsage, {
+              provider: processed.provider,
+              model: processed.chatRequest.model,
+            }),
           });
         } catch (err) {
           if (err instanceof ManagedUsageRequestError) {

@@ -313,6 +313,46 @@ async function queryOne(
 }
 
 /**
+ * Whether the database counts an in-flight request at its recorded spend
+ * (0429). Code runs against 0425 and against 0429+, so it asks rather than
+ * assumes: without 0429 a parent key is not sent and no spend is recorded, and
+ * the 0420 admission (every hold counts) applies. A positive answer is kept for
+ * the process; a negative or failed probe is asked again after a minute, so an
+ * applied migration is picked up without a deploy.
+ */
+const RECORD_SPEND_PROCEDURE =
+  'public.record_managed_usage_observed_cost_microusd(text,text,text,text,bigint)';
+const LEDGER_PROBE_RETRY_MS = 60_000;
+let ledgerSpendProbe: { recordsSpend: boolean; checkedAt: number } | null = null;
+
+async function ledgerRecordsSpend(db: DatabaseAdapter): Promise<boolean> {
+  if (ledgerSpendProbe?.recordsSpend) return true;
+  if (ledgerSpendProbe && Date.now() - ledgerSpendProbe.checkedAt < LEDGER_PROBE_RETRY_MS) {
+    return false;
+  }
+  let recordsSpend = false;
+  try {
+    const [row] = await db.query<{ records_spend: boolean | null }>(
+      'select to_regprocedure($1) is not null as records_spend',
+      [RECORD_SPEND_PROCEDURE],
+    );
+    recordsSpend = row?.records_spend === true;
+  } catch (error) {
+    logger.warn(
+      { error, code: databaseErrorCode(error) },
+      '[managed-usage] ledger schema probe failed; every hold counts against the rolling windows',
+    );
+  }
+  ledgerSpendProbe = { recordsSpend, checkedAt: Date.now() };
+  return recordsSpend;
+}
+
+/** Test seam: forget the probed ledger schema. */
+export function resetManagedUsageLedgerProbeForTests(): void {
+  ledgerSpendProbe = null;
+}
+
+/**
  * The organization whose spend cap binds this turn.
  *
  * The caller's scoped organization is null on a personal-scope request, which
@@ -764,7 +804,7 @@ export async function reserveManagedUsageRequest(
     funding?: 'plan' | 'extra_usage';
     /** The app whose page made this call; its calls and spend are capped per app as well. */
     artifactSubject?: ArtifactRuntimeUsageSubject;
-    /** The in-flight request this one runs inside; its own hold is not counted against this one's rolling windows. */
+    /** The in-flight request this one runs inside; once it has recorded its spend, the rolling windows count it at that spend instead of its holds. */
     parentIdempotencyKey?: string;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageRequestReservation> {
@@ -789,6 +829,12 @@ export async function reserveManagedUsageRequest(
 
   const idempotencyKey = parseManagedUsageIdempotencyKey(input.idempotencyKey);
   const leaseToken = input.leaseToken ?? randomUUID();
+  // Before 0429 the parent key would exclude the parent's holds with nothing
+  // counted in their place, so it is sent only where the parent's spend counts.
+  const parentIdempotencyKey =
+    input.parentIdempotencyKey && (await ledgerRecordsSpend(input.db))
+      ? input.parentIdempotencyKey
+      : undefined;
   const allowance = await resolveReservationAllowance(input.db, input.userId, input.planTier);
   const artifactLimits = artifactSubjectKey ? getArtifactRuntimeUsageLimits(allowance) : null;
   const caps =
@@ -857,7 +903,7 @@ export async function reserveManagedUsageRequest(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
       $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
-        input.parentIdempotencyKey ? ', 0::bigint, $13::text' : ''
+        parentIdempotencyKey ? ', 0::bigint, $13::text' : ''
       }
     )`,
             [
@@ -873,7 +919,7 @@ export async function reserveManagedUsageRequest(
               caps?.weekly ?? null,
               caps?.flagshipWeekly ?? null,
               input.isFlagship,
-              ...(input.parentIdempotencyKey ? [input.parentIdempotencyKey] : []),
+              ...(parentIdempotencyKey ? [parentIdempotencyKey] : []),
             ],
           );
 
@@ -955,6 +1001,13 @@ export async function reserveManagedUsageProviderStep(
     operationKey: string;
     planTier: string;
     isFlagship: boolean;
+    /**
+     * What the request has spent so far at the billed price, from the provider
+     * calls that have returned. Recorded before the step is admitted, so the
+     * rolling windows count the turn at this spend instead of its step holds.
+     * Omitted, the turn's holds count.
+     */
+    observedCostMicrousd?: number;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageProviderStepReservation> {
   const stepMicrousd = resolveEstimatedMicrousd(input);
@@ -971,6 +1024,9 @@ export async function reserveManagedUsageProviderStep(
   }
 
   const reservation = input.reservation;
+  if (input.observedCostMicrousd !== undefined) {
+    await recordManagedUsageObservedCost(reservation, input.observedCostMicrousd);
+  }
   const allowance = await resolveReservationAllowance(
     reservation.db,
     reservation.userId,
@@ -1048,6 +1104,40 @@ export async function reserveManagedUsageProviderStep(
     estimatedCostMicrousd: reservedMicrousd,
     estimatedCostCents: reservation.estimatedCostCents,
   };
+}
+
+/**
+ * Records the request's spend so far. The figure only rises in the ledger. A
+ * request no longer in flight answers `conflict`, which the step admission that
+ * follows reports in its own terms. A failed write throws: the windows would
+ * otherwise count a stale, lower spend.
+ */
+async function recordManagedUsageObservedCost(
+  reservation: ManagedUsageRequestReservation,
+  observedCostMicrousd: number,
+): Promise<void> {
+  const observed = Math.ceil(observedCostMicrousd);
+  if (!Number.isFinite(observed) || observed < 0) {
+    throw new ManagedUsageRequestError(
+      'Managed usage spend report is invalid.',
+      503,
+      'billing_protocol_error',
+    );
+  }
+  if (!(await ledgerRecordsSpend(reservation.db))) return;
+  await queryOne(
+    reservation.db,
+    `select * from public.record_managed_usage_observed_cost_microusd(
+      $1::text, $2::text, $3::text, $4::text, $5::bigint
+    )`,
+    [
+      reservation.userId,
+      reservation.idempotencyKey,
+      reservation.requestHash,
+      reservation.leaseToken,
+      observed,
+    ],
+  );
 }
 
 async function transition(
