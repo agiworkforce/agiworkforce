@@ -2013,23 +2013,9 @@
     "message": "Could not be looked up",
     "description": "Itinerary stop whose place lookup failed"
   },
-  "spItineraryMapLabel": {
-    "message": "Map of $TITLE$",
-    "description": "Accessible name of the itinerary map",
-    "placeholders": {
-      "title": {
-        "content": "$1",
-        "example": "A day in Lisbon"
-      }
-    }
-  },
   "spItineraryNotChecked": {
     "message": "Stops not checked against live place data.",
     "description": "One line on an itinerary whose stops were named by the model and never looked up"
-  },
-  "spItineraryMapUnavailable": {
-    "message": "The map could not be loaded. The stops are listed below.",
-    "description": "Shown in place of the itinerary map when tiles cannot load"
   },
   "spItineraryStopsLabel": {
     "message": "Stops",

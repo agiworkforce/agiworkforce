@@ -1,10 +1,13 @@
 import { isAllowedItineraryRouteUrl } from '@agiworkforce/cloud-contracts';
 import {
   CLARIFY_OTHER_MAX_LENGTH,
+  GOOGLE_MAPS_ATTRIBUTION,
+  GOOGLE_PLACES_PROVIDER_ID,
   isResolvedPlace,
   itineraryDays,
   itineraryPlaceNotice,
   itineraryRouteNotice,
+  placeIdentityLabel,
   type ClarifyAnswer,
   type ClarifyCardBody,
   type InteractiveCard,
@@ -28,8 +31,6 @@ import {
 } from '../../assets/icons';
 import { t } from '../../i18n';
 import { el } from './dom';
-import { type AnswerFileAccess } from './generatedFiles';
-import { buildPointsMapPreview, fittedMapView, type MapPreviewPoint } from './mapPreview';
 import { sourceHost } from './sources';
 
 function newTabHint(): HTMLElement {
@@ -91,16 +92,12 @@ function buildItineraryStop(
   if (stop.startTimeLabel) {
     detail.appendChild(el('div', { class: 'sp-itinerary__time' }, stop.startTimeLabel));
   }
-  detail.appendChild(
-    el(
-      'div',
-      { class: 'sp-itinerary__place' },
-      place?.status === 'resolved' ? place.displayName : (place?.query ?? ''),
-    ),
-  );
+  detail.appendChild(el('div', { class: 'sp-itinerary__place' }, placeIdentityLabel(place, '')));
   const unresolved = unresolvedPlaceLabel(place);
   if (place?.status === 'resolved') {
-    detail.appendChild(el('div', { class: 'sp-itinerary__address' }, place.formattedAddress));
+    if (place.formattedAddress) {
+      detail.appendChild(el('div', { class: 'sp-itinerary__address' }, place.formattedAddress));
+    }
   } else if (unresolved) {
     const missing = el('div', { class: 'sp-itinerary__missing' });
     missing.appendChild(renderIcon(CircleAlert, 13));
@@ -112,10 +109,11 @@ function buildItineraryStop(
   return item;
 }
 
-export function buildItineraryCard(
-  body: ItineraryCardBody,
-  access: AnswerFileAccess | undefined,
-): HTMLElement {
+/**
+ * A plan's stops in order, with route links out. No map is drawn: the stops come from Google
+ * Places, whose terms allow its content beside Google's own map or with none.
+ */
+export function buildItineraryCard(body: ItineraryCardBody): HTMLElement {
   const section = el('section', {
     class: 'sp-interactive-card sp-interactive-card--itinerary',
     'aria-label': body.title,
@@ -136,36 +134,6 @@ export function buildItineraryCard(
         'div',
         { class: 'sp-interactive-card__meta', 'data-itinerary-not-checked': '' },
         t('spItineraryNotChecked'),
-      ),
-    );
-  }
-
-  const pinsByPlace = new Map<number, number[]>();
-  for (const stop of body.stops) {
-    pinsByPlace.set(stop.placeIndex, [...(pinsByPlace.get(stop.placeIndex) ?? []), stop.pin]);
-  }
-  const points: MapPreviewPoint[] = body.places.flatMap((place, index) =>
-    place.status === 'resolved'
-      ? [
-          {
-            latitude: place.lat,
-            longitude: place.lng,
-            label: (pinsByPlace.get(index) ?? []).join(', '),
-          },
-        ]
-      : [],
-  );
-  const view = fittedMapView(points);
-  if (view && access) {
-    section.appendChild(
-      buildPointsMapPreview(
-        {
-          label: t('spItineraryMapLabel', [body.title]),
-          unavailableText: t('spItineraryMapUnavailable'),
-          view,
-          points,
-        },
-        access,
       ),
     );
   }
@@ -210,9 +178,14 @@ export function buildItineraryCard(
     if (message) section.appendChild(el('div', { class: 'sp-interactive-card__meta' }, message));
   }
 
-  const attribution = body.places.find(isResolvedPlace)?.attribution;
-  if (attribution) {
-    const line = el('div', { class: 'sp-interactive-card__meta' }, attribution.providerLabel);
+  const resolvedPlace = body.places.find(isResolvedPlace);
+  const attribution = resolvedPlace?.attribution;
+  if (resolvedPlace && attribution) {
+    const label =
+      resolvedPlace.provider === GOOGLE_PLACES_PROVIDER_ID
+        ? GOOGLE_MAPS_ATTRIBUTION
+        : attribution.providerLabel;
+    const line = el('div', { class: 'sp-interactive-card__meta', translate: 'no' }, label);
     if (attribution.providerUrl?.startsWith('https://')) {
       line.appendChild(document.createTextNode(' · '));
       const terms = externalLink(attribution.providerUrl, 'sp-interactive-card__link');

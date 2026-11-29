@@ -2,13 +2,13 @@ import { act, fireEvent, render, waitFor, within } from '@testing-library/react-
 import type { ReactNode } from 'react';
 import { Linking, View as MockView } from 'react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
+import { cardForStorage } from '@agiworkforce/cloud-contracts';
 import type { InteractiveCard, PlacesCardBody } from '@agiworkforce/types';
 import { ASSISTANT_NOTE_HEADING } from '@agiworkforce/unified-chat/place-facts';
 
 const mockExpoImage = jest.fn();
 const mockGetAuthHeaders = jest.fn();
 const mockOpenUntrustedUrl = jest.fn();
-const mockApiFetch = jest.fn();
 let mockIsDark = false;
 
 jest.mock('expo-image', () => ({
@@ -38,10 +38,6 @@ jest.mock('lucide-react-native', () => {
 
 jest.mock('@/services/authSession', () => ({
   getAuthHeaders: (...args: unknown[]) => mockGetAuthHeaders(...args),
-}));
-
-jest.mock('@/services/api', () => ({
-  apiFetch: (...args: unknown[]) => mockApiFetch(...args),
 }));
 
 jest.mock('@/lib/safeOpenURL', () => ({
@@ -75,39 +71,24 @@ jest.mock('@/src/ui/theme', () => {
 });
 
 import { InteractiveCardBlock } from '../../InteractiveCardBlock';
-import { resetMapTileConfigCache } from '../../../services/mapTiles';
 import * as PlaceDetailSheetModule from '../PlaceDetailSheet';
-import { useLocalSettingsStore } from '@/stores/settings/localSettingsStore';
 
 const TILE_ORIGIN = 'https://app.agi.example/';
 const DIRECTIONS_URL = 'https://maps.google.com/?cid=1111';
-const APPLE_DIRECTIONS_URL = 'https://maps.apple.com/?daddr=30.2672,-97.7431';
 const WEBSITE_URL = 'https://cafe-one.example/';
 const TERMS_URL = 'https://maps.example/terms';
-
-const TILE_CONFIG = {
-  tileUrlTemplate: '/api/maps/tile/{z}/{x}/{y}',
-  attribution: 'Light tile credit',
-  darkTileUrlTemplate: '/api/maps/tile/{z}/{x}/{y}?style=dark',
-  darkAttribution: 'Dark tile credit',
-  dimLightTiles: false,
-  minZoom: 2,
-  maxZoom: 19,
-};
 
 const BODY: PlacesCardBody = {
   query: 'coffee',
   near: 'Austin',
   openNowRequested: true,
   localTime: '7:42 PM',
-  attribution: 'Provider credit',
+  attribution: 'Powered by Google',
   termsUrl: TERMS_URL,
   places: [
     {
       placeId: 'place-one',
       name: 'Cafe One',
-      latitude: 30.2672,
-      longitude: -97.7431,
       address: '100 Congress Ave, Austin',
       rating: 4.6,
       reviewCount: 1234,
@@ -120,8 +101,6 @@ const BODY: PlacesCardBody = {
     {
       placeId: 'place-two',
       name: 'Bean Two',
-      latitude: 30.28,
-      longitude: -97.73,
       openNow: false,
     },
   ],
@@ -173,7 +152,12 @@ const PHOTO_BODY: PlacesCardBody = {
     {
       ...BODY.places[0]!,
       photos: [
-        { reference: 'places/one/photos/a', attribution: 'Photo by Ana' },
+        {
+          reference: 'places/one/photos/a',
+          attribution: 'Photo by Ana',
+          authorUrl: 'https://www.google.com/maps/contrib/9/reviews',
+          sourceUrl: 'https://www.google.com/maps/place/?photo=a',
+        },
         { reference: 'places/one/photos/b' },
       ],
     },
@@ -192,59 +176,39 @@ describe('InteractiveCardBlock places card', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsDark = false;
-    resetMapTileConfigCache();
     mockGetAuthHeaders.mockResolvedValue({ Authorization: 'Bearer short-lived-token' });
     mockOpenUntrustedUrl.mockResolvedValue(true);
-    mockApiFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(TILE_CONFIG) });
     jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-    useLocalSettingsStore.setState({ mapProvider: 'apple' });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
-    useLocalSettingsStore.setState({ mapProvider: 'apple' });
   });
 
-  it('opens the places on a full screen map whose pins name each place', async () => {
-    const { findByLabelText, getByTestId, queryByTestId } = renderPlaces();
-
-    fireEvent.press(await findByLabelText('Full screen map'));
-    const viewer = within(getByTestId('map-viewer'));
-    expect(viewer.getByText('Map of places for coffee near Austin')).toBeTruthy();
-    expect(viewer.getByText('Light tile credit')).toBeTruthy();
-    act(() => {
-      getByTestId('map-viewer-canvas').props.onLayout({
-        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
-      });
-    });
-    const pins = await viewer.findAllByTestId('places-viewer-marker', {
-      includeHiddenElements: true,
-    });
-    expect(pins).toHaveLength(2);
-    expect(pins[0]).not.toHaveProp('accessibilityRole', 'button');
-
-    fireEvent.press(viewer.getByLabelText('Close'));
-    expect(queryByTestId('map-viewer')).toBeNull();
-  });
-
-  it('renders the places card instead of the generic fallback box', async () => {
-    const { getByTestId, queryByText, getByText } = renderPlaces();
+  it('renders the places card with no map, instead of the generic fallback box', () => {
+    const { getByTestId, queryByText, getByText, queryByLabelText } = renderPlaces();
 
     expect(getByTestId('interactive-card-places')).toBeTruthy();
     expect(queryByText('Places for coffee near Austin')).toBeNull();
     expect(getByText('coffee near Austin')).toBeTruthy();
     expect(getByText('Open at 7:42 PM')).toBeTruthy();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
+    expect(queryByLabelText('Full screen map')).toBeNull();
   });
 
-  it('says Checked with the time when the search did not ask about opening hours', async () => {
+  it('credits Google Maps in the words its terms require, whatever label the card carries', () => {
+    const { getByTestId } = renderPlaces();
+
+    expect(getByTestId('places-card-attribution')).toHaveTextContent('Google Maps');
+    expect(getByTestId('places-card-attribution')).not.toHaveTextContent('Powered by');
+  });
+
+  it('says Checked with the time when the search did not ask about opening hours', () => {
     const { getByText } = renderPlaces({ ...BODY, openNowRequested: false });
 
     expect(getByText('Checked 7:42 PM')).toBeTruthy();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
-  it('lists each place with rating, review count, price, category and open state', async () => {
+  it('lists each place with rating, review count, price, category and open state', () => {
     const { getAllByTestId } = renderPlaces();
 
     const rows = getAllByTestId('places-list-row');
@@ -258,111 +222,13 @@ describe('InteractiveCardBlock places card', () => {
     const second = within(rows[1]!);
     expect(second.getByText('Bean Two')).toBeTruthy();
     expect(second.getByText('Closed')).toHaveStyle({ color: 'colour-secondary' });
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
-  it('draws the map from the configured tile endpoint with the bearer header and a rating marker per place', async () => {
-    const { findAllByTestId, getByLabelText } = renderPlaces();
+  it('opens the provider terms from the footer', () => {
+    const { getByLabelText } = renderPlaces();
 
-    const markers = await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    expect(markers).toHaveLength(2);
-    expect(within(markers[0]!).getByText('4.6', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(markers[1]!).getByText('B', { includeHiddenElements: true })).toBeTruthy();
-    expect(getByLabelText('Map of places for coffee near Austin')).toBeTruthy();
-
-    expect(mockApiFetch).toHaveBeenCalledWith(
-      '/api/maps/config',
-      { method: 'GET' },
-      {
-        baseUrl: 'https://app.agi.example',
-        headers: { Authorization: 'Bearer short-lived-token' },
-      },
-    );
-    const sources = mockExpoImage.mock.calls.map(([props]) => props.source);
-    expect(sources.length).toBeGreaterThan(0);
-    for (const source of sources) {
-      expect(source).toMatchObject({
-        uri: expect.stringMatching(/^https:\/\/app\.agi\.example\/api\/maps\/tile\/\d+\/\d+\/\d+$/),
-        headers: { Authorization: 'Bearer short-lived-token' },
-      });
-    }
-  });
-
-  it('uses the dark tile style and its attribution in a dark theme', async () => {
-    mockIsDark = true;
-    const { findAllByTestId, getByTestId } = renderPlaces();
-
-    await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    const uris = mockExpoImage.mock.calls.map(([props]) => (props.source as { uri: string }).uri);
-    expect(uris.every((uri) => uri.endsWith('?style=dark'))).toBe(true);
-    expect(getByTestId('places-card-attribution')).toHaveTextContent(
-      'Provider credit · Dark tile credit',
-    );
-  });
-
-  it('shows the provider and tile attribution in the footer and opens the provider terms', async () => {
-    const { findAllByTestId, getByTestId, getAllByLabelText } = renderPlaces();
-
-    await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    expect(getByTestId('places-card-attribution')).toHaveTextContent(
-      'Provider credit · Light tile credit',
-    );
-    fireEvent.press(getAllByLabelText('Terms')[0]!);
-    expect(mockOpenUntrustedUrl).toHaveBeenCalledWith(TERMS_URL);
-  });
-
-  it('keeps the provider attribution and the list when the map cannot be loaded', async () => {
-    mockApiFetch.mockResolvedValue({ ok: false, json: () => Promise.resolve(null) });
-    const { findByText, getByTestId, getAllByTestId, queryAllByTestId } = renderPlaces();
-
-    expect(
-      await findByText(
-        'The map could not be loaded. The places from this search are listed below.',
-      ),
-    ).toBeTruthy();
-    expect(queryAllByTestId('places-map-marker', { includeHiddenElements: true })).toHaveLength(0);
-    expect(getAllByTestId('places-list-row')).toHaveLength(2);
-    expect(getByTestId('places-card-attribution')).toHaveTextContent('Provider credit');
-  });
-
-  it('shows the unavailable map line when the map configuration request is refused', async () => {
-    mockApiFetch.mockRejectedValue(new Error('credential unavailable'));
-    const { findByText, getAllByTestId } = renderPlaces();
-
-    expect(
-      await findByText(
-        'The map could not be loaded. The places from this search are listed below.',
-      ),
-    ).toBeTruthy();
-    expect(getAllByTestId('places-list-row')).toHaveLength(2);
-  });
-
-  it('shows the unavailable map line when every tile fails', async () => {
-    const { findAllByTestId, findByText } = renderPlaces();
-
-    await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    act(() => {
-      for (const [props] of mockExpoImage.mock.calls) {
-        (props.onError as (() => void) | undefined)?.();
-      }
-    });
-    expect(
-      await findByText(
-        'The map could not be loaded. The places from this search are listed below.',
-      ),
-    ).toBeTruthy();
-  });
-
-  it('never asks for auth, map configuration or tiles outside Managed Cloud', () => {
-    const { getByText, getAllByTestId } = renderPlaces(BODY, false);
-
-    expect(
-      getByText('The map could not be loaded. The places from this search are listed below.'),
-    ).toBeTruthy();
-    expect(getAllByTestId('places-list-row')).toHaveLength(2);
-    expect(mockGetAuthHeaders).not.toHaveBeenCalled();
-    expect(mockApiFetch).not.toHaveBeenCalled();
-    expect(mockExpoImage).not.toHaveBeenCalled();
+    fireEvent.press(getByLabelText('Terms'));
+    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(TERMS_URL);
   });
 
   it('says no places matched when the search returned none', () => {
@@ -373,126 +239,46 @@ describe('InteractiveCardBlock places card', () => {
     expect(mockGetAuthHeaders).not.toHaveBeenCalled();
   });
 
-  it('opens the details sheet from a marker and marks that marker selected', async () => {
-    const { findAllByTestId, getByTestId } = renderPlaces();
-
-    const markers = await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    fireEvent.press(markers[1]!);
-
-    const sheet = within(getByTestId('places-detail-sheet'));
-    expect(sheet.getByText('Bean Two')).toBeTruthy();
-    expect(sheet.getByText('2 of 2')).toBeTruthy();
-    const refreshed = await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    expect(refreshed[1]).toBeSelected();
-    expect(refreshed[0]).not.toBeSelected();
-  });
-
-  it('shows the place facts, address and actions in the details sheet', async () => {
+  it('shows the place facts, address and Google directions in the details sheet', () => {
     const { getAllByTestId, getByTestId } = renderPlaces();
 
     fireEvent.press(getAllByTestId('places-list-row')[0]!);
     const sheet = within(getByTestId('places-detail-sheet'));
     expect(sheet.getByText('Cafe One')).toBeTruthy();
     expect(sheet.getByText('4.6')).toBeTruthy();
-    expect(sheet.getByText('Open')).toBeTruthy();
     expect(sheet.getByText('$$ · Cafe')).toBeTruthy();
     expect(sheet.getByText('100 Congress Ave, Austin').props.selectable).toBe(true);
-    expect(sheet.getByText('Provider credit')).toBeTruthy();
+    expect(sheet.getByText('Google Maps')).toBeTruthy();
 
-    fireEvent.press(sheet.getByLabelText('Directions'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(APPLE_DIRECTIONS_URL);
-
-    fireEvent.press(sheet.getByLabelText('Website'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(WEBSITE_URL);
-
-    fireEvent.press(sheet.getByLabelText('Open in Maps'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(
-      'https://maps.apple.com/?ll=30.2672,-97.7431&q=Cafe%20One',
-    );
-    expect(Linking.openURL).not.toHaveBeenCalled();
-
-    fireEvent.press(sheet.getByLabelText('Terms'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(TERMS_URL);
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
-  });
-
-  it('opens Apple Maps directions and any other directions link in the in-app browser', async () => {
-    const otherDirections = 'https://maps.example.com/dir/cafe-one';
-    const { getAllByTestId, getByTestId, rerender } = renderPlaces();
-
-    fireEvent.press(getAllByTestId('places-list-row')[0]!);
-    fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Directions'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(APPLE_DIRECTIONS_URL);
-    expect(Linking.openURL).not.toHaveBeenCalled();
-
-    rerender(
-      <InteractiveCardBlock
-        cards={[
-          placesCard({
-            ...BODY,
-            places: [{ ...BODY.places[0]!, directionsUrl: otherDirections }, BODY.places[1]!],
-          }),
-        ]}
-        tileBaseUrl={TILE_ORIGIN}
-        canLoadManagedCloudTiles
-        messageId="msg-places"
-        conversationId="conv-places"
-      />,
-    );
-    fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Directions'));
-    expect(Linking.openURL).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(otherDirections));
-  });
-
-  it('never asks the system to open a directions link', async () => {
-    const { getAllByTestId, getByTestId } = renderPlaces();
-
-    fireEvent.press(getAllByTestId('places-list-row')[0]!);
-    fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Directions'));
-    await waitFor(() =>
-      expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(APPLE_DIRECTIONS_URL),
-    );
-    expect(Linking.openURL).not.toHaveBeenCalled();
-  });
-
-  it('opens the Google Maps place link for Directions and Open in Maps on Google Maps when that is the map choice', async () => {
-    useLocalSettingsStore.setState({ mapProvider: 'google' });
-    const { getAllByTestId, getByTestId } = renderPlaces();
-
-    fireEvent.press(getAllByTestId('places-list-row')[0]!);
-    const sheet = within(getByTestId('places-detail-sheet'));
     fireEvent.press(sheet.getByLabelText('Directions'));
     expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(DIRECTIONS_URL);
-
-    fireEvent.press(sheet.getByLabelText('Open in Maps'));
-    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(
-      'https://www.google.com/maps/search/?api=1&query=30.2672%2C-97.7431',
-    );
+    fireEvent.press(sheet.getByLabelText('Website'));
+    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(WEBSITE_URL);
+    expect(sheet.queryByLabelText('Open in Maps')).toBeNull();
     expect(Linking.openURL).not.toHaveBeenCalled();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
-  it('offers no Directions or Website for a place without those links', async () => {
+  it('opens Google Maps for a place whatever map the owner prefers, never Apple Maps with its coordinates', () => {
     const { getAllByTestId, getByTestId } = renderPlaces();
 
     fireEvent.press(getAllByTestId('places-list-row')[1]!);
-    const sheet = within(getByTestId('places-detail-sheet'));
-    expect(sheet.queryByLabelText('Directions')).toBeNull();
-    expect(sheet.queryByLabelText('Website')).toBeNull();
-    expect(sheet.getByLabelText('Open in Maps')).toBeTruthy();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
+    fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Directions'));
+
+    const url = new URL(String(mockOpenUntrustedUrl.mock.calls.at(-1)?.[0]));
+    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/search/');
+    expect(url.searchParams.get('query_place_id')).toBe('place-two');
+    expect(url.searchParams.get('query')).toBe('coffee near Austin');
+    expect(url.toString()).not.toContain('apple.com');
   });
 
-  it('steps to the next and previous place and closes the sheet', async () => {
+  it('steps to the next and previous place and closes the sheet', () => {
     const { getAllByTestId, getByTestId, queryByTestId } = renderPlaces();
 
     fireEvent.press(getAllByTestId('places-list-row')[0]!);
     fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Next place'));
     expect(within(getByTestId('places-detail-sheet')).getByText('Bean Two')).toBeTruthy();
-
     fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Next place'));
     expect(within(getByTestId('places-detail-sheet')).getByText('Cafe One')).toBeTruthy();
-
     fireEvent.press(within(getByTestId('places-detail-sheet')).getByLabelText('Previous place'));
     expect(within(getByTestId('places-detail-sheet')).getByText('Bean Two')).toBeTruthy();
 
@@ -500,17 +286,15 @@ describe('InteractiveCardBlock places card', () => {
       within(getByTestId('places-detail-sheet')).getByLabelText('Close place details'),
     );
     expect(queryByTestId('places-detail-sheet')).toBeNull();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
-  it('hides the pagination for a single place', async () => {
+  it('hides the pagination for a single place', () => {
     const { getAllByTestId, getByTestId } = renderPlaces({ ...BODY, places: [BODY.places[0]!] });
 
     fireEvent.press(getAllByTestId('places-list-row')[0]!);
     const sheet = within(getByTestId('places-detail-sheet'));
     expect(sheet.queryByLabelText('Next place')).toBeNull();
     expect(sheet.queryByText('1 of 1')).toBeNull();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
   it('shows each place photo as its list thumbnail through the first-party photo proxy with the bearer header', async () => {
@@ -540,7 +324,7 @@ describe('InteractiveCardBlock places card', () => {
     ).toBeTruthy();
   });
 
-  it('pages through the place photos in the details sheet with their attribution', async () => {
+  it('pages through the place photos in the details sheet, crediting the author and linking the photo', async () => {
     const { getAllByTestId, getByTestId } = renderPlaces(PHOTO_BODY);
 
     await waitFor(() => expect(imageSources('places-list-photo')).not.toHaveLength(0));
@@ -557,8 +341,16 @@ describe('InteractiveCardBlock places card', () => {
       ]),
     );
     expect(detailSources.at(-1)?.headers).toEqual({ Authorization: 'Bearer short-lived-token' });
-    expect(sheet.getByText('Photo by Ana')).toBeTruthy();
     expect(sheet.getByLabelText('Show photo 1 of 2')).toBeSelected();
+
+    fireEvent.press(sheet.getByText('Photo by Ana'));
+    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(
+      'https://www.google.com/maps/contrib/9/reviews',
+    );
+    fireEvent.press(sheet.getByText('View on Google Maps'));
+    expect(mockOpenUntrustedUrl).toHaveBeenLastCalledWith(
+      'https://www.google.com/maps/place/?photo=a',
+    );
 
     fireEvent(sheet.getByTestId('places-photo-pager'), 'momentumScrollEnd', {
       nativeEvent: { contentOffset: { x: 361, y: 0 } },
@@ -576,9 +368,10 @@ describe('InteractiveCardBlock places card', () => {
       within(getByTestId('places-detail-sheet')).getByTestId('places-photo-placeholder'),
     ).toBeTruthy();
     expect(mockExpoImage).not.toHaveBeenCalled();
+    expect(mockGetAuthHeaders).not.toHaveBeenCalled();
   });
 
-  it('quotes what the answer said about the selected place under About, from this answer', async () => {
+  it('quotes what the answer said about the selected place under About, from this answer', () => {
     const { getAllByTestId, getByTestId } = renderPlaces(
       BODY,
       true,
@@ -591,31 +384,30 @@ describe('InteractiveCardBlock places card', () => {
     expect(note.getByText(ASSISTANT_NOTE_HEADING)).toBeTruthy();
     expect(PlaceDetailSheetModule).not.toHaveProperty('ASSISTANT_NOTE_HEADING');
     expect(note.getByText('Cafe One roasts its own beans and opens early.')).toBeTruthy();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
-  it('shows no note when the answer never names the place', async () => {
+  it('shows no note when the answer never names the place', () => {
     const { getAllByTestId, queryByTestId } = renderPlaces(BODY, true, 'Nothing specific here.');
 
     fireEvent.press(getAllByTestId('places-list-row')[0]!);
     expect(queryByTestId('places-assistant-note')).toBeNull();
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
   });
 
-  it('centres the map on the place that was picked', async () => {
-    const { findAllByTestId, getAllByTestId } = renderPlaces();
+  it('reads back from storage as place links only, with nothing Google returned', () => {
+    const stored = cardForStorage(placesCard());
+    if (!stored.recognized || stored.kind !== 'places.v1') throw new Error('not a places card');
+    const { getAllByTestId, getByTestId, queryByText } = renderPlaces(stored.body);
 
-    await findAllByTestId('places-map-marker', { includeHiddenElements: true });
-    const tileZoom = () =>
-      Number(
-        /\/api\/maps\/tile\/(\d+)\//.exec(
-          (mockExpoImage.mock.calls.at(-1)![0].source as { uri: string }).uri,
-        )![1],
-      );
-    expect(tileZoom()).toBeLessThan(15);
-    mockExpoImage.mockClear();
-    fireEvent.press(getAllByTestId('places-list-row')[1]!);
-    await waitFor(() => expect(mockExpoImage).toHaveBeenCalled());
-    expect(tileZoom()).toBe(15);
+    expect(queryByText('Cafe One')).toBeNull();
+    expect(queryByText('100 Congress Ave, Austin')).toBeNull();
+    const rows = getAllByTestId('places-stored-row');
+    expect(rows).toHaveLength(2);
+    expect(getByTestId('places-card-stored')).toHaveTextContent(
+      'Place details are not saved with the chat. Ask again to see them.',
+    );
+    fireEvent.press(rows[0]!);
+    const url = new URL(String(mockOpenUntrustedUrl.mock.calls.at(-1)?.[0]));
+    expect(url.searchParams.get('query_place_id')).toBe('place-one');
+    expect(getByTestId('places-card-attribution')).toHaveTextContent('Google Maps');
   });
 });

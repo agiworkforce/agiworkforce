@@ -11,6 +11,15 @@
 
 export const PLACES_SEARCH_TOOL_NAME = 'search_places';
 
+export const GOOGLE_PLACES_PROVIDER_ID = 'google_places';
+
+/**
+ * The attribution Google Maps Platform requires beside Places content shown without a Google
+ * map: the words "Google Maps", exactly, never translated or wrapped
+ * (https://developers.google.com/maps/documentation/places/web-service/policies, 2026-11-28).
+ */
+export const GOOGLE_MAPS_ATTRIBUTION = 'Google Maps';
+
 export const PLACES_SEARCH_QUERY_MAX_LENGTH = 300;
 export const PLACES_SEARCH_NEAR_MAX_LENGTH = 160;
 export const PLACES_SEARCH_MIN_LIMIT = 1;
@@ -32,6 +41,10 @@ export interface PlacePhoto {
   widthPx?: number;
   heightPx?: number;
   attribution?: string;
+  /** The author's Google Maps profile, shown as the link on their name. */
+  authorUrl?: string;
+  /** This photo on Google Maps, which a reader must always be able to open. */
+  sourceUrl?: string;
 }
 
 export interface PlaceRecord {
