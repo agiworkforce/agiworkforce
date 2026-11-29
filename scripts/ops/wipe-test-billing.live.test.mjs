@@ -14,7 +14,16 @@ const seed = readFileSync(
   new URL('./__fixtures__/wipe-test-billing-seed.sql', import.meta.url),
   'utf8',
 );
-const KEPT_COUNTS = ['profiles', 'organizations', 'web_conversations', 'usage_limit_promotions'];
+const KEPT_COUNTS = [
+  'profiles',
+  'organizations',
+  'web_conversations',
+  'usage_limit_promotions',
+  'free_usage_budget_lines',
+  'free_usage_controls',
+  'managed_usage_plan_breakers',
+  'organization_spend_policy',
+];
 
 async function count(client, table) {
   const { rows } = await client.query(`select count(*)::int as n from public."${table}"`);

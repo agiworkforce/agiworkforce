@@ -67,7 +67,27 @@ export const WIPE_TABLES = Object.freeze([
   { table: 'organization_usage_ledger', why: 'workspace usage and margin ledger' },
   { table: 'free_daily_usage_reservations', why: 'Free plan daily usage' },
   { table: 'website_auto_economy_trial_usage', why: 'website trial usage' },
+  { table: 'free_usage_external_spend', why: 'Free spend with no reservation row (live voice)' },
+  { table: 'free_usage_budget_alerts', why: 'Free budget threshold crossings per period' },
+  {
+    table: 'free_usage_budget_counters',
+    why: 'Free budget holds and spend per line and period',
+  },
+  { table: 'managed_usage_plan_breaker_holds', why: 'plan breaker: what each request admitted' },
+  {
+    table: 'managed_usage_plan_daily_accounts',
+    why: 'plan breaker: accounts that reserved per plan and day',
+  },
+  {
+    table: 'managed_usage_plan_daily_spend',
+    why: 'plan breaker: committed spend per plan and day',
+  },
+  { table: 'managed_usage_plan_breaker_alerts', why: 'plan breaker: alerts and trips per day' },
   { table: 'organization_spend_alerts', why: 'spend alert state per period' },
+  {
+    table: 'organization_spend_ceiling_alerts',
+    why: 'organization spend ceiling threshold crossings per month',
+  },
   { table: 'provider_cost_events', why: 'cost of goods: provider spend per request' },
   {
     table: 'provider_cost_reconciliation_days',
@@ -98,6 +118,13 @@ export const KEPT_TABLES = Object.freeze([
   { table: 'auto_reload_settings', why: 'a user setting, not history' },
   { table: 'personal_spend_limits', why: 'a user setting, not history' },
   { table: 'organization_spend_limits', why: 'a workspace setting, not history' },
+  {
+    table: 'organization_spend_policy',
+    why: 'operator defaults for organization spend ceilings, not history',
+  },
+  { table: 'free_usage_budget_lines', why: 'operator Free budget configuration, not history' },
+  { table: 'free_usage_controls', why: 'operator Free usage switches, not history' },
+  { table: 'managed_usage_plan_breakers', why: 'operator plan breaker multiples, not history' },
   { table: 'usage_limit_promotions', why: 'promotion configuration, not a grant' },
   { table: 'referral_codes', why: 'referral identity; its credit grants are wiped' },
   { table: 'referrals', why: 'who referred whom; the credit link is nulled by its foreign key' },
