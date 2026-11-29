@@ -129,6 +129,24 @@ describe('sanitizeHtmlForSandbox, preserves scripts and handlers', () => {
   });
 });
 
+describe('buildSandboxSrcDoc, keeps the ids the artifact script reads', () => {
+  // The W06 re-run dashboards: `$('reset')` and `$('head')` came back null and
+  // the script stopped before anything rendered.
+  it('keeps ids that are also document or form property names', () => {
+    const ids = ['reset', 'head', 'title', 'submit', 'forms', 'images'];
+    const input = `<!doctype html><html><head><title>Ops</title></head><body>${ids
+      .map((id) => `<button id="${id}" name="${id}">x</button>`)
+      .join(
+        '',
+      )}<script>document.getElementById('reset').addEventListener('click', () => {});</script></body></html>`;
+    const doc = new DOMParser().parseFromString(buildSandboxSrcDoc(input), 'text/html');
+    for (const id of ids) {
+      expect(doc.getElementById(id), id).not.toBeNull();
+      expect(doc.getElementsByName(id).length, id).toBe(1);
+    }
+  });
+});
+
 describe('sanitizeHtmlForSandbox, strips sandbox-escape vectors', () => {
   it('strips <base href> (URL hijacking)', () => {
     const input = '<base href="https://evil.com/"><p>Hello</p>';
