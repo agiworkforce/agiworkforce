@@ -28,6 +28,7 @@ Before any code, decide in one line each: the document type, its length, the pal
 | plum       | arts, culture, events, wellbeing                      |
 | midnight   | technology, data, engineering                         |
 
+- A table of contents is Word's own field, never typed text: `contents=True` on `k.report`, or `docx_helpers.toc(doc)` where it belongs, with the headings as Heading 1-3. Its entries link to their headings and the person can update it (F9). Never type entries with dot leaders or page numbers.
 - The kit sets the look through real Word styles, so the person can keep editing: Arial 11 pt body, a 26 pt title, accent headings, an accent rule under the title, a shaded details box, table headers as an accent band with white text. Never set fonts or sizes on text, type bullets or numbers, or pad with spaces.
 - Arial because Word on every computer has it and the sandbox draws it with Liberation Sans, which has the same metrics, so the page checks match what the person sees. Fonts are not embedded in a .docx; a font they lack would be swapped.
 - Fill in what a person would expect: today's date on a letter, memo or report (pass `date=` when you know the person's date; the sandbox clock may be a day off), the recipient and subject from the request. Leave a labelled fill-in line only for what the person alone knows (their name and address, meeting date and people). Never write `[Your Name]`.
@@ -50,7 +51,7 @@ Agenda items are `(minutes, topic, lead, notes)`; the kit writes the time spans 
 ```python
 k.letter(out, "Ms Priya Natarajan", ["First paragraph.", "Second."], salutation="Dear Ms Natarajan,", recipient_lines=["Planning Office"], subject="Garden expansion", sender="Ana Ruiz", sender_lines=["ana@example.com"])
 k.memo(out, "All staff", "Parking during repairs", [(None, "Opening paragraph."), ("What changes", ["Point", "Point"])], sender="Facilities team")
-k.report(out, "Q3 support review", [("What happened", "Paragraph.", (["Month", "Tickets"], [["July", "1,180"]]), "Caption"), ("Next steps", ["Point"])], subtitle="...", prepared_for="Leadership team", figures=[("4,210", "tickets")])
+k.report(out, "Q3 support review", [("What happened", "Paragraph.", (["Month", "Tickets"], [["July", "1,180"]]), "Caption"), ("Next steps", ["Point"])], subtitle="...", prepared_for="Leadership team", figures=[("4,210", "tickets")], contents=False)
 k.brief(out, "New hire laptops", [("Why", "Paragraph."), ("Ask", "Paragraph.")], subtitle="One-page proposal")   # held to one page
 k.resume(out, "Ana Ruiz", [("Experience", [{"title": "Designer", "place": "Acme", "dates": "2022 to now", "points": ["Led ..."]}]), ("Skills", ["..."])], headline="...", contact=["email", "city"])
 ```

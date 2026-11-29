@@ -37,6 +37,8 @@ ZEBRA_FILL = "F2F2F2"
 HEADING_SIZE_STEPS = {"Title": 15, "Heading 1": 5, "Heading 2": 2, "Heading 3": 0}
 HEADING_SPACING_PT = {"Heading 1": (16, 6), "Heading 2": (12, 4), "Heading 3": (10, 2)}
 TOC_MARK = "agi_toc"
+TOC_BOOKMARK_FIRST_ID = 9100
+TOC_BOOKMARK_NAME_BASE = 400000000
 ALIGNMENTS = {
     "left": WD_ALIGN_PARAGRAPH.LEFT,
     "center": WD_ALIGN_PARAGRAPH.CENTER,
@@ -766,43 +768,78 @@ def _toc_anchor(doc):
     return None, 0
 
 
-def document_headings(doc, levels: int = 3):
+def _toc_headings(doc, levels: int = 3):
     found = []
     for paragraph in doc.paragraphs:
         name = paragraph.style.name
         if name.startswith("Heading ") and name[-1].isdigit() and int(name[-1]) <= levels:
             if paragraph.text.strip():
-                found.append((int(name[-1]), paragraph.text.strip()))
+                found.append((int(name[-1]), paragraph.text.strip(), paragraph))
     return found
 
 
+def document_headings(doc, levels: int = 3):
+    return [(level, text) for level, text, _ in _toc_headings(doc, levels)]
+
+
+def _bookmark_heading(paragraph, bookmark_id: int, name: str) -> None:
+    start = OxmlElement("w:bookmarkStart")
+    start.set(qn("w:id"), str(bookmark_id))
+    start.set(qn("w:name"), name)
+    end = OxmlElement("w:bookmarkEnd")
+    end.set(qn("w:id"), str(bookmark_id))
+    properties = paragraph._p.pPr
+    if properties is None:
+        paragraph._p.insert(0, start)
+    else:
+        properties.addnext(start)
+    paragraph._p.append(end)
+
+
+def _field_xml(kind: str) -> str:
+    return f'<w:r><w:fldChar w:fldCharType="{kind}"/></w:r>'
+
+
 def _write_toc(doc, anchor, levels: int) -> list:
-    headings = document_headings(doc, levels)
+    """Replace the anchor with a Word TOC field whose entries link to their headings.
+
+    Each entry is a hyperlink to a bookmark on its heading, with a PAGEREF field for the page
+    number, as Word writes it, so Ctrl+click jumps and F9 rebuilds the whole list. Returns the
+    page number text of each entry, in order, for `save` to fill from the render.
+    """
+    headings = _toc_headings(doc, levels)
     if not headings:
         raise ValueError("toc() needs at least one Heading 1-3 paragraph")
+    taken = {int(mark.get(qn("w:id"))) for mark in doc.element.body.iter(qn("w:bookmarkStart"))}
     parent = anchor.getparent()
-    paragraphs = []
-    for level, text in headings:
-        entry = parse_xml(f'<w:p {nsdecls("w")}><w:pPr><w:pStyle w:val="toc{level}"/></w:pPr></w:p>')
-        anchor.addprevious(entry)
-        paragraphs.append(entry)
-    parent.remove(anchor)
-    wrapped = [Paragraph(p, doc._body) for p in paragraphs]
-    for index, ((level, text), paragraph) in enumerate(zip(headings, wrapped)):
+    page_numbers = []
+    for index, (level, text, heading_paragraph) in enumerate(headings):
+        bookmark_id = TOC_BOOKMARK_FIRST_ID + index
+        while bookmark_id in taken:
+            bookmark_id += 1
+        taken.add(bookmark_id)
+        name = f"_Toc{TOC_BOOKMARK_NAME_BASE + bookmark_id}"
+        _bookmark_heading(heading_paragraph, bookmark_id, name)
+        opening = ""
         if index == 0:
-            _field_run(paragraph, "begin")
-            code = paragraph.add_run()
-            instr = OxmlElement("w:instrText")
-            instr.set(qn("xml:space"), "preserve")
-            instr.text = f' TOC \\o "1-{levels}" \\h \\z \\u '
-            code._r.append(instr)
-            _field_run(paragraph, "separate")
-        paragraph.add_run(text)
-        paragraph.add_run("\t")
-        paragraph.add_run("")
-        if index == len(wrapped) - 1:
-            _field_run(paragraph, "end")
-    return wrapped
+            opening = (
+                _field_xml("begin")
+                + f'<w:r><w:instrText xml:space="preserve"> TOC \\o "1-{levels}" \\h \\z \\u </w:instrText></w:r>'
+                + _field_xml("separate")
+            )
+        closing = _field_xml("end") if index == len(headings) - 1 else ""
+        entry = parse_xml(
+            f'<w:p {nsdecls("w")}><w:pPr><w:pStyle w:val="toc{level}"/></w:pPr>{opening}'
+            f'<w:hyperlink w:anchor="{name}" w:history="1">'
+            f'<w:r><w:t xml:space="preserve">{_xml_escape(text)}</w:t></w:r><w:r><w:tab/></w:r>'
+            f'{_field_xml("begin")}<w:r><w:instrText xml:space="preserve"> PAGEREF {name} \\h </w:instrText></w:r>'
+            f'{_field_xml("separate")}<w:r><w:t></w:t></w:r>{_field_xml("end")}'
+            f"</w:hyperlink>{closing}</w:p>"
+        )
+        anchor.addprevious(entry)
+        page_numbers.append(entry.xpath(".//w:hyperlink/w:r/w:t")[-1])
+    parent.remove(anchor)
+    return page_numbers
 
 
 def _render_module():
@@ -862,8 +899,8 @@ def save(doc, path: str, *, to_pdf=None) -> str:
         except Exception as error:
             print(f"toc page numbers not filled: {error}", file=sys.stderr)
             numbers = []
-        for paragraph, number in zip(entries, numbers):
-            paragraph.runs[-2 if paragraph.runs[-1]._r.find(qn("w:fldChar")) is not None else -1].text = number
+        for page_number, number in zip(entries, numbers):
+            page_number.text = number
         if numbers:
             doc.save(str(destination))
     Document(str(destination))

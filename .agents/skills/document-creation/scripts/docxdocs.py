@@ -253,6 +253,7 @@ def _report(
     date=None,
     summary=None,
     figures=None,
+    contents=False,
     locale=None,
     palette=None,
     today=None,
@@ -272,6 +273,8 @@ def _report(
         dh.accent_rule(doc)
         if figures:
             dh.figures(doc, figures)
+        if contents:
+            dh.toc(doc)
         if summary:
             dh.heading(doc, "Summary", 1)
             dh.para(doc, summary)
