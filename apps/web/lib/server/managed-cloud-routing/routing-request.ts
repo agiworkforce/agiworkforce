@@ -27,11 +27,13 @@ export const MANAGED_CLOUD_RUNTIME_PROFILE_ID = 'web/cloud-chat';
 /**
  * Transports managed routing will not dispatch through.
  *
- * Not a vendor boycott. These are the endpoints the model vendors run
- * themselves, outside the United States, and every model reachable through one
- * is also carried by a gateway that re-hosts it at the same published price,
- * so excluding these transports costs no model, where excluding the models
- * themselves would cost the whole reasoning ladder.
+ * Not a vendor boycott, and not a rule that managed inference must run in the
+ * United States (owner direction of 2026-11-29). These are the endpoints the
+ * model vendors run themselves from a country of concern; the registry's
+ * `auto.residencyAdmission` legal exclusion refuses the same transports from
+ * their recorded operatorJurisdiction. A region is enforced only when an
+ * account's policy names one. Most of these models are also carried by
+ * gateways that re-host them.
  *
  * This is the home region's answer, which `DATA_REGIONS.us` states as an
  * exclusion set in `@agiworkforce/compliance`. A region that pins processing

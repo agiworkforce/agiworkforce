@@ -37,8 +37,7 @@ function managedRoutes(modelKey: string) {
       route.trustModes.includes('managed_cloud') &&
       route.selectable &&
       route.availability === 'live' &&
-      route.commercialStatus !== 'blocked' &&
-      route.commercialStatus !== 'experimental_only',
+      route.commercialStatus !== 'blocked',
   );
 }
 

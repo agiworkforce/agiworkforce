@@ -21,6 +21,7 @@ import {
 import {
   NOT_RUN_IN_REGION_REASON,
   inferenceRegionRejection,
+  legalExclusionRejection,
   residencyRejection,
   routeKeepsCache,
   strictResidencyRejection,
@@ -188,6 +189,7 @@ export interface RoutingRegistryView {
     {
       residencyRegions?: readonly string[] | null;
       inferenceLocation?: TransportInferenceLocation;
+      operatorJurisdiction?: { country: string };
     }
   >;
   developers?: Record<string, { jurisdiction?: string | null }>;
@@ -1181,18 +1183,35 @@ function routeAdmissionRejections(
     if (pinnedRejection) reasons.push(pinnedRejection);
   }
   if (request.trustMode === MANAGED_TRUST_MODE) {
-    const regions = new Set([request.region, request.residencyRegion].filter(Boolean));
-    for (const region of regions) {
+    const policy = registry.policies.auto.residencyAdmission;
+    const governance = registry.governance?.[route.provider];
+    const harnessSendsPin = (feature: string) =>
+      registry.harnesses[route.harnessId]?.features[feature]?.implementation ===
+      IMPLEMENTED_FEATURE;
+    const legalRejection = legalExclusionRejection({
+      routeId,
+      policy,
+      location: governance?.inferenceLocation,
+      operatorCountry: governance?.operatorJurisdiction?.country,
+      pin: route.upstreamPin,
+      harnessSendsPin,
+    });
+    if (legalRejection) reasons.push(legalRejection);
+    // An account's policy names a region through residencyRegion; the home
+    // region is governed only when the registry lists it, which it does not.
+    const namedRegion = request.residencyRegion;
+    const governed = namedRegion
+      ? policy && { ...policy, enforcedRegions: [...policy.enforcedRegions, namedRegion] }
+      : policy;
+    for (const region of new Set([request.region, namedRegion].filter(Boolean))) {
       const regionRejection = inferenceRegionRejection({
         routeId,
         transport: route.provider,
         region,
-        policy: registry.policies.auto.residencyAdmission,
-        location: registry.governance?.[route.provider]?.inferenceLocation,
+        policy: region === namedRegion ? governed : policy,
+        location: governance?.inferenceLocation,
         pin: route.upstreamPin,
-        harnessSendsPin: (feature) =>
-          registry.harnesses[route.harnessId]?.features[feature]?.implementation ===
-          IMPLEMENTED_FEATURE,
+        harnessSendsPin,
       });
       if (regionRejection) reasons.push(regionRejection);
     }

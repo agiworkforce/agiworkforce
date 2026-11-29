@@ -35,7 +35,9 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 import { resolveAutoRoute } from '@agiworkforce/routing';
-import { buildWebCloudAutoRoutingRequest } from '@/lib/server/managed-cloud-routing/routing-request';
+import { buildManagedCloudRoutingRequest } from '@/lib/server/managed-cloud-routing/routing-request';
+import { DEFAULT_DATA_REGION } from '@agiworkforce/compliance';
+import { managedCloudDataRegion } from '@/lib/server/data-region';
 import { processRequest } from './request-processor';
 
 interface DeniedBody {
@@ -126,12 +128,19 @@ describe('model_not_available plan message', () => {
       for (const model of candidates) {
         const denial = await denialFor(model, callerPlan);
         // The plan is named only when the server's own routing would serve the
-        // model on that plan. A model it refuses there too (its only route
-        // outside the region, say) is refused for that reason, never with an
-        // upgrade to a plan that would refuse it again.
+        // model on that plan, in the region the request is processed in. A model
+        // it refuses there too (its only route outside the region, say) is
+        // refused for that reason, never with an upgrade to a plan that would
+        // refuse it again.
         const servedOnRequiredPlan =
-          resolveAutoRoute(buildWebCloudAutoRoutingRequest(model, requiredTier, 'general'))
-            .status === 'selected';
+          resolveAutoRoute(
+            buildManagedCloudRoutingRequest({
+              selection: model,
+              subscriptionTier: requiredTier,
+              taskType: 'general',
+              homeRegion: managedCloudDataRegion() ?? DEFAULT_DATA_REGION,
+            }),
+          ).status === 'selected';
         if (servedOnRequiredPlan) {
           namedPlan += 1;
           expect({ model, code: denial?.body.error.code, status: denial?.status }).toEqual({

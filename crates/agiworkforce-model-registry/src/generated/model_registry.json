@@ -12958,7 +12958,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -12979,7 +12979,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13199,7 +13199,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13220,7 +13220,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13504,7 +13504,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13539,7 +13539,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13682,7 +13682,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13823,7 +13823,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -13871,6 +13871,33 @@
         "inputPerMillion": 0.3,
         "outputPerMillion": 1.2,
         "cacheReadPerMillion": 0.006
+      }
+    },
+    "open_router/deepseek-flash": {
+      "modelKey": "deepseek-flash",
+      "provider": "open_router",
+      "providerModelId": "deepseek/deepseek-v4.1-flash",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_implicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "conditional",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 0.3,
+        "outputPerMillion": 1.2,
+        "cacheReadPerMillion": 0.007,
+        "cacheWritePerMillion": 0
+      },
+      "upstreamPin": {
+        "region": "us",
+        "endpoints": ["baseten/us"],
+        "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "qwen/qwen-3.5-flash": {
@@ -13974,6 +14001,12 @@
         "outputPerMillion": 0.47,
         "cacheReadPerMillion": 0.016,
         "cacheWritePerMillion": 0.2
+      },
+      "upstreamPin": {
+        "region": "us",
+        "endpoints": ["alibaba/us-east-1"],
+        "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "together/qwen-3.8-flash": {
@@ -14198,7 +14231,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -14281,7 +14314,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -14403,7 +14436,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -14472,7 +14505,14 @@
         "outputPerMillion": 0.5,
         "cacheReadPerMillion": 0.03,
         "cacheWritePerMillion": 0
-      }
+      },
+      "upstreamPin": {
+        "region": "us",
+        "endpoints": ["wafer/us"],
+        "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints",
+        "verifiedOn": "2026-11-29"
+      },
+      "quantization": "nvfp4"
     },
     "vercel_gateway/glm-5.3-flash": {
       "modelKey": "glm-5.3-flash",
@@ -14505,7 +14545,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -14625,7 +14665,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -14704,6 +14744,12 @@
         "outputPerMillion": 1.28,
         "cacheReadPerMillion": 0.064,
         "cacheWritePerMillion": 0.4
+      },
+      "upstreamPin": {
+        "region": "us",
+        "endpoints": ["alibaba/us-east-1"],
+        "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "vercel_gateway/qwen-3.7-plus": {
@@ -14799,7 +14845,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -14940,7 +14986,7 @@
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -15447,7 +15493,7 @@
       "selectable": false,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -15468,7 +15514,7 @@
       "selectable": false,
       "isDefault": false,
       "cacheClass": "no_provider_cache",
-      "commercialStatus": "authorized_marketplace",
+      "commercialStatus": "experimental_only",
       "dataRetention": "conditional",
       "pricing": {
         "currency": "USD",
@@ -33175,7 +33221,14 @@
       "cacheTokenBillingClass": "included_in_input",
       "cacheTokenBillingSource": "https://developers.openai.com/api/docs/api-reference/chat/object",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "usage.prompt_tokens_details.cached_tokens is documented as \"Cached tokens present in the prompt,\" and the prompt-caching cost formula (https://developers.openai.com/api/docs/guides/prompt-caching) computes weighted cost as ordinary_input_tokens + cached_tokens * cacheInputMultiplier, deriving ordinary_input_tokens from prompt_tokens minus the cached and cache-write counts. Cached tokens are a subset of prompt_tokens, not additional to it."
+      "cacheTokenBillingNote": "usage.prompt_tokens_details.cached_tokens is documented as \"Cached tokens present in the prompt,\" and the prompt-caching cost formula (https://developers.openai.com/api/docs/guides/prompt-caching) computes weighted cost as ordinary_input_tokens + cached_tokens * cacheInputMultiplier, deriving ordinary_input_tokens from prompt_tokens minus the cached and cache-write counts. Cached tokens are a subset of prompt_tokens, not additional to it.",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://developers.openai.com/api/docs/guides/data-residency",
+        "verifiedOn": "2026-11-29",
+        "note": "The default endpoint states no processing region: regional processing is an opt-in residency project on us.api.openai.com or eu.api.openai.com, with a 10% uplift on models released on or after 2026-03-05, which this product does not use. Recorded as global so the direct API is admitted by the published-location rule; the page does not itself say global."
+      }
     },
     "anthropic": {
       "dataRetentionClass": "provider_default",
@@ -33188,7 +33241,14 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "The usage object reports cache_read_input_tokens and cache_creation_input_tokens separately from input_tokens: total_input_tokens = cache_read_input_tokens + cache_creation_input_tokens + input_tokens, so cached tokens are additional to, not a subset of, input_tokens. This provider speaks the Anthropic Messages wire protocol directly and shares its usage-object shape (harnesses.json)."
+      "cacheTokenBillingNote": "The usage object reports cache_read_input_tokens and cache_creation_input_tokens separately from input_tokens: total_input_tokens = cache_read_input_tokens + cache_creation_input_tokens + input_tokens, so cached tokens are additional to, not a subset of, input_tokens. This provider speaks the Anthropic Messages wire protocol directly and shares its usage-object shape (harnesses.json).",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://platform.claude.com/docs/en/manage-claude/data-residency",
+        "verifiedOn": "2026-11-29",
+        "note": "inference_geo defaults to global (inference may run in any available geography); us is selectable per request or as the workspace default at 1.1x price on the models that support it, which this product does not use."
+      }
     },
     "google": {
       "dataRetentionClass": "provider_default",
@@ -33205,7 +33265,14 @@
       "reasoningTokenBillingClass": "additional_to_output",
       "reasoningTokenBillingSource": "https://ai.google.dev/api/generate-content",
       "reasoningTokenBillingVerifiedOn": "2026-09-10",
-      "reasoningTokenBillingNote": "UsageMetadata documents totalTokenCount as \"Total token count for the generation request (prompt + thoughts + response candidates)\", and candidatesTokenCount as the tokens across the generated candidates only, so thoughtsTokenCount is additional to the reported output count rather than a subset of it. The published Gemini API pricing table charges thinking tokens at the output rate (https://ai.google.dev/gemini-api/docs/pricing)."
+      "reasoningTokenBillingNote": "UsageMetadata documents totalTokenCount as \"Total token count for the generation request (prompt + thoughts + response candidates)\", and candidatesTokenCount as the tokens across the generated candidates only, so thoughtsTokenCount is additional to the reported output count rather than a subset of it. The published Gemini API pricing table charges thinking tokens at the output rate (https://ai.google.dev/gemini-api/docs/pricing).",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://aistudio.google.com/docs/terms",
+        "verifiedOn": "2026-11-29",
+        "note": "The Gemini API terms (effective 2026-03-23) state no processing region and say paid-service prompts may be stored transiently or cached in any country where Google or its agents have facilities; regional processing is a Vertex AI feature. Recorded as global."
+      }
     },
     "open_router": {
       "dataRetentionClass": "conditional",
@@ -33215,7 +33282,20 @@
       "source": "https://openrouter.ai/docs/features/privacy-and-logging",
       "verifiedOn": "2026-09-05",
       "note": "Zero retention is a per-request data policy that restricts the upstream pool, not a default, and the docs state the setting has no bearing on OpenRouter's own handling. The condition on this class is that the adapter honours the requirement per request: a request carrying the zero-retention requirement is sent with the deny data-collection policy, and the harness declares that through the zeroDataRetentionOnRequest feature, which is what admission reads. A request without the requirement sends nothing, so the pool narrows only for the organizations that asked.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "route_pin",
+        "regions": ["global"],
+        "source": "https://openrouter.ai/docs/guides/routing/provider-selection",
+        "verifiedOn": "2026-11-29",
+        "note": "With no pin OpenRouter sends a request to any eligible provider endpoint, wherever it runs. A route's upstreamPin names exact endpoint slugs with fallbacks off. OpenRouter does not state in writing that an endpoint slug ending in /us runs in the United States: its page names region-specific endpoints such as google-vertex/us-east5 and nothing more, so each pinned slug rests on the slug name plus the provider's headquarters from https://openrouter.ai/api/v1/providers, read 2026-11-29, and wants the host's own confirmation. In-region routing on us.openrouter.ai needs a Business or Enterprise plan and is not used."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://openrouter.ai/docs/guides/privacy/provider-logging",
+        "verifiedOn": "2026-11-29",
+        "note": "The zdr filter and the data_collection deny policy are per-request settings. The adapter sends them only for a workspace that requires zero data retention and for router models, not on every managed request, so a plain managed request narrows nothing."
+      }
     },
     "vercel_gateway": {
       "dataRetentionClass": "conditional",
@@ -33224,8 +33304,21 @@
       "residencyRegions": null,
       "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr",
       "verifiedOn": "2026-09-06",
-      "note": "Gateway's own layer is zero retention: Vercel states AI Gateway does not retain prompts, outputs or sensitive data and deletes user data immediately after a request completes, and does not use prompts or responses for training (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training). Upstream retention follows the provider that serves, so the class is conditional: the per-request providerOptions.gateway.zeroDataRetention flag, free on Pro and Enterprise, restricts routing to providers Vercel holds zero-retention agreements with (Anthropic, Azure, Bedrock, Google Vertex, Groq, Fireworks, DeepInfra, Together, Cerebras, Mistral, Moonshot and others on the published list) and fails the request with no_providers_available when none serves the model. The condition on this class is that the adapter sends that flag for a zero-retention workspace, which the vercel_gateway harness declares as zeroDataRetentionOnRequest. Anthropic excludes its newest frontier model from zero retention on every provider (30-day retention, not used for training); the routes data is what says which model that is today. Provider prompt caching is at the provider's layer and its retention follows the provider. No residency commitment is published. Retrieved 2026-09-06. Training on inputs is varies_by_route: the disallow-prompt-training page (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training, last updated 2026-09-10, read 2026-10-22) states \"By default, AI Gateway does not route based on the training data policy of providers.\" and restricts routing only when a request sets providerOptions.gateway.disallowPromptTraining, which no adapter sends, so a route through the gateway is not counted as keeping inputs out of training.",
-      "cacheTokenBillingClass": "unknown"
+      "note": "Gateway's own layer is zero retention: Vercel states AI Gateway does not retain prompts, outputs or sensitive data and deletes user data immediately after a request completes, and does not use prompts or responses for training (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training). Upstream retention follows the provider that serves, so the class is conditional: the per-request providerOptions.gateway.zeroDataRetention flag, free on Pro and Enterprise, restricts routing to providers Vercel holds zero-retention agreements with (Anthropic, Azure, Bedrock, Google Vertex, Groq, Fireworks, DeepInfra, Together, Cerebras, Mistral, Moonshot and others on the published list) and fails the request with no_providers_available when none serves the model. The condition on this class is that the adapter sends that flag for a zero-retention workspace, which the vercel_gateway harness declares as zeroDataRetentionOnRequest. Anthropic excludes its newest frontier model from zero retention on every provider (30-day retention, not used for training); the routes data is what says which model that is today. Provider prompt caching is at the provider's layer and its retention follows the provider. Residency is opt-in per request through inferenceRegion, which a route's upstreamPin sends (see inferenceLocation). Retrieved 2026-09-06. Training on inputs is varies_by_route: the disallow-prompt-training page (https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training, last updated 2026-09-10, read 2026-10-22) states \"By default, AI Gateway does not route based on the training data policy of providers.\" and restricts routing only when a request sets providerOptions.gateway.disallowPromptTraining, which no adapter sends, so a route through the gateway is not counted as keeping inputs out of training.",
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "route_pin",
+        "regions": ["global"],
+        "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/regional-inference",
+        "verifiedOn": "2026-11-29",
+        "note": "With no pin AI Gateway runs inference in whichever region can serve the model (the default is global, and the page says it can differ on every request). A route's own upstreamPin sends inferenceRegion, which holds inference in that region and fails the request with HTTP 400 when the gateway cannot honour it instead of running elsewhere. The page was last updated 2026-09-10."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr",
+        "verifiedOn": "2026-09-06",
+        "note": "Per-request zeroDataRetention is a Pro and Enterprise feature, and the adapter sends it only for a workspace that requires zero data retention, never on every managed request."
+      }
     },
     "cheaperinference": {
       "dataRetentionClass": "conditional",
@@ -33235,7 +33328,19 @@
       "source": "https://platform.cheaperinference.com/legal/privacy",
       "verifiedOn": "2026-10-22",
       "note": "Gateway's own layer only, operated by Keak: Cheaper Inference does not store prompt or response bodies in its application database, request content is transmitted to the serving provider, and temporary uploads expire after one hour (https://platform.cheaperinference.com/legal/dpa). Retention therefore follows the upstream host that serves each request, which the gateway picks per request from its supply; its public catalog marks a zero_data_retention flag and a zero_data_retention_route per model, but the API exposes no request-level control that restricts routing to those hosts, so the class is conditional and no route on this gateway is admitted for a zero-retention workspace until such a control exists and the adapter sends it. Operational logs are retained up to 12 months, account and billing records for the agreement term plus seven years. Keak states it does not use customer prompt or response bodies to train Keak models. Data may be processed in the United States, Canada, Europe, and other countries where Keak operates. Re-read 2026-09-06. Training on inputs is varies_by_route: the privacy policy (re-read 2026-10-22) limits its training statement to Keak models (\"We do not use customer prompt or response bodies to train Keak models.\"), says inputs \"are transmitted to the model provider selected to serve a request\" and that it \"does not govern the independent privacy practices of model providers\", so the serving provider's training terms are not covered.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The privacy policy says data may be processed in the United States, Canada, Europe and other countries, and offers no region control."
+      },
+      "zeroDataRetention": {
+        "mode": "none",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The public catalog flags zero-data-retention hosts per model but the API has no request-level control that restricts routing to them."
+      }
     },
     "cheaperinference_anthropic": {
       "dataRetentionClass": "conditional",
@@ -33248,7 +33353,19 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The privacy policy says data may be processed in the United States, Canada, Europe and other countries, and offers no region control."
+      },
+      "zeroDataRetention": {
+        "mode": "none",
+        "source": "https://platform.cheaperinference.com/legal/privacy",
+        "verifiedOn": "2026-10-22",
+        "note": "The public catalog flags zero-data-retention hosts per model but the API has no request-level control that restricts routing to them."
+      }
     },
     "xai": {
       "dataRetentionClass": "unknown",
@@ -33260,7 +33377,14 @@
       "reasoningTokenBillingClass": "additional_to_output",
       "reasoningTokenBillingSource": "https://docs.x.ai/developers/model-capabilities/text/reasoning",
       "reasoningTokenBillingVerifiedOn": "2026-10-07",
-      "reasoningTokenBillingNote": "The reasoning guide says reasoning tokens are billed as part of total consumption and that usage exposes reasoning_tokens, but not whether completion_tokens contains them. Measured on 2026-10-07 with one chat completion each on the active Grok model and its successor: usage returned prompt_tokens 650, completion_tokens 1, reasoning_tokens 206, total_tokens 857 and prompt_tokens 1256, completion_tokens 1, reasoning_tokens 53, total_tokens 1310, so total is prompt plus completion plus reasoning and the reasoning count is additional to the reported output count. The cost_in_usd_ticks on the first response, 17740000 at ten billion ticks per dollar, equals uncached input, cached input and 207 tokens at the output rate, so reasoning tokens bill at the output rate."
+      "reasoningTokenBillingNote": "The reasoning guide says reasoning tokens are billed as part of total consumption and that usage exposes reasoning_tokens, but not whether completion_tokens contains them. Measured on 2026-10-07 with one chat completion each on the active Grok model and its successor: usage returned prompt_tokens 650, completion_tokens 1, reasoning_tokens 206, total_tokens 857 and prompt_tokens 1256, completion_tokens 1, reasoning_tokens 53, total_tokens 1310, so total is prompt plus completion plus reasoning and the reasoning count is additional to the reported output count. The cost_in_usd_ticks on the first response, 17740000 at ten billion ticks per dollar, equals uncached input, cached input and 207 tokens at the output rate, so reasoning tokens bill at the output rate.",
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["global"],
+        "source": "https://docs.x.ai/docs/key-information/regions",
+        "verifiedOn": "2026-11-29",
+        "note": "The global endpoint api.x.ai has no fixed processing location and may route between regions for capacity or reliability. us.api.x.ai keeps handling and inference in the United States for the models its page lists at 10% more per token, and is not used."
+      }
     },
     "deepseek": {
       "dataRetentionClass": "provider_default",
@@ -33270,7 +33394,13 @@
       "source": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
       "verifiedOn": "2026-09-05",
       "note": "General DeepSeek privacy policy and terms of use, not an API-specific document; api-docs.deepseek.com and the FAQ at static.deepseek.com/faq (client-rendered, unreadable by fetch) had no distinct API-tier retention statement. Privacy policy states DeepSeek directly collects, processes and stores personal data in the People's Republic of China, and may use data to train and improve its machine learning models and algorithms. Users have the right to opt out of using their data for training, via the Improve the model for everyone toggle described in the Terms of Use (https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html) section 4.3, which frames the use as minimal extent, encrypted and de-identified. No explicit zero-retention API feature or fixed retention duration is published.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/DeepSeek",
+        "verifiedOn": "2026-11-29",
+        "note": "DeepSeek is a Chinese company based in Hangzhou, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "deepseek_anthropic": {
       "dataRetentionClass": "provider_default",
@@ -33283,7 +33413,13 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/DeepSeek",
+        "verifiedOn": "2026-11-29",
+        "note": "DeepSeek is a Chinese company based in Hangzhou, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "qwen": {
       "dataRetentionClass": "unknown",
@@ -33292,7 +33428,7 @@
       "residencyRegions": null,
       "source": "https://www.alibabacloud.com/help/en/model-studio/privacy-notice",
       "verifiedOn": "2026-09-28",
-      "note": "Training: the Model Studio privacy notice (Security certifications and privacy, last updated 2026-09-28) states \"Alibaba Cloud strictly protects your data privacy and will never use your data for model training.\", and the QwenCloud account FAQ (https://docs.qwencloud.com/resources/faq-account, read 2026-09-28) states \"We strictly protect data privacy and never use your data for model training.\" Retention stays unknown: the notice says \"Alibaba Cloud Model Studio stores data generated from model and application calls.\" with no period and no zero-retention option, and neither page names a processing region. Qwen is served through the Alibaba Cloud Model Studio (DashScope) account behind this provider id. Earlier reads failed at https://www.alibabacloud.com/help/en/model-studio/user-privacy-protection (404), https://www.alibabacloud.com/help/en/model-studio/data-security (404) and https://qwen.ai/privacy (client-rendered).",
+      "note": "Training: the Model Studio privacy notice (Security certifications and privacy, last updated 2026-09-28) states \"Alibaba Cloud strictly protects your data privacy and will never use your data for model training.\", and the QwenCloud account FAQ (https://docs.qwencloud.com/resources/faq-account, read 2026-09-28) states \"We strictly protect data privacy and never use your data for model training.\" Retention stays unknown: the notice says \"Alibaba Cloud Model Studio stores data generated from model and application calls.\" with no period and no zero-retention option, and neither page names a processing region. Qwen is served through the Alibaba Cloud Model Studio (DashScope) account behind this provider id. Earlier reads failed at https://www.alibabacloud.com/help/en/model-studio/user-privacy-protection (404), https://www.alibabacloud.com/help/en/model-studio/data-security (404) and https://qwen.ai/privacy (client-rendered). Operator not classified for the legal exclusion list on 2026-11-29: Alibaba Cloud is a subsidiary of Alibaba Group, a Chinese company founded in Hangzhou (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29), while OpenRouter lists the Alibaba host's headquarters as SG with datacenters in SG and CN (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under 28 CFR 202.211 is for counsel; setting operatorJurisdiction to CN here, and on the two alibaba/us-east-1 pins in model-routes.json, refuses it for every managed request. The request builder's excluded-transport list still keeps this endpoint out of managed traffic.",
       "cacheTokenBillingClass": "unknown"
     },
     "moonshot": {
@@ -33301,7 +33437,13 @@
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
       "note": "Checked and could not read: https://platform.moonshot.ai/docs/agreement/privacy-policy (redirects to platform.kimi.ai, page loaded but returned no policy text, likely client-rendered). Moonshot's docs site did not yield readable policy content to automated fetch this session.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Moonshot_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Moonshot AI is a company based in Beijing, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "moonshot_anthropic": {
       "dataRetentionClass": "unknown",
@@ -33312,7 +33454,13 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Moonshot_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Moonshot AI is a company based in Beijing, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "perplexity": {
       "dataRetentionClass": "zero_retention",
@@ -33330,7 +33478,13 @@
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
       "note": "Checked and could not read: https://open.bigmodel.cn/dev/law (redirects to docs.bigmodel.cn), https://docs.bigmodel.cn/ (index only, no privacy section), https://docs.bigmodel.cn/cn/guide/faq/data-security (404), https://z.ai/privacy-policy (404). Zhipu routes through api.z.ai; its documentation and marketing sites did not yield readable policy content to automated fetch this session.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Zhipu_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Z.AI is a Chinese company, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "zhipu_anthropic": {
       "dataRetentionClass": "unknown",
@@ -33341,7 +33495,13 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "cacheTokenBillingVerifiedOn": "2026-09-05",
-      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "Routes this provider through the anthropic_messages harness protocol (packages/ai/model-registry/catalog/harnesses.json), so its usage object follows the same cache_read_input_tokens / cache_creation_input_tokens / input_tokens shape Anthropic's own API documents: cached tokens are additional to, not a subset of, input_tokens.",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/Zhipu_AI",
+        "verifiedOn": "2026-11-29",
+        "note": "Z.AI is a Chinese company, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "bedrock": {
       "dataRetentionClass": "conditional",
@@ -33377,7 +33537,13 @@
       "trainsOnInputs": "unknown",
       "residencyRegions": null,
       "note": "Checked and could not read: https://www.minimax.io/platform/document/platform%20introduction?key=privacy, https://platform.minimax.io/document/platform%20introduction?key=privacy, https://www.minimax.io/platform/protocol/privacy-policy, https://platform.minimax.io/protocol/privacy-policy (all client-rendered shells, no policy text recoverable), https://intl.minimaxi.com/protocol/privacy-policy (TLS certificate error). MiniMax's API platform documentation is heavily client-rendered and returned no policy text to automated fetch this session.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "operatorJurisdiction": {
+        "country": "CN",
+        "source": "https://en.wikipedia.org/wiki/MiniMax_(company)",
+        "verifiedOn": "2026-11-29",
+        "note": "MiniMax is a company based in Shanghai, and this is the endpoint it operates itself. China includes Hong Kong and Macau under 28 CFR 202.208."
+      }
     },
     "workers_ai": {
       "dataRetentionClass": "zero_retention",
@@ -33387,7 +33553,19 @@
       "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
       "verifiedOn": "2026-09-06",
       "note": "Workers AI runs open-weight models on Cloudflare's own infrastructure; this route reaches it on the direct account-scoped OpenAI-compatible endpoint, so no AI Gateway log is in the path. Cloudflare states Customer Content for Workers AI may be stored only if the customer specifically uses a storage service (R2, KV, Durable Objects, Vectorize) with it, and that it does not use Customer Content to train any AI model made available on Workers AI or to improve any Cloudflare or third-party service, and would not do so without explicit consent. No processing region list is published for Workers AI. Retrieved 2026-09-06.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "verifiedOn": "2026-11-29",
+        "note": "The page states no region for inference. The page was last modified 2026-10-16."
+      },
+      "zeroDataRetention": {
+        "mode": "default",
+        "source": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+        "verifiedOn": "2026-11-29",
+        "note": "The page states Cloudflare does not retain inputs or outputs after they are no longer needed for standard inference; features that store content (R2, KV, Durable Objects, Vectorize, AI Gateway logging, batch and file upload) follow their own settings, and operational metadata such as token counts may be kept."
+      }
     },
     "runway": {
       "dataRetentionClass": "unknown",
@@ -33475,7 +33653,19 @@
       "source": "https://platform.experientiallabs.ai/llms.txt",
       "verifiedOn": "2026-09-06",
       "note": "Gateway's own layer only, operated by Resolute Labs AI, Inc. (Delaware) as Experiential Labs. Retention follows the rung that serves a request: the keyless catalog (GET /api/models) carries a per-model retention verdict computed over the lanes the gateway actually routes (zdr_all_rungs, zdr_enforceable, not_zdr) and each provider row a zero_data_retention flag, and the organisation policy require-ZDR (settings/data-controls) restricts routing to zero-retention lanes; the condition on this class is that the founder turns that control on for the company organisation. Responses API continuations are retained 24 hours unless store:false; nothing is stored with the upstream provider either way. Training on inputs is unverified: the public website privacy policy (https://www.experientiallabs.ai/privacy, 2026-09-04) covers only the marketing site and states the platform is a separate service outside it, and the platform's own policy requires sign-in. The website policy names United States processing for its own data; no residency commitment is published for the gateway, so no region is claimed. Upstream model providers retain inputs under their own practices per rung; that policy applies per model and is not covered here.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "No region is published for the gateway or its upstream rungs; the website privacy policy covers only the marketing site."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "An organisation-level require-ZDR policy exists in the gateway's settings, but the adapter sends no per-request zero-data-retention control."
+      }
     },
     "experientiallabs_anthropic": {
       "dataRetentionClass": "conditional",
@@ -33488,7 +33678,19 @@
       "cacheTokenBillingClass": "additional_to_input",
       "cacheTokenBillingSource": "https://platform.experientiallabs.ai/llms.txt",
       "cacheTokenBillingVerifiedOn": "2026-09-06",
-      "cacheTokenBillingNote": "The reference states that on /v1/messages prompt caching usage reports cache_creation_input_tokens and cache_read_input_tokens with input_tokens excluding both, exactly like Anthropic's own API, so cached tokens are additional to, not a subset of, input_tokens."
+      "cacheTokenBillingNote": "The reference states that on /v1/messages prompt caching usage reports cache_creation_input_tokens and cache_read_input_tokens with input_tokens excluding both, exactly like Anthropic's own API, so cached tokens are additional to, not a subset of, input_tokens.",
+      "inferenceLocation": {
+        "scope": "undocumented",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "No region is published for the gateway or its upstream rungs; the website privacy policy covers only the marketing site."
+      },
+      "zeroDataRetention": {
+        "mode": "per_request_unsent",
+        "source": "https://platform.experientiallabs.ai/llms.txt",
+        "verifiedOn": "2026-09-06",
+        "note": "An organisation-level require-ZDR policy exists in the gateway's settings, but the adapter sends no per-request zero-data-retention control."
+      }
     }
   },
   "providerDefaults": {
@@ -40686,16 +40888,29 @@
         "reevaluateOnTaskChange": true
       },
       "managedRouteCostGuard": {
-        "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose.",
+        "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose. Listed on purpose, read 2026-11-29: open_router/deepseek-flash, whose cache read on the pinned baseten/us endpoint is 0.007 against the list's 0.006, about 0.2% over on the reference turn. A regional endpoint that costs more than list because of the region (Vercel US pricing for Fable 5.1, Gemini 3.5 Flash-Lite, Gemini 3.8 Flash and Grok 4.7 at +10%, Together US at 1.25x, Anthropic inference_geo us at +10%, OpenAI US residency at +10%) is a policy-only route: it is never a default route and is not listed here, so its cost is attributed to the contract that asks for it.",
         "referenceInputTokens": 3000,
         "referenceOutputTokens": 700,
         "cachedShareOfInput": 0.8,
-        "allowAboveCreditPriceRoutes": []
+        "allowAboveCreditPriceRoutes": ["open_router/deepseek-flash"]
       },
       "residencyAdmission": {
-        "note": "Managed traffic for a request processed in an enforced region is served only by routes that are documented to run inference there: a route whose transport declares a fixed inferenceLocation naming the region, or a gateway route held there by its own upstreamPin. A transport that declares undocumented, a fixed location elsewhere, or a gateway route with no pin to the region is refused. A transport that declares no inferenceLocation keeps the existing residencyRegions check, because no source has been read for it yet. Implements Decision 1 of docs/decisions/2026-09-04-region-neutral-data-residency.md. Off until the route pins and transport locations are recorded.",
+        "note": "Two separate things. (1) Legal exclusion, for every managed route: a route is refused when the operator of its transport or pinned hosts, or the place it processes, is in an excluded jurisdiction. It is judged on operator and processing location, never on who developed the model, and it is pending counsel review. A gateway route is kept from reaching such an operator by its endpoint allow-list (OpenRouter order with fallbacks off). (2) Region pin, only when an account's policy names a region: the route must be documented to run inference there, by its transport's fixed location or its own pin; an undocumented or unpinned route is refused, and zero data retention does not qualify a route. enforcedRegions lists regions governed for every request by default and is empty, so no user is region-gated unless a policy asks. exemptRoutes keeps named routes outside both checks until the owner decides them.",
         "enforcedRegions": [],
-        "exemptRoutes": []
+        "excludedJurisdictions": {
+          "countries": ["CN", "HK", "MO", "CU", "IR", "KP", "RU", "VE"],
+          "source": "https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-F/section-202.601",
+          "verifiedOn": "2026-11-29",
+          "status": "pending counsel review",
+          "note": "The countries of concern under the US Department of Justice Data Security Program, 28 CFR 202.601(a): China, Cuba, Iran, North Korea, Russia and Venezuela, read from the eCFR versioner API as of the 2026-11-25 issue, the latest it served on 2026-11-29. 28 CFR 202.208 defines China to include the Hong Kong and Macau Special Administrative Regions, which is why HK and MO are listed. Whether a route's operator is a covered person (202.211: owned 50% or more by, or organised or based in, a country of concern) is a legal question; the entries here are the owner's working rule and are not legal advice."
+        },
+        "exemptRoutes": [
+          {
+            "routeId": "open_router/seedance-2.5",
+            "reason": "owner decision pending; only managed video model besides Gemini Omni",
+            "decidedOn": "2026-11-29"
+          }
+        ]
       },
       "taskFamilies": {
         "deep_research": {
