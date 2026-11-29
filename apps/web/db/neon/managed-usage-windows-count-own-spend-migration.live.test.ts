@@ -222,6 +222,21 @@ describe.skipIf(!connectionString)('0429 rolling windows count a turn at its spe
     });
   });
 
+  it('counts a parent that moved to usage credits mid-turn at its holds', async () => {
+    await inTransaction(true, async (tx) => {
+      await reserveTurn(tx);
+      for (let step = 1; step <= 3; step += 1) await extendStep(tx, step);
+      await recordSpend(tx, 10_000);
+      await tx.execute(
+        `update public.managed_usage_requests set is_overage = true
+          where user_id = $1 and idempotency_key = $2`,
+        [USER, TURN],
+      );
+      // Its 274,212 of plan-funded holds still fill the window for its child.
+      expect(await reserveChild(tx, 50_000)).toBe('session_limit');
+    });
+  });
+
   it('refuses a child once the parent has spent the window', async () => {
     await inTransaction(true, async (tx) => {
       await reserveTurn(tx);
