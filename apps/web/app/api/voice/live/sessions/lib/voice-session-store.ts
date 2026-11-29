@@ -15,7 +15,8 @@ export interface VoiceSessionRecord {
   id: string;
   userId: string;
   organizationId: string | null;
-  conversationId: string;
+  /** Null once the conversation was deleted; only a closed session can lose it (0445). */
+  conversationId: string | null;
   provider: string;
   providerSessionId: string;
   modelId: string;
@@ -76,7 +77,7 @@ interface VoiceSessionRow {
   id: string;
   user_id: string;
   organization_id: string | null;
-  conversation_id: string;
+  conversation_id: string | null;
   provider: string;
   provider_session_id: string;
   model_id: string;

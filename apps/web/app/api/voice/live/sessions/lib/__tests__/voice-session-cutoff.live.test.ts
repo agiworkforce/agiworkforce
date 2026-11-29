@@ -282,9 +282,10 @@ async function costEvents(userId: string) {
     provider_estimated_cost_microusd: string;
     feature: string | null;
     customer_canonical_microusd: string | null;
+    capability: string;
   }>(
     `select source_ref, billed_cents, provider_estimated_cost_microusd, feature,
-            customer_canonical_microusd
+            customer_canonical_microusd, capability
        from public.provider_cost_events where user_id = $1 order by source_ref`,
     [userId],
   );
@@ -356,6 +357,10 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
     );
 
     const events = await costEvents(fixture.userId);
+    // Both the settlement and the overrun are costed as voice, which the
+    // founder economics view classes as voice spend rather than model spend.
+    expect(events.length).toBeGreaterThanOrEqual(2);
+    expect(events.map((event) => event.capability)).toEqual(events.map(() => 'voice'));
     const overrun = events.find((event) => event.source_ref.startsWith('voice_provider_overrun:'));
     expect(overrun).toBeDefined();
     expect(Number(overrun!.billed_cents)).toBe(0);
@@ -459,6 +464,44 @@ describe.skipIf(!connectionString)('live voice funded cutoff against PostgreSQL'
       event.source_ref.startsWith('voice_provider_overrun:'),
     );
     expect(Number(overrun?.billed_cents)).toBe(0);
+  });
+
+  it('ends and settles a session whose conversation is deleted while it is open', async () => {
+    const fixture = await startSession({ ageSeconds: 40, fundedSeconds: LIVE_VOICE_BLOCK_SECONDS });
+    const [owned] = await control.query<{ conversation_id: string }>(
+      `select conversation_id from public.voice_sessions where id = $1`,
+      [fixture.voiceSessionId],
+    );
+    const owner = createClaimedUserScopedDb(control, {
+      userId: fixture.userId,
+      organizationId: null,
+    });
+    await owner.execute(`delete from public.web_conversations where id = $1`, [
+      owned!.conversation_id,
+    ]);
+
+    const orphan = await control.query<Record<string, unknown>>(
+      `select status, close_reason, conversation_id, provider_ended_at
+         from public.voice_sessions where id = $1`,
+      [fixture.voiceSessionId],
+    );
+    expect(orphan).toHaveLength(1);
+    expect(orphan[0]).toMatchObject({
+      status: 'closed',
+      close_reason: 'conversation_deleted',
+      conversation_id: null,
+      provider_ended_at: null,
+    });
+    expect(provider.sessions.get(fixture.providerSessionId)?.closedAtMs).toBeNull();
+
+    const summary = await reconcile(fixture.userId);
+
+    expect(summary).toMatchObject({ providerEnded: 1, settled: 1, pending: 0 });
+    expect(provider.sessions.get(fixture.providerSessionId)?.closedAtMs).not.toBeNull();
+    const row = await sessionRow(fixture.voiceSessionId);
+    expect(row).toMatchObject({ provider_end_result: 'closed' });
+    expect(row['settled_at']).not.toBeNull();
+    expect((await reservation(fixture.userId)).status).toBe('completed');
   });
 
   it('retries a settlement that failed after the session closed, and settles it once', async () => {

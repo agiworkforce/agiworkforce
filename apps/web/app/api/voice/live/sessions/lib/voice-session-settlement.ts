@@ -1,7 +1,11 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { chargeMicrousdForProviderCost, getModelMetadataById } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  getModelMetadataById,
+  type RateCardFeature,
+} from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
@@ -26,6 +30,9 @@ import {
   meteredVoiceSessionSeconds,
   type VoiceSessionRecord,
 } from './voice-session-store';
+
+/** The rate-card feature the founder economics view classes live voice spend under. */
+export const LIVE_VOICE_RATE_CARD_FEATURE = 'voice_live_minute' satisfies RateCardFeature;
 
 export interface VoiceSettlement {
   billedSeconds: number;
@@ -164,6 +171,7 @@ async function recordFreeAllowanceSessionCost(
       providerEstimatedCostMicrousd: providerCostMicrousd,
       customerCanonicalMicrousd: 0,
       sourceRef: `free_voice_allowance:${record.userId}:${record.id}`,
+      feature: LIVE_VOICE_RATE_CARD_FEATURE,
       taskOutcome: 'delivered',
       taskRef: record.id,
       usage: {

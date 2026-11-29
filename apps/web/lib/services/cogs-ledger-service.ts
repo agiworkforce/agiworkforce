@@ -23,6 +23,7 @@ export const COGS_CAPABILITIES = [
   'image',
   'video',
   'transcription',
+  'voice',
   'embedding',
   'computer_use',
   'sandbox',
@@ -183,6 +184,9 @@ const CAPABILITY_BY_OPERATION: Record<string, CogsCapability> = {
   image: 'image',
   video: 'video',
   transcription: 'transcription',
+  voice: 'voice',
+  voice_live_session: 'voice',
+  speech: 'voice',
   embeddings: 'embedding',
   embedding: 'embedding',
   computer_use: 'computer_use',
@@ -209,6 +213,7 @@ const UNIT_BASIS_BY_CAPABILITY: Record<CogsCapability, CogsUnitBasis> = {
   image: 'image',
   video: 'second',
   transcription: 'minute',
+  voice: 'minute',
   embedding: 'token',
   computer_use: 'request',
   sandbox: 'minute',
@@ -285,6 +290,11 @@ export function resolveCogsUnits(
       return {
         unitBasis,
         units: (numeric(usage['audioSeconds']) ?? numeric(usage['estimatedSeconds']) ?? 0) / 60,
+      };
+    case 'voice':
+      return {
+        unitBasis,
+        units: (numeric(usage['billedSeconds']) ?? numeric(usage['sessionSeconds']) ?? 0) / 60,
       };
     case 'computer_use':
     case 'tool':
