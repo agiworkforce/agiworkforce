@@ -135,7 +135,8 @@
       "./live-voices": "universal",
       "./models.json": "asset",
       "./product-routes": "universal",
-      "./protocol": "universal"
+      "./protocol": "universal",
+      "./synthetic-catalog": "universal"
     },
     "packages/guardian/core": {
       ".": "universal",
