@@ -2591,6 +2591,21 @@
       "follows": "apps/web/db/neon/0427_scheduled_task_run_chats.sql"
     },
     {
+      "path": "apps/web/db/neon/0429_managed_usage_windows_count_own_spend.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0428_schedule_pauses_when_chat_removed.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0430_cogs_summary_absorbed_and_uncollected.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0429_managed_usage_windows_count_own_spend.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0431_lease_recovery_settles_recorded_spend.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0430_cogs_summary_absorbed_and_uncollected.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4249,6 +4264,21 @@
       "path": "apps/web/db/neon/down/0428_schedule_pauses_when_chat_removed.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0427_scheduled_task_run_chats.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0429_managed_usage_windows_count_own_spend.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0428_schedule_pauses_when_chat_removed.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0430_cogs_summary_absorbed_and_uncollected.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0429_managed_usage_windows_count_own_spend.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0431_lease_recovery_settles_recorded_spend.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0430_cogs_summary_absorbed_and_uncollected.down.sql"
     }
   ]
 }

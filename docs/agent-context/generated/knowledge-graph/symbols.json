@@ -938,6 +938,9 @@
     "absolutize_from": [
       "crates/agiworkforce-utils-absolute-path/src/absolutize.rs"
     ],
+    "ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
     "ABSTENTION_FALLBACK_TEXT": [
       "apps/web/features/support/lib/normalize-answer.ts"
     ],
@@ -15400,6 +15403,9 @@
     "BuildMetadataOptions": [
       "apps/web/lib/seo/metadata.ts"
     ],
+    "buildMetForecast": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
     "buildMicrophoneNotice": [
       "apps/extension/src/features/side-panel/voice.ts"
     ],
@@ -17791,6 +17797,10 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/Card.tsx",
       "packages/ui/ui/src/primitives/index.ts"
+    ],
+    "cardForStorage": [
+      "packages/contracts/cloud-contracts/src/index.ts",
+      "packages/contracts/cloud-contracts/src/places-storage.ts"
     ],
     "CardHeader": [
       "apps/desktop/src/ui/Card.tsx",
@@ -55252,9 +55262,6 @@
     "fitStockCardBody": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
-    "fittedMapView": [
-      "apps/extension/src/features/side-panel/mapPreview.ts"
-    ],
     "FittedReferenceBlock": [
       "apps/web/app/api/llm/v1/chat/completions/lib/reference-citations.ts"
     ],
@@ -55532,6 +55539,9 @@
     ],
     "flushQueuedContentReports": [
       "apps/mobile/services/contentReport.ts"
+    ],
+    "FMP_DISPLAY_LICENSE_ENV": [
+      "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
     "focus": [
       "apps/desktop/gpui/src/terminal_view.rs",
@@ -55875,6 +55885,9 @@
     ],
     "ForcedLoginMethod": [
       "crates/agiworkforce-protocol/src/config_types.rs"
+    ],
+    "ForecastProviderId": [
+      "apps/web/lib/services/weather-providers.ts"
     ],
     "forget": [
       "apps/desktop/src-tauri/src/core/agi/memory_manager.rs",
@@ -59030,6 +59043,12 @@
     ],
     "GENESIS_HASH": [
       "apps/web/lib/server/release-audit-store.ts"
+    ],
+    "GeocodedPlaceName": [
+      "apps/web/lib/services/map-geocoding-service.ts"
+    ],
+    "geocodePlaceName": [
+      "apps/web/lib/services/map-geocoding-service.ts"
     ],
     "geocoderEndpoint": [
       "apps/web/lib/services/map-geocoding-service.ts"
@@ -62791,12 +62810,16 @@
     "GOOGLE_GROUNDING_MONTHLY_POOL_ENV": [
       "apps/web/lib/web-search/grounding-pool.ts"
     ],
+    "GOOGLE_MAPS_ATTRIBUTION": [
+      "packages/contracts/types/src/places-search.ts"
+    ],
     "GOOGLE_MODEL_CATALOG": [
       "packages/ai/providers/google/src/catalog.ts",
       "packages/ai/providers/google/src/index.ts"
     ],
     "GOOGLE_PLACES_PROVIDER_ID": [
-      "apps/web/lib/places/google-places-provider.ts"
+      "apps/web/lib/places/google-places-provider.ts",
+      "packages/contracts/types/src/places-search.ts"
     ],
     "GOOGLE_PLAY_COMMISSION_RATE": [
       "apps/web/features/admin/services/economics-summary.ts"
@@ -62912,6 +62935,10 @@
     ],
     "googleHostedCustomServerIds": [
       "apps/web/lib/connectors/google-user-data.ts"
+    ],
+    "googleMapsPlaceUrl": [
+      "packages/contracts/cloud-contracts/src/index.ts",
+      "packages/contracts/cloud-contracts/src/map-urls.ts"
     ],
     "googlePaymentProvider": [
       "apps/web/lib/server/payments/google-provider.ts",
@@ -71773,6 +71800,10 @@
     "isGoogleDocsExportRefusalCode": [
       "packages/contracts/cloud-contracts/src/google-docs-export.ts"
     ],
+    "isGoogleMapsLinkUrl": [
+      "packages/contracts/cloud-contracts/src/index.ts",
+      "packages/contracts/cloud-contracts/src/map-urls.ts"
+    ],
     "isGoogleUserDataConnector": [
       "apps/web/lib/connectors/google-user-data.ts"
     ],
@@ -74018,9 +74049,6 @@
     "ITINERARY_DAY_LABEL_MAX_LENGTH": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
-    "ITINERARY_MAP_UNAVAILABLE_MESSAGE": [
-      "apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx"
-    ],
     "ITINERARY_MAX_STOPS": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
@@ -74044,9 +74072,6 @@
     ],
     "ItineraryCardBodySchema": [
       "packages/contracts/cloud-contracts/src/interactive-cards.ts"
-    ],
-    "ItineraryCardLazy": [
-      "apps/web/features/chat/components/messages/cards/LazyMapCards.tsx"
     ],
     "ItineraryCardProps": [
       "apps/web/features/chat/components/messages/cards/ItineraryCard.tsx"
@@ -78865,6 +78890,9 @@
     ],
     "loadMermaidRuntime": [
       "apps/mobile/src/features/chat/components/mermaidRuntime.ts"
+    ],
+    "loadMetSeries": [
+      "apps/web/lib/services/met-norway-forecast.ts"
     ],
     "loadMigrationInventory": [
       "scripts/lib/neon-migrations.mjs"
@@ -89804,6 +89832,12 @@
     "meterUndeclaredBody": [
       "apps/web/lib/payload-ceiling.ts"
     ],
+    "MetForecastDeps": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
+    "MetForecastShape": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
     "method": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
     ],
@@ -89839,6 +89873,9 @@
     "METHODS": [
       "scripts/lib/verification-records.mjs"
     ],
+    "MetPoint": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
     "METRIC_LABEL_BOUND": [
       "apps/web/lib/observability/cardinality.ts"
     ],
@@ -89858,6 +89895,12 @@
     "MetricsCollector": [
       "apps/desktop/src-tauri/src/sys/telemetry/metrics.rs",
       "apps/desktop/src-tauri/src/sys/telemetry/mod.rs"
+    ],
+    "MetSeries": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
+    "MetUnits": [
+      "apps/web/lib/services/met-norway-forecast.ts"
     ],
     "MeWorkspaceDataRegion": [
       "packages/contracts/cloud-contracts/src/me.ts"
@@ -95454,6 +95497,9 @@
     "observedListLedgerMicrousd": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
+    "observedManagedUsageChargeMicrousd": [
+      "apps/web/lib/services/managed-usage-accounting-service.ts"
+    ],
     "ObservedProviderUsage": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
@@ -96378,6 +96424,15 @@
     "open_mcp_settings_db": [
       "apps/desktop/src-tauri/src/core/mcp/config.rs"
     ],
+    "OPEN_METEO_API_KEY_ENV": [
+      "apps/web/lib/services/weather-providers.ts"
+    ],
+    "OPEN_METEO_GEOCODING_URL_ENV": [
+      "apps/web/lib/services/weather-providers.ts"
+    ],
+    "OPEN_METEO_URL_ENV": [
+      "apps/web/lib/services/weather-providers.ts"
+    ],
     "OPEN_NOW_LABEL": [
       "packages/ui/unified-chat/src/lib/place-facts.ts"
     ],
@@ -96940,6 +96995,9 @@
     ],
     "openMemorySurface": [
       "apps/extension-vscode/src/features/surfaces/index.ts"
+    ],
+    "OpenMeteoEndpoints": [
+      "apps/web/lib/services/weather-providers.ts"
     ],
     "openModelPicker": [
       "apps/web/features/chat/lib/model-picker-trigger.ts"
@@ -98405,6 +98463,9 @@
     ],
     "outboundTraceparent": [
       "apps/web/lib/observability/trace-propagation.ts"
+    ],
+    "outboundUserAgent": [
+      "apps/web/lib/services/map-geocoding-service.ts"
     ],
     "OutboundVerdict": [
       "apps/web/lib/security/outbound-content-inspection.ts"
@@ -103236,9 +103297,6 @@
     "PLACE_PRICE_LEVELS": [
       "packages/contracts/types/src/places-search.ts"
     ],
-    "PlaceDetailPopup": [
-      "apps/web/features/chat/components/messages/cards/map/PlaceDetailPopup.tsx"
-    ],
     "PlaceDetailSheet": [
       "apps/mobile/src/features/chat/components/cards/PlaceDetailSheet.tsx"
     ],
@@ -103260,6 +103318,9 @@
     "PlaceIdentity": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
+    "placeIdentityLabel": [
+      "packages/contracts/types/src/interactive-cards.ts"
+    ],
     "PlaceIdentitySchema": [
       "packages/contracts/cloud-contracts/src/interactive-cards.ts"
     ],
@@ -103271,9 +103332,6 @@
     ],
     "PlaceIntentSignal": [
       "packages/ai/search/src/place-intent.ts"
-    ],
-    "PlaceListCard": [
-      "apps/web/features/chat/components/messages/cards/map/PlaceListCard.tsx"
     ],
     "placeMarkerName": [
       "packages/ui/unified-chat/src/lib/place-facts.ts"
@@ -103295,6 +103353,9 @@
     ],
     "PlaceRecord": [
       "packages/contracts/types/src/places-search.ts"
+    ],
+    "PlaceRow": [
+      "apps/web/features/chat/components/messages/cards/map/PlaceRow.tsx"
     ],
     "PLACES_API_KEY_ENV": [
       "apps/web/lib/places/places-config.ts"
@@ -103336,20 +103397,8 @@
       "packages/contracts/types/src/interactive-cards.ts"
     ],
     "PLACES_EMPTY_MESSAGE": [
-      "apps/mobile/src/features/chat/components/cards/PlacesCard.tsx"
-    ],
-    "PLACES_LIST_WIDTH_PX": [
-      "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"
-    ],
-    "PLACES_MAP_EMPTY_MESSAGE": [
-      "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"
-    ],
-    "PLACES_MAP_HEIGHT_PX": [
-      "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"
-    ],
-    "PLACES_MAP_UNAVAILABLE_MESSAGE": [
       "apps/mobile/src/features/chat/components/cards/PlacesCard.tsx",
-      "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"
+      "apps/web/features/chat/components/messages/cards/PlacesCard.tsx"
     ],
     "PLACES_SEARCH_DEFAULT_LIMIT": [
       "packages/contracts/types/src/places-search.ts"
@@ -103379,6 +103428,10 @@
     "PLACES_SEARCH_TOOL_PROMPT_ID": [
       "apps/web/lib/places/places-tool.ts"
     ],
+    "PLACES_STORED_MESSAGE": [
+      "apps/mobile/src/features/chat/components/cards/PlacesCard.tsx",
+      "apps/web/features/chat/components/messages/cards/PlacesCard.tsx"
+    ],
     "PLACES_UNAVAILABLE_SYSTEM_NOTICE": [
       "apps/web/lib/places/required-places.ts"
     ],
@@ -103389,7 +103442,8 @@
       "apps/web/lib/places/places-tool.ts"
     ],
     "PlacesCard": [
-      "apps/mobile/src/features/chat/components/cards/PlacesCard.tsx"
+      "apps/mobile/src/features/chat/components/cards/PlacesCard.tsx",
+      "apps/web/features/chat/components/messages/cards/PlacesCard.tsx"
     ],
     "PlacesCardBody": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -103403,20 +103457,14 @@
     "PlacesCardPlace": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
+    "PlacesCardProps": [
+      "apps/web/features/chat/components/messages/cards/PlacesCard.tsx"
+    ],
     "placesError": [
       "apps/web/lib/places/places-provider.ts"
     ],
     "PlacesErrorCode": [
       "apps/web/lib/places/places-provider.ts"
-    ],
-    "PlacesMapCard": [
-      "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"
-    ],
-    "PlacesMapCardLazy": [
-      "apps/web/features/chat/components/messages/cards/LazyMapCards.tsx"
-    ],
-    "PlacesMapCardProps": [
-      "apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx"
     ],
     "PlacesPhotoOutcome": [
       "apps/web/lib/places/places-provider.ts"
@@ -116716,6 +116764,9 @@
     "REDUCED_SENSITIVE_CONTENT_WEB_REFUSAL": [
       "apps/web/lib/services/managed-content-safety-service.ts"
     ],
+    "reduceMetTimeseries": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
     "reduceResearchDelta": [
       "apps/mobile/src/features/chat/utils/researchRunState.ts"
     ],
@@ -121863,6 +121914,9 @@
     "resetManagedSkillCatalogCacheForTests": [
       "apps/web/lib/services/skill-catalog-service.ts"
     ],
+    "resetManagedUsageLedgerProbeForTests": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
     "resetMapTileConfigCache": [
       "apps/mobile/src/features/chat/services/mapTiles.ts",
       "apps/web/features/chat/components/messages/cards/map/mapTileConfig.ts"
@@ -121872,6 +121926,9 @@
     ],
     "resetMemoryCapabilityCache": [
       "apps/web/lib/runtime/memory-capability.ts"
+    ],
+    "resetMetForecastProcessState": [
+      "apps/web/lib/services/met-norway-forecast.ts"
     ],
     "ResetMode": [
       "apps/cli/src/platform/runtime/git.rs"
@@ -123890,6 +123947,9 @@
     ],
     "resolveVsCodeExecutablePath": [
       "apps/extension-vscode/src/test/resolveVsCodeExecutable.ts"
+    ],
+    "resolveWeatherSetup": [
+      "apps/web/lib/services/weather-providers.ts"
     ],
     "resolveWebCloudModelRoute": [
       "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
@@ -136273,6 +136333,9 @@
     "SHARED_PARTITION_SYMBOL": [
       "scripts/check-desktop-window-session.mjs"
     ],
+    "SHARED_PLACES_NOTICE": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
+    ],
     "SHARED_READER": [
       "scripts/check-sse-readers.mjs"
     ],
@@ -142573,6 +142636,12 @@
     ],
     "storable": [
       "apps/cli/src/cli_options.rs"
+    ],
+    "storableMessage": [
+      "apps/mobile/stores/chat/storableMessage.ts"
+    ],
+    "storableMessageMap": [
+      "apps/mobile/stores/chat/storableMessage.ts"
     ],
     "storableText": [
       "apps/web/lib/server/chat-file-preparation/text-stream.ts"
@@ -152306,6 +152375,9 @@
     "truncate_output_with_save": [
       "apps/cli/src/features/exec/tools/common/mod.rs"
     ],
+    "truncateCoordinate": [
+      "apps/web/lib/services/met-norway-forecast.ts"
+    ],
     "truncated": [
       "apps/desktop/src-tauri/src/features/speech/dictation/capture.rs"
     ],
@@ -161617,6 +161689,9 @@
     "WeatherDay": [
       "apps/web/lib/services/weather-tool-service.ts"
     ],
+    "WeatherGeocoder": [
+      "apps/web/lib/services/weather-providers.ts"
+    ],
     "WeatherHour": [
       "apps/web/lib/services/weather-tool-service.ts"
     ],
@@ -161632,13 +161707,26 @@
     "WeatherReport": [
       "apps/web/lib/services/weather-tool-service.ts"
     ],
+    "WeatherReportOptions": [
+      "apps/web/lib/services/weather-tool-service.ts"
+    ],
+    "WeatherSetup": [
+      "apps/web/lib/services/weather-providers.ts"
+    ],
     "weatherSourceLine": [
       "apps/web/lib/services/weather-tool-service.ts"
+    ],
+    "WeatherSourceSegment": [
+      "packages/contracts/types/src/weather-card.ts"
+    ],
+    "weatherSourceSegments": [
+      "packages/contracts/types/src/weather-card.ts"
     ],
     "weatherTemperatureLine": [
       "packages/contracts/types/src/weather-card.ts"
     ],
     "weatherToolEnabled": [
+      "apps/web/lib/services/weather-providers.ts",
       "apps/web/lib/services/weather-tool-service.ts"
     ],
     "WeatherToolOutcome": [
@@ -163542,6 +163630,9 @@
     ],
     "withWorkspaceToolRules": [
       "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts"
+    ],
+    "wmoCodeForMetSymbol": [
+      "apps/web/lib/services/met-norway-forecast.ts"
     ],
     "word": [
       "apps/desktop/src-tauri/src/features/document/mod.rs"
