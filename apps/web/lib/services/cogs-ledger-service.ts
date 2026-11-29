@@ -173,6 +173,10 @@ export interface CogsSummary {
   cacheSavingsCents: number;
   cacheWritePremiumCents: number;
   storeCommissionCents: number;
+  /** Provider cost of work nobody received: failed turns, failed searches, recovered turns that delivered nothing. */
+  absorbedProviderCostCents: number;
+  /** Charge above a hold that the ledger refused to collect; zero before 0430. */
+  uncollectedCents: number;
 }
 
 export const SANDBOX_COMPUTE_OPERATION = 'e2b_sandbox_compute';
@@ -988,6 +992,8 @@ interface CogsSummaryRow {
   cache_savings_cents: number | string | null;
   cache_write_premium_cents: number | string | null;
   store_commission_cents: number | string | null;
+  absorbed_provider_cost_cents?: number | string | null;
+  uncollected_cents?: number | string | null;
 }
 
 function numberFrom(value: number | string | null | undefined): number {
@@ -1022,6 +1028,8 @@ export async function summarizeCogs(
     cacheSavingsCents: numberFrom(row?.cache_savings_cents),
     cacheWritePremiumCents: numberFrom(row?.cache_write_premium_cents),
     storeCommissionCents: numberFrom(row?.store_commission_cents),
+    absorbedProviderCostCents: numberFrom(row?.absorbed_provider_cost_cents),
+    uncollectedCents: numberFrom(row?.uncollected_cents),
   };
 }
 
