@@ -5,6 +5,7 @@ import { Spinner } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { OperatorCostWindow, OperatorCosts } from '../services/operator-cost-metrics';
+import type { OrganizationSpendSummary } from '@/lib/services/cogs-ledger-service';
 import type {
   ObservabilityDimension,
   ObservabilityMetricsRow,
@@ -16,8 +17,11 @@ import {
   formatDateTime,
   formatLatencyMs,
   formatMultiplier,
+  formatPercentPoints,
   formatRate,
 } from '../lib/operator-format';
+
+const MICROUSD_PER_CENT = 10_000;
 
 const DIMENSIONS: readonly ObservabilityDimension[] = ['route', 'model', 'user', 'tenant'];
 const USER_DIMENSION: ObservabilityDimension = 'user';
@@ -94,6 +98,93 @@ function CostWindowCard({ costWindow }: { costWindow: OperatorCostWindow }) {
             value={formatCents(costWindow.tasks.unattributedCostCents)}
             sub="no task reference on the ledger event"
           />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function centsOf(microusd: number | null): number | null {
+  return microusd === null ? null : microusd / MICROUSD_PER_CENT;
+}
+
+function OrganizationSpendTable({
+  organizations,
+}: {
+  organizations: readonly OrganizationSpendSummary[];
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="text-h5">Organizations this month, against their ceiling</h3>
+      {organizations.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No organization has a ceiling or recorded managed usage this month.
+        </p>
+      ) : (
+        <div className={TABLE_WRAP_CLASS}>
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="bg-card text-start">
+              <tr>
+                <th className="p-3 font-medium">Organization</th>
+                <th className="p-3 font-medium">Billing state</th>
+                <th className="p-3 font-medium">Ceiling</th>
+                <th className="p-3 font-medium">Settled</th>
+                <th className="p-3 font-medium">Held</th>
+                <th className="p-3 font-medium">Used</th>
+                <th className="p-3 font-medium">Alert</th>
+                <th className="p-3 font-medium">Provider cost</th>
+                <th className="p-3 font-medium">Top members</th>
+              </tr>
+            </thead>
+            <tbody>
+              {organizations.map((organization) => (
+                <tr key={organization.organizationId} className="border-t border-border align-top">
+                  <td className="max-w-xs p-3">
+                    <p className="truncate">{organization.organizationName ?? 'Unnamed'}</p>
+                    <p className="truncate font-mono text-xs text-muted-foreground">
+                      {organization.organizationId}
+                    </p>
+                  </td>
+                  <td className="p-3">
+                    <p>{organization.billingState}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {organization.ceilingSource ?? 'no ceiling'}
+                    </p>
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {formatCents(centsOf(organization.ceilingMicrousd))}
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {formatCents(centsOf(organization.settledMicrousd))}
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {formatCents(centsOf(organization.heldMicrousd))}
+                  </td>
+                  <td className="p-3 tabular-nums">{formatPercentPoints(organization.usedPct)}</td>
+                  <td className="p-3 tabular-nums">
+                    {organization.highestAlertPct === null
+                      ? 'none'
+                      : `${organization.highestAlertPct}%`}
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {formatCents(organization.providerCostCents)}
+                  </td>
+                  <td className="p-3">
+                    <ul className="flex flex-col gap-1">
+                      {organization.topMembers.map((member) => (
+                        <li key={member.userId} className="flex justify-between gap-3 text-xs">
+                          <span className="max-w-[12rem] truncate font-mono">{member.userId}</span>
+                          <span className="tabular-nums">
+                            {formatCents(centsOf(member.settledMicrousd + member.heldMicrousd))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
@@ -178,11 +269,14 @@ export default function OperatorCostsPanel() {
       ) : null}
 
       {costs ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {costs.windows.map((costWindow) => (
-            <CostWindowCard key={costWindow.days} costWindow={costWindow} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {costs.windows.map((costWindow) => (
+              <CostWindowCard key={costWindow.days} costWindow={costWindow} />
+            ))}
+          </div>
+          <OrganizationSpendTable organizations={costs.organizations} />
+        </>
       ) : costsError ? null : (
         <div className={`${CARD_CLASS} flex items-center gap-3`}>
           <Spinner size="sm" />

@@ -3,7 +3,7 @@
 Status: Draft. Exercised in Stripe test mode on 2026-09-04 (section 10); the
 mailbox item and section 2.2 in live mode are still open.
 Owner: Founder / billing operator
-Last updated: 2026-11-11
+Last updated: 2026-11-28
 
 This runbook is the operator procedure for provisioning, collecting, and
 enforcing an AGI Enterprise contract in Stripe. It describes the target design
@@ -33,7 +33,7 @@ operator does not have to reconstruct them from a ticket.
 
 | Decision           | What it means operationally                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provisioning       | The subscription is created in Stripe at contract signature with `collection_method: send_invoice`, `days_until_due: 30`, and `quantity` equal to committed seats. Access is active while the first invoice is open.                                                                                                                                                                                                                                                        |
+| Provisioning       | The subscription is created in Stripe at contract signature with `collection_method: send_invoice`, `days_until_due: 30`, and `quantity` equal to committed seats. Access is active while the first invoice is open; managed spend is held to the activation ceiling (section 5.1) until an invoice is paid.                                                                                                                                                                |
 | Overdue automation | Staged by days past the oldest open invoice's due date: 1 to 30 an owner billing banner plus internal notification; 31 to 60 a stronger workspace-admin warning plus repeated internal escalation; 61 to 90 the workspace stays operational but seat expansion and new paid usage commitments are blocked; over 90 the workspace goes read-only. Customer data is never deleted for non-payment, at any stage.                                                              |
 | Cadence            | Annual upfront is the default. Quarterly is a negotiated exception recorded on the Order Form; it is never offered as a public option.                                                                                                                                                                                                                                                                                                                                      |
 | Pricing            | Committed per-seat plus metered usage in AGI's own provider-neutral units, priced by AGI's catalog, never a provider cost pass-through. The included usage allowance per period, any negotiated committed usage block, and any minimum annual spend are contract fields, not code constants.                                                                                                                                                                                |
@@ -225,6 +225,46 @@ mail: to the workspace owner on entering `past_due_30`, `past_due_60`, and
 day while the contract sits at `past_due_60` or later, throttled by
 `last_collection_notice_at` to one notice per day.
 
+### 5.1 The spend ceiling, and what an unpaid organization may spend
+
+Separately from the collection stages, every Enterprise organization's managed
+usage is held to a ceiling at reservation time
+(`apps/web/db/neon/0437_organization_spend_ceiling_admission.sql`). The
+reservation and each provider step take the organization's lock and are
+admitted only while the calendar month's settled usage plus every member's
+in-flight holds plus the new estimate stays within the ceiling, on any device
+and in any workspace scope. The ceiling is the least of:
+
+- the contract: `included_usage_cents_per_period` plus
+  `committed_usage_block_cents`, plus `overage_cap_cents_per_period` only when
+  the contract also sets `overage_stripe_price_id`. Overage without a cap is
+  not authorized and adds nothing;
+- `organization_spend_policy.default_ceiling_microusd_per_seat` times the
+  committed or licensed seats, when the contract sets no usage value;
+- a customer spend limit set to `block`, and the workspace policy's
+  `monthlySpendCapCents`.
+
+The billing state is derived from the invoice dates on every reservation, not
+from `collection_stage`:
+
+| State                | When                                                                                          | Effect                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `activation_pending` | no invoice has been paid yet, or no contract row exists for an Enterprise organization        | the activation ceiling (per seat, or the contract's `activation_ceiling_cents_per_period`) applies on top |
+| `active`             | an invoice has been paid and nothing is overdue                                               | the ceiling above                                                                                         |
+| `invoice_overdue`    | the oldest open invoice is past due, fewer than the suspension days ago                       | the ceiling above; alerts continue                                                                        |
+| `suspended`          | overdue by `overdue_suspend_after_days` or more, the order is unsigned, or the contract ended | no managed spend is admitted; reads, exports and settings stay available; no data is deleted              |
+
+The configuration row's seeded values are proposals awaiting the owner's
+approval: 10,000,000 microUSD (the Team seat's 2,000 credits) per seat per
+month as both the default and the activation ceiling, suspension at 14 days
+overdue, and alerts at 80% and 100%. Change them only in
+`organization_spend_policy`, or per contract in the three
+`organization_billing_contracts` override columns. Each crossing is written
+once per organization, month and threshold to
+`organization_spend_ceiling_alerts`, announced to the organization's owners
+and admins, and listed with every organization's spend and largest members in
+the operator console's cost panel.
+
 ## 6. Seat changes
 
 Decreases are always allowed. An increase to `licensed_seats` is refused,
@@ -250,8 +290,8 @@ is a monthly pool: `included_usage_cents_per_period` plus
 ledger's month-to-date spend function already uses
 (`getOrganizationMonthToDateSpendCents`). The annual invoice covers the
 seats plus twelve monthly allowances; overage is spend beyond the month's
-allowance. Consumption itself is never blocked by the allowance; the
-organization's own configured spend limit remains the only hard cap. The
+allowance. Consumption is bounded by the spend ceiling in section 5.1, which
+adds overage only up to the contract's `overage_cap_cents_per_period`. The
 daily `report-enterprise-usage` cron (WP-C) reports new overage since the
 last report to the meter behind `overage_stripe_price_id` via
 `stripe.billing.meterEvents.create`. Each report is first claimed as pending in
