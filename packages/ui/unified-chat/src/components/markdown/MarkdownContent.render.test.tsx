@@ -306,6 +306,24 @@ describe('MarkdownContent unlabeled fences', () => {
     expect(container.querySelector('em')?.textContent).toBe('this');
   });
 
+  it('renders an inline \\( \\) formula that holds escaped currency signs as one formula', () => {
+    const { container } = render(
+      <MarkdownContent
+        content={
+          'Your balance grows to \\( \\$5{,}000 \\times (1.005)^{120} = \\$9{,}096.98 \\) by then.'
+        }
+      />,
+    );
+
+    expect(container.querySelectorAll('.katex')).toHaveLength(1);
+    expect(container.querySelector('.katex annotation')?.textContent).toBe(
+      '\\$5{,}000 \\times (1.005)^{120} = \\$9{,}096.98',
+    );
+    expect(container.querySelector('.katex-display')).toBeNull();
+    expect(container.querySelector('.katex-html')?.textContent).not.toContain('\\times');
+    expect(container.textContent).toContain('by then.');
+  });
+
   it('leaves one-line display math in a fence as written', () => {
     const { container } = render(<MarkdownContent content={'```latex\n$$x+y$$\n```'} />);
     expect(container.querySelector('.katex')).toBeNull();
