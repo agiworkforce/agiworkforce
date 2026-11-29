@@ -4233,7 +4233,8 @@
         "./models.json",
         "./product-routes",
         "./protocol",
-        "./src/index.ts"
+        "./src/index.ts",
+        "./synthetic-catalog"
       ],
       "agentsDoc": "AGENTS.md",
       "checks": [
@@ -4300,12 +4301,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1013,
+      "files": 1015,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 182,
-        "test": 146
+        "source": 183,
+        "test": 147
       }
     },
     {
