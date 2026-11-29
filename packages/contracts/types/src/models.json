@@ -1,7 +1,13 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-27",
+  "lastUpdated": "2026-11-28",
   "verificationLog": [
+    {
+      "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
+      "status": "ADDITION",
+      "notes": "Added claude-fable-5-2 (Claude API id claude-fable-5-2, released 2026-11-09) at lifecycle stage registered, read on 2026-11-28 from platform.claude.com/docs/en/models/fable-5-2/overview and /whats-new-fable-5-2 and platform.claude.com/docs/en/about-claude/pricing: 1M context, 128K output, Jun 2026 knowledge cutoff, text and image input, adaptive thinking always on with the five effort levels low to max and high as the default, forced tool use and sampling parameters rejected, $8/$40 with cache reads at $0.20, writes at $10 (5 minutes) and $16 (1 hour), batch $4/$20, retirement not sooner than 2027-11-09. It mirrors Fable 5.1's plan availability through minTier max and is in no tier list, no family slot and no routing slot, so the anthropic/claude-fable slot still serves Fable 5.1 and nothing routes to 5.2 until the owner promotes it. The 512-token cacheable minimum, the summarized thinking display and the pdf input are carried from Fable 5.1 and were not read for 5.2; Anthropic's page lists text and images only, so confirm pdf before promotion. The only extra route is OpenRouter, whose public model list shows $8/$40/$0.20 with writes at $10 and $16 on the same day; the gateways that serve Fable 5.1 were not re-read and carry no 5.2 route. No provider call was made and the eval gate was not run."
+    },
     {
       "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
@@ -1330,6 +1336,74 @@
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-09-05",
+        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
+      }
+    },
+    "claude-fable-5-2": {
+      "id": "claude-fable-5-2",
+      "apiModelId": "claude-fable-5-2",
+      "openRouterSlug": "anthropic/claude-fable-5.2",
+      "name": "Claude Fable 5.2",
+      "provider": "anthropic",
+      "developer": "anthropic",
+      "modelType": "reasoning",
+      "inputModalities": ["text", "image", "pdf"],
+      "variantPartner": "claude-sonnet-5-5",
+      "contextWindow": 1000000,
+      "inputCost": 8,
+      "outputCost": 40,
+      "cached_input": 0.2,
+      "cached_write": 10,
+      "cached_write_1h": 16,
+      "capabilities": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": true,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": true,
+        "codeExecution": true,
+        "caching": true
+      },
+      "speed": "slow",
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": ["Frontier Reasoning", "Complex Agentic Work", "Coding", "Long Documents"],
+      "description": "Frontier reasoning for complex agent work.",
+      "released": "November 9, 2026",
+      "deprecation_date": null,
+      "pricingNote": "Anthropic lists Claude Fable 5.2 at $8/1M input, $40/1M output, $10 5-minute cache write, $16 1-hour cache write and $0.20 cache read, which is 0.025x input as on Fable 5.1. The full 1M window bills at the standard rate. Batch is 50% off at $4/$20. Fast mode exists at $16/$80 and is not offered here. Verified against platform.claude.com/docs/en/about-claude/pricing and platform.claude.com/docs/en/models/fable-5-2/overview, retrieved 2026-11-28. The 512-token minimum cacheable prompt and the summarized thinking display are carried from Fable 5.1 and were not read for 5.2.",
+      "openWeight": false,
+      "license": "proprietary",
+      "maxInputTokens": 1000000,
+      "maxOutputTokens": 128000,
+      "knowledgeCutoff": "2026-06",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "high",
+        "canDisableThinking": false,
+        "rejectsSamplingParameters": true,
+        "thinkingDisplay": "summarized",
+        "request": {
+          "api": "messages",
+          "effortPath": "output_config.effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "tierPolicy": { "minTier": "max" },
+      "promptCacheMinimumTokens": 512,
+      "providerCompatibility": { "forcedToolChoice": false },
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-11-28",
         "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
       }
     },

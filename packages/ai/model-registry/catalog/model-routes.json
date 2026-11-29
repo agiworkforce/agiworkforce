@@ -796,6 +796,25 @@
         }
       ]
     },
+    "claude-fable-5-2": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions",
+          "upstreamModelId": "anthropic/claude-fable-5.2",
+          "cacheClass": "gateway_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "pricing": {
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10,
+            "cacheWrite1hPerMillion": 16
+          },
+          "pricingNote": "Read from the OpenRouter model list at https://openrouter.ai/api/v1/models on 2026-11-28; it equals Anthropic's own list price."
+        }
+      ]
+    },
     "grok-4.7": {
       "additionalRoutes": [
         {
