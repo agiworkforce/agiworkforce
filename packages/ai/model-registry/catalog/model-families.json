@@ -13,7 +13,10 @@
       "-[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     ],
     "lifecycleOrder": ["stable", "preview"],
-    "promotableLifecycles": { "stable": ["stable"], "preview": ["stable", "preview"] },
+    "promotableLifecycles": {
+      "stable": ["stable"],
+      "preview": ["stable", "preview"]
+    },
     "blockedLifecycles": ["deprecated", "experimental", "retired"],
     "requiredAvailability": "live",
     "thresholds": {
@@ -115,7 +118,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -385,7 +391,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -437,6 +446,57 @@
       "minContextTokens": 4000,
       "minMaxOutputTokens": null,
       "active": {
+        "modelKey": "gpt-image-2.6-sunburst",
+        "generation": "2.6",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-28",
+        "promotionReason": "moved on the owner's instruction of 2026-11-28; the eval gate was not run",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-image at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "context 0 below required 4000",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 30,
+          "cacheReadPerMillion": 2
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": false,
+          "imageOutput": true,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": false,
+          "structuredOutput": false,
+          "functionCalling": false,
+          "reasoning": false,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": false,
+          "agentic": false,
+          "webSearch": false,
+          "deepResearch": false,
+          "codeExecution": false,
+          "promptCaching": true
+        },
+        "limitSnapshot": {},
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-image-2.5-sunburst",
         "generation": "2.5",
         "lifecycle": "stable",
@@ -487,38 +547,6 @@
         "limitSnapshot": {},
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-image-2",
-        "generation": "2",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 8,
-          "outputPerMillion": 30,
-          "cacheReadPerMillion": 2
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": false,
-          "imageOutput": true,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": false,
-          "structuredOutput": false,
-          "functionCalling": false,
-          "reasoning": false
-        },
-        "limitSnapshot": { "contextTokens": 4000 },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -526,6 +554,12 @@
           "from": "gpt-image-2",
           "to": "gpt-image-2.5-sunburst",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-11-28",
+          "from": "gpt-image-2.5-sunburst",
+          "to": "gpt-image-2.6-sunburst",
+          "reason": "moved on the owner's instruction of 2026-11-28; the eval gate was not run"
         }
       ]
     },
@@ -545,7 +579,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -567,7 +604,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 16000 },
+        "limitSnapshot": {
+          "contextTokens": 16000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -590,7 +629,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -612,7 +654,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 16000 },
+        "limitSnapshot": {
+          "contextTokens": 16000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -635,7 +679,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -657,7 +704,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 2000 },
+        "limitSnapshot": {
+          "contextTokens": 2000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -687,7 +736,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-09-10",
         "promotionReason": "registered from the GPT-Live 1 model page on 2026-09-10",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -709,7 +761,9 @@
           "functionCalling": true,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 128000 },
+        "limitSnapshot": {
+          "contextTokens": 128000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -788,7 +842,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -911,7 +968,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1034,7 +1094,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1213,7 +1276,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1222,7 +1288,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1245,7 +1314,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": [],
@@ -1284,7 +1356,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1307,7 +1382,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1381,7 +1459,10 @@
           "codeExecution": true,
           "promptCaching": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 65536 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 65536
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1390,7 +1471,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1413,7 +1497,9 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 2000000 },
+        "limitSnapshot": {
+          "contextTokens": 2000000
+        },
         "benchmarkSnapshot": {
           "swebench": 74.2,
           "humaneval": 93.5,
@@ -1490,7 +1576,9 @@
           "codeExecution": false,
           "promptCaching": false
         },
-        "limitSnapshot": { "contextTokens": 131072 },
+        "limitSnapshot": {
+          "contextTokens": 131072
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1499,7 +1587,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1522,7 +1613,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 1000000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000
+        },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": [],
@@ -1551,7 +1644,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1573,7 +1669,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 8192 },
+        "limitSnapshot": {
+          "contextTokens": 8192
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1596,7 +1694,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1619,7 +1720,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 4000 },
+        "limitSnapshot": {
+          "contextTokens": 4000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1642,7 +1745,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1665,7 +1771,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 4000 },
+        "limitSnapshot": {
+          "contextTokens": 4000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1688,7 +1796,10 @@
         "lifecycle": "preview",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1711,7 +1822,9 @@
           "functionCalling": false,
           "reasoning": false
         },
-        "limitSnapshot": { "contextTokens": 4000 },
+        "limitSnapshot": {
+          "contextTokens": 4000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -1725,7 +1838,9 @@
       "modelType": "code",
       "lifecyclePolicy": "stable",
       "apiModelIdPattern": "^deepseek-v(?<generation>\\d+(?:\\.\\d+)*)-flash$",
-      "unversionedModelIds": { "deepseek-flash": "4.1" },
+      "unversionedModelIds": {
+        "deepseek-flash": "4.1"
+      },
       "requiredCapabilities": [
         "functionCalling",
         "reasoning",
@@ -1784,7 +1899,10 @@
           "codeExecution": false,
           "promptCaching": true
         },
-        "limitSnapshot": { "contextTokens": 1048576, "maxOutputTokens": 393216 },
+        "limitSnapshot": {
+          "contextTokens": 1048576,
+          "maxOutputTokens": 393216
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -1793,7 +1911,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1816,8 +1937,17 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 384000 },
-        "benchmarkSnapshot": { "swebench": 75, "humaneval": 95, "mmlu": 87, "gpqa": 75, "aime": 85 }
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000
+        },
+        "benchmarkSnapshot": {
+          "swebench": 75,
+          "humaneval": 95,
+          "mmlu": 87,
+          "gpqa": 75,
+          "aime": 85
+        }
       },
       "fallbackChain": [],
       "history": [
@@ -1852,7 +1982,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1875,8 +2008,17 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 384000 },
-        "benchmarkSnapshot": { "swebench": 81, "humaneval": 96, "mmlu": 92, "gpqa": 87, "aime": 95 }
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000
+        },
+        "benchmarkSnapshot": {
+          "swebench": 81,
+          "humaneval": 96,
+          "mmlu": 92,
+          "gpqa": 87,
+          "aime": 95
+        }
       },
       "previous": null,
       "fallbackChain": [],
@@ -1961,7 +2103,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -1985,7 +2130,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 64000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 64000
+        },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": ["qwen-3.5-flash"],
@@ -1997,7 +2145,9 @@
           "reason": "founder rule: one current model per family, so the released same-family successor Qwen3.8-Flash replaces Qwen3.5-Flash"
         }
       ],
-      "thresholds": { "maxInputCostIncreaseRatio": 0.5 }
+      "thresholds": {
+        "maxInputCostIncreaseRatio": 0.5
+      }
     },
     "qwen/qwen-plus": {
       "provider": "qwen",
@@ -2024,7 +2174,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2048,7 +2201,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 64000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 64000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -2079,7 +2235,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2102,7 +2261,9 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1048576 },
+        "limitSnapshot": {
+          "contextTokens": 1048576
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,
@@ -2175,7 +2336,10 @@
           "codeExecution": true,
           "promptCaching": true
         },
-        "limitSnapshot": { "contextTokens": 500000, "knowledgeCutoff": "2026-05" },
+        "limitSnapshot": {
+          "contextTokens": 500000,
+          "knowledgeCutoff": "2026-05"
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -2216,7 +2380,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 500000, "knowledgeCutoff": "2026-02-01" },
+        "limitSnapshot": {
+          "contextTokens": 500000,
+          "knowledgeCutoff": "2026-02-01"
+        },
         "benchmarkSnapshot": {}
       },
       "fallbackChain": [],
@@ -2290,7 +2457,10 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000, "maxOutputTokens": 128000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxOutputTokens": 128000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": {
@@ -2299,7 +2469,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2322,8 +2495,16 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000 },
-        "benchmarkSnapshot": { "swebench": 79, "humaneval": 92, "mmlu": 90, "gpqa": 84, "aime": 92 }
+        "limitSnapshot": {
+          "contextTokens": 1000000
+        },
+        "benchmarkSnapshot": {
+          "swebench": 79,
+          "humaneval": 92,
+          "mmlu": 90,
+          "gpqa": 84,
+          "aime": 92
+        }
       },
       "fallbackChain": [],
       "history": [
@@ -2358,7 +2539,10 @@
         "lifecycle": "stable",
         "promotedAt": "2026-08-18",
         "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": { "gates": {}, "seeded": true },
+        "evaluation": {
+          "gates": {},
+          "seeded": true
+        },
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
@@ -2380,7 +2564,9 @@
           "functionCalling": true,
           "reasoning": true
         },
-        "limitSnapshot": { "contextTokens": 1000000 },
+        "limitSnapshot": {
+          "contextTokens": 1000000
+        },
         "benchmarkSnapshot": {}
       },
       "previous": null,

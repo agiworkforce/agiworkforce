@@ -150,6 +150,7 @@ const CANONICAL_ORDER = [
   'sessionPerMinuteCost',
   'imageApi',
   'imageOutputMimeType',
+  'imageGeneration',
   'videoPerSecondCost',
   'videoPerSecondCostByResolution',
   'videoGeneration',

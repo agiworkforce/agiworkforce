@@ -134,6 +134,16 @@ import { executionChartsToPersist } from './execution-charts';
 import { messageCarriesSummarizedUntrustedHistory } from './summarized-history';
 import { runToolCallOnce } from './tool-idempotency';
 import {
+  ARTIFACT_REPAIR_MISSING_NOTICE,
+  MAX_ARTIFACT_REPAIRS_PER_TURN,
+  artifactCheckNotice,
+  artifactCheckProgressId,
+  artifactRepairDirective,
+  artifactRepairsInTurn,
+  checkArtifactPages,
+  stepWasArtifactRepair,
+} from './artifact-script-check';
+import {
   recordRouteOutcome,
   recordServedRouteAffinity,
   routeAffinityTtlMs,
@@ -1381,20 +1391,26 @@ function urlFetchDomainPhrase(args: Record<string, unknown> | undefined): string
  * so the client can store them as `MessageToolEntry.parameters` and render
  * a syntax-highlighted code block in the Request section of ToolCallCard.
  *
+ * Every event carries the call's `tool_call_id`, the id its `x_tool_result`
+ * carries too: parallel calls share a name, so a reader that paired them by
+ * name gave one call's parameters to another call's result.
+ *
  * Exported for unit testing only -- external callers should not depend on the
  * SSE wire format directly.
  */
 export function toolStatusEvent(
-  toolName: string,
+  call: { readonly id: string; readonly name: string },
   status: 'running' | 'completed' | 'failed',
   responseModel: string,
   args?: Record<string, unknown>,
   parallelGroup?: string,
 ): SseLine {
+  const toolName = call.name;
   const statusPayload: Record<string, unknown> = {
     type: 'mcp_tool_use',
     name: toolName,
     status,
+    tool_call_id: call.id,
     ...(parallelGroup ? { parallel_group: parallelGroup } : {}),
   };
   if (status === 'running') {
@@ -6202,7 +6218,7 @@ export async function* runToolLoop(
       if (isExecutionTool(tc.qualifiedName)) executionToolCalled = true;
       yield encoder.encode(
         toolStatusEvent(
-          tc.qualifiedName,
+          { id: tc.id, name: tc.qualifiedName },
           'running',
           responseModel,
           tc.args,
@@ -6632,7 +6648,9 @@ export async function* runToolLoop(
         );
         const failedElapsedMs = Math.max(0, Date.now() - (toolStartedAt.get(tc.id) ?? Date.now()));
         await auditToolCall(tc.qualifiedName, 'failed', failedElapsedMs);
-        yield encoder.encode(toolStatusEvent(tc.qualifiedName, 'failed', responseModel));
+        yield encoder.encode(
+          toolStatusEvent({ id: tc.id, name: tc.qualifiedName }, 'failed', responseModel),
+        );
         yield encoder.encode(
           toolResultEvent(tc.id, tc.qualifiedName, failText, true, responseModel),
         );
@@ -6664,7 +6682,11 @@ export async function* runToolLoop(
         untrustedContentInContext = true;
       }
       yield encoder.encode(
-        toolStatusEvent(tc.qualifiedName, isError ? 'failed' : 'completed', responseModel),
+        toolStatusEvent(
+          { id: tc.id, name: tc.qualifiedName },
+          isError ? 'failed' : 'completed',
+          responseModel,
+        ),
       );
 
       if (generatedFiles && generatedFiles.length > 0) {
@@ -8419,6 +8441,63 @@ export async function* runToolLoop(
           );
           yield* flushTerminal('error');
           return;
+        }
+        // A page the answer made is checked before the turn ends. A script that
+        // does not parse gets one repair step, which enters the loop again and so
+        // is reserved and step-budgeted like any other; past that the turn ends
+        // saying the page does not run, instead of presenting it as working.
+        const pageCheck =
+          isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
+            ? null
+            : checkArtifactPages(publicTextOf(providerStep));
+        const pageRepairStep = stepWasArtifactRepair(messages);
+        if (pageCheck && (pageCheck.checked > 0 || pageRepairStep)) {
+          const pageCheckRow = artifactCheckProgressId(turnId);
+          if (pageCheck.failures.length === 0 && pageCheck.checked > 0) {
+            yield encoder.encode(
+              eventStream.emit({
+                type: 'progress-update',
+                progressId: pageCheckRow,
+                summary: pageRepairStep
+                  ? 'Fixed the script error in the page'
+                  : "Checked that the page's scripts parse",
+                status: 'completed',
+              }),
+            );
+          } else {
+            yield encoder.encode(
+              eventStream.emit({
+                type: 'progress-update',
+                progressId: pageCheckRow,
+                summary: 'Found a script error in the page',
+                ...(pageCheck.failures[0]
+                  ? { detail: artifactCheckNotice(pageCheck.failures) }
+                  : {}),
+                status: 'failed',
+              }),
+            );
+            if (
+              pageCheck.failures.length > 0 &&
+              step < maxSteps &&
+              artifactRepairsInTurn(messages) < MAX_ARTIFACT_REPAIRS_PER_TURN
+            ) {
+              const pageThinking = providerStep.thinkingBlocks.filter(isReplayableReasoningBlock);
+              const pageMessage: (typeof messages)[number] = {
+                role: 'assistant',
+                content: pageThinking.length > 0 ? providerStep.canonicalText : textContent,
+              };
+              if (pageThinking.length > 0) pageMessage.__canonicalThinking = pageThinking;
+              messages.push(pageMessage);
+              messages.push({ role: 'user', content: artifactRepairDirective(pageCheck.failures) });
+              continue;
+            }
+            yield* finishWithNotice(
+              pageCheck.failures.length > 0
+                ? artifactCheckNotice(pageCheck.failures)
+                : ARTIFACT_REPAIR_MISSING_NOTICE,
+            );
+            return;
+          }
         }
         const lateSteers =
           options.takeSteerMessages &&

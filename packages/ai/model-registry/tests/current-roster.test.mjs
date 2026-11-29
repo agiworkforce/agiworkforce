@@ -378,6 +378,9 @@ test('selects the founder-approved roster and subscription bands', () => {
   const openAITextModels = Object.values(compatibility.models)
     .filter((model) => model.modelType === 'chat' || model.modelType === 'reasoning')
     .filter((model) => model.provider === 'openai')
+    // A coming_soon model is held out of every tier list and slot by the availability invariant,
+    // so it cannot be reached yet and is not an orphan.
+    .filter((model) => (model.availability ?? 'live') === 'live')
     .map((model) => model.id);
   const openAIOwned = new Set([compatibility.providers.openai.defaultModel, ...openAIRoutes]);
   for (const modelKey of openAIOwned) {

@@ -34,6 +34,24 @@ function mountLikeTheRenderer(content: string): Document {
 }
 
 describe('an interactive HTML artifact keeps its script through the sandbox wrapping', () => {
+  // The W06 re-run dashboards: ids that are also document or form property
+  // names were stripped, so `$('reset')` was null and the page stayed empty.
+  it('keeps ids named like document properties, so the page script finds them', () => {
+    const doc = mountLikeTheRenderer(`<!doctype html><html><head><title>Ops</title></head><body>
+<button id="reset" type="button">Reset</button>
+<table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const $ = (id) => document.getElementById(id);
+$('reset').addEventListener('click', () => {});
+$('head').innerHTML = '<th>Station</th>';
+$('rows').innerHTML = '<tr><td>Market Square</td></tr>';
+</script></body></html>`);
+
+    expect(doc.getElementById('reset')).not.toBeNull();
+    expect(doc.querySelectorAll('#rows tr')).toHaveLength(1);
+    expect(doc.querySelector('#head th')?.textContent).toBe('Station');
+  });
+
   it('keeps the inline script whose strings contain markup', () => {
     const payload = buildArtifactRenderPayload('html', TODO_ARTIFACT);
 

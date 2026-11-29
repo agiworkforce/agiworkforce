@@ -1086,6 +1086,7 @@ export function ChatInterface({
                 }
                 onSaveEdit={runtime?.updateArtifact ? handleSaveArtifactEdit : undefined}
                 hostActions={artifactActions}
+                onRequestFix={(prompt) => !isStreaming && sendMessage(prompt).started}
               />
             </div>
           )}

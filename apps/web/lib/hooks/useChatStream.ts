@@ -2699,14 +2699,27 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     );
   };
 
+  // Parallel calls of one tool share a name, so an event that names its call
+  // settles only that call's entry. An event that names no call (an older
+  // server, a provider-run tool's bare result) falls back to the newest entry
+  // of that name that names no call either, and never touches one that does.
   const findLastToolIndex = (name: string, statuses?: MessageToolEntry['status'][]) => {
     for (let index = toolTimeline.length - 1; index >= 0; index -= 1) {
       const tool = toolTimeline[index];
-      if (!tool || tool.name !== name) continue;
+      if (!tool || tool.name !== name || tool.toolCallId) continue;
       if (!statuses || statuses.includes(tool.status)) return index;
     }
     return -1;
   };
+
+  const findToolCallIndex = (toolCallId: string | undefined) =>
+    toolCallId ? toolTimeline.findIndex((tool) => tool.toolCallId === toolCallId) : -1;
+
+  const namedCallOwns = (name: string) =>
+    toolTimeline.some((tool) => tool.name === name && Boolean(tool.toolCallId));
+
+  const readCallId = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.length > 0 ? value : undefined;
 
   const createToolId = (name: string) =>
     `${assistantMessageId}-${name.replace(/[^a-z0-9_-]/gi, '-').toLowerCase()}-${
@@ -2722,9 +2735,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     statusPhrase?: string,
     parameters?: Record<string, unknown>,
     parallelGroup?: string,
+    toolCallId?: string,
   ) => {
     const name = normalizeToolName(rawName);
-    const existingIndex = findLastToolIndex(name, ['pending', 'running']);
+    const existingIndex = toolCallId
+      ? findToolCallIndex(toolCallId)
+      : findLastToolIndex(name, ['pending', 'running']);
     if (existingIndex >= 0) {
       const existing = toolTimeline[existingIndex];
       if (existing) {
@@ -2748,6 +2764,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       statusPhrase,
       parameters,
       ...(parallelGroup ? { parallelGroup } : {}),
+      ...(toolCallId ? { toolCallId } : {}),
     });
     publishToolTimeline();
   };
@@ -2756,13 +2773,19 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     rawName: unknown,
     status: Extract<MessageToolEntry['status'], 'completed' | 'failed'>,
     error?: string,
+    toolCallId?: string,
   ) => {
     const name = normalizeToolName(rawName);
-    let index = findLastToolIndex(name, ['pending', 'running']);
+    let index = toolCallId
+      ? findToolCallIndex(toolCallId)
+      : findLastToolIndex(name, ['pending', 'running']);
     if (index < 0) {
+      // A bare finish whose tool has named calls belongs to one of them, and
+      // that call's own events settle it.
+      if (!toolCallId && namedCallOwns(name)) return;
       const id = createToolId(name);
       toolStartTimes.set(id, Date.now());
-      toolTimeline.push({ id, name, status: 'running' });
+      toolTimeline.push({ id, name, status: 'running', ...(toolCallId ? { toolCallId } : {}) });
       index = toolTimeline.length - 1;
     }
 
@@ -3731,7 +3754,14 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolStatus = parsed.choices?.[0]?.delta?.x_tool_status;
           if (toolStatus?.type === 'server_tool_use') {
-            startTool(toolStatus.name, undefined, toolStatus.status_phrase);
+            startTool(
+              toolStatus.name,
+              undefined,
+              toolStatus.status_phrase,
+              undefined,
+              undefined,
+              readCallId(toolStatus.tool_use_id),
+            );
             const name = typeof toolStatus.name === 'string' ? toolStatus.name : 'server_tool';
             const category = nativeToolCategory(name);
             const phrase =
@@ -3774,9 +3804,15 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 typeof toolStatus.parallel_group === 'string'
                   ? toolStatus.parallel_group
                   : undefined,
+                readCallId(toolStatus.tool_call_id),
               );
             } else if (toolStatus.status === 'completed' || toolStatus.status === 'failed') {
-              finishTool(toolStatus.name, toolStatus.status);
+              finishTool(
+                toolStatus.name,
+                toolStatus.status,
+                undefined,
+                readCallId(toolStatus.tool_call_id),
+              );
             }
           }
           if (toolStatus?.status === 'searching' || toolStatus?.status === 'fetching') {
@@ -3921,9 +3957,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
           const codeResultBlock = parsed.choices?.[0]?.delta?.x_code_result;
           if (codeResultBlock) {
             const result = codeResultBlock.content as Record<string, unknown> | undefined;
+            const codeCallId = readCallId(
+              (codeResultBlock as { tool_use_id?: unknown }).tool_use_id,
+            );
             if (result?.['type'] === 'code_execution_tool_result_error') {
               const errorCode = (result['error_code'] as string | undefined) || 'unknown_error';
-              finishTool('code_execution', 'failed', `Code execution failed: ${errorCode}`);
+              finishTool(
+                'code_execution',
+                'failed',
+                `Code execution failed: ${errorCode}`,
+                codeCallId,
+              );
             } else {
               const stdout =
                 typeof result?.['stdout'] === 'string' ? (result['stdout'] as string) : '';
@@ -3937,7 +3981,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 currentCodeExecutionResult,
                 conversationId,
               );
-              finishTool('code_execution', 'completed');
+              finishTool('code_execution', 'completed', undefined, codeCallId);
             }
           }
 
@@ -3990,7 +4034,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
               }
             }
             if (searchResultsBlock.tool !== 'url_fetch') {
-              finishTool('web_search', 'completed');
+              finishTool(
+                'web_search',
+                'completed',
+                undefined,
+                readCallId((searchResultsBlock as { tool_use_id?: unknown }).tool_use_id),
+              );
             }
           } else if (
             searchResultsBlock?.content &&
@@ -4003,7 +4052,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
               ((searchResultsBlock.content as Record<string, unknown>)['error_code'] as
                 string | undefined) || 'unknown_error';
             const failure = webSearchFailureSentence(errorCode);
-            finishTool('web_search', 'failed', failure);
+            finishTool(
+              'web_search',
+              'failed',
+              failure,
+              readCallId((searchResultsBlock as { tool_use_id?: unknown }).tool_use_id),
+            );
             upsertNativeWebSearchEntry({
               status: 'failed',
               error: failure,
@@ -4013,23 +4067,32 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
 
           const toolResultBlock = parsed.choices?.[0]?.delta?.x_tool_result;
           if (toolResultBlock) {
-            const { name, content, is_error } = toolResultBlock as {
+            const { tool_call_id, name, content, is_error } = toolResultBlock as {
               tool_call_id?: string;
               name?: string;
               content?: unknown;
               is_error?: boolean;
             };
             if (name) {
-              let idx = findLastToolIndex(name, [
-                'running',
-                'completed',
-                'awaiting_approval',
-                'failed',
-              ]);
+              const resultCallId = readCallId(tool_call_id);
+              let idx = findToolCallIndex(resultCallId);
+              if (idx < 0) {
+                idx = findLastToolIndex(name, [
+                  'running',
+                  'completed',
+                  'awaiting_approval',
+                  'failed',
+                ]);
+              }
               if (idx < 0) {
                 const id = createToolId(name);
                 toolStartTimes.set(id, Date.now());
-                toolTimeline.push({ id, name, status: 'running' });
+                toolTimeline.push({
+                  id,
+                  name,
+                  status: 'running',
+                  ...(resultCallId ? { toolCallId: resultCallId } : {}),
+                });
                 idx = toolTimeline.length - 1;
               }
               const entry = toolTimeline[idx];
