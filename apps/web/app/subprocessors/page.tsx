@@ -95,7 +95,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Model providers (Cloud)',
     purpose:
-      'Inference for Cloud chat: Anthropic, OpenAI, Google, xAI, DeepSeek, Moonshot and Perplexity. Your prompt and any attached content are sent to the provider serving the model you select; for the Free plan’s default model AGI chooses the provider, OpenAI or Alibaba, as the Qwen row below says, and for the support assistant AGI chooses the model, as the Cheaper Inference row below says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
+      'Inference for Cloud chat: Anthropic, OpenAI, Google, xAI, DeepSeek and Moonshot. Your prompt and any attached content are sent to the provider serving the model you select; for the Free plan’s default model AGI chooses the provider, OpenAI or Alibaba, as the Qwen row below says, and for the support assistant AGI chooses the model, as the Cheaper Inference row below says. This applies to Cloud only: in Local Mode nothing is sent, and under BYOK you contract with the provider directly.',
     region: 'United States and other regions, per provider',
     registryProviderIds: [
       'anthropic',
@@ -106,7 +106,6 @@ const SUBS: Subprocessor[] = [
       'deepseek_anthropic',
       'moonshot',
       'moonshot_anthropic',
-      'perplexity',
     ],
   },
   {
@@ -175,7 +174,7 @@ const SUBS: Subprocessor[] = [
   {
     name: 'Perplexity',
     purpose:
-      'Two distinct roles, and the second was previously undisclosed. (1) Inference for its own models on Cloud, as listed in the model-provider row above. (2) The backend for the platform web-search tool: when the assistant searches the web for you, your search query is sent to Perplexity (lib/web-search/web-search-tool.ts). That happens on the model’s initiative during a conversation, not only when you visit a search box.',
+      'The backend for the platform web-search tool: when the assistant searches the web for you, your search query is sent to Perplexity (lib/web-search/web-search-tool.ts). That happens on the model’s initiative during a conversation, not only when you visit a search box. Perplexity no longer serves chat models on Cloud.',
     region: 'United States',
     registryProviderIds: [],
   },
