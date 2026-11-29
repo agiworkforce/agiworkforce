@@ -2023,6 +2023,10 @@
       }
     }
   },
+  "spItineraryNotChecked": {
+    "message": "Stops not checked against live place data.",
+    "description": "One line on an itinerary whose stops were named by the model and never looked up"
+  },
   "spItineraryMapUnavailable": {
     "message": "The map could not be loaded. The stops are listed below.",
     "description": "Shown in place of the itinerary map when tiles cannot load"

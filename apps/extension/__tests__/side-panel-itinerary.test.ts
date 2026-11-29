@@ -64,6 +64,28 @@ describe('side panel itinerary card', () => {
     expect(card.textContent).not.toContain(catalog['spItineraryRouteUnavailable']?.message);
   });
 
+  it('says once, in one line, that the stops were not checked against live place data', () => {
+    const card = buildItineraryCard(PLAN, undefined);
+
+    const notices = card.querySelectorAll('[data-itinerary-not-checked]');
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.textContent).toBe('Stops not checked against live place data.');
+  });
+
+  it('says nothing about checking when a provider was asked and found nothing', () => {
+    const card = buildItineraryCard(
+      {
+        ...PLAN,
+        places: PLAN.places.map((place) =>
+          place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
+        ),
+      },
+      undefined,
+    );
+
+    expect(card.querySelector('[data-itinerary-not-checked]')).toBeNull();
+  });
+
   it('still flags a stop the provider could not find', () => {
     const card = buildItineraryCard(
       {

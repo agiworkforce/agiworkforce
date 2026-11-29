@@ -564,6 +564,16 @@ function itineraryRouteMessage(route: ItineraryCardBody['route']): string | null
   return notice === 'unavailable' ? 'No route is available for this plan.' : null;
 }
 
+export const ITINERARY_NOT_CHECKED_MESSAGE = 'Stops not checked against live place data.';
+
+/** A plan drawn without a places provider: every stop is a name the model gave, none was looked up. */
+function noStopWasLookedUp(places: readonly PlaceIdentity[]): boolean {
+  return (
+    places.length > 0 &&
+    places.every((place) => place.status === 'unresolved' && place.reason === 'not_looked_up')
+  );
+}
+
 export const ITINERARY_MAP_UNAVAILABLE_MESSAGE =
   'The map could not be loaded. The stops are listed below.';
 const ITINERARY_FIT_PADDING = 28;
@@ -811,6 +821,16 @@ function ItineraryCard({
             style={{ fontSize: typeScale.subhead, lineHeight: 20, color: colors.textSecondary }}
           >
             {body.summary}
+          </Text>
+        ) : null}
+
+        {noStopWasLookedUp(body.places) ? (
+          <Text
+            selectable
+            testID="itinerary-not-checked"
+            style={{ fontSize: typeScale.subhead, color: colors.textSecondary }}
+          >
+            {ITINERARY_NOT_CHECKED_MESSAGE}
           </Text>
         ) : null}
 
