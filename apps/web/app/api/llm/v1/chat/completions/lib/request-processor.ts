@@ -3372,16 +3372,25 @@ function candidateRouteIdsForSelection(selection: string): readonly string[] {
 type WorkspaceModelPolicyRead =
   { readable: true; policy: ModelAccessPolicy | null } | { readable: false };
 
+/**
+ * The model policy that binds this turn: the active workspace's, or in personal
+ * scope the policy of the organization whose seat pays for it. A member whose
+ * usage an organization funds cannot step outside its model and provider rules
+ * by selecting personal scope (policy verification W5). A member on their own
+ * paid plan has no seat source and stays ungoverned in personal scope.
+ */
 async function readWorkspaceModelPolicy(
   scoped: { db: Parameters<typeof readModelPolicy>[0]; organizationId: string | null },
   requestId: string,
+  fundingOrganizationId: string | null,
 ): Promise<WorkspaceModelPolicyRead> {
-  if (!scoped.organizationId) return { readable: true, policy: null };
+  const organizationId = scoped.organizationId ?? fundingOrganizationId;
+  if (!organizationId) return { readable: true, policy: null };
   try {
-    return { readable: true, policy: await readModelPolicy(scoped.db, scoped.organizationId) };
+    return { readable: true, policy: await readModelPolicy(scoped.db, organizationId) };
   } catch (error) {
     logger.error(
-      { error, requestId, organizationId: scoped.organizationId },
+      { error, requestId, organizationId },
       '[model-policy] policy read failed; request refused',
     );
     return { readable: false };
@@ -5543,7 +5552,13 @@ async function processAdmittedRequest(
         ? getServedRouteAffinity(chatRequest.conversation_id)
         : Promise.resolve(null),
       scopedDbPromise.then((scoped) => resolveZeroDataRetentionPolicy(scoped.db, userId)),
-      scopedDbPromise.then((scoped) => readWorkspaceModelPolicy(scoped, requestId)),
+      scopedDbPromise.then((scoped) =>
+        readWorkspaceModelPolicy(
+          scoped,
+          requestId,
+          subscription.seat_source?.organizationId ?? null,
+        ),
+      ),
       // Joins the block rather than adding a round trip of its own: it is
       // needed at exactly the same moment as the three beside it.
       scopedDbPromise.then((scoped) => resolveUserRoutingPreferences(scoped.db, userId)),
