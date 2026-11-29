@@ -85,6 +85,8 @@ interface RouteRecord {
 export interface RouteUpstreamPin {
   region: string;
   endpoints?: readonly string[];
+  /** Country of the company that operates the pinned endpoints, when the pin names them. */
+  operatorJurisdiction?: string;
   source: string;
   verifiedOn: string;
 }
@@ -180,11 +182,30 @@ export interface InferenceLocation {
   note?: string;
 }
 
+export type TransportZeroDataRetentionMode =
+  'default' | 'per_request_sent' | 'per_request_unsent' | 'none' | 'unknown';
+
+export interface TransportOperatorJurisdiction {
+  country: string;
+  source: string;
+  verifiedOn: string;
+  note?: string;
+}
+
+export interface TransportZeroDataRetention {
+  mode: TransportZeroDataRetentionMode;
+  source: string;
+  verifiedOn: string;
+  note?: string;
+}
+
 interface ProviderGovernanceRecord {
   cacheTokenBillingClass?: CacheTokenBillingClass;
   reasoningTokenBillingClass?: ReasoningTokenBillingClass;
   trainsOnInputs?: ProviderTrainingPolicy;
   inferenceLocation?: InferenceLocation;
+  operatorJurisdiction?: TransportOperatorJurisdiction;
+  zeroDataRetention?: TransportZeroDataRetention;
 }
 
 const governanceRecords = registry.governance as unknown as Readonly<

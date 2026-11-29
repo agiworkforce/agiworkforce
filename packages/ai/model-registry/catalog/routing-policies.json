@@ -757,16 +757,29 @@
       "reevaluateOnTaskChange": true
     },
     "managedRouteCostGuard": {
-      "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose.",
+      "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose. Listed on purpose, read 2026-11-29: open_router/deepseek-flash, whose cache read on the pinned baseten/us endpoint is 0.007 against the list's 0.006, about 0.2% over on the reference turn. A regional endpoint that costs more than list because of the region (Vercel US pricing for Fable 5.1, Gemini 3.5 Flash-Lite, Gemini 3.8 Flash and Grok 4.7 at +10%, Together US at 1.25x, Anthropic inference_geo us at +10%, OpenAI US residency at +10%) is a policy-only route: it is never a default route and is not listed here, so its cost is attributed to the contract that asks for it.",
       "referenceInputTokens": 3000,
       "referenceOutputTokens": 700,
       "cachedShareOfInput": 0.8,
-      "allowAboveCreditPriceRoutes": []
+      "allowAboveCreditPriceRoutes": ["open_router/deepseek-flash"]
     },
     "residencyAdmission": {
-      "note": "Managed traffic for a request processed in an enforced region is served only by routes that are documented to run inference there: a route whose transport declares a fixed inferenceLocation naming the region, or a gateway route held there by its own upstreamPin. A transport that declares undocumented, a fixed location elsewhere, or a gateway route with no pin to the region is refused. A transport that declares no inferenceLocation keeps the existing residencyRegions check, because no source has been read for it yet. Implements Decision 1 of docs/decisions/2026-09-04-region-neutral-data-residency.md. Off until the route pins and transport locations are recorded.",
+      "note": "Two separate things. (1) Legal exclusion, for every managed route: a route is refused when the operator of its transport or pinned hosts, or the place it processes, is in an excluded jurisdiction. It is judged on operator and processing location, never on who developed the model, and it is pending counsel review. A gateway route is kept from reaching such an operator by its endpoint allow-list (OpenRouter order with fallbacks off). (2) Region pin, only when an account's policy names a region: the route must be documented to run inference there, by its transport's fixed location or its own pin; an undocumented or unpinned route is refused, and zero data retention does not qualify a route. enforcedRegions lists regions governed for every request by default and is empty, so no user is region-gated unless a policy asks. exemptRoutes keeps named routes outside both checks until the owner decides them.",
       "enforcedRegions": [],
-      "exemptRoutes": []
+      "excludedJurisdictions": {
+        "countries": ["CN", "HK", "MO", "CU", "IR", "KP", "RU", "VE"],
+        "source": "https://www.ecfr.gov/current/title-28/chapter-I/part-202/subpart-F/section-202.601",
+        "verifiedOn": "2026-11-29",
+        "status": "pending counsel review",
+        "note": "The countries of concern under the US Department of Justice Data Security Program, 28 CFR 202.601(a): China, Cuba, Iran, North Korea, Russia and Venezuela, read from the eCFR versioner API as of the 2026-11-25 issue, the latest it served on 2026-11-29. 28 CFR 202.208 defines China to include the Hong Kong and Macau Special Administrative Regions, which is why HK and MO are listed. Whether a route's operator is a covered person (202.211: owned 50% or more by, or organised or based in, a country of concern) is a legal question; the entries here are the owner's working rule and are not legal advice."
+      },
+      "exemptRoutes": [
+        {
+          "routeId": "open_router/seedance-2.5",
+          "reason": "owner decision pending; only managed video model besides Gemini Omni",
+          "decidedOn": "2026-11-29"
+        }
+      ]
     },
     "taskFamilies": {
       "deep_research": {

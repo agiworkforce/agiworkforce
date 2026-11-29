@@ -213,6 +213,9 @@ pub enum UnavailableCode {
     RuntimeProfileUnavailable,
     RuntimeProfileMismatch,
     ExplicitModelIneligible,
+    /// Every route the model has is refused only for where it runs, which is a
+    /// region answer and not a plan or model one.
+    ModelNotAvailableInRegion,
     NoEligibleRoute,
 }
 
@@ -295,6 +298,14 @@ struct Registry {
 struct RegistryGovernance {
     #[serde(default)]
     inference_location: Option<RegistryInferenceLocation>,
+    #[serde(default)]
+    operator_jurisdiction: Option<RegistryOperatorJurisdiction>,
+}
+
+/// Mirrors a transport's `operatorJurisdiction`.
+#[derive(Debug, Deserialize)]
+struct RegistryOperatorJurisdiction {
+    country: String,
 }
 
 /// Mirrors a transport's `inferenceLocation` in provider governance.
@@ -313,6 +324,15 @@ struct RegistryUpstreamPin {
     region: String,
     #[serde(default)]
     endpoints: Option<Vec<String>>,
+    #[serde(default)]
+    operator_jurisdiction: Option<String>,
+}
+
+/// Mirrors `excludedJurisdictions` in `routing-policies.json`.
+#[derive(Debug, Default, Deserialize)]
+struct ExcludedJurisdictions {
+    #[serde(default)]
+    countries: Vec<String>,
 }
 
 /// Mirrors `residencyAdmission` in `routing-policies.json`.
@@ -321,6 +341,8 @@ struct RegistryUpstreamPin {
 struct ResidencyAdmissionPolicy {
     #[serde(default)]
     enforced_regions: Vec<String>,
+    #[serde(default)]
+    excluded_jurisdictions: ExcludedJurisdictions,
     #[serde(default)]
     exempt_routes: Vec<ResidencyExemption>,
 }
@@ -1090,14 +1112,91 @@ fn route_costs_above_credit_price(
 
 const UPSTREAM_REGION_PIN_FEATURE: &str = "upstreamRegionPin";
 const UPSTREAM_ENDPOINT_PIN_FEATURE: &str = "upstreamEndpointPin";
-const NOT_RUN_IN_REGION_REASON: &str = "is not documented to run inference in the request region";
+const NOT_RUN_IN_REGION_REASON: &str = "is not admitted for the request region";
+
+fn in_excluded(excluded: &[String], code: &str) -> bool {
+    excluded
+        .iter()
+        .any(|country| country.eq_ignore_ascii_case(code))
+}
+
+/// The pin a route's harness actually sends, which is the only pin that holds
+/// a gateway route anywhere.
+fn sent_pin<'a>(registry: &Registry, route: &'a RegistryRoute) -> Option<&'a RegistryUpstreamPin> {
+    route.upstream_pin.as_ref().filter(|pin| {
+        let feature = if pin.endpoints.is_some() {
+            UPSTREAM_ENDPOINT_PIN_FEATURE
+        } else {
+            UPSTREAM_REGION_PIN_FEATURE
+        };
+        registry
+            .harnesses
+            .get(&route.harness_id)
+            .and_then(|harness| harness.features.get(feature))
+            .is_some_and(|declared| declared.implementation == "implemented")
+    })
+}
+
+/// Mirrors `legalExclusionRejection` in `packages/ai/routing/src/route-ranking.ts`,
+/// reason text included. For every managed route, whatever the request region:
+/// a route is refused when the operator of its transport or pinned hosts, or the
+/// place it processes, is in an excluded jurisdiction. It is judged on operator
+/// and processing location, never on who developed the model.
+fn legal_exclusion_rejection(
+    registry: &Registry,
+    route_id: &str,
+    route: &RegistryRoute,
+) -> Option<String> {
+    let policy = &registry.policies.auto.residency_admission;
+    if policy
+        .exempt_routes
+        .iter()
+        .any(|exemption| exemption.route_id == route_id)
+    {
+        return None;
+    }
+    let refusal = |detail: String| {
+        Some(format!(
+            "route {route_id} {detail}, so it {NOT_RUN_IN_REGION_REASON}"
+        ))
+    };
+    let excluded = &policy.excluded_jurisdictions.countries;
+    let governance = registry.governance.get(&route.provider);
+    if let Some(operator) =
+        governance.and_then(|governance| governance.operator_jurisdiction.as_ref())
+        && in_excluded(excluded, &operator.country)
+    {
+        return refusal(format!(
+            "is operated from {}, a country of concern",
+            operator.country
+        ));
+    }
+    let pin = sent_pin(registry, route);
+    if let Some(host) = pin.and_then(|pin| pin.operator_jurisdiction.as_deref())
+        && in_excluded(excluded, host)
+    {
+        return refusal(format!(
+            "is pinned to hosts operated from {host}, a country of concern"
+        ));
+    }
+    let places: Vec<&str> = match (pin, governance.and_then(|g| g.inference_location.as_ref())) {
+        (Some(pin), _) => vec![pin.region.as_str()],
+        (None, Some(location)) => location.regions.iter().map(String::as_str).collect(),
+        (None, None) => Vec::new(),
+    };
+    places
+        .iter()
+        .find(|place| in_excluded(excluded, place))
+        .and_then(|concern| refusal(format!("runs inference in {concern}, a country of concern")))
+}
 
 /// Mirrors `inferenceRegionRejection` in `packages/ai/routing/src/route-ranking.ts`,
-/// reason text included: a managed route for a request in an enforced region is
-/// admitted only where its transport's fixed location names the region, or, on a
-/// gateway, where the route's own pin holds it there on a harness that sends the
-/// pin. A transport that declares no location is left to the published-region
-/// rule.
+/// reason text included: for a region listed in `enforcedRegions` (empty by
+/// default), a managed route is admitted only where its transport's fixed
+/// location names the region, or, on a gateway, where the route's own pin holds
+/// it there on a harness that sends the pin. Zero data retention does not
+/// qualify a route. A transport that declares no location is left to the
+/// published-region rule.
 fn inference_region_rejection(
     registry: &Registry,
     route_id: &str,
@@ -1146,19 +1245,14 @@ fn inference_region_rejection(
             if pin.region != region {
                 return refusal(format!("is pinned to {}", pin.region));
             }
-            let feature = if pin.endpoints.is_some() {
-                UPSTREAM_ENDPOINT_PIN_FEATURE
-            } else {
-                UPSTREAM_REGION_PIN_FEATURE
-            };
-            let sends_pin = registry
-                .harnesses
-                .get(&route.harness_id)
-                .and_then(|harness| harness.features.get(feature))
-                .is_some_and(|declared| declared.implementation == "implemented");
-            if sends_pin {
+            if sent_pin(registry, route).is_some() {
                 None
             } else {
+                let feature = if pin.endpoints.is_some() {
+                    UPSTREAM_ENDPOINT_PIN_FEATURE
+                } else {
+                    UPSTREAM_REGION_PIN_FEATURE
+                };
                 refusal(format!(
                     "is pinned on a harness that does not send {feature}"
                 ))
@@ -1169,6 +1263,16 @@ fn inference_region_rejection(
             route.provider
         )),
     }
+}
+
+const EXCLUDED_TRANSPORT_REASON: &str = "dispatches through an excluded transport";
+
+/// Mirrors `refusedOnlyForRegion` in `packages/ai/routing/src/auto.ts`.
+fn refused_only_for_region(reasons: &[String]) -> bool {
+    !reasons.is_empty()
+        && reasons.iter().all(|reason| {
+            reason.ends_with(EXCLUDED_TRANSPORT_REASON) || reason.contains(NOT_RUN_IN_REGION_REASON)
+        })
 }
 
 fn route_admission_rejections(
@@ -1201,11 +1305,15 @@ fn route_admission_rejections(
             "route {route_id} costs more than the credits a managed turn is charged"
         ));
     }
-    if request.trust_mode == TrustMode::ManagedCloud
-        && let Some(region) = request.region
-        && let Some(rejection) = inference_region_rejection(registry, route_id, route, region)
-    {
-        reasons.push(rejection);
+    if request.trust_mode == TrustMode::ManagedCloud {
+        if let Some(rejection) = legal_exclusion_rejection(registry, route_id, route) {
+            reasons.push(rejection);
+        }
+        if let Some(region) = request.region
+            && let Some(rejection) = inference_region_rejection(registry, route_id, route, region)
+        {
+            reasons.push(rejection);
+        }
     }
     if let Some(allowed_harnesses) = request.allowed_harnesses
         && !allowed_harnesses.contains(&route.harness_id.as_str())
@@ -1829,8 +1937,13 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
                 },
             )
         } else {
+            let code = if refused_only_for_region(&eligibility.reasons) {
+                UnavailableCode::ModelNotAvailableInRegion
+            } else {
+                UnavailableCode::ExplicitModelIneligible
+            };
             AutoRouteDecision::Unavailable(UnavailableAutoRoute {
-                code: UnavailableCode::ExplicitModelIneligible,
+                code,
                 requested_selection,
                 requested_profile: None,
                 effective_profile: None,
@@ -2110,15 +2223,29 @@ mod tests {
         .expect("fixture route should deserialize")
     }
 
-    fn residency_registry(scope: &str, regions: &[&str], features: &[&str]) -> Registry {
+    fn residency_registry(
+        scope: &str,
+        regions: &[&str],
+        features: &[&str],
+        enforced: &[&str],
+        operator: Option<&str>,
+    ) -> Registry {
         let mut registry = registry_declaring_only_general();
-        registry.policies.auto.residency_admission.enforced_regions = vec!["us".to_string()];
+        let policy = &mut registry.policies.auto.residency_admission;
+        policy.enforced_regions = enforced.iter().map(ToString::to_string).collect();
+        policy.excluded_jurisdictions.countries = ["CN", "HK", "MO", "CU", "IR", "KP", "RU", "VE"]
+            .iter()
+            .map(ToString::to_string)
+            .collect();
         registry.governance.insert(
             "gateway".to_string(),
             RegistryGovernance {
                 inference_location: Some(RegistryInferenceLocation {
                     scope: scope.to_string(),
                     regions: regions.iter().map(ToString::to_string).collect(),
+                }),
+                operator_jurisdiction: operator.map(|country| RegistryOperatorJurisdiction {
+                    country: country.to_string(),
                 }),
             },
         );
@@ -2145,11 +2272,17 @@ mod tests {
             gateway_route(Some(r#"{ "region": "us", "endpoints": ["host/us"] }"#));
         let elsewhere = gateway_route(Some(r#"{ "region": "eu" }"#));
 
-        let registry = residency_registry("route_pin", &[], &[UPSTREAM_REGION_PIN_FEATURE]);
+        let registry = residency_registry(
+            "route_pin",
+            &[],
+            &[UPSTREAM_REGION_PIN_FEATURE],
+            &["us"],
+            None,
+        );
         assert_eq!(
             inference_region_rejection(&registry, "gateway/m", &unpinned, "us").as_deref(),
             Some(
-                "route gateway/m has no upstream pin on gateway gateway, so it is not documented to run inference in the request region us"
+                "route gateway/m has no upstream pin on gateway gateway, so it is not admitted for the request region us"
             )
         );
         assert_eq!(
@@ -2169,18 +2302,24 @@ mod tests {
             None,
             "a region the policy does not enforce checks nothing"
         );
+        let default_policy = residency_registry("route_pin", &[], &[], &[], None);
+        assert_eq!(
+            inference_region_rejection(&default_policy, "gateway/m", &unpinned, "us"),
+            None,
+            "no region is enforced unless a policy names it"
+        );
 
-        let fixed = residency_registry("fixed", &["us"], &[]);
+        let fixed = residency_registry("fixed", &["us"], &[], &["us"], None);
         assert_eq!(
             inference_region_rejection(&fixed, "gateway/m", &unpinned, "us"),
             None
         );
-        let abroad = residency_registry("fixed", &["sg"], &[]);
+        let abroad = residency_registry("fixed", &["sg"], &[], &["us"], None);
         assert!(
             inference_region_rejection(&abroad, "gateway/m", &unpinned, "us")
                 .is_some_and(|reason| reason.contains("runs inference only in sg"))
         );
-        let mut undocumented = residency_registry("undocumented", &[], &[]);
+        let mut undocumented = residency_registry("undocumented", &[], &[], &["us"], None);
         assert!(
             inference_region_rejection(&undocumented, "gateway/m", &unpinned, "us")
                 .is_some_and(|reason| reason.contains("documents no inference location"))
@@ -2199,12 +2338,66 @@ mod tests {
             "an exempt route keeps today's behaviour"
         );
 
-        let mut unread = residency_registry("undocumented", &[], &[]);
+        let mut unread = residency_registry("undocumented", &[], &[], &["us"], None);
         unread.governance.clear();
         assert_eq!(
             inference_region_rejection(&unread, "gateway/m", &unpinned, "us"),
             None,
             "a transport no source has been read for is left to the published-region rule"
+        );
+    }
+
+    #[test]
+    fn the_legal_exclusion_matches_the_typescript_rule() {
+        let unpinned = gateway_route(None);
+        let concern_host = gateway_route(Some(
+            r#"{ "region": "us", "endpoints": ["host/us"], "operatorJurisdiction": "CN" }"#,
+        ));
+        let pinned = gateway_route(Some(r#"{ "region": "us" }"#));
+        let concern_region = gateway_route(Some(r#"{ "region": "ru" }"#));
+        let features = [UPSTREAM_REGION_PIN_FEATURE, UPSTREAM_ENDPOINT_PIN_FEATURE];
+
+        let gateway = residency_registry("route_pin", &["global"], &features, &[], None);
+        for route in [&unpinned, &pinned] {
+            assert_eq!(
+                legal_exclusion_rejection(&gateway, "gateway/m", route),
+                None,
+                "it applies with no region enforced, and clears an unremarkable route"
+            );
+        }
+        assert_eq!(
+            legal_exclusion_rejection(&gateway, "gateway/m", &concern_host).as_deref(),
+            Some(
+                "route gateway/m is pinned to hosts operated from CN, a country of concern, so it is not admitted for the request region"
+            )
+        );
+        assert!(
+            legal_exclusion_rejection(&gateway, "gateway/m", &concern_region)
+                .is_some_and(|reason| reason.contains("runs inference in ru, a country of concern"))
+        );
+        let operated = residency_registry("fixed", &["us"], &[], &[], Some("CN"));
+        assert!(
+            legal_exclusion_rejection(&operated, "gateway/m", &unpinned)
+                .is_some_and(|reason| reason.contains("is operated from CN, a country of concern"))
+        );
+        let sent_elsewhere = residency_registry("route_pin", &["global"], &[], &[], None);
+        assert_eq!(
+            legal_exclusion_rejection(&sent_elsewhere, "gateway/m", &concern_host),
+            None,
+            "a pin the harness never sends names no operator"
+        );
+        let mut exempt = residency_registry("fixed", &["us"], &[], &[], Some("CN"));
+        exempt
+            .policies
+            .auto
+            .residency_admission
+            .exempt_routes
+            .push(ResidencyExemption {
+                route_id: "gateway/m".to_string(),
+            });
+        assert_eq!(
+            legal_exclusion_rejection(&exempt, "gateway/m", &unpinned),
+            None
         );
     }
 

@@ -8,17 +8,24 @@ import {
   UPSTREAM_ENDPOINT_PIN_FEATURE,
   UPSTREAM_REGION_PIN_FEATURE,
   inferenceRegionRejection,
+  legalExclusionRejection,
   type InferenceRegionAdmission,
+  type LegalExclusionAdmission,
 } from '../route-ranking';
 
-const ENFORCED = { enforcedRegions: ['us'], exemptRoutes: [] };
+const EXCLUDED = ['CN', 'HK', 'MO', 'CU', 'IR', 'KP', 'RU', 'VE'] as const;
+const POLICY = {
+  enforcedRegions: ['us'],
+  excludedJurisdictions: { countries: EXCLUDED },
+  exemptRoutes: [],
+};
 
 function admission(overrides: Partial<InferenceRegionAdmission>): InferenceRegionAdmission {
   return {
     routeId: 'gateway/model',
     transport: 'gateway',
     region: 'us',
-    policy: ENFORCED,
+    policy: POLICY,
     location: { scope: 'route_pin' },
     pin: null,
     harnessSendsPin: () => true,
@@ -26,11 +33,23 @@ function admission(overrides: Partial<InferenceRegionAdmission>): InferenceRegio
   };
 }
 
-describe('inference region admission', () => {
-  it('checks nothing for a region the policy does not enforce', () => {
+function legal(overrides: Partial<LegalExclusionAdmission>): LegalExclusionAdmission {
+  return {
+    routeId: 'gateway/model',
+    policy: { ...POLICY, enforcedRegions: [] },
+    location: { scope: 'route_pin', regions: ['global'] },
+    operatorCountry: null,
+    pin: null,
+    harnessSendsPin: () => true,
+    ...overrides,
+  };
+}
+
+describe('region pin, applied only when a policy names a region', () => {
+  it('checks nothing for a region the policy does not enforce, and none by default', () => {
     expect(inferenceRegionRejection(admission({ region: 'eu' }))).toBeNull();
     expect(
-      inferenceRegionRejection(admission({ policy: { enforcedRegions: [], exemptRoutes: [] } })),
+      inferenceRegionRejection(admission({ policy: { ...POLICY, enforcedRegions: [] } })),
     ).toBeNull();
     expect(inferenceRegionRejection(admission({ region: null }))).toBeNull();
   });
@@ -45,9 +64,9 @@ describe('inference region admission', () => {
       inferenceRegionRejection(admission({ location: { scope: 'fixed', regions: ['us'] } })),
     ).toBeNull();
     const refusal = inferenceRegionRejection(
-      admission({ location: { scope: 'fixed', regions: ['sg'] } }),
+      admission({ location: { scope: 'fixed', regions: ['global'] } }),
     );
-    expect(refusal).toContain('runs inference only in sg');
+    expect(refusal).toContain('runs inference only in global');
     expect(refusal).toContain(NOT_RUN_IN_REGION_REASON);
   });
 
@@ -90,7 +109,59 @@ describe('inference region admission', () => {
       inferenceRegionRejection(
         admission({
           location: { scope: 'undocumented' },
-          policy: { enforcedRegions: ['us'], exemptRoutes: [{ routeId: 'gateway/model' }] },
+          policy: { ...POLICY, exemptRoutes: [{ routeId: 'gateway/model' }] },
+        }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('legal exclusion, applied to every managed route', () => {
+  it('clears a route whose operator and location are not excluded, with no region enforced', () => {
+    expect(
+      inferenceRegionRejection(admission({ policy: { ...POLICY, enforcedRegions: [] } })),
+    ).toBeNull();
+    expect(legalExclusionRejection(legal({}))).toBeNull();
+    expect(legalExclusionRejection(legal({ operatorCountry: 'SG' }))).toBeNull();
+    expect(legalExclusionRejection(legal({ policy: undefined, operatorCountry: 'CN' }))).toBeNull();
+  });
+
+  it('refuses a transport operated from a country of concern, in any letter case', () => {
+    expect(legalExclusionRejection(legal({ operatorCountry: 'CN' }))).toContain(
+      'is operated from CN, a country of concern',
+    );
+    expect(legalExclusionRejection(legal({ operatorCountry: 'ru' }))).toContain(
+      'country of concern',
+    );
+  });
+
+  it('refuses a processing location in a country of concern, fixed or pinned', () => {
+    expect(
+      legalExclusionRejection(legal({ location: { scope: 'fixed', regions: ['cn'] } })),
+    ).toContain('runs inference in cn, a country of concern');
+    expect(legalExclusionRejection(legal({ pin: { region: 'ru' } }))).toContain(
+      'runs inference in ru, a country of concern',
+    );
+  });
+
+  it('refuses a pin whose hosts are operated from a country of concern, only when the pin is sent', () => {
+    const pin = { region: 'us', endpoints: ['host/us'], operatorJurisdiction: 'CN' };
+    const refusal = legalExclusionRejection(legal({ pin }));
+    expect(refusal).toContain('is pinned to hosts operated from CN, a country of concern');
+    expect(refusal).toContain(NOT_RUN_IN_REGION_REASON);
+    expect(legalExclusionRejection(legal({ pin, harnessSendsPin: () => false }))).toBeNull();
+  });
+
+  it('does not judge the model’s developer: an unpinned gateway route is not refused for it', () => {
+    expect(legalExclusionRejection(legal({ pin: null }))).toBeNull();
+  });
+
+  it('keeps an exempt route outside the check', () => {
+    expect(
+      legalExclusionRejection(
+        legal({
+          operatorCountry: 'CN',
+          policy: { ...POLICY, exemptRoutes: [{ routeId: 'gateway/model' }] },
         }),
       ),
     ).toBeNull();
@@ -109,7 +180,7 @@ type MutableRegistry = {
       commercialStatus: string;
     }
   >;
-  governance: Record<string, { inferenceLocation?: unknown }>;
+  governance: Record<string, { inferenceLocation?: unknown; operatorJurisdiction?: unknown }>;
   policies: {
     auto: { residencyAdmission: { enforcedRegions: string[]; exemptRoutes: unknown[] } };
   };
@@ -151,40 +222,45 @@ function pick(modelKey: string): AutoRoutingRequest {
   } as AutoRoutingRequest;
 }
 
-describe('the resolver applies the inference region policy from the registry', () => {
+describe('the resolver applies the registry policy', () => {
   const target = managedSingleRouteModel();
+  let savedGovernance: string;
   let savedPolicy: string;
-  let savedLocation: unknown;
 
   beforeEach(() => {
     expect(target).not.toBeNull();
     savedPolicy = JSON.stringify(registry.policies.auto.residencyAdmission);
-    savedLocation = registry.governance[target!.provider]?.inferenceLocation;
+    savedGovernance = JSON.stringify(registry.governance[target!.provider]);
   });
 
   afterEach(() => {
     registry.policies.auto.residencyAdmission = JSON.parse(savedPolicy);
-    const entry = registry.governance[target!.provider]!;
-    if (savedLocation === undefined) delete entry.inferenceLocation;
-    else entry.inferenceLocation = savedLocation;
+    registry.governance[target!.provider] = JSON.parse(savedGovernance);
   });
 
-  it('reports a model whose only route is outside the region as not available there', () => {
-    registry.policies.auto.residencyAdmission.enforcedRegions = ['us'];
+  it('gates no user by region by default', () => {
+    expect(registry.policies.auto.residencyAdmission.enforcedRegions).toEqual([]);
     registry.governance[target!.provider]!.inferenceLocation = {
       scope: 'undocumented',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
     };
-    const decision = resolveAutoRoute(pick(target!.modelKey));
+    expect(resolveAutoRoute(pick(target!.modelKey)).status).toBe('selected');
+  });
+
+  it('refuses a route the policy names a region for, when the route is not documented there', () => {
+    registry.governance[target!.provider]!.inferenceLocation = {
+      scope: 'undocumented',
+      source: 'https://example.invalid/',
+      verifiedOn: '2026-11-29',
+    };
+    const decision = resolveAutoRoute({ ...pick(target!.modelKey), residencyRegion: 'us' });
     expect(decision.status).toBe('unavailable');
     if (decision.status === 'selected') return;
-    expect(decision.code).toBe('model_not_available_in_region');
     expect(decision.reasons.join('\n')).toContain(NOT_RUN_IN_REGION_REASON);
   });
 
   it('keeps serving it while the route is exempt', () => {
-    registry.policies.auto.residencyAdmission.enforcedRegions = ['us'];
     registry.policies.auto.residencyAdmission.exemptRoutes = [
       { routeId: target!.routeId, reason: 'test', decidedOn: '2026-11-29' },
     ];
@@ -193,15 +269,35 @@ describe('the resolver applies the inference region policy from the registry', (
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
     };
-    expect(resolveAutoRoute(pick(target!.modelKey)).status).toBe('selected');
+    expect(resolveAutoRoute({ ...pick(target!.modelKey), residencyRegion: 'us' }).status).toBe(
+      'selected',
+    );
   });
 
-  it('changes nothing while no region is enforced', () => {
-    registry.governance[target!.provider]!.inferenceLocation = {
-      scope: 'undocumented',
+  it('refuses a route operated from a country of concern for every managed request', () => {
+    registry.governance[target!.provider]!.operatorJurisdiction = {
+      country: 'CN',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
     };
-    expect(resolveAutoRoute(pick(target!.modelKey)).status).toBe('selected');
+    const withRegion = resolveAutoRoute(pick(target!.modelKey));
+    const withoutRegion = resolveAutoRoute({ ...pick(target!.modelKey), region: undefined });
+    for (const decision of [withRegion, withoutRegion]) {
+      expect(decision.status).toBe('unavailable');
+      if (decision.status === 'selected') return;
+      expect(decision.reasons.join('\n')).toContain('a country of concern');
+    }
+  });
+
+  it('does not apply the legal exclusion to a byok request', () => {
+    registry.governance[target!.provider]!.operatorJurisdiction = {
+      country: 'CN',
+      source: 'https://example.invalid/',
+      verifiedOn: '2026-11-29',
+    };
+    const decision = resolveAutoRoute({ ...pick(target!.modelKey), trustMode: 'byok' });
+    expect(decision.status === 'unavailable' ? decision.reasons.join() : '').not.toContain(
+      'a country of concern',
+    );
   });
 });
