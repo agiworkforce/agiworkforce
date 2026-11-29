@@ -1,0 +1,138 @@
+<!-- @artifact -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Amortization Calculator</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f6f5;--panel:#fff;--ink:#142522;--muted:#52655f;--line:#cbd7d3;--edge:#788e86;--accent:#006b56;--soft:#e0f3ec}
+@media(prefers-color-scheme:dark){:root{--bg:#101916;--panel:#172420;--ink:#ecf6f2;--muted:#adc3ba;--line:#364b43;--edge:#78958a;--accent:#78e3bf;--soft:#203b32}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:24px clamp(12px,4vw,32px) 40px}h1,h2,p{margin:0}h1{font-size:clamp(24px,5vw,32px);line-height:1.15;margin:4px 0 8px}h2{font-size:20px}.eyebrow{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.muted,small{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}.grid,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.grid label{font-size:13px;font-weight:700;min-width:0}input{width:100%;min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:8px;margin-top:4px}input:hover{border-color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.stat{background:var(--bg);padding:12px;border-radius:12px;min-width:0}.stat:last-child{background:var(--soft)}.stat strong{display:block;font-size:clamp(16px,3vw,24px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.stat small{display:block;font-size:13px}.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:13px}.sample{display:inline-block;width:22px;border-top:3px solid var(--accent);vertical-align:middle;margin-right:6px}.dash{border-color:var(--muted);border-top-style:dashed}svg{display:block;width:100%;height:auto;margin-top:8px}svg text{fill:var(--muted);font:12px system-ui}.tablewrap{overflow:auto;max-height:420px;margin-top:12px;border:1px solid var(--line);border-radius:8px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}thead th{position:sticky;top:0;background:var(--panel);box-shadow:0 1px var(--line)}tbody tr:nth-child(even){background:var(--bg)}.foot,#error{margin-top:12px;font-size:13px}
+@media(min-width:650px){.grid,.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">Loan planner</p><h1>Loan amortization calculator</h1><p class="muted">See how extra principal payments change your payoff date and total interest.</p></header>
+<section class="panel" aria-labelledby="terms">
+<h2 id="terms">Loan details</h2>
+<div class="grid" id="inputs">
+<label>Loan amount ($)<input id="amount" type="number" min="0.01" max="1000000000" step="0.01" value="250000"></label>
+<label>Annual interest rate (%)<input id="rate" type="number" min="0" max="100" step="any" value="6.5"></label>
+<label>Term (years)<input id="years" type="number" min="0.0833333333333333" max="50" step="any" value="30"></label>
+<label>Extra per month ($)<input id="extra" type="number" min="0" max="1000000000" step="0.01" value="200" placeholder="0"></label>
+</div>
+<p id="error" role="status" hidden></p>
+</section>
+<div id="results">
+<section class="panel" aria-labelledby="summary"><h2 id="summary">Payment summary</h2>
+<div class="stats" aria-live="polite" aria-atomic="true">
+<div class="stat"><small>Monthly payment</small><strong id="payment"></strong><small id="paymentNote"></small></div>
+<div class="stat"><small>Total interest</small><strong id="interest"></strong><small id="baseline"></small></div>
+<div class="stat"><small>Estimated payoff</small><strong id="payoff"></strong><small id="timeSaved"></small></div>
+<div class="stat"><small>Interest saved</small><strong id="saved"></strong><small>Compared with no extra payments</small></div>
+</div></section>
+<section class="panel" aria-labelledby="balanceTitle"><h2 id="balanceTitle">Remaining balance</h2>
+<div class="legend"><span><i class="sample"></i>Your payment plan</span><span><i class="sample dash"></i>No extra payments</span></div>
+<svg id="chart" viewBox="0 0 520 230" role="img" aria-label="Remaining loan balance by month"></svg></section>
+<section class="panel" aria-labelledby="scheduleTitle"><h2 id="scheduleTitle">Full amortization schedule</h2><p class="muted" id="rowCount"></p>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Scrollable monthly amortization schedule">
+<table><thead><tr><th scope="col">#</th><th scope="col">Due date</th><th scope="col">Payment</th><th scope="col">Principal</th><th scope="col">Interest</th><th scope="col">Extra applied</th><th scope="col">Balance</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<p class="foot muted" id="assumptions"></p>
+</section>
+</div>
+</main>
+<script>
+const by = id => document.getElementById(id);
+const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const compact = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
+const fullDate = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'});
+const today = new Date();
+function due(month){
+  const y=today.getFullYear(), m=today.getMonth()+month;
+  return new Date(y,m,Math.min(today.getDate(),new Date(y,m+1,0).getDate()));
+}
+const dollars = cents => money.format(cents/100);
+function schedule(amount,rate,months,regular,extra){
+  let balance=amount, total=0;
+  const rows=[];
+  for(let month=1;month<=months && balance>0;month++){
+    const interest=Math.round(balance*rate);
+    const owed=balance+interest;
+    const base=Math.min(regular,owed);
+    const applied=Math.min(extra,owed-base);
+    // Settle any residual from cent rounding on the contractual final date.
+    const payment=month===months?owed:base+applied;
+    const principal=payment-interest;
+    balance-=principal;
+    total+=interest;
+    rows.push({month,payment,principal,interest,applied,balance});
+  }
+  return {rows,total};
+}
+function draw(amount,months,original,plan){
+  const left=76,right=500,top=14,bottom=184;
+  const x=m=>left+m/months*(right-left);
+  const y=b=>bottom-b/amount*(bottom-top);
+  const line=rows=>[[left,top],...rows.map(r=>[x(r.month),y(r.balance)]),[right,bottom]]
+    .map(p=>p.map(v=>v.toFixed(2)).join(',')).join(' ');
+  let grid='';
+  for(let i=0;i<=4;i++){
+    const b=amount*i/4;
+    grid+=`<line x1="${left}" x2="${right}" y1="${y(b)}" y2="${y(b)}" stroke="var(--line)"/><text x="${left-8}" y="${y(b)+4}" text-anchor="end">${compact.format(b/100)}</text>`;
+  }
+  for(const m of new Set([0,1,2,3,4].map(i=>Math.round(months*i/4)))){
+    grid+=`<text x="${x(m)}" y="204" text-anchor="middle">${m}</text>`;
+  }
+  const same=original.length===plan.length && original.every((r,i)=>r.balance===plan[i].balance);
+  by('chart').innerHTML=`<title>${same?'Both balance lines overlap':'Balance with and without extra payments'}</title>${grid}
+  <polyline points="${line(original)}" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <polyline points="${line(plan)}" fill="none" stroke="var(--accent)" stroke-width="2.5"${same?' stroke-dasharray="5 6" stroke-dashoffset="5"':''}/>
+  <text x="288" y="224" text-anchor="middle">Months since loan start</text>`;
+}
+function update(){
+  const a=by('amount'),r=by('rate'),t=by('years'),e=by('extra');
+  const amount=Math.round(a.valueAsNumber*100);
+  const rate=r.valueAsNumber/1200;
+  const rawMonths=t.valueAsNumber*12;
+  const months=Math.round(rawMonths);
+  const extra=e.value===''&&!e.validity.badInput?0:Math.round(e.valueAsNumber*100);
+  const invalid=[
+    [a,!a.validity.valid||!(amount>=1),'Enter a loan amount from $0.01 to $1 billion, in cents.'],
+    [r,!r.validity.valid||!Number.isFinite(rate),'Enter an annual rate from 0% to 100%.'],
+    [t,!t.validity.valid||!(months>=1&&months<=600),'Enter a term from one month to 50 years.'],
+    [e,!e.validity.valid||!Number.isFinite(extra),'Enter an extra payment from $0 to $1 billion, in cents, or leave it blank.']
+  ];
+  invalid.forEach(([input,bad])=>input.setAttribute('aria-invalid',String(bad)));
+  const first=invalid.find(([,bad])=>bad);
+  by('error').hidden=!first;
+  by('results').hidden=!!first;
+  by('error').textContent=first?first[2]:'';
+  if(first)return;
+  const exact=rate===0?amount/months:amount*rate/(-Math.expm1(-months*Math.log1p(rate)));
+  const regular=Math.max(1,Math.round(exact));
+  const original=schedule(amount,rate,months,regular,0);
+  const plan=schedule(amount,rate,months,regular,extra);
+  const n=plan.rows.length, faster=original.rows.length-n;
+  const firstPayment=plan.rows[0].payment;
+  by('payment').textContent=dollars(n===1?firstPayment:regular+extra);
+  by('paymentNote').textContent=n===1?'Single payment':`${dollars(regular)} required${extra?' + '+dollars(extra)+' extra':''}`;
+  by('interest').textContent=dollars(plan.total);
+  by('baseline').textContent=dollars(original.total)+' without extra';
+  by('payoff').textContent=fullDate.format(due(n));
+  by('timeSaved').textContent=faster?`${faster} month${faster===1?'':'s'} earlier`:'Same month as the original schedule';
+  by('saved').textContent=dollars(original.total-plan.total);
+  by('rowCount').textContent=`${n} monthly payment${n===1?'':'s'}. Principal includes any extra applied.`;
+  by('rows').innerHTML=plan.rows.map(({month,payment,principal,interest,applied,balance})=>
+    `<tr><th scope="row">${month}</th><td>${fullDate.format(due(month))}</td>${[payment,principal,interest,applied,balance].map(c=>`<td>${dollars(c)}</td>`).join('')}</tr>`
+  ).join('');
+  by('assumptions').textContent=`Estimate assumes the loan starts today (${fullDate.format(today)}) and payments begin one month later. Shorter months use their last day. Fixed rate, monthly interest rounded to cents, and no taxes, fees or prepayment penalties. The last payment may differ.${Math.abs(rawMonths-months)>0.000001?' Term rounded to '+months+' months.':''}`;
+  draw(amount,months,original.rows,plan.rows);
+}
+by('inputs').addEventListener('input',update);
+update();
+</script>
+</body>
+</html>

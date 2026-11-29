@@ -134,6 +134,16 @@ import { executionChartsToPersist } from './execution-charts';
 import { messageCarriesSummarizedUntrustedHistory } from './summarized-history';
 import { runToolCallOnce } from './tool-idempotency';
 import {
+  ARTIFACT_REPAIR_MISSING_NOTICE,
+  MAX_ARTIFACT_REPAIRS_PER_TURN,
+  artifactCheckNotice,
+  artifactCheckProgressId,
+  artifactRepairDirective,
+  artifactRepairsInTurn,
+  checkArtifactPages,
+  stepWasArtifactRepair,
+} from './artifact-script-check';
+import {
   recordRouteOutcome,
   recordServedRouteAffinity,
   routeAffinityTtlMs,
@@ -8431,6 +8441,60 @@ export async function* runToolLoop(
           );
           yield* flushTerminal('error');
           return;
+        }
+        // A page the answer made is checked before the turn ends. A script that
+        // does not parse gets one repair step, which enters the loop again and so
+        // is reserved and step-budgeted like any other; past that the turn ends
+        // saying the page does not run, instead of presenting it as working.
+        const pageCheck =
+          isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
+            ? null
+            : checkArtifactPages(publicTextOf(providerStep));
+        if (pageCheck && (pageCheck.failures.length > 0 || stepWasArtifactRepair(messages))) {
+          const pageCheckRow = artifactCheckProgressId(turnId);
+          if (pageCheck.failures.length === 0 && pageCheck.checked > 0) {
+            yield encoder.encode(
+              eventStream.emit({
+                type: 'progress-update',
+                progressId: pageCheckRow,
+                summary: 'Fixed the script error in the page',
+                status: 'completed',
+              }),
+            );
+          } else {
+            yield encoder.encode(
+              eventStream.emit({
+                type: 'progress-update',
+                progressId: pageCheckRow,
+                summary: 'Found a script error in the page',
+                ...(pageCheck.failures[0]
+                  ? { detail: artifactCheckNotice(pageCheck.failures) }
+                  : {}),
+                status: 'failed',
+              }),
+            );
+            if (
+              pageCheck.failures.length > 0 &&
+              step < maxSteps &&
+              artifactRepairsInTurn(messages) < MAX_ARTIFACT_REPAIRS_PER_TURN
+            ) {
+              const pageThinking = providerStep.thinkingBlocks.filter(isReplayableReasoningBlock);
+              const pageMessage: (typeof messages)[number] = {
+                role: 'assistant',
+                content: pageThinking.length > 0 ? providerStep.canonicalText : textContent,
+              };
+              if (pageThinking.length > 0) pageMessage.__canonicalThinking = pageThinking;
+              messages.push(pageMessage);
+              messages.push({ role: 'user', content: artifactRepairDirective(pageCheck.failures) });
+              continue;
+            }
+            yield* finishWithNotice(
+              pageCheck.failures.length > 0
+                ? artifactCheckNotice(pageCheck.failures)
+                : ARTIFACT_REPAIR_MISSING_NOTICE,
+            );
+            return;
+          }
         }
         const lateSteers =
           options.takeSteerMessages &&
