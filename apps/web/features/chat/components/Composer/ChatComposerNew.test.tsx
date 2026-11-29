@@ -387,6 +387,70 @@ describe('ChatComposerNew', () => {
     expect(footer.contains(dictation)).toBe(false);
   });
 
+  it('collapses Project and the approvals control to their symbols below one container width', () => {
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        projectPicker={{
+          projects: [{ id: 'p1', name: 'Quarterly planning' }],
+          activeProjectId: 'p1',
+          onSelectProject: vi.fn(),
+          onCreateProject: vi.fn(),
+        }}
+      />,
+    );
+
+    const project = screen.getByRole('button', { name: /Quarterly planning/ });
+    expect(project).toHaveAttribute('title', 'Quarterly planning');
+    expect(project.querySelector('svg')).not.toBeNull();
+    const projectLabel = within(project).getByText('Quarterly planning');
+    expect(projectLabel).toHaveClass('@max-md/composer:hidden');
+
+    const approvals = screen.getByTestId('composer-approval-mode');
+    expect(approvals.getAttribute('aria-label')).toMatch(/approval/i);
+    expect(approvals.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
+    const label = approvals.querySelector('span.whitespace-nowrap');
+    if (label) expect(label).toHaveClass('@max-md/composer:hidden');
+  });
+
+  it('keeps the model and effort pickers in the card toolbar and Style in the footer row', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
+    const controls = container.querySelector('.chat-composer-card-controls') as HTMLElement;
+    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+    expect(controls).not.toHaveClass('flex-wrap');
+    const pickers = screen.getByTestId('composer-footer');
+    expect(controls.contains(pickers)).toBe(true);
+    expect(footer.contains(pickers)).toBe(false);
+    expect(pickers).toHaveAttribute('data-show-model-selector', 'true');
+    expect(pickers).toHaveAttribute('data-show-style-selector', 'false');
+    const style = within(footer).getByRole('button', { name: 'Response style' });
+    expect(controls.contains(style)).toBe(false);
+    expect(footer.querySelector('.chat-composer-leading-end')?.contains(style)).toBe(true);
+  });
+
+  it('insets the footer row from the card padding token, not from a pixel value', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
+    const card = container.querySelector('#chat-composer') as HTMLElement;
+    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+    const controls = container.querySelector('.chat-composer-controls') as HTMLElement;
+    const cardContent = card.firstElementChild as HTMLElement;
+
+    expect(cardContent).toHaveClass('px-[var(--chat-composer-pad-x)]');
+    expect(card).toHaveClass('border-[length:var(--chat-composer-border-width)]');
+    expect(footer).toHaveClass('ps-[var(--chat-composer-inset-x)]');
+    expect(controls).toHaveClass('me-[var(--chat-composer-trailing-offset)]');
+    expect(footer.className).not.toMatch(/\bpx-1\b/);
+  });
+
+  it('gives the empty first-paint composer the same token, so the row follows its wider padding', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} emptyState />);
+    const root = container.querySelector('[data-testid="chat-composer"]') as HTMLElement;
+    expect(root).toHaveAttribute('data-composer-empty', 'true');
+    expect(
+      (container.querySelector('#chat-composer') as HTMLElement).firstElementChild,
+    ).toHaveClass('px-[var(--chat-composer-pad-x)]');
+  });
+
   it('gives a draft that wraps the full width while the footer row stays put', () => {
     const scrollHeight = vi
       .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
@@ -426,10 +490,10 @@ describe('ChatComposerNew', () => {
     );
     expect(screen.getByTestId('composer-mistakes-reminder')).toHaveClass(
       'hidden',
-      '@[420px]/composer:block',
+      '@md/composer:block',
     );
     expect(screen.getByTestId('composer-mistakes-reminder-above')).toHaveClass(
-      '@[420px]/composer:hidden',
+      '@md/composer:hidden',
     );
   });
 
@@ -1376,12 +1440,17 @@ describe('ChatComposerNew', () => {
   it('offers the response style picker on Free and sends the chosen style', async () => {
     const onSend = vi.fn();
     useStyleStore.setState({ style: 'concise' });
-    render(<ChatComposerNew onSend={onSend} freeTrial={{ enabled: true, limitReached: false }} />);
+    const { container } = render(
+      <ChatComposerNew onSend={onSend} freeTrial={{ enabled: true, limitReached: false }} />,
+    );
 
     expect(screen.getByTestId('composer-footer')).toHaveAttribute(
       'data-show-style-selector',
-      'true',
+      'false',
     );
+    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+    expect(footer.querySelector('.chat-composer-style-selector')).not.toBeNull();
+    expect(within(footer).getByRole('button', { name: 'Response style' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole('textbox', { name: /message input/i }), 'hello');
     await userEvent.click(screen.getByRole('button', { name: 'Send message' }));
@@ -2783,27 +2852,53 @@ describe('ChatComposerNew', () => {
       expect(screen.getByText('Create video')).toBeInTheDocument();
     });
 
-    it('lets the image controls wrap inside the card on a phone', () => {
+    it('keeps the image model in the card toolbar and the other image chips on one row below it', () => {
       const { container } = render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
-      const row = container.querySelector('.chat-composer-row') as HTMLElement;
-      const field = container.querySelector('.chat-composer-field') as HTMLElement;
       const controls = container.querySelector('.chat-composer-controls') as HTMLElement;
-      expect(row).not.toHaveClass('max-sm:flex-wrap');
+      const toolbar = container.querySelector('.chat-composer-card-controls') as HTMLElement;
+      const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
       expect(controls).not.toHaveClass('max-sm:flex-wrap');
 
       fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
       fireEvent.click(screen.getByText('Create image'));
 
-      expect(row).toHaveClass('max-sm:flex-wrap');
-      expect(field).toHaveClass('max-sm:basis-full');
-      expect(controls).toHaveClass('max-sm:flex', 'max-sm:w-full', 'max-sm:flex-wrap');
+      expect(controls).not.toHaveClass('max-sm:flex-wrap');
       const modelPicker = screen.getByRole('button', { name: /select image model/i });
-      expect(modelPicker.parentElement).toHaveClass('max-sm:order-2', 'max-sm:shrink');
-      expect(
-        screen
-          .getByRole('button', { name: /add a style to the prompt/i })
-          .closest('.max-sm\\:contents'),
-      ).not.toBeNull();
+      expect(toolbar.contains(modelPicker)).toBe(true);
+      expect(footer.contains(modelPicker)).toBe(false);
+      for (const name of [/exit image generation mode/i, /add a style to the prompt/i]) {
+        const chip = screen.getByRole('button', { name });
+        expect(footer.contains(chip)).toBe(true);
+        expect(toolbar.contains(chip)).toBe(false);
+        expect(chip.closest('.max-sm\\:contents')).toBeNull();
+      }
+      const style = screen.getByRole('button', { name: /add a style to the prompt/i });
+      expect(style).toHaveAttribute('title', 'Add a style to the prompt');
+      expect(within(style).getByText('Style')).toHaveClass('@max-2xl/composer:hidden');
+      expect(screen.getByRole('button', { name: /select aspect ratio: /i })).toHaveAttribute(
+        'title',
+        expect.stringMatching(/^Aspect ratio: /),
+      );
+    });
+
+    it('keeps Project and the approvals control on the footer row in Image mode', () => {
+      const { container } = render(
+        <ChatComposerNew
+          onSend={vi.fn()}
+          onGenerateImage={vi.fn()}
+          projectPicker={{
+            projects: [{ id: 'p1', name: 'Planning' }],
+            activeProjectId: null,
+            onSelectProject: vi.fn(),
+            onCreateProject: vi.fn(),
+          }}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      fireEvent.click(screen.getByText('Create image'));
+      const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+      expect(footer.contains(screen.getByTestId('composer-project-tab'))).toBe(true);
+      expect(footer.contains(screen.getByTestId('composer-approval-mode'))).toBe(true);
     });
 
     it('does not consume a typed /image prompt when this host has no image turn owner', async () => {

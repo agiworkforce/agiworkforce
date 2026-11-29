@@ -54,6 +54,7 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
 }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn(() => ({})) }));
 vi.mock('@/lib/security-audit', () => ({
+  logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: mocks.recordAuditEvent,
   BLOCK_APPEAL_PATH: '/support',
 }));

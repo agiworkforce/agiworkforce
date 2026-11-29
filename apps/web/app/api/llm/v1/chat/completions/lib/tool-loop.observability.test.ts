@@ -22,6 +22,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 }));
 vi.mock('@/lib/security-audit', () => ({
   recordAuditEvent: vi.fn(async () => undefined),
+  logRateLimitExceeded: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
 }));
 vi.mock('@/lib/observability/metrics', async (importOriginal) => ({

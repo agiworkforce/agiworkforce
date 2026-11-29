@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 import {
   BILLING_PLAN_CAPABILITY_LABELS,
-  PLAN_CREDIT_ALLOWANCES,
   SELF_SERVE_PAID_PLAN_TIERS,
   billingPlanCapabilities,
   billingPlanCapabilitiesAddedOver,
   getBillingPlanPricing,
   getPlanContextWindowTokens,
+  isContractPricedPlan,
   isFreeBillingPlanTier,
   managedUsageComparisonLines,
   type BillingPlanCapability,
@@ -60,7 +60,7 @@ function shownCapabilities(capabilities: BillingPlanCapability[]): BillingPlanCa
 }
 
 function usageLine(plan: BillingPlanTier): string | null {
-  if (PLAN_CREDIT_ALLOWANCES[plan].unlimited) return 'Usage set by your contract';
+  if (isContractPricedPlan(plan)) return 'Usage set by your contract';
   if (isFreeBillingPlanTier(plan)) return 'A usage allowance, free models only';
   if (!NATIVE_PURCHASES_AVAILABLE) return null;
   const lines = managedUsageComparisonLines(plan);

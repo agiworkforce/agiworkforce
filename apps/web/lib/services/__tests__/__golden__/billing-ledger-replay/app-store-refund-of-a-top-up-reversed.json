@@ -54,11 +54,20 @@
         "transaction_type": "refund"
       },
       {
+        "amount_cents": 1000,
+        "amount_microusd": 10000000,
+        "credit_account_id": "<id 1>",
+        "description": "initial credit allocation for billing period",
+        "id": "<id 3>",
+        "metadata": null,
+        "transaction_type": "allocation"
+      },
+      {
         "amount_cents": 500,
         "amount_microusd": 5000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile ios refund reversed apple-ledger-replay-top-up",
-        "id": "<id 3>",
+        "id": "<id 4>",
         "metadata": null,
         "transaction_type": "purchase"
       },
@@ -67,22 +76,13 @@
         "amount_microusd": 5000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile ios top-up apple-ledger-replay-top-up",
-        "id": "<id 4>",
+        "id": "<id 5>",
         "metadata": {
           "charged_cents": 2000,
           "charged_currency": "usd",
           "store_environment": "production"
         },
         "transaction_type": "purchase"
-      },
-      {
-        "amount_cents": 741,
-        "amount_microusd": 7410000,
-        "credit_account_id": "<id 1>",
-        "description": "initial credit allocation for billing period",
-        "id": "<id 5>",
-        "metadata": null,
-        "transaction_type": "allocation"
       }
     ],
     "expiring_credit_purchases": [],
@@ -128,7 +128,7 @@
         "google_purchase_token": null,
         "id": "<id 6>",
         "last_stripe_event_at": null,
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "plan_tier": "pro",
         "status": "active",
         "stripe_customer_id": null,
@@ -139,14 +139,14 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 1741,
-        "credits_allocated_microusd": 17410000,
+        "credits_allocated_cents": 2000,
+        "credits_allocated_microusd": 20000000,
         "credits_used_cents": 500,
         "credits_used_microusd": 5000000,
         "id": "<id 1>",
         "period_end": "T0+20d",
         "period_start": "T0-10d",
-        "plan_catalog_version": 4,
+        "plan_catalog_version": 5,
         "subscription_id": "<id 6>",
         "top_up_allocated_cents": 500,
         "top_up_allocated_microusd": 5000000

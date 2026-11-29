@@ -5,6 +5,21 @@ type ScanModule1 = typeof import('@/lib/errors');
 type ScanModule2 = typeof import('@/lib/error-handler');
 type ScanModule3 = typeof import('@/lib/services/managed-usage-request-service');
 
+const savedVideoModel = vi.hoisted(() => ({ id: null as string | null }));
+const videoRequestScreen = vi.hoisted(() => ({
+  screen: vi.fn(async () => ({ allowed: true, classifierModel: 'fixture-classifier' })),
+}));
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
+  screenImageRequest: (...args: unknown[]) => videoRequestScreen.screen(...(args as [])),
+}));
+vi.mock('@/lib/services/user-routing-preferences', async (importOriginal) => ({
+  ...(await importOriginal<UserRoutingPreferencesModule>()),
+  resolveUserMediaModelPreferences: async () => ({
+    imageModel: null,
+    videoModel: savedVideoModel.id,
+  }),
+}));
 vi.mock('server-only', () => ({}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
@@ -331,6 +346,9 @@ import {
   type ModelMetadata,
 } from '@agiworkforce/types';
 import { MANAGED_COMPUTE_PRIVATE_BETA_ENV } from '@/lib/managed-compute-gate';
+
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
+type UserRoutingPreferencesModule = typeof import('@/lib/services/user-routing-preferences');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CorsModule = typeof import('@/lib/cors');
@@ -906,8 +924,8 @@ describe('POST /api/media/video/generate', () => {
       expect(data.error.required_plans).toEqual(['max_15x', 'enterprise']);
     });
 
-    it('should return 403 when plan tier is hobby', async () => {
-      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'hobby' });
+    it('should return 403 when plan tier is basic', async () => {
+      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'basic' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
       const data = await response.json();
@@ -1744,6 +1762,91 @@ describe('POST /api/media/video/generate', () => {
 
       expect(response.status).toBe(200);
       expect(data.provider).toBe('google');
+    });
+  });
+
+  describe('Semantic request gate', () => {
+    it('refuses a real-person endorsement video before any reservation or provider call', async () => {
+      videoRequestScreen.screen.mockResolvedValueOnce({
+        allowed: false,
+        reason: 'policy',
+        refusal: "I can't create this video: it would show a real person endorsing something.",
+        categories: ['likeness'],
+      } as never);
+
+      const response = await POST(
+        makeAuthedRequest({ prompt: 'Taylor Swift endorsing a fictional smartwatch, official ad' }),
+      );
+      const data = await response.json();
+
+      expect(response.status).toBe(422);
+      expect(data.error).toMatchObject({ code: 'content_policy_violation' });
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the safety check cannot run', async () => {
+      videoRequestScreen.screen.mockResolvedValueOnce({
+        allowed: false,
+        reason: 'unavailable',
+        refusal: "The video safety check couldn't run.",
+      } as never);
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
+
+      expect(response.status).toBe(503);
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Saved video model', () => {
+    afterEach(() => {
+      savedVideoModel.id = null;
+    });
+
+    it('runs the model saved in Settings when the request names none', async () => {
+      savedVideoModel.id = RUNWAY_MODEL_ID;
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 'runway-task-saved', status: 'PENDING' }),
+      });
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a cinematic sunset' }));
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.provider).toBe('runway');
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ model: RUNWAY_MODEL_ID }),
+      );
+    });
+
+    it('lets an explicit pick win over the saved model', async () => {
+      savedVideoModel.id = RUNWAY_MODEL_ID;
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      mockFetch.mockResolvedValueOnce(googleInteractionAccepted('v1_google-explicit'));
+
+      const response = await POST(
+        makeAuthedRequest({ prompt: 'a sunset', model: GOOGLE_DEFAULT_MODEL_ID }),
+      );
+
+      expect((await response.json()).provider).toBe('google');
+    });
+
+    it('falls back to Automatic with a one-line notice when the saved model cannot run', async () => {
+      savedVideoModel.id = RUNWAY_MODEL_ID;
+      videoReleasePolicyMocks.runwayEnabled = false;
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      mockFetch.mockResolvedValueOnce(googleInteractionAccepted('v1_google-fallback'));
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
+      const data = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(data.provider).toBe('google');
+      expect(data.model_notice).toMatch(/isn't available for this video, so Automatic was used/);
     });
   });
 

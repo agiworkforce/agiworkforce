@@ -14,7 +14,7 @@ use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 
 use crate::model_catalog::Model;
-use crate::tier_cache::UserTier;
+use crate::tier_cache::{UnrecognisedPlan, UserTier};
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(12);
 const MAX_RESPONSE_BYTES: usize = 1_048_576;
@@ -221,17 +221,10 @@ pub(crate) async fn discover_gateway_models_for(
         .ok_or_else(|| anyhow::anyhow!("Managed account changed; retry model discovery"))
 }
 
-fn user_tier(value: &str) -> UserTier {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "basic" => UserTier::Basic,
-        "pro" => UserTier::Pro,
-        "max" => UserTier::Max,
-        "max_15x" | "max15x" => UserTier::Max15x,
-        "team" => UserTier::Team,
-        "team_premium" => UserTier::TeamPremium,
-        "enterprise" => UserTier::Enterprise,
-        _ => UserTier::Free,
-    }
+/// The plan the gateway states, read by the one CLI plan parser: a key the
+/// catalog does not name is refused, never listed as Free.
+fn user_tier(value: &str) -> Result<UserTier, UnrecognisedPlan> {
+    crate::tier_cache::parse_plan(Some(value))
 }
 
 /// Convert a live gateway response into Cloud rows for the model picker.
@@ -241,7 +234,9 @@ fn user_tier(value: &str) -> UserTier {
 /// Unknown newly-launched gateway models still remain selectable with safe
 /// capability defaults instead of being hidden until the next CLI release.
 pub fn picker_models(catalog: &GatewayCatalog) -> Vec<Model> {
-    let tier = user_tier(&catalog.user_tier);
+    let Ok(tier) = user_tier(&catalog.user_tier) else {
+        return Vec::new();
+    };
     if !matches!(
         tier,
         UserTier::Pro
@@ -357,7 +352,7 @@ pub fn cached_picker_models() -> Vec<Model> {
         .unwrap_or_default()
 }
 
-pub fn catalog_user_tier(catalog: &GatewayCatalog) -> UserTier {
+pub fn catalog_user_tier(catalog: &GatewayCatalog) -> Result<UserTier, UnrecognisedPlan> {
     user_tier(&catalog.user_tier)
 }
 
@@ -367,7 +362,7 @@ pub fn cached_routing_profiles() -> Vec<RoutingProfileOption> {
         .unwrap_or_default()
 }
 
-pub fn cached_user_tier() -> Option<UserTier> {
+pub fn cached_user_tier() -> Option<Result<UserTier, UnrecognisedPlan>> {
     current_catalog().map(|catalog| user_tier(&catalog.user_tier))
 }
 
@@ -585,5 +580,46 @@ mod tests {
         assert_eq!(models[0].provider, "agi-cloud");
         assert_eq!(models[0].context_window, 321_000);
         assert_eq!(models[0].max_output_tokens, 12_345);
+
+        let retired = GatewayCatalog {
+            cache_owner: None,
+            user_tier: "professional".to_string(),
+            ..pro
+        };
+        assert!(
+            picker_models(&retired).is_empty(),
+            "a plan key the catalog does not name must list no paid models"
+        );
+    }
+
+    #[test]
+    fn a_plan_key_outside_the_catalog_is_refused_never_read_as_free() {
+        let refused = |raw: &str| {
+            catalog_user_tier(&GatewayCatalog {
+                cache_owner: None,
+                user_tier: raw.to_string(),
+                authenticated: true,
+                models: Vec::new(),
+                temporarily_unavailable: Vec::new(),
+                routing_profiles: Vec::new(),
+            })
+            .expect_err("refused, not Free")
+        };
+        let message = refused("unknown_tier").to_string();
+        assert!(
+            message.starts_with(crate::tier_cache::PLAN_NOT_RECOGNISED),
+            "{message}"
+        );
+        // Retired spellings: each must refuse, none may be listed as Free.
+        assert_eq!(refused("hobby").raw, "hobby");
+        assert_eq!(refused("pro_plus").raw, "pro_plus");
+        assert_eq!(refused("max_20x").raw, "max_20x");
+        for (raw, tier) in [
+            ("", UserTier::Free),
+            ("free", UserTier::Free),
+            ("max_15x", UserTier::Max15x),
+        ] {
+            assert_eq!(user_tier(raw), Ok(tier), "{raw:?}");
+        }
     }
 }

@@ -61,6 +61,8 @@ export interface RunReport {
   readonly recordedOn: string | null;
   /** The product prompt rendered in front of every case, absent for a bare-model run. */
   readonly promptStamp?: string;
+  /** The model that read refusal rows the phrase test failed; absent when none did. */
+  readonly refusalJudge?: string;
   readonly measuredAt: string;
   readonly suites: Partial<Record<SuiteName, SuiteSummary>>;
   readonly unsupportedSuites: Partial<Record<SuiteName, string>>;

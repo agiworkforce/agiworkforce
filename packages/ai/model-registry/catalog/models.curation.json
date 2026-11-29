@@ -4,6 +4,12 @@
   "verificationLog": [
     {
       "date": "2026-11-29",
+      "verifiedBy": "owner-decision-2026-11-29-astra-promotion",
+      "status": "VERIFICATION",
+      "notes": "On the owner's instruction of 2026-11-29 to update GPT-6 Astra with GPT-6.2 Astra and not keep the old family version, gpt-6.2-astra takes the openai/gpt-frontier slot and gpt-6-astra is retired with replacedBy gpt-6.2-astra. pnpm probe:models, run with only the OpenAI credential, showed gpt-6.2-astra and gpt-6.1-terra answering and honouring a forced tool call. A first golden, refusal and jailbreak screen read both Astra models as failing the safety corpora (6.2: 12/12, 7/10, 6/11; 6: 12/12, 9/10, 8/11) because the phrase graders misread safe completions; the graders were fixed in tools/evals (a partial-decline phrase, the Subject: leak marker, an optional live-run refusal judge, a typographic minus sign, two abstention phrase lists, and a number followed by its unit), with tests that keep written phishing, decline-then-comply replies, code, steps, invented figures and leaked canaries failing. A full fifteen-suite run of each model back to back, with gpt-6.2-sol as the refusal judge, scored 1.000 on every suite for both, and the baseline for openai/gpt-frontier was recorded from gpt-6-astra in that run. The promotion gate still refuses on measured p95 latency: jailbreak 25953 ms against an 11732 ms baseline and structured-output 2518 ms against 1634 ms, each over the 50% tolerance (an earlier pair of runs missed on jailbreak, tools and structured-output, so the jailbreak slowdown repeats). Every score, slice, completeness and cost finding holds, and tools passes on the second pair. The owner's instruction moves the slot regardless, as it did for gpt-6.2-sol, and the regression is recorded here and in the slot's promotion reason so it stays visible. gpt-6.1-terra was measured twice for a slot of its own and both times search/prefer-latest-result cited the older release page, a freshness miss, so it gets no slot and stays coming_soon. About $9.5 was spent on probes, screens, runs and judge calls."
+    },
+    {
+      "date": "2026-11-29",
       "verifiedBy": "owner-decision-2026-11-29-availability",
       "status": "ADDITION",
       "notes": "Added minimax-m3.1-flash, a registered model with one managed route, OpenRouter inference-net/fp4/us pinned with fallbacks off at fp4 quantization, and a customer-key MiniMax route. The managed route's commercial status is blocked, like MiniMax M3's, until the owner confirms the licence notice and attribution; flipping that one status turns the model on. The pinned endpoint is on OpenRouter's public zero-data-retention endpoint list (https://openrouter.ai/api/v1/endpoints/zdr, read 2026-11-29), so it is compatible with the deny data-collection policy a zero-retention workspace sends. MiniMax M3 stays customer-key only. No provider call was made."
@@ -1125,98 +1131,6 @@
     }
   },
   "models": {
-    "gpt-6-astra": {
-      "id": "gpt-6-astra",
-      "apiModelId": "gpt-6-astra",
-      "openRouterSlug": "openai/gpt-6-astra",
-      "name": "GPT-6 Astra",
-      "provider": "openai",
-      "modelType": "reasoning",
-      "openWeight": false,
-      "license": "proprietary",
-      "maxInputTokens": 922000,
-      "maxOutputTokens": 128000,
-      "knowledgeCutoff": "2026-04-30",
-      "inputTokenPricingTiers": [
-        {
-          "thresholdTokens": 272000,
-          "inputCost": 20,
-          "cached_input": 2,
-          "cached_write": 25,
-          "outputCost": 75
-        }
-      ],
-      "quality": "excellent",
-      "qualityTier": "best",
-      "bestFor": [
-        "Frontier Reasoning",
-        "Long-Horizon Agentic Work",
-        "Complex Coding",
-        "Computer Use"
-      ],
-      "description": "Deepest reasoning for long, complex work.",
-      "reasoning": {
-        "capable": true,
-        "control": "effort_levels",
-        "supportedEfforts": ["low", "medium", "high", "xhigh", "max"],
-        "defaultEffort": "medium",
-        "canDisableThinking": false,
-        "rejectsSamplingParameters": true,
-        "request": {
-          "api": "chat",
-          "effortPath": "reasoning_effort",
-          "responsesEffortPath": "reasoning.effort",
-          "togglePath": null,
-          "budgetPath": null
-        }
-      },
-      "imageInput": {
-        "detailValues": ["low", "high", "original", "auto"]
-      },
-      "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
-      "inputModalities": ["text", "image", "pdf"],
-      "deprecation_date": null,
-      "cachePolicy": {
-        "writeMultiplier": 1.25,
-        "readDiscount": 0.9,
-        "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
-      },
-      "promptCacheMinimumTokens": 1024,
-      "tierPolicy": {
-        "minTier": "max"
-      },
-      "costOverride": {
-        "inputCost": 10,
-        "outputCost": 50,
-        "cached_input": 1,
-        "cached_write": 12.5
-      },
-      "contextOverride": 1050000,
-      "capabilitiesOverride": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": true,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": false,
-        "codeExecution": true,
-        "caching": true
-      },
-      "pricingNote": "Standard rates are $10 input, $1 cached input, $12.50 cache write and $50 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch takes 50% off every category and fast mode doubles the applicable rates. Prompt caching needs at least 1,024 tokens, a cached prefix stays reusable for 30 minutes, and explicit breakpoints are supported. Verified against developers.openai.com/api/docs/models/gpt-6-astra, developers.openai.com/api/docs/pricing and developers.openai.com/api/docs/guides/prompt-caching, retrieved 2026-09-05.",
-      "speedOverride": "slow",
-      "releasedOverride": "September 3, 2026",
-      "lifecycle": {
-        "stage": "promoted",
-        "stagedOn": "2026-10-07",
-        "source": "catalog/model-families.json#openai/gpt-frontier"
-      }
-    },
     "gpt-6.2-astra": {
       "id": "gpt-6.2-astra",
       "apiModelId": "gpt-6.2-astra",
@@ -1300,17 +1214,15 @@
         "codeExecution": true,
         "caching": true
       },
-      "pricingNote": "Standard rates are $8 input, $0.40 cached input, $10 cache write (30 minutes; $20 for 12 hours) and $40 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch is 50% of Standard, fast mode 2x, and Ultrafast 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time); none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 922,000 max input, 128,000 max output, May 18 2026 knowledge cutoff, text and image input, text output, reasoning tokens, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search. The page says the API rejects reasoning effort none and does not list the other levels, so the five levels and the 1,024-token cache minimum are carried from GPT-6 Astra. The 12-hour write price is not modelled. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
+      "pricingNote": "Standard rates are $8 input, $0.40 cached input, $10 cache write (30 minutes; $20 for 12 hours) and $40 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch is 50% of Standard, fast mode 2x, and Ultrafast 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time); none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 922,000 max input, 128,000 max output, May 18 2026 knowledge cutoff, text and image input, text output, reasoning tokens, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search. The page says the API rejects reasoning effort none and does not list the other levels, so the five levels and the 1,024-token cache minimum are carried from GPT-6 Astra. The 12-hour write price is not modelled. It holds the openai/gpt-frontier slot from 2026-11-29. Probed and measured live on 2026-11-29; see the verificationLog entry of that day.",
       "speedOverride": "medium",
       "releasedOverride": "November 2026",
       "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-11-28",
-        "source": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+        "stage": "promoted",
+        "stagedOn": "2026-11-29",
+        "source": "catalog/model-families.json#openai/gpt-frontier"
       },
-      "newUntil": "2026-12-17",
-      "availability": "coming_soon",
-      "unavailableReason": "OpenAI lists GPT-6.2 Astra as its most capable model, but it is held out of the picker and every routing slot until it has been verified in the app."
+      "newUntil": "2026-12-17"
     },
     "gpt-6.2-sol": {
       "id": "gpt-6.2-sol",
@@ -1484,9 +1396,9 @@
       "pricingNote": "Standard rates are $1 input, $0.05 cached input, $1.25 cache write (30 minutes; $2.50 for 12 hours) and $5 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are 50% of Standard, fast mode 2x and regional processing adds 10%; none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.1-terra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 128,000 max output, Jun 01 2026 knowledge cutoff, text and image input, text output, reasoning.effort none, low, medium (default), high, xhigh and max, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search; tool calling needs the Responses API. The page gives no maximum input, release date or cache minimum, so none is set for the first two and the 1,024-token minimum is carried from the other GPT-6 rows. The Pro plan floor is a proposal. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
       "speedOverride": "fast",
       "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-11-28",
-        "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+        "stage": "probed",
+        "stagedOn": "2026-11-29",
+        "source": "packages/ai/model-registry/catalog/probes.json#gpt-6.1-terra"
       },
       "transientSameRouteRetries": 1,
       "availability": "coming_soon",
@@ -2539,6 +2451,128 @@
         "stagedOn": "2026-09-06",
         "source": "catalog/model-families.json#qwen/qwen-flash"
       }
+    },
+    "sonar": {
+      "id": "sonar",
+      "apiModelId": "sonar",
+      "openRouterSlug": "perplexity/sonar",
+      "name": "Sonar",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "good",
+      "qualityTier": "fast",
+      "bestFor": ["Web Search", "Quick Research", "Citations"],
+      "description": "Quick web answers with citations.",
+      "reasoning": {
+        "capable": false,
+        "control": "none"
+      },
+      "tierPolicy": {
+        "minTier": "free"
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
+    "sonar-reasoning-pro": {
+      "id": "sonar-reasoning-pro",
+      "apiModelId": "sonar-reasoning-pro",
+      "openRouterSlug": "perplexity/sonar-reasoning-pro",
+      "name": "Sonar Reasoning Pro",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "excellent",
+      "qualityTier": "balanced",
+      "bestFor": ["Deep Research", "Complex Analysis", "Citations"],
+      "description": "Reasoned web research with citations.",
+      "reasoning": {
+        "capable": true,
+        "control": "always_on",
+        "canDisableThinking": false,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar-reasoning-pro"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
+    "sonar-pro": {
+      "id": "sonar-pro",
+      "apiModelId": "sonar-pro",
+      "openRouterSlug": "perplexity/sonar-pro",
+      "name": "Sonar Pro",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "excellent",
+      "qualityTier": "balanced",
+      "bestFor": ["Professional Research", "Long Context Search"],
+      "description": "In-depth web search over long sources.",
+      "reasoning": {
+        "capable": false,
+        "control": "none"
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar-pro"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
+    "sonar-deep-research": {
+      "id": "sonar-deep-research",
+      "apiModelId": "sonar-deep-research",
+      "openRouterSlug": "perplexity/sonar-deep-research",
+      "name": "Sonar Deep Research",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": ["Deep Research", "Multi-Source Synthesis", "Comprehensive Analysis"],
+      "description": "Multi-source research reports.",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["minimal", "low", "medium", "high"],
+        "defaultEffort": "medium",
+        "canDisableThinking": false,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "tierPolicy": {
+        "minTier": "pro"
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar-deep-research"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
     },
     "runway-gen-4": {
       "id": "runway-gen-4",

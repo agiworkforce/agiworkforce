@@ -461,6 +461,7 @@ export interface MediaAssetForServing {
   storagePathname: string | null;
   metadata: Record<string, unknown>;
   deletedAt: string | null;
+  createdAt?: string | null;
 }
 
 export async function getMediaAssetById(
@@ -504,7 +505,7 @@ export async function getActiveWorkspaceMediaAssetById(
       : options.organizationId;
   const rows = await db.query<Record<string, unknown>>(
     `select id, user_id, organization_id, kind, mime_type, byte_size, storage_url, storage_pathname,
-            metadata, deleted_at
+            metadata, deleted_at, created_at
        from public.media_assets
       where id = $1
         and user_id = $2
@@ -532,6 +533,8 @@ export async function getActiveWorkspaceMediaAssetById(
     storagePathname: (row['storage_pathname'] as string | null) ?? null,
     metadata: (row['metadata'] as Record<string, unknown> | null) ?? {},
     deletedAt: null,
+    createdAt:
+      row['created_at'] == null ? null : new Date(row['created_at'] as string).toISOString(),
   };
 }
 

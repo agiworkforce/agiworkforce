@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 /**
  * Parallel requests from several devices against one account, each device on
@@ -88,6 +89,7 @@ async function reserveOn(
   sessionCap: number | null,
 ): Promise<string> {
   await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId]);
+  await setPlanBreakerAllowance(tx);
   const [row] = await tx.query<{ reservation_decision: string }>(
     `select * from public.reserve_managed_usage_request_with_limits_microusd(
        $1, $2, $3, 'openai', 'fixture-model', $4, $5, 900, $6, $7, $8, false)`,
@@ -160,6 +162,8 @@ describe.skipIf(!connectionString)('managed usage across devices at once', () =>
     // Device 0's turn is in flight with three step holds (300,000) and 20,000 spent.
     await control.transaction(async (tx) => {
       await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId]);
+      await setPlanBreakerAllowance(tx);
+      await setPlanBreakerAllowance(tx);
       await reserveOn(tx, userId, 0, SESSION_CAP);
       await tx.query(`select * from public.mark_managed_usage_provider_started($1, $2, $3, $4)`, [
         userId,

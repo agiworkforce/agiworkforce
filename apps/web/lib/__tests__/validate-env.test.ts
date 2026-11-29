@@ -3,22 +3,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-vi.mock('../price-tier-mapping', () => ({
-  getAllRegisteredPriceIds: vi.fn(() => []),
-  isGrandfatheredPriceId: vi.fn(() => false),
-}));
-
-vi.mock('../pricing', () => ({
-  STRIPE_PRICE_IDS: {},
-}));
-
 const mockRecordConfigurationState = vi.fn();
 vi.mock('../observability/metrics', () => ({
   recordConfigurationState: (input: unknown) => mockRecordConfigurationState(input),
 }));
 
 import {
+  RETIRED_BILLING_ENV_VARS,
   configKeyRegistry,
+  validatePriceIdConsistency,
   validateConfigKeyRegistry,
   validateDeployedValues,
   validateOAuthCallbackIsolation,
@@ -1037,5 +1030,27 @@ describe('the large chat file keys', () => {
   ])('refuses %s in the storage CORS list', (value) => {
     process.env['UPLOAD_STORAGE_CORS_ORIGINS'] = value;
     expect(findingsFor('UPLOAD_STORAGE_CORS_ORIGINS')).not.toEqual([]);
+  });
+});
+
+describe('retired billing variables', () => {
+  afterEach(() => {
+    for (const name of RETIRED_BILLING_ENV_VARS) delete process.env[name];
+  });
+
+  it('keeps each one in the contract as deprecated, with what replaced it', () => {
+    const registry = configKeyRegistry();
+    for (const name of RETIRED_BILLING_ENV_VARS) {
+      expect(registry[name]?.lifecycle, name).toBe('deprecated');
+      expect(registry[name]?.supersededBy, name).toMatch(/lookup key/);
+    }
+  });
+
+  it('warns, and never fails, while a retired price variable is still set', () => {
+    expect(validatePriceIdConsistency()).toEqual({ valid: true, errors: [], warnings: [] });
+    process.env['STRIPE_PRICE_BASIC_MONTHLY_INR'] = 'price_fixture_basic_inr';
+    const result = validatePriceIdConsistency();
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toContain('STRIPE_PRICE_BASIC_MONTHLY_INR');
   });
 });

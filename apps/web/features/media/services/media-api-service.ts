@@ -61,6 +61,8 @@ export interface VideoGenerationResponse {
   estimated_duration_secs: number;
   video_url?: string;
   error?: string;
+  /** One line when the saved video model could not run and Automatic was used. */
+  model_notice?: string;
 }
 
 export interface VideoStatusResponse {

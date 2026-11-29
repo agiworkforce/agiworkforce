@@ -8,7 +8,7 @@ import {
   getNextUpgradeTier,
   isContractPricedPlan,
   isSelfServePaidPlanTier,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import {
   getArtifactRuntimeUsageLimits,
@@ -17,12 +17,13 @@ import {
   getPlanWeeklyUsageCapMicrousd,
   type VersionedPlanTier,
 } from '@/lib/server/managed-usage-policy';
+import {
+  legitimateDailySpendMicrousd,
+  withPlanBreakerAllowance,
+} from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
-import {
-  getOrganizationMonthToDateSpendCents,
-  recordSettledProviderCost,
-} from '@/lib/services/cogs-ledger-service';
+import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { normalizeUsageAttribution, type UsageAttribution } from '@/lib/billing/usage-attribution';
 import {
   CreditService,
@@ -30,10 +31,7 @@ import {
   microusdFromLedgerCents,
   type CreditSettlementResult,
 } from '@/lib/services/credit-service';
-import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
-import { readOrganizationPolicy } from '@/lib/services/organization-policy-service';
-import { evaluateOrganizationPolicy } from '@/lib/services/organization-policy-evaluator';
-import { BLOCK_APPEAL_PATH, recordAuditEvent } from '@/lib/security-audit';
+import { BLOCK_APPEAL_PATH } from '@/lib/security-audit';
 import { maybeTriggerAutoReload } from '@/lib/services/auto-reload-service';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
@@ -96,7 +94,7 @@ export function resolveManagedQuotaRecovery(input: {
       ? { action: 'manage_billing', href: TOP_UP_HREF }
       : { action: 'contact_support', href: BLOCK_APPEAL_PATH };
   }
-  const planTier = normalizeBillingPlanTier(input.planTier);
+  const planTier = requireBillingPlanTier(input.planTier);
   if (block.clearedByCredits && input.billedByStripe && isSelfServePaidPlanTier(planTier)) {
     return { action: 'top_up', href: TOP_UP_HREF };
   }
@@ -352,99 +350,6 @@ export function resetManagedUsageLedgerProbeForTests(): void {
   ledgerSpendProbe = null;
 }
 
-/**
- * The organization whose spend cap binds this turn.
- *
- * The caller's scoped organization is null on a personal-scope request, which
- * the caller selects with `x-agi-organization-id`. A member who has reached the
- * cap could otherwise send that header and keep spending, so an unscoped turn
- * falls back to the funding organization rather than to no cap at all.
- */
-async function resolveSpendCapOrganizationId(
-  db: DatabaseAdapter,
-  organizationId: string | null | undefined,
-  userId: string,
-): Promise<string | null> {
-  if (organizationId) return organizationId;
-  try {
-    return await resolveEnterpriseFundingOrganizationId(db, userId);
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      '[managed-usage] funding organization lookup failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-}
-
-async function assertOrganizationSpendCap(
-  db: DatabaseAdapter,
-  organizationId: string,
-  userId: string,
-): Promise<void> {
-  let policy;
-  try {
-    policy = await readOrganizationPolicy(db, organizationId);
-  } catch (error) {
-    logger.error(
-      { error, organizationId, userId },
-      '[managed-usage] organization policy read failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-
-  if (!policy || policy.monthlySpendCapCents === null) return;
-
-  let monthToDateSpendCents: number;
-  try {
-    monthToDateSpendCents = await getOrganizationMonthToDateSpendCents(organizationId, db);
-  } catch (error) {
-    logger.error(
-      { error, organizationId, userId },
-      '[managed-usage] organization spend lookup failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-
-  const decision = evaluateOrganizationPolicy(policy, {
-    resource: 'spend_cap',
-    monthToDateSpendCents,
-  });
-  if (decision.allowed) return;
-
-  await recordAuditEvent({
-    userId,
-    organizationId,
-    eventType: 'spend_cap_exceeded',
-    outcome: 'denied',
-    severity: 'warning',
-    detail: {
-      resourceType: 'organization_spend_cap',
-      status: 'exceeded',
-      reason: decision.reason,
-    },
-  }).catch((error) => {
-    logger.error(
-      { error, organizationId },
-      '[managed-usage] spend cap audit event could not be recorded',
-    );
-  });
-
-  throw new ManagedUsageRequestError(decision.reason, 402, 'organization_spend_cap_reached');
-}
-
 function reservationError(decision: string): ManagedUsageRequestError {
   switch (decision) {
     case 'in_progress':
@@ -502,6 +407,31 @@ function reservationError(decision: string): ManagedUsageRequestError {
         'Your rolling flagship weekly usage limit is reached. Choose a standard model, wait for earlier usage to leave the window, or upgrade for a higher limit.',
         429,
         'flagship_weekly_limit_reached',
+      );
+    case 'organization_spend_cap':
+      return new ManagedUsageRequestError(
+        'Your workspace has reached its spending limit for this month. A workspace owner or admin can raise it, or it resets at the start of next month.',
+        402,
+        'organization_spend_cap_reached',
+      );
+    case 'organization_activation_limit':
+      return new ManagedUsageRequestError(
+        "Your workspace has used the usage available before its first invoice is paid. Usage opens up to the contract's allowance once that invoice is paid.",
+        402,
+        'organization_activation_limit_reached',
+      );
+    case 'organization_billing_restricted':
+      return new ManagedUsageRequestError(
+        "Your workspace's managed usage is paused because of its billing status. Chats, files and settings stay available; a workspace owner can contact support to restore it.",
+        402,
+        'organization_billing_restricted',
+      );
+    // The per-plan daily spend breaker (0441) in the platform admission hook.
+    case 'platform_daily_limit':
+      return new ManagedUsageRequestError(
+        'Managed Cloud has paused new work on your plan for the rest of the day (UTC) as a spending safeguard. Your own provider key and Local mode keep working.',
+        429,
+        'platform_daily_limit_reached',
       );
     default:
       return new ManagedUsageRequestError(
@@ -653,7 +583,7 @@ async function resolveReservationAllowance(
     };
   } catch (error) {
     logger.warn({ error, userId }, 'Plan catalog lookup failed; using the current catalog');
-    return { tier: planTier, catalogVersion: null, revenueContext: null };
+    return { tier: planTier, catalogVersion: null };
   }
 }
 
@@ -818,15 +748,6 @@ export async function reserveManagedUsageRequest(
   const artifactSubjectKey = input.artifactSubject
     ? artifactUsageSubjectKey(input.artifactSubject)
     : null;
-  const spendCapOrganizationId = await resolveSpendCapOrganizationId(
-    input.db,
-    input.organizationId,
-    input.userId,
-  );
-  if (spendCapOrganizationId) {
-    await assertOrganizationSpendCap(input.db, spendCapOrganizationId, input.userId);
-  }
-
   const idempotencyKey = parseManagedUsageIdempotencyKey(input.idempotencyKey);
   const leaseToken = input.leaseToken ?? randomUUID();
   // Before 0429 the parent key would exclude the parent's holds with nothing
@@ -851,10 +772,17 @@ export async function reserveManagedUsageRequest(
             flagshipWeekly: getPlanFlagshipWeeklyUsageCapMicrousd(allowance),
           },
         });
+  const breakerDailyMax =
+    caps === null ? 'unbounded' : legitimateDailySpendMicrousd(allowance, caps);
+  const bound = (sql: string, params: unknown[]) =>
+    withPlanBreakerAllowance(sql, params, breakerDailyMax);
+  const queryBound = (sql: string, params: unknown[]) => {
+    const wrapped = bound(sql, params);
+    return queryOne(input.db, wrapped.sql, wrapped.params);
+  };
   const row =
     artifactSubjectKey && artifactLimits
-      ? await queryOne(
-          input.db,
+      ? await queryBound(
           `select * from public.reserve_artifact_runtime_usage_microusd(
             $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
             $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean,
@@ -898,8 +826,7 @@ export async function reserveManagedUsageRequest(
               input.isFlagship,
             ],
           )
-        : await queryOne(
-            input.db,
+        : await queryBound(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
       $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
@@ -995,6 +922,26 @@ async function reservedOnUsageCredits(
   }
 }
 
+/**
+ * A step the organization hook (0436) declined is stored with the hook's error
+ * code, and a replay of that step reports it as `declined`. The error code
+ * still names the organization decision, so the replay gets the same answer.
+ */
+const ORGANIZATION_DECISION_BY_ERROR_CODE: ReadonlyMap<string, string> = new Map([
+  ['ORGANIZATION_SPEND_CEILING_REACHED', 'organization_spend_cap'],
+  ['ORGANIZATION_ACTIVATION_LIMIT_REACHED', 'organization_activation_limit'],
+  ['ORGANIZATION_BILLING_RESTRICTED', 'organization_billing_restricted'],
+]);
+
+function providerStepDecision(row: Record<string, unknown>): string {
+  const decision = typeof row['extension_decision'] === 'string' ? row['extension_decision'] : '';
+  const errorCode = typeof row['error_code'] === 'string' ? row['error_code'] : null;
+  if (decision === 'declined' && errorCode) {
+    return ORGANIZATION_DECISION_BY_ERROR_CODE.get(errorCode) ?? decision;
+  }
+  return decision;
+}
+
 export async function reserveManagedUsageProviderStep(
   input: {
     reservation: ManagedUsageRequestReservation;
@@ -1055,9 +1002,16 @@ export async function reserveManagedUsageProviderStep(
     caps.flagshipWeekly,
     input.isFlagship,
   ];
+  const stepBound = (sql: string, params: unknown[]) => {
+    const wrapped = withPlanBreakerAllowance(
+      sql,
+      params,
+      legitimateDailySpendMicrousd(allowance, caps),
+    );
+    return queryOne(reservation.db, wrapped.sql, wrapped.params);
+  };
   const row = reservation.artifactSubjectKey
-    ? await queryOne(
-        reservation.db,
+    ? await stepBound(
         `select * from public.extend_artifact_runtime_usage_provider_step_microusd(
           $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
           $7::bigint, $8::bigint, $9::bigint, $10::boolean,
@@ -1070,8 +1024,7 @@ export async function reserveManagedUsageProviderStep(
           getArtifactRuntimeUsageLimits(allowance).capMicrousd,
         ],
       )
-    : await queryOne(
-        reservation.db,
+    : await stepBound(
         `select * from public.extend_managed_usage_request_provider_step_microusd(
           $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
           $7::bigint, $8::bigint, $9::bigint, $10::boolean
@@ -1079,7 +1032,7 @@ export async function reserveManagedUsageProviderStep(
         stepParams,
       );
 
-  const decision = typeof row['extension_decision'] === 'string' ? row['extension_decision'] : '';
+  const decision = providerStepDecision(row);
   if (decision !== 'covered' && decision !== 'extended' && decision !== 'already_extended') {
     throw await planLimitRefusal(decision, {
       db: reservation.db,
@@ -1279,6 +1232,8 @@ export async function finalizeManagedUsageRequest(
     /** What the served route cost the company; defaults to the billed amount. */
     providerCostMicrousd?: number;
     providerCostCents?: number;
+    /** The cost the provider itself reported for this call, when its response carried one. */
+    providerReportedCostMicrousd?: number;
     usage?: Record<string, unknown>;
     attempt?: GenerationAttempt | null;
     /**
@@ -1445,6 +1400,9 @@ export async function finalizeManagedUsageRequest(
       routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
       actualCostCents: ledgerCentsFromMicrousd(providerEstimatedMicrousd),
       providerEstimatedCostMicrousd: providerEstimatedMicrousd,
+      ...(input.providerReportedCostMicrousd !== undefined
+        ? { providerReportedCostMicrousd: Math.round(input.providerReportedCostMicrousd) }
+        : {}),
       customerCanonicalMicrousd: collection.collectedMicrousd,
       sourceRef: `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
       taskOutcome: settledTaskOutcome,

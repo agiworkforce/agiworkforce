@@ -27,7 +27,10 @@ import {
   subscriptionOwnerHandoffConflictMessage,
 } from '@/lib/server/subscription-owner-handoff';
 import {
+  BILLING_PLAN_UNRECOGNIZED_CODE,
+  isFreeBillingPlanTier,
   isPerSeatBillingPlan,
+  parseBillingPlanTier,
   purchasedCreditMetadata,
   topUpChargedCents,
 } from '@agiworkforce/types';
@@ -933,9 +936,16 @@ async function resolveGrandfatheredPlanTier(
         )
       : [];
 
-  const recorded = rows[0]?.plan_tier?.toLowerCase() ?? null;
-  if (!recorded || recorded === 'free') return null;
-  return recorded;
+  const recorded = parseBillingPlanTier(rows[0]?.plan_tier);
+  if (recorded.status === 'unrecognized') {
+    logger.error(
+      { stripeSubId, storedPlanSpelling: recorded.raw, reconcile: BILLING_PLAN_UNRECOGNIZED_CODE },
+      'Stored plan key is not in the billing catalog; refusing to carry it onto a Stripe update',
+    );
+    return null;
+  }
+  if (recorded.status === 'absent' || isFreeBillingPlanTier(recorded.plan)) return null;
+  return recorded.plan;
 }
 
 export async function updateSubscriptionFromStripeSubscription(
@@ -1004,10 +1014,10 @@ export async function updateSubscriptionFromStripeSubscription(
         priceIsRegistered,
         hasMetadata: !!subscription.metadata?.['plan_tier'],
         registeredPriceIds: Object.keys(getTierMapping()),
-        envVarHint:
-          'Ensure the current Stripe Price env vars (STRIPE_PRICE_BASIC_MONTHLY_USD, STRIPE_PRICE_PRO_MONTHLY, STRIPE_PRICE_MAX_MONTHLY, STRIPE_PRICE_MAX_20X_MONTHLY, the Team and regional variants, and the retired STRIPE_PRICE_PRO_YEARLY while yearly Pro subscriptions remain) are set in Vercel environment variables',
+        configurationHint:
+          'Run scripts/billing/stripe-catalog-sync.mjs for this Stripe mode: every AGI price needs its agi_plan and agi_interval metadata, and each current price its agi_* lookup key',
       },
-      'CRITICAL: Cannot determine valid plan_tier for subscription update - check if Stripe price IDs are registered in environment variables',
+      'CRITICAL: Cannot determine valid plan_tier for subscription update - the Stripe price is not an AGI catalog price',
     );
     logger.warn(
       { subscriptionId: subscription.id },

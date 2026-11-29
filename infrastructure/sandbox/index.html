@@ -326,8 +326,106 @@
           });
         }
 
+        // Runs inside the artifact's own frame, before its scripts, and tells
+        // this renderer about the errors the page hits: the first error's
+        // message and line and a running count, nothing else from the page.
+        // Self-contained, since it is serialized into the frame's document.
+        function installRuntimeErrorReporter(scope) {
+          if (scope.__agiRuntimeErrorReporter) return;
+          Object.defineProperty(scope, '__agiRuntimeErrorReporter', { value: true });
+          const MAX_MESSAGE_CHARS = 300;
+          const MAX_LINE = 1000000;
+          const MAX_COUNT = 999;
+          const INTERVAL_MS = 500;
+          const later = scope.setTimeout.bind(scope);
+          const now = Date.now;
+          let first = null;
+          let count = 0;
+          let timer = null;
+          let lastSent = 0;
+          function send() {
+            timer = null;
+            lastSent = now();
+            let parent = null;
+            try {
+              parent = scope.parent !== scope ? scope.parent : null;
+            } catch (error) {
+              parent = null;
+            }
+            if (!parent || !first) return;
+            try {
+              parent.postMessage(
+                {
+                  type: 'agi-artifact-runtime-error',
+                  message: first.message,
+                  line: first.line,
+                  count: count,
+                },
+                '*',
+              );
+            } catch (error) {
+              return;
+            }
+          }
+          function record(message, line) {
+            if (count >= MAX_COUNT) return;
+            count += 1;
+            if (!first) {
+              const text = String(message || '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, MAX_MESSAGE_CHARS);
+              first = {
+                message: text || 'The page threw an error.',
+                line:
+                  typeof line === 'number' &&
+                  Math.floor(line) === line &&
+                  line >= 0 &&
+                  line <= MAX_LINE
+                    ? line
+                    : null,
+              };
+            }
+            if (timer !== null) return;
+            const wait = count === 1 ? 0 : Math.max(0, lastSent + INTERVAL_MS - now());
+            if (wait === 0) send();
+            else timer = later(send, wait);
+          }
+          function hostOf(src) {
+            try {
+              return new URL(String(src), scope.location.href).host || 'this page';
+            } catch (error) {
+              return 'this page';
+            }
+          }
+          scope.addEventListener(
+            'error',
+            function (event) {
+              const target = event && event.target;
+              if (target && target !== scope && target.tagName) {
+                if (String(target.tagName).toUpperCase() === 'SCRIPT' && target.src) {
+                  record('A script failed to load from ' + hostOf(target.src), null);
+                }
+                return;
+              }
+              record(event && event.message, event && event.lineno);
+            },
+            true,
+          );
+          scope.addEventListener('unhandledrejection', function (event) {
+            const reason = event && event.reason;
+            if (reason && reason.name === 'AgiRuntimeError') return;
+            record(reason && reason.message ? reason.message : String(reason), null);
+          });
+        }
+
         const AGI_RUNTIME_SHIM =
-          '<script>(' + installAgiRuntime.toString() + ')(window);<' + '/script>';
+          '<script>(' +
+          installAgiRuntime.toString() +
+          ')(window);(' +
+          installRuntimeErrorReporter.toString() +
+          ')(window);<' +
+          '/script>';
 
         function withRuntimeShim(html) {
           if (/<head\b[^>]*>/i.test(html)) {
@@ -688,6 +786,7 @@
           });
 
           frame.srcdoc = withRuntimeShim(html);
+          artifactFrame = frame;
           rootEl.appendChild(frame);
         }
 
@@ -881,6 +980,7 @@
         function dispatchRender(payload) {
           const kind = String(payload.kind || '').toLowerCase();
           rejectPendingRuntime('The app reloaded before this request finished.');
+          resetRuntimeErrors();
           runtimeEnabled = payload.runtime === true;
           pickerWanted = false;
           stopPicker();
@@ -917,6 +1017,84 @@
 
         let parentOrigin = null;
 
+        // The artifact frame's error reports, checked and capped again here:
+        // the page's own scripts can post anything the reporter can. The first
+        // error's message and line stand; later reports only raise the count,
+        // and at most one forward per interval, a few per render, go up.
+        const RUNTIME_ERROR_MAX_MESSAGE_CHARS = 300;
+        const RUNTIME_ERROR_MAX_LINE = 1000000;
+        const RUNTIME_ERROR_MAX_COUNT = 999;
+        const RUNTIME_ERROR_FORWARD_INTERVAL_MS = 1000;
+        const RUNTIME_ERROR_MAX_FORWARDS = 10;
+        const RUNTIME_ERROR_KEYS = ['type', 'message', 'line', 'count'];
+        let artifactFrame = null;
+        let runtimeError = null;
+        let runtimeErrorForwards = 0;
+        let runtimeErrorLastForward = 0;
+        let runtimeErrorTimer = null;
+
+        function resetRuntimeErrors() {
+          if (runtimeErrorTimer !== null) clearTimeout(runtimeErrorTimer);
+          runtimeErrorTimer = null;
+          runtimeError = null;
+          runtimeErrorForwards = 0;
+          runtimeErrorLastForward = 0;
+          artifactFrame = null;
+        }
+
+        function isBoundedInteger(value, min, max) {
+          return (
+            typeof value === 'number' && Math.floor(value) === value && value >= min && value <= max
+          );
+        }
+
+        function acceptRuntimeError(data) {
+          if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+          if (data.type !== 'agi-artifact-runtime-error') return null;
+          const keys = Object.keys(data);
+          for (let index = 0; index < keys.length; index += 1) {
+            if (RUNTIME_ERROR_KEYS.indexOf(keys[index]) === -1) return null;
+          }
+          if (typeof data.message !== 'string') return null;
+          const message = data.message.replace(/\s+/g, ' ').trim();
+          if (!message || message.length > RUNTIME_ERROR_MAX_MESSAGE_CHARS) return null;
+          const line = data.line === undefined ? null : data.line;
+          if (line !== null && !isBoundedInteger(line, 0, RUNTIME_ERROR_MAX_LINE)) return null;
+          if (!isBoundedInteger(data.count, 1, RUNTIME_ERROR_MAX_COUNT)) return null;
+          return { message: message, line: line, count: data.count };
+        }
+
+        function forwardRuntimeError() {
+          runtimeErrorTimer = null;
+          if (!runtimeError || runtimeErrorForwards >= RUNTIME_ERROR_MAX_FORWARDS) return;
+          runtimeErrorForwards += 1;
+          runtimeErrorLastForward = Date.now();
+          postToParent({
+            type: 'runtime-error',
+            message: runtimeError.message,
+            line: runtimeError.line,
+            count: runtimeError.count,
+          });
+        }
+
+        function relayRuntimeError(data) {
+          const report = acceptRuntimeError(data);
+          if (!report) return;
+          if (!runtimeError) runtimeError = report;
+          else if (report.count > runtimeError.count) runtimeError.count = report.count;
+          if (runtimeErrorTimer !== null || runtimeErrorForwards >= RUNTIME_ERROR_MAX_FORWARDS)
+            return;
+          const wait =
+            runtimeErrorForwards === 0
+              ? 0
+              : Math.max(
+                  0,
+                  runtimeErrorLastForward + RUNTIME_ERROR_FORWARD_INTERVAL_MS - Date.now(),
+                );
+          if (wait === 0) forwardRuntimeError();
+          else runtimeErrorTimer = setTimeout(forwardRuntimeError, wait);
+        }
+
         function reportRenderError(message) {
           showError('Render error: ' + message);
           postToParent({ type: 'render-error', error: message });
@@ -940,6 +1118,12 @@
         }
 
         window.addEventListener('message', function (event) {
+          // The artifact's own frame reports only its errors, and only this
+          // render's frame on this renderer's origin is heard.
+          if (artifactFrame && event.source === artifactFrame.contentWindow) {
+            if (event.origin === window.location.origin) relayRuntimeError(event.data);
+            return;
+          }
           // Origin alone is not enough: any window that can reach this frame
           // can post to it, and a nested or opener window on an allowed origin
           // would have passed. Only the embedding parent drives the renderer.

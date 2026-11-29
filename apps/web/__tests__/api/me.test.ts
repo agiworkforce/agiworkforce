@@ -202,16 +202,16 @@ describe('Me API', () => {
         expect(data.feature_flags.advanced_model_access).toBe(true);
       });
 
-      it('should set advanced_model_access true for hobby/basic tier (2026-07-16 ladder: basic carries pro policy)', async () => {
+      it('should set advanced_model_access true for the basic tier (2026-07-16 ladder: basic carries pro policy)', async () => {
         mockMeGetSubscription.mockResolvedValueOnce({
           id: 'sub-test',
           user_id: 'user-123',
-          plan_tier: 'hobby',
+          plan_tier: 'basic',
           status: 'active',
           current_period_start: new Date('2024-12-01T00:00:00Z'),
           current_period_end: new Date('2024-12-31T00:00:00Z'),
           stripe_subscription_id: 'sub_test123',
-          stripe_price_id: 'price_hobby_monthly',
+          stripe_price_id: 'price_basic_monthly',
         });
 
         const request = new NextRequest('http://localhost/api/me', {

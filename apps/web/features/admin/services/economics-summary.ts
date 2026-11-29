@@ -73,7 +73,7 @@ const MEDIA_FEATURES = RATE_CARD_FEATURES.filter(
 );
 
 const SANDBOX_CAPABILITIES: readonly CogsCapability[] = ['sandbox'];
-const VOICE_CAPABILITIES: readonly CogsCapability[] = ['transcription'];
+const VOICE_CAPABILITIES: readonly CogsCapability[] = ['transcription', 'voice'];
 const MEDIA_CAPABILITIES: readonly CogsCapability[] = ['image', 'video'];
 const INFRASTRUCTURE_CAPABILITIES: readonly CogsCapability[] = [
   'hosting',

@@ -29,7 +29,7 @@ vi.mock('@/lib/server/rls-db', async () => ({
   ...(await vi.importActual<RlsDbModule>('@/lib/server/rls-db')),
   getUserScopedDb: userScopedDbMock,
 }));
-vi.mock('../../lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('../../lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   settleAbandonedVoiceSessions: settleAbandonedMock,
 }));

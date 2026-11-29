@@ -68,6 +68,8 @@ interface ActionBarProps {
   content: string;
   /** The model that wrote this reply, marked in the regenerate menu. */
   model?: string;
+  /** The model and provider line, kept in the retry menu when it is not shown under the reply. */
+  details?: string;
   onRetry?: (messageId: string) => void;
   slots?: MessageActionSlots;
 }
@@ -75,7 +77,7 @@ interface ActionBarProps {
 const ICON_BUTTON_CLASS =
   'h-8 w-8 text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]';
 
-export function ActionBar({ messageId, content, model, onRetry, slots }: ActionBarProps) {
+export function ActionBar({ messageId, content, model, details, onRetry, slots }: ActionBarProps) {
   const [copied, setCopied] = useState(false);
   const onFeedback = slots?.onFeedback;
   const storedFeedback = slots?.feedbackByMessageId?.[messageId] ?? null;
@@ -207,6 +209,17 @@ export function ActionBar({ messageId, content, model, onRetry, slots }: ActionB
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
+              {details && (
+                <>
+                  <DropdownMenuLabel
+                    data-component="message-details"
+                    className="text-xs font-normal text-[var(--chat-text-muted)]"
+                  >
+                    {details}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuItem onClick={handleRetry}>
                 <RotateCcw size={14} className="mr-2" aria-hidden="true" />
                 Try again

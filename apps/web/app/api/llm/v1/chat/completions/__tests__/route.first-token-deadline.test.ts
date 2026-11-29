@@ -23,6 +23,7 @@ vi.mock('@/lib/deadline-policy', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => ({
     admitted: true,

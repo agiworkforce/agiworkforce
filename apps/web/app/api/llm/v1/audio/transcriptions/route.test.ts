@@ -14,7 +14,7 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 type ScanModule0 = typeof import('@/lib/voice/free-voice-allowance');
 type ScanModule1 = typeof import('@/lib/services/cogs-ledger-service');
-type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-settlement');
+type ScanModule2 = typeof import('@/app/api/voice/live/sessions/lib/voice-session-reconcile');
 
 const TRANSCRIPTION_MODEL = getModelMetadataById(getRoutingSlotModel('voice_transcription'))!;
 
@@ -34,6 +34,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/voice/free-voice-program', () => ({
+  // The Free program's voice admission runs against Postgres in
+  // free-usage-program.live.test.ts; these cases cover the allowance itself.
+  assertFreeVoiceAdmitted: vi.fn(async () => undefined),
+  recordFreeVoiceSpend: vi.fn(async () => null),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -122,7 +128,7 @@ vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
   grantFreeVoiceSeconds: (...args: unknown[]) => mocks.grantFree(...args),
   settleFreeVoiceSeconds: (...args: unknown[]) => mocks.settleFree(...args),
 }));
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   settleAbandonedVoiceSessions: (...args: unknown[]) => mocks.sweep(...args),
 }));

@@ -8,6 +8,7 @@ import {
   BILLING_PLAN_PRICING,
   BILLING_PLAN_PRODUCT_LIMITS,
   MANAGED_USAGE_LIMITS,
+  isContractPricedPlan,
   normalizeUIPlanTier,
   PRIVACY_MODE_DISPLAY,
 } from '@agiworkforce/types';
@@ -268,10 +269,10 @@ const DEDICATED_CAPACITY_CLAIMS = [
 
 describe('pricing locale bundles, enterprise capacity claims', () => {
   it('describes enterprise managed usage the way the usage table configures it', () => {
-    expect(
-      MANAGED_USAGE_LIMITS.enterprise.unlimited,
-      'enterprise is no longer uncapped; the pricing row has to be rewritten with it',
-    ).toBe(true);
+    // Enterprise usage is bounded by the organization's contract ceiling
+    // (0436), never unlimited; the row says the contract sets it.
+    expect(MANAGED_USAGE_LIMITS.enterprise.unlimited).toBe(false);
+    expect(isContractPricedPlan('enterprise')).toBe(true);
 
     const bundle = pricingBundles().find(([locale]) => locale === 'en');
     expect(bundle).toBeDefined();

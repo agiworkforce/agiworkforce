@@ -5,6 +5,7 @@ import {
   listPlanCatalog,
   listPlansForProduct,
   normalizeBillingPlanTier,
+  requireBillingPlanTier,
   planCatalogEntry,
   resolveGrandfatheredPlan,
   resolvePlanCatalogVersion,
@@ -71,7 +72,7 @@ export function resolveSubscriberPlan(input: {
   tier: string | null | undefined;
   soldUnderCatalogVersion: number | null;
 }): SubscriberPlanResolution {
-  const soldAs = normalizeBillingPlanTier(input.tier);
+  const soldAs = requireBillingPlanTier(input.tier);
   const entry = planCatalogEntry(soldAs);
   const soldUnder = input.soldUnderCatalogVersion ?? BILLING_PLAN_CATALOG_VERSION;
   return {

@@ -14,6 +14,34 @@ function run(deltas: StreamDelta[]) {
 }
 
 describe('toolCallAccumulator', () => {
+  it('keeps parallel calls of one tool apart by the call id their status names', () => {
+    const status = (id: string, state: string, query?: string): StreamDelta => ({
+      x_tool_status: {
+        type: 'mcp_tool_use',
+        name: 'web_search',
+        tool_call_id: id,
+        status: state,
+        ...(query ? { args: { query } } : {}),
+      },
+    });
+    const result = (id: string, content: string): StreamDelta => ({
+      x_tool_result: { tool_call_id: id, name: 'web_search', content, is_error: false },
+    });
+    const tools = run([
+      status('call_a', 'running', 'capacity 2024'),
+      status('call_b', 'running', 'top states'),
+      status('call_b', 'completed'),
+      result('call_b', 'CA, TX, AZ'),
+      status('call_a', 'completed'),
+      result('call_a', 'EIA: 26 GW'),
+    ]);
+
+    expect(tools.map((t) => [t.input, t.output, t.status])).toEqual([
+      [JSON.stringify({ query: 'capacity 2024' }, null, 2), 'EIA: 26 GW', 'succeeded'],
+      [JSON.stringify({ query: 'top states' }, null, 2), 'CA, TX, AZ', 'succeeded'],
+    ]);
+  });
+
   it('accumulates a SERVER web_search tool into one running to succeeded entry', () => {
     const tools = run([
       { x_tool_status: { type: 'server_tool_use', name: 'web_search', status: 'searching' } },

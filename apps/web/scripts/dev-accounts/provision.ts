@@ -399,7 +399,6 @@ async function fillFiveHourWindow(userId: string, account: DevAccountSpec, seedR
   const capMicrousd = getPlanSessionUsageBudgetMicrousd({
     tier: account.plan,
     catalogVersion: subscription?.plan_catalog_version ?? null,
-    revenueContext: null,
   });
   const amountMicrousd = Math.floor(
     (capMicrousd * (account.fiveHourWindowPercent as number)) / PERCENT,

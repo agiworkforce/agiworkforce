@@ -5,7 +5,17 @@ import { modelRegistry } from '@agiworkforce/model-registry';
 import { resolveAutoRoute, type AutoRoutingRequest } from '../auto';
 
 const policy = modelRegistry.policies.auto;
-const TIERS = ['free', 'basic', 'hobby', 'pro', 'max', 'enterprise', 'byok', 'nonsense'] as const;
+const TIERS = [
+  'free',
+  'basic',
+  'pro',
+  'max',
+  'max_15x',
+  'team',
+  'team_premium',
+  'enterprise',
+  'byok',
+] as const;
 const TASKS = ['simple_chat', 'general', 'coding', 'reasoning', 'multimodal', 'research'] as const;
 
 /** Slots admitted for the free ceiling but for no paid tier. */

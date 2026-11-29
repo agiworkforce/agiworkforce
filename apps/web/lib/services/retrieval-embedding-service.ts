@@ -21,6 +21,7 @@ import {
   resolveEffectiveModelPricingForInputTokens,
   type ModelMetadata,
   type PricedModel,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 
 import type { UsageAttribution } from '@/lib/billing/usage-attribution';
@@ -269,7 +270,7 @@ export async function embedTextsMetered(
       estimatedCostMicrousd: estimateEmbeddingCostMicrousd(route.model, estimatedTokens),
       leaseSeconds: EMBEDDING_LEASE_SECONDS,
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(route.model.id),
       ...(input.attribution ? { attribution: input.attribution } : {}),
     });
   } catch (error) {

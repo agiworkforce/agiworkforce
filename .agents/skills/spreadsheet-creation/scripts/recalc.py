@@ -1,6 +1,7 @@
 import argparse
 import datetime as dt
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -9,9 +10,10 @@ import zipfile
 from decimal import Decimal
 from pathlib import Path
 from xml.etree import ElementTree
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, unescape
 
 from openpyxl import load_workbook
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.utils.datetime import to_excel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -127,6 +129,113 @@ def embed_values(source, values, output):
     return embedded, missing
 
 
+CHART_PART = re.compile(r"^xl/charts/chart[0-9]+\.xml$")
+_VALUE_AXIS = re.compile(r"<(?:c:)?valAx>.*?</(?:c:)?valAx>", re.DOTALL)
+_SERIES_VALUES = re.compile(r"<(?:c:)?val>\s*<(?:c:)?numRef>\s*<(?:c:)?f>(?P<ref>[^<]+)</(?:c:)?f>", re.DOTALL)
+_TREND_PLOT = re.compile(r"<(?:c:)?(?:line|area)Chart>")
+_BAR_PLOT = re.compile(r"<(?:c:)?barChart>")
+_STACKED = re.compile(r'<(?:c:)?grouping val="(?:stacked|percentStacked)"')
+_AXIS_MINIMUM = re.compile(r"<(?:c:)?min ")
+_EMPTY_SCALING = re.compile(r"<((?:c:)?)scaling/>")
+_SCALING_END = re.compile(r"</((?:c:)?)scaling>")
+_SERIES_RANGE = re.compile(
+    r"^(?:'(?P<quoted>(?:[^']|'')+)'|(?P<bare>[^'!]+))!\$?(?P<c1>[A-Z]{1,3})\$?(?P<r1>[0-9]+)(?::\$?(?P<c2>[A-Z]{1,3})\$?(?P<r2>[0-9]+))?$"
+)
+_TREND_FILL_STEPS = (1, 2, 5)
+
+
+def trend_axis_floor(numbers):
+    """Where a line or area value axis should start so a trend is not flattened against zero.
+
+    The axis starts a little below the lowest point on a round step. None when the
+    data touch or cross zero or hold no spread, where the automatic axis is right.
+    """
+    finite = [float(n) for n in numbers if isinstance(n, (int, float, Decimal)) and not isinstance(n, bool) and math.isfinite(float(n))]
+    if len(finite) < 2:
+        return None
+    low, high = min(finite), max(finite)
+    span = high - low
+    if low <= 0 or span <= 0:
+        return None
+    power = 10 ** math.floor(math.log10(span / 3))
+    step = max(factor * power for factor in _TREND_FILL_STEPS if factor * power <= span / 3)
+    floor = math.floor((low - span * 0.1) / step) * step
+    return floor if floor > 0 else None
+
+
+def _axis_number(value):
+    text = format(Decimal(repr(round(value, 10))), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _series_numbers(reference, lookup):
+    match = _SERIES_RANGE.match(unescape(reference, {"&apos;": "'", "&quot;": '"'}))
+    if not match:
+        return []
+    sheet = (match.group("quoted") or match.group("bare")).replace("''", "'")
+    first_col, first_row = column_index_from_string(match.group("c1")), int(match.group("r1"))
+    last_col = column_index_from_string(match.group("c2") or match.group("c1"))
+    last_row = int(match.group("r2") or match.group("r1"))
+    found = []
+    for row in range(min(first_row, last_row), max(first_row, last_row) + 1):
+        for col in range(min(first_col, last_col), max(first_col, last_col) + 1):
+            found.append(lookup(sheet, f"{get_column_letter(col)}{row}"))
+    return found
+
+
+def fit_trend_axes(path, values):
+    """Start the value axis of every line or area chart below its lowest point.
+
+    Excel and LibreOffice keep a zero baseline whenever the data span more than a
+    sixth of the top value, which flattens a trend. Bar and column charts, stacked
+    charts and charts that already set a minimum are left as they are: bars are
+    read by length from zero. `values` holds the recalculated results of formula
+    cells; the cells it lacks are read from the file itself. Returns the number of
+    charts changed.
+    """
+    patched = {}
+    with zipfile.ZipFile(path) as archive:
+        workbook = None
+        for info in archive.infolist():
+            if not CHART_PART.match(info.filename):
+                continue
+            xml = archive.read(info.filename).decode("utf-8")
+            if not _TREND_PLOT.search(xml) or _BAR_PLOT.search(xml) or _STACKED.search(xml) or _AXIS_MINIMUM.search(xml):
+                continue
+            if workbook is None:
+                workbook = load_workbook(path)
+
+            def lookup(sheet, ref):
+                if (sheet, ref) in values:
+                    return values[(sheet, ref)]
+                if sheet not in workbook.sheetnames:
+                    return None
+                return workbook[sheet][ref].value
+
+            numbers = [n for match in _SERIES_VALUES.finditer(xml) for n in _series_numbers(match.group("ref"), lookup)]
+            floor = trend_axis_floor(numbers)
+            if floor is None:
+                continue
+            value = _axis_number(floor)
+
+            def fit(axis):
+                block = _EMPTY_SCALING.sub(lambda m: f"<{m.group(1)}scaling></{m.group(1)}scaling>", axis.group(0), count=1)
+                return _SCALING_END.sub(lambda m: f'<{m.group(1)}min val="{value}"/></{m.group(1)}scaling>', block, count=1)
+
+            patched[info.filename] = _VALUE_AXIS.sub(fit, xml)
+        if not patched:
+            return 0
+        temporary = Path(f"{path}.axes")
+        with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as out:
+            for info in archive.infolist():
+                data = archive.read(info.filename)
+                if info.filename in patched:
+                    data = patched[info.filename].encode("utf-8")
+                out.writestr(info, data)
+    temporary.replace(path)
+    return len(patched)
+
+
 def calculation_copy(source, destination):
     with zipfile.ZipFile(source) as archive, zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as out:
         for info in archive.infolist():
@@ -199,6 +308,7 @@ def main(argv=None):
     errors = []
     code = 0
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+    values = {}
     if not cells:
         shutil.copyfile(args.input, args.output)
     else:
@@ -219,6 +329,8 @@ def main(argv=None):
             _, missing = embed_values(args.input, values, args.output)
             errors += [{"sheet": sheet, "cell": ref, "value": "uncomputed"} for sheet, ref in sorted(set(cells) - set(values))]
             errors += [{"sheet": part, "cell": ref, "value": "not embedded"} for part, ref in (item.split(":", 1) for item in missing)]
+    if code == 0 and Path(args.output).is_file():
+        fit_trend_axes(args.output, values or {})
     print(json.dumps({"errors": errors, "formulas": len(cells)}, separators=(",", ":")))
     return code or (1 if errors else 0)
 

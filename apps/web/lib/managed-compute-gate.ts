@@ -491,18 +491,14 @@ export async function buildExternalSharingGateResponse(
 }
 
 /**
- * Refuses a metered turn once the workspace has reached a spend limit it chose
- * to enforce.
+ * Refuses a metered turn the workspace's budget cannot admit: a customer limit
+ * set to block that is reached, the organization's spend ceiling reached, or
+ * managed spend suspended for billing. `notify` limits never refuse.
  *
- * Only the `block` mode refuses; `notify` exists so a finance owner can watch a
- * budget before deciding to enforce it. The decision is cached briefly, so
- * enforcement is eventual rather than exact and a workspace can overshoot by
- * roughly one window of spend, the console says so rather than implying a hard
- * ceiling it does not have.
- *
- * Ungoverned on any failure, including an unresolvable workspace or an
- * unreachable database: a billing lookup failing is an infrastructure fault, and
- * refusing every member's work over it is worse than briefly overshooting.
+ * The binding check runs again at reservation, under the organization lock
+ * (0436); this one turns the turn away before any model is chosen. When the
+ * budget cannot be resolved or read the turn is refused with 503: a turn that
+ * cannot be shown to be within budget must not start spending.
  *
  * The budget is resolved against the funding organization, never the workspace
  * the request selected: a member who has reached the cap could otherwise send
@@ -518,8 +514,17 @@ export async function buildSpendLimitGateResponse(
     const organizationId = await resolveEnterpriseFundingOrganizationId(db, userId);
     decision = await evaluateSpendLimit(organizationId);
   } catch (error) {
-    logger.error({ error, userId }, '[spend-limit] unavailable; request treated as ungoverned');
-    return null;
+    logger.error({ error, userId }, '[spend-limit] unavailable; request refused');
+    return NextResponse.json(
+      {
+        error: {
+          message: 'Managed usage billing is temporarily unavailable.',
+          type: 'service_unavailable',
+          code: 'billing_unavailable',
+        },
+      },
+      { status: 503, headers },
+    );
   }
 
   if (decision.allowed) return null;
@@ -529,12 +534,28 @@ export async function buildSpendLimitGateResponse(
     '[spend-limit] request refused by workspace budget',
   );
 
+  if (decision.code === 'unavailable') {
+    return NextResponse.json(
+      {
+        error: {
+          message: decision.reason,
+          type: 'service_unavailable',
+          code: 'billing_unavailable',
+        },
+      },
+      { status: 503, headers },
+    );
+  }
+
   return NextResponse.json(
     {
       error: {
         message: decision.reason,
         type: 'insufficient_quota',
-        code: decision.code,
+        code:
+          decision.code === 'billing_restricted'
+            ? 'organization_billing_restricted'
+            : decision.code,
       },
     },
     { status: 402, headers },

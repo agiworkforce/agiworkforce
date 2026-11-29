@@ -138,7 +138,6 @@ describe('POST /api/billing/top-up', () => {
     expect(mocks.createSession).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'payment',
-        currency: 'usd',
         customer: 'cus_123',
         client_reference_id: 'user_123',
         line_items: [
@@ -147,6 +146,7 @@ describe('POST /api/billing/top-up', () => {
             price_data: {
               currency: 'usd',
               unit_amount: 2_000,
+              tax_behavior: 'exclusive',
               product_data: { name: 'AGI top-up, 1,000 credits', description: '1,000 credits' },
             },
           },
@@ -154,6 +154,7 @@ describe('POST /api/billing/top-up', () => {
         metadata,
         payment_intent_data: { metadata },
         automatic_tax: { enabled: true },
+        adaptive_pricing: { enabled: true },
         consent_collection: { terms_of_service: 'required' },
         custom_text: {
           terms_of_service_acceptance: {
@@ -163,6 +164,7 @@ describe('POST /api/billing/top-up', () => {
       }),
       { idempotencyKey: 'topup:user_123:20:topup-request-123' },
     );
+    expect(mocks.createSession.mock.calls[0]?.[0]).not.toHaveProperty('currency');
     expect(mocks.audit).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'user_123',
@@ -259,26 +261,14 @@ describe('POST /api/billing/top-up', () => {
     expect(mocks.createSession).not.toHaveBeenCalled();
   });
 
-  it('refuses a top-up when the subscription is billed in a currency other than USD', async () => {
+  it('sells a top-up to a plan still billed in an earlier currency, in USD, without reading that currency', async () => {
     mocks.retrieveSubscription.mockResolvedValueOnce({ currency: 'INR' });
 
     const response = await POST(request(20));
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      error: { message: expect.stringContaining('INR') },
-    });
-    expect(mocks.createSession).not.toHaveBeenCalled();
-  });
-
-  it('fails closed without charging when Stripe cannot confirm the billing currency', async () => {
-    mocks.retrieveSubscription.mockRejectedValueOnce(new Error('stripe unreachable'));
-
-    const response = await POST(request(20));
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
-    expect(mocks.createSession).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(mocks.retrieveSubscription).not.toHaveBeenCalled();
+    expect(mocks.createSession).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a top-up once the workspace billing hold blocks new paid usage', async () => {

@@ -89,6 +89,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 }));
 
 vi.mock('@/lib/services/free-trial-service', () => ({
+  estimateFreeTurnHoldMicrousd: () => 0,
   FREE_BUDGET_REACHED_ERROR_CLASS: 'free_trial_token_budget_reached',
   isEventPromotedRequest: () => false,
   settleFreeTrialRequest: (input: unknown) => settleFreeTrialRequest(input),

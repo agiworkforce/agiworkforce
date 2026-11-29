@@ -74,6 +74,7 @@ import {
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
+import { acquireManagedTurnSlot } from '@/lib/rate-limit';
 import {
   MAX_OUTPUT_TOKENS,
   approvalToolCalls,
@@ -550,168 +551,194 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
     MAX_OUTPUT_TOKENS,
   );
 
-  let reservation: ManagedUsageRequestReservation;
-  try {
-    reservation = await reserveManagedUsageRequest({
-      db,
-      userId,
-      organizationId,
-      idempotencyKey: resume
-        ? `slack-run:${runId}:resume:${resume.checkpoint.completedSteps}`
-        : `slack-run:${runId}`,
-      requestHash: fingerprintManagedUsageRequest({
-        kind: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',
-        runId,
-        organizationId,
-        provider: route.provider,
-        model: route.modelKey,
-        providerModelId: route.providerModelId,
-        ...(resume
-          ? { resumeStep: resume.checkpoint.completedSteps, decision: resume.decision }
-          : { prompt: promptText }),
-      }),
-      provider: route.provider,
-      model: route.modelKey,
-      estimatedCostMicrousd,
-      leaseSeconds: resolveManagedUsageLeaseSeconds({
-        web_search: plan.webSearch,
-        code_execution: plan.codeExecution,
-      }),
-      planTier: entitlement.plan,
-      isFlagship,
-      attribution: { workload: input.mode === 'task' ? 'work' : 'chat' },
-    });
-  } catch (error) {
-    if (!(error instanceof ManagedUsageRequestError)) throw error;
-    const recovery = resolveManagedQuotaRecovery({
-      code: error.code,
-      planTier: entitlement.plan,
-      billedByStripe: Boolean(entitlement.subscription?.stripe_subscription_id),
-    });
+  // A Slack answer is a chat turn from another surface: it takes the same plan
+  // slot, so a burst across Slack and every app the account is signed into is
+  // bounded by one concurrent-turn ceiling.
+  const turnSlot = await acquireManagedTurnSlot({
+    userId,
+    planTier: entitlement.plan,
+    turnId: `slack-run:${runId}`,
+  });
+  if (!turnSlot.admitted) {
     return refused(
-      error.code,
-      error.message,
-      recovery ? { label: RECOVERY_LABELS[recovery.action], path: recovery.href } : undefined,
+      turnSlot.denial === 'limiter-unavailable'
+        ? 'concurrency_limiter_unavailable'
+        : 'concurrent_turn_limit_reached',
+      turnSlot.denial === 'limiter-unavailable'
+        ? 'Your concurrent-response limit cannot be checked right now. Try again in a moment.'
+        : 'Your plan’s other responses are still running. Wait for one to finish, then ask again.',
     );
   }
-
-  const observedUsage = createObservedProviderUsage();
-  let providerCompleted = false;
   try {
-    input.signal.throwIfAborted();
-    await markManagedUsageProviderStarted(reservation);
-    const completion: ScheduledCompletion = toolLoopRunnable
-      ? await runScheduledToolLoop({
-          processed: buildProcessedRequest({
-            runId,
-            mode: input.mode,
-            organizationId,
-            messages,
-            plan,
-            route: { ...route, dispatchProvider },
-            modelPolicy,
-            subscriptionTier: entitlement.plan,
-            isFlagship,
-            estimatedCostMicrousd,
-            estimatedPromptTokens,
-            taskType,
-            reservation,
-            sensitiveContextPresent,
-          }),
-          plan,
-          approvalMode: loopInputs.approvalMode,
-          userId,
-          signal: input.signal,
-          usage: observedUsage,
-          pricing: unattendedToolLoopPricing(route),
-          ...(input.observer
-            ? {
-                onEnvelope: input.observer.envelope,
-                isCancellationRequested: input.observer.cancellationRequested,
-              }
-            : {}),
-          ...(resume
-            ? {
-                resume: {
-                  checkpoint: resume.checkpoint,
-                  decision: resume.decision,
-                  missedExecution: null,
-                },
-              }
-            : {}),
-        })
-      : await runScheduledCompletion({ messages, route, signal: input.signal });
-    const stopped = input.observer?.stopped() === true;
-    if (!completion.approval && !completion.text && !stopped) {
-      throw new Error('The model returned no text for this Slack message');
-    }
-    providerCompleted = true;
+    return await answerWithinTurnSlot();
+  } finally {
+    await turnSlot.slot?.release();
+  }
 
-    await finalizeManagedUsageRequest({
-      ...reservation,
-      outcome: 'completed',
-      actualCostMicrousd: completion.costMicrousd,
-      usage: {
-        type: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',
-        runId,
+  async function answerWithinTurnSlot(): Promise<SlackTurnOutcome> {
+    let reservation: ManagedUsageRequestReservation;
+    try {
+      reservation = await reserveManagedUsageRequest({
+        db,
+        userId,
+        organizationId,
+        idempotencyKey: resume
+          ? `slack-run:${runId}:resume:${resume.checkpoint.completedSteps}`
+          : `slack-run:${runId}`,
+        requestHash: fingerprintManagedUsageRequest({
+          kind: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',
+          runId,
+          organizationId,
+          provider: route.provider,
+          model: route.modelKey,
+          providerModelId: route.providerModelId,
+          ...(resume
+            ? { resumeStep: resume.checkpoint.completedSteps, decision: resume.decision }
+            : { prompt: promptText }),
+        }),
         provider: route.provider,
         model: route.modelKey,
-        promptTokens: completion.promptTokens,
-        completionTokens: completion.completionTokens,
-        totalTokens: completion.totalTokens,
-        toolCalls: completion.toolsUsed.length,
-        ...(completion.approval ? { awaitingApproval: true } : {}),
-      },
-      ...(stopped ? { attempt: { outcome: 'cancelled' as const } } : {}),
-    });
-
-    if (stopped) return { kind: 'stopped', model: route.modelKey };
-
-    if (completion.approval) {
-      return {
-        kind: 'awaiting_approval',
-        model: route.modelKey,
-        approval: {
-          checkpoint: {
-            sessionId: completion.approval.sessionId,
-            turnId: completion.approval.turnId,
-            nextEventSequence: completion.approval.nextEventSequence,
-            completedSteps: completion.approval.completedSteps,
-            messages: completion.approval.messages,
-            pendingToolCalls: completion.approval.pendingToolCalls,
-            route,
-            sensitiveContextPresent,
-          },
-          toolCalls: approvalToolCalls(completion.approval),
-        },
-      };
+        estimatedCostMicrousd,
+        leaseSeconds: resolveManagedUsageLeaseSeconds({
+          web_search: plan.webSearch,
+          code_execution: plan.codeExecution,
+        }),
+        planTier: entitlement.plan,
+        isFlagship,
+        attribution: { workload: input.mode === 'task' ? 'work' : 'chat' },
+      });
+    } catch (error) {
+      if (!(error instanceof ManagedUsageRequestError)) throw error;
+      const recovery = resolveManagedQuotaRecovery({
+        code: error.code,
+        planTier: entitlement.plan,
+        billedByStripe: Boolean(entitlement.subscription?.stripe_subscription_id),
+      });
+      return refused(
+        error.code,
+        error.message,
+        recovery ? { label: RECOVERY_LABELS[recovery.action], path: recovery.href } : undefined,
+      );
     }
-    return { kind: 'answered', text: completion.text, model: route.modelKey };
-  } catch (error) {
-    if (!providerCompleted) {
-      const observedCostMicrousd = hasObservedProviderUsage(observedUsage)
-        ? observedProviderUsageLedgerMicrousd(observedUsage, unattendedToolLoopPricing(route))
-        : 0;
-      try {
-        await finalizeManagedUsageRequest({
-          ...reservation,
-          outcome: observedCostMicrousd > 0 ? 'completed' : 'failed',
-          actualCostMicrousd: observedCostMicrousd,
-          usage: {
-            type: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',
-            runId,
-            reason: error instanceof Error ? error.message : String(error),
-            promptTokens: observedUsage.inputTokens,
-            completionTokens: observedUsage.outputTokens,
-          },
-        });
-      } catch (releaseError) {
-        logger.error(
-          { runId, error: releaseError },
-          'Slack answer reservation release could not be persisted',
-        );
+
+    const observedUsage = createObservedProviderUsage();
+    let providerCompleted = false;
+    try {
+      input.signal.throwIfAborted();
+      await markManagedUsageProviderStarted(reservation);
+      const completion: ScheduledCompletion = toolLoopRunnable
+        ? await runScheduledToolLoop({
+            processed: buildProcessedRequest({
+              runId,
+              mode: input.mode,
+              organizationId,
+              messages,
+              plan,
+              route: { ...route, dispatchProvider },
+              modelPolicy,
+              subscriptionTier: entitlement.plan,
+              isFlagship,
+              estimatedCostMicrousd,
+              estimatedPromptTokens,
+              taskType,
+              reservation,
+              sensitiveContextPresent,
+            }),
+            plan,
+            approvalMode: loopInputs.approvalMode,
+            userId,
+            signal: input.signal,
+            usage: observedUsage,
+            pricing: unattendedToolLoopPricing(route),
+            ...(input.observer
+              ? {
+                  onEnvelope: input.observer.envelope,
+                  isCancellationRequested: input.observer.cancellationRequested,
+                }
+              : {}),
+            ...(resume
+              ? {
+                  resume: {
+                    checkpoint: resume.checkpoint,
+                    decision: resume.decision,
+                    missedExecution: null,
+                  },
+                }
+              : {}),
+          })
+        : await runScheduledCompletion({ messages, route, signal: input.signal });
+      const stopped = input.observer?.stopped() === true;
+      if (!completion.approval && !completion.text && !stopped) {
+        throw new Error('The model returned no text for this Slack message');
       }
+      providerCompleted = true;
+
+      await finalizeManagedUsageRequest({
+        ...reservation,
+        outcome: 'completed',
+        actualCostMicrousd: completion.costMicrousd,
+        usage: {
+          type: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',
+          runId,
+          provider: route.provider,
+          model: route.modelKey,
+          promptTokens: completion.promptTokens,
+          completionTokens: completion.completionTokens,
+          totalTokens: completion.totalTokens,
+          toolCalls: completion.toolsUsed.length,
+          ...(completion.approval ? { awaitingApproval: true } : {}),
+        },
+        ...(stopped ? { attempt: { outcome: 'cancelled' as const } } : {}),
+      });
+
+      if (stopped) return { kind: 'stopped', model: route.modelKey };
+
+      if (completion.approval) {
+        return {
+          kind: 'awaiting_approval',
+          model: route.modelKey,
+          approval: {
+            checkpoint: {
+              sessionId: completion.approval.sessionId,
+              turnId: completion.approval.turnId,
+              nextEventSequence: completion.approval.nextEventSequence,
+              completedSteps: completion.approval.completedSteps,
+              messages: completion.approval.messages,
+              pendingToolCalls: completion.approval.pendingToolCalls,
+              route,
+              sensitiveContextPresent,
+            },
+            toolCalls: approvalToolCalls(completion.approval),
+          },
+        };
+      }
+      return { kind: 'answered', text: completion.text, model: route.modelKey };
+    } catch (error) {
+      if (!providerCompleted) {
+        const observedCostMicrousd = hasObservedProviderUsage(observedUsage)
+          ? observedProviderUsageLedgerMicrousd(observedUsage, unattendedToolLoopPricing(route))
+          : 0;
+        try {
+          await finalizeManagedUsageRequest({
+            ...reservation,
+            outcome: observedCostMicrousd > 0 ? 'completed' : 'failed',
+            actualCostMicrousd: observedCostMicrousd,
+            usage: {
+              type: input.mode === 'task' ? 'slack_assistant_task' : 'slack_assistant_turn',
+              runId,
+              reason: error instanceof Error ? error.message : String(error),
+              promptTokens: observedUsage.inputTokens,
+              completionTokens: observedUsage.outputTokens,
+            },
+          });
+        } catch (releaseError) {
+          logger.error(
+            { runId, error: releaseError },
+            'Slack answer reservation release could not be persisted',
+          );
+        }
+      }
+      throw error;
     }
-    throw error;
   }
 }

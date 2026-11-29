@@ -37,6 +37,7 @@ const MEASUREMENT: Readonly<
   image: { usage: { outputCount: 3 }, units: 3 },
   video: { usage: { durationSecs: 12 }, units: 12 },
   transcription: { usage: { audioSeconds: 90 }, units: 1.5 },
+  voice: { usage: { billedSeconds: 150 }, units: 2.5 },
   computer_use: { usage: { requests: 4 }, units: 4 },
   sandbox: { usage: { sandboxMinutes: 7 }, units: 7 },
   tool: { usage: { requests: 9 }, units: 9 },

@@ -14,6 +14,7 @@ import {
 } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
+import { normalizeUsageAttribution } from '@/lib/billing/usage-attribution';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
@@ -213,6 +214,7 @@ async function holdFreeWindows(input: {
       provider: E2B_COMPUTE_PROVIDER_ID,
       model: input.model,
       ...(input.conversationId ? { conversationId: input.conversationId } : {}),
+      feature: 'sandbox',
     });
     return begun.ok ? begun.reservation : null;
   }
@@ -220,7 +222,7 @@ async function holdFreeWindows(input: {
     chargeMicrousdForProviderCost(input.providerEstimateMicrousd),
     turn.spend.headroomMicrousd(),
   );
-  if (funded < input.minimumMicrousd || !turn.spend.hold(funded)) return null;
+  if (funded < input.minimumMicrousd || !turn.spend.hold(funded, 'sandbox')) return null;
   const moved = await transferFreeTrialHold({
     parent: turn.reservation,
     requestId: input.requestId,
@@ -465,6 +467,20 @@ export interface SandboxComputeInterval {
   reason: 'pause' | 'kill' | 'reclaim';
 }
 
+/**
+ * The identity every other cost row carries, so a sandbox's cost is
+ * attributable per conversation or per code session. A run with neither (a
+ * one-off chat run) has nothing to attribute and keeps the columns null.
+ */
+function intervalAttribution(
+  interval: Pick<SandboxComputeInterval, 'conversationId' | 'codeSessionId'>,
+) {
+  return normalizeUsageAttribution({
+    sessionId: interval.codeSessionId ?? interval.conversationId,
+    workload: interval.codeSessionId ? 'code' : null,
+  });
+}
+
 export async function meterSandboxComputeInterval(
   interval: SandboxComputeInterval,
 ): Promise<number> {
@@ -502,6 +518,7 @@ export async function meterSandboxComputeInterval(
   }
 
   const reservation = interval.reservation;
+  const attribution = intervalAttribution(interval);
   if (!reservation) {
     unbilledMs += elapsedMs;
     logger.error(
@@ -542,6 +559,7 @@ export async function meterSandboxComputeInterval(
         providerEstimatedCostMicrousd: metered,
         customerCanonicalMicrousd: settled,
         sourceRef: reservation.idempotencyKey,
+        ...attribution,
         usage: {
           operation: SANDBOX_COMPUTE_OPERATION,
           sandboxMinutes: elapsedMs / MILLISECONDS_PER_MINUTE,
@@ -570,6 +588,7 @@ export async function meterSandboxComputeInterval(
       outcome: 'completed',
       actualCostMicrousd: costMicrousd,
       providerCostMicrousd: metered,
+      attribution,
       usage: {
         operation: SANDBOX_COMPUTE_OPERATION,
         sandboxMinutes: elapsedMs / MILLISECONDS_PER_MINUTE,

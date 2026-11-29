@@ -116,6 +116,7 @@ const state = {
   usedPct: 20,
   overCap: false,
   overThreshold: false,
+  ceiling: null,
 };
 const handlers = { GET, PUT, DELETE };
 type Method = keyof typeof handlers;

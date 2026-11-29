@@ -7,6 +7,11 @@ type ScanModule2 = typeof import('@/lib/services/managed-usage-request-service')
 type ScanModule3 = typeof import('@/lib/server/image-generation-jobs');
 
 vi.mock('server-only', () => ({}));
+// The request classifier is its own suite's subject; provenance needs an allowed request.
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
+  screenImageRequest: async () => ({ allowed: true, classifierModel: 'fixture-classifier' }),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -265,6 +270,8 @@ import {
   AI_GENERATED_PROVENANCE_HEADER,
   hasAiGeneratedProvenance,
 } from '@/lib/compliance/ai-act';
+
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CsrfModule = typeof import('@/lib/csrf');
 type CorsModule = typeof import('@/lib/cors');

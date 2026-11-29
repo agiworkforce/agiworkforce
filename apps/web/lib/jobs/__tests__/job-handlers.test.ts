@@ -601,6 +601,7 @@ describe('the registry', () => {
         'notifications.product-update',
         'notifications.schedule-completed',
         'research.settle-report-cost',
+        'voice.funding-check',
         'webhooks.audit-stream-delivery',
         'webhooks.developer-delivery',
         'webhooks.identity-account-status',

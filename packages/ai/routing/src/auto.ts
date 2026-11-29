@@ -8,6 +8,8 @@ import {
 } from '@agiworkforce/model-registry';
 import {
   evaluateCapabilityAdmission,
+  requireBillingPlanTier,
+  type BillingPlanTier,
   type CapabilityRequirement,
   type EffectiveCapabilityDocument,
 } from '@agiworkforce/types';
@@ -697,34 +699,27 @@ function applySlotPreference(
   return [...promoted, ...orderedSlots.filter((slotId) => !promotedSet.has(slotId))];
 }
 
+type RoutingTier = 'free' | 'basic' | 'pro' | 'max' | 'enterprise' | 'byok';
+
 // Basic is a priced plan with its own slots: folded into free it would lose
 // every model its subscription buys, now that free holds only zero-priced slots.
-function normalizeTier(
-  tier: string | null | undefined,
-): 'free' | 'basic' | 'pro' | 'max' | 'enterprise' | 'byok' {
-  switch ((tier ?? '').toLowerCase()) {
-    case 'pro':
-    case 'team':
-      return 'pro';
-    case 'basic':
-    case 'hobby':
-      return 'basic';
-    case 'max':
-    case 'max_15x':
-    case 'max-15x':
-    case 'max15x':
-    case 'max+':
-    case 'max_plus':
-    case 'max-plus':
-    case 'team_premium':
-      return 'max';
-    case 'enterprise':
-      return 'enterprise';
-    case 'byok':
-      return 'byok';
-    default:
-      return 'free';
-  }
+// Every plan is listed, so a new plan is a compile error rather than a fall to Free.
+const ROUTING_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, RoutingTier>> = Object.freeze({
+  'local-only': 'free',
+  byok: 'byok',
+  free: 'free',
+  basic: 'basic',
+  pro: 'pro',
+  team: 'pro',
+  max: 'max',
+  max_15x: 'max',
+  team_premium: 'max',
+  enterprise: 'enterprise',
+});
+
+/** The routing tier of a plan key, read through the one plan parser; an unknown key throws. */
+function normalizeTier(tier: string | null | undefined): RoutingTier {
+  return ROUTING_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
 const tierGatedSlotsByModelKey = ((): Map<string, string[]> => {

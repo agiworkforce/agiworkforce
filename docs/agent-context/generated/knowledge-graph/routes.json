@@ -6492,6 +6492,22 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/me/routing-preferences/media-models",
+      "file": "apps/web/app/api/me/routing-preferences/media-models/route.ts",
+      "segments": [
+        "api",
+        "me",
+        "routing-preferences",
+        "media-models"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/me/routing-preferences",
       "file": "apps/web/app/api/me/routing-preferences/route.ts",
       "segments": [

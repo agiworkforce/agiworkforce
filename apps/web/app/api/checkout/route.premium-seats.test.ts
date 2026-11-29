@@ -130,6 +130,9 @@ function grantWaitlistAccess(granted: boolean) {
 
 function createdSession() {
   return stripeMocks.createCheckoutSession.mock.calls[0]?.[0] as {
+    currency?: string;
+    adaptive_pricing?: { enabled: boolean };
+    automatic_tax?: { enabled: boolean };
     line_items: Array<{ price: string; quantity: number }>;
     metadata: Record<string, string>;
     subscription_data: { metadata: Record<string, string> };
@@ -228,18 +231,15 @@ describe('POST /api/checkout with Premium seats', () => {
     expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
   });
 
-  it('refuses to mix a rupee Standard seat with a dollar Premium seat', async () => {
-    priceMocks.select.mockImplementation(async (plan) =>
-      plan === 'team_premium'
-        ? PREMIUM
-        : { priceId: 'price_team_inr', currency: 'inr', amountMinor: 199_900 },
-    );
-
+  it('charges both seat types at their USD base price wherever the buyer is, leaving the local currency to Stripe', async () => {
     const response = await POST(teamCheckout({ seats: 5, premiumSeats: 1 }, 'IN'));
 
-    expect(response.status).toBe(400);
-    expect(JSON.stringify(await response.json())).toContain('Premium seats are not sold in INR');
-    expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    const session = createdSession();
+    expect(session.currency).toBeUndefined();
+    expect(session.adaptive_pricing).toEqual({ enabled: true });
+    expect(session.automatic_tax).toEqual({ enabled: true });
+    expect(priceMocks.select.mock.calls.map((call) => call.length)).toEqual([2, 2]);
   });
 
   it.each([

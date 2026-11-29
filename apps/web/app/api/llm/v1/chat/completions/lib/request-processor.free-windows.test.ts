@@ -158,7 +158,11 @@ describe('processRequest on the Free usage windows', () => {
       }),
     );
     const begun = mocks.beginFree.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(begun['estimatedMicrousd']).toBeUndefined();
+    // Held at the turn's own bound, never the whole window (which starved the
+    // turn's title and follow-up calls).
+    expect(begun['estimatedMicrousd']).toEqual(expect.any(Number));
+    expect(begun['minimumMicrousd']).toBeLessThanOrEqual(begun['estimatedMicrousd'] as number);
+    expect(begun['feature']).toBe('chat');
     expect(result.freeTrial).toEqual(
       expect.objectContaining({ kind: 'free_trial', reservedMicrousd: 7_500 }),
     );

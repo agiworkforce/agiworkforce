@@ -2464,7 +2464,7 @@
       "lanes": [
         "chrome-extension"
       ],
-      "files": 618,
+      "files": 619,
       "roles": {
         "asset": 12,
         "config": 6,
@@ -2472,7 +2472,7 @@
         "other": 31,
         "source": 244,
         "style": 3,
-        "test": 319
+        "test": 320
       }
     },
     {
@@ -2558,7 +2558,7 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 2504,
+      "files": 2505,
       "roles": {
         "asset": 4,
         "config": 14,
@@ -2567,7 +2567,7 @@
         "other": 49,
         "source": 1240,
         "style": 1,
-        "test": 1191
+        "test": 1192
       }
     },
     {
@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 8926,
+      "files": 8989,
       "roles": {
         "asset": 51,
-        "config": 104,
+        "config": 105,
         "doc": 51,
         "generated": 2,
-        "migration": 766,
+        "migration": 788,
         "other": 36,
-        "source": 3705,
+        "source": 3726,
         "style": 37,
-        "test": 4174
+        "test": 4193
       }
     },
     {
@@ -2702,11 +2702,11 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 260,
+      "files": 264,
       "roles": {
         "asset": 1,
         "config": 21,
-        "doc": 191,
+        "doc": 195,
         "generated": 46,
         "other": 1
       }
@@ -2976,11 +2976,11 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 26,
+      "files": 27,
       "roles": {
         "config": 3,
         "source": 11,
-        "test": 12
+        "test": 13
       }
     },
     {
@@ -3786,12 +3786,12 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 91,
+      "files": 94,
       "roles": {
         "config": 3,
         "doc": 1,
         "source": 33,
-        "test": 54
+        "test": 57
       }
     },
     {
@@ -4301,12 +4301,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1015,
+      "files": 1025,
       "roles": {
         "config": 29,
         "generated": 656,
-        "source": 183,
-        "test": 147
+        "source": 186,
+        "test": 154
       }
     },
     {
@@ -5126,13 +5126,13 @@
       "dependsOn": [],
       "dependents": [],
       "lanes": [],
-      "files": 747,
+      "files": 756,
       "roles": {
         "config": 69,
         "doc": 1,
         "other": 21,
-        "source": 390,
-        "test": 266
+        "source": 395,
+        "test": 270
       }
     },
     {

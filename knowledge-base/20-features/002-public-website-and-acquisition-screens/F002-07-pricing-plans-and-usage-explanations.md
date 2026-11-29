@@ -113,7 +113,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $7, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).
+- All plan prices, labels, seat limits and surface visibility come from the shared billing catalog: Free $0, Basic $8, Premium $20, Max $100, Ultra $200 per month, Team $25 per seat monthly or $240 yearly, Team Premium seat $125 or $1200, Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-231; MIN_PURCHASABLE_SEATS=2 at :157).
 - Individual plans are sold monthly only; only Team has a yearly option, and the toggle appears only when yearly checkout is ready (page.tsx:1051; apps/web/features/billing/lib/localized-pricing.ts:119). Checkout rejects a yearly interval for a plan that does not sell it (apps/web/lib/validations/checkout.ts:30-36).
 - Localized prices come from GET /api/pricing/localized using the trusted country header, cached 300 seconds (apps/web/app/api/pricing/localized/route.ts:9-20).
 - Comparison table cells are computed from catalog functions (canUseBillingPlanCapability, getBillingPlanProductLimits, canAccessModelForSubscriptionTier) and show 'coming soon' for unreleased capabilities (page.tsx:140-215, 745-868).

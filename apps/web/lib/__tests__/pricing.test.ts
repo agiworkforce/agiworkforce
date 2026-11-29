@@ -1,265 +1,91 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { CATALOG_PRICE_POINTS } from '@agiworkforce/types';
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  installStripeCatalogPrices,
+  retiredStripePrice,
+} from '@/test/stripe-catalog-prices';
+import {
+  DEFAULT_CHECKOUT_CURRENCY,
+  STRIPE_PRICE_POINTS,
+  getConfiguredPriceId,
+  getPricePointForPriceId,
+} from '../pricing';
+import { catalogCheckoutPrice } from '../stripe-price-registry';
 
 vi.mock('../logger', () => ({
-  logger: {
-    warn: vi.fn(),
-    error: vi.fn(),
-    info: vi.fn(),
-    debug: vi.fn(),
-  },
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 
-async function importPricingWithEnv(
-  overrides: Record<string, string | undefined> = {},
-): Promise<typeof import('../pricing')> {
-  vi.resetModules();
-  const saved: Record<string, string | undefined> = {};
-  for (const [k, v] of Object.entries(overrides)) {
-    saved[k] = process.env[k];
-    if (v === undefined) {
-      delete process.env[k];
-    } else {
-      process.env[k] = v;
-    }
-  }
-  const mod = await import('../pricing');
-  for (const [k, v] of Object.entries(saved)) {
-    if (v === undefined) {
-      delete process.env[k];
-    } else {
-      process.env[k] = v;
-    }
-  }
-  return mod;
-}
+describe('Stripe price points', () => {
+  afterEach(() => clearStripeCatalogPrices());
 
-describe('STRIPE_PRICE_IDS structure', () => {
-  it('includes both Max usage tiers at the top level', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv();
-    expect(STRIPE_PRICE_IDS).toHaveProperty('pro');
-    expect(STRIPE_PRICE_IDS).toHaveProperty('max');
-    expect(STRIPE_PRICE_IDS).toHaveProperty('max_15x');
+  it('sells one USD price point per catalog key and no regional point', () => {
+    expect(DEFAULT_CHECKOUT_CURRENCY).toBe('usd');
+    expect(STRIPE_PRICE_POINTS.map((point) => point.key)).toEqual(
+      CATALOG_PRICE_POINTS.map((point) => point.key),
+    );
+    expect(STRIPE_PRICE_POINTS.every((point) => point.currency === 'usd')).toBe(true);
   });
 
-  it('does not include hobby or pro_plus keys', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv();
-    expect(STRIPE_PRICE_IDS).not.toHaveProperty('hobby');
-    expect(STRIPE_PRICE_IDS).not.toHaveProperty('pro_plus');
+  it('configures no price before the registry has read the account', () => {
+    expect(getConfiguredPriceId('pro', 'monthly')).toBeUndefined();
   });
 
-  it('pro has only a monthly slot', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv();
-    expect(STRIPE_PRICE_IDS.pro).toHaveProperty('monthly');
-    expect(STRIPE_PRICE_IDS.pro).not.toHaveProperty('yearly');
-  });
+  it('configures the price carrying the catalog key when it matches the catalog', () => {
+    installStripeCatalogPrices([catalogStripePrice('agi_basic_monthly', 'price_fixture_basic8')]);
 
-  it('pro.monthly is undefined when env var is not set', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: undefined,
-      STRIPE_PRICE_PRO_YEARLY: undefined,
+    expect(getConfiguredPriceId('basic', 'monthly')).toBe('price_fixture_basic8');
+    expect(getPricePointForPriceId('price_fixture_basic8')).toEqual({
+      key: 'agi_basic_monthly',
+      plan: 'basic',
+      interval: 'monthly',
+      currency: 'usd',
+      current: true,
     });
-    expect(STRIPE_PRICE_IDS.pro.monthly).toBeUndefined();
   });
 
-  it('pro.monthly resolves to the env var value when it starts with price_', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: 'price_pro_monthly_test',
+  it.each([
+    ['the old $7 amount', { unit_amount: 700 }, 'the catalog says 800'],
+    ['tax-inclusive', { tax_behavior: 'inclusive' }, 'not exclusive'],
+    ['tax unspecified', { tax_behavior: 'unspecified' }, 'not exclusive'],
+    ['in rupees', { currency: 'inr' }, 'not usd'],
+    ['with a hand-set currency', { currency_options: { usd: {}, inr: {} } }, 'Adaptive Pricing'],
+    ['yearly', { recurring: { interval: 'year', interval_count: 1 } }, 'every month'],
+    ['without metadata', { metadata: {} }, 'metadata'],
+  ])('keeps checkout closed for a keyed price that is %s', (_label, overrides, problem) => {
+    installStripeCatalogPrices([
+      catalogStripePrice('agi_basic_monthly', 'price_fixture_basic', overrides),
+    ]);
+
+    expect(getConfiguredPriceId('basic', 'monthly')).toBeUndefined();
+    const entry = catalogCheckoutPrice('basic', 'monthly');
+    expect(entry?.checkoutReady).toBe(false);
+    expect(entry?.problems.join(' ')).toContain(problem);
+  });
+
+  it('names an earlier price as retired, in the currency it charged', () => {
+    installStripeCatalogPrices([
+      retiredStripePrice('price_fixture_team_inr', 'team', 'monthly', {
+        currency: 'inr',
+        unit_amount: 249_900,
+      }),
+    ]);
+
+    expect(getPricePointForPriceId('price_fixture_team_inr')).toEqual({
+      key: 'agi_team_monthly',
+      plan: 'team',
+      interval: 'monthly',
+      currency: 'inr',
+      current: false,
     });
-    expect(STRIPE_PRICE_IDS.pro.monthly).toBe('price_pro_monthly_test');
+    expect(getConfiguredPriceId('team', 'monthly')).toBeUndefined();
   });
 
-  it('pro slots are undefined when env value does not start with price_', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: 'invalid_id',
-    });
-    expect(STRIPE_PRICE_IDS.pro.monthly).toBeUndefined();
-  });
-
-  it('gives no individual plan a yearly slot', async () => {
-    const { STRIPE_PRICE_IDS } = await importPricingWithEnv();
-    expect(STRIPE_PRICE_IDS.max).not.toHaveProperty('yearly');
-    expect(STRIPE_PRICE_IDS.max_15x).not.toHaveProperty('yearly');
-  });
-});
-
-describe('getPlanFromPriceId', () => {
-  it('returns "pro" for a matching monthly price ID', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: 'price_pro_monthly_abc',
-      STRIPE_PRICE_PRO_YEARLY: 'price_pro_yearly_abc',
-    });
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_pro_monthly_abc')).toBe('pro');
-  });
-
-  it('does not sell the retired yearly Pro price at checkout', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: 'price_pro_monthly_abc',
-      STRIPE_PRICE_PRO_YEARLY: 'price_pro_yearly_abc',
-    });
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_pro_yearly_abc')).toBeNull();
-  });
-
-  it('returns null for an unknown price ID', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: undefined,
-      STRIPE_PRICE_PRO_YEARLY: undefined,
-    });
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_unknown_xyz')).toBeNull();
-  });
-
-  it('does not confuse pro and max price IDs', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: 'price_pro_monthly_abc',
-      STRIPE_PRICE_MAX_MONTHLY: 'price_max_monthly_abc',
-      STRIPE_PRICE_MAX_20X_MONTHLY: 'price_max_15x_monthly_abc',
-    });
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_pro_monthly_abc')).toBe('pro');
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_max_monthly_abc')).toBe('max');
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_max_15x_monthly_abc')).toBe('max_15x');
-  });
-});
-
-describe('PRICING_CONFIG.plans', () => {
-  it('has plan entries for Pro and both Max capacities', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv();
-    const ids = PRICING_CONFIG.plans.map((p) => p.id);
-    expect(ids).toContain('pro');
-    expect(ids).toContain('max');
-    expect(ids).toContain('max_15x');
-  });
-
-  it('does not have hobby or pro_plus plan entries', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv();
-    const ids = PRICING_CONFIG.plans.map((p) => p.id);
-    expect(ids).not.toContain('hobby');
-    expect(ids).not.toContain('pro_plus');
-  });
-
-  it('max plan is not waitlisted (enabled for checkout)', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv();
-    const max = PRICING_CONFIG.plans.find((p) => p.id === 'max');
-    expect(max).not.toHaveProperty('waitlist', true);
-  });
-
-  it('carries Team in the configured checkout catalog as a per-seat plan', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv();
-    const team = PRICING_CONFIG.plans.find((plan) => plan.id === 'team');
-    expect(team).toBeDefined();
-    expect(team).toHaveProperty('perSeat', true);
-    expect(team?.price.monthly).toBe(25);
-    expect(team?.price.yearly).toBe(240);
-  });
-
-  it('resolves both Team currency Prices back to the team tier', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_MONTHLY_USD: 'price_team_usd',
-      STRIPE_PRICE_TEAM_MONTHLY_INR: 'price_team_inr',
-    });
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_team_usd')).toBe('team');
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_team_inr')).toBe('team');
-  });
-
-  it('selects the Team Price by billing currency and interval', async () => {
-    const { getConfiguredPriceId, PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_MONTHLY_USD: 'price_team_usd',
-      STRIPE_PRICE_TEAM_MONTHLY_INR: 'price_team_inr',
-      STRIPE_PRICE_TEAM_YEARLY_USD: 'price_team_yearly_usd',
-    });
-    expect(getConfiguredPriceId('team', 'monthly', 'usd')).toBe('price_team_usd');
-    expect(getConfiguredPriceId('team', 'monthly', 'INR')).toBe('price_team_inr');
-    expect(getConfiguredPriceId('team', 'monthly')).toBe('price_team_usd');
-    expect(getConfiguredPriceId('team', 'yearly', 'usd')).toBe('price_team_yearly_usd');
-    expect(getConfiguredPriceId('team', 'yearly', 'inr')).toBe('price_team_yearly_usd');
-    expect(getConfiguredPriceId('team', 'yearly')).toBe('price_team_yearly_usd');
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_team_yearly_usd')).toBe('team');
-  });
-
-  it('selects the Team yearly INR Price for an INR customer when one is configured', async () => {
-    const { getConfiguredPriceId, PRICING_CONFIG } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_YEARLY_USD: 'price_team_yearly_usd',
-      STRIPE_PRICE_TEAM_YEARLY_INR: 'price_team_yearly_inr',
-    });
-    expect(getConfiguredPriceId('team', 'yearly', 'inr')).toBe('price_team_yearly_inr');
-    expect(getConfiguredPriceId('team', 'yearly', 'usd')).toBe('price_team_yearly_usd');
-    expect(PRICING_CONFIG.getPlanFromPriceId('price_team_yearly_inr')).toBe('team');
-  });
-
-  it('offers no Team yearly Price when STRIPE_PRICE_TEAM_YEARLY_USD is unset (fail-closed)', async () => {
-    const { getConfiguredPriceId } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_MONTHLY_USD: 'price_team_usd',
-      STRIPE_PRICE_TEAM_YEARLY_USD: undefined,
-    });
-    expect(getConfiguredPriceId('team', 'monthly', 'usd')).toBe('price_team_usd');
-    expect(getConfiguredPriceId('team', 'yearly', 'usd')).toBeUndefined();
-    expect(getConfiguredPriceId('team', 'yearly', 'inr')).toBeUndefined();
-  });
-
-  it('falls back to the USD Team Price when no INR Price is configured', async () => {
-    const { getConfiguredPriceId } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_MONTHLY_USD: 'price_team_usd',
-      STRIPE_PRICE_TEAM_MONTHLY_INR: undefined,
-    });
-    expect(getConfiguredPriceId('team', 'monthly', 'inr')).toBe('price_team_usd');
-  });
-
-  it('resolves no Team Price at all when the env vars are unset', async () => {
-    const { getConfiguredPriceId } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_MONTHLY_USD: undefined,
-      STRIPE_PRICE_TEAM_MONTHLY_INR: undefined,
-    });
-    expect(getConfiguredPriceId('team', 'monthly', 'usd')).toBeUndefined();
-  });
-
-  it('rejects a malformed Team price id instead of passing it to Stripe', async () => {
-    const { getConfiguredPriceId } = await importPricingWithEnv({
-      STRIPE_PRICE_TEAM_MONTHLY_USD: 'prod_not_a_price',
-    });
-    expect(getConfiguredPriceId('team', 'monthly', 'usd')).toBeUndefined();
-  });
-
-  it('plans are ordered pro, max', async () => {
-    const { PRICING_CONFIG } = await importPricingWithEnv();
-    const ids = PRICING_CONFIG.plans.map((p) => p.id);
-    const proIdx = ids.indexOf('pro');
-    const maxIdx = ids.indexOf('max');
-    expect(proIdx).toBeLessThan(maxIdx);
-  });
-});
-
-describe('arePriceIdsConfigured', () => {
-  it('returns true when pro monthly is configured', async () => {
-    const { arePriceIdsConfigured } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: 'price_pro_monthly_only',
-      STRIPE_PRICE_PRO_YEARLY: undefined,
-      STRIPE_PRICE_MAX_MONTHLY: undefined,
-    });
-    expect(arePriceIdsConfigured()).toBe(true);
-  });
-
-  it('returns false when no env vars are set at all', async () => {
-    const { arePriceIdsConfigured } = await importPricingWithEnv({
-      STRIPE_PRICE_PRO_MONTHLY: undefined,
-      STRIPE_PRICE_PRO_YEARLY: undefined,
-      STRIPE_PRICE_MAX_MONTHLY: undefined,
-    });
-    expect(arePriceIdsConfigured()).toBe(false);
-  });
-});
-
-describe('getConfiguredPriceId', () => {
-  it('uses the canonical price owner for every checkout plan', async () => {
-    const { getConfiguredPriceId } = await importPricingWithEnv({
-      STRIPE_PRICE_BASIC_MONTHLY_USD: 'price_basic_usd',
-      STRIPE_PRICE_PRO_MONTHLY: 'price_pro_monthly',
-      STRIPE_PRICE_PRO_YEARLY: 'price_pro_yearly',
-      STRIPE_PRICE_MAX_MONTHLY: 'price_max_monthly',
-      STRIPE_PRICE_MAX_20X_MONTHLY: 'price_max_15x_monthly',
-    });
-
-    expect(getConfiguredPriceId('basic', 'monthly')).toBe('price_basic_usd');
-    expect(getConfiguredPriceId('pro', 'yearly')).toBeUndefined();
-    expect(getConfiguredPriceId('max', 'monthly')).toBe('price_max_monthly');
-    expect(getConfiguredPriceId('max_15x', 'monthly')).toBe('price_max_15x_monthly');
-    expect(getConfiguredPriceId('max', 'yearly')).toBeUndefined();
+  it('returns null for a price that is not an AGI catalog price', () => {
+    installStripeCatalogPrices([catalogStripePrice('agi_max_monthly', 'price_fixture_max')]);
+    expect(getPricePointForPriceId('price_fixture_unknown')).toBeNull();
   });
 });

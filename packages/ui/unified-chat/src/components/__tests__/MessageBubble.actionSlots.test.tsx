@@ -176,4 +176,21 @@ describe('MessageBubble action slots', () => {
 
     expect(screen.queryByTestId('variant-pager')).toBeNull();
   });
+
+  it('keeps the answering model in the retry menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <MessageBubble
+        message={{ ...reply, provider: 'provider-a' }}
+        onRetry={vi.fn()}
+        actionSlots={{ onRegenerateWithModel: vi.fn(), regenerateModelOptions: MODELS }}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(document.querySelector('[data-component="message-details"]')?.textContent).toBe(
+      'model-a · provider-a',
+    );
+  });
 });

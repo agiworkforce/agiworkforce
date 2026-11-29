@@ -167,3 +167,30 @@ nothing is left.
 | --- | --- | --- | --- |
 | cli | missing | Not built on this surface. |  |
 | chrome | missing | Not built on this surface. |  |
+
+## S85.27: Media model preference.
+
+- Done when: The account chooses the image model and the video model that chat requests use when they name none, from a list that shows why any model cannot be chosen; every surface's requests obey the saved choice, and a choice that can no longer run falls back to Automatic with a one-line notice.
+- Wave: 3
+- Already works on: web, desktop, api
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |
+
+## S85.28: Show model name under responses.
+
+- Done when: A display preference, off by default, shows or hides the answering model's name under each reply; the model stays reachable from the reply's menu either way.
+- Wave: 3
+- Already works on: web
+
+| Surface | Status | What is left | Gap |
+| --- | --- | --- | --- |
+| desktop | missing | Not built on this surface. |  |
+| mobile | missing | Not built on this surface. |  |
+| cli | missing | Not built on this surface. |  |
+| vscode | missing | Not built on this surface. |  |
+| chrome | missing | Not built on this surface. |  |

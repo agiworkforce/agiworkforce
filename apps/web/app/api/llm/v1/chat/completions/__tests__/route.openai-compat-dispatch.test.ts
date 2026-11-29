@@ -12,6 +12,7 @@ import { SYNTHETIC_MODELS } from '@agiworkforce/types/synthetic-catalog';
 import { SKILL_TOOL_NAME } from '@agiworkforce/skills';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import { resolveWebCloudModelRoute } from '@/lib/server/managed-cloud-routing/routing-request';
+import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
 import { createError } from '@/lib/errors';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
 import { STABLE_TURN_TOOLS_ENV } from '../lib/stable-turn-tools';
@@ -29,7 +30,8 @@ const COMPAT_PROVIDER_CASES = [
   { provider: 'qwen', content: 'Qwen says hi.' },
   { provider: 'deepseek', content: 'DeepSeek says hi.' },
   { provider: 'xai', content: 'XAI says hi.' },
-  { provider: 'perplexity', content: 'Perplexity says hi.' },
+  // Perplexity is absent: its chat models are unavailable until the harness moves
+  // to the Agent API, and the provider has no default chat model to dispatch.
 ] as const;
 
 const COMPAT_CASES = COMPAT_PROVIDER_CASES.map(({ provider, content }) => ({
@@ -37,6 +39,25 @@ const COMPAT_CASES = COMPAT_PROVIDER_CASES.map(({ provider, content }) => ({
   model: requireProviderDefaultModel(provider),
   content,
 }));
+
+// What each mocked adapter answers, keyed by the dispatch provider id. A developer whose own
+// API is legally excluded is served by the gateway route admission chose, so the turn must
+// reach that gateway's adapter, never the developer's.
+const ADAPTER_REPLY_BY_DISPATCH_PROVIDER: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(COMPAT_PROVIDER_CASES.map(({ provider, content }) => [provider, content])),
+  openrouter: 'OpenRouter says hi.',
+  vercel_gateway: 'Vercel Gateway says hi.',
+  moonshot: 'Moonshot says hi.',
+};
+
+/** The dispatch providers of every route admission admits for the model, primary and fallbacks. */
+function admittedDispatchProviders(model: string): string[] {
+  const decision = resolveWebCloudModelRoute(model, 'pro', 'general', ZERO_COST_USAGE);
+  if (decision.status !== 'selected') throw new Error(`no admitted route for ${model}`);
+  return [decision, ...decision.fallbacks]
+    .filter((route) => route.modelKey === decision.modelKey)
+    .map((route) => dispatchProviderForSelectedRoute(route));
+}
 
 const ZERO_COST_USAGE = { estimatedInputTokens: 0, estimatedOutputTokens: 0 };
 
@@ -110,6 +131,7 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
   hasReleasedConnectors: () => true,
 }));
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => admitManagedTurnSlot()),
 }));
@@ -226,6 +248,9 @@ vi.mock('@agiworkforce/providers-deepseek', () =>
   compatAdapterMock('DeepSeek', 'DeepSeek says hi.'),
 );
 vi.mock('@agiworkforce/providers-xai', () => compatAdapterMock('XAI', 'XAI says hi.'));
+vi.mock('@agiworkforce/providers-vercel-gateway', () =>
+  compatAdapterMock('VercelGateway', 'Vercel Gateway says hi.'),
+);
 vi.mock('@agiworkforce/providers-perplexity', () =>
   compatAdapterMock('Perplexity', 'Perplexity says hi.'),
 );
@@ -490,10 +515,10 @@ function makeSubscription() {
 
 describe.each(COMPAT_CASES)(
   'POST /api/llm/v1/chat/completions, $provider adapter dispatch (task #34)',
-  ({ provider, model, content }) => {
+  ({ provider, model }) => {
     // llm-guardrail-allow: registry-derived fixture, needs a managed route for the model, D-2026-09-10-01
     it.skipIf(!hasManagedRoute(model))(
-      `routes an explicit ${provider} model through its own adapter (needs a managed route in the registry)`,
+      `routes an explicit ${provider} model through the adapter of its admitted route (needs a managed route in the registry)`,
       async () => {
         vi.clearAllMocks();
         mockGetClerkAuthUser.mockResolvedValue({
@@ -533,8 +558,11 @@ describe.each(COMPAT_CASES)(
           x_agi_workforce?: { provider?: string };
         };
 
-        expect(data.x_agi_workforce?.provider).toBe(provider);
-        expect(data.choices?.[0]?.message?.content).toBe(content);
+        const dispatched = data.x_agi_workforce?.provider ?? '';
+        expect(admittedDispatchProviders(model)).toContain(dispatched);
+        expect(data.choices?.[0]?.message?.content).toBe(
+          ADAPTER_REPLY_BY_DISPATCH_PROVIDER[dispatched],
+        );
       },
     );
   },

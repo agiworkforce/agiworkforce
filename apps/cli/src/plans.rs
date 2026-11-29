@@ -26,11 +26,30 @@ fn contract_credits(value: &str) -> Option<u32> {
     value.replace('_', "").parse().ok()
 }
 
+/// Plans whose price and usage are set by a signed contract. Their members still
+/// draw on a finite allowance (`MANAGED_USAGE_LIMITS`), but the plan list states
+/// the contract, as the web, VS Code and mobile lists do (`isContractPricedPlan`).
+const CONTRACT_PRICED_PLANS: [&str; 1] = ["enterprise"];
+
 fn plan_window_credits(plan: &str) -> Option<WindowCredits> {
     let table = &USAGE_LIMITS_CONTRACT
         [USAGE_LIMITS_CONTRACT.find("export const MANAGED_USAGE_LIMITS:")?..];
-    let heading = format!("{plan}: {{");
-    let mut lines = table.lines().skip_while(|line| line.trim() != heading);
+    let inline = format!("{plan}: {{");
+    let named = format!("{plan}: ");
+    let row = table
+        .lines()
+        .map(str::trim)
+        .find(|line| *line == inline || (line.starts_with(&named) && line.ends_with(',')))?;
+    // A row either opens its own object or names a shared constant declared above
+    // the table, such as `enterprise: TEAM_PREMIUM_SEAT_USAGE,`.
+    let block = if row == inline {
+        &table[table.find(&inline)?..]
+    } else {
+        let constant = row[named.len()..].trim_end_matches(',');
+        let declaration = format!("const {constant}: ManagedUsageLimit = Object.freeze({{");
+        &USAGE_LIMITS_CONTRACT[USAGE_LIMITS_CONTRACT.find(&declaration)?..]
+    };
+    let mut lines = block.lines().skip_while(|line| line.trim().is_empty());
     lines.next()?;
     let (mut five_hour, mut weekly, mut monthly) = (None, None, None);
     for line in lines {
@@ -141,6 +160,11 @@ fn capability_label(capability: &str) -> &str {
         .unwrap_or(capability)
 }
 
+/// True when `tier`'s own plan includes `capability` in the billing catalog.
+pub(crate) fn plan_allows(tier: &UserTier, capability: &str) -> bool {
+    plan_capabilities(&tier_cache::tier_slug(tier)).contains(&capability)
+}
+
 pub(crate) fn cached_plan_allows(capability: &str) -> bool {
     tier_cache::read_tier_cache().is_some_and(|cached| {
         plan_capabilities(&tier_cache::tier_slug(&cached.tier)).contains(&capability)
@@ -174,6 +198,9 @@ fn window_phrase(credits: WindowCredits) -> String {
 }
 
 fn credits_phrase(plan: &str) -> String {
+    if CONTRACT_PRICED_PLANS.contains(&plan) {
+        return "usage set by your contract".to_string();
+    }
     let Some(credits) = plan_window_credits(plan) else {
         return "usage set by your contract".to_string();
     };
@@ -416,14 +443,15 @@ mod tests {
     }
 
     #[test]
-    fn every_plan_but_enterprise_reads_its_credits_from_the_shared_usage_limits() {
+    fn every_plan_reads_its_credits_from_the_shared_usage_limits() {
         for plan in PLAN_ORDER {
-            assert_eq!(
-                plan_window_credits(plan).is_some(),
-                plan != "enterprise",
-                "{plan}"
-            );
+            assert!(plan_window_credits(plan).is_some(), "{plan}");
         }
+        assert_eq!(
+            plan_window_credits("enterprise"),
+            plan_window_credits("team_premium"),
+            "an Enterprise member draws the Team Premium seat allowance"
+        );
         let ultra = plan_window_credits("max_15x").expect("Ultra credits");
         assert_eq!(ultra.five_hour, None);
         assert!(

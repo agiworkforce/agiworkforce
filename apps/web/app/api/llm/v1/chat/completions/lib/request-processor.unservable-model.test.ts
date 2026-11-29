@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
   reserveManagedUsage: vi.fn(),
 }));
 
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
     organizationId: null,
     db: { query: mocks.scopedQuery },
@@ -58,6 +59,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest } from './request-processor';
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const proSubscription = {
   id: 'sub-pro',
@@ -132,7 +134,7 @@ const UNSERVABLE_MODEL = listCanonicalModels().find(
 )?.id;
 
 describe('a model AGI Cloud cannot serve is not called a higher plan', () => {
-  it.each(['max_15x', 'max', 'team_premium', 'pro_plus'])(
+  it.each(['max_15x', 'max', 'team_premium', 'team'])(
     'tells a %s account the model is not on AGI Cloud, not that it needs Premium',
     async (planTier) => {
       expect(UNSERVABLE_MODEL).toBeDefined();

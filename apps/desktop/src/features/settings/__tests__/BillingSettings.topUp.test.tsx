@@ -10,6 +10,7 @@ import {
   PLAN_LABEL,
   TOP_UP_PRESET_AMOUNTS_USD,
   TOP_UP_UNITS_PER_USD,
+  billingPlanUpgradeHighlights,
   formatCredits,
   getNextUpgradeTier,
   getPlanPriceUsd,
@@ -224,7 +225,7 @@ describe('CreditTopUp upgrade prompt', () => {
     };
   }
 
-  it.each(['free', 'basic', 'pro'])(
+  it.each(['basic', 'pro'])(
     'tells a %s plan how many more credits per dollar the next plan gives',
     async (plan) => {
       const user = userEvent.setup();
@@ -241,6 +242,31 @@ describe('CreditTopUp upgrade prompt', () => {
       expect(onComparePlans).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('tells a free plan what Basic adds, from the catalog, when its credits are not cheaper than a pack', async () => {
+    const user = userEvent.setup();
+    const onComparePlans = vi.fn();
+    Object.assign(authState, { plan: 'free' });
+    const basicPerDollar =
+      MANAGED_USAGE_LIMITS.basic.monthlyCredits / (getPlanPriceUsd('basic', 'monthly') ?? 0);
+
+    render(<CreditTopUp onComparePlans={onComparePlans} />);
+
+    if (basicPerDollar > TOP_UP_UNITS_PER_USD) {
+      const { label, ratio } = creditsPerDollarRatio('free');
+      expect(
+        screen.getByText(`${label} gives you ${ratio}x more credits per dollar.`),
+      ).toBeInTheDocument();
+    } else {
+      const prompt = screen.getByText(/^Basic adds /);
+      for (const highlight of billingPlanUpgradeHighlights('basic', 'free')) {
+        expect(prompt.textContent).toContain(highlight);
+      }
+      expect(screen.queryByText(/more credits per dollar/)).not.toBeInTheDocument();
+    }
+    await user.click(screen.getByRole('button', { name: 'Compare plans' }));
+    expect(onComparePlans).toHaveBeenCalledTimes(1);
+  });
 
   it('states the ratio without a Compare plans action when none is wired', () => {
     Object.assign(authState, { plan: 'pro' });

@@ -91,6 +91,10 @@
       "mintedBy": "device_refresh_tokens.family_id, minted by crypto.randomUUID() in apps/web/app/api/auth/device/token/route.ts when a device is first signed in; the family row copies it from the token rows"
     },
     {
+      "table": "live_voice_admissions",
+      "mintedBy": "voice_sessions.id, minted by crypto.randomUUID() in apps/web/app/api/voice/live/sessions/route.ts before the start is admitted; the admission row is keyed by the session it admits"
+    },
+    {
       "table": "organization_admin_policies",
       "mintedBy": "organizations.id, one policy row per workspace"
     },

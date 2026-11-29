@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { FollowUpQueueMode, ShortcutChord } from '@agiworkforce/unified-chat';
 import { DEFAULT_CODE_THEME, type CodeThemeId } from '@agiworkforce/unified-chat/shiki-highlighter';
+import { SHOW_MODEL_NAME_DEFAULT } from '@agiworkforce/types';
 
 export type ChatTextSize = 'small' | 'default' | 'large';
 
@@ -79,6 +80,8 @@ interface SettingsState {
   codeTheme: CodeThemeId;
   sendWithEnter: boolean;
   followUpSuggestionsEnabled: boolean;
+  /** "Show model name under responses": the model and effort line under each reply. */
+  showModelName: boolean;
   /**
    * A follow-up sent while a cloud chat reply runs. Steer stops the reply, so
    * queue is the default and Enter never interrupts a reply unasked.
@@ -107,6 +110,7 @@ interface SettingsState {
   setCodeTheme: (theme: CodeThemeId) => void;
   setSendWithEnter: (enabled: boolean) => void;
   setFollowUpSuggestionsEnabled: (enabled: boolean) => void;
+  setShowModelName: (show: boolean) => void;
   setFollowUpBehavior: (behavior: FollowUpBehavior) => void;
   setAccentColor: (accent: AccentColor) => void;
   setHighContrast: (on: boolean) => void;
@@ -136,6 +140,7 @@ export const useSettingsStore = create<SettingsState>()(
       codeTheme: DEFAULT_CODE_THEME,
       sendWithEnter: true,
       followUpSuggestionsEnabled: true,
+      showModelName: SHOW_MODEL_NAME_DEFAULT,
       followUpBehavior: 'queue',
       accentColor: 'default',
       highContrast: false,
@@ -189,6 +194,7 @@ export const useSettingsStore = create<SettingsState>()(
       setCodeTheme: (codeTheme) => set({ codeTheme }),
       setSendWithEnter: (sendWithEnter) => set({ sendWithEnter }),
       setFollowUpSuggestionsEnabled: (enabled) => set({ followUpSuggestionsEnabled: enabled }),
+      setShowModelName: (showModelName) => set({ showModelName }),
       setFollowUpBehavior: (followUpBehavior) => set({ followUpBehavior }),
       setAccentColor: (accent) => set({ accentColor: accent }),
       setHighContrast: (on) => set({ highContrast: on }),

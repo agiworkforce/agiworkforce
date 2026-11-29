@@ -4,6 +4,7 @@ import { signIn } from './qa-capability-harness';
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'mobile', width: 390, height: 844 },
+  { name: 'narrow phone', width: 375, height: 667 },
 ] as const;
 
 interface ComposerGeometry {
@@ -102,4 +103,80 @@ test('composer options expose labelled groups without nested menus', async ({ pa
   await expect(dialog.getByRole('group', { name: 'Connectors' })).toBeVisible();
   await expect(dialog.getByRole('group', { name: 'Plugins' })).toBeVisible();
   await expect(dialog.locator('[role="menu"]')).toHaveCount(0);
+});
+
+const FOOTER_VIEWPORTS = [
+  { width: 375, height: 667 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+] as const;
+
+test('the footer row is inset to the card content, collapses to symbols and never wraps', async ({
+  page,
+}) => {
+  await signIn(page);
+  for (const viewport of FOOTER_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.goto('/chat', { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+
+    const edges = await page.evaluate(() => {
+      const box = (node: Element | null) => node?.getBoundingClientRect() ?? null;
+      const iconOf = (node: Element | null) => node?.querySelector('svg') ?? null;
+      const shown = (node: Element | null | undefined) =>
+        node ? node.getBoundingClientRect().width > 0 : false;
+      const card = document.querySelector('#chat-composer');
+      const footer = document.querySelector('.chat-composer-footer');
+      const plus = card?.querySelector('.chat-composer-card-controls button') ?? null;
+      const project = footer?.querySelector('[data-testid="composer-project-tab"] button') ?? null;
+      const approvals = footer?.querySelector('[data-testid="composer-approval-mode"]') ?? null;
+      const send = card?.querySelector('.chat-composer-send button:last-child') ?? null;
+      const model = card?.querySelector('button[aria-label$=", change model"]') ?? null;
+      const effort = card?.querySelector('button[aria-label^="Reasoning effort"]') ?? null;
+      const cardBox = box(card ?? null);
+      const inside = (node: Element | null) => {
+        const nodeBox = box(node);
+        return (
+          !nodeBox ||
+          !cardBox ||
+          (nodeBox.left >= cardBox.left - 1 &&
+            nodeBox.right <= cardBox.right + 1 &&
+            nodeBox.top >= cardBox.top - 1 &&
+            nodeBox.bottom <= cardBox.bottom + 1)
+        );
+      };
+      const chevrons = approvals?.querySelectorAll('svg');
+      return {
+        plusIconLeft: box(iconOf(plus))?.left ?? NaN,
+        projectIconLeft: box(iconOf(project))?.left ?? NaN,
+        chevronRight: box(chevrons ? (chevrons[chevrons.length - 1] ?? null) : null)?.right ?? NaN,
+        sendRight: box(send)?.right ?? NaN,
+        projectLabelShown: shown(project?.querySelector('span')),
+        approvalsLabelShown: shown(approvals?.querySelector('span')),
+        modelInside: inside(model),
+        effortInside: inside(effort),
+        footerHeight: box(footer ?? null)?.height ?? NaN,
+        footerOverflow: (footer?.scrollWidth ?? 0) - (footer?.clientWidth ?? 0),
+        cardOverflow: (card?.scrollWidth ?? 0) - (card?.clientWidth ?? 0),
+        pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    const at = `${viewport.width}px`;
+
+    expect(Math.abs(edges.projectIconLeft - edges.plusIconLeft), at).toBeLessThanOrEqual(1);
+    expect(Math.abs(edges.chevronRight - edges.sendRight), at).toBeLessThanOrEqual(1);
+    expect(edges.modelInside, `${at} model picker stays in the composer`).toBe(true);
+    expect(edges.effortInside, `${at} effort picker stays in the composer`).toBe(true);
+    expect(edges.footerHeight, `${at} footer stays one row`).toBeLessThanOrEqual(44);
+    expect(edges.footerOverflow).toBeLessThanOrEqual(1);
+    expect(edges.cardOverflow).toBeLessThanOrEqual(1);
+    expect(edges.pageOverflow).toBeLessThanOrEqual(0);
+    if (viewport.width <= 375) {
+      expect(edges.projectLabelShown, `${at} Project shows its symbol only`).toBe(false);
+      expect(edges.approvalsLabelShown, `${at} approvals shows its symbol only`).toBe(false);
+    }
+    if (viewport.width >= 1280) {
+      expect(edges.approvalsLabelShown, `${at} approvals keeps its label`).toBe(true);
+    }
+  }
 });

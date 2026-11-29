@@ -156,7 +156,7 @@ export function getRegistryRoute(routeId: string): RegistryRoute | null {
   const routes = modelRegistry.routes as Readonly<Record<string, RegistryRoute>>;
   return routes[routeId] ?? null;
 }
-import { LEGACY_BILLING_PLAN_TIER_ALIASES, normalizeBillingPlanTier } from './billing-catalog';
+import { requireBillingPlanTier, type BillingPlanTier } from './billing-catalog';
 import { CENTS_PER_USD, MICROUSD_PER_USD } from './credits';
 import type { Provider } from './provider';
 import type { ModelInfo } from './provider-adapter';
@@ -976,7 +976,7 @@ export function canAccessAutoRoutingProfileForTier(
   if (!alias) return false;
   const minTier = alias.tierPolicy?.minTier;
   if (!minTier) return true;
-  const plan = normalizeBillingPlanTier(subscriptionTier);
+  const plan = requireBillingPlanTier(subscriptionTier);
   // BYOK and local-only bring their own capacity instead of drawing on a
   // managed plan's model allowance, so a managed-plan floor says nothing about
   // them. Everything else is measured on the subscription ladder.
@@ -1797,27 +1797,22 @@ export function requireProviderDefaultModel(provider: Provider | string): string
   return modelId;
 }
 
+/** The product tier each plan's model policy follows; every plan is listed, so a new plan is a compile error. */
+const PRODUCT_TIER_BY_PLAN: Readonly<Record<BillingPlanTier, ProductTier>> = Object.freeze({
+  'local-only': 'free',
+  byok: 'free',
+  free: 'free',
+  basic: 'pro',
+  pro: 'pro',
+  team: 'pro',
+  max: 'max',
+  max_15x: 'max',
+  team_premium: 'max',
+  enterprise: 'enterprise',
+});
+
 function normalizeProductTier(tier: string | null | undefined): ProductTier {
-  switch ((tier ?? '').toLowerCase()) {
-    case 'pro':
-    case 'team':
-    case 'basic':
-    case 'hobby':
-      return 'pro';
-    case 'max':
-    case 'max+':
-    case 'max_plus':
-    case 'max-plus':
-    case 'max_15x':
-    case 'max-15x':
-    case 'max15x':
-    case 'team_premium':
-      return 'max';
-    case 'enterprise':
-      return 'enterprise';
-    default:
-      return 'free';
-  }
+  return PRODUCT_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
 export function getProviderSurface(provider: Provider | string): ProviderSurface {
@@ -2076,32 +2071,31 @@ const SUBSCRIPTION_ACCESS_TIER_ORDER: readonly SubscriptionAccessTier[] = Object
   'enterprise',
 ]);
 
-export function normalizeSubscriptionAccessTier(tier: string): SubscriptionAccessTier {
-  // A retired spelling the billing catalog still maps (pro_plus is Max today)
-  // must reach the tier it bills as, not fall through to Free.
-  const lowered = tier.toLowerCase();
-  const legacy = LEGACY_BILLING_PLAN_TIER_ALIASES[lowered];
-  switch (legacy ?? lowered) {
-    case 'basic':
-    case 'hobby':
-      return 'basic';
-    case 'pro':
-    case 'team':
-      return 'pro';
-    case 'max':
-    case 'max_15x':
-    case 'max-15x':
-    case 'max15x':
-    case 'max+':
-    case 'max_plus':
-    case 'max-plus':
-    case 'team_premium':
-      return 'max';
-    case 'enterprise':
-      return 'enterprise';
-    default:
-      return 'free';
-  }
+/** The model-access tier each plan buys; every plan is listed, so a new plan is a compile error. */
+export const SUBSCRIPTION_ACCESS_TIER_BY_PLAN: Readonly<
+  Record<BillingPlanTier, SubscriptionAccessTier>
+> = Object.freeze({
+  'local-only': 'free',
+  byok: 'free',
+  free: 'free',
+  basic: 'basic',
+  pro: 'pro',
+  team: 'pro',
+  max: 'max',
+  max_15x: 'max',
+  team_premium: 'max',
+  enterprise: 'enterprise',
+});
+
+/**
+ * The model-access tier of a plan key, read through the one plan parser. No
+ * plan is Free; a key the catalog does not name throws
+ * (`UnrecognizedBillingPlanError`) rather than being served as Free.
+ */
+export function normalizeSubscriptionAccessTier(
+  tier: string | null | undefined,
+): SubscriptionAccessTier {
+  return SUBSCRIPTION_ACCESS_TIER_BY_PLAN[requireBillingPlanTier(tier)];
 }
 
 export const CHAT_MODEL_TYPES = [

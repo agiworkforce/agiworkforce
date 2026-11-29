@@ -41,6 +41,7 @@ export * from './visual-session-capture';
 
 export * from './time-focus';
 export * from './model-favourites';
+export * from './display-preferences';
 export * from './tool-approval-policy';
 export * from './routing-profile-choice';
 export * from './fast-mode';
@@ -80,6 +81,7 @@ export * from './interaction-modes';
 export * from './artifacts';
 
 export * from './artifact-csp';
+export * from './artifact-runtime-error';
 
 export * from './web-offline';
 
@@ -106,6 +108,7 @@ export * from './billing-catalog';
 export * from './product-names';
 export * from './account-session-label';
 export * from './billing-plan-catalog';
+export * from './billing-price-points';
 export * from './product-plan';
 export * from './credits';
 export * from './model-price-copy';

@@ -17,6 +17,7 @@ vi.mock('@/lib/e2b/runtime', () => ({
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn(() => ({})) }));
 vi.mock('@/lib/security-audit', () => ({
   recordAuditEvent: mocks.recordAuditEvent,
+  logRateLimitExceeded: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
 }));
 vi.mock('@/lib/services/organization-policy-gate', () => ({

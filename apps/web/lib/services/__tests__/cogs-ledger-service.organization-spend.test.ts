@@ -80,4 +80,13 @@ describe('getOrganizationMonthToDateSpendCents', () => {
     const h = harness([]);
     expect(await getOrganizationMonthToDateSpendCents(ORGANIZATION_A, h.db, PERIOD)).toBe(0);
   });
+  it('leaves provider failures AGI absorbs out of what the customer is capped at and billed for', async () => {
+    const h = harness([{ spend_cents: 0 }]);
+
+    await getOrganizationMonthToDateSpendCents(ORGANIZATION_A, h.db, PERIOD);
+
+    const [sql] = h.query.mock.calls[0]!;
+    expect(String(sql)).toContain("event.task_outcome is distinct from 'undelivered'");
+    expect(String(sql)).toContain("? 'absorbedReason'");
+  });
 });

@@ -1,10 +1,18 @@
 import { z } from 'zod';
 import { TOOL_APPROVAL_RISK_TIERS, TOOL_APPROVAL_SCOPES } from './tool-approval-resume';
 
+/**
+ * `tool_call_id` (an AGI-run tool) or `tool_use_id` (a provider-run tool) names
+ * the one call a status belongs to. Parallel calls share a tool name, so a
+ * reader pairs status, result and timeline entry by this id, never by name.
+ */
 export const ToolStatusPayloadSchema = z.object({
   type: z.string(),
   name: z.string(),
   status: z.string(),
+  tool_call_id: z.string().min(1).max(256).optional().catch(undefined),
+  tool_use_id: z.string().min(1).max(256).optional().catch(undefined),
+  parallel_group: z.string().max(512).optional().catch(undefined),
   status_phrase: z.string().optional(),
   args: z.record(z.string(), z.unknown()).optional(),
 });
