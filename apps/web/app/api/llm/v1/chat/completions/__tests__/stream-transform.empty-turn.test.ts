@@ -75,6 +75,7 @@ function makeProcessed(): ProcessedRequest {
   return {
     requestId: 'req-empty-turn-001',
     chatRequest: { model: 'fixture-model', messages: [], stream: true },
+    llmRequest: { model: 'fixture-model', messages: [], max_tokens: 1024, stream: true },
     requestedModel: 'fixture-model',
     provider: 'anthropic',
     conversationId: 'conv-1',

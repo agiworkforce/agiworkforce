@@ -970,7 +970,7 @@ export async function buildAdapterStreamResponse(
   addFallbackReasonHeader(streamHeaders, processed);
   addModelEscalationHeaders(streamHeaders, processed);
   addAppliedEffortHeaders(streamHeaders, {
-    appliedEffort: processed.llmRequest?.effort ?? null,
+    appliedEffort: processed.llmRequest.effort ?? null,
     requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
   });
   addSecretRedactionNoticeHeader(streamHeaders, processed);

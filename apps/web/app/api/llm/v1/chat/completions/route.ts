@@ -791,7 +791,7 @@ async function dispatchChatCompletions(
       addFallbackReasonHeader(researchHeaders, processed);
       addModelEscalationHeaders(researchHeaders, processed);
       addAppliedEffortHeaders(researchHeaders, {
-        appliedEffort: processed.llmRequest?.effort ?? null,
+        appliedEffort: processed.llmRequest.effort ?? null,
         requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
       });
       addSecretRedactionNoticeHeader(researchHeaders, processed);
@@ -941,7 +941,7 @@ async function dispatchChatCompletions(
         addFallbackReasonHeader(headers, processed);
         addModelEscalationHeaders(headers, processed);
         addAppliedEffortHeaders(headers, {
-          appliedEffort: processed.llmRequest?.effort ?? null,
+          appliedEffort: processed.llmRequest.effort ?? null,
           requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
         });
         addSecretRedactionNoticeHeader(headers, processed);
