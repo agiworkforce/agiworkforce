@@ -932,6 +932,51 @@ describe('managed usage settlement feeds the COGS ledger', () => {
     );
   });
 
+  it('charges only what a late turn cost beyond the spend recovery already settled', async () => {
+    settleCreditsDurably.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'outcome_unknown',
+        operation_result: 'already_finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 250_000,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_late_partial',
+      requestHash: 'c'.repeat(64),
+      leaseToken: 'lease-late',
+      estimatedCostCents: 40,
+      provider: 'anthropic',
+      model: 'fixture-model',
+      outcome: 'completed',
+      actualCostMicrousd: 310_000,
+    });
+
+    expect(settleCreditsDurably).toHaveBeenCalledWith(
+      expect.objectContaining({ amountMicrousd: 60_000 }),
+      db,
+    );
+
+    settleCreditsDurably.mockClear();
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_late_covered',
+      requestHash: 'c'.repeat(64),
+      leaseToken: 'lease-late',
+      estimatedCostCents: 40,
+      provider: 'anthropic',
+      model: 'fixture-model',
+      outcome: 'completed',
+      actualCostMicrousd: 240_000,
+    });
+    expect(settleCreditsDurably).not.toHaveBeenCalled();
+  });
+
   it('leaves a recovered failure and a zero-cost recovery unsettled', async () => {
     settleCreditsDurably.mockClear();
     const db = fakeDb([
