@@ -1,6 +1,7 @@
 import { type AgiThemeMode } from '@agiworkforce/design-tokens';
 import { BarChart3 } from 'lucide-react';
 import { Suspense, lazy, useId, useMemo, useRef, useState } from 'react';
+import type { TabularData } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
 import type { Artifact } from '../../lib/types';
 import {
@@ -62,6 +63,20 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
 
   const reducedMotion = useReducedMotion();
   const parsed = useMemo(() => parseChartArtifact(artifact.content), [artifact.content]);
+  const exportData = useMemo<TabularData | undefined>(() => {
+    if (!parsed.ok) return undefined;
+    const { rows: plotted, exportRows, series: columns, xKey, xLabel } = parsed.spec;
+    const cell = (value: string | number | undefined) => (value === undefined ? '' : String(value));
+    return {
+      columns: [xLabel ?? xKey, ...columns.map((entry) => entry.name ?? entry.dataKey)],
+      rows: (exportRows ?? plotted).map((row) => [
+        cell(row[xKey]),
+        ...columns.map((entry) => cell(row[entry.dataKey])),
+      ]),
+      numericColumns: [false, ...columns.map(() => true)],
+      source: 'json',
+    };
+  }, [parsed]);
   const palette = useMemo(() => chartSeriesPalette(mode), [mode]);
   const chrome = useMemo(() => chartChrome(mode), [mode]);
   const summaryId = useId();
@@ -115,6 +130,7 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
           chartName={chartName}
           canvasRef={canvasRef}
           onExportError={setExportError}
+          {...(exportData ? { data: exportData } : {})}
           {...(isDark === undefined ? {} : { isDark })}
         />
       </div>
@@ -209,8 +225,8 @@ export function ChartArtifact({ artifact, className, isDark }: ChartArtifactProp
           className="mt-2 text-sm text-[var(--chat-text-muted)]"
           data-testid="chart-truncation-note"
         >
-          Plotting the first {CHART_ROW_CAP} of {totalRows} points. Download the JSON for the full
-          data.
+          Plotting the first {CHART_ROW_CAP} of {totalRows} points. Download the CSV for all{' '}
+          {totalRows} rows.
         </p>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ChartArtifact } from '../ChartArtifact';
 import {
   CHART_ROW_CAP,
@@ -12,6 +12,9 @@ import {
 } from '../chart-spec';
 import { ArtifactRenderer } from '../../ArtifactRenderer';
 import type { Artifact } from '../../../lib/types';
+import { downloadTextFile } from '../../markdown/downloadTextFile';
+
+vi.mock('../../markdown/downloadTextFile', () => ({ downloadTextFile: vi.fn() }));
 
 function chartArtifact(content: string): Artifact {
   return { id: 'chart-1', type: 'chart', title: 'Revenue', content };
@@ -418,6 +421,51 @@ describe('ChartArtifact', () => {
     expect(screen.getByTestId('chart-truncation-note').textContent).toContain(
       String(CHART_ROW_CAP + 1),
     );
+  });
+
+  it('keeps every row for export while plotting only the capped rows', () => {
+    const rows = Array.from({ length: CHART_ROW_CAP + 3 }, (_, i) => ({ name: `p${i}`, value: i }));
+    const capped = parseChartArtifact(JSON.stringify({ data: rows }));
+    expect(capped.ok).toBe(true);
+    if (!capped.ok) return;
+    expect(capped.spec.rows).toHaveLength(CHART_ROW_CAP);
+    expect(capped.spec.exportRows).toHaveLength(CHART_ROW_CAP + 3);
+
+    const whole = parseChartArtifact(JSON.stringify({ data: rows.slice(0, 3) }));
+    expect(whole.ok && whole.spec.exportRows).toBeUndefined();
+  });
+
+  it('downloads all rows as CSV and names that download in the truncation note', () => {
+    vi.mocked(downloadTextFile).mockClear();
+    const rows = Array.from({ length: CHART_ROW_CAP + 2 }, (_, i) => ({ name: `p${i}`, value: i }));
+    render(
+      <ChartArtifact artifact={chartArtifact(JSON.stringify({ title: 'Sales', data: rows }))} />,
+    );
+
+    expect(screen.getByTestId('chart-truncation-note').textContent).toContain('Download the CSV');
+    expect(screen.getByTestId('chart-truncation-note').textContent).not.toContain('JSON');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download Sales data as CSV' }));
+    expect(downloadTextFile).toHaveBeenCalledTimes(1);
+    const [csv, fileName, mime] = vi.mocked(downloadTextFile).mock.calls[0]!;
+    expect(fileName).toBe('sales.csv');
+    expect(mime).toContain('text/csv');
+    const lines = csv.split('\n');
+    expect(lines[0]).toBe('name,value');
+    expect(lines).toHaveLength(CHART_ROW_CAP + 3);
+    expect(lines[lines.length - 1]).toBe(`p${CHART_ROW_CAP + 1},${CHART_ROW_CAP + 1}`);
+  });
+
+  it('keeps the CSV download in the table view', () => {
+    render(
+      <ChartArtifact
+        artifact={chartArtifact(
+          JSON.stringify({ title: 'Sales', data: [{ name: 'A', value: 1 }] }),
+        )}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+    expect(screen.getByRole('button', { name: 'Download Sales data as CSV' })).toBeDefined();
   });
 
   it('recovers when streamed content becomes valid after a broken frame', () => {
