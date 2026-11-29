@@ -4,6 +4,12 @@
   "verificationLog": [
     {
       "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-gpt-roster",
+      "status": "ADDITION",
+      "notes": "Added gpt-6.2-astra and gpt-6.1-terra, which developers.openai.com/api/docs/models/all lists beside GPT-6.2 Sol and GPT-6 Luna as the current flagship models; the page lists no newer Luna or Terra, and OpenRouter's public model list carries openai/gpt-6.2-astra and openai/gpt-6.1-terra at the same prices. Prices, limits, tools and modalities are read from each model page on 2026-11-28 and recorded in the rows' pricingNote. Both rows are registered and listed as coming_soon, are in no tier list, family slot or routing slot, and nothing was retired: GPT-6 Astra keeps the openai/gpt-frontier slot until the replacement has been verified in the app, then the slot can move through the family tool. GPT-6.1 Sol and GPT-6 Sol are not added. Carried from GPT-6 Astra and not read for 6.2 Astra: the five reasoning levels and the 1,024-token cache minimum. Terra's Pro plan floor is a proposal. No provider call was made."
+    },
+    {
+      "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-image-models",
       "status": "ROSTER",
       "notes": "Replaced the OpenAI image models with GPT Image 2.6 Sunburst and Flare, released 2026-11-04, on the owner's instruction of 2026-11-28. Read in the built-in browser on 2026-11-28 from developers.openai.com/api/docs/models/all, /models/gpt-image-2.6-sunburst, /models/gpt-image-2.6-flare, /guides/image-generation, /guides/tools-image-generation and /pricing: $5.00 text input ($1.25 cached), $8.00 image input ($2.00 cached) and $30.00 image output per 1M tokens for both, served on v1/images/generations and v1/images/edits with no Batch. Both support complexity (low, medium, high, default high, no fee), markup-guided edits on the edits endpoint, SVG output on generations only (n 1, no streaming, partial images or compression), animated GIF output on generations and edits, quality low to max, custom sizes in multiples of 16, and transparent backgrounds in png or webp. The tool guide still names only the 2.5 and earlier models for the Responses image_generation tool, so the 2.6 declaration for that path is null. The per-quality, per-size output-token counts are the pages' own cost calculator figures. The openai/gpt-image slot moves to Sunburst on the owner's instruction without the eval gate; Flare is in no family. The two 2.5 rows leave the roster through retired-models.json with replacedBy, as gpt-image-2 did, so stored images and conversations keep their label. imageGeneration is a new declared block per execution path; AGI offers only the combinations whose cost is bounded. No provider call was made."
@@ -1199,6 +1205,101 @@
         "source": "catalog/model-families.json#openai/gpt-frontier"
       }
     },
+    "gpt-6.2-astra": {
+      "id": "gpt-6.2-astra",
+      "apiModelId": "gpt-6.2-astra",
+      "openRouterSlug": "openai/gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "provider": "openai",
+      "modelType": "reasoning",
+      "openWeight": false,
+      "license": "proprietary",
+      "maxInputTokens": 922000,
+      "maxOutputTokens": 128000,
+      "knowledgeCutoff": "2026-05-18",
+      "inputTokenPricingTiers": [
+        {
+          "thresholdTokens": 272000,
+          "inputCost": 16,
+          "cached_input": 0.8,
+          "cached_write": 20,
+          "outputCost": 60
+        }
+      ],
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": [
+        "Frontier Reasoning",
+        "Long-Horizon Agentic Work",
+        "Complex Coding",
+        "Computer Use"
+      ],
+      "description": "Deepest reasoning at a lower price.",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium",
+        "canDisableThinking": false,
+        "rejectsSamplingParameters": true,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "responsesEffortPath": "reasoning.effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "imageInput": {
+        "detailValues": ["low", "high", "original", "auto"]
+      },
+      "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
+      "inputModalities": ["text", "image"],
+      "deprecation_date": null,
+      "cachePolicy": {
+        "writeMultiplier": 1.25,
+        "readDiscount": 0.95,
+        "minCacheLifeMin": 30,
+        "explicitBreakpoints": true
+      },
+      "promptCacheMinimumTokens": 1024,
+      "tierPolicy": {
+        "minTier": "max"
+      },
+      "costOverride": {
+        "inputCost": 8,
+        "outputCost": 40,
+        "cached_input": 0.4,
+        "cached_write": 10
+      },
+      "contextOverride": 1050000,
+      "capabilitiesOverride": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": true,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": false,
+        "codeExecution": true,
+        "caching": true
+      },
+      "pricingNote": "Standard rates are $8 input, $0.40 cached input, $10 cache write (30 minutes; $20 for 12 hours) and $40 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch is 50% of Standard, fast mode 2x, and Ultrafast 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time); none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 922,000 max input, 128,000 max output, May 18 2026 knowledge cutoff, text and image input, text output, reasoning tokens, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search. The page says the API rejects reasoning effort none and does not list the other levels, so the five levels and the 1,024-token cache minimum are carried from GPT-6 Astra. The 12-hour write price is not modelled. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
+      "speedOverride": "medium",
+      "releasedOverride": "November 2026",
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-11-28",
+        "source": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+      },
+      "newUntil": "2026-12-17",
+      "availability": "coming_soon",
+      "unavailableReason": "OpenAI lists GPT-6.2 Astra as its most capable model, but it is held out of the picker and every routing slot until it has been verified in the app."
+    },
     "gpt-6.2-sol": {
       "id": "gpt-6.2-sol",
       "apiModelId": "gpt-6.2-sol",
@@ -1286,6 +1387,98 @@
         "stagedOn": "2026-11-26",
         "source": "catalog/model-families.json#openai/gpt-balanced"
       }
+    },
+    "gpt-6.1-terra": {
+      "id": "gpt-6.1-terra",
+      "apiModelId": "gpt-6.1-terra",
+      "openRouterSlug": "openai/gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "provider": "openai",
+      "modelType": "reasoning",
+      "openWeight": false,
+      "license": "proprietary",
+      "maxOutputTokens": 128000,
+      "knowledgeCutoff": "2026-06-01",
+      "inputTokenPricingTiers": [
+        {
+          "thresholdTokens": 272000,
+          "inputCost": 2,
+          "cached_input": 0.1,
+          "cached_write": 2.5,
+          "outputCost": 7.5
+        }
+      ],
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": ["Visual Reasoning", "Computer Use", "Writing"],
+      "description": "Fast, efficient visual reasoning and writing.",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium",
+        "canDisableThinking": true,
+        "rejectsSamplingParameters": true,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "responsesEffortPath": "reasoning.effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "imageInput": {
+        "detailValues": ["low", "high", "original", "auto"],
+        "maxInputTokensPerImage": 73800
+      },
+      "documentInput": {
+        "maxInputTokensPerPageImage": 15115
+      },
+      "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
+      "inputModalities": ["text", "image"],
+      "deprecation_date": null,
+      "cachePolicy": {
+        "writeMultiplier": 1.25,
+        "readDiscount": 0.95,
+        "minCacheLifeMin": 30,
+        "explicitBreakpoints": true
+      },
+      "promptCacheMinimumTokens": 1024,
+      "tierPolicy": {
+        "minTier": "pro"
+      },
+      "costOverride": {
+        "inputCost": 1,
+        "outputCost": 5,
+        "cached_input": 0.05,
+        "cached_write": 1.25
+      },
+      "contextOverride": 1050000,
+      "capabilitiesOverride": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": true,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": false,
+        "codeExecution": true,
+        "caching": true
+      },
+      "pricingNote": "Standard rates are $1 input, $0.05 cached input, $1.25 cache write (30 minutes; $2.50 for 12 hours) and $5 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are 50% of Standard, fast mode 2x and regional processing adds 10%; none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.1-terra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 128,000 max output, Jun 01 2026 knowledge cutoff, text and image input, text output, reasoning.effort none, low, medium (default), high, xhigh and max, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search; tool calling needs the Responses API. The page gives no maximum input, release date or cache minimum, so none is set for the first two and the 1,024-token minimum is carried from the other GPT-6 rows. The Pro plan floor is a proposal. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
+      "speedOverride": "fast",
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-11-28",
+        "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+      },
+      "transientSameRouteRetries": 1,
+      "availability": "coming_soon",
+      "unavailableReason": "OpenAI lists GPT-6.1 Terra as a fast, efficient model for visual reasoning and computer use, but it is held out of the picker and every routing slot until it has been verified in the app."
     },
     "gpt-6-luna": {
       "id": "gpt-6-luna",
