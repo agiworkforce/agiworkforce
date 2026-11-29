@@ -1134,6 +1134,82 @@
       }
     },
     {
+      "id": "media-model-preference",
+      "label": "Media model preference",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S85.27"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/components/MediaModelPreferenceRow.tsx",
+            "mount": "apps/web/features/settings/sections/GeneralSection.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/components/MediaModelPreferenceRow.tsx",
+            "mount": "apps/web/features/settings/sections/GeneralSection.tsx"
+          }
+        },
+        "mobile": {
+          "absent": "No control for it under apps/mobile. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "cli": {
+          "absent": "No control for it under apps/cli. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "vscode": {
+          "absent": "No control for it under apps/extension-vscode. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "chrome": {
+          "absent": "No control for it under apps/extension. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207)."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/me/routing-preferences/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      }
+    },
+    {
+      "id": "show-model-name",
+      "label": "Show model name under responses",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": ["S85.28"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "import",
+            "entry": "apps/web/features/settings/sections/GeneralSection.tsx",
+            "mount": "apps/web/features/settings/components/WebSettingsModal.tsx"
+          }
+        },
+        "desktop": {
+          "absent": "The desktop reply footer (packages/ui/unified-chat ProvenanceFooter, used by apps/desktop/src) takes a showModelName flag but nothing passes it the account preference yet (backlog E2E-45). The Electron window loads the hosted web app, whose replies do read it."
+        },
+        "mobile": {
+          "absent": "The mobile reply footer reads no show-model-name preference, so the account choice does not reach it. Backlog E2E-45."
+        },
+        "cli": {
+          "absent": "The CLI reads no show-model-name preference, so the account choice does not reach it."
+        },
+        "vscode": {
+          "absent": "The VS Code extension reads no show-model-name preference, so the account choice does not reach it."
+        },
+        "chrome": {
+          "absent": "The Chrome extension reads no show-model-name preference, so the account choice does not reach it."
+        },
+        "api": {
+          "absent": "A display preference stored in the settings document; no API behaviour reads it."
+        }
+      }
+    },
+    {
       "id": "plan-status",
       "label": "Plan status",
       "group": "core-consumer",
