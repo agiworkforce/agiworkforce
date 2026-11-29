@@ -384,7 +384,11 @@ const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
 import { POST, OPTIONS } from '@/app/api/media/image/generate/route';
-import { imageProviderCostMicrousd } from '@/app/api/media/image/lib/image-generation-provider';
+import {
+  estimateImageCostMicrousd,
+  imageProviderCostMicrousd,
+} from '@/app/api/media/image/lib/image-generation-provider';
+import { chargeMicrousdForProviderCost } from '@agiworkforce/types';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { PLATFORM_POLICY_REFUSAL } from '@/lib/moderation';
@@ -1013,7 +1017,12 @@ describe('POST /api/media/image/generate', () => {
           userId: TEST_USER.userId,
           idempotencyKey: 'agi.media.web.image.operation-123',
           provider: 'openai',
-          estimatedCostMicrousd: imageProviderCostMicrousd('openai', 1, undefined),
+          estimatedCostMicrousd: estimateImageCostMicrousd(
+            'openai',
+            1,
+            'standard',
+            imageRouteFixtures.openAiModelId,
+          ),
           planTier: 'pro',
           isFlagship: false,
         }),
@@ -1022,8 +1031,20 @@ describe('POST /api/media/image/generate', () => {
       expect(managedUsageMocks.finalize).toHaveBeenCalledWith(
         expect.objectContaining({
           outcome: 'completed',
-          actualCostMicrousd: imageProviderCostMicrousd('openai', 1, undefined),
-          usage: expect.objectContaining({ operation: 'image', outputCount: 1 }),
+          actualCostMicrousd: chargeMicrousdForProviderCost(
+            imageProviderCostMicrousd('openai', 1, 'standard', imageRouteFixtures.openAiModelId),
+          ),
+          providerCostMicrousd: imageProviderCostMicrousd(
+            'openai',
+            1,
+            'standard',
+            imageRouteFixtures.openAiModelId,
+          ),
+          usage: expect.objectContaining({
+            operation: 'image',
+            outputCount: 1,
+            costBasis: 'published',
+          }),
         }),
       );
       expect(managedUsageMocks.delivered).toHaveBeenCalledTimes(1);
@@ -2319,6 +2340,8 @@ describe('POST /api/media/image/generate', () => {
       ['a red fox reading a book, watercolor style, landscape orientation.', '3:2'],
       ['a lighthouse poster in portrait format', '2:3'],
       ['a mountain landscape at dawn', '1:1'],
+      ['a tall vertical poster for a jazz festival', '2:3'],
+      ['a wide banner for a bakery website', '3:2'],
     ])('maps "%s" to %s when the request sets no shape', async (prompt, expected) => {
       mockFetch.mockResolvedValue({
         ok: true,
@@ -2344,6 +2367,81 @@ describe('POST /api/media/image/generate', () => {
       expect(imageJobMocks.create).toHaveBeenCalledWith(
         expect.objectContaining({ plan: expect.objectContaining({ aspectRatio: '1:1' }) }),
       );
+    });
+  });
+
+  describe('settlement at actual cost', () => {
+    it('settles a square image below its hold from the usage the provider reported', async () => {
+      // 823 output tokens is the published count for a low-quality square image.
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          data: [{ b64_json: VALID_JPEG_BASE64 }],
+          usage: {
+            input_tokens: 40,
+            output_tokens: 823,
+            input_tokens_details: { text_tokens: 40, image_tokens: 0 },
+          },
+        }),
+      });
+      const hold = estimateImageCostMicrousd(
+        'openai',
+        1,
+        'standard',
+        imageRouteFixtures.openAiModelId,
+      );
+
+      await POST(makeAuthedRequest({ prompt: 'a cat', provider: 'openai', aspect_ratio: '1:1' }));
+
+      const calls = managedUsageMocks.finalize.mock.calls as unknown as Array<
+        [{ outcome: string }]
+      >;
+      const settlement = calls.find(([call]) => call.outcome === 'completed')?.[0] as unknown as {
+        actualCostMicrousd: number;
+        providerCostMicrousd: number;
+        providerReportedCostMicrousd?: number;
+        usage: Record<string, unknown>;
+      };
+      expect(settlement.providerCostMicrousd).toBeGreaterThan(0);
+      expect(settlement.providerReportedCostMicrousd).toBe(settlement.providerCostMicrousd);
+      expect(settlement.actualCostMicrousd).toBe(
+        chargeMicrousdForProviderCost(settlement.providerCostMicrousd),
+      );
+      expect(settlement.actualCostMicrousd).toBeLessThan(hold);
+      expect(settlement.usage).toMatchObject({
+        costBasis: 'usage',
+        outputTokens: 823,
+        inputTokens: 40,
+        inputImageTokens: 0,
+      });
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ estimatedCostMicrousd: hold }),
+      );
+    });
+
+    it('prices a landscape image at its own size when no usage is reported', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ b64_json: VALID_JPEG_BASE64 }] }),
+      });
+      const hold = estimateImageCostMicrousd(
+        'openai',
+        1,
+        'standard',
+        imageRouteFixtures.openAiModelId,
+      );
+
+      await POST(makeAuthedRequest({ prompt: 'a cat', provider: 'openai', aspect_ratio: '3:2' }));
+
+      const calls = managedUsageMocks.finalize.mock.calls as unknown as Array<
+        [{ outcome: string }]
+      >;
+      const settlement = calls.find(([call]) => call.outcome === 'completed')?.[0] as unknown as {
+        actualCostMicrousd: number;
+        providerReportedCostMicrousd?: number;
+      };
+      expect(settlement.actualCostMicrousd).toBeLessThan(hold);
+      expect(settlement.providerReportedCostMicrousd).toBeUndefined();
     });
   });
 
