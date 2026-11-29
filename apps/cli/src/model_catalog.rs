@@ -362,6 +362,62 @@ struct SharedModelMetadata {
     /// Backward-compatible singular tier while generated catalogs migrate.
     #[serde(default, rename = "longContext")]
     long_context: Option<SharedLongContextPricing>,
+    /// UTC instant an introductory price ends, and the rates from then on.
+    #[serde(default)]
+    promo_expires_at: Option<String>,
+    #[serde(default)]
+    post_promo_prices: Option<SharedPostPromoPrices>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SharedPostPromoPrices {
+    #[serde(default)]
+    input: Option<f64>,
+    #[serde(default)]
+    output: Option<f64>,
+    #[serde(default)]
+    cached_input: Option<f64>,
+    #[serde(default)]
+    cached_write: Option<f64>,
+}
+
+/// A model's per-million rates on one date.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct DatedRates {
+    input: f64,
+    output: f64,
+    cached_input: Option<f64>,
+    cached_write: Option<f64>,
+}
+
+impl SharedModelMetadata {
+    /// The rates in force at `now`: the listed ones until the promotion's expiry
+    /// instant and the post-promotion ones from it, as the TypeScript catalog
+    /// resolves them. An unparseable expiry keeps the listed rates.
+    fn rates_at(&self, now: chrono::DateTime<chrono::Utc>) -> DatedRates {
+        let listed = DatedRates {
+            input: self.input_cost,
+            output: self.output_cost,
+            cached_input: self.cached_input,
+            cached_write: self.cache_write,
+        };
+        let (Some(expires_at), Some(after)) = (&self.promo_expires_at, &self.post_promo_prices)
+        else {
+            return listed;
+        };
+        let Ok(expiry) = chrono::DateTime::parse_from_rfc3339(expires_at) else {
+            return listed;
+        };
+        if now < expiry {
+            return listed;
+        }
+        DatedRates {
+            input: after.input.unwrap_or(listed.input),
+            output: after.output.unwrap_or(listed.output),
+            cached_input: after.cached_input.or(listed.cached_input),
+            cached_write: after.cached_write.or(listed.cached_write),
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -992,6 +1048,13 @@ fn bundled_models() -> Vec<Model> {
 }
 
 fn shared_bundled_models() -> Option<Vec<Model>> {
+    shared_bundled_models_at(chrono::Utc::now())
+}
+
+/// The bundled models priced at the rates in force at `now`. A process reads the
+/// catalog once, so a session that runs across a price change keeps the rates it
+/// started with until it restarts.
+fn shared_bundled_models_at(now: chrono::DateTime<chrono::Utc>) -> Option<Vec<Model>> {
     let catalog = shared_catalog()?;
     // Fail closed if a model the CLI could actually route is missing a token
     // contract. Contextless image/video APIs are intentionally outside
@@ -1034,6 +1097,7 @@ fn shared_bundled_models() -> Option<Vec<Model>> {
                     .iter()
                     .any(|candidate| candidate.eq_ignore_ascii_case(modality))
             };
+            let rates = model.rates_at(now);
             Model {
                 id: api_id.clone(),
                 provider: canonical_cli_provider(&model.provider).to_string(),
@@ -1043,17 +1107,17 @@ fn shared_bundled_models() -> Option<Vec<Model>> {
                     .filter(|window| *window > 0)
                     .expect("validated CLI model context window"),
                 max_output_tokens: model.max_output_tokens.unwrap_or(DEFAULT_MAX_OUTPUT),
-                input_price_per_1m: model.input_cost,
-                output_price_per_1m: model.output_cost,
+                input_price_per_1m: rates.input,
+                output_price_per_1m: rates.output,
                 cache_read_price_per_1m: cache_read_price(
                     &model.provider,
-                    model.input_cost,
-                    model.cached_input,
+                    rates.input,
+                    rates.cached_input,
                 ),
                 cache_write_price_per_1m: cache_write_price(
                     &model.provider,
-                    model.input_cost,
-                    model.cache_write,
+                    rates.input,
+                    rates.cached_write,
                 ),
                 supports_tools: model.capabilities.tools,
                 supports_vision: model.capabilities.vision,
@@ -2040,10 +2104,22 @@ mod tests {
     fn all_providers_represented() {
         // nvidia_nim and open_router are supported provider slots but the
         // 2026-07 catalog restructure zeroed out their model lists (dead
-        // free-tier entries retired), no bundled models to assert on. perplexity is
-        // absent for the same reason: its search chat models were retired on 2026-09-27
-        // and the catalog marks every one of them deprecated.
-        let cat = Catalog::bundled();
+        // free-tier entries retired), no bundled models to assert on. perplexity
+        // has no bundled model for the same reason: its search chat models were
+        // retired on 2026-09-27 and the catalog marks every one of them
+        // deprecated, so its grouping is checked on a catalog that holds one.
+        let mut models = bundled_models();
+        let template = models
+            .iter()
+            .find(|model| model.provider == "anthropic")
+            .expect("a bundled model to copy")
+            .clone();
+        models.push(Model {
+            id: "fixture-perplexity-model".to_string(),
+            provider: "perplexity".to_string(),
+            ..template
+        });
+        let cat = Catalog::from_models(models);
         for p in [
             "anthropic",
             "openai",
@@ -2051,11 +2127,78 @@ mod tests {
             "minimax",
             "xai",
             "deepseek",
+            "perplexity",
             "qwen",
             "zhipu",
             "moonshot",
         ] {
             assert!(!cat.models_for(p).is_empty(), "Missing: {}", p);
+        }
+        assert!(
+            Catalog::bundled().models_for("perplexity").is_empty(),
+            "a retired provider must not list a model the CLI would route to"
+        );
+    }
+
+    #[test]
+    fn introductory_prices_end_on_their_published_dates() {
+        use chrono::{TimeZone, Utc};
+        let catalog = shared_catalog().expect("the shared catalog parses");
+        let at = |year, month, day, hour, minute, second| {
+            Utc.with_ymd_and_hms(year, month, day, hour, minute, second)
+                .single()
+                .expect("a valid instant")
+        };
+        for (expiry, last_second_before, first_second_after) in [
+            (
+                "2026-12-01T00:00:00Z",
+                at(2026, 11, 30, 23, 59, 59),
+                at(2026, 12, 1, 0, 0, 0),
+            ),
+            (
+                "2027-01-01T00:00:00Z",
+                at(2026, 12, 31, 23, 59, 59),
+                at(2027, 1, 1, 0, 0, 0),
+            ),
+        ] {
+            let ending: Vec<&SharedModelMetadata> = catalog
+                .models
+                .values()
+                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
+                .collect();
+            assert!(!ending.is_empty(), "no model's promotion ends at {expiry}");
+            let mut served = 0;
+            let before_models = shared_bundled_models_at(last_second_before).expect("catalog");
+            let after_models = shared_bundled_models_at(first_second_after).expect("catalog");
+            for model in ending {
+                let before = model.rates_at(last_second_before);
+                let after = model.rates_at(first_second_after);
+                assert_eq!(after.input, before.input * 2.0, "{} input", model.id);
+                assert_eq!(after.output, before.output * 2.0, "{} output", model.id);
+                let wire_id = model
+                    .api_model_id
+                    .clone()
+                    .unwrap_or_else(|| model.id.clone());
+                let price_of = |models: &[Model]| {
+                    models
+                        .iter()
+                        .find(|candidate| candidate.id == wire_id)
+                        .map(|candidate| {
+                            (candidate.input_price_per_1m, candidate.output_price_per_1m)
+                        })
+                };
+                // A promotional model the CLI does not serve (speech, for one) is
+                // not in the list; the ones it does serve must follow the date.
+                if let Some(before_price) = price_of(&before_models) {
+                    assert_eq!(before_price, (before.input, before.output));
+                    assert_eq!(price_of(&after_models), Some((after.input, after.output)));
+                    served += 1;
+                }
+            }
+            assert!(
+                served > 0,
+                "the CLI serves no model whose promotion ends at {expiry}"
+            );
         }
     }
 
