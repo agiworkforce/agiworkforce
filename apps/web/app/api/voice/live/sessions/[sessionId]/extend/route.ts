@@ -46,6 +46,7 @@ import {
   readFreeVoiceSession,
   type FreeVoiceSessionState,
 } from '@/lib/voice/free-voice-allowance';
+import { assertFreeVoiceAdmitted } from '@/lib/voice/free-voice-program';
 import {
   readVoiceReservation,
   VOICE_INITIAL_BLOCK,
@@ -163,6 +164,14 @@ async function extendOnFreeAllowance(input: {
     );
   }
   try {
+    try {
+      await assertFreeVoiceAdmitted(db, { userId, provider: record.provider });
+    } catch (refusal) {
+      if (refusal instanceof ManagedUsageRequestError) {
+        return voiceUsageErrorResponse(request, refusal, {});
+      }
+      throw refusal;
+    }
     const grant = await grantFreeVoiceSeconds({
       db,
       userId,

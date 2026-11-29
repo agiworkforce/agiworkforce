@@ -271,6 +271,21 @@ export async function settleStreamBilling(input: {
               ...(serverTools.providerMicrousd > 0
                 ? { serverToolMicrousd: serverTools.providerMicrousd }
                 : {}),
+              // The account is not charged for a failed turn, but the provider
+              // billed the tokens it produced: AGI absorbs them, and the Free
+              // budget lines count them.
+              ...(totalTokens > 0
+                ? {
+                    absorbedMicrousd:
+                      LLMCostCalculator.calculateCostMicrousd(
+                        provider,
+                        model,
+                        freeTokenUsage,
+                        undefined,
+                        buildServingRouteId(provider, model),
+                      ) + serverTools.providerMicrousd,
+                  }
+                : {}),
             }
           : {
               tokenMicrousd: LLMCostCalculator.calculateCostMicrousd(

@@ -213,6 +213,7 @@ async function holdFreeWindows(input: {
       provider: E2B_COMPUTE_PROVIDER_ID,
       model: input.model,
       ...(input.conversationId ? { conversationId: input.conversationId } : {}),
+      feature: 'sandbox',
     });
     return begun.ok ? begun.reservation : null;
   }
@@ -220,7 +221,7 @@ async function holdFreeWindows(input: {
     chargeMicrousdForProviderCost(input.providerEstimateMicrousd),
     turn.spend.headroomMicrousd(),
   );
-  if (funded < input.minimumMicrousd || !turn.spend.hold(funded)) return null;
+  if (funded < input.minimumMicrousd || !turn.spend.hold(funded, 'sandbox')) return null;
   const moved = await transferFreeTrialHold({
     parent: turn.reservation,
     requestId: input.requestId,

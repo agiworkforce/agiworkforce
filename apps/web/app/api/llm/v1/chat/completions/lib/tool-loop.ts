@@ -5829,7 +5829,7 @@ export async function* runToolLoop(
   function admitOnFreeTrialWindows(
     spend: FreeTrialToolSpend,
   ): { refusal: ToolLoopToolResult } | { admission: SearchAdmission } {
-    return spend.hold(perplexitySearchMicrousdPerCall())
+    return spend.hold(perplexitySearchMicrousdPerCall(), 'search')
       ? { admission: INCLUDED_SEARCH_ADMISSION }
       : { refusal: { content: searchUnaffordableMessage(), isError: true, unavailable: true } };
   }

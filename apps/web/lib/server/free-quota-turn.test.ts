@@ -69,6 +69,21 @@ const mocks = vi.hoisted(() => ({
   keepsOutOfTraining: vi.fn<(providerId: string) => boolean | null>(() => null),
 }));
 
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  // The Free program's decisions run against Postgres in
+  // free-usage-program.live.test.ts; here the account is in the cohort.
+  freeFeatureAdmission: vi.fn(async () => ({
+    admitted: true,
+    fundingClass: 'provider_promotion',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+    networkDailyMicrousd: null,
+  })),
+}));
 vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
   const actual = await importOriginal<ModelRegistryModule>();
   return {

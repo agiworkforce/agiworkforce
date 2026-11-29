@@ -61,6 +61,7 @@ export async function reserveBackgroundUsage(input: {
       leaseSeconds: input.leaseSeconds,
       provider: input.provider,
       model: input.model,
+      feature: 'background',
     });
     if (!begun.ok) {
       throw new ManagedUsageRequestError(

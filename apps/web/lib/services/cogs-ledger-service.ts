@@ -17,6 +17,7 @@ import { normalizeUsageAttribution, type UsageAttribution } from '@/lib/billing/
 import { normalizePromptStamps } from '@/lib/prompts/prompt-stamp';
 import { trackMeteredCapability } from '@/lib/server/product-analytics';
 import { DOWNLOAD_ALLOWANCE_EXEMPT_KEY } from '@/lib/services/infrastructure-cost';
+import type { FundingClass } from '@/lib/billing/funding-class';
 
 export const COGS_CAPABILITIES = [
   'chat',
@@ -117,6 +118,8 @@ export interface CostEventAttribution extends UsageAttribution {
   cacheHit?: boolean;
   /** What that cache hit did not spend, in microUSD. */
   avoidedCostMicrousd?: number | null;
+  /** Who funds the cost (0441). Left null by a writer that does not know. */
+  fundingClass?: FundingClass | null;
 }
 
 export interface ProviderCostEvent extends CostEventAttribution {
@@ -555,10 +558,10 @@ export async function recordProviderCostEvent(
        reconciliation_status, feature, route_id, surface,
        input_tokens, cached_tokens, output_tokens, reasoning_tokens,
        workload, project_id, session_id, prompt_ids, cache_hit, avoided_cost_microusd,
-       workspace_id
+       workspace_id, funding_class
      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17,
                $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33,
-               $34::text[], $35, $36, $37)
+               $34::text[], $35, $36, $37, $38)
      on conflict (source_ref) do nothing`,
     [
       event.userId ?? null,
@@ -598,6 +601,7 @@ export async function recordProviderCostEvent(
       event.cacheHit === true,
       nonNegativeInt(event.avoidedCostMicrousd),
       event.workspaceId ?? null,
+      event.fundingClass ?? null,
     ],
   );
 
@@ -864,6 +868,8 @@ export async function recordSettledProviderCost(
     model?: string | null;
     routeId?: string | null;
     actualCostCents: number;
+    /** What the customer was charged, when it is not the cost (Free pays nothing). */
+    billedCents?: number;
     sourceRef: string;
     taskOutcome?: CogsTaskOutcome;
     taskRef?: string | null;
@@ -931,7 +937,8 @@ export async function recordSettledProviderCost(
         unitBasis,
         units,
         providerCostCents: input.actualCostCents,
-        billedCents: input.taskOutcome === 'undelivered' ? 0 : input.actualCostCents,
+        billedCents:
+          input.billedCents ?? (input.taskOutcome === 'undelivered' ? 0 : input.actualCostCents),
         sourceRef: input.sourceRef,
         taskOutcome: input.taskOutcome ?? 'delivered',
         taskRef: input.taskRef ?? null,
@@ -949,6 +956,7 @@ export async function recordSettledProviderCost(
         projectId: input.projectId ?? null,
         sessionId: input.sessionId ?? null,
         promptIds: input.promptIds ?? null,
+        fundingClass: input.fundingClass ?? null,
         inputTokens: input.inputTokens ?? chatTokens?.promptTokens ?? null,
         cachedTokens: input.cachedTokens ?? chatTokens?.cacheReadTokens ?? null,
         outputTokens: input.outputTokens ?? chatTokens?.completionTokens ?? null,
@@ -1033,6 +1041,59 @@ export async function summarizeCogs(
     absorbedProviderCostCents: numberFrom(row?.absorbed_provider_cost_cents),
     uncollectedCents: numberFrom(row?.uncollected_cents),
   };
+}
+
+export interface CogsFundingClassLine {
+  /** A funding class, or 'unclassified' for rows no writer attributed. */
+  fundingClass: FundingClass | 'unclassified';
+  providerCostCents: number;
+  providerEstimatedCostMicrousd: number;
+  billedCents: number;
+  customerCanonicalMicrousd: number;
+  /** As cogs_summary (0430): provider cost of undelivered rows. */
+  absorbedProviderCostCents: number;
+  absorbedProviderEstimatedCostMicrousd: number;
+  uncollectedCents: number;
+  events: number;
+}
+
+/**
+ * The period's cost of goods split by who funds it (0441), beside
+ * `summarizeCogs`. Free model calls are worth fractions of a cent, so the
+ * microUSD estimate is the column to read for them.
+ */
+export async function summarizeCogsByFundingClass(
+  periodStart: Date,
+  periodEnd: Date,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<CogsFundingClassLine[]> {
+  const rows = await db.query<{
+    funding_class: string;
+    provider_cost_cents: number | string | null;
+    provider_estimated_cost_microusd: number | string | null;
+    billed_cents: number | string | null;
+    customer_canonical_microusd: number | string | null;
+    absorbed_provider_cost_cents: number | string | null;
+    absorbed_provider_estimated_cost_microusd: number | string | null;
+    uncollected_cents: number | string | null;
+    events: number | string | null;
+  }>('select * from public.cogs_funding_class_breakdown($1, $2)', [
+    periodStart.toISOString(),
+    periodEnd.toISOString(),
+  ]);
+  return rows.map((row) => ({
+    fundingClass: row.funding_class as FundingClass | 'unclassified',
+    providerCostCents: numberFrom(row.provider_cost_cents),
+    providerEstimatedCostMicrousd: numberFrom(row.provider_estimated_cost_microusd),
+    billedCents: numberFrom(row.billed_cents),
+    customerCanonicalMicrousd: numberFrom(row.customer_canonical_microusd),
+    absorbedProviderCostCents: numberFrom(row.absorbed_provider_cost_cents),
+    absorbedProviderEstimatedCostMicrousd: numberFrom(
+      row.absorbed_provider_estimated_cost_microusd,
+    ),
+    uncollectedCents: numberFrom(row.uncollected_cents),
+    events: numberFrom(row.events),
+  }));
 }
 
 export const MANAGED_USAGE_COST_SOURCE_PREFIX = 'managed_usage:';

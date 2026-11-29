@@ -1,5 +1,9 @@
 import 'server-only';
 import { conversationInstructionBlock } from '@/lib/prompts/conversation-instructions';
+import {
+  freeFeatureAdmission,
+  freeUsageRefusalMessage,
+} from '@/lib/early-access/free-usage-program';
 
 import { createHash } from 'node:crypto';
 import { NextResponse, after, type NextRequest } from 'next/server';
@@ -1186,6 +1190,23 @@ export async function serveFreeQuotaTurn(
     payload: JSON.stringify(messages),
   });
   if (egress) return egress;
+
+  // Provider-funded pools still sit inside the Free program: outside the
+  // cohort under the waitlist default, or with chat or this provider switched
+  // off, the pool is not served.
+  const program = await freeFeatureAdmission(scoped.db, {
+    userId: scoped.userId,
+    provider: String(offering.provider),
+    feature: 'chat',
+    routeClass: 'provider_pool',
+  });
+  if (!program.admitted) {
+    return policyRefusal(
+      freeUsageRefusalMessage(program.reason, program.resetAt),
+      'free_trial_token_budget_reached',
+      429,
+    );
+  }
 
   const userPersistence = await persistFreeOfferingUser({
     db: scoped.db,

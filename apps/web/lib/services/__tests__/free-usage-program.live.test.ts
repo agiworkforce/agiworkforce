@@ -1,0 +1,601 @@
+// @vitest-environment node
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+
+/**
+ * The Free funding path against PostgreSQL, through the real service code.
+ * The database must hold the migration chain through 0441 and be a local
+ * disposable one whose name ends in _test; rows are committed (concurrency
+ * needs separate connections), and each case truncates what it wrote.
+ */
+const connectionString = process.env['AGI_EARLY_ACCESS_TEST_DATABASE_URL'];
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+if (connectionString) {
+  const address = new URL(connectionString);
+  if (!LOCAL_HOSTS.has(address.hostname) || !/^\/[a-z0-9_]+_test$/.test(address.pathname)) {
+    throw new Error('The early-access fixture runs only against a local database ending in _test.');
+  }
+}
+
+let serviceDb: DatabaseAdapter;
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/server/neon-db', () => ({
+  getNeonDb: () => serviceDb,
+  getNeonChatDb: () => serviceDb,
+}));
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/services/cogs-ledger-service')>();
+  return {
+    ...actual,
+    recordSettledProviderCost: (input: Parameters<typeof actual.recordSettledProviderCost>[0]) =>
+      actual.recordSettledProviderCost({ ...input, db: serviceDb }),
+  };
+});
+
+const { beginFreeTrialRequest, settleFreeTrialRequest, estimateFreeTurnHoldMicrousd } =
+  await import('@/lib/services/free-trial-service');
+const { reserveBackgroundUsage } = await import('@/lib/services/background-usage-lease');
+const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
+const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
+const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
+const { withPlanBreakerAllowance } = await import('@/lib/server/plan-spend-breaker');
+
+const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
+const { getModelMetadataById } = await import('@agiworkforce/types');
+
+const OLD_ACCOUNT = 'ea-existing-0001';
+const MODEL = FREE_TRIAL_MODEL;
+const PROVIDER = getModelMetadataById(MODEL)?.provider ?? 'openai';
+const TURN_REQUEST = {
+  model: MODEL,
+  messages: [{ role: 'user', content: 'hello' }],
+  max_tokens: 8192,
+};
+
+function titleLease(key: string) {
+  return reserveBackgroundUsage({
+    db: serviceDb,
+    userId: OLD_ACCOUNT,
+    organizationId: null,
+    planTier: 'free',
+    idempotencyKey: key,
+    requestHash: 'c'.repeat(64),
+    provider: PROVIDER,
+    model: MODEL,
+    estimatedPromptTokens: 2_000,
+    maxOutputTokens: 64,
+    leaseSeconds: 120,
+  });
+}
+
+function scoped(userId: string): DatabaseAdapter {
+  return createClaimedUserScopedDb(serviceDb, { userId, organizationId: null });
+}
+
+async function makeAccounts(prefix: string, count: number, existing: boolean): Promise<string[]> {
+  const ids = Array.from(
+    { length: count },
+    (_, index) => `${prefix}-${String(index).padStart(4, '0')}`,
+  );
+  await serviceDb.execute(
+    `insert into public.profiles (id, created_at)
+     select id, now() + case when $2 then interval '-30 days' else interval '0 days' end
+       from unnest($1::text[]) as id
+     on conflict (id) do update set created_at = excluded.created_at`,
+    [ids, existing],
+  );
+  return ids;
+}
+
+async function payingAccounts(prefix: string, count: number): Promise<string[]> {
+  const ids = await makeAccounts(prefix, count, true);
+  await serviceDb.execute(
+    `insert into public.subscriptions (user_id, plan_tier, status)
+     select id, 'pro', 'active' from unnest($1::text[]) id
+     on conflict (user_id) do update set plan_tier = 'pro', status = 'active'`,
+    [ids],
+  );
+  return ids;
+}
+
+/** One paid admission through the hook, bound exactly as the service binds it. */
+function admitPaid(userId: string, key: string, estimate: number, dailyMax: number) {
+  const bound = withPlanBreakerAllowance(
+    `select * from public.managed_usage_platform_admission_microusd(
+       $1::text, $2::text, null, 'reserve', $3::bigint, false, false)`,
+    [userId, key, estimate],
+    dailyMax,
+  );
+  return scoped(userId).query<{ decision: string | null; error_code: string | null }>(
+    bound.sql,
+    bound.params,
+  );
+}
+
+async function planCommitted(): Promise<string | undefined> {
+  const [row] = await serviceDb.query<{ committed: string }>(
+    `select committed_microusd::text as committed
+       from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
+  );
+  return row?.committed;
+}
+
+async function counters(): Promise<Record<string, { held: number; spent: number }>> {
+  const rows = await serviceDb.query<{ line_id: string; held: string; spent: string }>(
+    `select line_id, sum(held_microusd)::text as held, sum(spent_microusd)::text as spent
+       from public.free_usage_budget_counters
+      where period_start >= (now() at time zone 'UTC')::date - 31
+      group by line_id`,
+  );
+  return Object.fromEntries(
+    rows.map((row) => [row.line_id, { held: Number(row.held), spent: Number(row.spent) }]),
+  );
+}
+
+function begin(userId: string, requestId: string, estimatedMicrousd?: number) {
+  return beginFreeTrialRequest({
+    userId,
+    requestId,
+    ...(estimatedMicrousd === undefined ? {} : { estimatedMicrousd }),
+    leaseSeconds: 900,
+    provider: PROVIDER,
+    model: MODEL,
+  });
+}
+
+async function resetFixture(): Promise<void> {
+  await serviceDb.execute(
+    `truncate public.managed_usage_plan_daily_spend, public.managed_usage_plan_breaker_holds,
+              public.managed_usage_plan_daily_accounts, public.subscriptions,
+              public.managed_usage_requests,
+              public.managed_usage_plan_breaker_alerts,
+              public.free_daily_usage_reservations, public.free_usage_budget_counters,
+              public.free_usage_budget_alerts, public.free_usage_external_spend,
+              public.early_access_cohort_members, public.early_access_codes,
+              public.website_auto_economy_trial_usage cascade`,
+  );
+  await serviceDb.execute(
+    `delete from public.provider_cost_events
+      where source_ref like 'free_trial%' or user_id like 'ea-%'`,
+  );
+  await serviceDb.execute(
+    `update public.free_usage_controls
+        set cohort_enabled = true, cohort_max_accounts = 20,
+            cohort_ends_at = '2027-01-01T00:00:00Z', member_term_days = 60,
+            existing_accounts_before = now() - interval '1 day',
+            outside_cohort_mode = null, disabled_providers = '{}', disabled_features = '{}',
+            provisional_five_hour_microusd = null, provisional_weekly_microusd = null,
+            provisional_monthly_microusd = null`,
+  );
+  await serviceDb.execute(
+    `update public.free_usage_budget_lines set limit_microusd = case id
+        when 'early_access_credit_month' then 180000000
+        when 'early_access_cash_month' then 25000000
+        when 'early_access_all_day' then 6000000
+        else 0 end, active = true`,
+  );
+  await serviceDb.execute(
+    `insert into public.managed_usage_plan_breakers
+       (plan_tier, trip_margin, expected_share, alert_multiple)
+     values ('*', 1.5, 0.25, 2)
+     on conflict (plan_tier) do update set trip_margin = 1.5, expected_share = 0.25,
+       alert_multiple = 2`,
+  );
+  await serviceDb.execute(`delete from public.managed_usage_plan_breakers where plan_tier <> '*'`);
+  await serviceDb.execute(
+    `insert into public.profiles (id, created_at) values ($1, now() - interval '30 days')
+     on conflict (id) do update set created_at = excluded.created_at`,
+    [OLD_ACCOUNT],
+  );
+}
+
+// llm-guardrail-allow: requires a local disposable _test database at 0441; each case truncates its rows.
+describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
+  beforeAll(() => {
+    serviceDb = createDatabaseClient({
+      provider: 'postgres',
+      connectionString: connectionString!,
+      poolSize: 40,
+      statementTimeoutMs: 30_000,
+    });
+  });
+  afterAll(async () => {
+    await serviceDb?.dispose();
+  });
+  beforeEach(resetFixture);
+
+  it('a turn that holds the whole window starves a concurrent title call', async () => {
+    // The call shape request-processor used before the hold was sized.
+    const turn = await beginFreeTrialRequest({
+      userId: OLD_ACCOUNT,
+      requestId: 'turn-whole-0001',
+      leaseSeconds: 900,
+      provider: PROVIDER,
+      model: MODEL,
+    });
+    expect(turn.ok).toBe(true);
+    await expect(titleLease('title-whole-0001-aaaa')).rejects.toThrow(
+      'The Free usage windows cannot cover this call.',
+    );
+  });
+
+  it('lets a title call run while a chat turn is open', async () => {
+    const turn = await beginFreeTrialRequest({
+      userId: OLD_ACCOUNT,
+      requestId: 'turn-open-0001',
+      ...estimateFreeTurnHoldMicrousd({
+        provider: PROVIDER,
+        model: MODEL,
+        request: TURN_REQUEST,
+        priorCostMicrousd: 0,
+      }),
+      leaseSeconds: 900,
+      provider: PROVIDER,
+      model: MODEL,
+    });
+    expect(turn.ok).toBe(true);
+
+    await expect(titleLease('title-open-0001-aaaa')).resolves.toBeTruthy();
+  });
+
+  it('keeps a turn hold an upper bound on what it records', async () => {
+    const turn = await beginFreeTrialRequest({
+      userId: OLD_ACCOUNT,
+      requestId: 'turn-bound-0001',
+      ...estimateFreeTurnHoldMicrousd({
+        provider: PROVIDER,
+        model: MODEL,
+        request: TURN_REQUEST,
+        priorCostMicrousd: 0,
+      }),
+      leaseSeconds: 900,
+      provider: PROVIDER,
+      model: MODEL,
+    });
+    if (!turn.ok) throw new Error('turn refused');
+    const settled = await settleFreeTrialRequest({
+      reservation: turn.reservation,
+      outcome: 'completed',
+      provider: PROVIDER,
+      model: MODEL,
+      usage: { promptTokens: 10_000_000, completionTokens: 1_000_000, totalTokens: 11_000_000 },
+      cost: { tokenMicrousd: 10_000_000, toolMicrousd: 0 },
+    });
+    expect(settled).toBe(turn.reservation.reservedMicrousd);
+  });
+  it('never lets concurrent accounts hold past the global daily line', async () => {
+    const LIMIT = 60_000;
+    const HOLD = 7_000;
+    await serviceDb.execute(
+      `update public.free_usage_budget_lines set limit_microusd = $1 where id = 'early_access_all_day'`,
+      [LIMIT],
+    );
+    const accounts = await makeAccounts('ea-crowd', 40, true);
+    const attempts = accounts.flatMap((userId) =>
+      [0, 1, 2].map((turn) => begin(userId, `crowd-${userId}-${turn}`, HOLD)),
+    );
+    const results = await Promise.all(attempts);
+    const admitted = results.filter((result) => result.ok);
+    const refused = results.filter((result) => !result.ok);
+    const held = admitted.reduce(
+      (sum, result) => sum + (result.ok ? result.reservation.reservedMicrousd : 0),
+      0,
+    );
+    expect(held).toBeLessThanOrEqual(LIMIT);
+    expect(admitted.length).toBe(Math.floor(LIMIT / HOLD));
+    expect(refused.length).toBe(results.length - admitted.length);
+    expect(
+      refused.every(
+        (result) =>
+          !result.ok && result.code === 'program_refused' && result.reason === 'budget_exhausted',
+      ),
+    ).toBe(true);
+
+    const [rows] = await serviceDb.query<{ total: string }>(
+      `select coalesce(sum(reserved_microusd), 0)::text as total
+         from public.free_daily_usage_reservations where settled_at is null`,
+    );
+    expect((await counters())['early_access_all_day']).toEqual({
+      held: Number(rows?.total),
+      spent: 0,
+    });
+
+    await Promise.all(
+      admitted.map((result) =>
+        result.ok
+          ? settleFreeTrialRequest({
+              reservation: result.reservation,
+              outcome: 'completed',
+              provider: PROVIDER,
+              model: MODEL,
+              usage: { promptTokens: 1_000, completionTokens: 100, totalTokens: 1_100 },
+              cost: { tokenMicrousd: 150, toolMicrousd: 100 },
+            })
+          : null,
+      ),
+    );
+    const settled = await counters();
+    expect(settled['early_access_all_day']).toEqual({ held: 0, spent: admitted.length * 250 });
+    expect(settled['early_access_cash_month']?.spent).toBe(admitted.length * 100);
+    expect(settled['early_access_credit_month']?.spent).toBe(admitted.length * 150);
+  });
+
+  it('fills the cohort cap exactly under concurrent code redemptions', async () => {
+    const accounts = await makeAccounts('ea-invitee', 30, false);
+    await serviceDb.execute(
+      `insert into public.early_access_codes (code_sha256, max_redemptions)
+       values (encode(sha256(convert_to('fixture-code', 'UTF8')), 'hex'), 100)`,
+    );
+    const results = await Promise.all(
+      accounts.map((userId) =>
+        scoped(userId).query<{ enrolled: boolean; error: string | null }>(
+          `select * from public.early_access_redeem_code($1, 'Fixture-Code')`,
+          [userId],
+        ),
+      ),
+    );
+    const enrolled = results.filter(([row]) => row?.enrolled && row.error === null).length;
+    expect(enrolled).toBe(20);
+    expect(results.filter(([row]) => row?.error === 'cohort_full').length).toBe(10);
+    const [code] = await serviceDb.query<{ redemptions: number }>(
+      `select redemptions from public.early_access_codes`,
+    );
+    expect(code?.redemptions).toBe(20);
+    await expect(
+      scoped(accounts[0]!).query(
+        `select * from public.early_access_redeem_code($1, 'fixture-code')`,
+        [accounts[1]],
+      ),
+    ).rejects.toThrow(/another account/);
+  });
+
+  it('keeps accounts outside the cohort off managed usage under the default mode', async () => {
+    const [stranger] = await makeAccounts('ea-stranger', 1, false);
+    const refused = await begin(stranger!, 'stranger-0001', 5_000);
+    expect(refused).toMatchObject({ ok: false, code: 'program_refused', reason: 'waitlist' });
+
+    await serviceDb.execute(
+      `update public.free_usage_controls set outside_cohort_mode = 'provisional_free',
+         provisional_five_hour_microusd = 25000, provisional_weekly_microusd = 125000,
+         provisional_monthly_microusd = 250000`,
+    );
+    const unfunded = await begin(stranger!, 'stranger-0002', 5_000);
+    expect(unfunded).toMatchObject({ ok: false, reason: 'public_budget_exhausted' });
+
+    await serviceDb.execute(
+      `update public.free_usage_budget_lines set limit_microusd = 50000000 where id = 'public_free_all_day'`,
+    );
+    const admitted = await begin(stranger!, 'stranger-0003', 20_000);
+    expect(admitted.ok).toBe(true);
+    if (!admitted.ok) return;
+    expect(admitted.reservation.fundingClass).toBe('public_free');
+    // The provisional 5-hour window, not the cohort's, now bounds the account.
+    expect(await begin(stranger!, 'stranger-0004', 10_000)).toMatchObject({
+      ok: false,
+      code: 'budget_reached',
+    });
+  });
+
+  it('applies every kill switch on the next request', async () => {
+    const first = await begin(OLD_ACCOUNT, 'switch-0001', 5_000);
+    expect(first.ok).toBe(true);
+
+    await serviceDb.execute(
+      `update public.free_usage_controls set disabled_providers = array[$1]`,
+      [PROVIDER],
+    );
+    expect(await begin(OLD_ACCOUNT, 'switch-0002', 5_000)).toMatchObject({
+      ok: false,
+      reason: 'provider_paused',
+    });
+
+    await serviceDb.execute(
+      `update public.free_usage_controls set disabled_providers = '{}', disabled_features = '{background}'`,
+    );
+    await expect(titleLease('title-switch-0001-aaa')).rejects.toThrow();
+    const chat = await begin(OLD_ACCOUNT, 'switch-0003', 5_000);
+    expect(chat.ok).toBe(true);
+    if (chat.ok) expect(chat.reservation.disabledFeatures).toEqual(['background']);
+
+    await serviceDb.execute(
+      `update public.free_usage_controls set disabled_features = '{}', cohort_enabled = false`,
+    );
+    expect(await begin(OLD_ACCOUNT, 'switch-0004', 5_000)).toMatchObject({
+      ok: false,
+      reason: 'cohort_paused',
+    });
+  });
+
+  it('moves an account out of the cohort when its term or the cohort ends', async () => {
+    expect((await begin(OLD_ACCOUNT, 'term-0001', 5_000)).ok).toBe(true);
+    await serviceDb.execute(
+      `update public.early_access_cohort_members
+          set enrolled_at = now() - interval '61 days', expires_at = now() - interval '1 day'`,
+    );
+    const expired = await begin(OLD_ACCOUNT, 'term-0002', 5_000);
+    expect(expired).toMatchObject({ ok: false, reason: 'member_expired' });
+    if (!expired.ok) expect(expired.resetAt).not.toBeNull();
+
+    await serviceDb.execute(
+      `update public.early_access_cohort_members set expires_at = now() + interval '30 days'`,
+    );
+    await serviceDb.execute(
+      `update public.free_usage_controls set cohort_ends_at = now() - interval '1 minute'`,
+    );
+    expect(await begin(OLD_ACCOUNT, 'term-0003', 5_000)).toMatchObject({
+      ok: false,
+      reason: 'cohort_ended',
+    });
+  });
+
+  it('records a Free model call in the cost ledger under its funding class', async () => {
+    const turn = await begin(OLD_ACCOUNT, 'cogs-0001', 5_000);
+    if (!turn.ok) throw new Error('turn refused');
+    await settleFreeTrialRequest({
+      reservation: turn.reservation,
+      outcome: 'completed',
+      provider: PROVIDER,
+      model: MODEL,
+      usage: { promptTokens: 1_000, completionTokens: 100, totalTokens: 1_100 },
+      cost: { tokenMicrousd: 150, toolMicrousd: 0 },
+    });
+    const [row] = await serviceDb.query<{
+      funding_class: string;
+      billed_cents: number;
+      provider_estimated_cost_microusd: string;
+    }>(
+      `select funding_class, billed_cents, provider_estimated_cost_microusd::text
+         from public.provider_cost_events where source_ref = $1`,
+      [`free_trial:${OLD_ACCOUNT}:cogs-0001`],
+    );
+    expect(row).toEqual({
+      funding_class: 'early_access',
+      billed_cents: 0,
+      provider_estimated_cost_microusd: '150',
+    });
+    const lines = await summarizeCogsByFundingClass(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 60_000),
+      serviceDb,
+    );
+    expect(lines.find((line) => line.fundingClass === 'early_access')).toMatchObject({
+      providerEstimatedCostMicrousd: 150,
+      events: 1,
+    });
+  });
+
+  it('admits a plan whose every account spends its full weekly allowance in one day', async () => {
+    const WEEKLY = 2_500_000;
+    const payers = await payingAccounts('ea-full', 12);
+    const results = await Promise.all(
+      payers.map((userId) => admitPaid(userId, `full-${userId}`, WEEKLY, WEEKLY)),
+    );
+    expect(results.every((rows) => rows.length === 0)).toBe(true);
+    expect(await planCommitted()).toBe(String(12 * WEEKLY));
+  });
+
+  it('trips when a plan spends twice what its accounts can legitimately spend, and alerts first', async () => {
+    const WEEKLY = 2_500_000;
+    const payers = await payingAccounts('ea-leak', 12);
+    const first = await Promise.all(
+      payers.map((userId) => admitPaid(userId, `leak-a-${userId}`, WEEKLY, WEEKLY)),
+    );
+    expect(first.every((rows) => rows.length === 0)).toBe(true);
+    const second = await Promise.all(
+      payers.map((userId) => admitPaid(userId, `leak-b-${userId}`, WEEKLY, WEEKLY)),
+    );
+    const refused = second.filter(
+      (rows) => rows[0]?.error_code === 'PLATFORM_DAILY_LIMIT_REACHED',
+    ).length;
+    // 1.5 x 12 accounts x the weekly cap admits six more holds and no more.
+    expect(second.length - refused).toBe(6);
+    expect(Number(await planCommitted())).toBeLessThanOrEqual(1.5 * 12 * WEEKLY);
+    const alerts = await serviceDb.query<{ kind: string }>(
+      `select kind from public.managed_usage_plan_breaker_alerts order by kind`,
+    );
+    expect(alerts.map((row) => row.kind)).toEqual(['alert', 'trip']);
+  });
+
+  it('does not count customer-paid extra usage, and refuses a reservation without its bound', async () => {
+    const [payer] = await payingAccounts('ea-overage', 1);
+    const overage = await scoped(payer!).query(
+      `select * from public.managed_usage_platform_admission_microusd(
+         $1, 'overage-1', null, 'extra_usage', 900000000, true, false)`,
+      [payer],
+    );
+    expect(overage).toEqual([]);
+    expect(await planCommitted()).toBeUndefined();
+    const unbound = await scoped(payer!).query<{ error_code: string }>(
+      `select * from public.managed_usage_platform_admission_microusd(
+         $1, 'unbound-1', null, 'reserve', 1000, false, false)`,
+      [payer],
+    );
+    expect(unbound[0]?.error_code).toBe('PLATFORM_BREAKER_UNCONFIGURED');
+  });
+
+  it('sums what AGI pays: estimates leave on completion, cost and absorbed rows add', async () => {
+    const [payer] = await payingAccounts('ea-cost', 1);
+    expect(await admitPaid(payer!, `cost-${payer}`, 3_000, 2_500_000)).toEqual([]);
+    await serviceDb.execute(
+      `insert into public.managed_usage_requests
+         (user_id, idempotency_key, request_hash, provider, model, estimated_cost_cents,
+          lease_token, lease_expires_at, status, estimated_cost_microusd)
+       values ($1, $2, $3, 'openai', 'fixture', 1, 'lease', now() + interval '1 hour', 'reserved', 3000)`,
+      [payer, `cost-${payer}`, 'd'.repeat(64)],
+    );
+    await serviceDb.execute(
+      `update public.managed_usage_requests set status = 'completed', actual_cost_microusd = 500
+        where user_id = $1`,
+      [payer],
+    );
+    expect(await planCommitted()).toBe('0');
+    const { recordSettledProviderCost } = await import('@/lib/services/cogs-ledger-service');
+    const costRow = (sourceRef: string, providerMicrousd: number, delivered: boolean) =>
+      recordSettledProviderCost({
+        userId: payer!,
+        organizationId: null,
+        provider: 'openai',
+        model: MODEL,
+        actualCostCents: 0,
+        providerEstimatedCostMicrousd: providerMicrousd,
+        ...(delivered ? {} : { customerCanonicalMicrousd: 0, billedCents: 0 }),
+        sourceRef,
+        taskOutcome: delivered ? 'delivered' : 'undelivered',
+        usage: { operation: 'chat' },
+        db: serviceDb,
+      });
+    await costRow(`managed_usage:${payer}:cost-${payer}:${'d'.repeat(64)}`, 700, true);
+    expect(await planCommitted()).toBe('700');
+    await costRow(`absorbed_managed_usage:${payer}:turn-failed:${'e'.repeat(64)}`, 300, false);
+    expect(await planCommitted()).toBe('1000');
+  });
+
+  it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
+    const turn = await begin(OLD_ACCOUNT, 'absorbed-0001', 5_000);
+    if (!turn.ok) throw new Error('turn refused');
+    await settleFreeTrialRequest({
+      reservation: turn.reservation,
+      outcome: 'failed',
+      attempt: { outcome: 'failed', errorClass: 'upstream_error' },
+      provider: PROVIDER,
+      model: MODEL,
+      usage: { promptTokens: 1_000, completionTokens: 100, totalTokens: 1_100 },
+      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 400 },
+    });
+    const [row] = await serviceDb.query<{ actual: string; absorbed: string }>(
+      `select actual_cost_microusd::text as actual, absorbed_cost_microusd::text as absorbed
+         from public.free_daily_usage_reservations where request_id = 'absorbed-0001'`,
+    );
+    expect(row).toEqual({ actual: '0', absorbed: '400' });
+    expect((await counters())['early_access_all_day']).toEqual({ held: 0, spent: 400 });
+    const lines = await summarizeCogsByFundingClass(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 60_000),
+      serviceDb,
+    );
+    expect(lines.find((line) => line.fundingClass === 'early_access')).toMatchObject({
+      absorbedProviderEstimatedCostMicrousd: 400,
+      billedCents: 0,
+    });
+  });
+  it('counts settled Free voice once against the budget, from a sweep with no claim', async () => {
+    expect((await begin(OLD_ACCOUNT, 'voice-enrol-0001', 5_000)).ok).toBe(true);
+    const spend = {
+      userId: OLD_ACCOUNT,
+      provider: PROVIDER,
+      providerCostMicrousd: 900,
+      sourceRef: `free_voice_allowance:${OLD_ACCOUNT}:session-1`,
+    };
+    await expect(recordFreeVoiceSpend(spend)).resolves.toBe('early_access');
+    await expect(recordFreeVoiceSpend(spend)).resolves.toBeNull();
+    const day = (await counters())['early_access_all_day'];
+    expect(day?.spent).toBe(900);
+  });
+
+  it('rejects a feature switch the program does not know', async () => {
+    await expect(
+      serviceDb.execute(`update public.free_usage_controls set disabled_features = '{serch}'`),
+    ).rejects.toThrow(/disabled_features_known/);
+  });
+});
