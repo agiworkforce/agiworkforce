@@ -2103,19 +2103,19 @@ export type ProcessedRequest = {
   movedReason?: string;
   fallbackModels?: string[];
   fallbackRoutes?: readonly FailoverRoute[];
+  /**
+   * The provider route the person pinned for this conversation. Failover never
+   * leaves it: when it cannot serve, that failure is the turn's answer.
+   */
+  pinnedRouteId?: string;
+  /** The route admission chose for the first attempt, which a same-route retry repeats. */
+  admittedRouteId?: string;
   servingHarnessId?: string;
   /**
    * The workspace model policy snapshot this request was admitted against,
    * read ONCE by the processor and carried on the request so every later hop
-   * answers to the same row.
-   *
-   * `managed-failover.ts`'s OpenRouter route-retry is not drawn from
-   * `fallbackModels`, so the policy filtering applied to that plan does not
-   * govern it; it needs the snapshot itself, which `route.ts` passes to
-   * `createFailoverPlan` from here.
-   *
-   * `null` means UNGOVERNED, matching the evaluator's contract: personal
-   * scope or no policy row.
+   * answers to the same row. `null` means UNGOVERNED, matching the evaluator's
+   * contract: personal scope or no policy row.
    */
   modelPolicy?: ModelAccessPolicy | null;
   zeroDataRetentionOnly?: boolean;
@@ -7993,11 +7993,13 @@ async function processAdmittedRequest(
     ...(movedFromModel && movedReason ? { movedReason } : {}),
     fallbackModels: failoverRoutes.map((route) => route.modelKey),
     fallbackRoutes: failoverRoutes,
+    ...(ownership.selectedRouteId ? { pinnedRouteId: ownership.selectedRouteId } : {}),
+    admittedRouteId: routeDecision.routeId,
     servingHarnessId: routeDecision.harnessId,
     ...(freeLanePlan ? { freeLane: freeLanePlan, routeLane: ROUTE_LANES.free } : {}),
     workModeResolution,
-    // Carried, not re-read: the OpenRouter route-retry inside managed failover
-    // is outside the plan above and must answer to this same snapshot.
+    // Carried, not re-read: every failover hop is re-admitted against this same
+    // snapshot (`routingPolicy`), which holds it too.
     modelPolicy: workspaceModelPolicy,
     ...(trainingOptOut ? { noTrainingOnly: true } : {}),
     switchedOff,

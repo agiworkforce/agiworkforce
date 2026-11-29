@@ -24,10 +24,8 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
 });
 
 import {
-  canFailoverToOpenRouter,
   dispatchProviderForRoute,
   dispatchProviderForSelectedRoute,
-  failoverMappedModelIds,
   isManagedOpenRouterRoute,
   mappedModelIds,
   openRouterFailoverSlugFor,
@@ -188,60 +186,31 @@ describe('aggregator routing', () => {
   });
 });
 
-describe('OpenRouter failover routes', () => {
-  it('offers the catalog-owned failover route for a directly called provider', () => {
+describe('OpenRouter failover slugs', () => {
+  it('names the catalog-owned OpenRouter slug for a directly called provider', () => {
     const model = requireCatalogModel(
       (candidate) =>
         DIRECT_FAILOVER_PROVIDERS.has(candidate.provider) &&
         isChatModel(candidate) &&
         !!candidate.openRouterSlug,
     );
-    const apiModelId = providerApiModelId(model);
 
-    expect(canFailoverToOpenRouter(model.provider, apiModelId)).toBe(true);
-    expect(openRouterFailoverSlugFor(apiModelId)).toBe(model.openRouterSlug);
+    expect(openRouterFailoverSlugFor(providerApiModelId(model))).toBe(model.openRouterSlug);
   });
 
-  it.each(['openrouter', 'open_router'])('offers none when already on %s', (provider) => {
-    const model = requireCatalogModel(
-      (candidate) =>
-        DIRECT_FAILOVER_PROVIDERS.has(candidate.provider) &&
-        isChatModel(candidate) &&
-        !!candidate.openRouterSlug,
-    );
-    expect(canFailoverToOpenRouter(provider, providerApiModelId(model))).toBe(false);
-  });
-
-  it('offers none without a key', () => {
-    const model = requireCatalogModel(
-      (candidate) =>
-        DIRECT_FAILOVER_PROVIDERS.has(candidate.provider) &&
-        isChatModel(candidate) &&
-        !!candidate.openRouterSlug,
-    );
-    delete process.env['OPENROUTER_API_KEY'];
-    expect(canFailoverToOpenRouter(model.provider, providerApiModelId(model))).toBe(false);
-  });
-
-  it('requires a catalog-owned failover slug for every direct-provider chat model', () => {
-    const directChatModels = listCanonicalModels().filter(
-      (model) => DIRECT_FAILOVER_PROVIDERS.has(model.provider) && isChatModel(model),
-    );
-    const missing = directChatModels
+  it('requires a catalog-owned OpenRouter slug for every direct-provider chat model', () => {
+    const missing = listCanonicalModels()
+      .filter((model) => DIRECT_FAILOVER_PROVIDERS.has(model.provider) && isChatModel(model))
       .filter((model) => !model.openRouterSlug)
       .map(providerApiModelId);
 
     expect(missing, `catalog chat models missing a failover slug: ${missing.join(', ')}`).toEqual(
       [],
     );
-    expect(new Set(failoverMappedModelIds())).toEqual(
-      new Set(directChatModels.map(providerApiModelId)),
-    );
   });
 
   it('never classifies one model as both a permanent route and a failover route', () => {
-    const failoverIds = new Set(failoverMappedModelIds());
-    const both = mappedModelIds().filter((id) => failoverIds.has(id));
+    const both = mappedModelIds().filter((id) => openRouterFailoverSlugFor(id) !== undefined);
     expect(both).toEqual([]);
   });
 });

@@ -63,6 +63,7 @@ export {
   canaryBucket,
   canaryRoutingEnabled,
   developerJurisdictionAllowed,
+  explainRouteAdmission,
   listProfileModelOrder,
   modelDeveloperJurisdiction,
   modelsPastDeprecationDate,

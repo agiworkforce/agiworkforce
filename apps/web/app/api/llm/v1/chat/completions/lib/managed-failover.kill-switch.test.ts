@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { getModelMetadataById } from '@agiworkforce/types';
+import { routeCostsAboveCreditPrice } from '@agiworkforce/routing';
+import { NON_US_VENDOR_TRANSPORTS } from '@agiworkforce/compliance';
 type ScanModule0 = typeof import('./request-processor');
 
 /**
@@ -44,11 +46,17 @@ const NON_CHAT_TYPES: ReadonlySet<string> = new Set([
   'tts',
   'stt',
 ]);
+const EXCLUDED_HOSTS: ReadonlySet<string> = new Set(NON_US_VENDOR_TRANSPORTS);
 const managedRoutes = Object.entries(modelRegistry.routes)
   .filter(
-    ([, route]) =>
+    ([routeId, route]) =>
       route.trustModes.includes('managed_cloud') &&
       route.selectable &&
+      route.availability === 'live' &&
+      route.commercialStatus !== 'blocked' &&
+      route.commercialStatus !== 'experimental_only' &&
+      !EXCLUDED_HOSTS.has(route.provider) &&
+      !routeCostsAboveCreditPrice(routeId) &&
       !NON_CHAT_TYPES.has(getModelMetadataById(route.modelKey)?.modelType ?? 'image'),
   )
   .map(([routeId, route]) => ({ routeId, ...route }));
@@ -99,6 +107,14 @@ function processedRequest(overrides: Partial<ProcessedRequest> = {}): ProcessedR
     fallbackModels: [CLOSED.modelKey, OPEN.modelKey],
     fallbackRoutes: [planned(CLOSED), planned(OPEN)],
     subscriptionTier: 'max',
+    resolvedTaskType: 'simple_chat',
+    routingPolicy: {
+      noTrainingOnly: false,
+      zeroDataRetentionOnly: false,
+      organizationPolicy: null,
+      residencyRegion: null,
+      usOnly: false,
+    },
     llmRequest: {
       model: PRIMARY.modelKey,
       messages: [{ role: 'user', content: 'hi' }],

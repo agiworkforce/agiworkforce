@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 |---|---|---|
 | Adapter yields an error chunk or throws; the first chunk is peeked and mapped to an Error with status, Retry-After and classification. | our servers | adapter-factory.ts:161-182; adapter-errors.ts:36-60 |
 | Same-route retry waits with backoff if the class and budget allow. | our servers | provider-deadlines.ts:198-290 |
-| If still failed, createFailoverPlan.next decides: never-rotate classes stop; free lane re-enters its stage; same-route transient retry; OpenRouter route-retry for the same model; then the next admissible candidate. | our servers | managed-failover.ts:880-994 |
+| If still failed, createFailoverPlan.next decides: never-rotate classes stop (an exhausted provider account may move an unpinned turn to another route of the same model, and Auto once to another model); free lane re-enters its stage; same-route transient retry; then the next planned candidate the turn's policy snapshot still admits. A pinned route is never left, and a turn with no snapshot does not rotate. | our servers | managed-failover.ts (`billingRotationScope`, `hopRefused`) |
 | Each failure is written as a health outcome to the key-value store, which ranking reads next time. | our servers | route.ts:363-387; runtime-state-service.ts:752-760 |
 | If no route is left, the reservation is settled as failed and the error is returned. | our servers | route.ts:1308-1330; route.ts:195-250 |
 
@@ -199,7 +199,7 @@ From reading the code. Not a test result.
 | Rule | What the code does |
 |---|---|
 | Account | Cloud account. |
-| Permissions | Workspace model policy checked for every hop, including the OpenRouter route-retry (managed-failover.ts:734-775). |
+| Permissions | Every hop is re-admitted against the turn's policy snapshot by the routing owner's route rules (workspace policy on developer and transport, ZDR, legal exclusion, region, cost guard, qualification) and the operator kill switches (`explainManagedHopAdmission` in routing-request.ts). The OpenRouter route-retry was removed on 2026-11-29. |
 | Subscription | Plan access re-checked on every candidate (managed-failover.ts:556-562). |
 | Limits and metering | One reservation across all attempts; settled once on the model that served (managed-failover.ts:50-58 comment; route.ts:195). |
 | Feature flags | AGI_ROUTING_OBSERVED_HEALTH on by default; breaker thresholds via AGI_ROUTE_BREAKER_* names. |

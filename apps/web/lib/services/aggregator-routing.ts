@@ -137,16 +137,3 @@ export function openRouterFailoverSlugFor(apiModelId: string): string | undefine
   if (!model || !isOpenRouterFailoverRoute(model)) return undefined;
   return model.openRouterSlug;
 }
-
-export function canFailoverToOpenRouter(providerId: string, apiModelId: string): boolean {
-  if (!process.env['OPENROUTER_API_KEY']) return false;
-  if (providerId === OPEN_ROUTER_DISPATCH_PROVIDER || providerId === OPEN_ROUTER_PROVIDER)
-    return false;
-  return openRouterFailoverSlugFor(apiModelId) !== undefined;
-}
-
-export function failoverMappedModelIds(): readonly string[] {
-  return listCanonicalModels()
-    .filter((model) => isOpenRouterFailoverRoute(model) && model.openRouterSlug)
-    .map(providerApiModelId);
-}

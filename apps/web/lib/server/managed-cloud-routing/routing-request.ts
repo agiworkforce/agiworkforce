@@ -7,7 +7,9 @@ import {
   allowedDeveloperJurisdictions,
   excludedTransportsFor,
 } from '@agiworkforce/compliance';
+import { listManagedRoutesForModel } from '@agiworkforce/types';
 import {
+  explainRouteAdmission,
   modelsPastDeprecationDate,
   observedRouteHealthFromSnapshots,
   resolveAutoRoute,
@@ -20,10 +22,14 @@ import {
   switchedOffForRouting,
   type InferenceSwitchedOff,
 } from '@/lib/feature-flags/inference-kill-switches';
+import { managedCloudDataRegion } from '@/lib/server/data-region';
+import { dispatchProviderForRoute } from '@/lib/services/aggregator-routing';
 import { admittedHarnessIds } from '@/lib/services/gateway-routing';
+import { resolveZeroDataRetentionProviderOverrides } from '@/lib/services/zero-data-retention-provider-overrides';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import type { WebCloudRolloutInputs } from '@/lib/services/model-rollout/rollout-routing-inputs';
 import type { UserRoutingPreferences } from '@/lib/services/user-routing-preferences';
+import type { ManagedCloudPolicySnapshot } from './admission';
 
 export const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
 export const MANAGED_CLOUD_RUNTIME_PROFILE_ID = 'web/cloud-chat';
@@ -264,5 +270,65 @@ export function resolveWebCloudModelRoute(
       noTrainingOnly,
       switchedOff,
     ),
+  );
+}
+
+export interface ManagedHop {
+  modelKey: string;
+  /** The provider the hop dispatches through, as the plan or the adapter names it. */
+  provider: string;
+  routeId?: string | null;
+}
+
+/**
+ * The managed route a hop names: its own id when the plan carried one (null
+ * when that id is not a managed route of the hop's model), otherwise the
+ * managed route of that model that dispatches through `provider`.
+ */
+export function managedRouteIdForHop(hop: ManagedHop): string | null {
+  const routes = listManagedRoutesForModel(hop.modelKey);
+  if (hop.routeId && routes.some((route) => route.routeId === hop.routeId)) return hop.routeId;
+  if (hop.routeId) return null;
+  const provider = hop.provider.toLowerCase();
+  return (
+    routes.find(
+      (route) =>
+        route.provider === provider || dispatchProviderForRoute(route.routeId) === provider,
+    )?.routeId ?? null
+  );
+}
+
+/**
+ * Why a hop that is already chosen, a failover attempt, may not be served,
+ * judged against the turn's own policy snapshot with the same rules admission
+ * applied to the turn. Empty means admitted. A hop the registry cannot name,
+ * or a turn that carries no snapshot, is refused: nothing is served unjudged.
+ */
+export function explainManagedHopAdmission(input: {
+  hop: ManagedHop;
+  policy: ManagedCloudPolicySnapshot | undefined;
+  subscriptionTier: string | undefined;
+  taskType: RoutingTaskType;
+  switchedOff: InferenceSwitchedOff;
+}): readonly string[] {
+  if (!input.policy) return ['the turn carries no policy snapshot to admit a hop against'];
+  const routeId = managedRouteIdForHop(input.hop);
+  if (!routeId) {
+    return [`no managed route serves ${input.hop.modelKey} through ${input.hop.provider}`];
+  }
+  return explainRouteAdmission(
+    routeId,
+    buildManagedCloudRoutingRequest({
+      selection: input.hop.modelKey,
+      subscriptionTier: input.subscriptionTier,
+      taskType: input.taskType,
+      zeroDataRetentionOnly: input.policy.zeroDataRetentionOnly,
+      zeroDataRetentionProviders: resolveZeroDataRetentionProviderOverrides(),
+      organizationPolicy: input.policy.organizationPolicy,
+      homeRegion: managedCloudDataRegion(),
+      residencyRegion: input.policy.residencyRegion,
+      noTrainingOnly: input.policy.noTrainingOnly,
+      switchedOff: input.switchedOff,
+    }),
   );
 }
