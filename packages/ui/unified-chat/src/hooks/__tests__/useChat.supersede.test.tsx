@@ -1,6 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getModelMetadataById, getModelReasoning, listCanonicalModels } from '@agiworkforce/types';
+import {
+  getModelMetadataById,
+  getModelReasoning,
+  isModelLive,
+  listCanonicalModels,
+} from '@agiworkforce/types';
 import type { ChatRuntime, SendMessageOptions, StreamCallback } from '../../lib/runtime';
 import { useFollowUpStore } from '../../queue/followUps';
 import type { ChatMessage, ModelInfo } from '../../lib/types';
@@ -23,6 +28,7 @@ const CONVERSATION_ID = 'conv-supersede';
 
 const catalogModelId =
   listCanonicalModels().find((model) => {
+    if (!isModelLive(model)) return false;
     const reasoning = getModelReasoning(model.id);
     return reasoning.capable && reasoning.canDisableThinking !== false;
   })?.id ?? '';
