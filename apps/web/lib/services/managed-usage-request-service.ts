@@ -20,10 +20,7 @@ import {
 } from '@/lib/server/managed-usage-policy';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
-import {
-  getOrganizationMonthToDateSpendCents,
-  recordSettledProviderCost,
-} from '@/lib/services/cogs-ledger-service';
+import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { normalizeUsageAttribution, type UsageAttribution } from '@/lib/billing/usage-attribution';
 import {
   CreditService,
@@ -31,10 +28,7 @@ import {
   microusdFromLedgerCents,
   type CreditSettlementResult,
 } from '@/lib/services/credit-service';
-import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
-import { readOrganizationPolicy } from '@/lib/services/organization-policy-service';
-import { evaluateOrganizationPolicy } from '@/lib/services/organization-policy-evaluator';
-import { BLOCK_APPEAL_PATH, recordAuditEvent } from '@/lib/security-audit';
+import { BLOCK_APPEAL_PATH } from '@/lib/security-audit';
 import { maybeTriggerAutoReload } from '@/lib/services/auto-reload-service';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
@@ -351,99 +345,6 @@ async function ledgerRecordsSpend(db: DatabaseAdapter): Promise<boolean> {
 /** Test seam: forget the probed ledger schema. */
 export function resetManagedUsageLedgerProbeForTests(): void {
   ledgerSpendProbe = null;
-}
-
-/**
- * The organization whose spend cap binds this turn.
- *
- * The caller's scoped organization is null on a personal-scope request, which
- * the caller selects with `x-agi-organization-id`. A member who has reached the
- * cap could otherwise send that header and keep spending, so an unscoped turn
- * falls back to the funding organization rather than to no cap at all.
- */
-async function resolveSpendCapOrganizationId(
-  db: DatabaseAdapter,
-  organizationId: string | null | undefined,
-  userId: string,
-): Promise<string | null> {
-  if (organizationId) return organizationId;
-  try {
-    return await resolveEnterpriseFundingOrganizationId(db, userId);
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      '[managed-usage] funding organization lookup failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-}
-
-async function assertOrganizationSpendCap(
-  db: DatabaseAdapter,
-  organizationId: string,
-  userId: string,
-): Promise<void> {
-  let policy;
-  try {
-    policy = await readOrganizationPolicy(db, organizationId);
-  } catch (error) {
-    logger.error(
-      { error, organizationId, userId },
-      '[managed-usage] organization policy read failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-
-  if (!policy || policy.monthlySpendCapCents === null) return;
-
-  let monthToDateSpendCents: number;
-  try {
-    monthToDateSpendCents = await getOrganizationMonthToDateSpendCents(organizationId, db);
-  } catch (error) {
-    logger.error(
-      { error, organizationId, userId },
-      '[managed-usage] organization spend lookup failed; billing unavailable',
-    );
-    throw new ManagedUsageRequestError(
-      'Managed usage billing is temporarily unavailable.',
-      503,
-      'billing_unavailable',
-    );
-  }
-
-  const decision = evaluateOrganizationPolicy(policy, {
-    resource: 'spend_cap',
-    monthToDateSpendCents,
-  });
-  if (decision.allowed) return;
-
-  await recordAuditEvent({
-    userId,
-    organizationId,
-    eventType: 'spend_cap_exceeded',
-    outcome: 'denied',
-    severity: 'warning',
-    detail: {
-      resourceType: 'organization_spend_cap',
-      status: 'exceeded',
-      reason: decision.reason,
-    },
-  }).catch((error) => {
-    logger.error(
-      { error, organizationId },
-      '[managed-usage] spend cap audit event could not be recorded',
-    );
-  });
-
-  throw new ManagedUsageRequestError(decision.reason, 402, 'organization_spend_cap_reached');
 }
 
 function reservationError(decision: string): ManagedUsageRequestError {
@@ -840,15 +741,6 @@ export async function reserveManagedUsageRequest(
   const artifactSubjectKey = input.artifactSubject
     ? artifactUsageSubjectKey(input.artifactSubject)
     : null;
-  const spendCapOrganizationId = await resolveSpendCapOrganizationId(
-    input.db,
-    input.organizationId,
-    input.userId,
-  );
-  if (spendCapOrganizationId) {
-    await assertOrganizationSpendCap(input.db, spendCapOrganizationId, input.userId);
-  }
-
   const idempotencyKey = parseManagedUsageIdempotencyKey(input.idempotencyKey);
   const leaseToken = input.leaseToken ?? randomUUID();
   // Before 0429 the parent key would exclude the parent's holds with nothing
@@ -1017,6 +909,26 @@ async function reservedOnUsageCredits(
   }
 }
 
+/**
+ * A step the organization hook (0437) declined is stored with the hook's error
+ * code, and a replay of that step reports it as `declined`. The error code
+ * still names the organization decision, so the replay gets the same answer.
+ */
+const ORGANIZATION_DECISION_BY_ERROR_CODE: ReadonlyMap<string, string> = new Map([
+  ['ORGANIZATION_SPEND_CEILING_REACHED', 'organization_spend_cap'],
+  ['ORGANIZATION_ACTIVATION_LIMIT_REACHED', 'organization_activation_limit'],
+  ['ORGANIZATION_BILLING_RESTRICTED', 'organization_billing_restricted'],
+]);
+
+function providerStepDecision(row: Record<string, unknown>): string {
+  const decision = typeof row['extension_decision'] === 'string' ? row['extension_decision'] : '';
+  const errorCode = typeof row['error_code'] === 'string' ? row['error_code'] : null;
+  if (decision === 'declined' && errorCode) {
+    return ORGANIZATION_DECISION_BY_ERROR_CODE.get(errorCode) ?? decision;
+  }
+  return decision;
+}
+
 export async function reserveManagedUsageProviderStep(
   input: {
     reservation: ManagedUsageRequestReservation;
@@ -1101,7 +1013,7 @@ export async function reserveManagedUsageProviderStep(
         stepParams,
       );
 
-  const decision = typeof row['extension_decision'] === 'string' ? row['extension_decision'] : '';
+  const decision = providerStepDecision(row);
   if (decision !== 'covered' && decision !== 'extended' && decision !== 'already_extended') {
     throw await planLimitRefusal(decision, {
       db: reservation.db,

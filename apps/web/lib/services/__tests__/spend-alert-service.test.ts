@@ -253,10 +253,10 @@ describe('announceSpendCeilingCrossings', () => {
   function ceilingHarness(crossings: Array<Record<string, unknown>>) {
     const h = harness();
     const base = h.query.getMockImplementation()!;
-    h.query.mockImplementation(async (sql: string) => {
+    h.query.mockImplementation((async (sql: string) => {
       if (sql.includes('update public.organization_spend_ceiling_alerts')) return crossings;
       return base(sql);
-    });
+    }) as typeof base);
     return h;
   }
 
