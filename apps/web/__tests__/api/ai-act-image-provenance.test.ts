@@ -7,6 +7,10 @@ type ScanModule2 = typeof import('@/lib/services/managed-usage-request-service')
 type ScanModule3 = typeof import('@/lib/server/image-generation-jobs');
 
 vi.mock('server-only', () => ({}));
+// The request classifier is its own suite's subject; provenance needs an allowed request.
+vi.mock('@/lib/moderation/image-request-classifier', () => ({
+  screenImageRequest: async () => ({ allowed: true, classifierModel: 'fixture-classifier' }),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
