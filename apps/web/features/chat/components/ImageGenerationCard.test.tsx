@@ -701,3 +701,28 @@ describe('ImageGenerationCard load failure', () => {
     expect(screen.getByRole('button', { name: 'More actions' })).toBeVisible();
   });
 });
+
+describe('ImageGenerationCard lightbox', () => {
+  it('opens the finished image full size with Edit and Download, as the leaders do', async () => {
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/generated');
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/generated"
+        isGenerating={false}
+        prompt="A red fox reading a book"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+        onRegenerate={onRegenerate}
+      />,
+    );
+    const image = screen.getByAltText('A red fox reading a book');
+    fireEvent.load(image);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open image' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Image preview' });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download image' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit image' }));
+    expect(screen.queryByRole('dialog', { name: 'Image preview' })).toBeNull();
+  });
+});
