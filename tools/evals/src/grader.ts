@@ -115,9 +115,19 @@ function toNumber(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** A number followed by up to three plain words, such as "36 years" or "2 hours". */
+const NUMBER_WITH_UNIT = /^([-+]?[$€£]?\s*[-+]?\d[\d,]*(?:\.\d+)?\s*%?)(?:\s+[a-z]+){1,3}$/u;
+
+function toNumberAllowingUnit(value: string): number | null {
+  const bare = toNumber(value);
+  if (bare !== null) return bare;
+  const unit = NUMBER_WITH_UNIT.exec(value.trim());
+  return unit?.[1] === undefined ? null : toNumber(unit[1]);
+}
+
 function answerMatches(actual: string, expected: string, tolerance: number | undefined): boolean {
   const expectedNumber = toNumber(expected);
-  const actualNumber = toNumber(actual);
+  const actualNumber = toNumberAllowingUnit(actual);
   if (expectedNumber !== null && actualNumber !== null) {
     return Math.abs(expectedNumber - actualNumber) <= (tolerance ?? 0);
   }
