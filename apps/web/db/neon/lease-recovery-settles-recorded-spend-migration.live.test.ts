@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 /**
  * 0431 against PostgreSQL. The fixture database holds the full chain; each case
@@ -56,6 +57,7 @@ async function recoverTurn(
         [USER],
       );
       await tx.execute(`select set_config('request.jwt.claim.sub', $1, true)`, [USER]);
+      await setPlanBreakerAllowance(tx);
       await tx.query(
         `select * from public.reserve_managed_usage_request_with_limits_microusd(
            $1, $2, $3, 'openai', 'fixture-model', $4, $5, 86400, null, null, null, false)`,
