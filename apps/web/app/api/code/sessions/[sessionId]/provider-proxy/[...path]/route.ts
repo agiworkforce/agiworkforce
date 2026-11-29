@@ -427,6 +427,7 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
 
   const access = await evaluateProviderProxyModelAccess({
     db: input.db,
+    userId: input.userId,
     organizationId: input.organizationId,
     planTier: input.planTier,
     providerId: input.providerId,

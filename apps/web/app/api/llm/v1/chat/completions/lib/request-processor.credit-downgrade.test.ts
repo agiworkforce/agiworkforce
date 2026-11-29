@@ -6,6 +6,7 @@ type ScanModule1 = typeof import('./chat-attachment-hydration');
 type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service');
 type ScanModule3 = typeof import('@/lib/server/user-identity');
 type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service');
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 type PolicyGateModule = typeof import('@/lib/services/organization-policy-gate');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
@@ -20,7 +21,8 @@ const mocks = vi.hoisted(() => ({
   zeroDataRetention: { required: false },
 }));
 
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
     organizationId: null,
     db: { query: mocks.scopedQuery },
