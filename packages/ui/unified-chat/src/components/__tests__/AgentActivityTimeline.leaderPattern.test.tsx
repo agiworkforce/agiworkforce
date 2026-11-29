@@ -276,7 +276,7 @@ describe('the running status line', () => {
 describe('stopped and failed runs', () => {
   it('says a stopped run stopped in words', () => {
     render(<AgentActivityTimeline activity={run({ status: 'cancelled', entries: [FETCH] })} />);
-    expect(summaryLabel().textContent).toBe('Stopped · Fetching vdf.ai');
+    expect(summaryLabel().textContent).toBe('Stopped · Read vdf.ai');
     expect(summaryLabel().className).not.toContain('text-danger-text');
   });
 
