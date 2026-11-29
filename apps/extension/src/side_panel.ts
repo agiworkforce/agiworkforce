@@ -6068,6 +6068,7 @@ const answerFileAccess: AnswerFileAccess = {
 const artifactOutputs = createArtifactOutputs({
   fileAccess: answerFileAccess,
   sandboxOrigin: ARTIFACT_SANDBOX_ORIGIN,
+  requestFix: (prompt) => sendMessage(prompt),
   conversationId: () => _ctx.conversationId,
   webConversationUrl: () => {
     if (_ctx.temporaryChat) return null;

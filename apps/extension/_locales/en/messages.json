@@ -3334,6 +3334,17 @@
     "message": "Starting the preview…",
     "description": "Status while the artifact preview loads"
   },
+  "spArtifactRuntimeError": {
+    "message": "This page hit an error: $MESSAGE$",
+    "description": "Status when an artifact page's script failed while it ran",
+    "placeholders": {
+      "message": { "content": "$1" }
+    }
+  },
+  "spArtifactRuntimeErrorFix": {
+    "message": "Fix",
+    "description": "Button that asks the assistant to fix the artifact error"
+  },
   "spArtifactPreviewFailed": {
     "message": "The preview could not start. Review the source or try again.",
     "description": "Status when the artifact preview reported an error"

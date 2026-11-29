@@ -192,6 +192,34 @@ describe('ArtifactSandboxFrame with a sandbox origin', () => {
     expect(onRenderComplete).not.toHaveBeenCalled();
   });
 
+  it('reports the page’s own runtime error apart from a render failure, once it fits the schema', () => {
+    configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
+    const onRenderError = vi.fn();
+    const onRuntimeError = vi.fn();
+    renderFrame({ onRenderError, onRuntimeError });
+    const frame = screen.getByTestId('frame') as HTMLIFrameElement;
+    const { contentWindow } = stubContentWindow(frame);
+
+    dispatchFromSandbox(contentWindow, { type: 'sandbox-ready' });
+    dispatchFromSandbox(contentWindow, {
+      type: 'runtime-error',
+      message: 'boom',
+      line: 4,
+      count: 2,
+      html: '<p>page</p>',
+    });
+    expect(onRuntimeError).not.toHaveBeenCalled();
+    dispatchFromSandbox(contentWindow, {
+      type: 'runtime-error',
+      message: 'boom',
+      line: 4,
+      count: 2,
+    });
+
+    expect(onRuntimeError).toHaveBeenCalledWith({ message: 'boom', line: 4, count: 2 });
+    expect(onRenderError).not.toHaveBeenCalled();
+  });
+
   it('reports a successful render', () => {
     configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
     const onRenderComplete = vi.fn();

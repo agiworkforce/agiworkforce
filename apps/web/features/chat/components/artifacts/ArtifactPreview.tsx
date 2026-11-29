@@ -60,6 +60,10 @@ import {
 } from 'lucide-react';
 import type { PublishResult } from '@agiworkforce/artifacts';
 import {
+  buildArtifactRuntimeErrorFixRequest,
+  type ArtifactRuntimeError,
+} from '@agiworkforce/types';
+import {
   ARTIFACT_CLOUD_SAVE_MAX_BYTES,
   ARTIFACT_CLOUD_SAVE_REFUSALS,
   ARTIFACT_DRIVE_SAVE_PATH,
@@ -148,6 +152,7 @@ import {
 } from '@agiworkforce/unified-chat/artifact-selection-request';
 import { artifactLineage, buildVersionTimeline, type LineageCandidate } from './artifact-lineage';
 import { ArtifactVersionHistory } from './ArtifactVersionHistory';
+import { ArtifactRuntimeErrorNotice } from './ArtifactRuntimeErrorNotice';
 import { ArtifactChangesView } from './ArtifactChangesView';
 import { classifyArtifactDocument } from './artifact-document-classification';
 import { cn } from '@shared/lib/utils';
@@ -602,6 +607,11 @@ export function ArtifactPreview({
   const [copied, setCopied] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
+  // Held with the payload it was reported for, so a new render starts clean.
+  const [runtimeErrorReport, setRuntimeErrorReport] = useState<{
+    payload: unknown;
+    error: ArtifactRuntimeError;
+  } | null>(null);
   const publicationView = usePublicationView(artifact.id, publicationScope);
   const [publicationPending, setPublicationPending] = useState<{
     view: object;
@@ -978,6 +988,7 @@ export function ArtifactPreview({
     setRenaming(false);
     setCommentDraft(null);
     setRenderError(null);
+    setRuntimeErrorReport(null);
     setPdfError(false);
     setImageError(false);
     setCopied(false);
@@ -1268,6 +1279,15 @@ export function ArtifactPreview({
   const sandboxPayload = useMemo<ArtifactRenderPayload | null>(
     () => (mounted ? buildArtifactRenderPayload(artifact.type, activeContent) : null),
     [mounted, activeContent, artifact.type],
+  );
+
+  const runtimeError =
+    runtimeErrorReport && runtimeErrorReport.payload === sandboxPayload
+      ? runtimeErrorReport.error
+      : null;
+  const reportRuntimeError = useCallback(
+    (error: ArtifactRuntimeError) => setRuntimeErrorReport({ payload: sandboxPayload, error }),
+    [sandboxPayload],
   );
 
   const handleCopy = async () => {
@@ -1841,6 +1861,7 @@ export function ArtifactPreview({
 
   const handleRefresh = () => {
     setRenderError(null);
+    setRuntimeErrorReport(null);
     setPdfError(false);
     setImageError(false);
     setRefreshKey((k) => k + 1);
@@ -2270,6 +2291,20 @@ export function ArtifactPreview({
     },
     [pickerSelection, onRequestEdits, artifact.title, cancelEditRequest],
   );
+
+  const fixRuntimeError = useMemo(() => {
+    if (!runtimeError || !onRequestEdits || !isLatestVersion) return undefined;
+    return () => {
+      const sent = onRequestEdits(
+        buildArtifactRuntimeErrorFixRequest({
+          title: artifact.title || 'Artifact',
+          error: runtimeError,
+        }),
+      );
+      if (sent) setRuntimeErrorReport(null);
+      else toast.error('The fix request was not sent. Try again.');
+    };
+  }, [runtimeError, onRequestEdits, isLatestVersion, artifact.title]);
 
   const replaceImage = useCallback(
     async (selector: string, file: File) => {
@@ -3352,14 +3387,21 @@ export function ArtifactPreview({
             ) : sandboxPayload === null ? (
               <PreviewFrameLoading />
             ) : (
-              <div className="h-full w-full bg-white">
+              <div className="flex h-full w-full flex-col bg-white">
+                {runtimeError ? (
+                  <ArtifactRuntimeErrorNotice
+                    error={runtimeError}
+                    {...(fixRuntimeError ? { onFix: fixRuntimeError } : {})}
+                  />
+                ) : null}
                 <SandboxedIframe
                   payload={sandboxPayload}
                   fallbackSrcDoc={getPreviewHTML()}
                   title={artifact.title || 'Artifact Preview'}
-                  className="h-full w-full border-0"
+                  className="min-h-0 w-full flex-1 border-0"
                   refreshKey={refreshKey + live.refreshKey}
                   onRenderError={(err) => setRenderError(err)}
+                  onRuntimeError={reportRuntimeError}
                   picker={editRequestPicker}
                   {...(live.host ? { runtime: live.host } : {})}
                 />
@@ -3758,14 +3800,23 @@ export function ArtifactPreview({
               ) : sandboxPayload === null ? (
                 <PreviewFrameLoading />
               ) : (
-                <SandboxedIframe
-                  payload={sandboxPayload}
-                  fallbackSrcDoc={getPreviewHTML()}
-                  title={artifact.title || 'Artifact Preview'}
-                  className="h-full w-full border-0"
-                  refreshKey={refreshKey}
-                  onRenderError={setRenderError}
-                />
+                <div className="flex h-full w-full flex-col">
+                  {runtimeError ? (
+                    <ArtifactRuntimeErrorNotice
+                      error={runtimeError}
+                      {...(fixRuntimeError ? { onFix: fixRuntimeError } : {})}
+                    />
+                  ) : null}
+                  <SandboxedIframe
+                    payload={sandboxPayload}
+                    fallbackSrcDoc={getPreviewHTML()}
+                    title={artifact.title || 'Artifact Preview'}
+                    className="min-h-0 w-full flex-1 border-0"
+                    refreshKey={refreshKey}
+                    onRenderError={setRenderError}
+                    onRuntimeError={reportRuntimeError}
+                  />
+                </div>
               )}
             </div>
           </TabsContent>
