@@ -36,6 +36,7 @@ import {
 import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-availability';
 import { useChatStore, type ImageVersion } from '@shared/stores/web-chat-store';
 import { RegionSelector } from './RegionSelector';
+import { ImageLightbox } from './ImageLightbox';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { toast } from 'sonner';
@@ -920,6 +921,7 @@ interface ResultCardProps {
   aspectRatio?: ImageAspectRatio;
   version?: { index: number; total: number; onPrevious: () => void; onNext: () => void };
   onEdit?: () => void;
+  onExpand?: () => void;
   onShare: () => void;
   onKeep?: () => void;
 }
@@ -931,6 +933,7 @@ function ResultCard({
   aspectRatio,
   version,
   onEdit,
+  onExpand,
   onShare,
   onKeep,
 }: ResultCardProps) {
@@ -1021,19 +1024,27 @@ function ResultCard({
             ) : null}
           </div>
         ) : (
-          <img
-            key={`${imageUrl}-${imgAttempt}`}
-            ref={imageRef}
-            src={imageUrl}
-            alt={prompt}
-            className="w-full object-contain"
-            style={{ maxHeight: 420 }}
-            onLoad={() => setLoadedImage(imageUrl)}
-            onError={() => {
-              setFailedImage(imageUrl);
-              setLoadedImage(null);
-            }}
-          />
+          <button
+            type="button"
+            className="block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={onExpand}
+            disabled={!onExpand || !imgLoaded}
+            aria-label="Open image"
+          >
+            <img
+              key={`${imageUrl}-${imgAttempt}`}
+              ref={imageRef}
+              src={imageUrl}
+              alt={prompt}
+              className="w-full object-contain"
+              style={{ maxHeight: 420 }}
+              onLoad={() => setLoadedImage(imageUrl)}
+              onError={() => {
+                setFailedImage(imageUrl);
+                setLoadedImage(null);
+              }}
+            />
+          </button>
         )}
 
         {!imgError && !imgLoaded ? (
@@ -1214,6 +1225,7 @@ export function ImageGenerationCard({
 }: ImageGenerationCardProps) {
   const aspectRatio = requestedAspectRatio ?? '1:1';
   const [showEdit, setShowEdit] = useState(false);
+  const [showLightbox, setShowLightbox] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [keptAssetId, setKeptAssetId] = useState<string | null>(null);
   const inTemporaryChat = useChatStore((state) => {
@@ -1356,6 +1368,7 @@ export function ImageGenerationCard({
             }
           : {})}
         {...(onRegenerate ? { onEdit: () => setShowEdit(true) } : {})}
+        onExpand={() => setShowLightbox(true)}
         onShare={() => setShowShare(true)}
         {...(selectedKeepableAssetId
           ? {
@@ -1374,6 +1387,21 @@ export function ImageGenerationCard({
             }
           : {})}
       />
+
+      {showLightbox && (
+        <ImageLightbox
+          images={[{ src: selectedUrl, alt: selectedPrompt }]}
+          onClose={() => setShowLightbox(false)}
+          {...(onRegenerate
+            ? {
+                onEdit: () => {
+                  setShowLightbox(false);
+                  setShowEdit(true);
+                },
+              }
+            : {})}
+        />
+      )}
 
       {showEdit && (
         <EditPanel
