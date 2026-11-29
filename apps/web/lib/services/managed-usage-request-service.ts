@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
+  UNRESOLVED_REVENUE_CONTEXT,
   classifyManagedQuotaErrorCode,
   getNextUpgradeTier,
   isContractPricedPlan,
@@ -670,8 +671,11 @@ async function resolveReservationAllowance(
       ...(await SubscriptionService.readOpenCreditPeriodAllowance(db, userId)),
     };
   } catch (error) {
-    logger.warn({ error, userId }, 'Plan catalog lookup failed; using the current catalog');
-    return { tier: planTier, catalogVersion: null, revenueContext: null };
+    logger.warn(
+      { error, userId },
+      'Plan catalog lookup failed; using the current catalog at the smallest regional allowance',
+    );
+    return { tier: planTier, catalogVersion: null, revenueContext: UNRESOLVED_REVENUE_CONTEXT };
   }
 }
 

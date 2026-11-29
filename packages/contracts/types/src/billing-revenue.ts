@@ -1,4 +1,5 @@
 import {
+  BILLING_CURRENCIES,
   BILLING_CURRENCY_TERMS,
   getPlanPriceInCurrency,
   getPlanPriceUsd,
@@ -22,15 +23,31 @@ export type RevenueChannel = 'web' | MobileIapPlatform;
 
 /**
  * Where a subscription's money comes from: the channel that sold it and the
- * currency it is charged in. A subscriber with no known context is sized
- * exactly like a US web subscriber, which is the budget every base value in
- * `managed-usage-limits.ts` was set against.
+ * currency it is charged in. A subscription with no paid source at all (a plan
+ * granted by hand, Free) has no context and is sized like a US web subscriber,
+ * the budget every base value in `managed-usage-limits.ts` was set against.
+ * `unresolved` marks a paid subscription whose source could not be read, such
+ * as a price id no configured price point names: it is sized at the smallest
+ * budget any channel and currency gives the plan, never the US one.
  */
 export interface RevenueContext {
   channel: RevenueChannel;
   currency: BillingCurrency;
   purchaseCountry?: string | null;
+  unresolved?: boolean;
 }
+
+export const UNRESOLVED_REVENUE_CONTEXT: RevenueContext = Object.freeze({
+  channel: 'web',
+  currency: 'usd',
+  unresolved: true,
+});
+
+const RESOLVED_REVENUE_CONTEXTS: readonly RevenueContext[] = Object.freeze([
+  ...BILLING_CURRENCIES.map((currency) => ({ channel: 'web' as const, currency })),
+  { channel: 'ios', currency: 'usd' },
+  { channel: 'android', currency: 'usd' },
+]);
 
 export const REFERENCE_REVENUE_CONTEXT: RevenueContext = Object.freeze({
   channel: 'web',
@@ -115,10 +132,23 @@ export function revenueBudgetRatio(
   context: RevenueContext | null | undefined,
 ): number {
   if (!context) return 1;
+  if (context.unresolved) return smallestRevenueBudgetRatio(tier);
   const reference = monthlyNetRevenueUsd(tier, REFERENCE_REVENUE_CONTEXT);
   const subject = monthlyNetRevenueUsd(tier, context);
   if (reference === null || subject === null || reference <= 0) return 1;
   return Math.max(0, subject / reference);
+}
+
+/** The least any channel and currency the plan is priced in pays for, against US web. */
+function smallestRevenueBudgetRatio(tier: BillingPlanTier): number {
+  const ratios = RESOLVED_REVENUE_CONTEXTS.flatMap((context) => {
+    const reference = monthlyNetRevenueUsd(tier, REFERENCE_REVENUE_CONTEXT);
+    const subject = monthlyNetRevenueUsd(tier, context);
+    return reference === null || subject === null || reference <= 0
+      ? []
+      : [Math.max(0, subject / reference)];
+  });
+  return ratios.length === 0 ? 1 : Math.min(1, ...ratios);
 }
 
 function scaleCredits(credits: number, ratio: number): number {

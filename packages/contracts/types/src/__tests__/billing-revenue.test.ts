@@ -9,6 +9,7 @@ import {
 import {
   CARD_PAYMENT_FEES,
   REFERENCE_REVENUE_CONTEXT,
+  UNRESOLVED_REVENUE_CONTEXT,
   effectiveManagedUsageLimit,
   getEffectivePlanCreditAllowance,
   monthlyNetRevenueUsd,
@@ -61,12 +62,27 @@ describe('revenue budget ratio', () => {
     expect(monthlyNetRevenueUsd(tier, REFERENCE_REVENUE_CONTEXT)).toBeCloseTo(usWebNet(tier), 9);
   });
 
-  it('gives a subscriber with no known region the US budget', () => {
+  it('gives a subscription with no paid source the base budget', () => {
     for (const tier of PAID_TIERS) {
       expect(revenueBudgetRatio(tier, null)).toBe(1);
       expect(effectiveManagedUsageLimit(tier, null, null)).toEqual(MANAGED_USAGE_LIMITS[tier]);
     }
   });
+
+  it.each(PAID_TIERS)(
+    'sizes an unresolved %s subscriber at the smallest budget any channel gives, not the US one',
+    (tier) => {
+      const smallest = Math.min(
+        ...[REFERENCE_REVENUE_CONTEXT, INDIA_WEB, IOS, ANDROID].map((context) =>
+          revenueBudgetRatio(tier, context),
+        ),
+      );
+      expect(revenueBudgetRatio(tier, UNRESOLVED_REVENUE_CONTEXT)).toBe(smallest);
+      expect(revenueBudgetRatio(tier, UNRESOLVED_REVENUE_CONTEXT)).toBeLessThan(1);
+      const unresolved = effectiveManagedUsageLimit(tier, null, UNRESOLVED_REVENUE_CONTEXT);
+      expect(unresolved.monthlyCredits).toBeLessThan(MANAGED_USAGE_LIMITS[tier].monthlyCredits);
+    },
+  );
 
   it.each(PAID_TIERS)(
     'sizes India web %s from the price after the included GST and card fees',
@@ -118,6 +134,9 @@ describe('revenue budget ratio', () => {
     const enterprise = effectiveManagedUsageLimit('enterprise', null, INDIA_WEB);
     expect(enterprise.unlimited).toBe(false);
     expect(enterprise).toEqual(MANAGED_USAGE_LIMITS.enterprise);
+    expect(effectiveManagedUsageLimit('enterprise', null, UNRESOLVED_REVENUE_CONTEXT)).toEqual(
+      MANAGED_USAGE_LIMITS.enterprise,
+    );
   });
 
   it('keeps a plan with no price in that currency on the US budget', () => {

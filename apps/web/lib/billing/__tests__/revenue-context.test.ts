@@ -26,6 +26,7 @@ vi.mock('@/lib/pricing', async (importOriginal) => {
   };
 });
 
+import { UNRESOLVED_REVENUE_CONTEXT } from '@agiworkforce/types';
 import { revenueContextOfSubscription } from '../revenue-context';
 
 describe('revenueContextOfSubscription', () => {
@@ -51,9 +52,15 @@ describe('revenueContextOfSubscription', () => {
     });
   });
 
-  it('knows nothing about a price it was not configured with, or no subscription', () => {
-    expect(revenueContextOfSubscription({ stripe_price_id: 'price_unknown' })).toBeNull();
+  it('marks a paid price it was not configured with as unresolved, never as US web', () => {
+    expect(revenueContextOfSubscription({ stripe_price_id: 'price_unknown' })).toBe(
+      UNRESOLVED_REVENUE_CONTEXT,
+    );
+  });
+
+  it('has no context for a plan with no payment id or no subscription', () => {
     expect(revenueContextOfSubscription(null)).toBeNull();
     expect(revenueContextOfSubscription({})).toBeNull();
+    expect(revenueContextOfSubscription({ stripe_price_id: null })).toBeNull();
   });
 });
