@@ -1548,6 +1548,7 @@
 {"path":"knowledge-base/70-qa/results/vscode/results.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/web/coverage.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/results/web/results.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
+{"path":"knowledge-base/70-qa/results/web/verifications.csv","unit":"knowledge-base","role":"other","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/screenshots-needed.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/setup/accounts.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/70-qa/setup/chrome.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
@@ -2472,6 +2473,8 @@
 {"path":"knowledge-base/70-qa/tools/build_plans.py","unit":"knowledge-base","role":"source","exports":["check_evidence","git","label_check","live_text","load_where","slug","squash","text_of","where_lines"],"imports":["spec:csv","spec:datetime","spec:json","spec:pathlib","spec:re","spec:subprocess","spec:sys"]}
 {"path":"knowledge-base/70-qa/tools/coverage.py","unit":"knowledge-base","role":"source","imports":["spec:collections","spec:json","spec:pathlib","spec:re","spec:sys"]}
 {"path":"knowledge-base/70-qa/tools/import_existing.py","unit":"knowledge-base","role":"source","exports":["link"],"imports":["spec:csv","spec:datetime","spec:json","spec:os","spec:pathlib","spec:re","spec:shutil"]}
+{"path":"knowledge-base/70-qa/tools/stale-verifications.mjs","unit":"knowledge-base","role":"source","exports":["evaluate","globToRegExp","isHot","parseCsv","restamp","toCsv"],"imports":["spec:node:child_process","spec:node:console","spec:node:fs","spec:node:path","spec:node:process","spec:node:url"]}
+{"path":"knowledge-base/70-qa/tools/stale-verifications.test.mjs","unit":"knowledge-base","role":"test","imports":["knowledge-base/70-qa/tools/stale-verifications.mjs","spec:node:assert/strict","spec:node:test"]}
 {"path":"knowledge-base/80-gaps/by-area/002-public-website-and-acquisition-screens.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/80-gaps/by-area/003-authentication-and-onboarding-screens.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}
 {"path":"knowledge-base/80-gaps/by-area/004-signed-in-application-destinations.md","unit":"knowledge-base","role":"doc","unparsed":"notCode"}

@@ -2581,6 +2581,16 @@
       "follows": "apps/web/db/neon/0425_adult_eligibility.sql"
     },
     {
+      "path": "apps/web/db/neon/0427_scheduled_task_run_chats.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0426_managed_usage_own_hold_never_refuses_own_step.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0428_schedule_pauses_when_chat_removed.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0427_scheduled_task_run_chats.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4229,6 +4239,16 @@
       "path": "apps/web/db/neon/down/0426_managed_usage_own_hold_never_refuses_own_step.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0425_adult_eligibility.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0427_scheduled_task_run_chats.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0426_managed_usage_own_hold_never_refuses_own_step.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0428_schedule_pauses_when_chat_removed.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0427_scheduled_task_run_chats.down.sql"
     }
   ]
 }

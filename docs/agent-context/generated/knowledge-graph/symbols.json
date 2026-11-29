@@ -3682,7 +3682,6 @@
       "apps/mobile/src/features/settings/notifications/useAgentActivityPushSync.ts"
     ],
     "AgentActivityReasoning": [
-      "packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentActivityResponse": [
@@ -3720,12 +3719,10 @@
     ],
     "AgentActivityTimeline": [
       "apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx",
-      "packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentActivityTimelineProps": [
       "apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx",
-      "packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "AgentActivityToolEntry": [
@@ -6046,6 +6043,9 @@
     "AnswerLinkAction": [
       "apps/mobile/src/features/chat/utils/answerLinks.ts"
     ],
+    "AnswerMap": [
+      "packages/ui/unified-chat/src/components/markdown/AnswerMap.tsx"
+    ],
     "answerMemoryCommand": [
       "apps/mobile/src/features/memory/services/memoryCommands.ts"
     ],
@@ -6169,6 +6169,15 @@
       "packages/contracts/types/src/answer-ui.ts"
     ],
     "AnswerUiChoiceStyle": [
+      "packages/contracts/types/src/answer-ui.ts"
+    ],
+    "answerUiClockAngles": [
+      "packages/contracts/types/src/answer-ui.ts"
+    ],
+    "AnswerUiClockAngles": [
+      "packages/contracts/types/src/answer-ui.ts"
+    ],
+    "AnswerUiClockBlock": [
       "packages/contracts/types/src/answer-ui.ts"
     ],
     "AnswerUiColumnsBlock": [
@@ -8521,13 +8530,7 @@
     "ARTIFACT_STORAGE_NOTICE_DISMISS_LABEL": [
       "apps/web/features/onboarding/lib/artifact-storage-notice-copy.ts"
     ],
-    "ARTIFACT_STORAGE_NOTICE_SAVED": [
-      "apps/web/features/onboarding/lib/artifact-storage-notice-copy.ts"
-    ],
     "ARTIFACT_STORAGE_NOTICE_SETTINGS_LABEL": [
-      "apps/web/features/onboarding/lib/artifact-storage-notice-copy.ts"
-    ],
-    "ARTIFACT_STORAGE_NOTICE_SHARED": [
       "apps/web/features/onboarding/lib/artifact-storage-notice-copy.ts"
     ],
     "ARTIFACT_STORAGE_NOTICE_TITLE": [
@@ -8915,6 +8918,9 @@
       "packages/ui/unified-chat/src/components/ArtifactPanel.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "ArtifactPanelMemory": [
+      "apps/web/features/chat/components/artifacts/ArtifactPanelMemory.tsx"
+    ],
     "ArtifactPanelProps": [
       "packages/ui/unified-chat/src/components/ArtifactPanel.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -8940,6 +8946,9 @@
     ],
     "ArtifactPrivacyNotice": [
       "apps/web/features/onboarding/components/ArtifactPrivacyNotice.tsx"
+    ],
+    "ArtifactProducedFields": [
+      "apps/web/lib/hooks/generatedFileFromArtifactEvent.ts"
     ],
     "ArtifactProjectLink": [
       "apps/web/features/chat/components/artifacts/ArtifactPreview.tsx"
@@ -10074,6 +10083,9 @@
       "apps/cli/src/sdk_io/mod.rs",
       "apps/cli/src/sdk_io/protocol.rs"
     ],
+    "assistantMessageIdFromRunRequest": [
+      "apps/web/lib/hooks/inFlightTurnRecovery.ts"
+    ],
     "assistantNoteForPlace": [
       "packages/ui/unified-chat/src/lib/place-facts.ts"
     ],
@@ -10705,6 +10717,9 @@
     "AuditPageResult": [
       "apps/web/features/settings/hooks/use-settings-queries.ts"
     ],
+    "auditPromptVersionRules": [
+      "scripts/lib/eval-gate-policy.mjs"
+    ],
     "AuditQuery": [
       "apps/web/features/settings/hooks/use-settings-queries.ts"
     ],
@@ -10785,6 +10800,9 @@
     "Auth": [
       "crates/agiworkforce-llm/src/lib.rs",
       "crates/agiworkforce-llm/src/spec.rs"
+    ],
+    "AUTH_ACCOUNT_CHECK_TIMEOUT_MS": [
+      "apps/web/features/auth/authContract.ts"
     ],
     "AUTH_AGREEMENT_CLASS": [
       "apps/web/features/auth/authStyles.ts"
@@ -11122,6 +11140,9 @@
     ],
     "authenticatedMediaUrl": [
       "apps/web/lib/server/media-storage.ts"
+    ],
+    "authenticatedRequestSurface": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts"
     ],
     "AuthenticatedSurfaceClass": [
       "apps/web/lib/free-chat-surface-policy.ts"
@@ -13157,6 +13178,9 @@
     "bindAnswerSurfaces": [
       "apps/extension-vscode/src/webview/render.ts"
     ],
+    "bindAuthenticatedSurface": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts"
+    ],
     "bindConversationDraftOwners": [
       "apps/web/features/chat/services/conversation-draft.ts"
     ],
@@ -14776,7 +14800,6 @@
     ],
     "buildAgentActivitySummary": [
       "apps/mobile/src/features/chat/components/AgentActivityTimeline.tsx",
-      "packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "buildAgiWorkGoalInput": [
@@ -15867,6 +15890,14 @@
     ],
     "buildWorkspaceReferenceInputs": [
       "apps/extension-vscode/src/features/chat-participant/promptReferences.ts"
+    ],
+    "buildWritingLineage": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "buildWritingLineageFromTurns": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "buildXAIAdapter": [
       "apps/web/app/api/llm/v1/chat/completions/lib/adapter-factory.ts"
@@ -18430,7 +18461,8 @@
       "packages/ui/unified-chat/src/components/markdown/assistantFence.ts"
     ],
     "chartFileName": [
-      "apps/mobile/src/features/chat/components/ReportChart.tsx"
+      "apps/mobile/src/features/chat/components/ReportChart.tsx",
+      "packages/ui/unified-chat/src/components/artifact-components/ChartControls.tsx"
     ],
     "chartFromAssistantFence": [
       "apps/mobile/src/features/chat/utils/chartArtifact.ts"
@@ -18507,6 +18539,14 @@
     ],
     "ChartSpecViewProps": [
       "packages/ui/unified-chat/src/components/artifact-components/ChartSpecView.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "ChartView": [
+      "packages/ui/unified-chat/src/components/artifact-components/ChartControls.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "ChartViewControls": [
+      "packages/ui/unified-chat/src/components/artifact-components/ChartControls.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "chat": [
@@ -18854,6 +18894,10 @@
     ],
     "CHAT_TOOL_LOOP_BUDGET_MS": [
       "apps/web/lib/deadline-policy.ts"
+    ],
+    "CHAT_TOOL_MAX_STEPS_BY_EFFORT": [
+      "packages/contracts/cloud-contracts/src/index.ts",
+      "packages/contracts/cloud-contracts/src/tool-call-limits.ts"
     ],
     "CHAT_TURN_PHASE": [
       "apps/web/app/api/llm/v1/chat/completions/lib/turn-phases.ts"
@@ -19561,6 +19605,9 @@
     "ChatSyncPushResponseSchema": [
       "packages/contracts/cloud-contracts/src/sync.ts"
     ],
+    "chatSystemPromptDescribesPlanLimits": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/capability-preamble.ts"
+    ],
     "chatSystemPromptDescribesProductCapabilities": [
       "apps/web/app/api/llm/v1/chat/completions/lib/capability-preamble.ts"
     ],
@@ -19612,6 +19659,9 @@
       "apps/extension-vscode/src/features/chat/retry.ts"
     ],
     "ChatTurnClock": [
+      "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
+    ],
+    "ChatTurnConversation": [
       "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
     ],
     "ChatTurnMemory": [
@@ -21011,11 +21061,18 @@
     "CITATION_ANCHOR_PREFIX": [
       "apps/web/features/chat/lib/citation-links.ts"
     ],
+    "CITATION_GROUP_HREF_PATTERN": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
+    ],
+    "CITATION_HREF_PATTERN": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
+    ],
     "CITATION_SNIPPET_MAX_CHARS": [
       "packages/ui/unified-chat/src/components/markdown/citationPublisher.ts"
     ],
     "CitationAnchor": [
-      "apps/web/features/chat/lib/citation-anchors.ts"
+      "apps/web/features/chat/lib/citation-anchors.ts",
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "citationAnchorId": [
       "apps/web/features/chat/lib/citation-links.ts"
@@ -21025,12 +21082,15 @@
       "packages/ui/unified-chat/src/components/markdown/CitationChip.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
-    "citationForMarker": [
-      "packages/ui/unified-chat/src/lib/message-sources.ts"
-    ],
     "CitationFormat": [
       "apps/desktop/src-tauri/src/core/research/citation.rs",
       "apps/desktop/src-tauri/src/core/research/mod.rs"
+    ],
+    "citationGroupHref": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
+    ],
+    "citationHref": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "citationIsReproducible": [
       "packages/contracts/types/src/research.ts"
@@ -21081,10 +21141,12 @@
       "packages/contracts/types/src/research.ts"
     ],
     "CitationSpan": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "citationSpansFromAnchors": [
-      "apps/web/features/chat/lib/citation-anchors.ts"
+      "apps/web/features/chat/lib/citation-anchors.ts",
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "citationsSentAfterFit": [
       "apps/web/app/api/llm/v1/chat/completions/lib/reference-citations.ts"
@@ -23113,6 +23175,9 @@
       "apps/web/lib/services/cloud-agent-budget.ts"
     ],
     "CLOUD_AGENT_CANCELLATION_POLL_MS": [
+      "apps/web/lib/deadline-policy.ts"
+    ],
+    "CLOUD_AGENT_IN_FLIGHT_WINDOW_MS": [
       "apps/web/lib/deadline-policy.ts"
     ],
     "CLOUD_AGENT_LOOP_REPEAT_THRESHOLD": [
@@ -27248,6 +27313,9 @@
     "collapse": [
       "apps/cli/src/tui/composer_edits.rs"
     ],
+    "collapseRepeatedSoleSource": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
+    ],
     "Collapsible": [
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/Collapsible.tsx",
@@ -27304,6 +27372,9 @@
     ],
     "collectCommandArities": [
       "scripts/check-surface-invariants.mjs"
+    ],
+    "collectContextUrls": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
     ],
     "collectContinueOnErrorSteps": [
       "scripts/check-security-gates.mjs"
@@ -27383,9 +27454,6 @@
     ],
     "collectLinkDefinitions": [
       "apps/mobile/src/features/chat/utils/markdownInlineSyntax.ts"
-    ],
-    "collectMessageResearchSources": [
-      "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "collectMobileDiagnostics": [
       "apps/mobile/src/features/settings/diagnostics/diagnosticsBundle.ts",
@@ -28148,6 +28216,10 @@
     "compareGenerations": [
       "packages/ai/model-registry/scripts/families.mjs"
     ],
+    "compareLatency": [
+      "tools/evals/scripts/promotion-gate.d.mts",
+      "tools/evals/scripts/promotion-gate.mjs"
+    ],
     "compareLocales": [
       "scripts/check-i18n-parity.mjs"
     ],
@@ -28211,6 +28283,9 @@
     ],
     "compareUpgrade": [
       "scripts/verify-desktop-upgrade.mjs"
+    ],
+    "CompareVerdict": [
+      "tools/evals/scripts/promotion-gate.d.mts"
     ],
     "compareVersion": [
       "packages/contracts/types/src/version-registry.ts"
@@ -28389,6 +28464,9 @@
     ],
     "completeSocialSignIn": [
       "apps/desktop/src/services/desktopSocialSignIn.ts"
+    ],
+    "CompleteStockSnapshot": [
+      "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
     "completeVerification": [
       "apps/web/lib/server/account-security/service.ts"
@@ -28742,6 +28820,14 @@
     ],
     "ComposerMentionRemoval": [
       "packages/ui/unified-chat/src/composer-editor/mention-range.ts"
+    ],
+    "ComposerNoticeBar": [
+      "packages/ui/unified-chat/src/components/ComposerNoticeBar.tsx",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "ComposerNoticeBarProps": [
+      "packages/ui/unified-chat/src/components/ComposerNoticeBar.tsx",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "ComposerPasteDecision": [
       "packages/platform/utils/src/composerPaste.ts",
@@ -31929,6 +32015,9 @@
     "ConsumedAppInstall": [
       "apps/web/lib/github-install-app-return.ts"
     ],
+    "consumeDisplacedPick": [
+      "apps/web/features/chat/lib/last-picked-model.ts"
+    ],
     "consumeMessageEntranceAnimation": [
       "apps/web/features/chat/components/messages/MessageBubble.tsx"
     ],
@@ -32678,6 +32767,9 @@
     ],
     "ContextTrustLevel": [
       "packages/contracts/context/src/context-source.ts"
+    ],
+    "contextUrlTexts": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
     ],
     "ContextUsage": [
       "apps/cli/src/compaction.rs",
@@ -33536,6 +33628,12 @@
       "apps/desktop/src/stores/chat/types.ts",
       "apps/desktop/src/stores/unifiedChatStore.ts",
       "apps/mobile/types/chat.ts"
+    ],
+    "conversationSwitched": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
+    ],
+    "ConversationSwitchInput": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
     ],
     "ConversationSyncConflictSchema": [
       "packages/contracts/cloud-contracts/src/sync.ts"
@@ -35776,6 +35874,9 @@
     "createTestEditor": [
       "packages/ui/unified-chat/src/composer-editor/__tests__/harness.ts"
     ],
+    "createTextFileToolDefinition": [
+      "apps/web/lib/services/managed-office-file-service.ts"
+    ],
     "createTextParser": [
       "apps/web/lib/e2b/harnesses/text-parser.ts"
     ],
@@ -36126,6 +36227,9 @@
     ],
     "credit_amount": [
       "apps/cli/src/cost_ledger.rs"
+    ],
+    "CREDIT_AMOUNT_FRACTION_DIGITS": [
+      "packages/contracts/types/src/credits.ts"
     ],
     "CREDIT_BALANCE_LABEL": [
       "apps/extension-vscode/src/data/usageMeter.ts"
@@ -38046,9 +38150,6 @@
     ],
     "dedupeProjectFileCitations": [
       "packages/contracts/types/src/project-file-citations.ts"
-    ],
-    "dedupeResearchSources": [
-      "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "dedupeSearchSources": [
       "packages/contracts/types/src/search-provider.ts"
@@ -40269,6 +40370,9 @@
     ],
     "deliverDueVideoIncidentAlerts": [
       "apps/web/lib/services/video-incident-alert-service.ts"
+    ],
+    "deliveredCitationSpans": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "deliveredFactories": [
       "scripts/lib/delivered-error-messages.mjs"
@@ -45279,6 +45383,9 @@
     "dismissProgress": [
       "apps/mobile/src/features/chat/components/imageViewerDismiss.ts"
     ],
+    "dismissUsageWarning": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
     "dismissVoiceIntroHint": [
       "apps/mobile/src/features/chat/components/VoiceIntroHint.tsx"
     ],
@@ -45855,6 +45962,9 @@
     ],
     "DocumentContent": [
       "apps/desktop/src-tauri/src/features/document/mod.rs"
+    ],
+    "documentCreatedThisTurn": [
+      "apps/web/lib/e2b/page-render.ts"
     ],
     "DocumentCreationResult": [
       "apps/desktop/src-tauri/src/sys/commands/document.rs",
@@ -46918,6 +47028,12 @@
     "DURABLE_STALL_COOLDOWN_MS": [
       "apps/web/lib/workflows/durable-stream-liveness.ts"
     ],
+    "DURABLE_STEP_LIVENESS_FRAME": [
+      "apps/web/lib/workflows/durable-step-liveness.ts"
+    ],
+    "DURABLE_STEP_LIVENESS_INTERVAL_MS": [
+      "apps/web/lib/deadline-policy.ts"
+    ],
     "DURABLE_STREAM_DETACH_DEADLINE_MS": [
       "apps/web/lib/deadline-policy.ts"
     ],
@@ -46996,6 +47112,7 @@
       "apps/web/app/api/connectors/directory/icon/route.ts",
       "apps/web/app/api/connectors/directory/popularity/route.ts",
       "apps/web/app/api/connectors/directory/route.ts",
+      "apps/web/app/api/favicon/route.ts",
       "apps/web/app/api/models/free-quota/attestation/route.ts",
       "apps/web/app/api/operator/route.ts",
       "apps/web/app/api/plugins/[id]/lifecycle/route.ts",
@@ -47935,6 +48052,9 @@
     "emailBlockedOnThisDeployment": [
       "apps/web/lib/support/handoff/resend-client.ts"
     ],
+    "EmailCardRef": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
+    ],
     "emailDisplayName": [
       "packages/platform/utils/src/displayName.ts",
       "packages/platform/utils/src/index.ts"
@@ -47948,14 +48068,26 @@
     "EmailDraftSurface": [
       "apps/mobile/src/features/chat/components/DraftSurfaces.tsx"
     ],
+    "EmailFenceOffsetContext": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
+    ],
     "EmailField": [
       "packages/ui/unified-chat/src/components/markdown/richBlocks.ts"
     ],
     "emailMailtoLink": [
       "packages/ui/unified-chat/src/components/markdown/richBlocks.ts"
     ],
+    "EmailMessageScope": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
+    ],
+    "EmailPlaceholder": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
+    ],
     "emailPlainText": [
       "packages/ui/unified-chat/src/components/markdown/richBlocks.ts"
+    ],
+    "EmailPriorSend": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
     ],
     "emailPseudonymCandidates": [
       "apps/web/lib/server/email-pseudonym.ts"
@@ -47970,6 +48102,9 @@
     "EmailSendContext": [
       "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx",
       "packages/ui/unified-chat/src/index.ts"
+    ],
+    "EmailSendResult": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
     ],
     "emailToText": [
       "packages/ui/unified-chat/src/components/artifact-components/EmailArtifact.tsx",
@@ -49797,6 +49932,7 @@
       "apps/cli/src/platform/policy/engine.rs",
       "apps/desktop/src-tauri/src/automation/browser/cdp_client.rs",
       "apps/desktop/src-tauri/src/sys/security/exec_gate.rs",
+      "knowledge-base/70-qa/tools/stale-verifications.mjs",
       "scripts/check-document-classes.mjs",
       "scripts/check-file-reference-canonical.mjs"
     ],
@@ -53612,6 +53748,9 @@
       "packages/ui/ui/src/directory/highlight.ts",
       "packages/ui/ui/src/directory/index.ts"
     ],
+    "fileFormatList": [
+      "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
+    ],
     "fileFromDataUrl": [
       "apps/web/features/code/hooks/use-simulator.ts"
     ],
@@ -54344,6 +54483,7 @@
       "apps/extension/src/features/cloud-bridge/managedRunControl.ts"
     ],
     "findCitationIndexForUrl": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "findClientPrecedence": [
@@ -54551,6 +54691,9 @@
     ],
     "findLocalVocabularies": [
       "scripts/check-client-inference.mjs"
+    ],
+    "findMailPlaceholder": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
     "findManagedDirectorySkillByName": [
       "apps/web/lib/services/skill-catalog-service.ts"
@@ -55099,6 +55242,9 @@
     ],
     "fitsFreeTrialWindow": [
       "apps/web/lib/services/free-trial-service.ts"
+    ],
+    "fitsInline": [
+      "apps/web/features/chat/components/artifacts/artifact-inline.ts"
     ],
     "fitsModelContextWindow": [
       "apps/web/app/api/llm/v1/chat/completions/lib/context-window.ts"
@@ -56052,6 +56198,9 @@
     "formatAnchor": [
       "apps/web/lib/server/project-knowledge-anchors.ts"
     ],
+    "formatAnswerUiMoney": [
+      "packages/contracts/types/src/answer-ui.ts"
+    ],
     "formatAnswerUiNumber": [
       "packages/contracts/types/src/answer-ui.ts"
     ],
@@ -56159,7 +56308,8 @@
     ],
     "formatCreditAmount": [
       "apps/extension-vscode/src/data/usagePresentation.ts",
-      "apps/web/features/admin/lib/operator-format.ts"
+      "apps/web/features/admin/lib/operator-format.ts",
+      "packages/contracts/types/src/credits.ts"
     ],
     "formatCreditBalance": [
       "apps/extension-vscode/src/data/usageMeter.ts"
@@ -56605,6 +56755,10 @@
     ],
     "formatUpcomingRun": [
       "apps/web/features/schedules/lib/upcoming-runs.ts"
+    ],
+    "formatUpdatedLabel": [
+      "packages/platform/utils/src/format.ts",
+      "packages/platform/utils/src/index.ts"
     ],
     "formatUpliftLine": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
@@ -57635,6 +57789,9 @@
     "fresh_oauth_access_token": [
       "apps/desktop/src-tauri/src/core/mcp/config.rs"
     ],
+    "FRESH_TRADE_MS": [
+      "apps/web/lib/services/stock-quote/stock-quote-provider.ts"
+    ],
     "FreshAgentRow": [
       "apps/web/lib/support/handoff/store.ts"
     ],
@@ -58564,6 +58721,9 @@
     "generatedFileForSandboxLink": [
       "packages/ui/unified-chat/src/components/markdown/generatedFileLinks.ts"
     ],
+    "generatedFileFromArtifactEvent": [
+      "apps/web/lib/hooks/generatedFileFromArtifactEvent.ts"
+    ],
     "generatedFileFromEntry": [
       "packages/ui/unified-chat/src/components/MessageGeneratedFiles.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -58871,6 +59031,9 @@
     "GENESIS_HASH": [
       "apps/web/lib/server/release-audit-store.ts"
     ],
+    "geocoderEndpoint": [
+      "apps/web/lib/services/map-geocoding-service.ts"
+    ],
     "geometry": [
       ".agents/skills/presentation-creation/scripts/deckicons.py"
     ],
@@ -59077,6 +59240,7 @@
       "apps/web/app/api/download/route.ts",
       "apps/web/app/api/eligibility/route.ts",
       "apps/web/app/api/email/unsubscribe/route.ts",
+      "apps/web/app/api/favicon/route.ts",
       "apps/web/app/api/files/[id]/pages/[page]/route.ts",
       "apps/web/app/api/files/[id]/pages/route.ts",
       "apps/web/app/api/files/[id]/route.ts",
@@ -62536,6 +62700,7 @@
       "apps/desktop/src-tauri/src/sys/commands/code_search.rs"
     ],
     "globToRegExp": [
+      "knowledge-base/70-qa/tools/stale-verifications.mjs",
       "scripts/check-model-change-suites.mjs"
     ],
     "glyph": [
@@ -63187,6 +63352,9 @@
     ],
     "guardFirstLoad": [
       "apps/desktop/electron/firstLoadGuard.ts"
+    ],
+    "guardGoneSandbox": [
+      "apps/web/lib/e2b/sandbox-gone-guard.ts"
     ],
     "GUARDIAN_CONFIG_FILENAME": [
       "packages/guardian/core/src/config.ts"
@@ -64196,7 +64364,6 @@
       "apps/web/lib/session-cookie.ts"
     ],
     "hasCanonicalToolActivity": [
-      "packages/ui/unified-chat/src/components/AgentActivityTimeline.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "hasCapability": [
@@ -64457,6 +64624,9 @@
     ],
     "hasPhoneMarker": [
       "apps/web/app/help/phone-request.ts"
+    ],
+    "hasPickedModel": [
+      "apps/web/features/chat/lib/last-picked-model.ts"
     ],
     "hasPlaceholderPinForUrl": [
       "apps/mobile/lib/pinning.ts"
@@ -65026,9 +65196,6 @@
     "HighEntropyMatch": [
       "apps/web/lib/security/entropy.ts"
     ],
-    "highestCitationMarker": [
-      "packages/ui/unified-chat/src/lib/message-sources.ts"
-    ],
     "HIGHLIGHT_LANGUAGE_IDS": [
       "packages/ui/unified-chat/src/components/markdown/highlightLanguages.ts"
     ],
@@ -65133,6 +65300,9 @@
     ],
     "hit_label": [
       "apps/desktop/gpui/src/code_search.rs"
+    ],
+    "hitMatchesQueryText": [
+      "apps/web/lib/services/retrieval-search-results.ts"
     ],
     "hmac_sha256": [
       "apps/cli/src/daemon.rs"
@@ -67421,6 +67591,9 @@
     "INCOMPLETE_TURN_GRACE_MS": [
       "apps/web/features/chat/lib/turn-error-notice.ts"
     ],
+    "incompleteQuoteContent": [
+      "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
+    ],
     "IncompleteTurnCause": [
       "apps/cli/src/errors.rs",
       "apps/web/features/chat/lib/turn-error-notice.ts"
@@ -68033,6 +68206,9 @@
     "ink_report": [
       ".agents/skills/pdf-creation/scripts/pdftools.py"
     ],
+    "INLINE_ARTIFACT_MAX_CHARS": [
+      "apps/web/features/chat/components/artifacts/artifact-inline.ts"
+    ],
     "INLINE_COMPLETIONS_NOTICE_KEY": [
       "apps/extension-vscode/src/features/inline-completions/firstRunNotice.ts"
     ],
@@ -68084,6 +68260,9 @@
     ],
     "inlineImageFrame": [
       "apps/mobile/src/features/image/inlineImageFrame.ts"
+    ],
+    "InlineInteractiveArtifact": [
+      "apps/web/features/chat/components/artifacts/InlineInteractiveArtifact.tsx"
     ],
     "InlineMarkdownImage": [
       "apps/mobile/src/features/chat/components/MarkdownImage.tsx"
@@ -68253,6 +68432,9 @@
       "apps/desktop/src-tauri/src/core/mcp/extensions/repository.rs",
       "crates/agiworkforce-utils-image/src/cache.rs"
     ],
+    "INSERT_ASSISTANT_TURN_SQL": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts"
+    ],
     "insert_job": [
       "apps/desktop/src-tauri/src/sys/commands/scheduler.rs"
     ],
@@ -68275,6 +68457,7 @@
       "packages/ui/unified-chat/src/lib/artifact-sandbox.ts"
     ],
     "insertCitationMarkers": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "insertConnectorToolSessionGrants": [
@@ -70757,6 +70940,9 @@
     "isChatOutputFormat": [
       "apps/web/lib/chat-output-format.ts"
     ],
+    "isChatReply": [
+      "apps/web/lib/services/chat-reply-notification-service.ts"
+    ],
     "isChatStoreStreaming": [
       "apps/desktop/src/stores/chat/chatStoreRef.ts"
     ],
@@ -70767,6 +70953,9 @@
     "isChromeVideoTaskId": [
       "apps/extension/src/features/cloud-bridge/videoGenerationClient.ts",
       "apps/extension/src/features/cloud-bridge/videoTaskId.ts"
+    ],
+    "isCitationOnlyLinkText": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "isClassifiedDestination": [
       "apps/mobile/src/features/shell/destinationScope.ts"
@@ -70913,6 +71102,9 @@
     "isCommandCallee": [
       "apps/desktop/scripts/check-wiring.mjs"
     ],
+    "isCompleteSnapshot": [
+      "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
+    ],
     "isComposerVoiceStateBusy": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/voice/composer-voice-visual.ts"
@@ -70935,6 +71127,9 @@
     ],
     "isConnectorOAuthSupported": [
       "apps/web/lib/connectors/oauth-registry.ts"
+    ],
+    "isConnectorReadDenied": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts"
     ],
     "isConnectorScopeCeilingEnforced": [
       "apps/web/lib/connectors/oauth-scope-allowlist.ts"
@@ -71455,9 +71650,6 @@
       "apps/web/lib/server/tools/file-search-tool.ts",
       "apps/web/lib/server/tools/file-tool-names.ts"
     ],
-    "isFinishedChatReply": [
-      "apps/web/lib/services/chat-reply-notification-service.ts"
-    ],
     "isFiniteSessionTimestamp": [
       "apps/web/lib/auth/session-policy.ts"
     ],
@@ -71479,6 +71671,9 @@
     ],
     "isFolderReference": [
       "apps/extension-vscode/src/features/chat-participant/promptReferences.ts"
+    ],
+    "isFootnoteDefinitionMarker": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "isForcedToolChoiceFor": [
       "apps/web/lib/required-tool-call.ts"
@@ -71654,6 +71849,9 @@
     "isHostNavigationState": [
       "packages/contracts/local-runtime/src/host-bridge.ts",
       "packages/contracts/local-runtime/src/index.ts"
+    ],
+    "isHot": [
+      "knowledge-base/70-qa/tools/stale-verifications.mjs"
     ],
     "isHttpError": [
       "apps/web/app/api/chat/conversations/[id]/messages/lib/message-thread.ts"
@@ -72027,6 +72225,9 @@
     ],
     "isManagedTrafficPermitted": [
       "packages/contracts/types/src/model-catalog.ts"
+    ],
+    "isManagedUsageIdempotencyKey": [
+      "apps/web/lib/services/managed-usage-key-format.ts"
     ],
     "isMapSearchNoPlacesResult": [
       "apps/web/lib/services/map-search-tool-service.ts"
@@ -72945,6 +73146,9 @@
     "isSandboxedPublishedKind": [
       "apps/web/features/chat/components/artifacts/publishedArtifactRender.ts"
     ],
+    "isSandboxGone": [
+      "apps/web/lib/e2b/sandbox-gone-guard.ts"
+    ],
     "isScannableSourcePath": [
       "apps/web/features/security-scan/server/selection.ts"
     ],
@@ -73502,6 +73706,10 @@
       "apps/web/shared/types/toolApprovalPolicy.ts",
       "packages/contracts/types/src/tool-approval-policy.ts"
     ],
+    "isToolDraftActivityEntry": [
+      "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/index.ts"
+    ],
     "isToolOffered": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
     ],
@@ -73600,6 +73808,9 @@
     ],
     "isUsageLimitRefusal": [
       "apps/mobile/src/features/chat/actions/mediaGenerationError.ts"
+    ],
+    "isUsageWarningDismissed": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "isUserBlockedSite": [
       "apps/extension/src/features/site-policy/userBlocklist.ts"
@@ -73771,6 +73982,10 @@
       "packages/contracts/local-runtime/src/host-bridge.ts",
       "packages/contracts/local-runtime/src/index.ts"
     ],
+    "isWritingRevisionRequest": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
     "isWritingStyle": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/writingStyle.ts"
@@ -73808,6 +74023,9 @@
     ],
     "ITINERARY_MAX_STOPS": [
       "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "ITINERARY_NOT_CHECKED_MESSAGE": [
+      "apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx"
     ],
     "ITINERARY_NOTE_MAX_LENGTH": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -75008,6 +75226,12 @@
     "LatencyAndCost": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
     ],
+    "LatencyArm": [
+      "tools/evals/scripts/promotion-gate.d.mts"
+    ],
+    "LatencyReport": [
+      "tools/evals/scripts/promotion-gate.d.mts"
+    ],
     "LatencySummary": [
       "tools/evals/src/types.ts"
     ],
@@ -75069,8 +75293,14 @@
     "latestTurnImage": [
       "apps/web/app/api/media/image/lib/image-chat-tools.ts"
     ],
+    "latestTurnMinHeight": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
+    ],
     "latestTurnPluginDraft": [
       "apps/web/features/chat/components/PluginDraftCard.tsx"
+    ],
+    "LatestTurnReserveInput": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
     ],
     "launch": [
       "apps/cli/src/teams.rs",
@@ -76135,9 +76365,6 @@
     ],
     "LinkGrid": [
       "apps/web/features/marketing/components/pages/features/Shared.tsx"
-    ],
-    "linkifyCitationMarkers": [
-      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
     ],
     "linkifyCitations": [
       "apps/web/features/chat/lib/citation-links.ts"
@@ -79330,6 +79557,9 @@
     "LocalDataResetNotice": [
       "apps/mobile/src/features/edge-cases/components/LocalDataResetNotice.tsx"
     ],
+    "localDateTime": [
+      "apps/web/lib/services/weather-tool-service.ts"
+    ],
     "localDeleteSessionConsequence": [
       "apps/web/features/code/local-code.ts"
     ],
@@ -80639,6 +80869,18 @@
     "Mail": [
       "packages/ui/icons/src/glyphs/Account.tsx"
     ],
+    "MAIL_PLACEHOLDER_FIELDS": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "MAIL_SEND_ALREADY_SENT_MESSAGE": [
+      "apps/web/lib/connectors/mail-send.ts"
+    ],
+    "MAIL_SEND_CARD_NOT_FOUND_MESSAGE": [
+      "apps/web/lib/connectors/mail-send.ts"
+    ],
+    "MAIL_SEND_CONTENDED_MESSAGE": [
+      "apps/web/lib/connectors/mail-send.ts"
+    ],
     "MAIL_SEND_ERROR_CODES": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
@@ -80678,6 +80920,9 @@
     "MAIL_SEND_UNGUARDED_MESSAGE": [
       "apps/web/lib/connectors/mail-send.ts"
     ],
+    "MAIL_SENDS_METADATA_KEY": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
     "MailAddressSchema": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
@@ -80693,14 +80938,35 @@
     "MailCapabilitySchema": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
+    "MailCardRef": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "MailCardRefSchema": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
     "mailchimp": [
       "packages/contracts/cloud-contracts/src/connector-scopes.ts"
     ],
     "MailDraft": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
+    "mailDraftFingerprint": [
+      "apps/web/lib/connectors/mail-send.ts"
+    ],
+    "mailDraftFingerprintSource": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
     "MailDraftSchema": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "MailPlaceholder": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "MailPlaceholderField": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "mailPlaceholderMessage": [
+      "apps/web/lib/connectors/mail-send.ts"
     ],
     "MailScope": [
       "apps/web/lib/connectors/mail-send.ts"
@@ -80708,14 +80974,20 @@
     "mailScopeConversationId": [
       "apps/web/features/chat/lib/mail-scope-conversation.ts"
     ],
-    "MailSendError": [
-      "apps/web/features/chat/hooks/useMailSendCapability.tsx"
-    ],
     "MailSendErrorCode": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
     "MailSendOutcome": [
       "apps/web/lib/connectors/mail-send.ts"
+    ],
+    "MailSendRecord": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "mailSendRecordKey": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
+    "MailSendRecordSchema": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
     ],
     "MailSendRequest": [
       "packages/contracts/cloud-contracts/src/connector-mail.ts"
@@ -81142,6 +81414,9 @@
       "packages/contracts/cloud-contracts/src/schedules.ts"
     ],
     "MANAGED_CLOUD_SCHEDULE_MAX_CREDIT_CAP": [
+      "packages/contracts/cloud-contracts/src/schedules.ts"
+    ],
+    "MANAGED_CLOUD_SCHEDULE_PAUSED_REASONS": [
       "packages/contracts/cloud-contracts/src/schedules.ts"
     ],
     "MANAGED_CLOUD_SCHEDULE_RECENT_RUNS_PATH": [
@@ -81840,6 +82115,9 @@
     ],
     "ManagedCloudChatRequestOptions": [
       "packages/contracts/cloud-contracts/src/managed-cloud-chat-client.ts"
+    ],
+    "managedCloudChatRunE2BSessionScope": [
+      "apps/web/lib/e2b/session-store.ts"
     ],
     "ManagedCloudCodeApi": [
       "packages/contracts/cloud-contracts/src/managed-cloud-code-client.ts"
@@ -82561,6 +82839,9 @@
       "packages/contracts/cloud-contracts/src/schedules.ts"
     ],
     "managedCloudSchedulePath": [
+      "packages/contracts/cloud-contracts/src/schedules.ts"
+    ],
+    "ManagedCloudSchedulePausedReason": [
       "packages/contracts/cloud-contracts/src/schedules.ts"
     ],
     "ManagedCloudScheduleRecentRun": [
@@ -83734,6 +84015,9 @@
     "MAP_FOCUS_ZOOM": [
       "apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx"
     ],
+    "MAP_GEOCODER_URL_ENV": [
+      "apps/web/lib/services/map-geocoding-service.ts"
+    ],
     "MAP_PATH": [
       "scripts/check-surface-feature-matrix.mjs",
       "scripts/generate-surface-feature-matrix.mjs"
@@ -83976,6 +84260,9 @@
     "MapTileStyleChoice": [
       "apps/mobile/src/features/chat/services/mapTiles.ts",
       "apps/web/features/chat/components/messages/cards/map/mapTileConfig.ts"
+    ],
+    "mapTilesUnavailableError": [
+      "apps/web/lib/maps/map-tile-provider.ts"
     ],
     "mapToolNameToActionType": [
       "apps/desktop/src/hooks/agenticEventUtils.ts"
@@ -86391,6 +86678,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/McpAddParams.ts"
     ],
+    "McpAppCallArguments": [
+      "apps/web/features/chat/components/messages/cards/McpAppCard.tsx"
+    ],
     "McpAppCard": [
       "apps/mobile/src/features/chat/components/cards/McpAppCard.tsx",
       "apps/web/features/chat/components/messages/cards/McpAppCard.tsx"
@@ -87670,6 +87960,10 @@
     "mediaModelIdForMode": [
       "apps/mobile/src/features/chat/actions/mediaMode.ts"
     ],
+    "medianOf": [
+      "tools/evals/scripts/promotion-gate.d.mts",
+      "tools/evals/scripts/promotion-gate.mjs"
+    ],
     "MediaPaywallFeature": [
       "apps/web/features/chat/lib/mediaPaywallRecovery.ts"
     ],
@@ -88747,9 +89041,6 @@
     "mergeMessageSources": [
       "apps/extension/src/features/side-panel/chat-state.ts"
     ],
-    "mergeNumberedSearchResults": [
-      "packages/ui/unified-chat/src/lib/message-sources.ts"
-    ],
     "mergeObservedProviderUsage": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
@@ -88765,8 +89056,14 @@
     "mergePrefill": [
       "apps/mobile/src/features/chat/store/composerPrefillStore.ts"
     ],
+    "mergeProducedFile": [
+      "apps/web/lib/hooks/generatedFileFromArtifactEvent.ts"
+    ],
     "mergeResearchSources": [
       "apps/mobile/src/features/chat/utils/researchRunState.ts"
+    ],
+    "mergeRowsByLabel": [
+      "apps/web/lib/billing/usage-labels.ts"
     ],
     "mergeSessionRows": [
       "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -89059,6 +89356,9 @@
     ],
     "MessageLookupSnapshot": [
       "apps/desktop/src/lib/messageLookup.ts"
+    ],
+    "MessageMailSendScope": [
+      "apps/web/features/chat/hooks/useMailSendCapability.tsx"
     ],
     "messageMemoryCitations": [
       "apps/mobile/src/features/memory/services/memoryCitations.ts"
@@ -89745,6 +90045,9 @@
     ],
     "MIN_ALERT_THRESHOLD_PCT": [
       "apps/web/lib/spend-limit-bounds.ts"
+    ],
+    "MIN_CHAT_COLUMN_WIDTH": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
     ],
     "MIN_CHILD_DEADLINE_MS": [
       "apps/web/lib/deadline-policy.ts"
@@ -93174,6 +93477,9 @@
     "nextTaskRunAt": [
       "apps/extension/src/features/background/tasks.ts"
     ],
+    "nextTranscriptScroll": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
+    ],
     "nlp_parser": [
       "apps/desktop/src-tauri/src/core/scheduler/mod.rs"
     ],
@@ -93214,6 +93520,9 @@
     ],
     "NO_PUBLIC_PAGE_BOUNCE": [
       "apps/desktop/electron/windowPolicy.ts"
+    ],
+    "NO_RESPONSE_MESSAGE": [
+      "apps/web/features/chat/components/messages/stream-announcement.ts"
     ],
     "NO_SESSION_GRANTS": [
       "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants.ts"
@@ -93521,6 +93830,7 @@
       "apps/web/lib/support/handoff/transcript.ts"
     ],
     "normalizeCitationUrl": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "normalizeClientVersion": [
@@ -93531,6 +93841,9 @@
     ],
     "normalizeConnectorAccountKey": [
       "apps/web/lib/connectors/accounts.ts"
+    ],
+    "normalizeContextUrl": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
     ],
     "normalizeContextWindowUnpublished": [
       "packages/ai/model-registry/scripts/compile.mjs"
@@ -95283,6 +95596,12 @@
     "OFFICE_DOCUMENT_FAILURE_REASONS": [
       "apps/web/lib/server/office-document-text.ts"
     ],
+    "OFFICE_FILE_FORMATS_NEED_PAID_PLAN_MESSAGE": [
+      "apps/web/lib/services/managed-office-file-service.ts"
+    ],
+    "OFFICE_FILES_PLAN_FEATURE": [
+      "apps/web/lib/prompts/product-capability-facts.ts"
+    ],
     "OFFICE_SANDBOX_SKILLS_ENV": [
       "apps/web/lib/e2b/chat-template.ts"
     ],
@@ -95357,6 +95676,11 @@
     ],
     "OfflineDesktopView": [
       "apps/mobile/src/features/companion/components/ConnectionStateViews.tsx"
+    ],
+    "offlineErrorMessage": [
+      "apps/web/lib/user-error-message.ts",
+      "packages/ui/ui/src/lib/network-error.ts",
+      "packages/ui/unified-chat/src/lib/network-error.ts"
     ],
     "OfflineHeading": [
       "apps/web/app/offline/OfflineStatus.tsx"
@@ -96036,6 +96360,9 @@
     "open_in_desktop": [
       "apps/cli/src/cloud/mod.rs"
     ],
+    "OPEN_IN_PANEL_LABEL": [
+      "apps/web/features/chat/components/artifacts/InlineInteractiveArtifact.tsx"
+    ],
     "open_keyed_connection": [
       "apps/desktop/src-tauri/src/data/db/encryption.rs"
     ],
@@ -96619,6 +96946,9 @@
     ],
     "openNearestDrawer": [
       "apps/mobile/src/navigation/openNearestDrawer.ts"
+    ],
+    "openNewChatUrl": [
+      "apps/web/features/chat/lib/conversation-path.ts"
     ],
     "openNotificationRoute": [
       "apps/desktop/src/features/notifications/notificationRoutes.ts"
@@ -97210,6 +97540,7 @@
       "apps/web/app/api/connectors/permissions/route.ts",
       "apps/web/app/api/connectors/route.ts",
       "apps/web/app/api/devices/heartbeat/route.ts",
+      "apps/web/app/api/favicon/route.ts",
       "apps/web/app/api/files/[id]/pages/[page]/route.ts",
       "apps/web/app/api/files/[id]/pages/route.ts",
       "apps/web/app/api/files/[id]/route.ts",
@@ -97526,9 +97857,6 @@
     ],
     "orderProjectFileCitationsByAnswer": [
       "packages/contracts/types/src/project-file-citations.ts"
-    ],
-    "orderSourcesByCitation": [
-      "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "orderTurnSources": [
       "apps/mobile/src/features/chat/utils/messageSources.ts"
@@ -98036,6 +98364,9 @@
     "OTHER_ORG": [
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx"
     ],
+    "OTHER_USAGE_LABEL": [
+      "apps/web/lib/billing/usage-labels.ts"
+    ],
     "OUR_CLOUD_HOSTS": [
       "apps/desktop/src/lib/egressGuard.ts",
       "apps/mobile/lib/egressGuard.ts",
@@ -98379,6 +98710,9 @@
     ],
     "ownsPaidPlanForTopUp": [
       "apps/web/lib/services/mobile-iap-ledger-service.ts"
+    ],
+    "PacedStepChunk": [
+      "apps/web/lib/workflows/durable-step-liveness.ts"
     ],
     "Package": [
       ".agents/skills/presentation-creation/scripts/deck_check.py"
@@ -99666,6 +100000,7 @@
       "apps/desktop/wdio/tauri-config.mjs"
     ],
     "parseCsv": [
+      "knowledge-base/70-qa/tools/stale-verifications.mjs",
       "scripts/ui-gaps-lib.mjs"
     ],
     "parseCsvRecords": [
@@ -100579,6 +100914,9 @@
     "parseSlowSpanThresholdMs": [
       "services/signaling-server/src/otel-config.ts"
     ],
+    "parseSourceFaviconDomain": [
+      "packages/contracts/types/src/source-favicon.ts"
+    ],
     "parseSourceScanVerdict": [
       "apps/web/lib/security/source-scan-client.ts"
     ],
@@ -100669,6 +101007,9 @@
     ],
     "parseUsageLimitPromotionState": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
+    ],
+    "parseUsageWarningDismissals": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "parseVercelList": [
       "scripts/compliance/collect-soc2-evidence.mjs"
@@ -102189,6 +102530,9 @@
     "PersistedResearchReport": [
       "apps/web/lib/services/research-report-service.ts"
     ],
+    "PersistedSendEffort": [
+      "apps/web/features/chat/lib/persisted-send-effort.ts"
+    ],
     "PersistedSession": [
       "apps/desktop/src/hooks/useSessionPersistence.ts",
       "packages/contracts/types/src/web-hooks.ts"
@@ -103323,6 +103667,9 @@
     "planCheckoutReady": [
       "apps/web/features/billing/lib/localized-pricing.ts"
     ],
+    "planCodeFeatureLabel": [
+      "apps/web/features/billing/lib/plan-display.ts"
+    ],
     "planCogsImportWindow": [
       "apps/web/lib/services/cogs-import-coverage.ts"
     ],
@@ -103462,6 +103809,9 @@
     ],
     "planLockConnectorSection": [
       "apps/web/features/directory/services/connectors-directory.ts"
+    ],
+    "PlanLockedFeaturesInput": [
+      "apps/web/lib/prompts/product-capability-facts.ts"
     ],
     "planMarketplaceDependencies": [
       "apps/web/features/plugins/server/directory/dependencies.ts"
@@ -105739,6 +106089,10 @@
     "POOL_TABLES": [
       "scripts/check-usage-pool-is-shared.mjs"
     ],
+    "poolRuns": [
+      "tools/evals/scripts/promotion-gate.d.mts",
+      "tools/evals/scripts/promotion-gate.mjs"
+    ],
     "poolStatements": [
       "scripts/check-usage-pool-is-shared.mjs"
     ],
@@ -107834,6 +108188,9 @@
     "ProductNoticeTone": [
       "apps/web/shared/components/ProductNotice.tsx"
     ],
+    "productPlanLockedFeatures": [
+      "apps/web/lib/prompts/product-capability-facts.ts"
+    ],
     "ProductRecurrence": [
       "packages/platform/utils/src/scheduling/schedule-time.ts"
     ],
@@ -109394,6 +109751,13 @@
     ],
     "promptVersionFromVariant": [
       "apps/web/lib/prompts/prompt-flags.ts"
+    ],
+    "promptVersionRules": [
+      "tools/evals/scripts/promotion-gate.d.mts",
+      "tools/evals/scripts/promotion-gate.mjs"
+    ],
+    "PromptVersionRules": [
+      "tools/evals/scripts/promotion-gate.d.mts"
     ],
     "promptVersions": [
       "apps/web/lib/prompts/prompt-registry.ts"
@@ -111373,8 +111737,14 @@
     "question_overlay": [
       "apps/cli/src/tui/widgets/mod.rs"
     ],
+    "QuestionAskedInput": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
+    ],
     "questionBody": [
       "apps/desktop/electron/agentNotifications.ts"
+    ],
+    "questionJustAsked": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
     ],
     "QuestionNotAsked": [
       "apps/desktop/electron/runtime/nativeQuestions.ts"
@@ -112664,6 +113034,9 @@
     "readChromeVideoStatus": [
       "apps/extension/src/features/cloud-bridge/videoGenerationClient.ts"
     ],
+    "readCitationSpans": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
+    ],
     "readClientCapabilityManifest": [
       "packages/contracts/types/src/client-capability-manifest.ts"
     ],
@@ -113411,6 +113784,9 @@
     "readLockdown": [
       "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts"
     ],
+    "readMailSendRecords": [
+      "packages/contracts/cloud-contracts/src/connector-mail.ts"
+    ],
     "readMaintenanceSchedule": [
       "apps/web/lib/server/service-notices.ts"
     ],
@@ -113727,6 +114103,9 @@
     ],
     "readPersistedRouteLane": [
       "packages/contracts/cloud-contracts/src/route-lane.ts"
+    ],
+    "readPersistedSendEffort": [
+      "apps/web/features/chat/lib/persisted-send-effort.ts"
     ],
     "readPersonalSpendState": [
       "apps/web/lib/services/spend-limit-service.ts"
@@ -114191,6 +114570,9 @@
     "readSharedFreeQuotaCatalogue": [
       "apps/web/lib/server/free-quota-catalogue-cache.ts"
     ],
+    "readSharedMessageCards": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
+    ],
     "readSharedSessionScope": [
       "apps/web/lib/services/org-shared-session-service.ts"
     ],
@@ -114549,6 +114931,9 @@
     "readUsagePromotionsOn": [
       "apps/web/lib/feature-flags/usage-promotions-gate.ts"
     ],
+    "readUsageWarningDismissals": [
+      "apps/mobile/src/features/chat/usageWarningDismissals.ts"
+    ],
     "readUserBillingInvoicePage": [
       "apps/web/lib/services/billing-invoice-service.ts"
     ],
@@ -114770,6 +115155,9 @@
       "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/index.ts"
     ],
+    "reasoningBlockSeconds": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
+    ],
     "ReasoningBudget": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
@@ -114837,6 +115225,12 @@
     ],
     "ReasoningUltraMode": [
       "packages/contracts/types/src/model-catalog.ts"
+    ],
+    "ReattachableRun": [
+      "apps/web/lib/hooks/useChatStream.ts"
+    ],
+    "reattachRunningTurn": [
+      "apps/web/lib/hooks/useChatStream.ts"
     ],
     "rebase": [
       "apps/cli/src/platform/runtime/git.rs"
@@ -115157,6 +115551,9 @@
       "apps/desktop/src-tauri/src/automation/computer_use/clipboard_permission.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs"
     ],
+    "RECORD_CLOUD_AGENT_RUN_ALIVE_SQL": [
+      "apps/web/lib/services/cloud-agent-run-liveness.ts"
+    ],
     "record_command_executed": [
       "apps/desktop/src-tauri/src/core/agent/change_tracker.rs"
     ],
@@ -115385,6 +115782,9 @@
     ],
     "recordCloudAgentBudgetRefusal": [
       "apps/web/lib/services/cloud-agent-budget.ts"
+    ],
+    "recordCloudAgentRunAlive": [
+      "apps/web/lib/services/cloud-agent-run-liveness.ts"
     ],
     "recordCloudAgentRunSettledUsage": [
       "apps/web/lib/services/cloud-agent-run-service.ts"
@@ -117914,6 +118314,9 @@
     "rememberArtifactOpener": [
       "apps/web/features/chat/components/artifacts/artifact-panel-focus.ts"
     ],
+    "rememberArtifactPanel": [
+      "apps/web/features/chat/lib/artifact-panel-memory.ts"
+    ],
     "rememberAuthMethod": [
       "apps/web/features/auth/lastUsedMethod.ts"
     ],
@@ -119260,6 +119663,9 @@
     "renderShortcutPrompt": [
       "apps/extension/src/features/side-panel/pageCommands.ts"
     ],
+    "rendersInline": [
+      "apps/web/features/chat/components/artifacts/artifact-inline.ts"
+    ],
     "rendersResearchPlan": [
       "apps/web/features/chat/utils/research-plan.ts"
     ],
@@ -120380,6 +120786,12 @@
     "requireCatalogModelOutside": [
       "apps/extension-vscode/src/__tests__/catalogModelFixtures.ts"
     ],
+    "requireConversationPageId": [
+      "apps/web/lib/server/conversation-route-id.ts"
+    ],
+    "requireConversationRouteId": [
+      "apps/web/lib/server/conversation-route-id.ts"
+    ],
     "requireCsrfToken": [
       "apps/web/lib/csrf.ts"
     ],
@@ -120538,6 +120950,9 @@
     ],
     "RequirementSource": [
       "tools/evals/scripts/certification-gate.d.mts"
+    ],
+    "requireMessageRouteId": [
+      "apps/web/lib/server/conversation-route-id.ts"
     ],
     "requireMobileCloudModel": [
       "apps/mobile/test-utils/modelFixtures.ts"
@@ -121330,6 +121745,9 @@
     "resetAllUsersUsage": [
       "apps/web/features/admin/services/operator-metrics.ts"
     ],
+    "resetAnswerMapTileConfig": [
+      "packages/ui/unified-chat/src/components/markdown/AnswerMap.tsx"
+    ],
     "resetApiAccountState": [
       "apps/mobile/services/api.ts"
     ],
@@ -121429,6 +121847,9 @@
     ],
     "resetLabelCardinality": [
       "apps/web/lib/observability/cardinality.ts"
+    ],
+    "resetLastPickedModelForTest": [
+      "apps/web/features/chat/lib/last-picked-model.ts"
     ],
     "resetLeafletMock": [
       "apps/web/test/__mocks__/leaflet.ts"
@@ -122719,6 +123140,9 @@
     "resolveManagedUsagePeriod": [
       "apps/web/lib/server/managed-usage-period.ts"
     ],
+    "resolveMapTileProvider": [
+      "apps/web/lib/maps/map-tile-provider.ts"
+    ],
     "resolveMapView": [
       "apps/web/lib/services/map-geocoding-service.ts"
     ],
@@ -123903,6 +124327,9 @@
       "packages/ai/providers/openai/src/index.ts",
       "packages/ai/providers/openai/src/responses-types.ts"
     ],
+    "ResponseOutputMessagePhase": [
+      "packages/ai/providers/openai/src/responses-types.ts"
+    ],
     "ResponseOutputReasoningItem": [
       "packages/ai/providers/openai/src/index.ts",
       "packages/ai/providers/openai/src/responses-types.ts"
@@ -124110,6 +124537,9 @@
     ],
     "ResponsiveLayout": [
       "apps/mobile/src/shared/hooks/useResponsiveLayout.ts"
+    ],
+    "restamp": [
+      "knowledge-base/70-qa/tools/stale-verifications.mjs"
     ],
     "restart": [
       "apps/web/features/code/local-code.ts"
@@ -125579,6 +126009,9 @@
     "RISK_SIGNALS": [
       "apps/web/lib/server/risk-signals.ts"
     ],
+    "RISK_TEXT": [
+      "apps/web/features/chat/components/approvals/ToolApprovalCard.tsx"
+    ],
     "RiskAssessment": [
       "apps/web/lib/server/risk-signals.ts"
     ],
@@ -125806,6 +126239,9 @@
     ],
     "round": [
       "tools/evals/semantic-decisions/bench-scoring.mts"
+    ],
+    "roundAnswerUiNumber": [
+      "packages/contracts/types/src/answer-ui.ts"
     ],
     "roundedCredits": [
       "apps/web/lib/billing/credit-estimates.ts"
@@ -127478,6 +127914,7 @@
       "apps/web/app/api/developers/prompts/[promptId]/versions/route.ts",
       "apps/web/app/api/developers/prompts/route.ts",
       "apps/web/app/api/devices/heartbeat/route.ts",
+      "apps/web/app/api/favicon/route.ts",
       "apps/web/app/api/files/[id]/pages/[page]/route.ts",
       "apps/web/app/api/files/[id]/pages/route.ts",
       "apps/web/app/api/files/[id]/thumbnail/route.ts",
@@ -128164,6 +128601,9 @@
     "sandbox_disabled_requested": [
       "apps/cli/src/sandbox.rs"
     ],
+    "SANDBOX_ENDED_MESSAGE": [
+      "apps/web/lib/e2b/sandbox-gone-guard.ts"
+    ],
     "sandbox_enforcement": [
       "apps/desktop/src-tauri/src/core/llm/tool_executor/terminal_tools.rs"
     ],
@@ -128289,6 +128729,9 @@
     ],
     "SandboxedSpawnInput": [
       "apps/desktop/electron/runtime/shellSandbox.ts"
+    ],
+    "SandboxEndedError": [
+      "apps/web/lib/e2b/sandbox-gone-guard.ts"
     ],
     "SandboxEnforcement": [
       "apps/desktop/src-tauri/src/core/llm/tool_executor/terminal_tools.rs",
@@ -129424,6 +129867,9 @@
     "schedule_patch": [
       "apps/cli/src/schedules.rs"
     ],
+    "SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE": [
+      "packages/contracts/cloud-contracts/src/schedules.ts"
+    ],
     "schedule_prompt": [
       "apps/cli/src/claude_parity.rs"
     ],
@@ -129832,6 +130278,12 @@
     "scheduleNoticeKey": [
       "apps/web/lib/services/schedule-notification-service.ts"
     ],
+    "scheduleNoticeTarget": [
+      "apps/web/lib/services/schedule-notification-service.ts"
+    ],
+    "scheduleNoticeUrl": [
+      "apps/web/lib/services/schedule-notification-service.ts"
+    ],
     "ScheduleNotificationSettings": [
       "packages/contracts/types/src/scheduler.ts"
     ],
@@ -129922,6 +130374,9 @@
       "apps/web/features/schedules/types/index.ts",
       "apps/web/lib/services/schedule-service.ts"
     ],
+    "ScheduleRunChatTarget": [
+      "apps/web/lib/services/schedule-run-chat.ts"
+    ],
     "scheduleRunDetail": [
       "apps/extension-vscode/src/features/schedules/schedulePresentation.ts"
     ],
@@ -129996,6 +130451,9 @@
     "SCHEDULES_PATH": [
       "apps/web/features/schedules/components/schedule-from-turn.ts",
       "apps/web/features/schedules/lib/schedule-links.ts"
+    ],
+    "SCHEDULES_PLAN_FEATURE": [
+      "apps/web/lib/prompts/product-capability-facts.ts"
     ],
     "SCHEDULES_REFRESH_INTERVAL_MS": [
       "apps/extension-vscode/src/features/schedules/index.ts",
@@ -130602,6 +131060,9 @@
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/types.rs",
       "apps/desktop/src-tauri/src/automation/types.rs"
+    ],
+    "ScrollEdgeCues": [
+      "packages/ui/unified-chat/src/components/ScrollEdgeCue.tsx"
     ],
     "ScrollFeature": [
       "apps/web/features/marketing/components/system/index.ts",
@@ -132582,6 +133043,9 @@
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/stores/budgetStore.ts"
     ],
+    "selectWithoutPicking": [
+      "apps/web/features/chat/lib/last-picked-model.ts"
+    ],
     "SELF_HARM_HELPLINE": [
       "apps/mobile/lib/contentFilter.ts"
     ],
@@ -133867,6 +134331,9 @@
     ],
     "SessionFolderGrant": [
       "apps/desktop/src-tauri/src/sys/commands/tool_confirmation.rs"
+    ],
+    "sessionFromTrade": [
+      "apps/web/lib/services/stock-quote/stock-quote-provider.ts"
     ],
     "SessionGroup": [
       "apps/extension-vscode/src/features/surfaces/sessionGroups.ts"
@@ -135778,6 +136245,12 @@
     "SHARED_ATTACHMENTS_NOT_COPIED": [
       "packages/contracts/cloud-contracts/src/chat-attachments.ts"
     ],
+    "SHARED_CARD_SUMMARIES_FIELD": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
+    ],
+    "SHARED_CARDS_FIELD": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
+    ],
     "SHARED_CHAT_UNAVAILABLE_COPY": [
       "apps/mobile/src/features/shared-links/continueSharedChat.ts"
     ],
@@ -135842,6 +136315,9 @@
     ],
     "sharedAttachmentsNotCopied": [
       "apps/mobile/src/features/chat/utils/sentAttachment.ts"
+    ],
+    "SharedCardSummary": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
     ],
     "SharedChatCopy": [
       "apps/mobile/src/features/shared-links/continueSharedChat.ts"
@@ -135938,6 +136414,9 @@
     ],
     "SharedListenerContext": [
       "apps/desktop/src/hooks/useAgenticEvents.ts"
+    ],
+    "SharedMessageCards": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
     ],
     "sharedPageUrl": [
       "apps/mobile/src/features/share-preview/index.tsx"
@@ -138597,6 +139076,9 @@
     "skillModules": [
       "scripts/check-skill-authority.mjs"
     ],
+    "skillNeedsPaidFileFormat": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts"
+    ],
     "SkillOrigin": [
       "apps/cli/src/skills.rs"
     ],
@@ -138751,6 +139233,9 @@
     ],
     "skillSetWorkspaceConsent": [
       "packages/client/desktop-command-client/src/skills.ts"
+    ],
+    "skillsForPlanFormats": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts"
     ],
     "SkillsLayout": [
       "apps/web/app/skills/layout.tsx"
@@ -139327,6 +139812,10 @@
     "slicePercent": [
       "apps/mobile/src/features/chat/utils/mermaidChart.ts"
     ],
+    "sliceSpread": [
+      "tools/evals/scripts/promotion-gate.d.mts",
+      "tools/evals/scripts/promotion-gate.mjs"
+    ],
     "SliceSummary": [
       "tools/evals/src/types.ts"
     ],
@@ -139515,6 +140004,9 @@
     "SNAPSHOT_TTL_MS": [
       "apps/web/features/plugins/server/directory/constants.ts"
     ],
+    "snapshotAnswerContent": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
+    ],
     "SnapshotArtifact": [
       "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
     ],
@@ -139529,6 +140021,9 @@
     ],
     "snapshotFor": [
       "packages/ai/model-registry/scripts/families.mjs"
+    ],
+    "snapshotInteractiveCards": [
+      "apps/web/features/chat/lib/shared-conversation-snapshot.ts"
     ],
     "SnapshotLimits": [
       "crates/agiworkforce-worktree/src/snapshot.rs"
@@ -139663,6 +140158,14 @@
     "SOURCE_FACET_PARTNER": [
       "apps/web/features/plugins/server/directory/constants.ts"
     ],
+    "SOURCE_FAVICON_DOMAIN_PARAM": [
+      "packages/contracts/types/src/source-favicon.ts",
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
+    ],
+    "SOURCE_FAVICON_PATH": [
+      "packages/contracts/types/src/source-favicon.ts",
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
+    ],
     "SOURCE_FRESH_MAX_AGE_DAYS": [
       "packages/contracts/types/src/search-provider.ts"
     ],
@@ -139750,6 +140253,10 @@
     ],
     "sourceDomain": [
       "apps/web/features/chat/components/research/ResearchActivityView.tsx"
+    ],
+    "sourceFaviconPathFor": [
+      "packages/contracts/types/src/source-favicon.ts",
+      "packages/ui/unified-chat/src/lib/message-sources.ts"
     ],
     "SourceFaviconStack": [
       "packages/ui/unified-chat/src/components/SourceFaviconStack.tsx"
@@ -143072,6 +143579,9 @@
       "packages/client/ide-runtime/src/index.ts",
       "packages/client/ide-runtime/src/terminal.ts"
     ],
+    "stripTrackingParams": [
+      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
+    ],
     "stripTrailingCitationOnlyBlock": [
       "packages/ui/unified-chat/src/lib/report-sources.ts"
     ],
@@ -143797,6 +144307,10 @@
     "SuiteSlices": [
       "tools/evals/src/types.ts"
     ],
+    "suiteSpread": [
+      "tools/evals/scripts/promotion-gate.d.mts",
+      "tools/evals/scripts/promotion-gate.mjs"
+    ],
     "SuiteSummary": [
       "tools/evals/src/report.ts"
     ],
@@ -143952,6 +144466,9 @@
     ],
     "summarizeUsageHistory": [
       "apps/extension-vscode/src/data/usagePresentation.ts"
+    ],
+    "summarizeWritingChange": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts"
     ],
     "summary": [
       "apps/cli/src/cloud/image.rs",
@@ -147541,6 +148058,9 @@
     "text_fields": [
       "crates/agiworkforce-llm/src/speech.rs"
     ],
+    "TEXT_FILE_FORMATS": [
+      "apps/web/lib/services/managed-office-file-service.ts"
+    ],
     "text_height_in": [
       ".agents/skills/document-creation/scripts/docx_helpers.py"
     ],
@@ -148529,6 +149049,9 @@
     "TimedOutOutput": [
       "apps/cli/src/process_tree.rs"
     ],
+    "TimedReasoningBlock": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
+    ],
     "timedTextTranscript": [
       "apps/extension/src/features/content/in-page-panel/youtubeTranscript.ts"
     ],
@@ -148857,6 +149380,7 @@
       "apps/web/lib/server/account-security/webauthn.ts"
     ],
     "toCsv": [
+      "knowledge-base/70-qa/tools/stale-verifications.mjs",
       "packages/ui/unified-chat/src/index.ts"
     ],
     "toCuratedConnectorDetail": [
@@ -149393,6 +149917,10 @@
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-loader.ts",
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-schema-state.ts"
     ],
+    "TOOL_DRAFT_PROGRESS_PREFIX": [
+      "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/index.ts"
+    ],
     "tool_error": [
       "apps/desktop/src-tauri/src/ui/hooks/types.rs"
     ],
@@ -149861,6 +150389,9 @@
     "ToolCallDisplayStatus": [
       "packages/contracts/types/src/conversation.ts"
     ],
+    "ToolCallDraft": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
+    ],
     "ToolCallGate": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
     ],
@@ -150109,6 +150640,9 @@
       "packages/ui/unified-chat/src/components/ToolCallCard.tsx",
       "packages/ui/unified-chat/src/lib/tool-failure.ts"
     ],
+    "toolFetchesUrl": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
+    ],
     "ToolFileDiffBlock": [
       "apps/mobile/src/features/chat/components/ToolFileDiffBlock.tsx"
     ],
@@ -150289,6 +150823,12 @@
     "ToolPermissionsPanel": [
       "apps/web/features/connectors/components/ToolPermissionsPanel.tsx"
     ],
+    "toolPlaceholderValues": [
+      "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
+    ],
+    "ToolPlaceholderValues": [
+      "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
+    ],
     "ToolPolicy": [
       "apps/desktop/src-tauri/src/sys/security/mod.rs",
       "apps/desktop/src-tauri/src/sys/security/tool_guard.rs"
@@ -150317,6 +150857,9 @@
     "ToolResultCacheEntry": [
       "apps/desktop/src-tauri/src/data/cache/mod.rs",
       "apps/desktop/src-tauri/src/data/cache/tool_results.rs"
+    ],
+    "toolResultCarriesUntrustedContent": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts"
     ],
     "ToolResultData": [
       "packages/ui/unified-chat/src/lib/runtime.ts"
@@ -150421,6 +150964,9 @@
     "ToolSearchResult": [
       "apps/cli/src/tool_search.rs",
       "apps/mobile/types/chat.ts"
+    ],
+    "toolSendsOutward": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
     ],
     "toolShortlistShadowInput": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-shortlist-shadow.ts"
@@ -151014,6 +151560,9 @@
     "Tracker": [
       "apps/desktop/gpui/src/notifications.rs"
     ],
+    "trackLastPickedModel": [
+      "apps/web/features/chat/lib/last-picked-model.ts"
+    ],
     "trackLastTextEditor": [
       "apps/extension-vscode/src/platform/lastTextEditor.ts"
     ],
@@ -151226,6 +151775,12 @@
     ],
     "TranscriptNoticeTone": [
       "apps/web/features/chat/components/messages/TranscriptNotice.tsx"
+    ],
+    "TranscriptScroll": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
+    ],
+    "TranscriptScrollInput": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
     ],
     "transcriptSerifFaces": [
       "apps/mobile/src/ui/theme/tokens.ts"
@@ -152366,6 +152921,12 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/TurnModelNotification.ts"
     ],
+    "TurnNeed": [
+      "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
+    ],
+    "turnNeeds": [
+      "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
+    ],
     "turnNeedsTwoFactor": [
       "apps/web/features/chat/lib/turn-error-notice.ts"
     ],
@@ -152528,6 +153089,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/TurnSummary.ts",
       "packages/contracts/types/src/index.ts"
+    ],
+    "turnThinkingSeconds": [
+      "packages/ui/unified-chat/src/lib/thinking-duration.ts"
     ],
     "turnTimeBudgetStopError": [
       "apps/web/app/api/llm/v1/chat/completions/lib/upstream-error-copy.ts"
@@ -152996,6 +153560,10 @@
     ],
     "UNAVAILABLE_MEMORY": [
       "apps/web/features/memory/cloud-memory-controller.ts"
+    ],
+    "UNAVAILABLE_MODEL_LABEL": [
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/lib/modelInfo.ts"
     ],
     "UNAVAILABLE_PRESENCE": [
       "packages/contracts/cloud-contracts/src/support.ts"
@@ -154053,6 +154621,9 @@
     "UpdateDialog": [
       "apps/desktop/src/features/updates/index.ts",
       "apps/desktop/src/features/updates/UpdateDialog.tsx"
+    ],
+    "UpdatedLabel": [
+      "apps/web/features/docs/components/UpdatedLabel.tsx"
     ],
     "UpdatedPlugin": [
       "apps/cli/src/installs.rs"
@@ -155121,6 +155692,9 @@
     "usage_summary": [
       "apps/cli/src/lib.rs"
     ],
+    "USAGE_WARNING_DISMISSAL_FALLBACK_MS": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
     "USAGE_WARNING_REMAINING_PERCENT": [
       "packages/contracts/types/src/usage-vocabulary.ts"
     ],
@@ -155361,6 +155935,9 @@
       "apps/desktop/src/stores/modelStore.ts",
       "apps/desktop/src/types/billing.ts"
     ],
+    "usageSubjectLabel": [
+      "apps/web/lib/billing/usage-labels.ts"
+    ],
     "UsageSummary": [
       "apps/cli/src/tui/widgets/screen_renderers.rs"
     ],
@@ -155383,8 +155960,23 @@
       "packages/ui/unified-chat/src/components/UsageWarningBanner.tsx",
       "packages/ui/unified-chat/src/index.ts"
     ],
+    "UsageWarningDismissal": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
+    "UsageWarningDismissalControls": [
+      "apps/web/features/chat/hooks/use-usage-warning-dismissals.ts"
+    ],
+    "UsageWarningDismissals": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
     "usageWarningFromSnapshot": [
       "apps/mobile/src/features/chat/components/UsageLimitBanner.tsx"
+    ],
+    "usageWarningLevel": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
+    ],
+    "UsageWarningLevel": [
+      "packages/contracts/types/src/usage-vocabulary.ts"
     ],
     "UsageWarningOptions": [
       "packages/contracts/types/src/usage-vocabulary.ts"
@@ -155538,6 +156130,9 @@
     "useArtifactIndex": [
       "apps/web/features/chat/hooks/use-artifact-index.ts"
     ],
+    "useArtifactPanelMemory": [
+      "apps/web/features/chat/components/artifacts/useArtifactPanelMemory.ts"
+    ],
     "useArtifactsStore": [
       "apps/web/features/chat/stores/artifacts-store.ts"
     ],
@@ -155590,6 +156185,9 @@
       "apps/desktop/src/stores/auth.ts",
       "apps/mobile/src/features/auth/store.ts",
       "apps/web/shared/stores/authentication-store.ts"
+    ],
+    "useAutoHeight": [
+      "packages/ui/unified-chat/src/components/markdown/useAutoHeight.ts"
     ],
     "useAutoProceed": [
       "apps/web/features/chat/components/research/useAutoProceed.ts"
@@ -156229,6 +156827,9 @@
     ],
     "useEmailAddressVerification": [
       "apps/web/lib/identity/client.ts"
+    ],
+    "useEmailCardRef": [
+      "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
     ],
     "useEmailSendCapability": [
       "packages/ui/unified-chat/src/components/markdown/EmailSendContext.tsx"
@@ -157279,6 +157880,9 @@
       "apps/mobile/src/features/rollout/index.ts",
       "apps/mobile/src/features/rollout/rollout.ts"
     ],
+    "useRoomToDock": [
+      "apps/web/features/chat/components/useRoomToDock.ts"
+    ],
     "UserPresence": [
       "apps/desktop/src-tauri/src/integrations/realtime/mod.rs",
       "apps/desktop/src-tauri/src/integrations/realtime/presence.rs"
@@ -157302,6 +157906,12 @@
     ],
     "UserScopedDbOptions": [
       "apps/web/lib/server/rls-db.ts"
+    ],
+    "UserScrollInput": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
+    ],
+    "userScrollKeepsPin": [
+      "apps/web/features/chat/lib/transcriptPin.ts"
     ],
     "UserSettings": [
       "apps/web/features/settings/services/user-preferences.ts"
@@ -157383,6 +157993,9 @@
     ],
     "UseScreenCaptureReturn": [
       "apps/desktop/src/hooks/useScreenCapture.ts"
+    ],
+    "useScrollEdges": [
+      "packages/ui/unified-chat/src/components/ScrollEdgeCue.tsx"
     ],
     "useSearchAllowance": [
       "apps/web/features/chat/hooks/use-search-allowance.ts"
@@ -157832,6 +158445,9 @@
     "useUpsertPolicyOverride": [
       "apps/web/features/workspace-console/hooks/use-workspace-roles.ts"
     ],
+    "useUsageWarningDismissals": [
+      "apps/web/features/chat/hooks/use-usage-warning-dismissals.ts"
+    ],
     "useUserActivity": [
       "apps/web/features/settings/hooks/use-settings-queries.ts"
     ],
@@ -157984,6 +158600,9 @@
     ],
     "useWorkUsageLimit": [
       "apps/mobile/src/features/chat/hooks/useWorkUsageLimit.ts"
+    ],
+    "useWritingLineage": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts"
     ],
     "UsOnlyRoutingGroup": [
       "apps/mobile/src/features/settings/cloud-privacy/UsOnlyRoutingGroup.tsx"
@@ -160666,6 +161285,9 @@
     "waiting_for_pause": [
       "apps/desktop/gpui/src/code_composer_drafts.rs"
     ],
+    "WaitingActivityLabel": [
+      "packages/ui/unified-chat/src/index.ts"
+    ],
     "WaitingHooks": [
       "apps/desktop/src-tauri/src/sys/commands/hooks.rs",
       "packages/client/desktop-command-client/src/hooks.ts"
@@ -160843,6 +161465,9 @@
       "apps/cli/src/tui/widgets/skills_toggle.rs",
       "apps/cli/src/tui/widgets/statusline_setup.rs",
       "apps/cli/src/tui/widgets/terminal_title_setup.rs"
+    ],
+    "wasArtifactPanelOpen": [
+      "apps/web/features/chat/lib/artifact-panel-memory.ts"
     ],
     "wasCloudUploadDeclined": [
       "apps/mobile/src/features/chat/utils/cloudUploadConsent.ts"
@@ -162657,9 +163282,6 @@
     "withOutboundTraceHeader": [
       "apps/web/lib/egress-policy.ts"
     ],
-    "withoutCitationMarkers": [
-      "packages/ui/unified-chat/src/components/markdown/citationMarkers.ts"
-    ],
     "withoutCitationMarkup": [
       "packages/ai/provider-protocol/src/citation-markup.ts",
       "packages/ai/provider-protocol/src/index.ts"
@@ -162862,6 +163484,9 @@
     ],
     "withStatementContext": [
       "packages/platform/data-layer/src/adapters/sql-session.ts"
+    ],
+    "withStepLiveness": [
+      "apps/web/lib/workflows/durable-step-liveness.ts"
     ],
     "withStreamEnvelope": [
       "apps/web/app/api/llm/v1/chat/completions/lib/stream-envelope.ts"
@@ -164621,6 +165246,9 @@
     "wrap_styled_lines": [
       "apps/cli/src/tui/mod.rs"
     ],
+    "wrapCategoryLabel": [
+      "packages/ui/unified-chat/src/components/artifact-components/ChartCanvas.tsx"
+    ],
     "wrapped_payload_checked": [
       "apps/cli/src/safety/program.rs"
     ],
@@ -164899,6 +165527,9 @@
     "writeSandboxSeedFiles": [
       "apps/web/lib/e2b/skill-staging.ts"
     ],
+    "writeScheduleRunIntoChat": [
+      "apps/web/lib/services/schedule-run-chat.ts"
+    ],
     "writeScopes": [
       "scripts/check-workflow-hardening.mjs"
     ],
@@ -164930,6 +165561,9 @@
     "writeTextFile": [
       "apps/desktop/electron/runtime/filesystemService.ts"
     ],
+    "writeUsageWarningDismissals": [
+      "apps/mobile/src/features/chat/usageWarningDismissals.ts"
+    ],
     "writeWindowState": [
       "apps/desktop/electron/windowState.ts"
     ],
@@ -164944,7 +165578,8 @@
       "packages/ui/unified-chat/src/components/markdown/richBlocks.ts"
     ],
     "WRITING_RESPONSE_PROGRESS_SUMMARY": [
-      "packages/client/client-runtime/src/agentActivity.ts"
+      "packages/client/client-runtime/src/agentActivity.ts",
+      "packages/client/client-runtime/src/index.ts"
     ],
     "WRITING_STYLE_STORAGE_KEY": [
       "packages/ui/unified-chat/src/index.ts",
@@ -164953,12 +165588,33 @@
     "WritingBlock": [
       "packages/ui/unified-chat/src/components/markdown/WritingBlock.tsx"
     ],
+    "WritingChange": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts"
+    ],
     "WritingDraftSurface": [
       "apps/mobile/src/features/chat/components/DraftSurfaces.tsx"
+    ],
+    "WritingLineage": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts"
+    ],
+    "WritingLineageContext": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "WritingLineageMap": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts",
+      "packages/ui/unified-chat/src/index.ts"
+    ],
+    "writingSourceKey": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts"
     ],
     "WritingStyle": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/writingStyle.ts"
+    ],
+    "WritingTurn": [
+      "packages/ui/unified-chat/src/components/markdown/writingLineage.ts",
+      "packages/ui/unified-chat/src/index.ts"
     ],
     "WrittenCell": [
       "apps/web/lib/services/managed-workbook-cells.ts"
@@ -165127,7 +165783,8 @@
       "tools/evals/src/chat-prompt.ts"
     ],
     "Zap": [
-      "apps/extension/src/assets/icons.ts"
+      "apps/extension/src/assets/icons.ts",
+      "packages/ui/icons/src/glyphs/Composer.tsx"
     ],
     "zero_cost_note": [
       "apps/cli/src/design_system.rs"

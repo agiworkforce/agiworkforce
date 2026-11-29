@@ -5639,6 +5639,20 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/favicon",
+      "file": "apps/web/app/api/favicon/route.ts",
+      "segments": [
+        "api",
+        "favicon"
+      ],
+      "methods": [
+        "GET",
+        "OPTIONS"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/feedback",
       "file": "apps/web/app/api/feedback/route.ts",
       "segments": [
