@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
   reserveManagedUsage: vi.fn(),
 }));
 
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
     organizationId: null,
     db: { query: mocks.scopedQuery },
@@ -58,6 +59,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest } from './request-processor';
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 const proSubscription = {
   id: 'sub-pro',

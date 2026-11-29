@@ -8,6 +8,7 @@ import {
 } from '@/lib/voice/live-voice-tools';
 import { WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
 import { NO_TRAINING_VOICE_MESSAGE } from '@/lib/server/provider-training-opt-out';
+type VoiceSessionScheduleModule = typeof import('./lib/voice-session-schedule');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
@@ -158,7 +159,8 @@ vi.mock('./lib/voice-session-admission', async (importOriginal) => ({
   admitLiveVoiceSession: (...args: unknown[]) => mocks.admit(...args),
   releaseLiveVoiceAdmission: (...args: unknown[]) => mocks.releaseAdmission(...args),
 }));
-vi.mock('./lib/voice-session-schedule', () => ({
+vi.mock('./lib/voice-session-schedule', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionScheduleModule>()),
   scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
   scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.scheduleFinish(...args),
 }));

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MICROUSD_PER_CREDIT, requireProviderDefaultModel } from '@agiworkforce/types';
+import { MICROUSD_PER_CREDIT, getModelsForProvider, isFlagshipModel } from '@agiworkforce/types';
+type TypesModule = typeof import('@agiworkforce/types');
 type ScanModule0 = typeof import('@/lib/services/free-trial-service');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
 
@@ -15,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@agiworkforce/types', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@agiworkforce/types')>();
+  const actual = await importOriginal<TypesModule>();
   return {
     ...actual,
     isFlagshipModel: (modelId: string | null | undefined) =>
@@ -38,7 +39,18 @@ import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { reserveBackgroundUsage } from '../background-usage-lease';
 
-const MODEL = requireProviderDefaultModel('openai');
+// An ordinary (non-flagship) OpenAI text model. The provider default is a
+// flagship since flagship status follows the minimum plan tier (5c75ce468f).
+const MODEL = (() => {
+  const id = getModelsForProvider('openai')
+    .filter(
+      (model) => ['chat', 'reasoning'].includes(model.modelType) && !isFlagshipModel(model.id),
+    )
+    .map((model) => model.id)
+    .sort()[0];
+  if (!id) throw new Error('The catalog has no ordinary OpenAI text model');
+  return id;
+})();
 const DB = { query: vi.fn() };
 const TITLE_USAGE = { promptTokens: 300, completionTokens: 20, totalTokens: 320 };
 

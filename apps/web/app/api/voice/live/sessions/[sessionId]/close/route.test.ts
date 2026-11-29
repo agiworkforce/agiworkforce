@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { chargeMicrousdForProviderCost, getRoutingSlotModel } from '@agiworkforce/types';
+type VoiceSessionScheduleModule =
+  typeof import('@/app/api/voice/live/sessions/lib/voice-session-schedule');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
@@ -71,7 +73,8 @@ vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
   recordSettledProviderCost: (...args: unknown[]) => mocks.providerCost(...args),
 }));
 
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-schedule', () => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-schedule', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionScheduleModule>()),
   scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.finish(...args),
 }));
 
