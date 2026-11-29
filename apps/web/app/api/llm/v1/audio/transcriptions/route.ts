@@ -57,7 +57,7 @@ import {
   assertTierUnitAllowance,
 } from '@/lib/services/tier-unit-quota-service';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
-import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
+import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-reconcile';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import {
   freeVoiceAllowanceSeconds,

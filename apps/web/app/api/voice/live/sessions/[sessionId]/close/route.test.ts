@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   plan: vi.fn(async () => 'pro'),
   settleFree: vi.fn(),
   providerCost: vi.fn(),
+  finish: vi.fn(async (..._args: unknown[]) => undefined),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -68,6 +69,10 @@ vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
 vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordSettledProviderCost: (...args: unknown[]) => mocks.providerCost(...args),
+}));
+
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-schedule', () => ({
+  scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.finish(...args),
 }));
 
 const { POST } = await import('./route');
@@ -178,6 +183,16 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     });
     expect(mocks.backendCost).toHaveBeenCalledWith(
       expect.objectContaining({ backendModel: PAID_BACKEND, reported: report }),
+    );
+    // The tab saying it hung up is not trusted: the server ends the provider
+    // session itself, queued before the settlement so a failed settle is retried.
+    expect(mocks.finish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        record: expect.objectContaining({ id: 'vs_1', status: 'closed' }),
+      }),
+    );
+    expect(mocks.finish.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.finalize.mock.invocationCallOrder[0]!,
     );
   });
 

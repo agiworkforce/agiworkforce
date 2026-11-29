@@ -44,7 +44,7 @@ import {
 } from '@/lib/voice/live-voice-billing';
 import { priceLiveVoiceBackend } from '@/lib/voice/live-voice-backend-cost';
 import { voiceReservationIdentity } from '../voice-session-budget';
-import { settleAbandonedVoiceSessions, settleVoiceSession } from '../voice-session-settlement';
+import { settleVoiceSession } from '../voice-session-settlement';
 import type { VoiceSessionRecord } from '../voice-session-store';
 
 const LIVE_MODEL = getRoutingSlotModel('voice_live');
@@ -75,6 +75,13 @@ function record(
     startedAt: new Date(startedAt).toISOString(),
     lastSeenAt: new Date(startedAt).toISOString(),
     closedAt: new Date(startedAt + spanSeconds * 1_000).toISOString(),
+    fundedSeconds: null,
+    providerEndedAt: null,
+    providerEndResult: null,
+    providerUsageSeconds: null,
+    providerEndAttempts: 0,
+    billedSeconds: null,
+    settledAt: null,
     ...overrides,
   };
 }
@@ -260,67 +267,6 @@ describe('settleVoiceSession on the Free monthly voice allowance', () => {
       ...voiceReservationIdentity('vs_1'),
       outcome: 'completed',
       actualCostMicrousd: liveSessionChargeMicrousd(150, LIVE_MODEL)!,
-    });
-  });
-});
-
-describe('settleAbandonedVoiceSessions', () => {
-  it('closes a silent session at its last check-in and settles it as its owner', async () => {
-    const lastSeen = '2026-10-10T10:03:00.000Z';
-    const abandoned = record(0, {
-      status: 'closed',
-      closeReason: 'expired',
-      lastSeenAt: lastSeen,
-      closedAt: lastSeen,
-    });
-    const owner = ledgerHolding(4 * BLOCK);
-    mocks.claimed.mockReturnValue(owner);
-    const db = {
-      query: vi.fn(async (sql: string, _params?: unknown[]) =>
-        sql.includes('update public.voice_sessions')
-          ? [
-              {
-                id: abandoned.id,
-                user_id: abandoned.userId,
-                organization_id: null,
-                conversation_id: abandoned.conversationId,
-                provider: 'openai',
-                provider_session_id: 'live_1',
-                model_id: LIVE_MODEL,
-                surface: 'web',
-                voice: 'marin',
-                language: null,
-                pace: 1,
-                active_tools: [],
-                last_turn_id: null,
-                status: 'closed',
-                close_reason: 'expired',
-                started_at: abandoned.startedAt,
-                last_seen_at: lastSeen,
-                closed_at: abandoned.closedAt,
-              },
-            ]
-          : [],
-      ),
-    };
-
-    const settled = await settleAbandonedVoiceSessions({
-      db: db as never,
-      userId: null,
-      claimOwner: true,
-      backendModelFor: async () => BACKEND,
-    });
-
-    expect(settled).toBe(1);
-    const sweep = db.query.mock.calls[0]![0] as string;
-    expect(sweep).toContain('closed_at = last_seen_at,');
-    expect((db.query.mock.calls[0]![1] as unknown[])[1]).toBe(600);
-    expect(mocks.claimed).toHaveBeenCalledWith(db, { userId: 'user-1', organizationId: null });
-    expect(finalized()).toMatchObject({
-      ...voiceReservationIdentity('vs_1'),
-      db: owner,
-      outcome: 'completed',
-      usage: expect.objectContaining({ billedSeconds: 3 * LIVE_VOICE_BLOCK_SECONDS }),
     });
   });
 });
