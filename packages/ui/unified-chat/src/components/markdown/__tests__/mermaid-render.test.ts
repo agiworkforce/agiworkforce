@@ -124,3 +124,156 @@ describe('natural size', () => {
     expect(svg.getAttribute('font-size')).toBe('14px');
   });
 });
+
+describe('mind map overlap', () => {
+  const box = (halfWidth: number, halfHeight: number, radius = 5) =>
+    `M${-halfWidth} ${halfHeight - radius}v${-2 * (halfHeight - radius)}q0,${-radius} ${radius},${-radius}h${2 * (halfWidth - radius)}q${radius},0 ${radius},${radius}v${2 * (halfHeight - radius)}q0,${radius} ${-radius},${radius}h${-2 * (halfWidth - radius)}q${-radius},0 ${-radius},${-radius}Z`;
+  const branch = (index: number, x: number, y: number, halfWidth = 40, halfHeight = 20) =>
+    `<g class="node mindmap-node section-0" id="m-node_${index}" transform="translate(${x}, ${y})"><path class="node-bkg node-0" d="${box(halfWidth, halfHeight)}"/></g>`;
+  const root = (x: number, y: number, radius = 30) =>
+    `<g class="node mindmap-node section-root" id="m-node_0" transform="translate(${x}, ${y})"><circle r="${radius}"/></g>`;
+  const edge = (from: number, to: number) =>
+    `<path id="m-edge_${from}_${to}" d="M0,0C1,1,2,2,3,3"/>`;
+  const edges = (...pairs: Array<[number, number]>) =>
+    `<g class="edgePaths">${pairs.map(([from, to]) => edge(from, to)).join('')}</g>`;
+  const attributes = 'viewBox="0 0 400 300" width="100%"';
+
+  function placed(doc: Document, index: number) {
+    const at = /translate\(([-\d.]+), ([-\d.]+)\)/.exec(
+      doc.querySelector(`#m-node_${index}`)?.getAttribute('transform') ?? '',
+    );
+    return { x: Number(at?.[1]), y: Number(at?.[2]) };
+  }
+
+  it('moves a branch off the centre node and keeps the centre where it was', () => {
+    const doc = bake(`${edges([0, 1])}${root(200, 150)}${branch(1, 215, 150)}`, attributes);
+    expect(placed(doc, 0)).toEqual({ x: 200, y: 150 });
+    const branchAt = placed(doc, 1);
+    const gapX = Math.abs(branchAt.x - 200) - (36 + 46);
+    const gapY = Math.abs(branchAt.y - 150) - (36 + 24);
+    expect(Math.max(gapX, gapY)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('draws the edge of a moved node to where it now is, and the canvas still holds it', () => {
+    const doc = bake(`${edges([0, 1])}${root(200, 150)}${branch(1, 215, 150)}`, attributes);
+    const moved = placed(doc, 1);
+    expect(doc.querySelector('#m-edge_0_1')?.getAttribute('d')).toBe(
+      `M200,150L${moved.x},${moved.y}`,
+    );
+    const [minX, , width] = (doc.documentElement.getAttribute('viewBox') ?? '')
+      .split(' ')
+      .map(Number) as [number, number, number];
+    expect(minX + width).toBeGreaterThanOrEqual(moved.x + 46);
+  });
+
+  it('pushes two overlapping branches apart by sharing the move', () => {
+    const doc = bake(
+      `${edges([0, 1], [0, 2])}${root(200, 150)}${branch(1, 320, 150)}${branch(2, 330, 160)}`,
+      attributes,
+    );
+    const a = placed(doc, 1);
+    const b = placed(doc, 2);
+    const apartX = Math.abs(a.x - b.x) >= 2 * 46;
+    const apartY = Math.abs(a.y - b.y) >= 2 * 24;
+    expect(apartX || apartY).toBe(true);
+  });
+
+  it('leaves a map with no overlap, and its connectors, exactly as laid out', () => {
+    const doc = bake(`${edges([0, 1])}${root(100, 150)}${branch(1, 300, 150)}`, attributes);
+    expect(placed(doc, 1)).toEqual({ x: 300, y: 150 });
+    expect(doc.querySelector('#m-edge_0_1')?.getAttribute('d')).toBe('M0,0C1,1,2,2,3,3');
+  });
+
+  // Mermaid 11 draws [square] mind map nodes as a rect centred on the node, not a node-bkg path.
+  const rectNode = (index: number, x: number, y: number, halfWidth = 80, halfHeight = 40) =>
+    `<g class="node mindmap-node section-0" id="m-node_${index}" transform="translate(${x}, ${y})"><rect class="basic label-container" x="${-halfWidth}" y="${-halfHeight}" width="${2 * halfWidth}" height="${2 * halfHeight}"/><g class="label" transform="translate(0, -10)"><text>Label</text></g></g>`;
+
+  function overlappingPairs(doc: Document, sizes: Map<number, [number, number]>): number[][] {
+    const placedBoxes = [...sizes].map(([index, [halfWidth, halfHeight]]) => ({
+      index,
+      ...placed(doc, index),
+      halfWidth,
+      halfHeight,
+    }));
+    const pairs: number[][] = [];
+    for (let i = 0; i < placedBoxes.length; i += 1) {
+      for (let j = i + 1; j < placedBoxes.length; j += 1) {
+        const a = placedBoxes[i]!;
+        const b = placedBoxes[j]!;
+        if (
+          Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth &&
+          Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight
+        ) {
+          pairs.push([a.index, b.index]);
+        }
+      }
+    }
+    return pairs;
+  }
+
+  it('separates the rect nodes mermaid 11 draws, which the pass used to skip', () => {
+    const doc = bake(
+      `${edges([0, 1], [0, 2])}${root(200, 150, 42)}${rectNode(1, 300, 150)}${rectNode(2, 330, 190)}`,
+      attributes,
+    );
+    expect(placed(doc, 0)).toEqual({ x: 200, y: 150 });
+    const sizes = new Map<number, [number, number]>([
+      [0, [48, 48]],
+      [1, [80, 40]],
+      [2, [80, 40]],
+    ]);
+    expect(overlappingPairs(doc, sizes)).toEqual([]);
+  });
+
+  it('reads hexagon and bang outlines, including the offset mermaid draws them at', () => {
+    const hexagon =
+      '<g class="node mindmap-node section-1" id="m-node_1" transform="translate(200, 100)"><polygon class="label-container" points="10,0 90,0 100,-20 90,-40 10,-40 0,-20" transform="translate(-50,20)"/></g>';
+    const bang =
+      '<g class="node mindmap-node section-2" id="m-node_2" transform="translate(230, 110)"><path class="basic label-container" d="M0 0 a15,15 1 0,0 25,-4 a15,15 1 0,0 25,0 a15,15 1 0,0 25,0 a15,15 1 0,0 25,4 a15,15 1 0,0 0,40 a15,15 1 0,0 -100,0 H0 V0 Z" transform="translate(-50, -20)"/></g>';
+    const doc = bake(`${hexagon}${bang}`, attributes);
+    const a = placed(doc, 1);
+    const b = placed(doc, 2);
+    const clearX = Math.abs(a.x - b.x) >= 50 + 50;
+    const clearY = Math.abs(a.y - b.y) >= 20 + 20;
+    expect(clearX || clearY).toBe(true);
+  });
+
+  it('separates nodes stacked on the same spot', () => {
+    const doc = bake(
+      `${root(200, 150, 30)}${rectNode(1, 200, 150, 40, 20)}${rectNode(2, 200, 150, 40, 20)}${rectNode(3, 200, 150, 40, 20)}`,
+      attributes,
+    );
+    const sizes = new Map<number, [number, number]>([
+      [0, [36, 36]],
+      [1, [40, 20]],
+      [2, [40, 20]],
+      [3, [40, 20]],
+    ]);
+    expect(overlappingPairs(doc, sizes)).toEqual([]);
+  });
+
+  it('leaves no node covering another on a crowded map', () => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const sizes = new Map<number, [number, number]>([[0, [48, 48]]]);
+    let nodes = root(400, 300, 42);
+    for (let index = 1; index <= 60; index += 1) {
+      const halfWidth = 30 + Math.round(random() * 60);
+      const halfHeight = 15 + Math.round(random() * 35);
+      sizes.set(index, [halfWidth, halfHeight]);
+      nodes += rectNode(
+        index,
+        400 + Math.round((random() - 0.5) * 300),
+        300 + Math.round((random() - 0.5) * 200),
+        halfWidth,
+        halfHeight,
+      );
+    }
+    const doc = bake(nodes, 'viewBox="0 0 800 600" width="100%"');
+    expect(placed(doc, 0)).toEqual({ x: 400, y: 300 });
+    expect(overlappingPairs(doc, sizes)).toEqual([]);
+  });
+});
