@@ -277,7 +277,21 @@ struct Registry {
     runtime_profiles: HashMap<String, RegistryRuntimeProfile>,
     capabilities: HashMap<String, HashMap<String, Option<bool>>>,
     limits: HashMap<String, RegistryLimits>,
+    /// Each model's canonical list price, which is what managed credits charge.
+    #[serde(default)]
+    pricing: HashMap<String, RegistryRoutePricing>,
     policies: RegistryPolicies,
+}
+
+/// Mirrors `managedRouteCostGuard` in `routing-policies.json`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ManagedRouteCostGuard {
+    reference_input_tokens: u64,
+    reference_output_tokens: u64,
+    cached_share_of_input: f64,
+    #[serde(default)]
+    allow_above_credit_price_routes: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -299,9 +313,12 @@ struct RegistryIdentity {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct RegistryLifecycle {
     availability: String,
     deprecated: bool,
+    #[serde(default)]
+    deprecation_date: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -523,6 +540,7 @@ struct AutoPolicy {
     slots: AutoSlots,
     #[serde(default)]
     slot_backups: HashMap<String, Vec<String>>,
+    managed_route_cost_guard: ManagedRouteCostGuard,
 }
 
 #[derive(Debug, Deserialize)]
@@ -884,6 +902,58 @@ fn route_expected_cents(route: &RegistryRoute, request: &AutoRoutingRequest<'_>)
     usd * CENTS_PER_USD
 }
 
+/// Float slack only: a route priced exactly at list is never refused by rounding.
+const ROUTE_COST_COMPARISON_EPSILON: f64 = 1e-9;
+
+fn reference_turn_usd(rates: &InForceRates, guard: &ManagedRouteCostGuard) -> f64 {
+    let input = guard.reference_input_tokens as f64;
+    let cached = input * guard.cached_share_of_input;
+    let input_rate = rates.input_per_million.unwrap_or(0.0);
+    // A price sheet with no cache-read rate bills cached input at the full rate.
+    let cache_read = rates.cache_read_per_million.unwrap_or(input_rate);
+    ((input - cached) * input_rate
+        + cached * cache_read
+        + guard.reference_output_tokens as f64 * rates.output_per_million.unwrap_or(0.0))
+        / TOKENS_PER_PRICED_MILLION
+}
+
+/// Mirrors `routeCostsAboveCreditPrice` in `packages/ai/routing/src/auto.ts`:
+/// a managed route that costs more than the credits its model is charged is
+/// not admitted unless the policy names it. A model with no list price cannot
+/// be shown to be covered, so its routes are refused.
+fn route_costs_above_credit_price(
+    registry: &Registry,
+    route_id: &str,
+    route: &RegistryRoute,
+) -> bool {
+    let guard = &registry.policies.auto.managed_route_cost_guard;
+    if guard
+        .allow_above_credit_price_routes
+        .iter()
+        .any(|allowed| allowed == route_id)
+    {
+        return false;
+    }
+    let Some(canonical) = registry.pricing.get(&route.model_key) else {
+        return true;
+    };
+    let now = now_unix_secs();
+    let credit = reference_turn_usd(&canonical.in_force_at(now), guard);
+    let served = reference_turn_usd(&route.pricing.in_force_at(now), guard);
+    served > credit * (1.0 + ROUTE_COST_COMPARISON_EPSILON)
+}
+
+/// True once `date` (`YYYY-MM-DD` or a UTC instant) is at or before `now`.
+fn deprecation_date_passed(date: &str, now_unix_secs: i64) -> bool {
+    let date = date.trim();
+    let instant = if date.len() == 10 {
+        parse_utc_instant(&format!("{date}T00:00:00Z"))
+    } else {
+        parse_utc_instant(date)
+    };
+    instant.is_some_and(|cutoff| cutoff <= now_unix_secs)
+}
+
 fn route_admission_rejections(
     registry: &Registry,
     route_id: &str,
@@ -902,6 +972,13 @@ fn route_admission_rejections(
     {
         reasons.push(format!(
             "route {route_id} is experimental_only and cannot serve managed traffic"
+        ));
+    }
+    if request.trust_mode == TrustMode::ManagedCloud
+        && route_costs_above_credit_price(registry, route_id, route)
+    {
+        reasons.push(format!(
+            "route {route_id} costs more than the credits a managed turn is charged"
         ));
     }
     if !route.selectable || route.availability != "live" {
@@ -1094,6 +1171,16 @@ fn evaluate_eligibility<'a>(
     }
     if model.lifecycle.deprecated {
         reasons.push(format!("model {model_key} is deprecated"));
+    }
+    // The date retires the model whether or not the row is flagged yet,
+    // matching the TypeScript resolver.
+    if model
+        .lifecycle
+        .deprecation_date
+        .as_deref()
+        .is_some_and(|date| deprecation_date_passed(date, now_unix_secs()))
+    {
+        reasons.push(format!("model {model_key} passed its deprecation date"));
     }
 
     let tier = normalize_tier(request.subscription_tier);
@@ -1756,6 +1843,12 @@ mod tests {
                     "preferCurrentRouteForCache": true,
                     "reevaluateOnTaskChange": true
                   },
+                  "managedRouteCostGuard": {
+                    "referenceInputTokens": 3000,
+                    "referenceOutputTokens": 700,
+                    "cachedShareOfInput": 0.8,
+                    "allowAboveCreditPriceRoutes": []
+                  },
                   "tasks": {
                     "general": {
                       "requiredCapabilities": [],
@@ -1787,6 +1880,62 @@ mod tests {
         };
         assert_eq!(unavailable.code, UnavailableCode::UnknownTask);
         assert_eq!(unavailable.reasons, vec!["unknown routing task: coding"]);
+    }
+
+    #[test]
+    fn a_deprecation_date_compares_against_utc_now_as_a_date_or_an_instant() {
+        let now = parse_utc_instant("2026-11-28T12:00:00Z").expect("valid instant");
+        assert!(deprecation_date_passed("2026-09-27", now));
+        assert!(deprecation_date_passed("2026-11-28", now));
+        assert!(deprecation_date_passed("2026-11-28T11:59:59Z", now));
+        assert!(!deprecation_date_passed("2026-11-29", now));
+        assert!(!deprecation_date_passed("", now));
+    }
+
+    #[test]
+    fn a_model_past_its_deprecation_date_is_never_routed_even_unflagged() {
+        let registry = registry().expect("generated registry should load");
+        let now = now_unix_secs();
+        let past: Vec<&str> = registry
+            .models
+            .iter()
+            .filter(|(_, model)| {
+                model
+                    .lifecycle
+                    .deprecation_date
+                    .as_deref()
+                    .is_some_and(|date| deprecation_date_passed(date, now))
+            })
+            .map(|(key, _)| key.as_str())
+            .collect();
+        assert!(
+            !past.is_empty(),
+            "the catalog records models past their date"
+        );
+        for model_key in past {
+            for trust_mode in [TrustMode::ManagedCloud, TrustMode::Byok] {
+                let request = AutoRoutingRequest {
+                    selection: Some(model_key),
+                    task_type: RoutingTaskType::General,
+                    subscription_tier: Some("enterprise"),
+                    trust_mode,
+                    ..Default::default()
+                };
+                let AutoRouteDecision::Unavailable(unavailable) =
+                    resolve_against(registry, &request)
+                else {
+                    panic!("{model_key} is past its deprecation date and must not route");
+                };
+                assert!(
+                    unavailable
+                        .reasons
+                        .iter()
+                        .any(|reason| reason.contains("passed its deprecation date")),
+                    "{model_key}: {:?}",
+                    unavailable.reasons
+                );
+            }
+        }
     }
 
     #[test]

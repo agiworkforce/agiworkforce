@@ -1447,6 +1447,7 @@
         "defaultAlias",
         "fallbackSlot",
         "semanticResponseAssessment",
+        "managedRouteCostGuard",
         "profileOrder",
         "tierMaximumProfiles",
         "tierAllowedSlots",
@@ -1550,6 +1551,28 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 },
             "uniqueItems": true
+          }
+        },
+        "managedRouteCostGuard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "note",
+            "referenceInputTokens",
+            "referenceOutputTokens",
+            "cachedShareOfInput",
+            "allowAboveCreditPriceRoutes"
+          ],
+          "properties": {
+            "note": { "$ref": "#/definitions/nonEmptyString" },
+            "referenceInputTokens": { "type": "integer", "minimum": 1 },
+            "referenceOutputTokens": { "type": "integer", "minimum": 1 },
+            "cachedShareOfInput": { "type": "number", "minimum": 0, "maximum": 1 },
+            "allowAboveCreditPriceRoutes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/definitions/nonEmptyString" }
+            }
           }
         },
         "slotBackups": {

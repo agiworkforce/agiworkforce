@@ -883,6 +883,13 @@ export interface ManagedQuotaBlockPresentation {
 
 export const BILLING_PERIOD_NOT_RENEWED_CODE = 'billing_period_not_renewed';
 
+/**
+ * An explicitly chosen model costs more than the plan usage left this period,
+ * while a lighter model still fits. The pick is never swapped for that model:
+ * the refusal names it as `alternative_model` and the person chooses.
+ */
+export const MODEL_EXCEEDS_REMAINING_USAGE_CODE = 'model_exceeds_remaining_usage';
+
 const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentation>> = Object.freeze(
   {
     free_trial_token_budget_reached: {
@@ -981,6 +988,16 @@ const MANAGED_QUOTA_BLOCKS: Readonly<Record<string, ManagedQuotaBlockPresentatio
       clearedByCredits: false,
       reason: "Your plan's billing period ended and has not renewed yet.",
     },
+    [MODEL_EXCEEDS_REMAINING_USAGE_CODE]: {
+      kind: 'billing_period',
+      feature: 'token_cap',
+      showUpgradeCta: true,
+      showResetTime: true,
+      suggestStandardModel: true,
+      clearedByCredits: true,
+      reason:
+        'Your remaining plan usage cannot cover this model. Choose a lighter model, add usage credits, or upgrade.',
+    },
     monthly_credit_limit_reached: {
       kind: 'billing_period',
       feature: 'token_cap',
@@ -1009,6 +1026,43 @@ export function classifyManagedQuotaErrorCode(
   return MANAGED_QUOTA_BLOCKS[code.trim().toLowerCase()] ?? null;
 }
 
+/**
+ * The legacy web wire's delta key for a turn a plan limit stopped between
+ * steps. It travels with the partial answer instead of an error frame, so a
+ * client keeps the work and shows the reason, the reset and the way out.
+ */
+export const USAGE_LIMIT_STOP_DELTA_KEY = 'x_usage_limit';
+
+export interface UsageLimitStop {
+  code: string;
+  message: string;
+  resets_at?: string;
+  alternative_model?: string;
+}
+
+/** Reads a usage-limit stop frame; anything that is not a known quota code is ignored. */
+export function readUsageLimitStop(value: unknown): UsageLimitStop | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const code = typeof record['code'] === 'string' ? record['code'].trim().toLowerCase() : '';
+  const message = typeof record['message'] === 'string' ? record['message'].trim() : '';
+  if (!classifyManagedQuotaErrorCode(code) || message.length === 0) return null;
+  const resetsAt =
+    typeof record['resets_at'] === 'string' && !Number.isNaN(Date.parse(record['resets_at']))
+      ? new Date(record['resets_at']).toISOString()
+      : undefined;
+  const alternative =
+    typeof record['alternative_model'] === 'string' && record['alternative_model'].trim()
+      ? record['alternative_model'].trim()
+      : undefined;
+  return {
+    code,
+    message,
+    ...(resetsAt ? { resets_at: resetsAt } : {}),
+    ...(alternative ? { alternative_model: alternative } : {}),
+  };
+}
+
 export interface ManagedQuotaResetTimes {
   usageResetAt: string | null;
   sessionResetAt: string | null;
@@ -1024,6 +1078,7 @@ export function managedQuotaResetAt(
     case 'insufficient_credits':
     case 'monthly_limit_exceeded':
     case 'monthly_credit_limit_reached':
+    case MODEL_EXCEEDS_REMAINING_USAGE_CODE:
       return resets.usageResetAt;
     case 'rolling_five_hour_limit_reached':
       return resets.sessionResetAt;

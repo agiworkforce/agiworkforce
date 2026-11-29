@@ -796,6 +796,41 @@ describe('ChatMessageList actions', () => {
     expect(onPaywallUpgrade).toHaveBeenCalledWith('flagship-weekly', 'max_15x', 'view_usage');
   });
 
+  it('keeps the answer a plan limit cut short and puts the limit card under it', () => {
+    const onPaywallUpgrade = vi.fn();
+    const messages = [
+      makeMessage({
+        id: 'limit-partial',
+        role: 'assistant',
+        content: 'Here is the first part.',
+        metadata: {
+          finishReason: 'usage_limit',
+          paywall: {
+            feature: 'rolling_capacity',
+            requiredTier: 'max_15x',
+            reason: 'Choose a lighter model for this turn, or upgrade.',
+            recoveryAction: 'view_usage',
+            showUpgradeCta: true,
+            suggestStandardModel: true,
+            keepsPartialAnswer: true,
+          },
+        },
+      }),
+    ];
+
+    render(
+      <ChatMessageList
+        messages={messages}
+        currentTier="max_15x"
+        onPaywallUpgrade={onPaywallUpgrade}
+      />,
+    );
+
+    expect(screen.getByTestId('bubble-limit-partial')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View usage' }));
+    expect(onPaywallUpgrade).toHaveBeenCalledWith('limit-partial', 'max_15x', 'view_usage');
+  });
+
   it('calls onDelete with correct messageId', () => {
     const onDelete = vi.fn();
     const messages = [makeMessage({ id: 'msg-1', role: 'assistant', content: 'text' })];

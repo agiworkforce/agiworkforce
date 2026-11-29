@@ -215,7 +215,7 @@ describe('the main chat route treats the training opt-out as admission, not rank
     ).toEqual([]);
   }, 60_000);
 
-  it('moves an opted-out account short on credit only to a cheaper model that keeps inputs out of training', async () => {
+  it('offers an opted-out account short on credit only a cheaper model that keeps inputs out of training', async () => {
     vi.spyOn(CreditService, 'checkAvailableMicrousd')
       .mockResolvedValueOnce(false)
       .mockResolvedValue(true);
@@ -228,10 +228,15 @@ describe('the main chat route treats the training opt-out as admission, not rank
 
     const result = await run('opt-out-credit', expensive);
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.fallbackReason).toBe('insufficient_credits');
-    expect(modelKeepsInputsOutOfTraining(result.chatRequest.model)).toBe(true);
-    expect(providerKeepsInputsOutOfTraining(result.provider)).toBe(true);
+    // An explicit pick is never swapped; the cheaper model is offered instead.
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.response.status).toBe(402);
+    const body = (await result.response.json()) as {
+      error: { code: string; alternative_model?: string };
+    };
+    expect(body.error.code).toBe('model_exceeds_remaining_usage');
+    expect(body.error.alternative_model).toBeDefined();
+    expect(modelKeepsInputsOutOfTraining(body.error.alternative_model!)).toBe(true);
   });
 });
