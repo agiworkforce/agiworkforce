@@ -32,6 +32,7 @@ import {
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
   type PricedModel,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 // reserve_managed_usage_request_with_limits refuses any caller whose
@@ -57,7 +58,7 @@ import {
   assertTierUnitAllowance,
 } from '@/lib/services/tier-unit-quota-service';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
-import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
+import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-reconcile';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import {
   freeVoiceAllowanceSeconds,
@@ -65,6 +66,7 @@ import {
   grantFreeVoiceSeconds,
   settleFreeVoiceSeconds,
 } from '@/lib/voice/free-voice-allowance';
+import { assertFreeVoiceAdmitted } from '@/lib/voice/free-voice-program';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeSubscriptionAccess,
@@ -614,7 +616,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
         model: selectedModel.id,
         estimatedCostMicrousd,
         planTier: entitlement.plan,
-        isFlagship: false,
+        isFlagship: isFlagshipModel(selectedModel.id),
         reservedUsage: {
           operation: TRANSCRIPTION_OPERATION,
           estimatedAudioSeconds: estimatedSeconds,
@@ -632,6 +634,10 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
           { event: 'voice_session_expiry_failed', error, userId },
           'Expired voice sessions could not be settled before the allowance was read',
         );
+      });
+      await assertFreeVoiceAdmitted(scoped.db, {
+        userId,
+        provider: String(selectedModel.provider),
       });
       const grant = await grantFreeVoiceSeconds({
         db: scoped.db,

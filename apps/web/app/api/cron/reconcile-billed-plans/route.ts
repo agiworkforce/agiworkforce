@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
+import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import {
   reconcileBilledPlans,
   requeueSubscriptionsForReview,
@@ -82,6 +83,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   let report: Awaited<ReturnType<typeof reconcileBilledPlans>>;
   try {
+    await loadStripePriceRegistry(stripe);
     report = await reconcileBilledPlans({ db: getNeonDb(), stripe });
   } catch (error) {
     logger.error(

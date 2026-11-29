@@ -40,7 +40,7 @@ These plans are sold for the AGI Cloud web product, not in the app. An account
 that already holds one gets that plan's access after signing in to AGI Mobile.
 None of these lines, names or prices belongs in either store listing.
 
-- Basic, $7/mo.
+- Basic, $8/mo.
 - Premium, $20/mo.
 - Max, $100/mo.
 - Ultra, $200/mo.

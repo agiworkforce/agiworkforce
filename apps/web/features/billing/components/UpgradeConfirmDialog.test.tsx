@@ -139,7 +139,7 @@ describe('UpgradeConfirmDialog', () => {
     ).toBeTruthy();
   });
 
-  it('renews in the subscription currency with its included tax instead of the USD catalog', async () => {
+  it('renews an earlier tax-inclusive rupee subscription in its own currency, not the USD catalog', async () => {
     paymentMocks.previewUpgrade.mockResolvedValueOnce({
       amountDueNowCents: 12_345,
       currency: 'inr',
@@ -156,7 +156,7 @@ describe('UpgradeConfirmDialog', () => {
     );
 
     const description = await screen.findByText(/After that, Team renews at/i);
-    expect(description).toHaveTextContent(/23,997\/month including GST/);
+    expect(description).toHaveTextContent(/23,997\/month including tax/);
     expect(description).not.toHaveTextContent('$');
     expect(description).not.toHaveTextContent('plus tax');
   });

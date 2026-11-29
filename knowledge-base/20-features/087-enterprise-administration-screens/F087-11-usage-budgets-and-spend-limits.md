@@ -229,7 +229,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - `apps/web/lib/services/__tests__/spend-limit-service.test.ts`: State reading, settled-only month sums, percent
 - `apps/web/lib/services/__tests__/spend-alert-service.test.ts`: Alert kinds, once per month, notices for admins
-- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts`: Policy cap refusal, audit, funding org lookup failure
+- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)
 - `apps/web/lib/services/__tests__/managed-compute-access.test.ts`: Subscription and read-only access decisions
 - `apps/web/app/api/settings/organization/spend-limit/route.test.ts`: Workspace scoping, malformed JSON, delete audit
 - `apps/web/app/api/settings/organization/usage-analytics/__tests__/route.test.ts`: Refuses members and viewers, window clamping, plan check

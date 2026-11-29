@@ -6,6 +6,25 @@ import {
 } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<FreeUsageProgramModule>()),
+  // The program's own decisions run against Postgres in
+  // free-usage-program.live.test.ts; here every account is in the cohort.
+  admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
+    admitted: true,
+    fundingClass:
+      input.routeClass === 'provider_pool'
+        ? 'provider_promotion'
+        : input.routeClass === 'founder_promotion'
+          ? 'founder_promotion'
+          : 'early_access',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+  })),
+}));
 
 const tx = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn() }));
 const db = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
@@ -22,6 +41,7 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/server/event-budget', () => budget);
 
 import { beginFreeTrialRequest, settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const EMPTY_WINDOWS = {
   five_hour_used_microusd: '0',
@@ -94,6 +114,7 @@ describe('the global event ceiling beside the metered Free windows', () => {
         userId: 'user-1',
         requestId: 'r1',
         reservedMicrousd: chargeMicrousdForProviderCost(BEGIN.estimatedMicrousd),
+        fundingClass: 'early_access',
       },
     });
     expect(reservationInserts()).toHaveLength(1);
@@ -134,6 +155,8 @@ describe('the global event ceiling beside the metered Free windows', () => {
       expect.any(String),
       'failed',
       'free_trial_token_budget_reached',
+      0,
+      0,
     ]);
   });
 

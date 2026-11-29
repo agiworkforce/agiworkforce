@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-11-19
+Last updated: 2026-11-29
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -293,10 +293,10 @@ Pro to Premium, Max 5x to Max and Max 20x to Ultra, with the internal ids `pro`,
 | Plan       | Public price                     | Public usage position              | Projects | Custom MCP | Managed developer surfaces | Image generation | Video generation | Shared controls |
 | ---------- | -------------------------------- | ---------------------------------- | -------- | ---------- | -------------------------- | ---------------- | ---------------- | --------------- |
 | Free       | Free                             | Small daily allowance              | 1        | None       | No                         | No               | No               | No              |
-| Basic      | $7/month; India ₹399/month       | Base paid usage                    | 5        | 5          | No                         | No               | No               | No              |
-| Premium    | $20/month; India ₹1,999/month    | 5x Basic                           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
-| Max        | $100/month; India ₹9,999/month   | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
-| Ultra      | $200/month; India ₹19,999/month  | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
+| Basic      | $8/month                         | Base paid usage                    | 5        | 5          | No                         | No               | No               | No              |
+| Premium    | $20/month                        | 5x Basic                           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | No              |
+| Max        | $100/month                       | 5x Premium                         | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | No               | No              |
+| Ultra      | $200/month                       | No session cap, 10x Premium weekly | No limit | No limit   | CLI, Chrome, VS Code       | Yes              | Yes              | No              |
 | Team       | $25/seat/month or $240/seat/year | Same as Premium per seat           | 25       | 25         | CLI, Chrome, VS Code       | Yes              | No               | Yes             |
 | Enterprise | Contract                         | Contract                           | Contract | Contract   | Contract                   | Yes              | Yes              | Yes             |
 
@@ -313,20 +313,14 @@ Basic, Premium, Max and Ultra are billed monthly only; Team is billed monthly
 or yearly (founder decision 2026-09-27, D-2026-09-27-01 in
 `docs/decisions/2026-09-27-founder-decisions.md`).
 
-India prices include 18% GST (owner decision 2026-10-10): Basic ₹399, Premium ₹1,999,
-Max ₹9,999 and Ultra ₹19,999 a month; a Team seat is ₹2,499 a month or
-₹23,988 a year (₹1,999 a month). Every other price excludes tax, which is added at
-checkout. `BILLING_CURRENCY_TERMS` in `packages/contracts/types/src/billing-catalog.ts`
-records which currencies include tax.
-
-Usage budgets follow revenue (owner decision 2026-10-10). A subscriber's 5-hour,
-weekly and monthly credits are the plan's base budget in
-`packages/contracts/types/src/managed-usage-limits.ts` times what that subscriber's
-channel and currency pay, after included tax, card fees and store commission,
-against the US web price of the same plan (`packages/contracts/types/src/billing-revenue.ts`).
-The channel and currency come from the subscription's Stripe price or store id; a
-subscriber whose channel or currency is unknown gets the US budget. A yearly Team
-seat gets the same budget as a monthly seat in its currency.
+One global price list (owner decision 2026-11-28,
+`docs/decisions/2026-11-28-global-usd-catalog.md`): every price above is a USD
+base price, net of tax, in every country. Stripe shows an eligible buyer the
+amount in their currency and adds the tax their address owes; Apple and Google
+price the store products from a US base. There are no regional prices. A plan's
+5-hour, weekly and monthly credits are the same on every channel and in every
+country; channel economics decide whether a plan is sold on a channel, never
+what it includes. How it works: `docs/architecture/billing-and-pricing.md`.
 
 Team sells two seat types on one subscription (founder decision 2026-10-08). The
 Team row above is the Standard seat. A Premium seat is $125/seat/month or

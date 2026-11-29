@@ -84,6 +84,105 @@
       "speed": "fast",
       "released": "August 13, 2026"
     },
+    "sonar": {
+      "contextWindow": 128000,
+      "inputCost": 1,
+      "outputCost": 1,
+      "capabilities": {
+        "streaming": true,
+        "tools": false,
+        "vision": true,
+        "json": true,
+        "thinking": false,
+        "computerUse": false,
+        "agentic": false,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": false,
+        "codeExecution": false,
+        "caching": false
+      },
+      "benchmarks": {
+        "mmlu": 75
+      },
+      "speed": "fast",
+      "released": "January 2025"
+    },
+    "sonar-reasoning-pro": {
+      "contextWindow": 128000,
+      "inputCost": 2,
+      "outputCost": 8,
+      "capabilities": {
+        "streaming": true,
+        "tools": false,
+        "vision": false,
+        "json": true,
+        "thinking": true,
+        "computerUse": false,
+        "agentic": false,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": true,
+        "codeExecution": false,
+        "caching": false
+      },
+      "benchmarks": {
+        "mmlu": 85,
+        "gpqa": 62
+      },
+      "speed": "medium"
+    },
+    "sonar-pro": {
+      "contextWindow": 200000,
+      "inputCost": 3,
+      "outputCost": 15,
+      "capabilities": {
+        "streaming": true,
+        "tools": false,
+        "vision": true,
+        "json": true,
+        "thinking": false,
+        "computerUse": false,
+        "agentic": false,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": true,
+        "codeExecution": false,
+        "caching": false
+      },
+      "benchmarks": {
+        "mmlu": 88
+      },
+      "speed": "medium",
+      "released": "January 2025"
+    },
+    "sonar-deep-research": {
+      "contextWindow": 128000,
+      "inputCost": 2,
+      "outputCost": 8,
+      "capabilities": {
+        "streaming": true,
+        "tools": false,
+        "vision": false,
+        "json": true,
+        "thinking": true,
+        "computerUse": false,
+        "agentic": false,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": true,
+        "codeExecution": false,
+        "caching": false
+      },
+      "benchmarks": {
+        "mmlu": 88
+      },
+      "speed": "slow"
+    },
     "gemini-3.8-flash": {
       "contextWindow": 1048576,
       "inputCost": 0.75,

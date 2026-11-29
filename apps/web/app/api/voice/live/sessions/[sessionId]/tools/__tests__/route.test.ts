@@ -95,7 +95,8 @@ vi.mock('@/lib/security-audit', () => ({
 vi.mock('@/lib/voice/live-voice-tool-runner', () => ({
   handleLiveVoiceToolCall: mocks.handleLiveVoiceToolCall,
 }));
-vi.mock('../../../lib/voice-session-store', () => ({
+vi.mock('../../../lib/voice-session-store', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionStoreModule>()),
   VOICE_PACE_DEFAULT: 1,
   VOICE_PACE_MAX: 4,
   VOICE_PACE_MIN: 0.25,
@@ -114,6 +115,7 @@ vi.mock('../../../lib/voice-session-store', () => ({
 
 import { createError } from '@/lib/errors';
 import { POST } from '../route';
+type VoiceSessionStoreModule = typeof import('../../../lib/voice-session-store');
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 

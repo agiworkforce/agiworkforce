@@ -15,6 +15,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { voiceJsonError } from '../../lib/voice-session-budget';
 import { settleVoiceSession } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
+import { scheduleVoiceSessionFinish } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
 import {
   closeVoiceSession,
   getVoiceSessionByProviderId,
@@ -139,6 +140,11 @@ async function handleCloseLiveSession(
       { headers },
     );
   }
+
+  // The tab's word that it hung up is not proof the call ended: the server
+  // ends the provider session itself, and retries the settlement below if it
+  // fails, so a closed row is never left unbilled or still talking.
+  await scheduleVoiceSessionFinish({ db: scoped.db, record: closedRecord });
 
   const settlement = await settleVoiceSession({
     db: scoped.db,

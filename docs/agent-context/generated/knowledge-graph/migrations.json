@@ -2606,6 +2606,83 @@
       "follows": "apps/web/db/neon/0430_cogs_summary_absorbed_and_uncollected.sql"
     },
     {
+      "path": "apps/web/db/neon/0432_managed_usage_reservations_only_through_admission.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0431_lease_recovery_settles_recorded_spend.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0433_voice_sessions_funded_cutoff.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0432_managed_usage_reservations_only_through_admission.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0434_live_voice_admissions.sql",
+      "tables": [
+        "public.live_voice_admissions"
+      ],
+      "follows": "apps/web/db/neon/0433_voice_sessions_funded_cutoff.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0435_voice_sessions_outlive_their_conversation.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0434_live_voice_admissions.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0436_organization_spend_ceiling_admission.sql",
+      "tables": [
+        "public.organization_spend_ceiling_alerts",
+        "public.organization_spend_policy"
+      ],
+      "follows": "apps/web/db/neon/0435_voice_sessions_outlive_their_conversation.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0437_organization_spend_overview.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0436_organization_spend_ceiling_admission.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0438_organization_spend_counts_direct_settlements.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0437_organization_spend_overview.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0439_early_access_cohort.sql",
+      "tables": [
+        "public.early_access_codes",
+        "public.early_access_cohort_members",
+        "public.free_usage_controls"
+      ],
+      "follows": "apps/web/db/neon/0438_organization_spend_counts_direct_settlements.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0440_free_usage_budget_ledger.sql",
+      "tables": [
+        "public.free_usage_budget_alerts",
+        "public.free_usage_budget_counters",
+        "public.free_usage_budget_lines",
+        "public.free_usage_external_spend"
+      ],
+      "follows": "apps/web/db/neon/0439_early_access_cohort.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0441_funding_class_cogs_and_plan_breaker.sql",
+      "tables": [
+        "public.managed_usage_plan_breaker_alerts",
+        "public.managed_usage_plan_breaker_holds",
+        "public.managed_usage_plan_breakers",
+        "public.managed_usage_plan_daily_accounts",
+        "public.managed_usage_plan_daily_spend"
+      ],
+      "follows": "apps/web/db/neon/0440_free_usage_budget_ledger.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0442_canonical_plan_keys.sql",
+      "tables": [
+        "public.plan_key_migration_0446_backup"
+      ],
+      "follows": "apps/web/db/neon/0441_funding_class_cogs_and_plan_breaker.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4279,6 +4356,61 @@
       "path": "apps/web/db/neon/down/0431_lease_recovery_settles_recorded_spend.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0430_cogs_summary_absorbed_and_uncollected.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0432_managed_usage_reservations_only_through_admission.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0431_lease_recovery_settles_recorded_spend.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0433_voice_sessions_funded_cutoff.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0432_managed_usage_reservations_only_through_admission.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0434_live_voice_admissions.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0433_voice_sessions_funded_cutoff.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0435_voice_sessions_outlive_their_conversation.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0434_live_voice_admissions.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0436_organization_spend_ceiling_admission.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0435_voice_sessions_outlive_their_conversation.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0437_organization_spend_overview.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0436_organization_spend_ceiling_admission.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0438_organization_spend_counts_direct_settlements.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0437_organization_spend_overview.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0439_early_access_cohort.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0438_organization_spend_counts_direct_settlements.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0440_free_usage_budget_ledger.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0439_early_access_cohort.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0441_funding_class_cogs_and_plan_breaker.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0440_free_usage_budget_ledger.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0442_canonical_plan_keys.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0441_funding_class_cogs_and_plan_breaker.down.sql"
     }
   ]
 }

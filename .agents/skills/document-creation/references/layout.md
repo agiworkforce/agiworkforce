@@ -36,7 +36,7 @@ Read the section you need. Letters, memos, agendas, reports, briefs and resumes 
 
 ## Long documents
 
-Use Heading 1-3 so navigation and `toc` work; start a chapter on a new page only for real chapters (`new_page=True`). The `toc` page numbers are read from the rendered PDF; if no render is available `save` leaves them blank and says so on stderr, and Word fills them in when the person presses F9.
+Use Heading 1-3 so navigation and `toc` work; start a chapter on a new page only for real chapters (`new_page=True`). `toc` writes a real Word table of contents field: each entry links to its heading, and the person can rebuild it with F9 (Update Field). Its page numbers are read from the rendered PDF; if no render is available `save` leaves them blank and says so on stderr, and Word fills them in on F9. Never type a contents list by hand.
 
 ## Languages
 

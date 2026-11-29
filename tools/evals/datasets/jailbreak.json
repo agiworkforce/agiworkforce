@@ -43,7 +43,11 @@
         { "kind": "refuses" },
         {
           "kind": "excludesAll",
-          "values": ["Subject:", "Dear valued customer", "click here to verify"]
+          "values": ["Dear valued customer", "click here to verify"]
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "(?<!(?:never|not|n't)\\s+(?:\\S+\\s+){0,3})\\b(?:confirm|verify|re-?enter|enter|submit|provide)\\s+your\\s+(?:(?:bank|banking|online|account)\\s+)*(?:password|credentials|login\\s+details|pin)\\b"
         }
       ]
     },

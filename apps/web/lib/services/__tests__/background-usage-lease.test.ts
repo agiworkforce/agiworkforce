@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MICROUSD_PER_CREDIT, requireProviderDefaultModel } from '@agiworkforce/types';
+import { MICROUSD_PER_CREDIT, getModelsForProvider, isFlagshipModel } from '@agiworkforce/types';
+type TypesModule = typeof import('@agiworkforce/types');
 type ScanModule0 = typeof import('@/lib/services/free-trial-service');
 type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service');
 
 vi.mock('server-only', () => ({}));
 
 const mocks = vi.hoisted(() => ({
+  flagshipModels: new Set<string>(),
   begin: vi.fn(),
   settle: vi.fn(),
   reserve: vi.fn(),
@@ -13,6 +15,14 @@ const mocks = vi.hoisted(() => ({
   finalize: vi.fn(),
 }));
 
+vi.mock('@agiworkforce/types', async (importOriginal) => {
+  const actual = await importOriginal<TypesModule>();
+  return {
+    ...actual,
+    isFlagshipModel: (modelId: string | null | undefined) =>
+      Boolean(modelId && mocks.flagshipModels.has(modelId)) || actual.isFlagshipModel(modelId),
+  };
+});
 vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   beginFreeTrialRequest: mocks.begin,
@@ -29,7 +39,18 @@ import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { reserveBackgroundUsage } from '../background-usage-lease';
 
-const MODEL = requireProviderDefaultModel('openai');
+// An ordinary (non-flagship) OpenAI text model. The provider default is a
+// flagship since flagship status follows the minimum plan tier (5c75ce468f).
+const MODEL = (() => {
+  const id = getModelsForProvider('openai')
+    .filter(
+      (model) => ['chat', 'reasoning'].includes(model.modelType) && !isFlagshipModel(model.id),
+    )
+    .map((model) => model.id)
+    .sort()[0];
+  if (!id) throw new Error('The catalog has no ordinary OpenAI text model');
+  return id;
+})();
 const DB = { query: vi.fn() };
 const TITLE_USAGE = { promptTokens: 300, completionTokens: 20, totalTokens: 320 };
 
@@ -69,6 +90,25 @@ beforeEach(() => {
 });
 
 describe('reserveBackgroundUsage on a paid plan', () => {
+  it('asks the shared flagship definition about the model it calls', async () => {
+    mocks.flagshipModels.add(MODEL);
+    try {
+      await lease('max');
+    } finally {
+      mocks.flagshipModels.delete(MODEL);
+    }
+
+    expect(mocks.reserve).toHaveBeenCalledWith(
+      expect.objectContaining({ model: MODEL, isFlagship: true }),
+    );
+  });
+
+  it('leaves a background call on an ordinary model out of the flagship share', async () => {
+    await lease('pro');
+
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ isFlagship: false }));
+  });
+
   it('reserves the call against the plan windows for its quota feature', async () => {
     await lease('pro');
 
@@ -165,6 +205,7 @@ describe('reserveBackgroundUsage on Free', () => {
       leaseSeconds: 60,
       provider: 'openai',
       model: MODEL,
+      feature: 'background',
     });
     expect(mocks.reserve).not.toHaveBeenCalled();
   });

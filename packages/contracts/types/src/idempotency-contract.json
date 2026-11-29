@@ -35,7 +35,12 @@
     "external-writes": {
       "why": "A generation request replayed against a provider is paid for twice and returns two different results for one prompt.",
       "enforcedBy": "apps/web/lib/server/video-generation-jobs.ts",
-      "tables": ["video_generation_jobs", "image_generation_jobs", "managed_usage_requests"]
+      "tables": [
+        "video_generation_jobs",
+        "image_generation_jobs",
+        "managed_usage_requests",
+        "managed_usage_plan_breaker_holds"
+      ]
     },
     "account-deletion": {
       "why": "A second erasure of an account already erased must be a no-op rather than an error the caller retries forever.",

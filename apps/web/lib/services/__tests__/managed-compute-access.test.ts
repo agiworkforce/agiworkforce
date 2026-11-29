@@ -323,25 +323,44 @@ describe('evaluateManagedComputeWorkspaceAccess', () => {
       expect(mocks.evaluateSpendLimit).toHaveBeenCalledExactlyOnceWith('org-1');
     });
 
-    it('still enforces the selected workspace when the funding lookup fails', async () => {
+    it('refuses, without checking the selected workspace alone, when the funding lookup fails', async () => {
       mocks.evaluateActiveWorkspacePolicy.mockResolvedValue({
         ...personalPolicy,
         code: 'allowed',
         organizationId: 'org-selected',
       });
       dbQuery.mockRejectedValue(new Error('lookup down'));
+      mocks.evaluateSpendLimit.mockResolvedValue({ allowed: true, code: 'allowed', reason: 'ok' });
+
+      const decision = await evaluateManagedComputeWorkspaceAccess(db, 'user-1', 'api', {
+        organizationId: 'org-selected',
+      });
+
+      expect(decision).toMatchObject({ allowed: false, code: 'billing_unavailable' });
+      expect(mocks.evaluateSpendLimit).not.toHaveBeenCalled();
+      expect(mocks.loggerError).toHaveBeenCalled();
+      expect(buildManagedComputeAccessGateResponse(decision)?.status).toBe(503);
+    });
+
+    it('refuses with 503 when a workspace budget cannot be read', async () => {
+      mocks.evaluateActiveWorkspacePolicy.mockResolvedValue({
+        ...personalPolicy,
+        code: 'allowed',
+        organizationId: 'org-selected',
+      });
+      dbQuery.mockResolvedValue([]);
       mocks.evaluateSpendLimit.mockResolvedValue({
         allowed: false,
-        code: 'over_cap',
-        reason: 'over the monthly cap',
+        code: 'unavailable',
+        reason: 'spend unreadable',
       });
 
       const decision = await evaluateManagedComputeWorkspaceAccess(db, 'user-1', 'api', {
         organizationId: 'org-selected',
       });
 
-      expect(decision).toMatchObject({ allowed: false, code: 'over_cap' });
-      expect(mocks.loggerError).toHaveBeenCalled();
+      expect(decision).toMatchObject({ allowed: false, code: 'billing_unavailable' });
+      expect(buildManagedComputeAccessGateResponse(decision)?.status).toBe(503);
     });
   });
 });

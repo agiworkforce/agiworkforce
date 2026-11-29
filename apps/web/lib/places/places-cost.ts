@@ -35,7 +35,7 @@ export function reservePlacesSearchCharge(
 ): Promise<SearchChargeReservationOutcome> {
   if (billing.freeTrial) {
     return Promise.resolve<SearchChargeReservationOutcome>(
-      billing.freeTrial.hold(placesSearchMicrousdPerCall())
+      billing.freeTrial.hold(placesSearchMicrousdPerCall(), 'places')
         ? { outcome: 'admitted', admission: INCLUDED_SEARCH_ADMISSION }
         : {
             outcome: 'refused',

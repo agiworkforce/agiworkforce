@@ -284,7 +284,6 @@ async function handleGetMe(request: NextRequest) {
       userId,
       tier: effectiveTier,
       catalogVersion: entitlement.catalogVersion,
-      revenueContext: entitlement.revenueContext,
       surface: capabilitySurface,
       cloudExecutionDeploymentEnabled: feature_flags.code_execution,
       closedCapabilities: platformCapabilitiesOf([

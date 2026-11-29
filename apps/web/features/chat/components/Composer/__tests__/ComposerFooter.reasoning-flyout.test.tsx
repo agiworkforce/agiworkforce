@@ -581,9 +581,8 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     thinking.enabled = false;
     render(<ComposerFooter />);
 
-    expect(
-      screen.getByText("Off is not supported by this model. Using the model's default."),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Always on for this model')).toBeInTheDocument();
+    expect(screen.queryByText(/Off is not supported/)).not.toBeInTheDocument();
     expect(effortTrigger()).toHaveTextContent(EFFORT_LABEL.medium);
     expect(thinking.enabled).toBe(false);
     expect(screen.queryByTestId('switch')).not.toBeInTheDocument();

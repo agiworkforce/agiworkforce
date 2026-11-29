@@ -37,6 +37,7 @@ vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
 }));
 vi.mock('@/lib/rate-limit', () => ({
+  clientIpRateLimitIdentifier: vi.fn(() => 'client-ip'),
   withRateLimit: vi.fn().mockResolvedValue(null),
   acquireManagedTurnSlot: vi.fn(async () => admitManagedTurnSlot()),
 }));

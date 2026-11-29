@@ -1,11 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  installStripeCatalogPrices,
+} from '@/test/stripe-catalog-prices';
 
 vi.mock('server-only', () => ({}));
-
-vi.hoisted(() => {
-  process.env['STRIPE_PRICE_TEAM_MONTHLY_USD'] = 'price_team_standard';
-  process.env['STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD'] = 'price_team_premium';
-});
 
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
@@ -103,9 +103,15 @@ function premiumWrites(calls: Call[]): Call[] {
 }
 
 afterAll(() => {
-  delete process.env['STRIPE_PRICE_TEAM_MONTHLY_USD'];
-  delete process.env['STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD'];
+  clearStripeCatalogPrices();
 });
+
+beforeEach(() =>
+  installStripeCatalogPrices([
+    catalogStripePrice('agi_team_monthly', 'price_team_standard'),
+    catalogStripePrice('agi_team_premium_monthly', 'price_team_premium'),
+  ]),
+);
 
 describe('Premium seat counts follow Stripe by event sequence, not by arrival', () => {
   beforeEach(() => vi.clearAllMocks());

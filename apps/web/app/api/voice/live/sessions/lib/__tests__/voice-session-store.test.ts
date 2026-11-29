@@ -71,11 +71,13 @@ describe('createVoiceSession', () => {
       language: null,
       pace: 1,
       activeTools: ['web_search'],
+      fundedSeconds: 60,
     });
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[0]).toContain('insert into public.voice_sessions');
     expect(calls[0]?.[1]?.[11]).toBe('vs_1');
+    expect(calls[0]?.[1]?.[12]).toBe(60);
     expect(record).toMatchObject({
       id: 'vs_1',
       conversationId: 'conv_1',
@@ -101,6 +103,7 @@ describe('createVoiceSession', () => {
       language: 'fr',
       pace: 99,
       activeTools: [],
+      fundedSeconds: 60,
     });
     expect(calls[0]?.[1]?.[9]).toBe(4);
   });

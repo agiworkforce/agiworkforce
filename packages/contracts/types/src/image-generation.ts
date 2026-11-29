@@ -324,6 +324,31 @@ export function imageQualityForRequest(
  * null, and the caller must not send the request. `auto` or an omitted size is priced at the
  * dearest published size for that quality.
  */
+/** Token counts an Image API response reports in `usage`. */
+export interface OpenAIImageUsage {
+  inputTextTokens: number;
+  inputImageTokens: number;
+  outputTokens: number;
+}
+
+/**
+ * What one Image API call cost, from the token counts its response reported
+ * and the model's published per-token prices. Output is priced at the image
+ * output rate, the dearer of the two the declaration publishes.
+ */
+export function openAIImageUsageCostMicrousd(
+  model: ImageModelLike,
+  usage: OpenAIImageUsage,
+): number {
+  const { pricing } = declaration(model);
+  const usd =
+    (usage.outputTokens * pricing.imageOutputPerMillion +
+      usage.inputTextTokens * pricing.textInputPerMillion +
+      usage.inputImageTokens * pricing.imageInputPerMillion) /
+    TOKENS_PER_MILLION;
+  return usd > 0 ? Math.ceil(usd * MICROUSD_PER_USD) : 0;
+}
+
 export function openAIImageProviderCostMicrousd(
   model: ImageModelLike,
   request: { quality: string; size?: string; n?: number; inputImages?: number },

@@ -164,6 +164,8 @@ export const USER_SCOPED_TABLES: ReadonlyArray<{
   { table: 'image_generation_jobs', column: 'user_id' },
   { table: 'billing_refund_requests', column: 'user_id' },
   { table: 'managed_usage_requests', column: 'user_id' },
+  { table: 'managed_usage_plan_breaker_holds', column: 'user_id' },
+  { table: 'managed_usage_plan_daily_accounts', column: 'user_id' },
   { table: 'auto_reload_settings', column: 'user_id' },
   { table: 'bonus_credit_grants', column: 'user_id' },
   { table: 'usage_limit_promotion_grants', column: 'user_id' },

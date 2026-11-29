@@ -97,7 +97,7 @@ A set of paid personal tiers with rising prices and usage, from a low-cost tier 
 
 **With different models, providers and the one subscription.** Plans gate model families and allowances through the catalog, never a hard-coded model. Provider cost changes do not change what a subscriber bought (see grandfathering).
 
-**Current implementation, as this trace read it on 2026-11-24: built.** Basic $7, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links.
+**Current implementation, as this trace read it on 2026-11-24: built.** Basic $8, Premium $20, Max $100, Ultra $200 defined once; shown on web pricing, desktop and mobile plan lists. Purchase is closed by the waitlist gate. The feature pages and the ledger may say otherwise per app; follow the item links.
 
 - Capability ledger items: S100.01, S100.02, S81.03, S81.04, S81.05, S81.06, S81.07
 - Comparison list ids: W26; rows without an id: web: 'Low-price plan (Go $8)'; web: 'Standard plan at $20'; web: '$100 plan with 5x usage'; web: '$200 plan'

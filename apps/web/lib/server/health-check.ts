@@ -1,6 +1,5 @@
 import 'server-only';
 
-import type { Stripe } from '@/lib/stripe-types';
 import {
   getDefaultModelFor,
   getModelMetadataById,
@@ -27,8 +26,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { logger } from '@/lib/logger';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
-import { getConfiguredStripePriceIds, isGrandfatheredPriceId } from '@/lib/price-tier-mapping';
-import { getPricePointForPriceId } from '@/lib/pricing';
+import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { isNotificationEmailConfigured } from '@/lib/services/notification-email-service';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { getProviderAvailabilityMap } from '@/lib/services/provider-availability-service';
@@ -297,15 +295,6 @@ async function checkIdentity(): Promise<CapabilityCheck> {
   }
 }
 
-function isSellableRecurringPrice(price: Stripe.Price | null, priceId: string): boolean {
-  return (
-    price !== null &&
-    (price.active || isGrandfatheredPriceId(priceId)) &&
-    price.type === 'recurring' &&
-    Boolean(price.recurring)
-  );
-}
-
 async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
   let step = 'client';
   try {
@@ -316,38 +305,27 @@ async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
     }
     step = 'products.list';
     await stripe.products.list({ limit: 1 });
-    step = 'prices.retrieve';
-    const configuredPriceIds = getConfiguredStripePriceIds();
-    const retrievals = await Promise.allSettled(
-      configuredPriceIds.map((priceId) => stripe.prices.retrieve(priceId)),
+    step = 'prices.list';
+    const registry = await loadStripePriceRegistry(stripe, { force: true });
+    if (!registry) {
+      logger.error({ step }, 'Stripe health check failed');
+      return { status: 'unhealthy', message: 'unavailable', blocksBilling: true };
+    }
+    step = 'price.usable';
+    // A point with no price at all is not configured yet (checkout stays closed
+    // for it); a point whose price exists but cannot be sold is a fault.
+    const unusable = [...registry.catalog.values()].filter(
+      (entry) => entry.priceId !== null && !entry.checkoutReady,
     );
-    const retrievalFailure = retrievals.find(
-      (retrieval): retrieval is PromiseRejectedResult => retrieval.status === 'rejected',
-    );
-    if (!retrievalFailure) step = 'price.usable';
-    const unusablePriceIds = configuredPriceIds.filter((priceId, index) => {
-      const retrieval = retrievals[index];
-      const price = retrieval?.status === 'fulfilled' ? retrieval.value : null;
-      return !isSellableRecurringPrice(price, priceId);
-    });
-    if (unusablePriceIds.length === 0) return { status: 'healthy' };
-    const unusableOnSale = unusablePriceIds.filter(
-      (priceId) => getPricePointForPriceId(priceId) !== null,
-    );
+    if (unusable.length === 0) return { status: 'healthy' };
     logger.error(
       {
         step,
-        ...(retrievalFailure ? { error: retrievalFailure.reason } : {}),
-        unusablePriceIds,
-        unusableOnSaleCount: unusableOnSale.length,
+        unusable: unusable.map((entry) => ({ pricePoint: entry.key, problems: entry.problems })),
       },
       'Stripe health check failed',
     );
-    return {
-      status: 'unhealthy',
-      message: 'unavailable',
-      blocksBilling: unusableOnSale.length > 0,
-    };
+    return { status: 'unhealthy', message: 'unavailable', blocksBilling: true };
   } catch (error) {
     logger.error({ error, step }, 'Stripe health check failed');
     return { status: 'unhealthy', message: 'unavailable', blocksBilling: true };

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
+import { parseArtifactRuntimeError, type ArtifactRuntimeError } from '@agiworkforce/types';
+
 import {
   getArtifactSandboxOrigin,
   isArtifactSandboxMessage,
@@ -22,6 +24,8 @@ export interface ArtifactSandboxFrameProps {
   refreshKey?: number;
   onRenderComplete?: () => void;
   onRenderError?: (error: string) => void;
+  /** The page's scripts failed while it ran. An older sandbox never sends this. */
+  onRuntimeError?: (error: ArtifactRuntimeError) => void;
   onFallback?: () => void;
   frameRef?: { current: HTMLIFrameElement | null };
   'data-testid'?: string;
@@ -37,6 +41,7 @@ export function ArtifactSandboxFrame({
   refreshKey = 0,
   onRenderComplete,
   onRenderError,
+  onRuntimeError,
   onFallback,
   frameRef: externalFrameRef,
   'data-testid': dataTestId,
@@ -54,6 +59,10 @@ export function ArtifactSandboxFrame({
   const connectedRef = useRef(false);
   const replyOriginRef = useRef<string | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const runtimeErrorRef = useRef(onRuntimeError);
+  useEffect(() => {
+    runtimeErrorRef.current = onRuntimeError;
+  });
 
   const clearHandshakeTimeout = useCallback(() => {
     if (timeoutRef.current !== null) {
@@ -97,6 +106,11 @@ export function ArtifactSandboxFrame({
       }
       if (data.type === 'render-complete') {
         onRenderComplete?.();
+        return;
+      }
+      if (data.type === 'runtime-error') {
+        const runtimeError = parseArtifactRuntimeError(data);
+        if (runtimeError) runtimeErrorRef.current?.(runtimeError);
         return;
       }
       if (data.type === 'render-error') {

@@ -152,7 +152,13 @@
       "owner": "apps/web/lib/services/entitlement-resolution.ts",
       "capabilities": [],
       "concepts": ["subscription"],
-      "tables": ["organization_subscription_state_transitions", "subscriptions"]
+      "tables": [
+        "early_access_codes",
+        "early_access_cohort_members",
+        "organization_subscription_state_transitions",
+        "plan_key_migration_0446_backup",
+        "subscriptions"
+      ]
     },
     {
       "name": "billing",
@@ -197,9 +203,21 @@
       "concepts": ["usage-reservation"],
       "tables": [
         "free_daily_usage_reservations",
+        "free_usage_budget_alerts",
+        "free_usage_budget_counters",
+        "free_usage_budget_lines",
+        "free_usage_controls",
+        "free_usage_external_spend",
         "infrastructure_vendor_bills",
+        "managed_usage_plan_breaker_alerts",
+        "managed_usage_plan_breaker_holds",
+        "managed_usage_plan_breakers",
+        "managed_usage_plan_daily_accounts",
+        "managed_usage_plan_daily_spend",
         "managed_usage_request_extensions",
         "managed_usage_requests",
+        "organization_spend_ceiling_alerts",
+        "organization_spend_policy",
         "organization_usage_ledger",
         "provider_cost_events",
         "provider_cost_reconciliation_days",
@@ -431,7 +449,7 @@
       "owner": "packages/contracts/types/src/voice.ts",
       "capabilities": ["canUseVoice"],
       "concepts": [],
-      "tables": ["voice_sessions"]
+      "tables": ["live_voice_admissions", "voice_sessions"]
     },
     {
       "name": "image-generation",

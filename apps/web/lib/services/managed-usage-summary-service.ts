@@ -159,11 +159,7 @@ export async function getManagedUsageSummary(
     ROLLING_WEEKLY_WINDOW_HOURS,
   );
 
-  const planAllowance = resolvePlanCreditAllowance(
-    planTier,
-    allowanceSubject.catalogVersion,
-    allowanceSubject.revenueContext,
-  );
+  const planAllowance = resolvePlanCreditAllowance(planTier, allowanceSubject.catalogVersion);
   const credits: AccountUsageCredits | null = planAllowance
     ? {
         monthly: isUnallocated

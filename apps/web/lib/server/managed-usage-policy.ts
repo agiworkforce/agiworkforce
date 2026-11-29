@@ -5,20 +5,17 @@ import {
   CREDITS_PER_CENT,
   FLAGSHIP_OF_WEEKLY_BUDGET_RATIO,
   MICROUSD_PER_CREDIT,
-  effectiveManagedUsageLimit,
   getPlanMaxArtifactAiCallsPerApp,
   isFreeBillingPlanTier,
   managedUsageLimitsForCatalogVersion,
   type BillingInterval,
   type BillingPlanTier,
   type ManagedUsageLimit,
-  type RevenueContext,
 } from '@agiworkforce/types';
 
 export type ManagedUsageCapCents = number | null;
 export type ManagedUsageCapMicrousd = number | null;
 
-export const MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS = 100_000_000;
 export const MICROUSD_PER_LEDGER_CENT = 10_000;
 
 export { FLAGSHIP_OF_WEEKLY_BUDGET_RATIO };
@@ -29,10 +26,13 @@ export function toPublicUsagePercentage(used: number, limit: number): number {
   return Math.round((boundedUsed / limit) * 10_000) / 100;
 }
 
+/**
+ * A plan and the catalog version it was sold at. That is the whole entitlement:
+ * the channel and currency a subscription is paid in never change it.
+ */
 export interface VersionedPlanTier {
   tier: string | null | undefined;
   catalogVersion: number | null | undefined;
-  revenueContext?: RevenueContext | null;
 }
 
 export type PlanAllowanceSubject = string | null | undefined | VersionedPlanTier;
@@ -48,11 +48,7 @@ function getLimit(plan: PlanAllowanceSubject): ManagedUsageLimit | null {
   const versioned = typeof plan === 'object' && plan !== null ? plan : null;
   const limits = managedUsageLimitsForCatalogVersion(versioned?.catalogVersion ?? null);
   if (!Object.prototype.hasOwnProperty.call(limits, tier)) return null;
-  return effectiveManagedUsageLimit(
-    tier as BillingPlanTier,
-    versioned?.catalogVersion ?? null,
-    versioned?.revenueContext ?? null,
-  );
+  return limits[tier as BillingPlanTier];
 }
 
 function isFreeSubject(plan: PlanAllowanceSubject): boolean {
@@ -95,11 +91,18 @@ export function isPlanUsageUncapped(plan: PlanAllowanceSubject): boolean {
   return getLimit(plan)?.unlimited === true;
 }
 
+/**
+ * Every plan's period ledger holds a finite allowance. A plan flagged unlimited
+ * would have no figure to allocate, so it is refused rather than given a
+ * placeholder that no contract bounds.
+ */
 export function getPlanUsageBudgetCents(
   plan: PlanAllowanceSubject,
   _interval: BillingInterval = 'monthly',
 ): number {
-  if (isPlanUsageUncapped(plan)) return MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS;
+  if (isPlanUsageUncapped(plan)) {
+    throw new Error('Managed usage allocation needs a finite allowance; no plan may be unlimited');
+  }
   if (isFreeSubject(plan)) return 0;
   return creditsToLedgerCents(getPlanMonthlyUsageCredits(plan));
 }

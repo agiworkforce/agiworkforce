@@ -1,4 +1,5 @@
 import {
+  BILLING_BASE_CURRENCY,
   BILLING_PLAN_CAPABILITY_TIERS,
   BILLING_PLAN_PRICING,
   BILLING_PLAN_PRODUCT_LIMITS,
@@ -6,7 +7,6 @@ import {
   billingIntervalsForPlan,
   getBillingPlanPricing,
   getPlanPriceCents,
-  getPlanPriceInr,
   getPlanTrialDays,
   isBillingPlanTier,
   isContractPricedPlan,
@@ -28,7 +28,7 @@ export type ProductId = BillingPlanTier;
 
 export type ProductAudience = 'local' | 'individual' | 'workspace' | 'enterprise';
 
-export type PlanCurrency = 'usd' | 'inr';
+export type PlanCurrency = typeof BILLING_BASE_CURRENCY;
 
 export interface Product {
   id: ProductId;
@@ -134,21 +134,16 @@ export function listPlansForProduct(productId: string | null | undefined): Plan[
   for (const interval of billingIntervalsForPlan(id)) {
     const priceMinorUnits = getPlanPriceCents(id, interval);
     if (priceMinorUnits === null) continue;
-    plans.push({ productId: id, interval, currency: 'usd', priceMinorUnits, perSeat, trialDays });
-  }
-
-  for (const interval of billingIntervalsForPlan(id)) {
-    const inr = getPlanPriceInr(id, interval);
-    if (inr === null) continue;
     plans.push({
       productId: id,
       interval,
-      currency: 'inr',
-      priceMinorUnits: Math.round(inr * 100),
+      currency: BILLING_BASE_CURRENCY,
+      priceMinorUnits,
       perSeat,
       trialDays,
     });
   }
+
   return plans;
 }
 

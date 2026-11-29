@@ -41,15 +41,50 @@ const speechArtifacts = JSON.parse(
 const generatedRegistry = JSON.parse(
   readFileSync(path.join(REPO_ROOT, 'packages/ai/model-registry/generated/registry.json'), 'utf8'),
 );
-const tokens = loadCanonicalModelIdTokens(REPO_ROOT);
+// The live catalog may hold no model whose display name is a single word
+// whenever catalog changes remove the last one, so the derivation of word-only
+// names is proven on a copy of the catalog with one synthetic model added.
+const wordOnlyDisplayName =
+  Object.values(curation.models).find(
+    (model) => typeof model.name === 'string' && /^[A-Za-z]+$/.test(model.name),
+  )?.name ?? 'Zephyrword';
+function wordOnlyCatalogTokens() {
+  if (Object.values(curation.models).some((model) => model.name === wordOnlyDisplayName)) return [];
+  const sandbox = mkdtempSync(path.join(tmpdir(), 'agi-model-id-word-'));
+  const catalogDir = 'packages/ai/model-registry/catalog';
+  mkdirSync(path.join(sandbox, catalogDir), { recursive: true });
+  execFileSync('cp', [
+    '-R',
+    path.join(REPO_ROOT, catalogDir) + '/.',
+    path.join(sandbox, catalogDir),
+  ]);
+  mkdirSync(path.join(sandbox, path.dirname(SPEECH_ARTIFACT_REGISTRY_PATH)), { recursive: true });
+  writeFileSync(
+    path.join(sandbox, SPEECH_ARTIFACT_REGISTRY_PATH),
+    readFileSync(path.join(REPO_ROOT, SPEECH_ARTIFACT_REGISTRY_PATH)),
+  );
+  const copy = JSON.parse(JSON.stringify(curation));
+  const template = Object.values(copy.models)[0];
+  copy.models['zz-synthetic-word-model'] = {
+    ...template,
+    id: 'zz-synthetic-word-model',
+    apiModelId: 'zz-synthetic-word-model',
+    name: wordOnlyDisplayName,
+  };
+  writeFileSync(path.join(sandbox, catalogDir, 'models.curation.json'), JSON.stringify(copy));
+  try {
+    return loadCanonicalModelIdTokens(sandbox).filter((token) => token.id === wordOnlyDisplayName);
+  } finally {
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+const tokens = [...loadCanonicalModelIdTokens(REPO_ROOT), ...wordOnlyCatalogTokens()];
 const tokenIds = new Set(tokens.map((token) => token.id));
 const canonicalId = Object.keys(curation.models)[0];
 const canonicalDisplayName = Object.values(curation.models).find(
   (model) => typeof model.name === 'string' && /\d/.test(model.name),
 )?.name;
-const wordOnlyDisplayName = Object.values(curation.models).find(
-  (model) => typeof model.name === 'string' && /^[A-Za-z]+$/.test(model.name),
-)?.name;
+
 const providerWireId = Object.values(curation.models).find(
   (model) => model.apiModelId && model.apiModelId !== model.id,
 )?.apiModelId;

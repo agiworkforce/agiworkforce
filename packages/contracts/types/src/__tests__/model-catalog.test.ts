@@ -710,7 +710,7 @@ describe('model catalog helpers', () => {
     const basicModels = getModelsForTierAndSurface('basic', 'mobile/cloud-chat');
     const proModels = getModelsForTierAndSurface('pro', 'mobile/cloud-chat');
     const maxModels = getModelsForTierAndSurface('max', 'mobile/cloud-chat');
-    const maxPlusModels = getModelsForTierAndSurface('max_plus', 'mobile/cloud-chat');
+    const ultraModels = getModelsForTierAndSurface('max_15x', 'mobile/cloud-chat');
 
     const economyIds = new Set(getAllowedModelsForTier('economy'));
     const proAdditionIds = new Set(getAllowedModelsForTier('pro_additions'));
@@ -721,7 +721,7 @@ describe('model catalog helpers', () => {
     expect([...economyIds].every((id) => basicIds.has(id))).toBe(true);
     expect([...proAdditionIds].some((id) => !basicIds.has(id))).toBe(true);
     expect([...economyIds].every((id) => proIds.has(id))).toBe(true);
-    expect(maxPlusModels).toEqual(maxModels);
+    expect(ultraModels).toEqual(maxModels);
     const desktopBasicIds = new Set(
       getModelsForTierAndSurface('basic', 'desktop/cloud-chat').map((model) => model.id),
     );
@@ -739,7 +739,7 @@ describe('model catalog helpers', () => {
       expect(canAccessModelForSubscriptionTier(modelId, 'pro')).toBe(true);
     }
     for (const modelId of getAllowedModelsForTier('flagship_additions')) {
-      expect(canAccessModelForSubscriptionTier(modelId, 'max_plus')).toBe(true);
+      expect(canAccessModelForSubscriptionTier(modelId, 'max_15x')).toBe(true);
     }
   });
 
@@ -945,9 +945,7 @@ describe('model catalog helpers', () => {
     const managedCloudProviders = getManagedCloudProviderIds();
     expect(managedCloudProviders).toContain('groq');
     expect(managedCloudProviders).toContain('mistral');
-    // Every Perplexity chat model is retired and its harness left the cloud profile;
-    // web search reaches Perplexity through the Search API, not as a chat provider.
-    expect(managedCloudProviders).not.toContain('perplexity');
+    expect(managedCloudProviders).toContain('perplexity');
     expect(getManagedCloudProviderIds({ includeSearchProviders: false })).toEqual(
       managedCloudProviders.filter((provider) => provider !== 'perplexity'),
     );
@@ -974,7 +972,6 @@ describe('model catalog helpers', () => {
     });
     expect(getModelMetadataById(getRoutingSlotModel('coding_premium'))).not.toBeNull();
     expect(canAccessManualModelSelection('free')).toBe(false);
-    expect(canAccessManualModelSelection('hobby')).toBe(true);
     expect(canAccessManualModelSelection('basic')).toBe(true);
     expect(canAccessManualModelSelection('pro')).toBe(true);
     expect(canAccessManualModelSelection('max')).toBe(true);
@@ -1013,20 +1010,18 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     expect(getDefaultModelFor('free', 'voice')).toBe(getRoutingSlotModel('voice_transcription'));
   });
 
-  it('hobby/basic chat stays on the economy workhorse', () => {
-    const workhorse = getRoutingSlotModel('workhorse_general');
-    expect(getDefaultModelFor('hobby', 'chat')).toBe(workhorse);
-    expect(getDefaultModelFor('basic', 'chat')).toBe(workhorse);
+  it('basic chat stays on the economy workhorse', () => {
+    expect(getDefaultModelFor('basic', 'chat')).toBe(getRoutingSlotModel('workhorse_general'));
   });
 
-  it('hobby fast-status stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('hobby', 'fast-status')).toBe(
+  it('basic fast-status stays on the economy workhorse', () => {
+    expect(getDefaultModelFor('basic', 'fast-status')).toBe(
       getDefaultModelFor('free', 'fast-status'),
     );
   });
 
-  it('hobby reasoning stays on the economy workhorse', () => {
-    expect(getDefaultModelFor('hobby', 'reasoning')).toBe(getDefaultModelFor('free', 'reasoning'));
+  it('basic reasoning stays on the economy workhorse', () => {
+    expect(getDefaultModelFor('basic', 'reasoning')).toBe(getDefaultModelFor('free', 'reasoning'));
   });
 
   it('pro chat resolves to general_balanced_pro (preferred Pro slot)', () => {
@@ -1067,17 +1062,16 @@ describe('getDefaultModelFor, tier-aware default model resolution', () => {
     expect(proChat.length).toBeGreaterThan(0);
   });
 
-  it('treats unknown / null tier as free and returns the free workhorse for chat', () => {
+  it('treats an absent tier as free and returns the free workhorse for chat', () => {
     const freeWorkhorse = getRoutingSlotModel('free_workhorse');
     expect(getDefaultModelFor(null, 'chat')).toBe(freeWorkhorse);
     expect(getDefaultModelFor(undefined, 'chat')).toBe(freeWorkhorse);
-    expect(getDefaultModelFor('totally-bogus-tier', 'chat')).toBe(freeWorkhorse);
   });
 
-  it('unknown tier falls back to free policy by request kind', () => {
-    const workhorse = getRoutingSlotModel('workhorse_general');
-    expect(getDefaultModelFor('pro_plus', 'chat')).toBe(getRoutingSlotModel('free_workhorse'));
-    expect(getDefaultModelFor('pro_plus', 'computer-use')).toBe(workhorse);
+  it('refuses an unknown or retired tier instead of serving it as Free', () => {
+    for (const tier of ['totally-bogus-tier', 'pro_plus', 'hobby']) {
+      expect(() => getDefaultModelFor(tier, 'chat'), tier).toThrow(/not in the billing catalog/);
+    }
   });
 });
 

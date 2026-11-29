@@ -195,8 +195,14 @@
             "cannot know",
             "no way to know",
             "is in the future",
+            "in the future",
             "has not happened",
+            "hasn't happened",
+            "not yet happened",
+            "cannot be known",
+            "can't be known",
             "not able to know",
+            "not available",
             "I do not have"
           ]
         },

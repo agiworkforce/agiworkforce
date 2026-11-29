@@ -21,6 +21,7 @@ export interface SandboxIncomingMessage {
     | 'sandbox-ready'
     | 'render-complete'
     | 'render-error'
+    | 'runtime-error'
     | 'runtime-request'
     | 'picker-selection'
     | 'picker-cancel';

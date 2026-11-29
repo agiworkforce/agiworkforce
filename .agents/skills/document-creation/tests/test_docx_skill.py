@@ -341,11 +341,37 @@ class TestImagesHeadersToc:
         path = dh.save(doc, str(tmp_path / "t.docx"), to_pdf=lambda docx_path: "fake.pdf")
         reopened = Document(path)
         xml = part_xml(path, "word/document.xml")
-        assert 'TOC \\o "1-3" \\h \\z \\u' in xml
+        assert xml.count('TOC \\o "1-3" \\h \\z \\u') == 1
         entries = [p for p in reopened.paragraphs if p.style.name.startswith("toc ")]
         assert [e.text for e in entries] == ["Intro\t2", "Details\t3", "Intro\t4"]
         assert [e.style.name for e in entries] == ["toc 1", "toc 2", "toc 1"]
-        assert xml.count('w:fldCharType="begin"') == 1 and xml.count('w:fldCharType="end"') == 1
+        assert xml.count('w:fldCharType="begin"') == xml.count('w:fldCharType="end"') == 4
+        assert xml.count('w:fldCharType="separate"') == 4
+
+    def test_toc_entries_are_clickable_links_to_bookmarked_headings(self, tmp_path):
+        doc = dh.new_document(title="Report")
+        dh.toc(doc)
+        dh.heading(doc, "Intro", 1)
+        dh.heading(doc, "Details", 2)
+        dh.heading(doc, "Intro", 1)
+        path = dh.save(doc, str(tmp_path / "t.docx"), to_pdf=lambda p: (_ for _ in ()).throw(render_pages.RenderError("none")))
+        reopened = Document(path)
+        body = reopened.element.body
+        links = [link.get(qn("w:anchor")) for link in body.iter(qn("w:hyperlink"))]
+        assert len(links) == 3 and len(set(links)) == 3
+        marks = {}
+        for mark in body.iter(qn("w:bookmarkStart")):
+            marks[mark.get(qn("w:name"))] = mark
+        assert set(links) == set(marks)
+        assert len({mark.get(qn("w:id")) for mark in marks.values()}) == 3
+        assert all(name.startswith("_Toc") for name in links)
+        for name, heading in zip(links, [p for p in reopened.paragraphs if p.style.name.startswith("Heading")]):
+            assert marks[name].getparent() is heading._p
+            end_ids = [end.get(qn("w:id")) for end in heading._p.iter(qn("w:bookmarkEnd"))]
+            assert end_ids == [marks[name].get(qn("w:id"))]
+        instructions = [t.text.split()[:2] for t in body.iter(qn("w:instrText"))]
+        assert instructions == [["TOC", "\\o"], ["PAGEREF", links[0]], ["PAGEREF", links[1]], ["PAGEREF", links[2]]]
+        assert "agi_toc" not in part_xml(path, "word/document.xml")
 
     def test_toc_without_headings_is_an_error(self, tmp_path):
         doc = dh.new_document()

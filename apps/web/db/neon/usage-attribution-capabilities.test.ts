@@ -67,9 +67,9 @@ describe('usage attribution capabilities', () => {
   it('enforces every capability the ledger writes and keeps only the retired ones its history holds', () => {
     const enforced = [...enforcedCapabilities()].sort();
     expect(enforced).toEqual(expect.arrayContaining([...COGS_CAPABILITIES]));
-    expect(enforced.filter((capability) => !COGS_CAPABILITIES.includes(capability as CogsCapability))).toEqual(
-      [...RETIRED_CAPABILITIES],
-    );
+    expect(
+      enforced.filter((capability) => !COGS_CAPABILITIES.includes(capability as CogsCapability)),
+    ).toEqual([...RETIRED_CAPABILITIES]);
   });
 
   it('enforces exactly the unit bases the ledger writes', () => {
@@ -100,6 +100,16 @@ describe('usage attribution capabilities', () => {
         units: 1,
       });
     }
+  });
+
+  it('costs live voice and speech as voice, in minutes, which is what 0435 added', () => {
+    expect(enforcedCapabilities()).toContain('voice');
+    expect(resolveCogsCapability({ operation: 'voice_live_session' })).toBe('voice');
+    expect(resolveCogsCapability({ operation: 'speech' })).toBe('voice');
+    expect(resolveCogsUnits('voice', { billedSeconds: 90, sessionSeconds: 120 })).toEqual({
+      unitBasis: 'minute',
+      units: 1.5,
+    });
   });
 
   it('meters a paid tool call per request, which is what 0169 added', () => {

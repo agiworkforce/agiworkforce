@@ -215,6 +215,7 @@ import {
   type GeneratedFileMetadataEntry,
   type MessageMetadata as StoreMessageMetadata,
 } from '@shared/stores/web-chat-store';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { AGI_WORK_FEEDBACK_LABEL, DELIVERABLES_LABEL } from '../../lib/agi-work';
 import { DeliverableCard } from './DeliverableCard';
@@ -1192,6 +1193,7 @@ const MessageBubbleComponent = function MessageBubble({
     selectIsAgiWorkConversation(message.sessionId ?? activeConversationId),
   );
   const taskRunId = message.metadata?.cloudAgentRun?.runId ?? null;
+  const showModelName = useSettingsStore((s) => s.showModelName);
   const activeConversationModel = useChatStore(
     (s) => s.conversations.find((c) => c.id === s.activeConversationId)?.model ?? null,
   );
@@ -2215,9 +2217,11 @@ const MessageBubbleComponent = function MessageBubble({
     // A turn that ended with its last artifact fence still open (Stop, a
     // dropped stream, or a reload of either) keeps that fragment out of the
     // body too: the artifact card already stands for it, and showing the raw
-    // source beside the card read as a broken answer.
+    // source beside the card read as a broken answer. Both cases cut the
+    // answer, not the raw content: text written before a tool step already
+    // shows as a step note, and the raw content would show it a second time.
     const base = streamingBlock
-      ? message.content.slice(0, streamingBlock.startIndex).trimEnd()
+      ? proseBeforeOpenBlock(toolStepSplit.answer, message.content, streamingBlock.startIndex)
       : trailingArtifactBlock
         ? withoutTrailingBlock(
             toolStepSplit.answer,
@@ -4492,7 +4496,7 @@ const MessageBubbleComponent = function MessageBubble({
                   </TooltipProvider>
                 )}
               </div>
-              {!isUser && answeredByChipLabel && (
+              {!isUser && showModelName && answeredByChipLabel && (
                 <span
                   data-testid="message-answered-by"
                   className={cn(
@@ -4686,6 +4690,17 @@ function withoutTrailingBlock(answer: string, content: string, blockStart: numbe
   const tail = content.slice(blockStart);
   if (!tail || !answer.endsWith(tail)) return answer;
   return answer.slice(0, answer.length - tail.length).trimEnd();
+}
+
+/**
+ * The answer text before a block that is still streaming. When the answer and
+ * the content do not line up, the raw content before the block is used, so the
+ * growing fence never reaches the chat body.
+ */
+function proseBeforeOpenBlock(answer: string, content: string, blockStart: number): string {
+  const tail = content.slice(blockStart);
+  if (tail && answer.endsWith(tail)) return answer.slice(0, answer.length - tail.length).trimEnd();
+  return content.slice(0, blockStart).trimEnd();
 }
 
 export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => {

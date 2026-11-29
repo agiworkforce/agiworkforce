@@ -171,30 +171,13 @@ describe('public billing truth', () => {
     ).toEqual(['free', 'basic', 'pro', 'max', 'max_15x', 'team', 'enterprise']);
   });
 
-  it('documents every live Stripe price variable and no retired price variable', () => {
-    const example = read('.env.example');
-    const expected = [
-      'STRIPE_PRICE_BASIC_MONTHLY_USD',
-      'STRIPE_PRICE_BASIC_MONTHLY_INR',
-      'STRIPE_PRICE_PRO_MONTHLY',
-      'STRIPE_PRICE_PRO_YEARLY',
-      'STRIPE_PRICE_MAX_MONTHLY',
-      'STRIPE_PRICE_MAX_20X_MONTHLY',
-    ];
-
-    for (const variable of expected) expect(example).toContain(`${variable}=price_...`);
-    expect(example).not.toContain('STRIPE_PRICE_BASIC_YEARLY');
-    expect(example).not.toContain('STRIPE_PRICE_MAX_YEARLY');
-  });
-
-  it('reads the Team seat Prices from dedicated STRIPE_PRICE_TEAM_* variables', () => {
-    const pricing = read('lib/pricing.ts');
-    expect(pricing).toContain('STRIPE_PRICE_TEAM_MONTHLY_USD');
-    expect(pricing).toContain('STRIPE_PRICE_TEAM_MONTHLY_INR');
-
-    const mapping = read('lib/price-tier-mapping.ts');
-    expect(mapping).toContain('STRIPE_PRICE_TEAM_MONTHLY_USD');
-    expect(mapping).toContain('STRIPE_PRICE_TEAM_MONTHLY_INR');
+  it('documents no Stripe price id variable: prices resolve by catalog lookup key', () => {
+    for (const file of ['.env.example', '.env.local.example']) {
+      expect(read(file), file).not.toMatch(/^STRIPE_PRICE_[A-Z0-9_]+=/m);
+      expect(read(file), file).not.toMatch(/^#?\s*PRICE_ID_OVERRIDES=/m);
+    }
+    expect(read('lib/pricing.ts')).not.toContain('process.env');
+    expect(read('lib/price-tier-mapping.ts')).not.toContain('STRIPE_PRICE_');
   });
 
   it('does not prepend a second currency symbol to localized billing copy', () => {

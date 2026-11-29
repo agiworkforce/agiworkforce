@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { chargeMicrousdForProviderCost, getRoutingSlotModel } from '@agiworkforce/types';
+type VoiceSessionScheduleModule =
+  typeof import('@/app/api/voice/live/sessions/lib/voice-session-schedule');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
@@ -16,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   plan: vi.fn(async () => 'pro'),
   settleFree: vi.fn(),
   providerCost: vi.fn(),
+  finish: vi.fn(async (..._args: unknown[]) => undefined),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -68,6 +71,11 @@ vi.mock('@/lib/voice/free-voice-allowance', async (importOriginal) => ({
 vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordSettledProviderCost: (...args: unknown[]) => mocks.providerCost(...args),
+}));
+
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-schedule', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionScheduleModule>()),
+  scheduleVoiceSessionFinish: (...args: unknown[]) => mocks.finish(...args),
 }));
 
 const { POST } = await import('./route');
@@ -178,6 +186,16 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     });
     expect(mocks.backendCost).toHaveBeenCalledWith(
       expect.objectContaining({ backendModel: PAID_BACKEND, reported: report }),
+    );
+    // The tab saying it hung up is not trusted: the server ends the provider
+    // session itself, queued before the settlement so a failed settle is retried.
+    expect(mocks.finish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        record: expect.objectContaining({ id: 'vs_1', status: 'closed' }),
+      }),
+    );
+    expect(mocks.finish.mock.invocationCallOrder[0]!).toBeLessThan(
+      mocks.finalize.mock.invocationCallOrder[0]!,
     );
   });
 

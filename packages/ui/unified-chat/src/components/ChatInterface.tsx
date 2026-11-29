@@ -297,6 +297,8 @@ export interface ChatInterfaceProps {
   conversationActions?: ConversationHeaderProps;
   deriveMessageArtifacts?: DeriveMessageArtifacts;
   showProvenanceFooter?: boolean;
+  /** The account preference "Show model name under responses"; off by default. */
+  showModelName?: boolean;
   /**
    * Branch, read aloud and regenerate-with-model on assistant replies. A host
    * supplies only the handlers it can carry out; the rest stay hidden.
@@ -350,6 +352,7 @@ export function ChatInterface({
   conversationActions,
   deriveMessageArtifacts,
   showProvenanceFooter = true,
+  showModelName = false,
   messageActions,
   regenerateModelOptions,
   artifactActions,
@@ -899,6 +902,7 @@ export function ChatInterface({
               onArtifactClick={handleArtifactClick}
               artifactProjections={artifactProjections}
               showProvenanceFooter={showProvenanceFooter}
+              showModelName={showModelName}
               onContinueGeneration={
                 runtime?.supportsContinueGeneration ? continueGeneration : undefined
               }
@@ -1086,6 +1090,7 @@ export function ChatInterface({
                 }
                 onSaveEdit={runtime?.updateArtifact ? handleSaveArtifactEdit : undefined}
                 hostActions={artifactActions}
+                onRequestFix={(prompt) => !isStreaming && sendMessage(prompt).started}
               />
             </div>
           )}

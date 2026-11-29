@@ -273,7 +273,14 @@ pub enum AutoRouteDecision {
 pub enum RegistryError {
     #[error("generated model registry is invalid: {0}")]
     InvalidGeneratedRegistry(String),
+    #[error(
+        "{BILLING_PLAN_UNRECOGNIZED_CODE}: the plan key \"{raw}\" is not in the billing catalog"
+    )]
+    UnrecognizedPlan { raw: String },
 }
+
+/// The code the TypeScript contract gives a plan key no catalog entry names.
+pub const BILLING_PLAN_UNRECOGNIZED_CODE: &str = "billing_plan_unrecognized";
 
 #[derive(Debug, Deserialize)]
 struct Registry {
@@ -1410,15 +1417,24 @@ fn same_model_fallbacks(
 /// folding one into the other cost nothing. Now that the free tier carries only
 /// zero-priced slots, a Basic account routed as free would lose every model its
 /// subscription buys, so it carries its own `tier_allowed_slots` entry.
-fn normalize_tier(tier: Option<&str>) -> &'static str {
-    match tier.unwrap_or_default().to_ascii_lowercase().as_str() {
-        "basic" | "hobby" => "basic",
-        "pro" | "team" => "pro",
-        "max" | "max_15x" | "max-15x" | "max15x" | "max+" | "max_plus" | "max-plus"
-        | "team_premium" => "max",
-        "enterprise" => "enterprise",
-        "byok" => "byok",
-        _ => "free",
+/// The routing tier of a plan key: the billing catalog's own keys only. An
+/// absent plan is Free; a key the catalog does not name is refused with
+/// [`RegistryError::UnrecognizedPlan`] rather than routed as Free or as any
+/// paid tier, mirroring `billing_plan_unrecognized` in the TypeScript contract.
+pub fn routing_tier(tier: Option<&str>) -> Result<&'static str, RegistryError> {
+    let Some(raw) = tier.map(str::trim).filter(|value| !value.is_empty()) else {
+        return Ok("free");
+    };
+    match raw.to_ascii_lowercase().as_str() {
+        "free" | "local-only" => Ok("free"),
+        "basic" => Ok("basic"),
+        "pro" | "team" => Ok("pro"),
+        "max" | "max_15x" | "team_premium" => Ok("max"),
+        "enterprise" => Ok("enterprise"),
+        "byok" => Ok("byok"),
+        _ => Err(RegistryError::UnrecognizedPlan {
+            raw: raw.to_owned(),
+        }),
     }
 }
 
@@ -1483,6 +1499,7 @@ fn evaluate_eligibility<'a>(
     task: &AutoTaskPolicy,
     request: &AutoRoutingRequest<'_>,
     runtime_profile: Option<&RegistryRuntimeProfile>,
+    tier: &'static str,
 ) -> Eligibility<'a> {
     let mut reasons = Vec::new();
     let Some(model) = registry.models.get(model_key) else {
@@ -1514,7 +1531,6 @@ fn evaluate_eligibility<'a>(
         reasons.push(format!("model {model_key} passed its deprecation date"));
     }
 
-    let tier = normalize_tier(request.subscription_tier);
     if let Some(rejection) = tier_admission_rejection(&registry.policies.auto, model_key, tier) {
         reasons.push(rejection);
     }
@@ -1767,6 +1783,7 @@ fn build_provider_fallbacks(
     selected_model_key: &str,
     selected_provider: &str,
     selected_model_routes: &[RankedRoute<'_>],
+    tier: &'static str,
 ) -> Vec<AutoFallbackRoute> {
     let candidate_slots = fallback_candidate_slots(
         policy,
@@ -1800,7 +1817,8 @@ fn build_provider_fallbacks(
             continue;
         }
 
-        let eligibility = evaluate_eligibility(registry, model_key, task, request, runtime_profile);
+        let eligibility =
+            evaluate_eligibility(registry, model_key, task, request, runtime_profile, tier);
         let Some(candidate) = eligibility
             .ranked_routes
             .iter()
@@ -1830,10 +1848,15 @@ fn build_provider_fallbacks(
 pub fn resolve_auto_route(
     request: &AutoRoutingRequest<'_>,
 ) -> Result<AutoRouteDecision, RegistryError> {
-    Ok(resolve_against(registry()?, request))
+    let tier = routing_tier(request.subscription_tier)?;
+    Ok(resolve_against(registry()?, request, tier))
 }
 
-fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> AutoRouteDecision {
+fn resolve_against(
+    registry: &Registry,
+    request: &AutoRoutingRequest<'_>,
+    tier: &'static str,
+) -> AutoRouteDecision {
     let policy = &registry.policies.auto;
     let requested_selection = request
         .selection
@@ -1915,6 +1938,7 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
             task,
             request,
             runtime_profile,
+            tier,
         );
         return if let Some(route) = eligibility.route {
             let mut seen_providers = HashSet::from([route.provider.clone()]);
@@ -1953,7 +1977,6 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
         };
     };
 
-    let tier = normalize_tier(request.subscription_tier);
     let maximum_profile = policy
         .tier_maximum_profiles
         .get(tier)
@@ -2001,8 +2024,14 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
                             .is_some_and(|slot| slot.model_key == current_model_key)
                 })))
     {
-        let eligibility =
-            evaluate_eligibility(registry, current_model_key, task, request, runtime_profile);
+        let eligibility = evaluate_eligibility(
+            registry,
+            current_model_key,
+            task,
+            request,
+            runtime_profile,
+            tier,
+        );
         if let Some(route) = eligibility.route {
             let selected_provider = route.provider.clone();
             let fallbacks = build_provider_fallbacks(
@@ -2018,6 +2047,7 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
                 current_model_key,
                 &selected_provider,
                 &eligibility.ranked_routes,
+                tier,
             );
             return selected_decision(
                 request,
@@ -2050,7 +2080,8 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
             reasons.push(format!("routing slot {slot_id} is missing"));
             continue;
         };
-        let eligibility = evaluate_eligibility(registry, model_key, task, request, runtime_profile);
+        let eligibility =
+            evaluate_eligibility(registry, model_key, task, request, runtime_profile, tier);
         if let Some(route) = eligibility.route {
             let selected_provider = route.provider.clone();
             let fallbacks = build_provider_fallbacks(
@@ -2066,6 +2097,7 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
                 model_key,
                 &selected_provider,
                 &eligibility.ranked_routes,
+                tier,
             );
             return selected_decision(
                 request,
@@ -2092,7 +2124,8 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
             .get(fallback_slot)
             .map(|slot| slot.model_key.as_str())
     {
-        let eligibility = evaluate_eligibility(registry, model_key, task, request, runtime_profile);
+        let eligibility =
+            evaluate_eligibility(registry, model_key, task, request, runtime_profile, tier);
         if let Some(route) = eligibility.route {
             let selected_provider = route.provider.clone();
             let fallbacks = build_provider_fallbacks(
@@ -2108,6 +2141,7 @@ fn resolve_against(registry: &Registry, request: &AutoRoutingRequest<'_>) -> Aut
                 model_key,
                 &selected_provider,
                 &eligibility.ranked_routes,
+                tier,
             );
             return selected_decision(
                 request,
@@ -2410,7 +2444,8 @@ mod tests {
             ..Default::default()
         };
 
-        let AutoRouteDecision::Unavailable(unavailable) = resolve_against(&registry, &request)
+        let AutoRouteDecision::Unavailable(unavailable) =
+            resolve_against(&registry, &request, "free")
         else {
             panic!("a task with no curated policy must not resolve to a route");
         };
@@ -2459,7 +2494,7 @@ mod tests {
                     ..Default::default()
                 };
                 let AutoRouteDecision::Unavailable(unavailable) =
-                    resolve_against(registry, &request)
+                    resolve_against(registry, &request, "enterprise")
                 else {
                     panic!("{model_key} is past its deprecation date and must not route");
                 };

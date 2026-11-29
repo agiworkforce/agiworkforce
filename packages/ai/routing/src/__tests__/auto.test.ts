@@ -351,15 +351,17 @@ describe('resolveAutoRoute', () => {
     expect(asFree.modelKey).toBe(FREE_MODEL_ID);
   });
 
-  it('treats hobby as basic, the plan it is an alias of', () => {
+  it('refuses a retired plan spelling instead of routing it as any tier', () => {
     const args = {
       selection: 'auto-balanced',
       taskType: 'reasoning',
       trustMode: 'managed_cloud',
     } as const;
-    expect(resolveAutoRoute({ ...args, subscriptionTier: 'hobby' })).toEqual(
-      resolveAutoRoute({ ...args, subscriptionTier: 'basic' }),
-    );
+    for (const subscriptionTier of ['hobby', 'pro_plus', 'max15x']) {
+      expect(() => resolveAutoRoute({ ...args, subscriptionTier })).toThrow(
+        /not in the billing catalog/,
+      );
+    }
   });
 
   it('admits Max 20x exactly like Max for Auto routing', () => {

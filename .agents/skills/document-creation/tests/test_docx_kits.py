@@ -89,6 +89,25 @@ class TestOtherDocuments:
         assert [box.cell(i, 0).text for i in range(4)] == ["To", "From", "Date", "Subject"]
         assert box.cell(1, 1).paragraphs[0].paragraph_format.tab_stops[0].leader.name == "LINES"
 
+    def test_report_contents_is_a_word_toc_field_not_typed_text(self, rendered, tmp_path):
+        rendered["texts"] = ["Contents\nWhy ........\nNext steps ........\n", "Why\ntext\n", "Next steps\ntext\n"]
+        summary = docxdocs.report(
+            str(tmp_path / "r.docx"),
+            "Onboarding",
+            [("Why", "Text."), ("Next steps", ["Point"])],
+            contents=True,
+            today=TODAY,
+            work_dir=str(tmp_path),
+        )
+        document = Document(summary["file"])
+        xml = document.element.xml
+        assert 'TOC \\o "1-3" \\h \\z \\u' in xml and xml.count("<w:hyperlink ") == 2
+        entries = [p for p in document.paragraphs if p.style.name.startswith("toc ")]
+        assert [e.text for e in entries] == ["Why\t2", "Next steps\t3"]
+        assert [p.text for p in document.paragraphs if p.style.name == "TOC Heading"] == ["Contents"]
+        without = docxdocs.report(str(tmp_path / "n.docx"), "Onboarding", [("Why", "Text.")], today=TODAY, work_dir=str(tmp_path))
+        assert "TOC \\o" not in Document(without["file"]).element.xml
+
     def test_report_right_aligns_numbers_with_units(self, rendered, tmp_path):
         summary = docxdocs.report(
             str(tmp_path / "r.docx"),

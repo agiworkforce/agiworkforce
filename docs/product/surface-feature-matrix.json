@@ -1661,6 +1661,218 @@
       }
     },
     {
+      "id": "media-model-preference",
+      "label": "Media model preference",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S85.27"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/settings/components/MediaModelPreferenceRow.tsx",
+          "mount": "apps/web/features/settings/sections/GeneralSection.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/settings/components/MediaModelPreferenceRow.tsx",
+          "mount": "apps/web/features/settings/sections/GeneralSection.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "No control for it under apps/mobile. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207).",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "No control for it under apps/cli. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207).",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "No control for it under apps/extension-vscode. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207).",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "No control for it under apps/extension. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207).",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "present",
+          "via": "route",
+          "entry": "apps/web/app/api/me/routing-preferences/route.ts",
+          "mount": "apps/web/app/layout.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
+      "id": "show-model-name",
+      "label": "Show model name under responses",
+      "group": "core-consumer",
+      "featureId": null,
+      "ledgerItems": [
+        "S85.28"
+      ],
+      "cells": {
+        "web": {
+          "state": "present",
+          "via": "import",
+          "entry": "apps/web/features/settings/sections/GeneralSection.tsx",
+          "mount": "apps/web/features/settings/components/WebSettingsModal.tsx",
+          "ledger": {
+            "items": 1,
+            "done": 1,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "desktop": {
+          "state": "absent",
+          "why": "The desktop reply footer (packages/ui/unified-chat ProvenanceFooter, used by apps/desktop/src) takes a showModelName flag but nothing passes it the account preference yet (backlog E2E-45). The Electron window loads the hosted web app, whose replies do read it.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "mobile": {
+          "state": "absent",
+          "why": "The mobile reply footer reads no show-model-name preference, so the account choice does not reach it. Backlog E2E-45.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "cli": {
+          "state": "absent",
+          "why": "The CLI reads no show-model-name preference, so the account choice does not reach it.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "vscode": {
+          "state": "absent",
+          "why": "The VS Code extension reads no show-model-name preference, so the account choice does not reach it.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "chrome": {
+          "state": "absent",
+          "why": "The Chrome extension reads no show-model-name preference, so the account choice does not reach it.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 1,
+            "n/a": 0,
+            "unverified": 0
+          },
+          "verification": null
+        },
+        "api": {
+          "state": "absent",
+          "why": "A display preference stored in the settings document; no API behaviour reads it.",
+          "ledger": {
+            "items": 1,
+            "done": 0,
+            "partial": 0,
+            "missing": 0,
+            "n/a": 1,
+            "unverified": 0
+          },
+          "verification": null
+        }
+      }
+    },
+    {
       "id": "plan-status",
       "label": "Plan status",
       "group": "core-consumer",

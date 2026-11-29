@@ -1,166 +1,124 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPlanPriceInr, getPublishedMonthlyPriceCents } from '@agiworkforce/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getPublishedMonthlyPriceCents, getPublishedPlanPriceCents } from '@agiworkforce/types';
+
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  retiredStripePrice,
+} from '@/test/stripe-catalog-prices';
+import type { StripePriceLike } from '@/lib/stripe-price-registry';
 
 vi.mock('server-only', () => ({}));
 
-const retrievePrice = vi.fn();
+const listedPrices = vi.hoisted(() => ({ active: [] as unknown[], inactive: [] as unknown[] }));
+const listCalls = vi.hoisted(() => [] as Array<{ active: boolean; expand?: string[] }>);
 
-vi.mock('stripe', () => ({
-  default: class {
-    prices = { retrieve: retrievePrice };
-  },
+vi.mock('@/lib/server/stripe-client', () => ({
+  getStripeClientOrNull: () => ({
+    prices: {
+      list: (params: { active: boolean; expand?: string[] }) => {
+        listCalls.push(params);
+        const data = params.active ? listedPrices.active : listedPrices.inactive;
+        return (async function* () {
+          yield* data;
+        })();
+      },
+    },
+  }),
 }));
 
-vi.mock('@shared/utils/env', () => ({
-  getOptionalEnv: () => 'sk_test_dummy',
-  requireEnv: () => 'sk_test_dummy',
-}));
+import {
+  getCheckoutPriceSelection,
+  getLocalizedPricingCatalog,
+  getPriceSelectionForCurrency,
+} from '../localized-pricing-service';
 
-const configuredPriceId = vi.fn();
-
-vi.mock('@/lib/pricing', () => ({
-  getConfiguredPriceId: (...args: unknown[]) => configuredPriceId(...args),
-}));
-
-async function loadService() {
-  vi.resetModules();
-  return import('../localized-pricing-service');
+function account(active: StripePriceLike[], inactive: StripePriceLike[] = []) {
+  listedPrices.active = active;
+  listedPrices.inactive = inactive;
 }
 
-const PUBLISHED_PRO_MONTHLY_CENTS = getPublishedMonthlyPriceCents('pro');
+const PRO_CENTS = getPublishedMonthlyPriceCents('pro');
 
-describe('getPriceSelectionForCurrency · USD catalog divergence', () => {
+describe('checkout price selection from the catalog lookup keys', () => {
   beforeEach(() => {
-    retrievePrice.mockReset();
-    configuredPriceId.mockReset();
-    configuredPriceId.mockReturnValue('price_fixture_pro_monthly_usd');
+    clearStripeCatalogPrices();
+    listCalls.length = 0;
+  });
+  afterEach(() => clearStripeCatalogPrices());
+
+  it('sells at the published USD price when the keyed Stripe price agrees', async () => {
+    account([catalogStripePrice('agi_premium_monthly', 'price_fixture_pro')]);
+
+    await expect(getCheckoutPriceSelection('pro', 'monthly')).resolves.toEqual({
+      priceId: 'price_fixture_pro',
+      currency: 'usd',
+      amountMinor: PRO_CENTS,
+    });
+    expect(listCalls).toContainEqual(
+      expect.objectContaining({ active: true, expand: ['data.currency_options'] }),
+    );
   });
 
-  it('sells at the published USD price when the Stripe catalog agrees', async () => {
-    retrievePrice.mockResolvedValue({
-      currency: 'usd',
-      unit_amount: PUBLISHED_PRO_MONTHLY_CENTS,
-      currency_options: null,
-    });
+  it('refuses checkout when the keyed price charges more than the published price', async () => {
+    account([
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_pro', {
+        unit_amount: PRO_CENTS + 999,
+      }),
+    ]);
 
-    const { getPriceSelectionForCurrency } = await loadService();
-
-    await expect(getPriceSelectionForCurrency('pro', 'monthly', 'usd')).resolves.toEqual({
-      priceId: 'price_fixture_pro_monthly_usd',
-      currency: 'usd',
-      amountMinor: PUBLISHED_PRO_MONTHLY_CENTS,
-    });
+    await expect(getCheckoutPriceSelection('pro', 'monthly')).resolves.toBeNull();
   });
 
-  it('refuses checkout when the Stripe price charges more than the published USD price', async () => {
-    retrievePrice.mockResolvedValue({
-      currency: 'usd',
-      unit_amount: PUBLISHED_PRO_MONTHLY_CENTS + 999,
-      currency_options: null,
-    });
+  it('refuses checkout for a price with hand-set currencies, which would block Adaptive Pricing', async () => {
+    account([
+      catalogStripePrice('agi_premium_monthly', 'price_fixture_pro', {
+        currency_options: { usd: {}, gbp: { unit_amount: 1_799 } },
+      }),
+    ]);
 
-    const { getPriceSelectionForCurrency } = await loadService();
-
-    await expect(getPriceSelectionForCurrency('pro', 'monthly', 'usd')).resolves.toBeNull();
+    await expect(getCheckoutPriceSelection('pro', 'monthly')).resolves.toBeNull();
   });
 
-  it('keeps Stripe multi-currency amounts authoritative outside USD', async () => {
-    retrievePrice.mockResolvedValue({
-      currency: 'usd',
-      unit_amount: PUBLISHED_PRO_MONTHLY_CENTS,
-      currency_options: { gbp: { unit_amount: 1_799 } },
-    });
+  it('refuses checkout when no price carries the key', async () => {
+    account([retiredStripePrice('price_fixture_basic7', 'basic', 'monthly', { active: true })]);
 
-    const { getPriceSelectionForCurrency } = await loadService();
+    await expect(getCheckoutPriceSelection('basic', 'monthly')).resolves.toBeNull();
+  });
 
-    await expect(getPriceSelectionForCurrency('pro', 'monthly', 'gbp')).resolves.toEqual({
-      priceId: 'price_fixture_pro_monthly_usd',
-      currency: 'gbp',
-      amountMinor: 1_799,
+  it('moves a USD subscription to the keyed price and refuses one billed in an earlier currency', async () => {
+    account([catalogStripePrice('agi_max_monthly', 'price_fixture_max')]);
+
+    await expect(getPriceSelectionForCurrency('max', 'monthly', 'USD')).resolves.toMatchObject({
+      priceId: 'price_fixture_max',
     });
+    await expect(getPriceSelectionForCurrency('max', 'monthly', 'inr')).resolves.toBeNull();
   });
 });
 
-describe('getPriceSelectionForCurrency · GST-inclusive INR prices', () => {
-  const INR_MINOR_PER_RUPEE = 100;
+describe('published price catalog for the pricing pages', () => {
+  beforeEach(() => clearStripeCatalogPrices());
+  afterEach(() => clearStripeCatalogPrices());
 
-  beforeEach(() => {
-    retrievePrice.mockReset();
-    configuredPriceId.mockReset();
-  });
+  it('shows every country the USD base price, tax-exclusive and never converted', async () => {
+    account([catalogStripePrice('agi_basic_monthly', 'price_fixture_basic')]);
 
-  it.each([
-    ['basic', 'monthly'],
-    ['team', 'monthly'],
-    ['team', 'yearly'],
-  ] as const)(
-    'opens %s %s INR checkout on a Price created tax-inclusive',
-    async (plan, interval) => {
-      const amountMinor = Math.round((getPlanPriceInr(plan, interval) ?? 0) * INR_MINOR_PER_RUPEE);
-      configuredPriceId.mockReturnValue(`price_fixture_${plan}_${interval}_inr`);
-      retrievePrice.mockResolvedValue({
-        currency: 'inr',
-        unit_amount: amountMinor,
-        tax_behavior: 'inclusive',
-        currency_options: null,
+    for (const country of ['US', 'IN', 'GB', 'DE', 'JP', 'CA', 'AU']) {
+      const catalog = await getLocalizedPricingCatalog(country);
+      expect(catalog.country).toBe(country);
+      expect(catalog.requestedCurrency).toBe('usd');
+      expect(catalog.plans.basic.monthly).toEqual({
+        amountMinor: getPublishedPlanPriceCents('basic', 'monthly'),
+        currency: 'usd',
+        localized: false,
+        taxIncluded: false,
+        checkoutReady: true,
       });
-
-      const { getPriceSelectionForCurrency } = await loadService();
-
-      await expect(getPriceSelectionForCurrency(plan, interval, 'inr')).resolves.toEqual({
-        priceId: `price_fixture_${plan}_${interval}_inr`,
-        currency: 'inr',
-        amountMinor,
+      expect(catalog.plans.pro.monthly).toMatchObject({ currency: 'usd', checkoutReady: false });
+      expect(catalog.plans.team.yearly).toMatchObject({
+        amountMinor: getPublishedPlanPriceCents('team', 'yearly'),
+        currency: 'usd',
       });
-    },
-  );
-
-  it('keeps INR checkout closed on a Price that would add GST on top', async () => {
-    configuredPriceId.mockReturnValue('price_fixture_basic_monthly_inr');
-    retrievePrice.mockResolvedValue({
-      currency: 'inr',
-      unit_amount: Math.round((getPlanPriceInr('basic') ?? 0) * INR_MINOR_PER_RUPEE),
-      tax_behavior: 'exclusive',
-      currency_options: null,
-    });
-
-    const { getPriceSelectionForCurrency } = await loadService();
-
-    await expect(getPriceSelectionForCurrency('basic', 'monthly', 'inr')).resolves.toBeNull();
-  });
-
-  it('keeps a USD Price tax-exclusive', async () => {
-    configuredPriceId.mockReturnValue('price_fixture_pro_monthly_usd');
-    retrievePrice.mockResolvedValue({
-      currency: 'usd',
-      unit_amount: PUBLISHED_PRO_MONTHLY_CENTS,
-      tax_behavior: 'inclusive',
-      currency_options: null,
-    });
-
-    const { getPriceSelectionForCurrency } = await loadService();
-
-    await expect(getPriceSelectionForCurrency('pro', 'monthly', 'usd')).resolves.toBeNull();
-  });
-
-  it('marks the localized INR catalog entry as tax included and checkout ready', async () => {
-    configuredPriceId.mockImplementation((plan: string, interval: string) =>
-      plan === 'basic' && interval === 'monthly' ? 'price_fixture_basic_monthly_inr' : undefined,
-    );
-    retrievePrice.mockResolvedValue({
-      currency: 'inr',
-      unit_amount: Math.round((getPlanPriceInr('basic') ?? 0) * INR_MINOR_PER_RUPEE),
-      tax_behavior: 'inclusive',
-      currency_options: null,
-    });
-
-    const { getLocalizedPricingCatalog } = await loadService();
-    const catalog = await getLocalizedPricingCatalog('IN');
-
-    expect(catalog.plans.basic.monthly).toMatchObject({
-      currency: 'inr',
-      taxIncluded: true,
-      checkoutReady: true,
-    });
+    }
   });
 });

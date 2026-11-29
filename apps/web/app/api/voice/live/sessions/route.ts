@@ -1,6 +1,11 @@
 import 'server-only';
 
 export const runtime = 'nodejs';
+/**
+ * Long enough for the invocation to outlive the first block and end the
+ * session at the provider if its tab never asks for the next one.
+ */
+export const maxDuration = 120;
 
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -32,6 +37,7 @@ import {
   getVoiceLiveBackendModel,
   isModelLive,
   type ModelMetadata,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import {
   GOOGLE_USER_DATA_VOICE_MESSAGE,
@@ -72,6 +78,10 @@ import {
   type LiveVoiceReasoning,
 } from '@features/chat/lib/live-voices';
 import { resolveLiveVoiceReasoning } from '@/lib/voice/live-voice-reasoning';
+import {
+  endProviderLiveSession,
+  LIVE_VOICE_PROVIDER_KEY_ENV,
+} from '@/lib/voice/live-voice-provider-session';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
 import {
   describeDelegationTools,
@@ -97,6 +107,7 @@ import {
   grantFreeVoiceSeconds,
   settleFreeVoiceSeconds,
 } from '@/lib/voice/free-voice-allowance';
+import { assertFreeVoiceAdmitted } from '@/lib/voice/free-voice-program';
 import {
   assessVoiceBudget,
   VOICE_INITIAL_BLOCK,
@@ -107,7 +118,17 @@ import {
   voiceUsageErrorResponse,
   type VoiceLimitResets,
 } from './lib/voice-session-budget';
-import { settleAbandonedVoiceSessions, settleVoiceSession } from './lib/voice-session-settlement';
+import { settleVoiceSession } from './lib/voice-session-settlement';
+import { settleAbandonedVoiceSessions } from './lib/voice-session-reconcile';
+import {
+  scheduleVoiceFundingCheck,
+  scheduleVoiceSessionFinish,
+} from './lib/voice-session-schedule';
+import {
+  admitLiveVoiceSession,
+  CONCURRENT_VOICE_LIMIT_CODE,
+  releaseLiveVoiceAdmission,
+} from './lib/voice-session-admission';
 import {
   buildLiveVoiceBackendInstructions,
   buildLiveVoiceInstructions,
@@ -126,7 +147,7 @@ import {
 } from './lib/voice-session-store';
 
 const SESSION_CREATE_TIMEOUT_MS = 20_000;
-const OPENAI_KEY_ENV = 'OPENAI_API_KEY';
+const OPENAI_KEY_ENV = LIVE_VOICE_PROVIDER_KEY_ENV.openai;
 const MAX_SDP_LENGTH = 65_536;
 
 /**
@@ -285,6 +306,18 @@ async function handleCreateLiveSession(request: NextRequest) {
   let reasoning: ReturnType<typeof resolveLiveVoiceReasoning>;
   let reservation: ManagedUsageRequestReservation | null = null;
   let limitResets: VoiceLimitResets | undefined;
+  let admitted = false;
+  const releaseAdmission = async (): Promise<void> => {
+    if (!admitted) return;
+    await releaseLiveVoiceAdmission({ db: scoped.db, userId, voiceSessionId }).catch(
+      (error: unknown) => {
+        logger.warn(
+          { event: 'live_voice_admission_release_failed', error, userId, voiceSessionId },
+          'A failed voice start keeps counting until its start window lapses',
+        );
+      },
+    );
+  };
   try {
     const entitlement = await resolveEntitlementBundle(scoped.db, userId);
     const subscriptionAccess = await evaluateManagedComputeSubscriptionAccess(
@@ -343,6 +376,26 @@ async function handleCreateLiveSession(request: NextRequest) {
       requested: body.reasoning,
       planTier,
     });
+    const admission = await admitLiveVoiceSession({
+      db: scoped.db,
+      userId,
+      voiceSessionId,
+      conversationId,
+      planTier,
+      startWindowSeconds: maxDuration,
+    });
+    admitted = admission.admitted;
+    if (!admission.admitted) {
+      return voiceJsonError(
+        request,
+        429,
+        CONCURRENT_VOICE_LIMIT_CODE,
+        admission.limit > 0
+          ? `Your plan allows ${admission.limit} voice conversation${admission.limit === 1 ? '' : 's'} at a time and ${admission.limit === 1 ? 'one is' : 'all of them are'} already open. End one, then start this one again.`
+          : 'Your plan does not include voice conversations.',
+        { concurrentLimit: admission.limit, active: admission.active },
+      );
+    }
     const freeAllowanceSeconds = freeVoiceAllowanceSeconds(planTier);
     if (freeAllowanceSeconds === null) {
       const blockMicrousd = liveVoiceBlockChargeMicrousd(liveModel.id, backendModel.id) ?? 0;
@@ -351,11 +404,11 @@ async function handleCreateLiveSession(request: NextRequest) {
         userId,
         planTier,
         catalogVersion: entitlement.catalogVersion,
-        revenueContext: entitlement.revenueContext,
         blockMicrousd,
       });
       limitResets = budget.resetsAt;
       if (!budget.planFundsBlock) {
+        await releaseAdmission();
         return voiceJsonError(
           request,
           402,
@@ -381,7 +434,7 @@ async function handleCreateLiveSession(request: NextRequest) {
         estimatedCostMicrousd: blockMicrousd,
         leaseSeconds: LIVE_VOICE_LEASE_SECONDS,
         planTier,
-        isFlagship: false,
+        isFlagship: isFlagshipModel(liveModel.id) || isFlagshipModel(backendModel.id),
         quotaFeature: LIVE_VOICE_FEATURE,
         reservedUsage: {
           operation: LIVE_VOICE_SESSION_OPERATION,
@@ -401,6 +454,7 @@ async function handleCreateLiveSession(request: NextRequest) {
           'Expired voice sessions could not be settled before the allowance was read',
         );
       });
+      await assertFreeVoiceAdmitted(scoped.db, { userId, provider });
       const grant = await grantFreeVoiceSeconds({
         db: scoped.db,
         userId,
@@ -417,6 +471,7 @@ async function handleCreateLiveSession(request: NextRequest) {
       }
     }
   } catch (error) {
+    await releaseAdmission();
     if (isAppError(error)) throw error;
     if (error instanceof ManagedUsageRequestError) {
       return voiceUsageErrorResponse(request, error, limitResets);
@@ -436,6 +491,7 @@ async function handleCreateLiveSession(request: NextRequest) {
   }
 
   const releaseReservation = async (reason: string): Promise<void> => {
+    await releaseAdmission();
     try {
       if (reservation === null) {
         await settleFreeVoiceSeconds({
@@ -652,6 +708,7 @@ async function handleCreateLiveSession(request: NextRequest) {
     return [];
   });
   for (const previous of superseded) {
+    await scheduleVoiceSessionFinish({ db: scoped.db, record: previous });
     await settleVoiceSession({
       db: scoped.db,
       record: previous,
@@ -680,6 +737,7 @@ async function handleCreateLiveSession(request: NextRequest) {
       language,
       pace,
       activeTools: offeredToolIds,
+      fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
     });
   } catch (error) {
     logger.error(
@@ -688,6 +746,15 @@ async function handleCreateLiveSession(request: NextRequest) {
     );
   }
   if (!record) {
+    // Nothing on our side can end or bill this session later, so it ends now.
+    await endProviderLiveSession({ provider, providerSessionId: sessionId, apiKey }).catch(
+      (error: unknown) => {
+        logger.error(
+          { event: 'live_voice_unrecorded_session_not_ended', error, userId, sessionId },
+          'A live voice session that could not be recorded could not be ended at the provider',
+        );
+      },
+    );
     await releaseReservation('voice_session_not_recorded');
     return voiceJsonError(
       request,
@@ -696,6 +763,11 @@ async function handleCreateLiveSession(request: NextRequest) {
       'The voice session could not be saved, so it was not started and nothing was charged. Try again.',
     );
   }
+  await scheduleVoiceFundingCheck({
+    db: scoped.db,
+    record,
+    fundedSeconds: LIVE_VOICE_BLOCK_SECONDS,
+  });
 
   logger.info(
     {

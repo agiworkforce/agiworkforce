@@ -116,6 +116,10 @@ export interface StreamToolStatus {
   type?: string;
   name?: string;
   status?: string;
+  /** The call this status belongs to: parallel calls of one tool share a name. */
+  tool_call_id?: string;
+  tool_use_id?: string;
+  parallel_group?: string;
   status_phrase?: string;
   args?: unknown;
 }

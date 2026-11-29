@@ -132,7 +132,7 @@ export interface ArtifactRenderPayload {
 }
 
 export interface SandboxIncomingMessage {
-  type: 'sandbox-ready' | 'render-complete' | 'render-error';
+  type: 'sandbox-ready' | 'render-complete' | 'render-error' | 'runtime-error';
   kind?: ArtifactSandboxKind;
   error?: string;
 }

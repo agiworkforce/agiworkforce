@@ -35,6 +35,11 @@ import { ArtifactSandboxFrame } from './artifact-components/ArtifactSandboxFrame
 import { ArtifactVersionHistory } from './artifact-components/ArtifactVersionHistory';
 import { MermaidArtifact } from './ArtifactRenderer';
 import { sanitizeSvg } from '../lib/sanitize-svg';
+import {
+  artifactRuntimeErrorStatus,
+  buildArtifactRuntimeErrorFixRequest,
+  type ArtifactRuntimeError,
+} from '@agiworkforce/types';
 
 async function writeToClipboard(text: string): Promise<boolean> {
   try {
@@ -104,6 +109,11 @@ export interface ArtifactPanelProps {
   onSaveEdit?: (artifactId: string, content: string) => void | Promise<void>;
   publishArtifact?: () => Promise<ArtifactPublishResult>;
   hostActions?: readonly ArtifactPanelHostAction[];
+  /**
+   * Sends a turn in the conversation; the panel offers Fix for a page that hit
+   * an error only when the host passes it. Returns false when nothing was sent.
+   */
+  onRequestFix?: (prompt: string) => boolean;
 }
 
 function getTypeLabel(artifact: Artifact): string {
@@ -366,6 +376,7 @@ export function ArtifactPanel({
   onSaveEdit,
   publishArtifact: publishArtifactProp,
   hostActions,
+  onRequestFix,
 }: ArtifactPanelProps) {
   const { confirm: confirmAction, dialog: confirmDialog } = useConfirmAction();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -389,12 +400,25 @@ export function ArtifactPanel({
   const [sandboxDegraded, setSandboxDegraded] = useState(false);
   const sandboxPreviewActive = artifactSandboxOrigin !== null && !sandboxDegraded;
   const [htmlPreviewError, setHtmlPreviewError] = useState<string | null>(null);
+  const [htmlRuntimeError, setHtmlRuntimeError] = useState<ArtifactRuntimeError | null>(null);
   const handleSandboxDegraded = useCallback(() => setSandboxDegraded(true), []);
 
   useEffect(() => {
     setSandboxDegraded(false);
     setHtmlPreviewError(null);
-  }, [artifact?.id, previewNonce]);
+    setHtmlRuntimeError(null);
+  }, [artifact?.id, artifact?.content, previewNonce]);
+
+  const fixHtmlRuntimeError = useCallback(() => {
+    if (!artifact || !htmlRuntimeError || !onRequestFix) return;
+    const sent = onRequestFix(
+      buildArtifactRuntimeErrorFixRequest({
+        title: artifact.title ?? 'Artifact',
+        error: htmlRuntimeError,
+      }),
+    );
+    if (sent) setHtmlRuntimeError(null);
+  }, [artifact, htmlRuntimeError, onRequestFix]);
 
   useEffect(() => {
     setIsEditing(false);
@@ -959,6 +983,29 @@ export function ArtifactPanel({
                 {htmlPreviewError}
               </p>
             )}
+            {htmlRuntimeError && (
+              <div
+                role="status"
+                data-testid="artifact-preview-runtime-error"
+                className="flex items-center gap-2 border-b border-[var(--chat-warning-border)] bg-[var(--chat-warning-bg)] px-3 py-1.5 text-caption text-[var(--chat-warning-fg)]"
+              >
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  title={artifactRuntimeErrorStatus(htmlRuntimeError)}
+                >
+                  {artifactRuntimeErrorStatus(htmlRuntimeError)}
+                </span>
+                {onRequestFix && (
+                  <button
+                    type="button"
+                    onClick={fixHtmlRuntimeError}
+                    className="shrink-0 rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-overlay)] px-2.5 py-1 text-xs text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
+                  >
+                    Fix
+                  </button>
+                )}
+              </div>
+            )}
             {/* AUDIT-FIX ART-16: three distinct states, build failure, running,
                 paused, instead of collapsing the first into the third. */}
             {htmlPreview.error ? (
@@ -989,6 +1036,7 @@ export function ArtifactPanel({
                 title={artifact.title ?? 'Artifact preview'}
                 className="flex-1 w-full border-0 bg-white"
                 onRenderError={setHtmlPreviewError}
+                onRuntimeError={setHtmlRuntimeError}
                 onFallback={handleSandboxDegraded}
               />
             ) : (
