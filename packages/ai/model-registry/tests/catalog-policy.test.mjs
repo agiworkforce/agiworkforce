@@ -432,3 +432,21 @@ test('a model past its deprecation date as of the catalog date is flagged deprec
     'deprecation_date is read at request time by only some callers; flag the row with `family-slots.mjs retire`',
   );
 });
+
+test('no routing slot, tier list or family slot serves a deprecated model', () => {
+  const served = new Map();
+  for (const [slotId, slot] of Object.entries(registry.policies.auto.slots)) {
+    served.set(slot.modelKey, `routing slot ${slotId}`);
+  }
+  for (const [tier, keys] of Object.entries(curation.tierAllowedModels)) {
+    for (const key of keys) served.set(key, `tier list ${tier}`);
+  }
+  for (const [familyId, family] of Object.entries(familyCatalog.families)) {
+    served.set(family.active.modelKey, `family slot ${familyId}`);
+  }
+  assert.ok(served.size > 0);
+  const deprecated = [...served]
+    .filter(([key]) => registry.models[key]?.lifecycle.deprecated === true)
+    .map(([key, where]) => `${key} in ${where}`);
+  assert.deepEqual(deprecated, []);
+});

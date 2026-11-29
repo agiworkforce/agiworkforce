@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   CHAT_MODEL_TYPES,
   MODEL_PRICE_BAND_SCALE,
@@ -11,6 +11,28 @@ import {
   listCanonicalModels,
   listChatModels,
 } from '../model-catalog';
+
+// The real catalog holds no unnamed managed model in the Pro band, so the price-derived floors are
+// exercised on synthetic models added to a copy of it. See synthetic-catalog.ts.
+vi.mock('../models.json', async () => {
+  const actual = await vi.importActual<{ default: Record<string, unknown> }>('../models.json');
+  const registry = await vi.importActual<{ modelRegistry: Record<string, unknown> }>(
+    '@agiworkforce/model-registry',
+  );
+  const { catalogWithSyntheticModels } = await import('../synthetic-catalog');
+  return { default: catalogWithSyntheticModels(actual.default, registry.modelRegistry) };
+});
+vi.mock('@agiworkforce/model-registry', async () => {
+  const actual = await vi.importActual<{ modelRegistry: Record<string, unknown> }>(
+    '@agiworkforce/model-registry',
+  );
+  const catalog = await vi.importActual<{ default: Record<string, unknown> }>('../models.json');
+  const { registryWithSyntheticModels } = await import('../synthetic-catalog');
+  return {
+    ...actual,
+    modelRegistry: registryWithSyntheticModels(actual.modelRegistry, catalog.default),
+  };
+});
 
 const NAMED_TIERS = ['economy', 'pro_additions', 'flagship_additions'] as const;
 
@@ -59,25 +81,21 @@ describe('derived model admission · the ceilings and the premium share are per 
     }
   });
 
-  // The catalog's only unnamed managed-eligible chat models were Perplexity's search rows, which
-  // are retired, so no row exercises this band today and the case waits for one instead of failing.
-  const proBandModel = derivable.find((candidate) => {
-    const price = candidate.inputCost + candidate.outputCost;
-    return price > namedCeiling('economy') && price <= namedCeiling('pro_additions');
+  it('admits an unnamed managed-eligible model at pro when only pro already covers its price', () => {
+    const freeCeiling = namedCeiling('economy');
+    const proCeiling = namedCeiling('pro_additions');
+    const model = derivable.find((candidate) => {
+      const price = candidate.inputCost + candidate.outputCost;
+      return price > freeCeiling && price <= proCeiling;
+    });
+    expect(model).toBeDefined();
+    expect(getMinimumRequiredTier(model!.id)).toBe('pro');
+    expect(canAccessModelForSubscriptionTier(model!.id, 'free')).toBe(false);
+    expect(canAccessModelForSubscriptionTier(model!.id, 'basic')).toBe(false);
+    expect(canAccessModelForSubscriptionTier(model!.id, 'pro')).toBe(true);
+    expect(canAccessModelForSubscriptionTier(model!.id, 'max')).toBe(true);
+    expect(canAccessModelForSubscriptionTier(model!.id, 'enterprise')).toBe(true);
   });
-  // llm-guardrail-allow: no catalog row sits in this price band since the search rows retired.
-  it.skipIf(proBandModel === undefined)(
-    'admits an unnamed managed-eligible model at pro when only pro already covers its price',
-    () => {
-      const model = proBandModel;
-      expect(getMinimumRequiredTier(model!.id)).toBe('pro');
-      expect(canAccessModelForSubscriptionTier(model!.id, 'free')).toBe(false);
-      expect(canAccessModelForSubscriptionTier(model!.id, 'basic')).toBe(false);
-      expect(canAccessModelForSubscriptionTier(model!.id, 'pro')).toBe(true);
-      expect(canAccessModelForSubscriptionTier(model!.id, 'max')).toBe(true);
-      expect(canAccessModelForSubscriptionTier(model!.id, 'enterprise')).toBe(true);
-    },
-  );
 
   it('admits a byok-only model at no plan, so it can appear nowhere on web', () => {
     expect(byokOnly.length).toBeGreaterThan(0);
