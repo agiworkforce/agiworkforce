@@ -10,6 +10,7 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { managedCloudDataRegion, readOrganizationRegion } from '@/lib/server/data-region';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readProviderTrainingOptOut } from '@/lib/server/provider-training-opt-out';
+import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import { conversationKeepsOutOfTraining } from '@/lib/services/health-space-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
@@ -27,7 +28,9 @@ export interface ManagedCloudAccount {
 }
 
 /**
- * Where the per-account rules come from. A read that cannot answer resolves
+ * Where the per-account rules come from. The workspace model policy is the
+ * active workspace's, or in personal scope that of the organization whose seat
+ * funds the account. A read that cannot answer resolves
  * the safe way where a safe answer exists (training opt-out and a
  * conversation's training state count as on) and throws where none does
  * (workspace model policy, zero retention, workspace region), so admission
@@ -86,8 +89,14 @@ export const productionPolicySource: ManagedCloudPolicySource = {
     return (await resolveZeroDataRetentionPolicy(scopedDb(account), account.userId)).required;
   },
   async workspaceModelPolicy(account) {
-    if (!account.organizationId) return null;
-    return readModelPolicy(scopedDb(account), account.organizationId);
+    const db = scopedDb(account);
+    // Personal scope still answers to the organization whose seat funds it.
+    const organizationId =
+      account.organizationId ??
+      (await resolveEffectiveSubscription(db, account.userId))?.seat_source?.organizationId ??
+      null;
+    if (!organizationId) return null;
+    return readModelPolicy(db, organizationId);
   },
   async workspaceRegion(account) {
     if (!account.organizationId) return null;
