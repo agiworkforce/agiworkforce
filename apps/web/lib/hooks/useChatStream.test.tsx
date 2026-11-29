@@ -3266,6 +3266,108 @@ describe('useChatStream', () => {
       expect(bashEntry?.status).toBe('completed');
     });
 
+    describe('parallel calls of one tool (W01)', () => {
+      const status = (id: string, state: string, query?: string) => ({
+        choices: [
+          {
+            delta: {
+              x_tool_status: {
+                type: 'mcp_tool_use',
+                name: 'web_search',
+                tool_call_id: id,
+                status: state,
+                parallel_group: 'parallel:1:call_a',
+                ...(query ? { args: { query } } : {}),
+              },
+            },
+          },
+        ],
+      });
+      const toolResult = (id: string, content: string) => ({
+        choices: [
+          {
+            delta: {
+              x_tool_result: { tool_call_id: id, name: 'web_search', content, is_error: false },
+            },
+          },
+        ],
+      });
+
+      async function storedSearches(frames: unknown[]) {
+        mockSseStream([
+          ...frames,
+          { choices: [{ delta: { content: 'Done.' }, finish_reason: 'stop' }] },
+        ]);
+        const { result } = renderHook(() => useChatStream());
+        await act(async () => {
+          await result.current.sendMessage('research batteries', {
+            conversationId: TEMP_CONVERSATION.id,
+          });
+        });
+        const assistantMsg = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+        return (assistantMsg?.metadata?.tools ?? []).filter((t) => t.name === 'web_search');
+      }
+
+      it('keeps each call with its own parameters and result, in the server order', async () => {
+        const searches = await storedSearches([
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_b', 'running', 'top states battery storage'),
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+          status('call_b', 'completed'),
+          toolResult('call_b', 'CA, TX, AZ'),
+        ]);
+
+        expect(searches).toHaveLength(2);
+        expect(searches[0]).toMatchObject({
+          toolCallId: 'call_a',
+          parameters: { query: 'installed capacity 2024' },
+          result: 'EIA: 26 GW',
+          status: 'completed',
+        });
+        expect(searches[1]).toMatchObject({
+          toolCallId: 'call_b',
+          parameters: { query: 'top states battery storage' },
+          result: 'CA, TX, AZ',
+          status: 'completed',
+        });
+      });
+
+      it('pairs them when the second call finishes first', async () => {
+        const searches = await storedSearches([
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_b', 'running', 'top states battery storage'),
+          status('call_b', 'completed'),
+          toolResult('call_b', 'CA, TX, AZ'),
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+        ]);
+
+        expect(searches.map((t) => [t.toolCallId, t.parameters, t.result])).toEqual([
+          ['call_a', { query: 'installed capacity 2024' }, 'EIA: 26 GW'],
+          ['call_b', { query: 'top states battery storage' }, 'CA, TX, AZ'],
+        ]);
+      });
+
+      it('does not let a result that names no call settle a named one', async () => {
+        const searches = await storedSearches([
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_b', 'running', 'top states battery storage'),
+          {
+            choices: [
+              { delta: { x_search_results: { content: [] as Record<string, unknown>[] } } },
+            ],
+          },
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+          status('call_b', 'completed'),
+          toolResult('call_b', 'CA, TX, AZ'),
+        ]);
+
+        expect(searches.map((t) => t.toolCallId)).toEqual(['call_a', 'call_b']);
+      });
+    });
+
     it('accepts mcp_tool_use failed status and marks tool failed', async () => {
       mockSseStream([
         {

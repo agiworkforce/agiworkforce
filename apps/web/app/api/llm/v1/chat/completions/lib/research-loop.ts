@@ -956,6 +956,10 @@ export function extractUserQuery(messages: ProcessedRequest['llmRequest']['messa
   return '';
 }
 
+/**
+ * A gathering round's own status row. The round is not one model call, so its
+ * id names the round; the calls inside it carry their own ids.
+ */
 function toolStatusEvent(
   status: 'running' | 'completed' | 'failed',
   responseModel: string,
@@ -964,6 +968,7 @@ function toolStatusEvent(
   const payload: Record<string, unknown> = {
     type: 'mcp_tool_use',
     name: 'web_search',
+    tool_call_id: `research-round:${round}`,
     status,
   };
   if (status === 'running') {
@@ -2866,7 +2871,7 @@ export async function* runResearchLoop(
           // are charged at the rate card rather than included.
           const searchOrdinal = totalSearches + roundCounts.searches;
           yield encoder.encode(
-            loopToolStatusEvent(call.name, 'running', responseModel, call.args, parallelGroup),
+            loopToolStatusEvent(call, 'running', responseModel, call.args, parallelGroup),
           );
           const record = launch('search', call, async (sourceAdds, turnToCommit) => {
             const searchCharge = await admitResearchSearch(searchOrdinal);
@@ -2957,13 +2962,13 @@ export async function* runResearchLoop(
             ' Continue with sites the restriction allows.',
         );
         isError = true;
-        yield encoder.encode(loopToolStatusEvent(call.name, 'failed', responseModel));
+        yield encoder.encode(loopToolStatusEvent(call, 'failed', responseModel));
         yield encoder.encode(toolResultEvent(call.id, call.name, content, isError, responseModel));
       } else {
         totalFetches += 1;
         roundCounts.fetches += 1;
         yield encoder.encode(
-          loopToolStatusEvent(call.name, 'running', responseModel, call.args, parallelGroup),
+          loopToolStatusEvent(call, 'running', responseModel, call.args, parallelGroup),
         );
         const record = launch('fetch', call, async (sourceAdds, turnToCommit) => {
           const outcome = await executeUrlFetch(call.args, {
@@ -3008,7 +3013,7 @@ export async function* runResearchLoop(
         content = record.content;
         if (kind === 'fetch' || record.outcome === 'ran') {
           yield encoder.encode(
-            loopToolStatusEvent(call.name, record.isError ? 'failed' : 'completed', responseModel),
+            loopToolStatusEvent(call, record.isError ? 'failed' : 'completed', responseModel),
           );
         }
         yield encoder.encode(

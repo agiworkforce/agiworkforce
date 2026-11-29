@@ -244,6 +244,44 @@ describe('cloudStreamDeltas, every x_* delta key the wire can emit', () => {
     expect(toolResult).toBeDefined();
   });
 
+  it('x_tool_status: keys parallel calls of one tool by the call id, as their results are', () => {
+    const { sink, events } = makeSink();
+    for (const [id, query] of [
+      ['call_a', 'capacity 2024'],
+      ['call_b', 'top states'],
+    ] as const) {
+      sink.onEvent(
+        payload({
+          x_tool_status: {
+            type: 'mcp_tool_use',
+            name: 'web_search',
+            tool_call_id: id,
+            status: 'running',
+            args: { query },
+          },
+        }),
+      );
+    }
+    sink.onEvent(
+      payload({
+        x_tool_result: {
+          tool_call_id: 'call_b',
+          name: 'web_search',
+          content: 'CA, TX, AZ',
+          is_error: false,
+        },
+      }),
+    );
+    const calls = events.filter((e) => e.type === 'tool_call');
+    expect(calls.map((e) => (e as { toolCall: { id: string } }).toolCall.id)).toEqual([
+      'call_a',
+      'call_b',
+    ]);
+    expect(events.filter((e) => e.type === 'tool_result')).toEqual([
+      expect.objectContaining({ toolCallId: 'call_b', result: 'CA, TX, AZ' }),
+    ]);
+  });
+
   it('x_tool_status: emits a tool_call event for a running MCP tool, not silently dropped', () => {
     const { sink, events } = makeSink();
     sink.onEvent(
