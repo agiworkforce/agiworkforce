@@ -63,7 +63,10 @@ key through `routing_tier` and returns `RegistryError::UnrecognizedPlan`
 `tier_cache::parse_plan` returns `UnrecognisedPlan`: managed Auto routing refuses
 with "plan not recognised, contact support", nothing is cached, and the model
 listings and picker lock every Cloud model instead of showing the account as
-Free. An absent or blank key is Free in every reader. One exemption: the Tauri
+Free. An absent or blank key is Free in every reader. The CLI routes each plan
+on its own registry tier (Basic as Basic, never as Free), keeps BYOK and Local
+Mode distinct, and gates managed cloud in the CLI on the plan's own
+`developer_surfaces` capability. One exemption: the Tauri
 desktop router (`apps/desktop/src-tauri/src/core/llm/llm_router.rs`) still spells
 `hobby` in its own budget-plan checks, because that build is not shipped. The
 registry now refuses `hobby` there as well, so that router gets no Auto policy

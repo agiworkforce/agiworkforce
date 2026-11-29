@@ -177,7 +177,9 @@ pub(crate) fn invalidate_for_request(base: &str, jwt: &str) {
 ///
 /// Mirrors the managed tiers in `packages/contracts/types/src/billing-catalog.ts`:
 ///   `free` | `basic` | `pro` | `max` | `max_15x` | `team` | `team_premium` | `enterprise`
-/// Plus `Byok` which is a CLI-side classification for Local/BYOK sessions (no server tier).
+/// Plus `Byok` and `LocalOnly`, the catalog's two plans without managed cloud:
+/// the user's own provider key, or Local Mode. They stay distinct so an account
+/// is never shown as the one it is not.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[derive(Default)]
@@ -193,8 +195,11 @@ pub enum UserTier {
     #[serde(rename = "team_premium")]
     TeamPremium,
     Enterprise,
-    /// BYOK / Local mode, tier enforcement is the user's responsibility.
+    /// BYOK: the user's own provider key, billed by the provider.
     Byok,
+    /// Local Mode (`local-only`): models on the user's own machine only.
+    #[serde(rename = "local-only")]
+    LocalOnly,
 }
 
 impl UserTier {
@@ -217,7 +222,7 @@ impl UserTier {
             | UserTier::Team
             | UserTier::TeamPremium
             | UserTier::Enterprise => Some(crate::model_catalog::economy_default_model()),
-            UserTier::Byok => None,
+            UserTier::Byok | UserTier::LocalOnly => None,
         }
     }
 
@@ -233,17 +238,20 @@ impl UserTier {
             UserTier::TeamPremium => "Team Premium",
             UserTier::Enterprise => "Enterprise",
             UserTier::Byok => "BYOK",
+            UserTier::LocalOnly => "Local Mode",
         }
     }
 
     /// Canonical bucket used by the shared managed-cloud Auto router.
     ///
-    /// This deliberately does not change the customer-facing tier identity:
-    /// Team receives the Pro model roster, Max 20x receives the Max roster,
-    /// and tiers without managed developer-surface access fail closed.
+    /// Each plan routes as its own bucket in the registry's `routing_tier`:
+    /// Basic as Basic, Team with the Pro roster, Ultra and Team Premium with the
+    /// Max roster. BYOK and Local Mode hold no managed plan, so a managed route
+    /// for them gets the Free policy; that names the route, not the account.
     pub fn managed_auto_routing_tier(&self) -> &'static str {
         match self {
-            UserTier::Free | UserTier::Basic | UserTier::Byok => "free",
+            UserTier::Free | UserTier::Byok | UserTier::LocalOnly => "free",
+            UserTier::Basic => "basic",
             UserTier::Pro | UserTier::Team => "pro",
             UserTier::Max | UserTier::Max15x | UserTier::TeamPremium => "max",
             UserTier::Enterprise => "enterprise",
@@ -674,12 +682,12 @@ fn is_loopback_host(host: &str) -> bool {
 // ---------------------------------------------------------------------------
 
 /// Numeric rank for reconcile logic: higher rank = higher privilege.
-/// Byok is orthogonal (not a managed tier), ranked 0.
+/// Byok and LocalOnly are orthogonal (not managed tiers), ranked 0.
 /// Team shares Pro's model-access rank. Max 20x has Max model access but keeps
 /// its higher customer-facing usage tier.
 fn tier_rank(t: &UserTier) -> u8 {
     match t {
-        UserTier::Byok => 0,
+        UserTier::Byok | UserTier::LocalOnly => 0,
         UserTier::Free => 1,
         UserTier::Basic => 2,
         UserTier::Pro | UserTier::Team => 3,
@@ -960,7 +968,8 @@ fn parse_tier_str(s: &str) -> Option<UserTier> {
         "team" => Some(UserTier::Team),
         "team_premium" => Some(UserTier::TeamPremium),
         "enterprise" => Some(UserTier::Enterprise),
-        "byok" | "local" | "local-only" => Some(UserTier::Byok),
+        "byok" => Some(UserTier::Byok),
+        "local-only" | "local" => Some(UserTier::LocalOnly),
         _ => None,
     }
 }
@@ -981,6 +990,7 @@ fn tier_to_str(t: &UserTier) -> String {
         UserTier::TeamPremium => "team_premium",
         UserTier::Enterprise => "enterprise",
         UserTier::Byok => "byok",
+        UserTier::LocalOnly => "local-only",
     }
     .to_string()
 }
@@ -1538,7 +1548,7 @@ mod tests {
         assert_eq!(parse_plan(None), Ok(UserTier::Free));
         assert_eq!(parse_plan(Some("  ")), Ok(UserTier::Free));
         assert_eq!(parse_plan(Some(" Max_15x ")), Ok(UserTier::Max15x));
-        assert_eq!(parse_plan(Some("local-only")), Ok(UserTier::Byok));
+        assert_eq!(parse_plan(Some("local-only")), Ok(UserTier::LocalOnly));
         let refused = |raw: &str| parse_plan(Some(raw)).expect_err("refused, not Free");
         assert_eq!(
             refused(" unknown_tier ").to_string(),
@@ -1592,6 +1602,16 @@ mod tests {
             }),
             Ok("max")
         );
+        assert_eq!(
+            managed_routing_tier_of(TierResolution {
+                cached: Some(CachedTier {
+                    tier: UserTier::Basic,
+                }),
+                ..TierResolution::default()
+            }),
+            Ok("basic"),
+            "a Basic subscriber routes on Basic's own slots, not Free's"
+        );
     }
 
     // -- parse_tier_str tests -----------------------------------------------
@@ -1606,7 +1626,10 @@ mod tests {
         assert_eq!(parse_tier_str("team"), Some(UserTier::Team));
         assert_eq!(parse_tier_str("enterprise"), Some(UserTier::Enterprise));
         assert_eq!(parse_tier_str("byok"), Some(UserTier::Byok));
-        assert_eq!(parse_tier_str("local"), Some(UserTier::Byok));
+        assert_eq!(parse_tier_str("local"), Some(UserTier::LocalOnly));
+        assert_eq!(parse_tier_str("local-only"), Some(UserTier::LocalOnly));
+        assert_eq!(tier_slug(&UserTier::LocalOnly), "local-only");
+        assert_eq!(UserTier::LocalOnly.label(), "Local Mode");
     }
 
     #[test]
@@ -1624,7 +1647,10 @@ mod tests {
     #[test]
     fn managed_auto_routing_groups_tiers_without_relabeling_accounts() {
         assert_eq!(UserTier::Free.managed_auto_routing_tier(), "free");
-        assert_eq!(UserTier::Basic.managed_auto_routing_tier(), "free");
+        // Basic routes as Basic, never as Free: the registry gives it its own
+        // slots, which differ from Free's.
+        assert_eq!(UserTier::Basic.managed_auto_routing_tier(), "basic");
+        assert_eq!(UserTier::LocalOnly.managed_auto_routing_tier(), "free");
         assert_eq!(UserTier::Byok.managed_auto_routing_tier(), "free");
         assert_eq!(UserTier::Pro.managed_auto_routing_tier(), "pro");
         assert_eq!(UserTier::Team.managed_auto_routing_tier(), "pro");

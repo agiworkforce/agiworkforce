@@ -141,6 +141,11 @@ fn capability_label(capability: &str) -> &str {
         .unwrap_or(capability)
 }
 
+/// True when `tier`'s own plan includes `capability` in the billing catalog.
+pub(crate) fn plan_allows(tier: &UserTier, capability: &str) -> bool {
+    plan_capabilities(&tier_cache::tier_slug(tier)).contains(&capability)
+}
+
 pub(crate) fn cached_plan_allows(capability: &str) -> bool {
     tier_cache::read_tier_cache().is_some_and(|cached| {
         plan_capabilities(&tier_cache::tier_slug(&cached.tier)).contains(&capability)
