@@ -44,7 +44,7 @@ Legend: ✅ implemented · ◐ partial · - unwired · · planned
 | `openai/chat-completions` | openai | chat_completions | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ,  | ,  | ,  | ,  | ,  |
 | `openai/media` | openai | media | managed_cloud, byok | managed-media | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `openai/responses` | openai | responses | managed_cloud, byok | byok-text | - | - | - | - | - | - | - | - | ✅ | - | - | ✅ | ✅ | ,  |
-| `perplexity/chat-completions` | perplexity | chat_completions | managed_cloud, byok | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ,  | ,  |
+| `perplexity/chat-completions` | perplexity | chat_completions | managed_cloud, byok | byok-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ✅ | ,  | ,  |
 | `qwen/chat-completions` | qwen | chat_completions | managed_cloud, byok | byok-text | ,  | - | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | - | ,  | ,  |
 | `runway/media` | runway | media | managed_cloud | managed-media | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
 | `together/chat-completions` | together | chat_completions | managed_cloud | managed-text | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  | ,  |
