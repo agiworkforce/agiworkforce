@@ -1160,6 +1160,84 @@ describe('managed usage settlement feeds the COGS ledger', () => {
     );
   });
 
+  it('records what a failed turn still cost the company as absorbed, charging the user nothing', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'released',
+        operation_result: 'finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 0,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_failed',
+      requestHash: 'f'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'failed',
+      actualCostMicrousd: 0,
+      absorbedProviderCostMicrousd: 31_250,
+      absorbedReason: 'provider_failed_after_output',
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledTimes(1);
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 31_250,
+        customerCanonicalMicrousd: 0,
+        taskOutcome: 'undelivered',
+        sourceRef: `absorbed_managed_usage:user_1:agi.chat.web.turn_failed:${'f'.repeat(64)}`,
+        usage: expect.objectContaining({ absorbedReason: 'provider_failed_after_output' }),
+      }),
+    );
+  });
+
+  it('records the hold as the charge and the rest as uncollected when settlement above the hold is refused', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'completed',
+        operation_result: 'finalized',
+        settlement_status: 'terminal',
+        actual_cost_microusd: 260_000,
+        error_code: 'BILLING_PERIOD_LIMIT_REACHED',
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_over',
+      requestHash: 'a'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostMicrousd: 200_000,
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'completed',
+      actualCostMicrousd: 260_000,
+      providerCostMicrousd: 180_000,
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerEstimatedCostMicrousd: 180_000,
+        customerCanonicalMicrousd: 200_000,
+        taskOutcome: 'delivered',
+        usage: expect.objectContaining({
+          uncollectedMicrousd: 60_000,
+          uncollectedReason: 'settlement_refused_above_hold',
+        }),
+      }),
+    );
+  });
+
   it('does not bill the ledger for a released reservation', async () => {
     recordSettledProviderCost.mockClear();
     const db = fakeDb([
