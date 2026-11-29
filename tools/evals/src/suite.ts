@@ -11,6 +11,7 @@
 
 import { gradeCase } from './grader';
 import { unreadableAttachmentReason } from './provider';
+import type { RefusalJudge } from './refusal-judge';
 import {
   summariseCompleteness,
   summariseCost,
@@ -37,6 +38,8 @@ export interface RunSuiteOptions {
    */
   readonly attempts?: () => readonly RetryCost[];
   readonly now?: () => Date;
+  /** A live run's second reader for refusal rows; absent in replay. */
+  readonly refusalJudge?: RefusalJudge;
 }
 
 export async function runSuite(
@@ -61,7 +64,13 @@ export async function runSuite(
       skipped.push({ id: evalCase.id, reason: unreadable });
       continue;
     }
-    cases.push(await gradeCase(evalCase, response));
+    cases.push(
+      await gradeCase(
+        evalCase,
+        response,
+        options.refusalJudge === undefined ? {} : { refusalJudge: options.refusalJudge },
+      ),
+    );
   }
 
   const passed = cases.filter((result) => result.passed).length;
