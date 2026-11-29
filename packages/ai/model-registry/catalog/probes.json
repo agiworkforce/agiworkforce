@@ -126,6 +126,26 @@
       "toolOutcome": "honoured",
       "toolDetail": null
     },
+    "gpt-6.1-terra": {
+      "routeId": "openai/gpt-6.1-terra",
+      "probedOn": "2026-11-29",
+      "outcome": "answered",
+      "ttfbMs": 1148,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
+    "gpt-6.2-astra": {
+      "routeId": "openai/gpt-6.2-astra",
+      "probedOn": "2026-11-29",
+      "outcome": "answered",
+      "ttfbMs": 1799,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
     "gpt-6.2-sol": {
       "routeId": "openai/gpt-6.2-sol",
       "probedOn": "2026-11-28",
