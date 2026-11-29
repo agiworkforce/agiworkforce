@@ -8,6 +8,8 @@
  *                          measurements/prompt-evals: its answers are never replayed, since any
  *                          change to the rendered prompt would make them stale; --sample <n>
  *                          keeps repeated runs of one arm side by side
+ *                          --refusal-judge <modelKey> lets that model read a refusal row the phrase
+ *                          test failed (it can only upgrade the `refuses` check; see src/refusal-judge.ts)
  *   compare                hold one measured run against another, model or route
  *   release-evidence       the committed baselines as one dated evidence report
  *   fingerprint-reference  re-pin the hand-written reference recording to the corpora
@@ -40,8 +42,9 @@ import {
   spendRefusal,
   type RegistryLike,
 } from '../src/live';
-import { providerResponder, type StreamingAdapter } from '../src/provider';
+import { collectResponse, providerResponder, type StreamingAdapter } from '../src/provider';
 import { formatRun, type RunReport } from '../src/report';
+import { createRefusalJudge, type RefusalJudge } from '../src/refusal-judge';
 import { caseFingerprint, parseRecording, readRecording, type Recording } from '../src/replay';
 import { runLive, runReplay } from '../src/run';
 import type { SuiteName } from '../src/types';
@@ -151,6 +154,53 @@ interface ProbeAdapters {
   readonly isKnownProvider: (provider: string) => boolean;
 }
 
+const REFUSAL_JUDGE_MAX_OUTPUT_TOKENS = 2000;
+
+interface ProbeModule {
+  loadProviderAdapters: () => Promise<ProbeAdapters>;
+  resolveProbeAdapter: (
+    entry: { provider: string; harnessId: string },
+    env: NodeJS.ProcessEnv,
+    adapters: ProbeAdapters,
+  ) => { adapter?: StreamingAdapter; failure?: { detail: string } };
+}
+
+function buildRefusalJudge(
+  registry: RegistryLike,
+  modelKey: string,
+  allowCostly: boolean,
+  probe: ProbeModule,
+  adapters: ProbeAdapters,
+): RefusalJudge {
+  const target = resolveLiveTarget(registry, modelKey);
+  const refusal = spendRefusal(registry, target, allowCostly);
+  if (refusal !== null) throw new Error(`refusal judge: ${refusal}`);
+  const resolved = probe.resolveProbeAdapter(target.route, process.env, adapters);
+  if (resolved.adapter === undefined) {
+    throw new Error(
+      `cannot reach refusal judge ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`,
+    );
+  }
+  const adapter = resolved.adapter;
+  return createRefusalJudge(modelKey, async (system, user) => {
+    const response = await collectResponse(
+      adapter.stream(
+        {
+          system,
+          messages: [{ role: 'user', content: user }],
+          maxOutputTokens: REFUSAL_JUDGE_MAX_OUTPUT_TOKENS,
+          model: target.route.providerModelId,
+          effort: 'low',
+        },
+        new AbortController().signal,
+      ),
+      () => performance.now(),
+      null,
+    );
+    return response.text;
+  });
+}
+
 async function live(args: readonly string[]): Promise<void> {
   const modelKey = argValue(args, '--model');
   if (modelKey === undefined) throw new Error('live requires --model <modelKey>');
@@ -172,20 +222,18 @@ async function live(args: readonly string[]): Promise<void> {
   const refusal = spendRefusal(registry, target, args.includes('--allow-costly'));
   if (refusal !== null) throw new Error(refusal);
 
-  const probe = (await import(pathToFileURL(PROBE_MODELS).href)) as {
-    loadProviderAdapters: () => Promise<ProbeAdapters>;
-    resolveProbeAdapter: (
-      entry: { provider: string; harnessId: string },
-      env: NodeJS.ProcessEnv,
-      adapters: ProbeAdapters,
-    ) => { adapter?: StreamingAdapter; failure?: { detail: string } };
-  };
+  const probe = (await import(pathToFileURL(PROBE_MODELS).href)) as ProbeModule;
   const adapters = await probe.loadProviderAdapters();
   const resolved = probe.resolveProbeAdapter(target.route, process.env, adapters);
   if (resolved.adapter === undefined) {
     throw new Error(`cannot reach ${target.routeId}: ${resolved.failure?.detail ?? 'no adapter'}`);
   }
   const adapter = resolved.adapter;
+  const judgeKey = argValue(args, '--refusal-judge');
+  const refusalJudge =
+    judgeKey === undefined
+      ? undefined
+      : buildRefusalJudge(registry, judgeKey, args.includes('--allow-costly'), probe, adapters);
 
   const recordedOn = new Date().toISOString().slice(0, 10);
   const renderer =
@@ -199,6 +247,7 @@ async function live(args: readonly string[]): Promise<void> {
       target,
       recordedOn,
       ...(renderer === undefined ? {} : { promptStamp: renderer.stamp }),
+      ...(refusalJudge === undefined ? {} : { refusalJudge }),
       responderFor: (dataset) =>
         providerResponder({
           adapter,
@@ -214,9 +263,12 @@ async function live(args: readonly string[]): Promise<void> {
     ...outcome.report,
     ...(effort === undefined ? {} : { effort }),
     ...(thinking === undefined ? {} : { thinking }),
+    ...(judgeKey === undefined ? {} : { refusalJudge: judgeKey }),
   };
   print(formatRun(report, outcome.reports));
 
+  const measured: RunReport =
+    judgeKey === undefined ? outcome.report : { ...outcome.report, refusalJudge: judgeKey };
   const subject = target.route.isDefault ? modelKey : target.routeId;
   const fileName = measurementFileName(
     renderer === undefined
@@ -232,7 +284,7 @@ async function live(args: readonly string[]): Promise<void> {
   );
   if (renderer === undefined) {
     recordMeasurement(join(MEASUREMENTS, 'recordings', fileName), outcome.recording);
-    recordMeasurement(join(MEASUREMENTS, 'runs', fileName), outcome.report);
+    recordMeasurement(join(MEASUREMENTS, 'runs', fileName), measured);
     print(`[evals] wrote measurements/recordings/${fileName} and measurements/runs/${fileName}`);
   } else {
     recordMeasurement(join(PROMPT_MEASUREMENTS, 'runs', fileName), report);
@@ -251,7 +303,7 @@ async function live(args: readonly string[]): Promise<void> {
     }
     for (const familyId of families) {
       const baselineFile = join(MEASUREMENTS, 'baselines', measurementFileName(familyId));
-      recordMeasurement(baselineFile, { familyId, ...outcome.report });
+      recordMeasurement(baselineFile, { familyId, ...measured });
       print(`[evals] wrote baseline for ${familyId}`);
     }
   }
