@@ -364,7 +364,13 @@ function runSandboxDOMPurify(html: string, wholeDoc: boolean): string {
       RETURN_DOM: false,
       RETURN_DOM_FRAGMENT: false,
       KEEP_CONTENT: true,
-      SANITIZE_DOM: true,
+      // Clobbering protection removes every id or name that is also a document
+      // or form property (`reset`, `head`, `title`, `submit`, ...). It guards a
+      // page whose own scripts read those properties; this output runs in its
+      // own frame next to the artifact's own scripts, which can redefine
+      // anything there, so it only broke the artifact: `getElementById('reset')`
+      // came back null and the page's script stopped on load.
+      SANITIZE_DOM: false,
       FORCE_BODY: true,
       ALLOW_DATA_ATTR: true,
       ADD_TAGS: SANDBOX_ADD_TAGS,

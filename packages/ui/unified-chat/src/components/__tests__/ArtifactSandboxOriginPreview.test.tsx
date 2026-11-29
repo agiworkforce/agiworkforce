@@ -19,7 +19,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import { ArtifactPanel } from '../ArtifactPanel';
 import { ReactPreview } from '../artifact-components/ReactPreview';
@@ -164,5 +164,42 @@ describe('ReactPreview on a dedicated artifact origin', () => {
     expect(screen.queryByTitle('React Component Preview')).toBeNull();
     expect(document.querySelector('iframe[srcdoc]')).toBeNull();
     expect(screen.getByTestId('react-preview-source').textContent).toBe(REACT_CODE);
+  });
+
+  it('says the page hit an error and sends Fix as a turn', async () => {
+    configureArtifactSandboxOrigin(SANDBOX_ORIGIN);
+    await forceBlockedProbe();
+    const onRequestFix = vi.fn(() => true);
+
+    render(
+      <ArtifactPanel
+        artifact={INTERACTIVE_HTML}
+        viewMode="preview"
+        onViewModeChange={vi.fn()}
+        onClose={vi.fn()}
+        onRequestFix={onRequestFix}
+      />,
+    );
+    const frame = screen.getByTestId('artifact-panel-html-preview').querySelector('iframe');
+    expect(screen.queryByTestId('artifact-preview-runtime-error')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'runtime-error', message: 'boom', line: 3, count: 1 },
+          origin: SANDBOX_ORIGIN,
+          source: frame?.contentWindow ?? null,
+        }),
+      );
+    });
+
+    expect(screen.getByTestId('artifact-preview-runtime-error').textContent).toContain(
+      'This page hit an error: boom',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Fix' }));
+    expect(onRequestFix).toHaveBeenCalledWith(
+      expect.stringContaining('Fix the artifact "Live counter"'),
+    );
+    expect(screen.queryByTestId('artifact-preview-runtime-error')).toBeNull();
   });
 });

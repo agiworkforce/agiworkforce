@@ -4,6 +4,18 @@
   "verificationLog": [
     {
       "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-gpt-roster",
+      "status": "ADDITION",
+      "notes": "Added gpt-6.2-astra and gpt-6.1-terra, which developers.openai.com/api/docs/models/all lists beside GPT-6.2 Sol and GPT-6 Luna as the current flagship models; the page lists no newer Luna or Terra, and OpenRouter's public model list carries openai/gpt-6.2-astra and openai/gpt-6.1-terra at the same prices. Prices, limits, tools and modalities are read from each model page on 2026-11-28 and recorded in the rows' pricingNote. Both rows are registered and listed as coming_soon, are in no tier list, family slot or routing slot, and nothing was retired: GPT-6 Astra keeps the openai/gpt-frontier slot until the replacement has been verified in the app, then the slot can move through the family tool. GPT-6.1 Sol and GPT-6 Sol are not added. Carried from GPT-6 Astra and not read for 6.2 Astra: the five reasoning levels and the 1,024-token cache minimum. Terra's Pro plan floor is a proposal. No provider call was made."
+    },
+    {
+      "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-image-models",
+      "status": "ROSTER",
+      "notes": "Replaced the OpenAI image models with GPT Image 2.6 Sunburst and Flare, released 2026-11-04, on the owner's instruction of 2026-11-28. Read in the built-in browser on 2026-11-28 from developers.openai.com/api/docs/models/all, /models/gpt-image-2.6-sunburst, /models/gpt-image-2.6-flare, /guides/image-generation, /guides/tools-image-generation and /pricing: $5.00 text input ($1.25 cached), $8.00 image input ($2.00 cached) and $30.00 image output per 1M tokens for both, served on v1/images/generations and v1/images/edits with no Batch. Both support complexity (low, medium, high, default high, no fee), markup-guided edits on the edits endpoint, SVG output on generations only (n 1, no streaming, partial images or compression), animated GIF output on generations and edits, quality low to max, custom sizes in multiples of 16, and transparent backgrounds in png or webp. The tool guide still names only the 2.5 and earlier models for the Responses image_generation tool, so the 2.6 declaration for that path is null. The per-quality, per-size output-token counts are the pages' own cost calculator figures. The openai/gpt-image slot moves to Sunburst on the owner's instruction without the eval gate; Flare is in no family. The two 2.5 rows leave the roster through retired-models.json with replacedBy, as gpt-image-2 did, so stored images and conversations keep their label. imageGeneration is a new declared block per execution path; AGI offers only the combinations whose cost is bounded. No provider call was made."
+    },
+    {
+      "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
       "status": "CORRECTION",
       "notes": "providers.perplexity named a retired search model as defaultModel and as the target of every task, so a lookup for the provider's default returned a model Perplexity no longer serves. Both keys are removed: defaultModel and taskRouting are optional in the schema, the TypeScript type and the Rust readers, and OpenRouter, Together and NVIDIA NIM already omit them, so a provider with no live model now resolves to none. A catalog test fails when any provider's defaultModel or taskRouting names a deprecated, retired or past-date model. No price, slot or tier changed."
@@ -1101,6 +1113,96 @@
         "source": "catalog/model-families.json#openai/gpt-frontier"
       }
     },
+    "gpt-6.2-astra": {
+      "id": "gpt-6.2-astra",
+      "apiModelId": "gpt-6.2-astra",
+      "openRouterSlug": "openai/gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "inputModalities": ["text", "image"],
+      "contextWindow": 1050000,
+      "inputCost": 8,
+      "outputCost": 40,
+      "cached_input": 0.4,
+      "cached_write": 10,
+      "capabilities": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": true,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": false,
+        "codeExecution": true,
+        "caching": true
+      },
+      "speed": "medium",
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": [
+        "Frontier Reasoning",
+        "Long-Horizon Agentic Work",
+        "Complex Coding",
+        "Computer Use"
+      ],
+      "description": "Deepest reasoning at a lower price.",
+      "newUntil": "2026-12-17",
+      "released": "November 2026",
+      "deprecation_date": null,
+      "inputTokenPricingTiers": [
+        {
+          "thresholdTokens": 272000,
+          "inputCost": 16,
+          "cached_input": 0.8,
+          "cached_write": 20,
+          "outputCost": 60
+        }
+      ],
+      "pricingNote": "Standard rates are $8 input, $0.40 cached input, $10 cache write (30 minutes; $20 for 12 hours) and $40 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch is 50% of Standard, fast mode 2x, and Ultrafast 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time); none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 922,000 max input, 128,000 max output, May 18 2026 knowledge cutoff, text and image input, text output, reasoning tokens, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search. The page says the API rejects reasoning effort none and does not list the other levels, so the five levels and the 1,024-token cache minimum are carried from GPT-6 Astra. The 12-hour write price is not modelled. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
+      "openWeight": false,
+      "license": "proprietary",
+      "maxInputTokens": 922000,
+      "maxOutputTokens": 128000,
+      "knowledgeCutoff": "2026-05-18",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium",
+        "canDisableThinking": false,
+        "rejectsSamplingParameters": true,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "responsesEffortPath": "reasoning.effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "imageInput": { "detailValues": ["low", "high", "original", "auto"] },
+      "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
+      "cachePolicy": {
+        "writeMultiplier": 1.25,
+        "readDiscount": 0.95,
+        "minCacheLifeMin": 30,
+        "explicitBreakpoints": true
+      },
+      "promptCacheMinimumTokens": 1024,
+      "tierPolicy": { "minTier": "max" },
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-11-28",
+        "source": "https://developers.openai.com/api/docs/models/gpt-6.2-astra"
+      },
+      "availability": "coming_soon",
+      "unavailableReason": "OpenAI lists GPT-6.2 Astra as its most capable model, but it is held out of the picker and every routing slot until it has been verified in the app."
+    },
     "gpt-6.2-sol": {
       "id": "gpt-6.2-sol",
       "apiModelId": "gpt-6.2-sol",
@@ -1183,6 +1285,93 @@
         "stagedOn": "2026-11-26",
         "source": "catalog/model-families.json#openai/gpt-balanced"
       }
+    },
+    "gpt-6.1-terra": {
+      "id": "gpt-6.1-terra",
+      "apiModelId": "gpt-6.1-terra",
+      "openRouterSlug": "openai/gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "inputModalities": ["text", "image"],
+      "contextWindow": 1050000,
+      "inputCost": 1,
+      "outputCost": 5,
+      "cached_input": 0.05,
+      "cached_write": 1.25,
+      "capabilities": {
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "json": true,
+        "thinking": true,
+        "computerUse": true,
+        "agentic": true,
+        "imageGen": false,
+        "videoGen": false,
+        "search": true,
+        "research": false,
+        "codeExecution": true,
+        "caching": true
+      },
+      "speed": "fast",
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": ["Visual Reasoning", "Computer Use", "Writing"],
+      "description": "Fast, efficient visual reasoning and writing.",
+      "deprecation_date": null,
+      "inputTokenPricingTiers": [
+        {
+          "thresholdTokens": 272000,
+          "inputCost": 2,
+          "cached_input": 0.1,
+          "cached_write": 2.5,
+          "outputCost": 7.5
+        }
+      ],
+      "pricingNote": "Standard rates are $1 input, $0.05 cached input, $1.25 cache write (30 minutes; $2.50 for 12 hours) and $5 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are 50% of Standard, fast mode 2x and regional processing adds 10%; none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.1-terra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 128,000 max output, Jun 01 2026 knowledge cutoff, text and image input, text output, reasoning.effort none, low, medium (default), high, xhigh and max, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search; tool calling needs the Responses API. The page gives no maximum input, release date or cache minimum, so none is set for the first two and the 1,024-token minimum is carried from the other GPT-6 rows. The Pro plan floor is a proposal. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
+      "openWeight": false,
+      "license": "proprietary",
+      "maxOutputTokens": 128000,
+      "knowledgeCutoff": "2026-06-01",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["none", "low", "medium", "high", "xhigh", "max"],
+        "defaultEffort": "medium",
+        "canDisableThinking": true,
+        "rejectsSamplingParameters": true,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "responsesEffortPath": "reasoning.effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "imageInput": {
+        "detailValues": ["low", "high", "original", "auto"],
+        "maxInputTokensPerImage": 73800
+      },
+      "documentInput": { "maxInputTokensPerPageImage": 15115 },
+      "endpoints": ["v1/chat/completions", "v1/responses", "v1/batch"],
+      "cachePolicy": {
+        "writeMultiplier": 1.25,
+        "readDiscount": 0.95,
+        "minCacheLifeMin": 30,
+        "explicitBreakpoints": true
+      },
+      "promptCacheMinimumTokens": 1024,
+      "tierPolicy": { "minTier": "pro" },
+      "lifecycle": {
+        "stage": "registered",
+        "stagedOn": "2026-11-28",
+        "source": "https://developers.openai.com/api/docs/models/gpt-6.1-terra"
+      },
+      "transientSameRouteRetries": 1,
+      "availability": "coming_soon",
+      "unavailableReason": "OpenAI lists GPT-6.1 Terra as a fast, efficient model for visual reasoning and computer use, but it is held out of the picker and every routing slot until it has been verified in the app."
     },
     "gpt-6-luna": {
       "id": "gpt-6-luna",
@@ -2516,10 +2705,10 @@
         "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
       }
     },
-    "gpt-image-2.5-sunburst": {
-      "id": "gpt-image-2.5-sunburst",
-      "apiModelId": "gpt-image-2.5-sunburst",
-      "name": "GPT Image 2.5 Sunburst",
+    "gpt-image-2.6-sunburst": {
+      "id": "gpt-image-2.6-sunburst",
+      "apiModelId": "gpt-image-2.6-sunburst",
+      "name": "GPT Image 2.6 Sunburst",
       "provider": "openai",
       "developer": "openai",
       "modelType": "image",
@@ -2544,23 +2733,174 @@
       "speed": "medium",
       "quality": "excellent",
       "qualityTier": "best",
-      "bestFor": ["Precise Image Editing", "HD Image Generation", "Text Rendering in Images"],
-      "description": "Precise image editing and clear text in images.",
-      "released": "September 2026",
+      "bestFor": ["Detailed Image Generation", "Precise Image Editing", "Text Rendering in Images"],
+      "description": "Detailed images and precise editing.",
+      "released": "November 4, 2026",
       "deprecation_date": null,
       "imageApi": "openai",
-      "pricingNote": "OpenAI describes this as its most capable model for image generation and editing. OpenAI publishes per-1M-token rows for this model: text input $5.00 and $1.25 cached, image input $8.00 and $2.00 cached, image output $30.00 ($15.00 on Batch); text output is not billed. This entry carries the image row, as the GPT Image 2 entry does. OpenAI publishes no per-image price for it. Quality levels are low, medium, high, xhigh, max and auto. Served on v1/images/generations, v1/images/edits and v1/batch. The page gives no release date; the dated snapshot is gpt-image-2.5-sunburst-2026-09-08. Verified against developers.openai.com/api/docs/models/gpt-image-2.5-sunburst, retrieved 2026-10-07.",
+      "imageGeneration": {
+        "retrievedOn": "2026-11-28",
+        "sources": [
+          "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+          "https://developers.openai.com/api/docs/guides/image-generation",
+          "https://developers.openai.com/api/docs/guides/tools-image-generation",
+          "https://developers.openai.com/api/docs/pricing"
+        ],
+        "pricing": {
+          "textInputPerMillion": 5,
+          "textCachedInputPerMillion": 1.25,
+          "imageInputPerMillion": 8,
+          "imageCachedInputPerMillion": 2,
+          "imageOutputPerMillion": 30,
+          "cachedInputAppliesTo": "responses_tool_only",
+          "batch": false,
+          "outputTokensByQualityAndSize": {
+            "low": { "1024x1024": 823, "1536x1024": 664, "1024x1536": 664 },
+            "medium": { "1024x1024": 1449, "1536x1024": 1132, "1024x1536": 1132 },
+            "high": { "1024x1024": 1756, "1536x1024": 1372, "1024x1536": 1372 }
+          },
+          "outputTokensSource": "https://developers.openai.com/api/docs/guides/image-generation#calculating-costs (the page's cost calculator for GPT-Image-2.6, read 2026-11-28; Sunburst and Flare share one table there and the page says token counts can differ by model)",
+          "inputAllowance": {
+            "textTokens": 2000,
+            "tokensPerInputImage": 4096,
+            "basis": "assumption: OpenAI publishes no input-token counts, so these bound the input side of one request; settle on the response usage once it is recorded"
+          }
+        },
+        "paths": {
+          "imageApiGenerations": {
+            "supported": true,
+            "endpoint": "v1/images/generations",
+            "sizes": {
+              "presets": ["1024x1024", "1536x1024", "1024x1536", "auto"],
+              "custom": {
+                "widthHeightMultipleOf": 16,
+                "aspectRatioMin": "1:3",
+                "aspectRatioMax": "3:1",
+                "maxEdgePixels": 3840,
+                "minTotalPixels": 655360,
+                "maxTotalPixels": 8294400
+              }
+            },
+            "quality": ["low", "medium", "high", "xhigh", "max", "auto"],
+            "background": ["transparent", "opaque", "auto"],
+            "transparentFormats": ["png", "webp"],
+            "outputFormats": ["png", "jpeg", "webp", "svg", "gif"],
+            "outputCompressionFormats": ["jpeg", "webp"],
+            "complexity": {
+              "levels": ["low", "medium", "high"],
+              "default": "high",
+              "extraFee": false
+            },
+            "moderation": ["auto", "low"],
+            "n": "multiple per request; SVG requires 1",
+            "partialImages": {
+              "min": 0,
+              "max": 3,
+              "streamingFormats": ["png", "jpeg", "webp"],
+              "extraOutputTokensPerPartial": 100
+            },
+            "svg": {
+              "nMustBe": 1,
+              "streaming": false,
+              "partialImages": false,
+              "outputCompression": false
+            },
+            "gif": {
+              "frameCount": { "min": 2, "max": 16, "default": 9 },
+              "frameDurationMs": { "min": 20, "max": 2000, "step": 10, "default": 200 },
+              "size": "auto or WIDTHxHEIGHT, multiples of 16",
+              "streaming": false,
+              "partialImages": false,
+              "outputCompression": false
+            },
+            "markup": false,
+            "mask": false,
+            "inputFidelity": null
+          },
+          "imageApiEdits": {
+            "supported": true,
+            "endpoint": "v1/images/edits",
+            "sizes": { "presets": ["1024x1024", "1536x1024", "1024x1536", "auto"] },
+            "quality": ["low", "medium", "high", "xhigh", "max", "auto"],
+            "background": ["transparent", "opaque", "auto"],
+            "transparentFormats": ["png", "webp"],
+            "outputFormats": ["png", "jpeg", "webp", "gif"],
+            "outputCompressionFormats": ["jpeg", "webp"],
+            "complexity": {
+              "levels": ["low", "medium", "high"],
+              "default": "high",
+              "extraFee": false
+            },
+            "mask": {
+              "alphaChannelRequired": true,
+              "sameFormatAndSizeAsImage": true,
+              "maxBytes": 52428800,
+              "appliesToFirstImage": true,
+              "promptGuidedOnly": true
+            },
+            "markup": {
+              "transparentPngRequired": true,
+              "sameDimensionsAsFirstImage": true,
+              "maxPixels": 16777216,
+              "maxBytes": 52428800,
+              "notWithMask": true,
+              "appliesToFirstImage": true,
+              "extraFee": false
+            },
+            "svg": false,
+            "gif": {
+              "frameCount": { "min": 2, "max": 16, "default": 9 },
+              "frameDurationMs": { "min": 20, "max": 2000, "step": 10, "default": 200 }
+            },
+            "inputFidelity": null,
+            "partialImages": null
+          },
+          "responsesImageGenerationTool": {
+            "supported": null,
+            "note": "OpenAI's tool guide lists only the 2.5 and earlier GPT Image models for the image_generation tool's model field and gives no 2.6 tool parameters; markup, SVG and GIF are documented for the Image API only. Not declared until the guide does.",
+            "documentedForPriorGeneration": {
+              "quality": ["low", "medium", "high", "xhigh", "max", "auto"],
+              "partialImages": { "min": 1, "max": 3 },
+              "action": ["auto", "generate", "edit"],
+              "inputImageMask": true
+            }
+          }
+        },
+        "agiOffers": {
+          "path": "imageApiGenerations and imageApiEdits",
+          "sizes": ["1024x1024", "1536x1024", "1024x1536"],
+          "quality": ["low", "medium", "high"],
+          "qualityByRequest": { "standard": "medium", "hd": "high" },
+          "background": ["transparent"],
+          "outputFormats": ["png"],
+          "maxN": 4,
+          "notOffered": [
+            "xhigh",
+            "max",
+            "custom sizes",
+            "svg",
+            "gif",
+            "complexity",
+            "markup",
+            "partial images",
+            "moderation low",
+            "responses tool"
+          ],
+          "reason": "Each offered combination has a published output-token count, so its provider cost is bounded before the call; the rest wait for a billing record that measures them."
+        }
+      },
+      "pricingNote": "OpenAI lists GPT Image 2.6 Sunburst at $5.00 text input ($1.25 cached) and $8.00 image input ($2.00 cached) per 1M tokens and $30.00 image output per 1M tokens; text output is not billed. This entry carries the image row, as the earlier GPT Image entries do. Cached input applies to the Responses image_generation tool only, not to direct Image API calls. Complexity, markup-guided edits, SVG and GIF output add no fee. SVG is billed at the image model's rate for its reference image plus the authoring model's tokens. Each partial image adds 100 image output tokens. Output tokens per quality and size come from the page's cost calculator and are recorded in imageGeneration.pricing. The model page lists the Image generation (v1/images/generations) and Image edit (v1/images/edits) endpoints and no Batch. Released 2026-11-04. Verified against https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst, https://developers.openai.com/api/docs/guides/image-generation and https://developers.openai.com/api/docs/pricing, retrieved 2026-11-28; no provider call was made.",
       "reasoning": { "capable": false, "control": "none" },
       "lifecycle": {
         "stage": "promoted",
-        "stagedOn": "2026-10-07",
+        "stagedOn": "2026-11-28",
         "source": "catalog/model-families.json#openai/gpt-image"
       }
     },
-    "gpt-image-2.5-flare": {
-      "id": "gpt-image-2.5-flare",
-      "apiModelId": "gpt-image-2.5-flare",
-      "name": "GPT Image 2.5 Flare",
+    "gpt-image-2.6-flare": {
+      "id": "gpt-image-2.6-flare",
+      "apiModelId": "gpt-image-2.6-flare",
+      "name": "GPT Image 2.6 Flare",
       "provider": "openai",
       "developer": "openai",
       "modelType": "image",
@@ -2585,17 +2925,168 @@
       "speed": "fast",
       "quality": "excellent",
       "qualityTier": "best",
-      "bestFor": ["Fast Image Generation", "Image Editing"],
-      "description": "Fast image generation and editing.",
-      "released": "September 2026",
+      "bestFor": ["Fast Image Generation", "Iterative Image Editing"],
+      "description": "Fast images and iterative editing.",
+      "released": "November 4, 2026",
       "deprecation_date": null,
       "imageApi": "openai",
-      "pricingNote": "OpenAI describes this as fast, high-quality everyday image generation. OpenAI publishes per-1M-token rows for this model: text input $5.00 and $1.25 cached, image input $8.00 and $2.00 cached, image output $30.00 ($15.00 on Batch); text output is not billed. This entry carries the image row, as the GPT Image 2 entry does. OpenAI publishes no per-image price for it. Quality levels are low, medium, high, xhigh, max and auto. Served on v1/images/generations, v1/images/edits and v1/batch. The page gives no release date; the dated snapshot is gpt-image-2.5-flare-2026-09-08. Verified against developers.openai.com/api/docs/models/gpt-image-2.5-flare, retrieved 2026-10-07.",
+      "imageGeneration": {
+        "retrievedOn": "2026-11-28",
+        "sources": [
+          "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
+          "https://developers.openai.com/api/docs/guides/image-generation",
+          "https://developers.openai.com/api/docs/guides/tools-image-generation",
+          "https://developers.openai.com/api/docs/pricing"
+        ],
+        "pricing": {
+          "textInputPerMillion": 5,
+          "textCachedInputPerMillion": 1.25,
+          "imageInputPerMillion": 8,
+          "imageCachedInputPerMillion": 2,
+          "imageOutputPerMillion": 30,
+          "cachedInputAppliesTo": "responses_tool_only",
+          "batch": false,
+          "outputTokensByQualityAndSize": {
+            "low": { "1024x1024": 823, "1536x1024": 664, "1024x1536": 664 },
+            "medium": { "1024x1024": 1449, "1536x1024": 1132, "1024x1536": 1132 },
+            "high": { "1024x1024": 1756, "1536x1024": 1372, "1024x1536": 1372 }
+          },
+          "outputTokensSource": "https://developers.openai.com/api/docs/guides/image-generation#calculating-costs (the page's cost calculator for GPT-Image-2.6, read 2026-11-28; Sunburst and Flare share one table there and the page says token counts can differ by model)",
+          "inputAllowance": {
+            "textTokens": 2000,
+            "tokensPerInputImage": 4096,
+            "basis": "assumption: OpenAI publishes no input-token counts, so these bound the input side of one request; settle on the response usage once it is recorded"
+          }
+        },
+        "paths": {
+          "imageApiGenerations": {
+            "supported": true,
+            "endpoint": "v1/images/generations",
+            "sizes": {
+              "presets": ["1024x1024", "1536x1024", "1024x1536", "auto"],
+              "custom": {
+                "widthHeightMultipleOf": 16,
+                "aspectRatioMin": "1:3",
+                "aspectRatioMax": "3:1",
+                "maxEdgePixels": 3840,
+                "minTotalPixels": 655360,
+                "maxTotalPixels": 8294400
+              }
+            },
+            "quality": ["low", "medium", "high", "xhigh", "max", "auto"],
+            "background": ["transparent", "opaque", "auto"],
+            "transparentFormats": ["png", "webp"],
+            "outputFormats": ["png", "jpeg", "webp", "svg", "gif"],
+            "outputCompressionFormats": ["jpeg", "webp"],
+            "complexity": {
+              "levels": ["low", "medium", "high"],
+              "default": "high",
+              "extraFee": false
+            },
+            "moderation": ["auto", "low"],
+            "n": "multiple per request; SVG requires 1",
+            "partialImages": {
+              "min": 0,
+              "max": 3,
+              "streamingFormats": ["png", "jpeg", "webp"],
+              "extraOutputTokensPerPartial": 100
+            },
+            "svg": {
+              "nMustBe": 1,
+              "streaming": false,
+              "partialImages": false,
+              "outputCompression": false
+            },
+            "gif": {
+              "frameCount": { "min": 2, "max": 16, "default": 9 },
+              "frameDurationMs": { "min": 20, "max": 2000, "step": 10, "default": 200 },
+              "size": "auto or WIDTHxHEIGHT, multiples of 16",
+              "streaming": false,
+              "partialImages": false,
+              "outputCompression": false
+            },
+            "markup": false,
+            "mask": false,
+            "inputFidelity": null
+          },
+          "imageApiEdits": {
+            "supported": true,
+            "endpoint": "v1/images/edits",
+            "sizes": { "presets": ["1024x1024", "1536x1024", "1024x1536", "auto"] },
+            "quality": ["low", "medium", "high", "xhigh", "max", "auto"],
+            "background": ["transparent", "opaque", "auto"],
+            "transparentFormats": ["png", "webp"],
+            "outputFormats": ["png", "jpeg", "webp", "gif"],
+            "outputCompressionFormats": ["jpeg", "webp"],
+            "complexity": {
+              "levels": ["low", "medium", "high"],
+              "default": "high",
+              "extraFee": false
+            },
+            "mask": {
+              "alphaChannelRequired": true,
+              "sameFormatAndSizeAsImage": true,
+              "maxBytes": 52428800,
+              "appliesToFirstImage": true,
+              "promptGuidedOnly": true
+            },
+            "markup": {
+              "transparentPngRequired": true,
+              "sameDimensionsAsFirstImage": true,
+              "maxPixels": 16777216,
+              "maxBytes": 52428800,
+              "notWithMask": true,
+              "appliesToFirstImage": true,
+              "extraFee": false
+            },
+            "svg": false,
+            "gif": {
+              "frameCount": { "min": 2, "max": 16, "default": 9 },
+              "frameDurationMs": { "min": 20, "max": 2000, "step": 10, "default": 200 }
+            },
+            "inputFidelity": null,
+            "partialImages": null
+          },
+          "responsesImageGenerationTool": {
+            "supported": null,
+            "note": "OpenAI's tool guide lists only the 2.5 and earlier GPT Image models for the image_generation tool's model field and gives no 2.6 tool parameters; markup, SVG and GIF are documented for the Image API only. Not declared until the guide does.",
+            "documentedForPriorGeneration": {
+              "quality": ["low", "medium", "high", "xhigh", "max", "auto"],
+              "partialImages": { "min": 1, "max": 3 },
+              "action": ["auto", "generate", "edit"],
+              "inputImageMask": true
+            }
+          }
+        },
+        "agiOffers": {
+          "path": "imageApiGenerations and imageApiEdits",
+          "sizes": ["1024x1024", "1536x1024", "1024x1536"],
+          "quality": ["low", "medium", "high"],
+          "qualityByRequest": { "standard": "medium", "hd": "high" },
+          "background": ["transparent"],
+          "outputFormats": ["png"],
+          "maxN": 4,
+          "notOffered": [
+            "xhigh",
+            "max",
+            "custom sizes",
+            "svg",
+            "gif",
+            "complexity",
+            "markup",
+            "partial images",
+            "moderation low",
+            "responses tool"
+          ],
+          "reason": "Each offered combination has a published output-token count, so its provider cost is bounded before the call; the rest wait for a billing record that measures them."
+        }
+      },
+      "pricingNote": "OpenAI lists GPT Image 2.6 Flare at $5.00 text input ($1.25 cached) and $8.00 image input ($2.00 cached) per 1M tokens and $30.00 image output per 1M tokens; text output is not billed. This entry carries the image row, as the earlier GPT Image entries do. Cached input applies to the Responses image_generation tool only, not to direct Image API calls. Complexity, markup-guided edits, SVG and GIF output add no fee. SVG is billed at the image model's rate for its reference image plus the authoring model's tokens. Each partial image adds 100 image output tokens. Output tokens per quality and size come from the page's cost calculator and are recorded in imageGeneration.pricing. The model page lists the Image generation (v1/images/generations) and Image edit (v1/images/edits) endpoints and no Batch. Released 2026-11-04. Verified against https://developers.openai.com/api/docs/models/gpt-image-2.6-flare, https://developers.openai.com/api/docs/guides/image-generation and https://developers.openai.com/api/docs/pricing, retrieved 2026-11-28; no provider call was made.",
       "reasoning": { "capable": false, "control": "none" },
       "lifecycle": {
         "stage": "registered",
-        "stagedOn": "2026-10-07",
-        "source": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare"
+        "stagedOn": "2026-11-28",
+        "source": "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare"
       }
     },
     "gpt-4o-mini-tts": {
@@ -21724,7 +22215,7 @@
     "flagship_additions": ["gpt-6-astra", "claude-fable-5-1", "claude-opus-5-5", "grok-4.7"]
   },
   "providerDefaults": {
-    "openai": { "imageOutput": "gpt-image-2.5-sunburst" },
+    "openai": { "imageOutput": "gpt-image-2.6-sunburst" },
     "google": { "imageOutput": "gemini-nano-banana-2.1" },
     "open_router": { "imageOutput": "openrouter-auto" }
   },

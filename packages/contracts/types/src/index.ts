@@ -61,6 +61,7 @@ export * from './workflow';
 export * from './provider';
 
 export * from './model-catalog';
+export * from './image-generation';
 
 export * from './reasoning-settings';
 
@@ -79,6 +80,7 @@ export * from './interaction-modes';
 export * from './artifacts';
 
 export * from './artifact-csp';
+export * from './artifact-runtime-error';
 
 export * from './web-offline';
 

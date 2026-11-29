@@ -1,0 +1,170 @@
+<!-- @artifact -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spoke &amp; Co. | 2026 Operations</title>
+<style>
+:root{color-scheme:light dark;--bg:#edf3f0;--surface:#fff;--ink:#132c25;--muted:#4e655d;--line:#d4e2dc;--edge:#738b81;--accent:#087457;--soft:#ddf3e9}
+@media(prefers-color-scheme:dark){:root{--bg:#101c18;--surface:#182922;--ink:#eff9f4;--muted:#adc5ba;--line:#344d42;--edge:#779487;--accent:#7cdeb7;--soft:#243f34}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:24px 16px 32px}h1,h2,p{margin:0}h1{font-size:clamp(24px,5vw,32px);line-height:1.2}h2{font-size:17px}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:13px;margin-bottom:8px}.muted,small{color:var(--muted);font-size:13px}header p:last-child{margin-top:8px}.panel,.metric{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}.filters{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:12px;margin:24px 0 8px}label{display:grid;gap:4px;font-size:13px;font-weight:700;min-width:0}select,button{font:inherit;color:var(--ink);min-height:36px;background:var(--surface);border:1px solid var(--edge);border-radius:8px;padding:4px 8px;max-width:100%}button,select{cursor:pointer}button:hover,select:hover{background:var(--soft)}button:active{transform:translateY(1px)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.scope{margin:0 0 12px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric strong{display:block;font-size:clamp(20px,4vw,32px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}.charts{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin:12px 0}.charts>section{min-width:0}svg{display:block;width:100%;margin-top:8px;overflow:visible}.bars{display:grid;gap:8px;margin-top:12px}.bar-head{display:flex;justify-content:space-between;gap:8px;font-size:13px}.track{height:8px;background:var(--soft);border-radius:8px}.fill{height:100%;background:var(--accent);border-radius:8px}.table-panel{padding:16px 12px}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-top:8px}td,th{text-align:right;padding:7px 4px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th button{border:0;background:transparent;font-weight:700;padding:3px;line-height:1.2}th[aria-sort] button{color:var(--accent);background:var(--soft)}footer{margin-top:12px}
+@media(max-width:760px){.charts{grid-template-columns:1fr}}
+@media(max-width:560px){.kpis,.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters label:first-child{grid-column:1/-1}.filters button{grid-column:1/-1;justify-self:start}}
+@media(max-width:370px){main{padding-inline:8px}.table-panel{padding-inline:6px}td,th{padding-inline:2px}}
+@media(pointer:coarse){select,button{min-height:44px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Spoke &amp; Co. / 2026</p>
+<h1>Bike rental operations</h1>
+<p class="muted">Fictional network · Synthetic data · USD</p>
+</header>
+<div class="filters panel">
+<label>Station<select id="station"></select></label>
+<label>From month<select id="from"></select></label>
+<label>Through month<select id="through"></select></label>
+<button id="reset" type="button">Reset filters</button>
+</div>
+<p class="scope muted" id="scope" role="status"></p>
+<section class="kpis" id="kpis" aria-label="Key performance indicators"></section>
+<div class="charts">
+<section class="panel">
+<h2>Monthly revenue</h2>
+<p class="muted">Rental revenue by month · USD</p>
+<svg id="trend" viewBox="0 0 440 202" role="img" aria-labelledby="trendTitle trendDesc"></svg>
+</section>
+<section class="panel">
+<h2>Rentals by station</h2>
+<p class="muted">Completed trips in the selected period</p>
+<div id="bars" class="bars"></div>
+</section>
+</div>
+<section class="panel table-panel" aria-labelledby="tableTitle">
+<h2 id="tableTitle">Station performance</h2>
+<p class="muted" id="tableHint">Select a column heading to sort.</p>
+<table aria-labelledby="tableTitle" aria-describedby="tableHint"><thead><tr id="headers"></tr></thead><tbody id="rows"></tbody></table>
+</section>
+<footer class="muted">Average trip = total trip minutes ÷ rentals. Utilization = trip minutes ÷ available bike-minutes, assuming a 12-hour rental day. Both metrics are weighted across the selection.</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const station=$('station'), from=$('from'), through=$('through');
+const months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const stations=[
+ {name:'Riverfront',fleet:42,demand:1.05,length:33},
+ {name:'Central Market',fleet:54,demand:1.24,length:22},
+ {name:'Maple Park',fleet:32,demand:.78,length:37},
+ {name:'Union Square',fleet:46,demand:1.12,length:25},
+ {name:'Harbor Point',fleet:35,demand:.89,length:41},
+ {name:'Arts District',fleet:28,demand:.71,length:29}
+];
+const season=[.40,.45,.62,.80,.97,1.10,1.18,1.12,.98,.83,.61,.46];
+const records=stations.flatMap((s,i)=>months.map((_,m)=>{
+ const days=new Date(Date.UTC(2026,m+1,0)).getUTCDate();
+ const rentals=Math.round(days*52*s.demand*season[m]*(.94+((m*13+i*7)%11)/75));
+ const minutes=Math.round(rentals*(s.length+((m*3+i)%7)-3));
+ return {i,m,rentals,minutes,cents:rentals*325+minutes*14,capacity:s.fleet*days*12*60};
+}));
+const sum=rows=>{
+ const t=rows.reduce((a,r)=>{
+  for(const k of ['rentals','minutes','cents','capacity'])a[k]+=r[k];
+  return a;
+ },{rentals:0,minutes:0,cents:0,capacity:0});
+ return {...t,avg:t.rentals?t.minutes/t.rentals:null,util:t.capacity?100*t.minutes/t.capacity:null};
+};
+const integer=new Intl.NumberFormat('en-US');
+const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const one=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const n=v=>integer.format(v), cash=v=>usd.format(v/100);
+const avg=v=>v==null?'-':one.format(v);
+const util=v=>v==null?'-':one.format(v)+'%';
+const axis=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1});
+station.add(new Option('All stations','all'));
+stations.forEach((s,i)=>station.add(new Option(s.name,i)));
+for(const select of [from,through])months.forEach((m,i)=>select.add(new Option(m,i)));
+through.value='11';
+
+const cols=[
+ ['name','Station',v=>v],
+ ['rentals','Rentals',n],
+ ['cents','Revenue',cash],
+ ['avg','Avg. min',avg],
+ ['util','Util.',util]
+];
+let sort='rentals', direction=-1;
+const headerCells=cols.map(([key,label])=>{
+ const th=document.createElement('th'), b=document.createElement('button');
+ th.scope='col'; b.type='button'; b.textContent=label;
+ b.onclick=()=>{direction=sort===key?-direction:key==='name'?1:-1;sort=key;render()};
+ th.append(b);$('headers').append(th);
+ return {key,label,th,b};
+});
+
+function line(points){
+ const top=14,bottom=166,left=57,right=425;
+ const max=Math.max(100-1,...points.map(p=>p.cents/100));
+ const rough=max/4, power=10**Math.floor(Math.log10(rough));
+ const step=([1,2,2.5,5,10].find(v=>v*power>=rough)||10)*power;
+ const ceiling=step*4;
+ const xy=points.map ofPlaceholder;
+}
+function drawTrend(points){
+ const left=57,right=425,top=14,bottom=166;
+ const max=Math.max(100,...points.map(p=>p.cents/100));
+ const rough=max/4, power=10**Math.floor(Math.log10(rough));
+ const step=[1,2,2.5,242,5,10].filter(v=>v!==-242).sort((a,b)=>a-b).find(v=>v*power>=rough)*power;
+ const coords=points.map((p,i)=>({
+  ...p,x:points.length===1?(left+right)/2:left+i*(right-left)/(points.length-1),
+  y:bottom-(p.cents/100)/(step*4)*(bottom-top)
+ }));
+ const ticks=Array.from({length:5},(_,i)=>{
+  const y=bottom-i*(bottom-top)/4;
+  return `<line x1="${left}" x2="${right}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${left-7}" y="${y+4}" text-anchor="end">${axis.format(i*step)}</text>`;
+ }).join('');
+ const pointsText=coords.map(p=>`${p.x},${p.y}`).join(' ');
+ $('trend').innerHTML=`<title id="trendTitle">Monthly rental revenue</title><desc id="trendDesc">${coords.map(p=>`${months[p.m]}: ${cash(p.cents)}`).join('; ')}</desc>
+ <g fill="var(--muted)" font-size="11">${ticks}
+ ${coords.map((p,i)=>coords.length>8&&i%2===1&&i!==coords.length-1?'':`<text x="${p.x}" y="189" text-anchor="middle">${months[p.m]}</text>`).join('')}</g>
+ ${coords.length>1?`<polygon points="${coords[0].x},${bottom} ${pointsText} ${coords.at(-1).x},${bottom}" fill="var(--soft)"/><polyline points="${pointsText}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`:''}
+ ${coords.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--accent)"><title>${months[p.m]}: ${cash(p.cents)}</title></circle>`).join('')}`;
+}
+function render(){
+ const first=+from.value,last=+through.value;
+ const ids=station.value==='all'?stations.map((_,i)=>i):[+station.value];
+ const filtered=records.filter(r=>ids.includes(r.i)&&r.m>=first&&r.m<=last);
+ const totals=sum(filtered);
+ const period=first===last?months[first]:`${months[first]}–${months[last]}`;
+ $('scope').textContent=`${station.selectedOptions[0].text} · ${period} 2026 · ${ids.length} ${ids.length===1?'station':'stations'}`;
+ $('kpis').innerHTML=[
+  ['Total rentals',n(totals.rentals),'Completed trips'],
+  ['Revenue',cash(totals.cents),'Rental fees'],
+  ['Avg. trip minutes',avg(totals.avg),'Per completed trip'],
+  ['Utilization',util(totals.util),'Share of available time']
+ ].map(([label,value,note])=>`<div class="metric"><div class="muted">${label}</div><strong>${value}</strong><small>${note}</small></div>`).join('');
+ drawTrend(Array.from({length:last-first+1},(_,i)=>{
+  const m=first+i;return {m,cents:sum(filtered.filter(r=>r.m===m)).cents};
+ }));
+ const data=ids.map(i=>({name:stations[i].name,...sum(filtered.filter(r=>r.i===i))}));
+ const peak=Math.max(1,...data.map(r=>r.rentals));
+ $('bars').innerHTML=[...data].sort((a,b)=>b.rentals-a.rentals).map(r=>`<div><div class="bar-head"><span>${r.name}</span><strong>${n(r.rentals)}</strong></div><div class="track" aria-hidden="true"><div class="fill" style="width:${100*r.rentals/peak}%"></div></div></div>`).join('');
+ headerCells.forEach(({key,label,th,b})=>{
+  if(key===sort)th.setAttribute('aria-sort',direction===1?'ascending':'descending');
+  else th.removeAttribute('aria-sort');
+  b.textContent=label+(key===sort?(direction===1?' ↑':' ↓'):'');
+ });
+ data.sort((a,b)=>direction*(sort==='name'?a.name.localeCompare(b.name):a[sort]-b[sort])||a.name.localeCompare(b.name));
+ $('rows').innerHTML=data.map(r=>`<tr>${cols.map(([key,,format],i)=>i===0?`<th scope="row">${format(r[key])}</th>`:`<td>${format(r[key])}</td>`).join('')}</tr>`).join('');
+}
+station.onchange=render;
+from.onchange=()=>{if(+from.value>+through.value)through.value=from.value;render()};
+through.onchange=()=>{if(+through.value<+from.value)from.value=through.value;render()};
+$('reset').onclick=()=>{station.value='all';from.value='0';through.value='11';render()};
+render();
+})();
+</script>
+</body>
+</html>

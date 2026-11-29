@@ -525,7 +525,10 @@ export function createCloudStreamDeltaSink(
 
     const toolStatus = parseToolStatusDelta(delta?.['x_tool_status']);
     if (toolStatus) {
-      const syntheticId = `status:${toolStatus.name}`;
+      // An AGI-run call is keyed by its id, the key its x_tool_result uses, so
+      // parallel calls of one tool stay apart. A provider-run tool keeps the
+      // name key its x_code_result and search results settle.
+      const syntheticId = toolStatus.tool_call_id ?? `status:${toolStatus.name}`;
       if (toolStatus.status === 'completed' || toolStatus.status === 'failed') {
         const existing = projectedToolCalls.get(syntheticId);
         projectedToolCalls.set(syntheticId, {
