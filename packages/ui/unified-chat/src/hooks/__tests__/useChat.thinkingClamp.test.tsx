@@ -1,6 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getModelMetadataById, getModelReasoning, listCanonicalModels } from '@agiworkforce/types';
+import {
+  getModelMetadataById,
+  getModelReasoning,
+  isModelLive,
+  listCanonicalModels,
+} from '@agiworkforce/types';
 import type { ChatRuntime, SendMessageOptions } from '../../lib/runtime';
 import type { ModelInfo } from '../../lib/types';
 import { useChatStore } from '../../stores/chatStore';
@@ -10,7 +15,7 @@ import { useTierStore } from '../../stores/tierStore';
 import { useChat } from '../useChat';
 
 function catalogModelIdWhere(predicate: (id: string) => boolean): string {
-  const match = listCanonicalModels().find((model) => predicate(model.id));
+  const match = listCanonicalModels().find((model) => isModelLive(model) && predicate(model.id));
   if (!match) throw new Error('No catalog model matches this reasoning shape');
   return match.id;
 }
