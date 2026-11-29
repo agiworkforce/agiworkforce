@@ -55,12 +55,12 @@ type RlsDbModule = typeof import('@/lib/server/rls-db');
 
 // The pinned prompt states the memory setting as a line of its setup block.
 const MEMORY_OFF_LINE = (() => {
-  const line = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION).memory_off;
+  const line = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['memory_off'];
   if (!line) throw new Error('The pinned chat prompt has no memory_off line');
   return line;
 })();
 const MEMORY_ON_LINE = (() => {
-  const line = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION).memory_on;
+  const line = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['memory_on'];
   if (!line) throw new Error('The pinned chat prompt has no memory_on line');
   return line;
 })();
