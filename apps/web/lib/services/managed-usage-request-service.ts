@@ -503,6 +503,13 @@ function reservationError(decision: string): ManagedUsageRequestError {
         429,
         'flagship_weekly_limit_reached',
       );
+    // The per-plan daily spend breaker (0442) in the platform admission hook.
+    case 'platform_daily_limit':
+      return new ManagedUsageRequestError(
+        'Managed Cloud has paused new work on your plan for the rest of the day (UTC) as a spending safeguard. Your own provider key and Local mode keep working.',
+        503,
+        'platform_daily_limit_reached',
+      );
     default:
       return new ManagedUsageRequestError(
         'Managed usage billing is temporarily unavailable.',

@@ -12,6 +12,25 @@ import { markNativeDocument } from '@/app/api/llm/v1/chat/completions/lib/media-
 type ScanModule0 = typeof import('@/lib/services/cogs-ledger-service');
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  // The program's own decisions run against Postgres in
+  // free-usage-program.live.test.ts; here every account is in the cohort.
+  admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
+    admitted: true,
+    fundingClass:
+      input.routeClass === 'provider_pool'
+        ? 'provider_promotion'
+        : input.routeClass === 'founder_promotion'
+          ? 'founder_promotion'
+          : 'early_access',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+  })),
+}));
 
 const tx = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn() }));
 const db = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
@@ -362,6 +381,7 @@ describe('beginFreeTrialRequest', () => {
         userId: 'user-1',
         requestId: 'request-1',
         reservedMicrousd: reserved,
+        fundingClass: 'early_access',
       },
     });
     const [insert] = executed('insert into public.free_daily_usage_reservations');
@@ -374,6 +394,8 @@ describe('beginFreeTrialRequest', () => {
       'openrouter',
       'free-route-model',
       null,
+      'early_access',
+      'chat',
     ]);
     expect(scopes).toContainEqual({ userId: 'user-1', organizationId: null });
   });
@@ -477,6 +499,7 @@ describe('beginFreeTrialRequest', () => {
         requestId: 'request-1',
         reservedMicrousd: 0,
         unmetered: true,
+        fundingClass: 'provider_promotion',
       },
     });
     const inserts = executed('insert into public.free_daily_usage_reservations');
@@ -533,6 +556,7 @@ describe('settleFreeTrialRequest', () => {
       expect.any(String),
       'completed',
       null,
+      2_000,
     ]);
     expect(JSON.parse(String(settle?.[1]?.[4]))).toEqual({
       requestId: 'request-1',
@@ -607,6 +631,7 @@ describe('settleFreeTrialRequest', () => {
       expect.any(String),
       'failed',
       null,
+      0,
     ]);
   });
 
@@ -626,8 +651,13 @@ describe('settleFreeTrialRequest', () => {
     });
 
     const updates = executed('update public.free_daily_usage_reservations');
-    expect(updates[0]?.[1]?.slice(3)).toEqual(['cancelled', expect.any(String), 'cancelled', null]);
-    expect(updates[1]?.[1]?.slice(3)).toEqual([
+    expect(updates[0]?.[1]?.slice(3, 7)).toEqual([
+      'cancelled',
+      expect.any(String),
+      'cancelled',
+      null,
+    ]);
+    expect(updates[1]?.[1]?.slice(3, 7)).toEqual([
       'failed',
       expect.any(String),
       'failed',
@@ -644,7 +674,7 @@ describe('settleFreeTrialRequest', () => {
       attempt: null,
     });
 
-    expect(executed('update public.free_daily_usage_reservations')[0]?.[1]?.slice(5)).toEqual([
+    expect(executed('update public.free_daily_usage_reservations')[0]?.[1]?.slice(5, 7)).toEqual([
       null,
       null,
     ]);
@@ -732,6 +762,8 @@ describe('transferFreeTrialHold', () => {
       'e2b',
       'tpl-1',
       null,
+      null,
+      'sandbox',
     ]);
   });
 
@@ -907,6 +939,7 @@ describe('releaseExpiredFreeTrialReservations', () => {
       model: 'free-route-model',
       actualCostCents: ledgerCentsFromMicrousd(4_350),
       providerEstimatedCostMicrousd: 4_350,
+      fundingClass: null,
       sourceRef: 'free_trial_lease_expired:user-1:request-1',
       taskOutcome: 'undelivered',
       taskRef: 'request-1',

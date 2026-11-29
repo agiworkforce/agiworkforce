@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { FREE_FUNDING_CLASSES } from '@/lib/billing/funding-class';
+import { FREE_USAGE_FEATURES } from '@/lib/early-access/free-usage-constants';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
@@ -268,6 +270,10 @@ const FreeTrialBillingSchema = z
       })
       .strict()
       .optional(),
+    // A durable turn keeps the funding class and switched-off features it was
+    // admitted with, so its tool calls obey the same kill switches.
+    fundingClass: z.enum(FREE_FUNDING_CLASSES).optional(),
+    disabledFeatures: z.array(z.enum(FREE_USAGE_FEATURES)).readonly().optional(),
   })
   .strict();
 

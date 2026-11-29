@@ -10,6 +10,25 @@ type PromotionTestModule0 = typeof import('@/lib/server/neon-db');
 type PromotionTestModule1 = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  // The program's own decisions run against Postgres in
+  // free-usage-program.live.test.ts; here every account is in the cohort.
+  admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
+    admitted: true,
+    fundingClass:
+      input.routeClass === 'provider_pool'
+        ? 'provider_promotion'
+        : input.routeClass === 'founder_promotion'
+          ? 'founder_promotion'
+          : 'early_access',
+    ceilingMicrousd: null,
+    windows: null,
+    exitReason: null,
+    resetAt: null,
+    disabledFeatures: [],
+  })),
+}));
 
 const tx = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn() }));
 const db = vi.hoisted(() => ({ execute: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
@@ -127,6 +146,7 @@ describe('the Free reservation of a turn the free model promotion pays for', () 
         reservedMicrousd: 0,
         unmetered: true,
         promotion: PROMOTION,
+        fundingClass: 'founder_promotion',
       },
     });
   });

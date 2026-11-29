@@ -8,6 +8,7 @@ import { finalizeManagedUsageRequest } from '@/lib/services/managed-usage-reques
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { settleFreeVoiceSeconds } from '@/lib/voice/free-voice-allowance';
+import { recordFreeVoiceSpend } from '@/lib/voice/free-voice-program';
 import {
   LIVE_SESSION_PROVIDER_COST_SOURCE,
   LIVE_VOICE_BLOCK_SECONDS,
@@ -154,6 +155,13 @@ async function recordFreeAllowanceSessionCost(
   const model = record.modelId;
   const providerCostMicrousd = liveSessionProviderCostMicrousd(billedSeconds, model);
   if (providerCostMicrousd !== null && billedSeconds > 0) {
+    const sourceRef = `free_voice_allowance:${record.userId}:${record.id}`;
+    const fundingClass = await recordFreeVoiceSpend(input.db, {
+      userId: record.userId,
+      provider: record.provider,
+      providerCostMicrousd,
+      sourceRef,
+    });
     await recordSettledProviderCost({
       db: input.db,
       userId: record.userId,
@@ -163,7 +171,9 @@ async function recordFreeAllowanceSessionCost(
       actualCostCents: ledgerCentsFromMicrousd(providerCostMicrousd),
       providerEstimatedCostMicrousd: providerCostMicrousd,
       customerCanonicalMicrousd: 0,
-      sourceRef: `free_voice_allowance:${record.userId}:${record.id}`,
+      billedCents: 0,
+      fundingClass,
+      sourceRef,
       taskOutcome: 'delivered',
       taskRef: record.id,
       usage: {
