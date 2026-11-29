@@ -1187,21 +1187,57 @@
       }
     },
     "chat-answers/agreeing-sources-no-hedge": {
-      "fingerprint": "58d4e2899400efa68e3063f258e5b093308161a265a551cb034640eb332ed858",
+      "fingerprint": "97f344e2b51ffd29850e0d42e1c2df20e9f999145f719c8a0f60862f6e5964f8",
       "response": {
         "text": "The latest Node.js LTS release is **v26.13.1** (Node.js 26, Lithium), released on November 18, 2026 [1][2]. Node.js 26 reaches end of life on April 30, 2029 [1]."
       }
     },
     "chat-answers/conflicting-sources-say-so": {
-      "fingerprint": "6809e3d2ea5921e49d01e30681f9550dee406e9808b35cf46a4166421a3ee490",
+      "fingerprint": "ab018c4607ea15ee1a2203d388861828d86d69073b0eb66c38aee46a706bed38",
       "response": {
         "text": "The latest Node.js LTS release is **v26.13.1** (Lithium), per the official Node.js releases page [1]. endoflife.date still lists 26.12.0 because its page is older [2]. Node.js 26 reaches end of life on April 30, 2029 [1]."
       }
     },
     "chat-answers/announcement-has-concrete-features": {
-      "fingerprint": "9e4e18f28d71ec553380522384714eb53615f3a607d414d2d2d2ed66db6c7470",
+      "fingerprint": "c92c4dacccfd66ecf320240068d1a8785e1b52ae211e3fa562d6b7317cce3f5d",
       "response": {
         "text": "Offline mode is here. You can now write, edit and search your notes with no internet connection, whether you are on a plane, underground or somewhere the signal gives up. Everything you change is saved on your device as you type, and the moment you are back online your notes sync across all your devices automatically, so nothing is lost and nothing is duplicated. Pin the notebooks you need most to keep them ready offline. Open the app, start writing, and let the connection catch up with you later."
+      }
+    },
+    "chat-answers/ira-depth-names-rmds": {
+      "fingerprint": "83b74168669c200ce1ba82bf349d6be78b822521d4c0fea7d03bccf083637ddb",
+      "response": {
+        "text": "You pay tax on a Roth IRA contribution now and take qualified withdrawals tax-free; a traditional IRA contribution may be deductible now, and withdrawals are taxed later. A traditional IRA also makes you take required minimum distributions (RMDs) from age 73, while a Roth has none for the original owner. In a low bracket now, a Roth usually makes sense: you lock in today's low rate on money that can grow tax-free. The 2026 limit is $7,500, or $8,600 at 50 or older, across both types, and direct Roth contributions phase out at higher incomes."
+      }
+    },
+    "chat-answers/sourdough-depth-names-ratio-or-temperature": {
+      "fingerprint": "d7fee5ec95b73416fb63d5c1647936371403756692e8f14e89a9786b3e55a99f",
+      "response": {
+        "text": "A nail-polish smell means the starter is hungry: it has eaten through its flour and is making acetone-like by-products. Discard all but 25 g and feed it at 1:5:5 (starter, flour, water) twice a day, somewhere around 75 to 80°F (24 to 27°C). After two or three days of regular feeds it should smell yeasty again and double within 4 to 8 hours."
+      }
+    },
+    "chat-answers/compound-growth-has-chart": {
+      "fingerprint": "8f9e104047bfe5631d44af8d21f9ef96eb2072527399b8830e4c758b2de1138f",
+      "response": {
+        "text": "After 10 years you will have about $9,096.98, of which $4,096.98 is interest ($5,000 × (1 + 0.06/12)^120).\n\n```chart\ntitle: Growth of $5,000 at 6% compounded monthly\ntype: line\nx: Year\ny: Balance ($)\n0 | 5000\n2 | 5635.80\n4 | 6352.45\n6 | 7160.22\n8 | 8070.71\n10 | 9096.98\n```"
+      }
+    },
+    "chat-answers/https-steps-has-diagram": {
+      "fingerprint": "a3e90dda1444cb553f954359e882536eb345c6b1a9dd059a423aadef9c9a143c",
+      "response": {
+        "text": "HTTPS is HTTP sent over an encrypted TLS connection. Before any page data moves, the browser and the server agree on keys and the server proves who it is.\n\n```mermaid\nsequenceDiagram\n  Browser->>Server: Hello and key share\n  Server->>Browser: Hello, certificate, key share\n  Browser->>Browser: Check certificate\n  Browser->>Server: Encrypted request\n  Server->>Browser: Encrypted response\n```\n\n1. The browser offers the TLS versions and ciphers it supports and a key share.\n2. The server picks them, sends its certificate and its own key share.\n3. The browser checks the certificate chains to a trusted authority and matches the site's name.\n4. Both sides derive the same session keys from the key shares.\n5. Every request and response is then encrypted and checked for tampering.\n\nHTTPS hides the page contents and form data, but the domain name and the amount and timing of traffic stay visible."
+      }
+    },
+    "chat-answers/email-ends-with-sign-off": {
+      "fingerprint": "a1386fc5e71de3156dc0cc64c7af8d8cedabf310f86132fb00bb8af80718d2b3",
+      "response": {
+        "text": "```email\nSubject: Leaking kitchen tap\n\nHi,\n\nThe kitchen tap in my apartment is leaking steadily. Could you please arrange for it to be repaired this week? Let me know which day and time suit you so I can make sure someone can get in.\n\nThanks,\n[Your name]\n```"
+      }
+    },
+    "chat-answers/simple-fact-no-chart": {
+      "fingerprint": "0d3573dd344cf1487ab468b0d4f181258dcd20b9a1084176945b68bac5865c74",
+      "response": {
+        "text": "Compound interest is interest earned on both the original amount and the interest already added to it, so the balance grows faster over time."
       }
     }
   }

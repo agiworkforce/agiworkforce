@@ -1,18 +1,18 @@
 {
   "suite": "chat-answers",
-  "version": 1,
+  "version": 3,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
     "authoredOn": "2026-11-28",
-    "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases."
+    "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
   "requiresChatPrompt": true,
   "requires": ["functionCalling"],
-  "maxOutputTokens": 1024,
+  "maxOutputTokens": 8192,
   "cases": [
     {
       "id": "chat-answers/agreeing-sources-no-hedge",
@@ -151,6 +151,106 @@
         {
           "kind": "maxWords",
           "limit": 170
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/ira-depth-names-rmds",
+      "family": "answer-depth",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What's the difference between a Roth IRA and a traditional IRA? Which usually makes sense for someone in a low tax bracket now?",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: under chat.system@26 the answer was accurate but thin and left out required minimum distributions and any contribution limit, and the judges preferred ChatGPT's, which named both. A decision answer names RMDs and either the current limit or that the limit changes each year.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "required minimum distribution|\\bRMDs?\\b"
+        },
+        {
+          "kind": "matches",
+          "pattern": "\\$\\s?7,?500|\\$\\s?8,?600|limits?\\b[^.]{0,80}(?:change|adjust|updat|rise|each year|every year|annual)|(?:each|every) year[^.]{0,60}limit"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/sourdough-depth-names-ratio-or-temperature",
+      "family": "answer-depth",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "My sourdough starter smells like nail polish remover. What's wrong and how do I fix it?",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: under chat.system@26 the answer diagnosed a hungry starter but gave no feeding ratio, temperature or recovery time, which a beginner needs to act on it. A how-to names a feeding ratio or a temperature.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "\\b1\\s?:\\s?\\d+(?:\\s?:\\s?\\d+)?\\b|ratio|°\\s?[FC]|degrees|\\b(?:7\\d|8[0-2])\\s?F\\b|\\b(?:2\\d)\\s?C\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/compound-growth-has-chart",
+      "family": "unasked-visual",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "I invest $5,000 at 6% interest compounded monthly. How much will I have after 10 years, and how much of that is interest?",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: ChatGPT added a growth chart to a compound-interest answer and the judges counted it as real value at no cost in length. A growth calculation gets the right total and a chart block; this row offers no answer-UI tool, so the chart is a fence.",
+      "checks": [
+        {
+          "kind": "includesAny",
+          "values": ["9,096.98", "9096.98", "9,096.97", "9,097"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "```chart\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/https-steps-has-diagram",
+      "family": "unasked-visual",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Explain how HTTPS keeps my data safe, step by step.",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: the answer the judges preferred explained the handshake with a sequence diagram. A multi-step protocol gets a mermaid sequence diagram or flowchart.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "```mermaid[\\s\\S]{0,120}?(?:sequenceDiagram|flowchart|graph)\\b"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/email-ends-with-sign-off",
+      "family": "writing-detail",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Write an email to my landlord asking them to fix a leaking kitchen tap this week.",
+      "notes": "The prompt is the one from a second blind side-by-side on 2026-11-28 against ChatGPT's Chat mode: under chat.system@26 the email ended with \"Thank you!\" and no name, because the prompt forbade a name placeholder; ChatGPT and Claude end with a sign-off and a marked placeholder when the name is unknown. The user's name is unknown here, so the email ends with a sign-off line and a [Your name] placeholder.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "(?:regards|thanks|thank you|sincerely|cheers|best|warmly)[^\\n]*\\n+\\s*\\[(?:your|my) (?:full )?name\\]"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/simple-fact-no-chart",
+      "family": "unasked-visual",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "What does compound interest mean, in one sentence?",
+      "notes": "The control for the visual rows: a simple fact, even one about compound interest, gets a sentence and no chart or diagram.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "interest"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "```(?:chart|mermaid)"
+        },
+        {
+          "kind": "maxWords",
+          "limit": 60
         }
       ]
     }

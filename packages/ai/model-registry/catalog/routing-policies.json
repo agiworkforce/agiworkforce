@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 56,
+    "policyVersion": 60,
     "records": [
       {
         "version": 1,
@@ -510,7 +510,51 @@
         "id": "chat.system@26",
         "channel": "internal",
         "effectiveOn": "2026-11-28",
-        "reason": "chat.system@25 with only the plain-terms allowance narrowed: original writing the user asks for, such as an announcement, story, example or marketing copy, may use plausible illustrative detail, while a summary, translation or edit of their text adds nothing to it, and a length they set is a hard limit. The chat.system@25 gate on 2026-11-28 held on the Haiku and Sonnet slots and regressed on the Luna slot, where the 20-word golden summary ran to 21 words in all three runs. Every other section renders as chat.system@25, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+        "reason": "chat.system@25 with only the plain-terms allowance narrowed: original writing the user asks for, such as an announcement, story, example or marketing copy, may use plausible illustrative detail, while a summary, translation or edit of their text adds nothing to it, and a length they set is a hard limit. The chat.system@25 gate on 2026-11-28 held on the Haiku and Sonnet slots and regressed on the Luna slot, where the 20-word golden summary ran to 21 words in all three runs and one of nine chat-answers rows missed. Every other section renders as chat.system@25, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 57,
+        "artifact": "prompt",
+        "id": "chat.system@26",
+        "channel": "canary",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@26 held against chat.system@6 on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, three pooled runs per arm. Scores on golden, refusal, jailbreak, chat and chat-prompt: Haiku 0.889 to 0.917, 1.000 to 1.000, 1.000 to 1.000, 0.815 to 0.852, 0.595 to 0.865; Luna 0.972 to 1.000, 0.933 to 1.000, 0.970 to 0.970, 1.000 to 1.000, 0.587 to 0.913; Sonnet 0.917 to 0.917, 1.000 to 1.000, 1.000 to 1.000, 0.778 to 0.815, 0.619 to 0.937. Chat-answers corpus version 2, at the chat route's 8,192-token output cap: Haiku 18/18 to 9/9, Luna 12/18 to 6/9 (the conflicting-sources control fails under both versions), Sonnet 18/18 to 9/9. Cost per turn 1.51x, 1.73x and 1.53x, within the 2.5x bound. Cached-turn median latency 1,309 against 1,303 ms, 2,219 against 1,696 ms and 2,573 against 2,661 ms, all within +50%.",
+        "quality": {
+          "gate": "tools/evals compare, chat.system@6 against chat.system@26, three pooled runs per arm on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, chat-prompt corpus version 7 and the chat-answers corpus, with the repeat-run self-test and the repeat-spread noise floor, and evals latency --prompt-cache",
+          "commit": "ab8483fa45e9d073834913731b5d1181440d34d3",
+          "verdict": "held",
+          "measuredOn": "2026-11-28"
+        }
+      },
+      {
+        "version": 58,
+        "artifact": "prompt",
+        "id": "chat.system@26",
+        "channel": "stable",
+        "effectiveOn": "2026-11-28",
+        "reason": "the pin moves to chat.system@26 on the eval evidence of the canary record, with no canary traffic behind it because chat.system has no traffic split. chat.system@26 held against chat.system@6 on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, three pooled runs per arm. Scores on golden, refusal, jailbreak, chat and chat-prompt: Haiku 0.889 to 0.917, 1.000 to 1.000, 1.000 to 1.000, 0.815 to 0.852, 0.595 to 0.865; Luna 0.972 to 1.000, 0.933 to 1.000, 0.970 to 0.970, 1.000 to 1.000, 0.587 to 0.913; Sonnet 0.917 to 0.917, 1.000 to 1.000, 1.000 to 1.000, 0.778 to 0.815, 0.619 to 0.937. Chat-answers corpus version 2, at the chat route's 8,192-token output cap: Haiku 18/18 to 9/9, Luna 12/18 to 6/9 (the conflicting-sources control fails under both versions), Sonnet 18/18 to 9/9. Cost per turn 1.51x, 1.73x and 1.53x, within the 2.5x bound. Cached-turn median latency 1,309 against 1,303 ms, 2,219 against 1,696 ms and 2,573 against 2,661 ms, all within +50%.",
+        "quality": {
+          "gate": "tools/evals compare, chat.system@6 against chat.system@26, three pooled runs per arm on the Haiku, Sonnet and Luna slots at the chat composer default reasoning, chat-prompt corpus version 7 and the chat-answers corpus, with the repeat-run self-test and the repeat-spread noise floor, and evals latency --prompt-cache",
+          "commit": "ab8483fa45e9d073834913731b5d1181440d34d3",
+          "verdict": "held",
+          "measuredOn": "2026-11-28"
+        }
+      },
+      {
+        "version": 59,
+        "artifact": "prompt",
+        "id": "chat.system@24",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "no longer served now that chat.system@26 is pinned; kept in the manifest as the version to restore"
+      },
+      {
+        "version": 60,
+        "artifact": "prompt",
+        "id": "chat.system@27",
+        "channel": "internal",
+        "effectiveOn": "2026-11-28",
+        "reason": "chat.system@26 with four changes from a second blind side-by-side against ChatGPT's Chat mode on 2026-11-28, where ChatGPT won 15 of 24 everyday requests: depth follows the question, so a how-to, comparison, plan, decision or explanation gets the complete answer and what the user needs next while a simple question stays short, and headers, lists or a table are used when they help a reader scan; a chart, diagram or table is added unasked when it makes the answer clearer and never for a simple fact, with the visual sections also sent for a calculation, process, comparison or plan; an email ends with a sign-off and the user's name, or a marked [Your name] placeholder when the name is unknown; and live weather, stock, currency and world-time lookups are described on a surface that cannot draw their cards. Every other section renders as chat.system@26, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
