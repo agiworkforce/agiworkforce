@@ -696,6 +696,20 @@ fn tier_rank(t: &UserTier) -> u8 {
 /// higher one the cache holds within its lifetime: prefer the cached tier.
 ///
 /// If the fetched tier is higher (or equal), use the fetched tier (cache refresh).
+/// The tier the cache holds once `/api/me` states `stated`, given the tier
+/// already cached. A key the catalog does not name is refused whatever is
+/// cached: it is never read as Free, and never as the cached tier.
+pub fn tier_after_fetch(
+    stated: &str,
+    cached: Option<&UserTier>,
+) -> Result<UserTier, UnrecognisedPlan> {
+    let fetched = parse_plan(Some(stated))?;
+    Ok(match cached {
+        Some(cached) => reconcile_fetched_tier(&fetched, cached),
+        None => fetched,
+    })
+}
+
 pub fn reconcile_fetched_tier(fetched: &UserTier, cached: &UserTier) -> UserTier {
     if tier_rank(fetched) >= tier_rank(cached) {
         fetched.clone()
@@ -788,37 +802,29 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
             else {
                 return TierResolution::default();
             };
-            let fetched = match parse_plan(Some(tier_str)) {
-                Ok(fetched) => fetched,
-                Err(unrecognised) => {
-                    // Nothing is cached: a cached tier would outlive the
-                    // refusal, and Free would take from a payer.
-                    return context
-                        .with_current(|| {
-                            invalidate_tier_cache();
-                            TierResolution {
-                                unrecognised_plan: Some(unrecognised),
-                                ..TierResolution::default()
-                            }
-                        })
-                        .unwrap_or_default();
-                }
-            };
             let resolved = context.with_current(|| {
-                let tier = match read_tier_for(context) {
-                    Some(existing) => reconcile_fetched_tier(&fetched, &existing.tier),
-                    None => fetched.clone(),
-                };
-                let capabilities = if fetched == tier {
+                let existing = read_tier_for(context).map(|cached| cached.tier);
+                // An unrecognised key caches nothing: a cached tier would
+                // outlive the refusal, and Free would take from a payer.
+                let tier = tier_after_fetch(tier_str, existing.as_ref())
+                    .inspect_err(|_| invalidate_tier_cache())?;
+                let capabilities = if parse_plan(Some(tier_str)).as_ref() == Ok(&tier) {
                     resp.capability_handshake
                 } else {
                     capabilities_for(context)
                 };
                 write_tier_cache(context, &tier, capabilities.as_ref());
-                tier
+                Ok(tier)
             });
-            let Some(tier) = resolved else {
-                return TierResolution::default();
+            let tier = match resolved {
+                Some(Ok(tier)) => tier,
+                Some(Err(unrecognised)) => {
+                    return TierResolution {
+                        unrecognised_plan: Some(unrecognised),
+                        ..TierResolution::default()
+                    }
+                }
+                None => return TierResolution::default(),
             };
             refresh_plan_models_cache(context).await;
             context
@@ -1543,6 +1549,21 @@ mod tests {
         assert_eq!(refused("pro_plus").raw, "pro_plus");
         assert_eq!(refused("max_20x").raw, "max_20x");
         assert_eq!(refused("max+").raw, "max+");
+    }
+
+    #[test]
+    fn a_fetched_plan_outside_the_catalog_is_refused_with_or_without_a_cached_tier() {
+        for cached in [None, Some(UserTier::Free), Some(UserTier::Max15x)] {
+            let refused = tier_after_fetch("unknown_tier", cached.as_ref())
+                .expect_err("an unrecognised plan must not become Free or the cached tier");
+            assert_eq!(refused.raw, "unknown_tier");
+        }
+        assert_eq!(tier_after_fetch("", None), Ok(UserTier::Free));
+        assert_eq!(tier_after_fetch("max", None), Ok(UserTier::Max));
+        assert_eq!(
+            tier_after_fetch("free", Some(&UserTier::Pro)),
+            Ok(UserTier::Pro)
+        );
     }
 
     #[test]
