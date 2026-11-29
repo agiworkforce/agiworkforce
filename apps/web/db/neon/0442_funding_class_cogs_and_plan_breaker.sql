@@ -25,25 +25,38 @@
 --          as unclassified, never folded into a class.
 --
 --          managed_usage_platform_admission_microusd (0429) gets its body: a
---          per-plan daily breaker. Each paid reservation, provider step and
---          extra-usage reservation adds its estimate to its plan's counter for
---          the UTC day under that row's lock, and is refused when the counter
---          would pass expected x trip_multiple. When a request completes, is
---          released or declined, a trigger on managed_usage_requests removes
---          its estimates (outcome_unknown keeps them), and a trigger on
---          provider_cost_events adds what AGI paid: the provider cost of each
---          'managed_usage:' row and of each 'absorbed_managed_usage:' row a
---          failed-after-output turn writes. The counter is the day's AGI-paid
---          provider cost plus the estimates in flight. A cost row that is
---          never written (its writer logs the loss) is not counted. Crossing expected x alert_multiple, and tripping, each
---          write one alert row. A plan without its own row uses the '*' row;
---          with neither, the hook refuses (fail closed).
+--          per-plan daily breaker that trips only on a metering or accounting
+--          leak, never on customers using what they bought. Its ceiling is
+--          computed, never seeded: the sum, over the accounts on the plan
+--          today, of the most each may legitimately spend in a day (the
+--          weekly cap bounds it, with the 5-hour cap turned over through a
+--          day and the period budget; computed from the catalog by
+--          lib/server/plan-spend-breaker.ts and sent with each reservation as
+--          a transaction-local setting, because the hook signature is fixed),
+--          and never less than the plan's active subscriptions times that
+--          amount, times trip_margin. Expected spend is that same sum times
+--          expected_share; an alert row is written when spend reaches
+--          alert_multiple times expected, and another when the breaker trips.
 --
--- Seed   : '*' expects $5 a day per plan, alerts at 3x ($15) and trips at 5x
---          ($25). Placeholders the owner must confirm.
+--          What it counts is what AGI pays: each non-overage reservation and
+--          provider step adds its estimate under the plan-day row lock; when
+--          the request completes, is released or declined its estimates leave
+--          (outcome_unknown keeps them), and a trigger on provider_cost_events
+--          adds the provider cost of its 'managed_usage:' row and of each
+--          'absorbed_managed_usage:' row a failed-after-output turn writes.
+--          Customer-paid extra usage and top-ups (is_overage) are not
+--          counted: revenue covers them. Contract plans the catalog marks
+--          uncapped are left to the organization spend cap. A reservation
+--          that arrives without the setting is refused (fail closed), as is a
+--          plan with neither its own row nor the '*' row.
+--
+-- Seed   : '*' trip_margin 1.5 (trip at 150% of what the plan's accounts can
+--          legitimately spend), expected_share 0.25, alert_multiple 2 (alert
+--          at 50%). Dimensionless placeholders the owner must confirm.
 --
 -- Plan   : resolved from subscriptions (active or trialing), else 'free'.
---          A Team seat without its own subscription row is counted as 'free'.
+--          A Team seat without its own subscription row is counted as 'free';
+--          it still adds its own legitimate amount to the ceiling.
 --
 -- Depends: 0429 (the hook signature), 0430 (the absorbed and uncollected
 --          measures), 0182 (managed_usage_requests microUSD)
@@ -115,19 +128,31 @@ comment on function public.cogs_funding_class_breakdown(timestamptz, timestamptz
 
 create table public.managed_usage_plan_breakers (
   plan_tier text primary key check (plan_tier ~ '^(\*|[a-z][a-z0-9_]{0,31})$'),
-  expected_daily_microusd bigint not null check (expected_daily_microusd > 0),
+  trip_margin numeric not null check (trip_margin >= 1),
+  expected_share numeric not null check (expected_share > 0 and expected_share <= 1),
   alert_multiple numeric not null check (alert_multiple > 0),
-  trip_multiple numeric not null check (trip_multiple > 0),
   updated_at timestamptz not null default now(),
-  constraint managed_usage_plan_breakers_alert_before_trip check (alert_multiple <= trip_multiple)
+  constraint managed_usage_plan_breakers_alert_before_trip
+    check (expected_share * alert_multiple <= trip_margin)
 );
 
 comment on table public.managed_usage_plan_breakers is
-  'Per-plan daily spend breaker for paid managed usage: alert at expected x alert_multiple, refuse new work at expected x trip_multiple. The * row applies to plans without their own.';
+  'Multiples for the per-plan daily spend breaker. The ceiling is computed: what the plan''s accounts can legitimately spend today x trip_margin. Expected spend is that x expected_share; alert at expected x alert_multiple. The * row applies to plans without their own.';
 
 insert into public.managed_usage_plan_breakers
-  (plan_tier, expected_daily_microusd, alert_multiple, trip_multiple)
-values ('*', 5000000, 3, 5);
+  (plan_tier, trip_margin, expected_share, alert_multiple)
+values ('*', 1.5, 0.25, 2);
+
+create table public.managed_usage_plan_daily_accounts (
+  plan_tier text not null,
+  day date not null,
+  user_id text not null,
+  legitimate_microusd bigint not null check (legitimate_microusd >= 0),
+  primary key (plan_tier, day, user_id)
+);
+
+comment on table public.managed_usage_plan_daily_accounts is
+  'Each account that reserved on a plan in a UTC day, with the most it may legitimately spend that day; their sum is the breaker''s basis.';
 
 create table public.managed_usage_plan_daily_spend (
   plan_tier text not null,
@@ -171,6 +196,8 @@ alter table public.managed_usage_plan_daily_spend enable row level security;
 alter table public.managed_usage_plan_daily_spend force row level security;
 alter table public.managed_usage_plan_breaker_holds enable row level security;
 alter table public.managed_usage_plan_breaker_holds force row level security;
+alter table public.managed_usage_plan_daily_accounts enable row level security;
+alter table public.managed_usage_plan_daily_accounts force row level security;
 alter table public.managed_usage_plan_breaker_alerts enable row level security;
 alter table public.managed_usage_plan_breaker_alerts force row level security;
 
@@ -178,6 +205,7 @@ revoke all on public.managed_usage_plan_breakers from app_rls;
 revoke all on public.managed_usage_plan_daily_spend from app_rls;
 revoke all on public.managed_usage_plan_breaker_holds from app_rls;
 revoke all on public.managed_usage_plan_breaker_alerts from app_rls;
+revoke all on public.managed_usage_plan_daily_accounts from app_rls;
 
 create or replace function public.managed_usage_platform_admission_microusd(
   p_user_id text,
@@ -198,17 +226,40 @@ set search_path = public, pg_temp
 as $$
 declare
   v_claim text := public.current_app_user_id();
+  v_setting text := nullif(current_setting('agi.breaker_user_daily_max_microusd', true), '');
+  v_user_max bigint;
   v_plan text;
   v_breaker public.managed_usage_plan_breakers%rowtype;
   v_day date := (now() at time zone 'UTC')::date;
   v_spend public.managed_usage_plan_daily_spend%rowtype;
   v_amount bigint := greatest(0, coalesce(p_estimated_cost_microusd, 0));
+  v_accounts_sum bigint;
+  v_subscriptions bigint;
+  v_legitimate bigint;
   v_trip bigint;
   v_alert bigint;
 begin
   if v_claim is not null and v_claim <> '' and v_claim is distinct from p_user_id then
     raise exception using errcode = '42501', message = 'platform admission for another account';
   end if;
+
+  -- Customer-paid extra usage and top-ups: revenue covers them.
+  if p_is_overage or p_operation = 'extra_usage' then
+    return;
+  end if;
+
+  if v_setting is null then
+    return query select 'platform_daily_limit'::text, 'PLATFORM_BREAKER_UNCONFIGURED'::text;
+    return;
+  end if;
+  if v_setting = 'unbounded' then
+    return;
+  end if;
+  if v_setting !~ '^[0-9]{1,18}$' then
+    return query select 'platform_daily_limit'::text, 'PLATFORM_BREAKER_UNCONFIGURED'::text;
+    return;
+  end if;
+  v_user_max := v_setting::bigint;
 
   select subscription.plan_tier into v_plan
     from public.subscriptions subscription
@@ -226,8 +277,12 @@ begin
     return;
   end if;
 
-  v_trip := floor(v_breaker.expected_daily_microusd * v_breaker.trip_multiple)::bigint;
-  v_alert := floor(v_breaker.expected_daily_microusd * v_breaker.alert_multiple)::bigint;
+  insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, legitimate_microusd)
+  values (v_plan, v_day, p_user_id, v_user_max)
+  on conflict (plan_tier, day, user_id) do update
+    set legitimate_microusd = greatest(
+      managed_usage_plan_daily_accounts.legitimate_microusd, excluded.legitimate_microusd
+    );
 
   insert into public.managed_usage_plan_daily_spend (plan_tier, day)
   values (v_plan, v_day)
@@ -236,6 +291,17 @@ begin
     from public.managed_usage_plan_daily_spend
    where plan_tier = v_plan and day = v_day
    for update;
+
+  select coalesce(sum(account.legitimate_microusd), 0)::bigint into v_accounts_sum
+    from public.managed_usage_plan_daily_accounts account
+   where account.plan_tier = v_plan and account.day = v_day;
+  select count(*)::bigint into v_subscriptions
+    from public.subscriptions subscription
+   where subscription.plan_tier = v_plan
+     and subscription.status = any (array['active', 'trialing']);
+  v_legitimate := greatest(v_accounts_sum, v_subscriptions * v_user_max);
+  v_trip := floor(v_legitimate * v_breaker.trip_margin)::bigint;
+  v_alert := floor(v_legitimate * v_breaker.expected_share * v_breaker.alert_multiple)::bigint;
 
   if v_spend.committed_microusd + v_amount > v_trip then
     if not v_spend.tripped then
@@ -275,7 +341,7 @@ $$;
 comment on function public.managed_usage_platform_admission_microusd(
   text, text, uuid, text, bigint, boolean, boolean
 ) is
-  'Cross-account admission: the per-plan daily spend breaker (0442). Adds the estimate to the plan''s UTC-day counter under its row lock and refuses past expected x trip_multiple. Zero rows admit.';
+  'Cross-account admission: the per-plan daily spend breaker (0442). Refuses new non-overage work once the plan''s AGI-paid spend today would pass what its accounts can legitimately spend x trip_margin. Zero rows admit.';
 
 -- Replaces a finished request's counted estimates with its billed actual.
 create function public.managed_usage_plan_breaker_settle()
@@ -330,6 +396,15 @@ declare
     coalesce(new.provider_cost_cents, 0)::bigint * 10000
   );
 begin
+  if new.source_ref like 'managed\_usage:%' escape '\' and exists (
+    select 1 from public.managed_usage_requests request
+     where request.user_id = new.user_id
+       and request.is_overage
+       and new.source_ref = 'managed_usage:' || request.user_id || ':'
+                            || request.idempotency_key || ':' || request.request_hash
+  ) then
+    return null;
+  end if;
   if new.user_id is null or v_cost <= 0
     or (new.source_ref not like 'managed\_usage:%' escape '\'
         and new.source_ref not like 'absorbed\_managed\_usage:%' escape '\') then

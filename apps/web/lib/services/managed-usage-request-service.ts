@@ -17,6 +17,10 @@ import {
   getPlanWeeklyUsageCapMicrousd,
   type VersionedPlanTier,
 } from '@/lib/server/managed-usage-policy';
+import {
+  legitimateDailySpendMicrousd,
+  withPlanBreakerAllowance,
+} from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
 import {
@@ -858,10 +862,17 @@ export async function reserveManagedUsageRequest(
             flagshipWeekly: getPlanFlagshipWeeklyUsageCapMicrousd(allowance),
           },
         });
+  const breakerDailyMax =
+    caps === null ? 'unbounded' : legitimateDailySpendMicrousd(allowance, caps);
+  const bound = (sql: string, params: unknown[]) =>
+    withPlanBreakerAllowance(sql, params, breakerDailyMax);
+  const queryBound = (sql: string, params: unknown[]) => {
+    const wrapped = bound(sql, params);
+    return queryOne(input.db, wrapped.sql, wrapped.params);
+  };
   const row =
     artifactSubjectKey && artifactLimits
-      ? await queryOne(
-          input.db,
+      ? await queryBound(
           `select * from public.reserve_artifact_runtime_usage_microusd(
             $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
             $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean,
@@ -905,8 +916,7 @@ export async function reserveManagedUsageRequest(
               input.isFlagship,
             ],
           )
-        : await queryOne(
-            input.db,
+        : await queryBound(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
       $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
@@ -1062,9 +1072,16 @@ export async function reserveManagedUsageProviderStep(
     caps.flagshipWeekly,
     input.isFlagship,
   ];
+  const stepBound = (sql: string, params: unknown[]) => {
+    const wrapped = withPlanBreakerAllowance(
+      sql,
+      params,
+      legitimateDailySpendMicrousd(allowance, caps),
+    );
+    return queryOne(reservation.db, wrapped.sql, wrapped.params);
+  };
   const row = reservation.artifactSubjectKey
-    ? await queryOne(
-        reservation.db,
+    ? await stepBound(
         `select * from public.extend_artifact_runtime_usage_provider_step_microusd(
           $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
           $7::bigint, $8::bigint, $9::bigint, $10::boolean,
@@ -1077,8 +1094,7 @@ export async function reserveManagedUsageProviderStep(
           getArtifactRuntimeUsageLimits(allowance).capMicrousd,
         ],
       )
-    : await queryOne(
-        reservation.db,
+    : await stepBound(
         `select * from public.extend_managed_usage_request_provider_step_microusd(
           $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
           $7::bigint, $8::bigint, $9::bigint, $10::boolean

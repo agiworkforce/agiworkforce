@@ -18,6 +18,8 @@ vi.mock('@/lib/server/managed-usage-policy', () => ({
   getPlanSessionUsageCapMicrousd: vi.fn(() => 10_000_000_000),
   getPlanWeeklyUsageCapMicrousd: vi.fn(() => 10_000_000_000),
   getPlanFlagshipWeeklyUsageCapMicrousd: vi.fn(() => 10_000_000_000),
+  getPlanUsageBudgetMicrousd: vi.fn(() => 10_000_000_000),
+  isPlanUsageUncapped: vi.fn(() => false),
   getArtifactRuntimeUsageLimits: vi.fn(() => ({
     windowHours: 5,
     maxCalls: 200,

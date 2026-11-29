@@ -41,6 +41,8 @@ comment on function public.managed_usage_platform_admission_microusd(
 ) is
   'Cross-account admission (platform spend ceilings, circuit breakers) for a managed reservation or provider step, called under the per-user lock after the organization hook. Zero rows admit; a row with a non-null decision refuses with that decision and error code. Admits everything until its owner replaces the body.';
 
+alter table public.managed_usage_plan_daily_accounts disable row level security;
+drop table public.managed_usage_plan_daily_accounts;
 alter table public.managed_usage_plan_breaker_alerts disable row level security;
 drop table public.managed_usage_plan_breaker_alerts;
 alter table public.managed_usage_plan_breaker_holds disable row level security;
