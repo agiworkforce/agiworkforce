@@ -4,11 +4,7 @@ import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import {
-  isChatImageMimeType,
-  parseInteractiveCardDelta,
-  supportsManagedMediaImageEdit,
-} from '@agiworkforce/cloud-contracts';
+import { isChatImageMimeType, parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import {
   canUseBillingPlanCapability,
   EDIT_IMAGE_TOOL_NAME,
@@ -35,9 +31,9 @@ import {
   modelPolicyRefusalInit,
 } from '@/lib/services/model-policy-gate';
 import {
+  automaticImageModel,
   getDefaultProvider,
   IMAGE_ASPECT_RATIOS_BY_API,
-  isProviderAvailable,
   resolveImageCatalogModel,
   type ImageProvider,
 } from './image-generation-provider';
@@ -49,7 +45,6 @@ const IMAGE_TOOL_SURFACES: Readonly<Record<string, ManagedMediaSurface>> = {
   mobile: 'mobile',
   chrome: 'chrome',
 };
-const EDIT_PROVIDER: ImageProvider = 'openai';
 const MEDIA_ASSET_URL_PATTERN =
   /^\/api\/files\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const DATA_URL_BASE64_PATTERN = /^data:([^;,]+);base64,(.+)$/i;
@@ -99,8 +94,7 @@ const EditImageInputSchema = z.object({
 });
 
 function editCapableModel(): boolean {
-  if (!isProviderAvailable(EDIT_PROVIDER)) return false;
-  return supportsManagedMediaImageEdit(resolveImageCatalogModel(EDIT_PROVIDER)?.imageApi);
+  return automaticImageModel({ needsEdit: true }) !== null;
 }
 
 export function imageChatToolOffer(
@@ -254,6 +248,7 @@ async function runImagePipeline(
         operationId: operationId(context),
       }),
       modelPolicyRefusal: (model) => modelPolicyRefusal(context, model),
+      moderationContext: [context.userMessage],
     }),
   );
   const payload = (await response.json().catch(() => ({}))) as ImagePipelinePayload;
@@ -391,7 +386,6 @@ export async function executeImageChatTool(
       prompt,
       n: IMAGE_CHAT_TOOL_IMAGES_PER_CALL,
       operation: 'edit',
-      provider: EDIT_PROVIDER,
       source_image: source,
     };
   }

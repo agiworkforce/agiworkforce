@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat';
 import { getModels, isModelLive } from '@agiworkforce/types';
 import { MessageBubble } from './MessageBubble';
+
+beforeEach(() => {
+  useSettingsStore.setState({ showModelName: true });
+});
 type ScanModule0 = typeof import('@agiworkforce/unified-chat');
 
 vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
@@ -129,6 +134,27 @@ describe('MessageBubble timestamp (CLR-03)', () => {
     expect(chip).toHaveClass('group-hover:opacity-100');
     expect(chip).toHaveClass('group-focus-within:opacity-100');
     expect(chip).toHaveClass('pointer-coarse:opacity-100');
+  });
+
+  it('hides the model name under the reply by default and keeps it in the More menu', async () => {
+    useSettingsStore.setState({ showModelName: false });
+    const user = userEvent.setup();
+    render(
+      <MessageBubble message={{ ...message('assistant'), metadata: { model: SERVED_MODEL.id } }} />,
+    );
+
+    expect(screen.queryByTestId('message-answered-by')).toBeNull();
+    await user.click(screen.getByLabelText('More message actions'));
+    expect(screen.getByText(SERVED_LABEL)).toBeInTheDocument();
+  });
+
+  it('shows the model name under the reply once the preference is on', () => {
+    useSettingsStore.setState({ showModelName: true });
+    render(
+      <MessageBubble message={{ ...message('assistant'), metadata: { model: SERVED_MODEL.id } }} />,
+    );
+
+    expect(screen.getByTestId('message-answered-by')).toHaveTextContent(SERVED_LABEL);
   });
 
   it('claims no model on a user turn or on an unresolved Auto turn', () => {

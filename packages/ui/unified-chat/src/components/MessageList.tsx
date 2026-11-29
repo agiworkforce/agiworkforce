@@ -19,6 +19,8 @@ interface MessageListProps {
   onArtifactClick?: (artifact: Artifact) => void;
   artifactProjections?: ReadonlyMap<string, MessageArtifactProjection> | null;
   showProvenanceFooter?: boolean;
+  /** The account preference "Show model name under responses"; off by default. */
+  showModelName?: boolean;
   onContinueGeneration?: (assistantMessageId: string) => void;
   onRegenerateMessage?: (assistantMessageId: string) => void;
   onToolApprove?: (messageId: string, toolCallId: string) => void;
@@ -46,6 +48,7 @@ export function MessageList({
   onArtifactClick,
   artifactProjections,
   showProvenanceFooter = true,
+  showModelName = false,
   onContinueGeneration,
   onRegenerateMessage,
   onToolApprove,
@@ -184,7 +187,11 @@ export function MessageList({
                     actionSlots={compaction ? compactedMessageActions : messageActions}
                   />
                   {showProvenanceFooter && msg.role === 'assistant' && !msg.isStreaming && (
-                    <ProvenanceFooter message={msg} onPinModel={handlePinModel} />
+                    <ProvenanceFooter
+                      message={msg}
+                      onPinModel={handlePinModel}
+                      showModelName={showModelName}
+                    />
                   )}
                 </div>
               </div>

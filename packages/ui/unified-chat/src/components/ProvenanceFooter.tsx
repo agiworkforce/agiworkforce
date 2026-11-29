@@ -12,6 +12,12 @@ export interface ProvenanceFooterProps {
   /** The model the conversation is pinned to, for the escalation receipt. */
   conversationModelId?: string | null;
   onPinModel?: (routing: MessageRouting) => void;
+  /**
+   * The account preference "Show model name under responses". Off hides the
+   * model, provider and Auto routing lines; the escalation receipt is a notice
+   * about a change and shows either way.
+   */
+  showModelName?: boolean;
 }
 
 function formatRelativeTime(iso: string): string | null {
@@ -32,14 +38,17 @@ export function ProvenanceFooter({
   message,
   conversationModelId,
   onPinModel,
+  showModelName = false,
 }: ProvenanceFooterProps) {
   const { plural } = useUiTranslation('chat');
   const parts = useMemo(() => {
     const out: string[] = [];
-    const modelLabel = getModelPresentationLabel(message.model);
-    if (modelLabel) out.push(modelLabel);
-    if (message.provider && message.provider !== message.model) {
-      out.push(String(message.provider));
+    if (showModelName) {
+      const modelLabel = getModelPresentationLabel(message.model);
+      if (modelLabel) out.push(modelLabel);
+      if (message.provider && message.provider !== message.model) {
+        out.push(String(message.provider));
+      }
     }
     const toolCount = message.toolCalls?.length ?? 0;
     if (toolCount > 0) {
@@ -63,6 +72,7 @@ export function ProvenanceFooter({
     return out;
   }, [
     plural,
+    showModelName,
     message.model,
     message.provider,
     message.toolCalls,
@@ -71,7 +81,7 @@ export function ProvenanceFooter({
   ]);
 
   const routing = message.routing;
-  const isAuto = routing?.source === 'auto';
+  const isAuto = showModelName && routing?.source === 'auto';
   const metadata = message.metadata as
     { movedFromModel?: string; movedReason?: string } | undefined;
   const escalation = resolveModelEscalation({

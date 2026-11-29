@@ -4,6 +4,12 @@
   "verificationLog": [
     {
       "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-image-models",
+      "status": "ADDITION",
+      "notes": "On the owner's request to offer the new image functionality where the Image API supports it, the two GPT Image 2.6 rows now offer quality xhigh and max (the guide's cost calculator, read 2026-11-28, gives 3,122 / 2,459 / 2,459 output tokens for xhigh and 7,024 / 5,488 / 5,488 for max at 1024x1024, 1536x1024 and 1024x1536) and the complexity setting (no fee), alongside low, medium and high and the transparent background already offered. SVG, GIF, markup-guided edits, custom sizes and partial images stay declared but not offered, with the reason for each in agiOffers.notOfferedReasons: SVG and GIF have no published hard cost bound, and markup needs persistence plumbing that is not built. The Responses tool path stays undeclared. No provider call was made."
+    },
+    {
+      "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-gpt-roster",
       "status": "ADDITION",
       "notes": "Added gpt-6.2-astra and gpt-6.1-terra, which developers.openai.com/api/docs/models/all lists beside GPT-6.2 Sol and GPT-6 Luna as the current flagship models; the page lists no newer Luna or Terra, and OpenRouter's public model list carries openai/gpt-6.2-astra and openai/gpt-6.1-terra at the same prices. Prices, limits, tools and modalities are read from each model page on 2026-11-28 and recorded in the rows' pricingNote. Both rows are registered and listed as coming_soon, are in no tier list, family slot or routing slot, and nothing was retired: GPT-6 Astra keeps the openai/gpt-frontier slot until the replacement has been verified in the app, then the slot can move through the family tool. GPT-6.1 Sol and GPT-6 Sol are not added. Carried from GPT-6 Astra and not read for 6.2 Astra: the five reasoning levels and the 1,024-token cache minimum. Terra's Pro plan floor is a proposal. No provider call was made."
@@ -2757,7 +2763,9 @@
           "outputTokensByQualityAndSize": {
             "low": { "1024x1024": 823, "1536x1024": 664, "1024x1536": 664 },
             "medium": { "1024x1024": 1449, "1536x1024": 1132, "1024x1536": 1132 },
-            "high": { "1024x1024": 1756, "1536x1024": 1372, "1024x1536": 1372 }
+            "high": { "1024x1024": 1756, "1536x1024": 1372, "1024x1536": 1372 },
+            "xhigh": { "1024x1024": 3122, "1536x1024": 2459, "1024x1536": 2459 },
+            "max": { "1024x1024": 7024, "1536x1024": 5488, "1024x1536": 5488 }
           },
           "outputTokensSource": "https://developers.openai.com/api/docs/guides/image-generation#calculating-costs (the page's cost calculator for GPT-Image-2.6, read 2026-11-28; Sunburst and Flare share one table there and the page says token counts can differ by model)",
           "inputAllowance": {
@@ -2867,26 +2875,39 @@
           }
         },
         "agiOffers": {
-          "path": "imageApiGenerations and imageApiEdits",
+          "path": "imageApiGenerations and imageApiEdits (Image API only)",
           "sizes": ["1024x1024", "1536x1024", "1024x1536"],
-          "quality": ["low", "medium", "high"],
-          "qualityByRequest": { "standard": "medium", "hd": "high" },
+          "quality": ["low", "medium", "high", "xhigh", "max"],
+          "qualityByRequest": {
+            "standard": "medium",
+            "hd": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          },
           "background": ["transparent"],
           "outputFormats": ["png"],
           "maxN": 4,
           "notOffered": [
-            "xhigh",
-            "max",
             "custom sizes",
             "svg",
             "gif",
-            "complexity",
-            "markup",
+            "markup-guided edits",
             "partial images",
             "moderation low",
             "responses tool"
           ],
-          "reason": "Each offered combination has a published output-token count, so its provider cost is bounded before the call; the rest wait for a billing record that measures them."
+          "reason": "Offered: each combination has a published output-token count for its quality at the three preset sizes, so the worst case of a request (dearest size for the quality, n of 4, the edit input allowance for every input image) is held before the call.",
+          "complexity": ["low", "medium", "high"],
+          "complexityBasis": "Complexity has no separate fee (image generation guide). Token counts are the calculator's, which is computed at the default (high) complexity; a lower setting is priced at that same count as a ceiling, since OpenAI publishes no per-complexity count.",
+          "notOfferedReasons": {
+            "svg": "The hard bound is missing: SVG is billed at the image model's rate for its reference image plus an authoring model's tokens, and OpenAI names neither the authoring model nor a token cap, so no worst case can be held.",
+            "gif": "The hard bound is missing: OpenAI publishes no per-frame token count and says only that frame count, frame size and animation count must fit a total request pixel budget it does not state.",
+            "markup-guided edits": "Cost is bounded (the markup layer is one more input image in the edit allowance) but the request needs a persisted markup asset, request hash and retry plumbing across the web route, the job plan and mobile, which is not built.",
+            "custom sizes": "Output-token counts are published only for the three preset sizes in the calculator reading; larger sizes cost more (4K high is 3,336 tokens, 2048x2048 max is 14,272) and are not in the cost table.",
+            "partial images": "Each adds 100 output tokens, which is bounded, but nothing in the product streams images yet.",
+            "moderation low": "Not a cost item; left to the owner's policy.",
+            "responses tool": "Undeclared for 2.6: OpenAI's tool guide names no 2.6 model."
+          }
         }
       },
       "pricingNote": "OpenAI lists GPT Image 2.6 Sunburst at $5.00 text input ($1.25 cached) and $8.00 image input ($2.00 cached) per 1M tokens and $30.00 image output per 1M tokens; text output is not billed. This entry carries the image row, as the earlier GPT Image entries do. Cached input applies to the Responses image_generation tool only, not to direct Image API calls. Complexity, markup-guided edits, SVG and GIF output add no fee. SVG is billed at the image model's rate for its reference image plus the authoring model's tokens. Each partial image adds 100 image output tokens. Output tokens per quality and size come from the page's cost calculator and are recorded in imageGeneration.pricing. The model page lists the Image generation (v1/images/generations) and Image edit (v1/images/edits) endpoints and no Batch. Released 2026-11-04. Verified against https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst, https://developers.openai.com/api/docs/guides/image-generation and https://developers.openai.com/api/docs/pricing, retrieved 2026-11-28; no provider call was made.",
@@ -2949,7 +2970,9 @@
           "outputTokensByQualityAndSize": {
             "low": { "1024x1024": 823, "1536x1024": 664, "1024x1536": 664 },
             "medium": { "1024x1024": 1449, "1536x1024": 1132, "1024x1536": 1132 },
-            "high": { "1024x1024": 1756, "1536x1024": 1372, "1024x1536": 1372 }
+            "high": { "1024x1024": 1756, "1536x1024": 1372, "1024x1536": 1372 },
+            "xhigh": { "1024x1024": 3122, "1536x1024": 2459, "1024x1536": 2459 },
+            "max": { "1024x1024": 7024, "1536x1024": 5488, "1024x1536": 5488 }
           },
           "outputTokensSource": "https://developers.openai.com/api/docs/guides/image-generation#calculating-costs (the page's cost calculator for GPT-Image-2.6, read 2026-11-28; Sunburst and Flare share one table there and the page says token counts can differ by model)",
           "inputAllowance": {
@@ -3059,26 +3082,39 @@
           }
         },
         "agiOffers": {
-          "path": "imageApiGenerations and imageApiEdits",
+          "path": "imageApiGenerations and imageApiEdits (Image API only)",
           "sizes": ["1024x1024", "1536x1024", "1024x1536"],
-          "quality": ["low", "medium", "high"],
-          "qualityByRequest": { "standard": "medium", "hd": "high" },
+          "quality": ["low", "medium", "high", "xhigh", "max"],
+          "qualityByRequest": {
+            "standard": "medium",
+            "hd": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          },
           "background": ["transparent"],
           "outputFormats": ["png"],
           "maxN": 4,
           "notOffered": [
-            "xhigh",
-            "max",
             "custom sizes",
             "svg",
             "gif",
-            "complexity",
-            "markup",
+            "markup-guided edits",
             "partial images",
             "moderation low",
             "responses tool"
           ],
-          "reason": "Each offered combination has a published output-token count, so its provider cost is bounded before the call; the rest wait for a billing record that measures them."
+          "reason": "Offered: each combination has a published output-token count for its quality at the three preset sizes, so the worst case of a request (dearest size for the quality, n of 4, the edit input allowance for every input image) is held before the call.",
+          "complexity": ["low", "medium", "high"],
+          "complexityBasis": "Complexity has no separate fee (image generation guide). Token counts are the calculator's, which is computed at the default (high) complexity; a lower setting is priced at that same count as a ceiling, since OpenAI publishes no per-complexity count.",
+          "notOfferedReasons": {
+            "svg": "The hard bound is missing: SVG is billed at the image model's rate for its reference image plus an authoring model's tokens, and OpenAI names neither the authoring model nor a token cap, so no worst case can be held.",
+            "gif": "The hard bound is missing: OpenAI publishes no per-frame token count and says only that frame count, frame size and animation count must fit a total request pixel budget it does not state.",
+            "markup-guided edits": "Cost is bounded (the markup layer is one more input image in the edit allowance) but the request needs a persisted markup asset, request hash and retry plumbing across the web route, the job plan and mobile, which is not built.",
+            "custom sizes": "Output-token counts are published only for the three preset sizes in the calculator reading; larger sizes cost more (4K high is 3,336 tokens, 2048x2048 max is 14,272) and are not in the cost table.",
+            "partial images": "Each adds 100 output tokens, which is bounded, but nothing in the product streams images yet.",
+            "moderation low": "Not a cost item; left to the owner's policy.",
+            "responses tool": "Undeclared for 2.6: OpenAI's tool guide names no 2.6 model."
+          }
         }
       },
       "pricingNote": "OpenAI lists GPT Image 2.6 Flare at $5.00 text input ($1.25 cached) and $8.00 image input ($2.00 cached) per 1M tokens and $30.00 image output per 1M tokens; text output is not billed. This entry carries the image row, as the earlier GPT Image entries do. Cached input applies to the Responses image_generation tool only, not to direct Image API calls. Complexity, markup-guided edits, SVG and GIF output add no fee. SVG is billed at the image model's rate for its reference image plus the authoring model's tokens. Each partial image adds 100 image output tokens. Output tokens per quality and size come from the page's cost calculator and are recorded in imageGeneration.pricing. The model page lists the Image generation (v1/images/generations) and Image edit (v1/images/edits) endpoints and no Batch. Released 2026-11-04. Verified against https://developers.openai.com/api/docs/models/gpt-image-2.6-flare, https://developers.openai.com/api/docs/guides/image-generation and https://developers.openai.com/api/docs/pricing, retrieved 2026-11-28; no provider call was made.",

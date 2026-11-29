@@ -41,6 +41,7 @@ export * from './visual-session-capture';
 
 export * from './time-focus';
 export * from './model-favourites';
+export * from './display-preferences';
 export * from './tool-approval-policy';
 export * from './routing-profile-choice';
 export * from './fast-mode';

@@ -34,6 +34,7 @@ import { MessageLimitCard, readMessagePaywall } from './MessageLimitCard';
 import { artifactDownloadFile } from '../lib/artifact-download';
 import { getStreamErrorNotice } from '../lib/continue-generation';
 import { useHostBridge } from '../lib/hostBridge';
+import { getModelPresentationLabel } from '../lib/modelInfo';
 import { collectTurnCitations } from '../lib/turnCitations';
 import type {
   ChatMessage,
@@ -992,6 +993,16 @@ export function MessageBubble({
           messageId={message.id}
           content={message.content}
           model={message.model}
+          {...(message.role === 'assistant' && message.model
+            ? {
+                details: [
+                  getModelPresentationLabel(message.model),
+                  message.provider && message.provider !== message.model ? message.provider : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }
+            : {})}
           onRetry={onRetry}
           slots={actionSlots}
         />

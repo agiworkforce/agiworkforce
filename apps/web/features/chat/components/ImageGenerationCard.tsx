@@ -35,7 +35,9 @@ import {
 } from '../lib/imageGenerationOptions';
 import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-availability';
 import { useChatStore, type ImageVersion } from '@shared/stores/web-chat-store';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { RegionSelector } from './RegionSelector';
+import { ImageLightbox } from './ImageLightbox';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { toast } from 'sonner';
@@ -93,6 +95,9 @@ const IMAGE_EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
   'image/png': 'png',
   'image/webp': 'webp',
 };
+
+const TRANSPARENCY_CHECKERBOARD_CLASS =
+  'bg-[conic-gradient(var(--chat-surface-hover)_25%,var(--chat-surface-base)_0_50%,var(--chat-surface-hover)_0_75%,var(--chat-surface-base)_0)] bg-[length:16px_16px]';
 
 export function imageDownloadFilename(filenameBase: string, mimeType: string): string {
   const extension = IMAGE_EXTENSION_BY_MIME[mimeType.toLowerCase()] ?? 'img';
@@ -920,6 +925,7 @@ interface ResultCardProps {
   aspectRatio?: ImageAspectRatio;
   version?: { index: number; total: number; onPrevious: () => void; onNext: () => void };
   onEdit?: () => void;
+  onExpand?: () => void;
   onShare: () => void;
   onKeep?: () => void;
 }
@@ -931,11 +937,18 @@ function ResultCard({
   aspectRatio,
   version,
   onEdit,
+  onExpand,
   onShare,
   onKeep,
 }: ResultCardProps) {
   const { t } = useUiTranslation('chat');
   const modelLabel = getImageModelLabel(modelId);
+  const showModelName = useSettingsStore((state) => state.showModelName);
+  const ratioText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : null;
+  const captionText =
+    modelLabel && showModelName
+      ? `Generated with ${modelLabel}${ratioText ? ` · ${ratioText}` : ''}`
+      : ratioText;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const [loadedImage, setLoadedImage] = useState<string | null>(null);
   const imgError = failedImage === imageUrl;
@@ -1021,19 +1034,32 @@ function ResultCard({
             ) : null}
           </div>
         ) : (
-          <img
-            key={`${imageUrl}-${imgAttempt}`}
-            ref={imageRef}
-            src={imageUrl}
-            alt={prompt}
-            className="w-full object-contain"
-            style={{ maxHeight: 420 }}
-            onLoad={() => setLoadedImage(imageUrl)}
-            onError={() => {
-              setFailedImage(imageUrl);
-              setLoadedImage(null);
-            }}
-          />
+          <button
+            type="button"
+            className={cn(
+              'block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              // A transparent image shows the checkerboard image tools use; an
+              // opaque one covers it completely.
+              imgLoaded && TRANSPARENCY_CHECKERBOARD_CLASS,
+            )}
+            onClick={onExpand}
+            disabled={!onExpand || !imgLoaded}
+            aria-label="Open image"
+          >
+            <img
+              key={`${imageUrl}-${imgAttempt}`}
+              ref={imageRef}
+              src={imageUrl}
+              alt={prompt}
+              className="w-full object-contain"
+              style={{ maxHeight: 420 }}
+              onLoad={() => setLoadedImage(imageUrl)}
+              onError={() => {
+                setFailedImage(imageUrl);
+                setLoadedImage(null);
+              }}
+            />
+          </button>
         )}
 
         {!imgError && !imgLoaded ? (
@@ -1107,6 +1133,14 @@ function ResultCard({
               aria-label="More actions"
               className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border/60 bg-popover/95 p-1 shadow-e4 backdrop-blur-xl"
             >
+              {modelLabel && (
+                <p
+                  data-testid="image-model-details"
+                  className="truncate px-3 py-1.5 text-caption text-muted-foreground"
+                >
+                  {`Made with ${modelLabel}`}
+                </p>
+              )}
               <button
                 type="button"
                 role="menuitem"
@@ -1192,9 +1226,9 @@ function ResultCard({
           </div>
         )}
 
-        {modelLabel && (
+        {captionText && (
           <span className="ms-auto truncate pe-1 text-caption text-muted-foreground">
-            {`Generated with ${modelLabel}${aspectRatio && aspectRatio !== 'auto' ? ` · ${aspectRatio}` : ''}`}
+            {captionText}
           </span>
         )}
       </div>
@@ -1214,6 +1248,7 @@ export function ImageGenerationCard({
 }: ImageGenerationCardProps) {
   const aspectRatio = requestedAspectRatio ?? '1:1';
   const [showEdit, setShowEdit] = useState(false);
+  const [showLightbox, setShowLightbox] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [keptAssetId, setKeptAssetId] = useState<string | null>(null);
   const inTemporaryChat = useChatStore((state) => {
@@ -1356,6 +1391,7 @@ export function ImageGenerationCard({
             }
           : {})}
         {...(onRegenerate ? { onEdit: () => setShowEdit(true) } : {})}
+        onExpand={() => setShowLightbox(true)}
         onShare={() => setShowShare(true)}
         {...(selectedKeepableAssetId
           ? {
@@ -1374,6 +1410,21 @@ export function ImageGenerationCard({
             }
           : {})}
       />
+
+      {showLightbox && (
+        <ImageLightbox
+          images={[{ src: selectedUrl, alt: selectedPrompt }]}
+          onClose={() => setShowLightbox(false)}
+          {...(onRegenerate
+            ? {
+                onEdit: () => {
+                  setShowLightbox(false);
+                  setShowEdit(true);
+                },
+              }
+            : {})}
+        />
+      )}
 
       {showEdit && (
         <EditPanel

@@ -34,6 +34,7 @@ import {
   resolveProductAnalyticsSurface,
   trackProductAnalyticsEvent,
 } from '@/lib/server/product-analytics';
+import { downloadFilename } from '@/lib/server/download-filename';
 import {
   aiGeneratedHeaders,
   hasAiGeneratedProvenance,
@@ -51,11 +52,6 @@ const CHAT_ATTACHMENT_SOURCE = 'chat-attachment';
 const PDF_PREVIEW_TOO_LARGE_MESSAGE = 'This PDF is too large to preview. Download it to open it.';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function safeFilename(name: unknown): string {
-  const raw = typeof name === 'string' && name.trim() ? name.trim() : 'file';
-  return raw.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(0, 128);
-}
 
 function parseSingleByteRange(
   header: string | null,
@@ -123,6 +119,10 @@ function previewTooLarge(): NextResponse {
 }
 
 interface StoredChatFile {
+  id: string;
+  kind: string;
+  mimeType: string;
+  createdAt?: string | null;
   userId: string;
   byteSize: number | null;
   storagePathname: string | null;
@@ -174,7 +174,7 @@ async function redirectToLargeChatFile(
   }
   const url = await getPresignedPrivateDownloadUrl({
     key: asset.storagePathname,
-    fileName: safeFilename(asset.metadata['filename']),
+    fileName: downloadFilename(asset),
     expiresInSeconds: LARGE_FILE_REDIRECT_TTL_SECONDS,
     contentType: LARGE_FILE_DOWNLOAD_CONTENT_TYPE,
   });
@@ -242,7 +242,7 @@ async function handleGetFile(request: NextRequest, context: RouteContext): Promi
     throw createError.notFound('File bytes are not available');
   }
 
-  const filename = safeFilename(asset.metadata['filename']);
+  const filename = downloadFilename(asset);
   const spendsAllowance = downloadSpendsAllowance(asset, userId);
 
   const claim = asset.metadata['aiAct'];

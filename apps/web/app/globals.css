@@ -1848,6 +1848,29 @@ html[data-contrast='more'] *:focus-visible {
   /* No consent inset here on purpose: the /chat shell already ends at
      `--agi-consent-inset`, so adding it again would double the gap. */
   padding-bottom: 1rem;
+
+  /* The card's side padding is the one token. The row under the card insets by
+     it plus the card border, so the Project icon starts where the + icon starts
+     and the approvals chevron ends where the send button ends, at every width
+     and in the empty state. A trailing control keeps its own side padding
+     inside its box, so the row's end offset takes that back out. */
+  --chat-composer-pad-x: 0.375rem;
+  --chat-composer-border-width: 1px;
+  --chat-composer-control-pad-x: 0.5rem;
+  --chat-composer-inset-x: calc(var(--chat-composer-pad-x) + var(--chat-composer-border-width));
+  --chat-composer-trailing-offset: calc(
+    var(--chat-composer-inset-x) - var(--chat-composer-control-pad-x)
+  );
+}
+
+.chat-composer-container[data-composer-empty='true'] {
+  --chat-composer-pad-x: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .chat-composer-container[data-composer-empty='true'] {
+    --chat-composer-pad-x: 1.25rem;
+  }
 }
 
 /* ─── Print ─────────────────────────────────────────────────────────────────

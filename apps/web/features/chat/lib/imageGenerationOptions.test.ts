@@ -38,3 +38,16 @@ describe('selectEditCapableImageModel', () => {
     ).toBeUndefined();
   });
 });
+
+describe('resolveImageGenerationRequestOptions without an explicit model', () => {
+  it('keeps the edit and its source image so the server edits instead of redrawing', async () => {
+    const { resolveImageGenerationRequestOptions, IMAGE_MODEL_AUTOMATIC } =
+      await import('./imageGenerationOptions');
+    const resolved = resolveImageGenerationRequestOptions('auto', IMAGE_MODEL_AUTOMATIC, {
+      operation: 'edit',
+      sourceImageBase64: 'c291cmNl',
+    });
+    expect(resolved).toMatchObject({ operation: 'edit', sourceImageBase64: 'c291cmNl' });
+    expect(resolved).not.toHaveProperty('model');
+  });
+});

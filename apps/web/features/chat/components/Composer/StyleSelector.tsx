@@ -193,10 +193,11 @@ export function StyleSelector() {
             : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
         )}
         aria-label="Response style"
+        title={isActive ? `Response style: ${activeLabel}` : 'Response style'}
         aria-expanded={open}
       >
         <Palette className="h-4 w-4" />
-        <span className="hidden sm:inline @max-[44rem]:hidden">
+        <span className="@max-md/composer:hidden">
           {!isActive ? t('composer.style', { defaultValue: 'Style' }) : activeLabel}
         </span>
       </button>
