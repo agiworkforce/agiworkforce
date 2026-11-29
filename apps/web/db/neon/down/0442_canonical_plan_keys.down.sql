@@ -8,6 +8,8 @@
 
 begin;
 
+set local row_security = off;
+
 alter table public.subscriptions
   drop constraint if exists subscriptions_plan_tier_check,
   add constraint subscriptions_plan_tier_check
