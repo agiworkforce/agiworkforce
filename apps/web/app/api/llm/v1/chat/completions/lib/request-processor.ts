@@ -645,6 +645,11 @@ import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
 import {
+  KILL_SWITCHES_UNVERIFIABLE,
+  readInferenceKillSwitches,
+  type InferenceSwitchedOff,
+} from '@/lib/feature-flags/inference-kill-switches';
+import {
   FAST_MODE_CAPABILITY,
   WORK_CAPABILITY,
   platformCapabilitiesOf,
@@ -2115,6 +2120,12 @@ export type ProcessedRequest = {
   modelPolicy?: ModelAccessPolicy | null;
   zeroDataRetentionOnly?: boolean;
   noTrainingOnly?: boolean;
+  /**
+   * What an operator had switched off for this turn's subject when it was
+   * admitted. Every failover hop is judged against it and against the global
+   * switches the instance holds at that hop.
+   */
+  switchedOff?: InferenceSwitchedOff;
   /** Every per-account routing rule this turn read, for the calls that follow it. */
   routingPolicy?: ManagedCloudPolicySnapshot;
   /** Eligibility and subject facts for any semantic decision this turn schedules. */
@@ -5470,6 +5481,7 @@ async function processAdmittedRequest(
     userRoutingPreferences,
     rolloutInputs,
     workspaceRegion,
+    killSwitches,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
       resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
@@ -5503,11 +5515,27 @@ async function processAdmittedRequest(
       scopedDbPromise.then((scoped) =>
         scoped.organizationId ? readOrganizationRegion(scoped.db, scoped.organizationId) : null,
       ),
+      scopedDbPromise.then((scoped) =>
+        readInferenceKillSwitches(
+          buildFlagSubject(request, {
+            userId,
+            workspaceId: scoped.organizationId,
+            role: null,
+            plan: subscription.plan_tier,
+            surface: chatSurface,
+          }),
+          routeResolutionNowMs,
+        ),
+      ),
     ]),
   );
   if (!workspaceModelPolicyRead.readable) {
     return { ok: false, response: modelPolicyDenialResponse(MODEL_POLICY_UNAVAILABLE) };
   }
+  if (killSwitches.status === 'unverifiable') {
+    return { ok: false, response: modelPolicyDenialResponse(KILL_SWITCHES_UNVERIFIABLE) };
+  }
+  const switchedOff: InferenceSwitchedOff = killSwitches.switchedOff;
   const workspaceModelPolicy = workspaceModelPolicyRead.policy;
   const trainingOptOut = await trainingOptOutPromise;
   const managedProviderIds = listAvailableManagedProviderIds();
@@ -5604,6 +5632,7 @@ async function processAdmittedRequest(
         residencyRegion,
         ownership.selectedRouteId,
         trainingOptOut,
+        switchedOff,
       ),
       routeResolutionNowMs,
     );
@@ -5643,6 +5672,7 @@ async function processAdmittedRequest(
         rolloutInputs,
         residencyRegion,
         trainingOptOut,
+        switchedOff,
       )
     : null;
   const freeLaneNowMs = Date.now();
@@ -7970,6 +8000,7 @@ async function processAdmittedRequest(
     // is outside the plan above and must answer to this same snapshot.
     modelPolicy: workspaceModelPolicy,
     ...(trainingOptOut ? { noTrainingOnly: true } : {}),
+    switchedOff,
     routingPolicy,
     subscriptionTier: subscription.plan_tier,
     routePlanId: buildInterimRoutePlanId(routeDecision),

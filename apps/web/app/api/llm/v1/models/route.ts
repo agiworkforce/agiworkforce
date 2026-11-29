@@ -129,13 +129,15 @@ interface VisibleModels {
 
 /**
  * A model is served only while its own switch and at least one of its routes'
- * provider switches are open. Both are flags, so taking a model or a whole
- * provider out of every client's picker is a flip an operator makes here, not a
- * catalogue edit followed by a release of six surfaces.
+ * route and provider switches are open. All are flags, so taking a model, a
+ * route or a whole provider out of every client's picker is a flip an operator
+ * makes here, not a catalogue edit followed by a release of six surfaces.
  */
 function killSwitchClosedFor(entry: CatalogueEntry, gate: KillSwitchGate): boolean {
   if (!gate.modelAllowed(entry.id)) return true;
-  return entry.routes.every((route) => !gate.providerAllowed(route.provider));
+  return entry.routes.every(
+    (route) => !gate.providerAllowed(route.provider) || !gate.routeAllowed(route.routeId),
+  );
 }
 
 async function getVisibleModelsForTier(

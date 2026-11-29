@@ -80,6 +80,24 @@ vi.mock('next/headers', () => ({
 
 vi.mock('server-only', () => ({}));
 
+// The inference kill switches fail closed: an instance that has never read the
+// flag store refuses every model call, and the database above is unreachable
+// by design. Every other test therefore reads "nothing is switched off", which
+// is what an empty store answers. A test of the switches themselves calls
+// `vi.unmock('@/lib/feature-flags/inference-kill-switches')`.
+vi.mock('@/lib/feature-flags/inference-kill-switches', async () => {
+  const actual = await vi.importActual<
+    typeof import('@/lib/feature-flags/inference-kill-switches')
+  >('@/lib/feature-flags/inference-kill-switches');
+  return {
+    ...actual,
+    readInferenceKillSwitches: vi.fn(async () => ({
+      status: 'read',
+      switchedOff: { modelKeys: [], providers: [], routeIds: [] },
+    })),
+  };
+});
+
 vi.mock('@/lib/csrf', async () => {
   const actual = await vi.importActual<typeof import('@/lib/csrf')>('@/lib/csrf');
   return {

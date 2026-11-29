@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockBuildCatalogueEntries = vi.fn();
 const mockScopedDb = vi.fn();
 
+type ModelCatalogueModule = typeof import('@/lib/server/model-catalogue');
+
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn().mockResolvedValue(null) }));
 vi.mock('@/lib/rate-limit-headers', () => ({
   withAdmittedRateLimitHeaders: (handler: unknown) => handler,
@@ -31,13 +33,17 @@ vi.mock('@/lib/server/provider-training-opt-out', () => ({
 }));
 vi.mock('@/lib/feature-flags/capability-gate', () => ({
   readKillSwitchGate: () =>
-    Promise.resolve({ modelAllowed: () => true, providerAllowed: () => true }),
+    Promise.resolve({
+      modelAllowed: () => true,
+      providerAllowed: () => true,
+      routeAllowed: () => true,
+    }),
 }));
 vi.mock('@/lib/feature-flags/flag-evaluation-service', () => ({
   buildFlagSubject: () => ({}),
 }));
 vi.mock('@/lib/server/model-catalogue', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/model-catalogue')>()),
+  ...(await importOriginal<ModelCatalogueModule>()),
   buildCatalogueEntries: (...args: unknown[]) => mockBuildCatalogueEntries(...args),
 }));
 

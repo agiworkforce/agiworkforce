@@ -269,6 +269,7 @@ export type {
   RoutingTrustMode,
   SelectedAutoRoute,
   ShadowMirror,
+  SwitchedOffSubjects,
   UnavailableAutoRoute,
 } from './auto';
 export {

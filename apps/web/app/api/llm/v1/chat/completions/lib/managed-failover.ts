@@ -73,6 +73,10 @@ import { toProviderApiModelId } from '@agiworkforce/provider-protocol';
 import { logger } from '@/lib/logger';
 import { nextFreeLaneRoute } from '@/lib/services/free-lane/plan';
 import { evaluateModelAccess, type ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import {
+  isSwitchedOff,
+  rereadInferenceKillSwitches,
+} from '@/lib/feature-flags/inference-kill-switches';
 import { modelKeepsInputsOutOfTraining } from '@/lib/server/provider-training-opt-out';
 import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import { nativeSearchToolName } from '@/lib/web-search/required-search';
@@ -534,6 +538,22 @@ export function createFailoverPlan(
   const hopMayTrain = (model: string, provider: string): boolean =>
     processed.noTrainingOnly === true &&
     !(modelKeepsInputsOutOfTraining(model) && providerKeepsInputsOutOfTraining(provider));
+  // Judged at the hop, not at plan time: the turn's own read plus every switch
+  // closed for everyone since, so an operator's switch stops the next attempt.
+  const hopSwitchedOff = (candidate: {
+    modelKey: string;
+    provider: string;
+    routeId?: string | null;
+  }): boolean => {
+    if (!isSwitchedOff(rereadInferenceKillSwitches(processed.switchedOff), candidate)) {
+      return false;
+    }
+    logger.warn(
+      { requestId: processed.requestId, ...candidate },
+      'Managed failover candidate skipped: an operator switched it off',
+    );
+    return true;
+  };
 
   const nextAdmissibleCandidate = (): FailoverAttempt | null => {
     while (remaining.length > 0) {
@@ -612,6 +632,9 @@ export function createFailoverPlan(
           { requestId: processed.requestId, model: candidate, tier },
           'Managed failover candidate skipped: admission re-check failed',
         );
+        continue;
+      }
+      if (hopSwitchedOff({ modelKey: candidate, provider, routeId: planned.routeId ?? null })) {
         continue;
       }
       if (hopMayTrain(candidate, provider)) {
@@ -708,6 +731,15 @@ export function createFailoverPlan(
         );
         continue;
       }
+      if (
+        hopSwitchedOff({
+          modelKey: route.modelKey,
+          provider: route.provider,
+          routeId: route.routeId,
+        })
+      ) {
+        continue;
+      }
       if (hopMayTrain(route.modelKey, route.provider)) {
         logger.warn(
           { requestId: processed.requestId, routeId: route.routeId, provider: route.provider },
@@ -770,7 +802,12 @@ export function createFailoverPlan(
         modelKey: latestView.chatRequest.model,
         provider: latestView.provider,
       }) ||
-      !options.isProviderDispatchable(latestView.provider)
+      !options.isProviderDispatchable(latestView.provider) ||
+      hopSwitchedOff({
+        modelKey: latestView.chatRequest.model,
+        provider: latestView.provider,
+        routeId: latestRouteId,
+      })
     ) {
       return null;
     }
@@ -794,6 +831,9 @@ export function createFailoverPlan(
     if (!canFailoverToOpenRouter(processed.provider, apiModelId)) return null;
     if (!options.isProviderDispatchable('openrouter')) return null;
     if (hopMayTrain(processed.llmRequest.model, 'openrouter')) return null;
+    if (hopSwitchedOff({ modelKey: processed.llmRequest.model, provider: 'open_router' })) {
+      return null;
+    }
     const hasVendorNativeTools = (processed.llmRequest.tools ?? []).some(
       (tool) => !(tool && typeof tool === 'object' && 'function' in tool),
     );
@@ -873,6 +913,7 @@ export function createFailoverPlan(
     if (!options.isProviderDispatchable(provider)) return null;
     if (tier !== undefined && !canAccessModel(FREE_TRIAL_MODEL, tier)) return null;
     if (hopMayTrain(FREE_TRIAL_MODEL, provider)) return null;
+    if (hopSwitchedOff({ modelKey: FREE_TRIAL_MODEL, provider })) return null;
     promotionFallbackUsed = true;
     const view = buildFailoverAttemptView(latestView, FREE_TRIAL_MODEL, provider);
     const attemptView: ProcessedRequest = {
