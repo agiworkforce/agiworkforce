@@ -37,12 +37,20 @@ const PLAN = 'max';
 /** A model a Code turn on this plan is admitted on, and the provider it runs through. */
 function codeModel(keepsOutOfTraining: boolean): string {
   const model = listCanonicalModels().find((candidate) => {
+    const ownRouteId = Object.entries(modelRegistry.routes).find(
+      ([, route]) =>
+        route.modelKey === candidate.id &&
+        (route.provider === candidate.provider ||
+          (candidate.provider === 'open_router' && route.provider === 'open_router')),
+    )?.[0];
+    if (!ownRouteId) return false;
     const decision = resolveAutoRoute({
       selection: candidate.id,
       taskType: 'coding',
       trustMode: 'managed_cloud',
       subscriptionTier: PLAN,
       runtimeProfileId: 'web/cloud-chat',
+      requiredRouteId: ownRouteId,
     });
     return (
       decision.status === 'selected' &&
@@ -184,5 +192,44 @@ describe('AGI Code turns go through managed admission (W7)', () => {
       ),
     ).rejects.toBeInstanceOf(CloudCodeValidationError);
     expect(openedTurn(db)).toBe(false);
+  });
+});
+
+describe("an AGI Code turn runs on its model's own route", () => {
+  // A model served directly and through the Vercel gateway: with zero data
+  // retention required, admission would otherwise move the turn onto the
+  // gateway while the agent loop still speaks the model's own API.
+  const DIRECT_AND_GATEWAY = listCanonicalModels().find((candidate) => {
+    const providers = Object.values(modelRegistry.routes)
+      .filter((route) => route.modelKey === candidate.id && route.selectable)
+      .map((route) => route.provider);
+    return (
+      providers.includes(candidate.provider) &&
+      providers.includes('vercel_gateway') &&
+      Object.values(modelRegistry.routes).some(
+        (route) =>
+          route.modelKey === candidate.id &&
+          route.provider === candidate.provider &&
+          route.dataRetention === 'provider_default',
+      )
+    );
+  });
+
+  it('refuses rather than moving the turn onto a gateway', async () => {
+    expect(DIRECT_AND_GATEWAY, 'fixture model served directly and by the gateway').toBeDefined();
+    const db = dbFor(false);
+
+    await expect(
+      prepare(db, DIRECT_AND_GATEWAY!.id, { zeroDataRetentionRequired: true }),
+    ).rejects.toBeInstanceOf(CloudCodeValidationError);
+    expect(openedTurn(db)).toBe(false);
+  });
+
+  it("dispatches the model's own provider when its route is admitted", async () => {
+    const db = dbFor(false);
+
+    await expect(prepare(db, DIRECT_AND_GATEWAY!.id)).resolves.toMatchObject({
+      provider: DIRECT_AND_GATEWAY!.provider,
+    });
   });
 });

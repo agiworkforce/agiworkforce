@@ -101,6 +101,7 @@ const modelAccess = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/e2b/provider-proxy-model-access', () => ({
   PROVIDER_PROXY_MODEL_NOT_IN_PLAN_CODE: 'provider_proxy_model_not_in_plan',
+  PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE: 'policy_unavailable',
   evaluateProviderProxyModelAccess: modelAccess.evaluate,
 }));
 vi.mock('@/lib/services/provider-adapter-service', () => ({
@@ -974,6 +975,24 @@ describe('provider proxy, a model outside the plan or the workspace policy', () 
     expect(modelAccess.evaluate).toHaveBeenCalledWith(
       expect.objectContaining({ providerId: 'anthropic', planTier: expect.any(String) }),
     );
+
+    vi.unstubAllGlobals();
+  });
+
+  it('answers an unreadable account rule as a retryable outage, not a refusal', async () => {
+    modelAccess.evaluate.mockResolvedValueOnce({
+      allowed: false,
+      code: 'policy_unavailable',
+      message: 'Model availability could not be confirmed. Try again in a moment.',
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { req, context } = request({ headers: { 'x-api-key': token() } });
+    const response = await POST(req, context);
+
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
 
     vi.unstubAllGlobals();
   });

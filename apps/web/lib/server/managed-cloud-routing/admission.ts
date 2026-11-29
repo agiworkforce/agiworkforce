@@ -18,7 +18,11 @@ import {
   type ManagedCloudAccount,
   type ManagedCloudPolicySource,
 } from './policy-source';
-import { buildManagedCloudRoutingRequest, resolveResidencyRegion } from './routing-request';
+import {
+  buildManagedCloudRoutingRequest,
+  managedRouteIdForHop,
+  resolveResidencyRegion,
+} from './routing-request';
 
 export type { ManagedCloudAccount, ManagedCloudPolicySource } from './policy-source';
 
@@ -54,11 +58,13 @@ export interface ManagedCloudNeed {
   /** The selection is a pinned model: refuse rather than fall back to Auto. */
   exactSelection?: boolean;
   /**
-   * The one route the call must use, for a caller whose transport is already
-   * fixed (the Code session provider proxy). Refused, never swapped, when that
-   * route is not admitted.
+   * The provider the call must dispatch through, for a caller whose transport
+   * is already fixed (the Code session provider proxy, the Code agent loop that
+   * speaks the model's own API). Admission then judges exactly the selection's
+   * managed route on that provider, and refuses, never swaps, when there is
+   * none or it is not admitted.
    */
-  routeId?: string;
+  provider?: string;
   /** The content itself must stay off providers that may train (Google user data, health). */
   keepOutOfTraining?: boolean;
   requestId?: string;
@@ -225,6 +231,10 @@ export async function managedCloudRoutingRequest(
   source: ManagedCloudPolicySource = productionPolicySource,
 ): Promise<ManagedCloudRoutingRequest | ManagedCloudRefused> {
   const { account, selection, tier, need } = callShape(call);
+  const requiredRouteId = need.provider
+    ? managedRouteIdForHop({ modelKey: selection, provider: need.provider })
+    : undefined;
+  if (requiredRouteId === null) return refused(call, 'no_route', 'explicit_route_ineligible');
   const [read, killSwitches] = await Promise.all([
     need.turnPolicy ?? (account ? readPolicy(account, source) : OPEN_POLICY),
     source.killSwitches(account),
@@ -258,7 +268,7 @@ export async function managedCloudRoutingRequest(
       residencyRegion: policy.residencyRegion,
       noTrainingOnly,
       switchedOff: killSwitches.switchedOff,
-      ...(need.routeId ? { requiredRouteId: need.routeId } : {}),
+      ...(requiredRouteId ? { requiredRouteId } : {}),
     }),
     ...(call.kind === 'utility' && policy.usOnly
       ? { excludedProviders: US_ONLY_EXCLUDED_PROVIDERS }

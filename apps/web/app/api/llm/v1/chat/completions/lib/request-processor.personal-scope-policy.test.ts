@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterAll } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getDefaultModelFor } from '@agiworkforce/types';
+type RlsDbModule = typeof import('@/lib/server/rls-db');
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule1 = typeof import('./chat-attachment-hydration');
 type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service');
@@ -23,7 +24,8 @@ const mocks = vi.hoisted(() => ({
   organizationId: { value: null as string | null },
 }));
 
-vi.mock('@/lib/server/rls-db', () => ({
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<RlsDbModule>()),
   getUserScopedDb: vi.fn(async () => ({
     db: { query: mocks.scopedQuery },
     userId: 'user-pro',
