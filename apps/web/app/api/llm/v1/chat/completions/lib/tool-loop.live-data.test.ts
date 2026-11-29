@@ -3,6 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import { INTERACTIVE_CARD_SCHEMA_VERSION } from '@agiworkforce/types';
 
+type WeatherToolServiceModule = typeof import('@/lib/services/weather-tool-service');
+type CurrencyToolServiceModule = typeof import('@/lib/services/currency-tool-service');
+type TimeToolServiceModule = typeof import('@/lib/services/time-tool-service');
+type StockQuoteToolServiceModule =
+  typeof import('@/lib/services/stock-quote/stock-quote-tool-service');
+
 const provider = vi.hoisted(() => ({ stream: vi.fn() }));
 vi.mock('./tool-loop-anthropic', () => ({
   buildToolLoopStream: provider.stream,
@@ -42,7 +48,7 @@ function fixedCard(toolName: string, toolCallId: string) {
 }
 
 vi.mock('@/lib/services/weather-tool-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/weather-tool-service')>()),
+  ...(await importOriginal<WeatherToolServiceModule>()),
   executeWeatherTool: vi.fn(async (_args: unknown, ctx: { toolCallId: string }) => ({
     ...outcome,
     content: `weather ${CARD_TRAILER}`,
@@ -51,7 +57,7 @@ vi.mock('@/lib/services/weather-tool-service', async (importOriginal) => ({
   })),
 }));
 vi.mock('@/lib/services/currency-tool-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/currency-tool-service')>()),
+  ...(await importOriginal<CurrencyToolServiceModule>()),
   executeCurrencyTool: vi.fn(async (_args: unknown, ctx: { toolCallId: string }) => ({
     ...outcome,
     content: `currency ${CARD_TRAILER}`,
@@ -60,7 +66,7 @@ vi.mock('@/lib/services/currency-tool-service', async (importOriginal) => ({
   })),
 }));
 vi.mock('@/lib/services/time-tool-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/time-tool-service')>()),
+  ...(await importOriginal<TimeToolServiceModule>()),
   executeTimeTool: vi.fn((_args: unknown, ctx: { toolCallId: string }) => ({
     ...outcome,
     content: `time ${CARD_TRAILER}`,
@@ -69,7 +75,7 @@ vi.mock('@/lib/services/time-tool-service', async (importOriginal) => ({
   })),
 }));
 vi.mock('@/lib/services/stock-quote/stock-quote-tool-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/stock-quote/stock-quote-tool-service')>()),
+  ...(await importOriginal<StockQuoteToolServiceModule>()),
   executeStockQuoteTool: vi.fn(async (_args: unknown, ctx: { toolCallId: string }) => ({
     ...outcome,
     content: `stock ${CARD_TRAILER}`,

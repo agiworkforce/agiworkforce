@@ -436,7 +436,7 @@ async function verifySnapshotAgainstStored(
 function withinShareSize(messages: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
   if (JSON.stringify(messages).length <= MAX_SHARE_SERIALIZED_CHARS) return messages;
   logger.warn(
-    { messages: messages.length },
+    { messageCount: messages.length },
     '[share] snapshot with cards exceeds the size limit; sharing card summaries only',
   );
   return messages.map((message) => {
