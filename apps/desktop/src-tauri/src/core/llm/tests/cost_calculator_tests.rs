@@ -422,21 +422,23 @@ mod tests {
     }
 
     #[test]
-    fn test_perplexity_professional_search_cost() {
+    fn test_perplexity_model_outside_the_catalog_prices_at_the_provider_default() {
+        // Every Perplexity search model is retired, so the calculator has no catalog row to
+        // read and prices a request at the provider's default rate.
         let calc = CostCalculator::new();
-        let model = catalog_model(Provider::Perplexity, |entry| {
-            entry.model_type == "search" && entry.input_cost == 3.0
-        });
+        let default =
+            &crate::core::llm::models_config::config().providers["perplexity"].default_pricing;
         let cost = calc.calculate(
             Provider::Perplexity,
-            &model.id,
+            "a-perplexity-model-the-catalog-does-not-list",
             1_000_000,
             0,
             super::priced_on(),
         );
         assert!(
-            (cost - 3.0).abs() < 1e-9,
-            "Expected $3.00 for the selected professional search model, got ${}",
+            (cost - default.input_per_million).abs() < 1e-9,
+            "Expected the provider default ${}, got ${}",
+            default.input_per_million,
             cost
         );
     }
