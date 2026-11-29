@@ -120,6 +120,7 @@ async function recordUndeliveredImageCost(
     generatedCount,
     job.plan.quality,
     job.model,
+    inputImageCount(job),
   );
   await recordSettledProviderCost({
     userId: job.userId,
@@ -132,6 +133,11 @@ async function recordUndeliveredImageCost(
     taskRef: `image_job:${job.id}`,
     usage: usageFor(job, { reason, outputCount: generatedCount }),
   });
+}
+
+/** The images an edit sends: its source and each reference. A generation sends none. */
+function inputImageCount(job: ImageGenerationJob): number {
+  return job.operation === 'generate' ? 0 : 1 + (job.plan.referenceAssetIds?.length ?? 0);
 }
 
 async function settleFailure(
@@ -646,6 +652,7 @@ async function executeImageGenerationJobAttempt(input: {
       prompt: job.prompt,
       aspectRatio: job.plan.aspectRatio,
       quality: job.plan.quality,
+      ...(job.plan.complexity ? { complexity: job.plan.complexity } : {}),
       style: job.plan.style,
       negativePrompt: job.plan.negativePrompt,
       n: job.imageCount,
@@ -806,6 +813,7 @@ async function executeImageGenerationJobAttempt(input: {
     persisted.images.length,
     job.plan.quality,
     job.model,
+    inputImageCount(job),
   );
   let billingSettlementStatus: 'succeeded' | 'pending' | 'terminal' | null = null;
   try {
@@ -818,6 +826,7 @@ async function executeImageGenerationJobAttempt(input: {
         persisted.images.length,
         job.plan.quality,
         job.model,
+        inputImageCount(job),
       ),
       usage: usageFor(job, { outputCount: persisted.images.length }),
     });

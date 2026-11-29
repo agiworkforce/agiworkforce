@@ -14,6 +14,9 @@ import {
   getModelsForProvider,
   getProviderDefaultModelId,
   isExecutableImageModel,
+  buildOpenAIImageRequestFields,
+  imageQualityForRequest,
+  openAIImageProviderCostMicrousd,
   MICROUSD_PER_USD,
   type ExecutableImageModel,
   type ModelMetadata,
@@ -346,8 +349,21 @@ export function imageProviderCostMicrousd(
   imageCount: number,
   quality: string | undefined,
   requestedModelId?: string,
+  inputImages = 0,
 ): number {
   if (provider === 'openai') {
+    const model = resolveOpenAIImageModel(requestedModelId);
+    if (model?.imageGeneration) {
+      // Published per-token pricing and output-token counts: the cost of the offered quality,
+      // priced at the dearest offered size, with the input side bounded by the declared allowance.
+      const cost = openAIImageProviderCostMicrousd(model, {
+        quality: imageQualityForRequest(model, quality),
+        n: imageCount,
+        inputImages,
+      });
+      if (cost !== null) return cost;
+      throw new Error(`${model.id} has no published cost for the requested quality`);
+    }
     const qualityKey = quality === 'hd' ? 'high' : 'medium';
     return OPENAI_IMAGE_ESTIMATE_MICROUSD_BY_QUALITY[qualityKey] * imageCount;
   }
@@ -367,9 +383,10 @@ export function estimateImageCostMicrousd(
   imageCount: number,
   quality: string | undefined,
   requestedModelId?: string,
+  inputImages = 0,
 ): number {
   return chargeMicrousdForProviderCost(
-    imageProviderCostMicrousd(provider, imageCount, quality, requestedModelId),
+    imageProviderCostMicrousd(provider, imageCount, quality, requestedModelId, inputImages),
   );
 }
 
@@ -465,6 +482,7 @@ async function generateWithOpenAIImage(
   requestedModelId?: string,
   edit?: ImageEditContext,
   transparentBackground = false,
+  complexity?: string,
 ): Promise<{ images: GeneratedImage[]; model: string }> {
   const apiKey = getApiKey('openai');
   const catalogModel = resolveOpenAIImageModel(requestedModelId);
@@ -473,15 +491,23 @@ async function generateWithOpenAIImage(
   }
   const model = catalogModel.apiModelId ?? catalogModel.id;
   const imageSize = openAIImageSizeForAspectRatio(aspectRatio);
-  const imageQuality = quality === 'hd' ? 'high' : 'medium';
+  const imageQuality = imageQualityForRequest(catalogModel, quality);
+  const imageCount = Math.min(n, catalogModel.imageGeneration?.agiOffers.maxN ?? 4);
 
   if (edit) {
+    // The fields come from the model's declaration for the edits path, so a field that path does
+    // not document is refused before the call instead of sent and billed.
+    const fields = buildOpenAIImageRequestFields(catalogModel, 'imageApiEdits', {
+      prompt,
+      size: imageSize,
+      quality: imageQuality,
+      n: imageCount,
+      ...(complexity ? { complexity } : {}),
+      ...(edit.transparentBackground ? { background: 'transparent', outputFormat: 'png' } : {}),
+      mask: Boolean(edit.maskBytes),
+    });
     const form = new FormData();
-    form.append('model', model);
-    form.append('prompt', prompt);
-    form.append('size', imageSize);
-    form.append('n', String(Math.min(n, 4)));
-    if (edit.transparentBackground) form.append('background', 'transparent');
+    for (const [field, value] of Object.entries(fields)) form.append(field, String(value));
     const references = edit.referenceBytes ?? [];
     const imageField = references.length > 0 ? 'image[]' : 'image';
     form.append(
@@ -535,14 +561,16 @@ async function generateWithOpenAIImage(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      model,
-      prompt,
-      size: imageSize,
-      quality: imageQuality,
-      n: Math.min(n, 4),
-      ...(transparentBackground ? { background: 'transparent', output_format: 'png' } : {}),
-    }),
+    body: JSON.stringify(
+      buildOpenAIImageRequestFields(catalogModel, 'imageApiGenerations', {
+        prompt,
+        size: imageSize,
+        quality: imageQuality,
+        n: imageCount,
+        ...(complexity ? { complexity } : {}),
+        ...(transparentBackground ? { background: 'transparent', outputFormat: 'png' } : {}),
+      }),
+    ),
     signal: AbortSignal.timeout(IMAGE_GENERATION_PROVIDER_DEADLINE_MS),
   });
 
@@ -854,6 +882,7 @@ export async function generateImages(input: {
   catalogModel: ExecutableImageModel;
   edit?: ImageEditContext | undefined;
   transparentBackground?: boolean;
+  complexity?: string | undefined;
 }): Promise<{ images: GeneratedImage[]; model: string }> {
   switch (input.provider) {
     case 'openai':
@@ -865,6 +894,7 @@ export async function generateImages(input: {
         input.catalogModel.id,
         input.edit,
         input.transparentBackground,
+        input.complexity,
       );
     case 'google':
       return generateWithImagen(

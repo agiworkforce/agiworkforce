@@ -21,7 +21,8 @@ export interface ImageGenerationRequest {
   aspect_ratio?: ManagedMediaImageAspectRatio;
   size?: string;
   style?: string;
-  quality?: 'standard' | 'hd';
+  quality?: 'standard' | 'hd' | 'xhigh' | 'max';
+  complexity?: 'low' | 'medium' | 'high';
   n?: number;
   negative_prompt?: string;
 }

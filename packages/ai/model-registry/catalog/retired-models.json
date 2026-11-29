@@ -64,7 +64,9 @@
     "qwen-3.6-27b",
     "openrouter-free",
     "gemini-3.1-pro-preview",
-    "gpt-6.1-sol"
+    "gpt-6.1-sol",
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2.5-flare"
   ],
   "retiredModels": [
     {
@@ -916,7 +918,7 @@
       },
       "released": "April 21, 2026",
       "retiredOn": "2026-10-07",
-      "replacedBy": "gpt-image-2.5-sunburst",
+      "replacedBy": "gpt-image-2.6-sunburst",
       "metadataSource": "catalog/models.curation.json#gpt-image-2"
     },
     {
@@ -1302,6 +1304,70 @@
       "retiredOn": "2026-11-26",
       "replacedBy": "gpt-6.2-sol",
       "metadataSource": "catalog/models.curation.json#gpt-6.1-sol"
+    },
+    {
+      "id": "gpt-image-2.5-sunburst",
+      "displayName": "GPT Image 2.5 Sunburst",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "image",
+      "contextWindow": null,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": false,
+        "imageOutput": true,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": false,
+        "structuredOutput": false,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": true
+      },
+      "released": "September 2026",
+      "retiredOn": "2026-11-28",
+      "replacedBy": "gpt-image-2.6-sunburst",
+      "metadataSource": "catalog/models.curation.json#gpt-image-2.5-sunburst"
+    },
+    {
+      "id": "gpt-image-2.5-flare",
+      "displayName": "GPT Image 2.5 Flare",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "image",
+      "contextWindow": null,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": false,
+        "imageOutput": true,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": false,
+        "structuredOutput": false,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": true
+      },
+      "released": "September 2026",
+      "retiredOn": "2026-11-28",
+      "replacedBy": "gpt-image-2.6-flare",
+      "metadataSource": "catalog/models.curation.json#gpt-image-2.5-flare"
     }
   ],
   "grandfatheredWithoutMetadata": [
