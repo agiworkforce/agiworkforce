@@ -30,12 +30,12 @@ import {
   parseTranscript,
   toolStateLabel,
   type CheckItem,
-  type MapStop,
   type StatusRow,
 } from './answerSurfaces';
 import { useFollowUpAction } from './FollowUpAction';
 import { AnswerForm } from './AnswerForm';
 import { AnswerCarousel, AnswerGallery } from './AnswerGallery';
+import { AnswerMap } from './AnswerMap';
 import { ChartArtifact } from '../artifact-components/ChartArtifact';
 
 const PANEL_CLASS =
@@ -148,56 +148,6 @@ function CheckList({
           />
         </div>
       )}
-    </section>
-  );
-}
-
-function mapTile(lat: number, lon: number): string {
-  const zoom = 5;
-  const n = 2 ** zoom;
-  const x = Math.floor(((lon + 180) / 360) * n);
-  const latRad = (lat * Math.PI) / 180;
-  const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
-  return `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
-}
-
-function MapCard({ stops }: { stops: MapStop[] }) {
-  const { t } = useUiTranslation('chat');
-  const placed = stops.filter((stop) => stop.lat !== null && stop.lon !== null);
-  const tile =
-    placed.length > 0
-      ? mapTile(
-          placed.reduce((sum, stop) => sum + (stop.lat ?? 0), 0) / placed.length,
-          placed.reduce((sum, stop) => sum + (stop.lon ?? 0), 0) / placed.length,
-        )
-      : null;
-  return (
-    <section
-      className={PANEL_CLASS}
-      data-answer-surface="map"
-      aria-label={t('answerSurface.map', 'Map')}
-    >
-      {tile ? (
-        <img
-          src={tile}
-          alt={t('answerSurface.mapImage', 'Map of the listed places')}
-          data-map-tile=""
-          className="h-48 w-full object-cover"
-        />
-      ) : null}
-      <ol className="flex flex-col gap-2 px-4 py-3">
-        {stops.map((stop) => (
-          <li key={stop.name}>
-            <span className="font-medium">{stop.name}</span>
-            {stop.note ? (
-              <span className="text-[var(--chat-text-secondary)]">: {stop.note}</span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-      <p className="px-4 pb-3 text-xs text-[var(--chat-text-secondary)]">
-        {t('answerSurface.mapCredit', 'Map data © OpenStreetMap')}
-      </p>
     </section>
   );
 }
@@ -388,7 +338,7 @@ export function AnswerSurface({
   if (language === 'map') {
     const stops = parseMap(parsed);
     if (stops.length === 0) return null;
-    return <MapCard stops={stops} />;
+    return <AnswerMap stops={stops} streaming={streaming} className={PANEL_CLASS} />;
   }
 
   if (

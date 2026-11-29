@@ -12,6 +12,7 @@ import {
   MAP_TILE_MAX_ZOOM_ENV,
   MAP_TILE_URL_TEMPLATE_ENV,
   mapTileProvider,
+  resolveMapTileProvider,
   upstreamTileUrl,
 } from './map-tile-provider';
 
@@ -72,5 +73,70 @@ describe('mapTileProvider', () => {
 
     vi.unstubAllEnvs();
     expect(configured).toBe(mapTileProvider().maxZoom);
+  });
+});
+
+describe('on a production deployment', () => {
+  const production = { VERCEL_ENV: 'production' } as const;
+  const vendor = 'https://tiles.example.com/{z}/{x}/{y}.png';
+
+  it('draws no map without a tile endpoint, rather than using the public OpenStreetMap server', () => {
+    expect(resolveMapTileProvider({ ...production })).toBeNull();
+    expect(resolveMapTileProvider({ NODE_ENV: 'production' })).toBeNull();
+  });
+
+  it('answers 503 with a plain message where a route asks for the provider', () => {
+    expect(() => mapTileProvider({ ...production })).toThrowError(
+      expect.objectContaining({
+        statusCode: 503,
+        message: 'Maps are not available on this deployment.',
+      }),
+    );
+  });
+
+  it('refuses an unusable endpoint instead of falling back to the public server', () => {
+    for (const template of [
+      'https://tiles.example.com/tile.png',
+      'http://tiles.example.com/{z}/{x}/{y}',
+    ]) {
+      expect(
+        resolveMapTileProvider({ ...production, [MAP_TILE_URL_TEMPLATE_ENV]: template }),
+      ).toBeNull();
+    }
+  });
+
+  it('refuses the public OpenStreetMap server even when it is configured by name', () => {
+    for (const host of ['tile.openstreetmap.org', 'a.tile.openstreetmap.org']) {
+      expect(
+        resolveMapTileProvider({
+          ...production,
+          [MAP_TILE_URL_TEMPLATE_ENV]: `https://${host}/{z}/{x}/{y}.png`,
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it('uses the configured endpoint, and never lets a dark endpoint on the public server through', () => {
+    const provider = resolveMapTileProvider({
+      ...production,
+      [MAP_TILE_URL_TEMPLATE_ENV]: vendor,
+      [MAP_TILE_ATTRIBUTION_ENV]: 'Tiles from an example vendor',
+      [MAP_TILE_DARK_URL_TEMPLATE_ENV]: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    });
+    expect(provider).toMatchObject({
+      urlTemplate: vendor,
+      darkUrlTemplate: vendor,
+      attribution: 'Tiles from an example vendor',
+      dimLightTiles: true,
+    });
+  });
+
+  it('keeps the public tiles for a preview deployment and for local development', () => {
+    for (const env of [
+      { VERCEL_ENV: 'preview', NODE_ENV: 'production' },
+      { NODE_ENV: 'development' },
+    ]) {
+      expect(resolveMapTileProvider(env)?.urlTemplate).toContain('tile.openstreetmap.org');
+    }
   });
 });

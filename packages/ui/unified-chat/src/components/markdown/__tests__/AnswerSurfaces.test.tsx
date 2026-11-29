@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type MermaidDiagramModule = typeof import('../MermaidDiagram');
@@ -168,23 +168,35 @@ describe('answer surfaces', () => {
     expect(container.querySelector('table')?.textContent).toContain('Apr280');
   });
 
-  it('labels map stops and only draws a map tile when coordinates exist', () => {
-    const located = render(
-      <MarkdownContent
-        content={fence(
-          'map',
-          'Chicago | 41.88, -87.63 | Start\nIndianapolis | 39.77, -86.16 | Middle',
-        )}
-      />,
+  it('lists map stops, and never hotlinks a public tile server', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({}, { status: 503 })),
     );
-    expect(located.container.querySelector('[data-map-tile]')).not.toBeNull();
-    expect(located.container.textContent).toContain('Chicago');
-    expect(located.container.textContent).toContain('Indianapolis');
-    cleanup();
+    try {
+      const located = render(
+        <MarkdownContent
+          content={fence(
+            'map',
+            'Chicago | 41.88, -87.63 | Start\nIndianapolis | 39.77, -86.16 | Middle',
+          )}
+        />,
+      );
+      await waitFor(() =>
+        expect(located.container.querySelectorAll('[data-map-link]')).toHaveLength(2),
+      );
+      expect(located.container.querySelector('[data-map-tile]')).toBeNull();
+      expect(located.container.innerHTML).not.toContain('openstreetmap.org');
+      expect(located.container.textContent).toContain('Chicago');
+      expect(located.container.textContent).toContain('Indianapolis');
+      cleanup();
 
-    const named = render(<MarkdownContent content={fence('map', 'Chicago | Start')} />);
-    expect(named.container.querySelector('[data-map-tile]')).toBeNull();
-    expect(named.container.textContent).toContain('Chicago');
+      const named = render(<MarkdownContent content={fence('map', 'Chicago | Start')} />);
+      expect(named.container.querySelector('[data-map-tile]')).toBeNull();
+      expect(named.container.textContent).toContain('Chicago');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('copies a prompt, adds no not-executed caption to shell blocks, and separates console from errors', async () => {
