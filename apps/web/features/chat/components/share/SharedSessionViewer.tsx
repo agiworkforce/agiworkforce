@@ -2,12 +2,18 @@
 
 import Link from 'next/link';
 import { formatDistanceToNow } from 'date-fns';
+import { cardLeadsProse } from '@agiworkforce/types';
 import { ModelBadge } from '@agiworkforce/ui';
 import {
   getManagedModelPresentationLabel,
   MarkdownContent,
   UNAVAILABLE_MODEL_LABEL,
 } from '@agiworkforce/unified-chat';
+import { InteractiveCardBlock } from '@/features/chat/components/messages/InteractiveCardBlock';
+import {
+  readSharedMessageCards,
+  type SharedCardSummary,
+} from '@/features/chat/lib/shared-conversation-snapshot';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
 
 interface ToolCall {
@@ -27,6 +33,59 @@ interface Message {
   content: string;
   tool_calls?: ToolCall[];
   attachments?: SharedAttachment[];
+  interactive_cards?: unknown;
+  card_summaries?: unknown;
+}
+
+function CardSummary({ summary }: { summary: SharedCardSummary }) {
+  return (
+    <section
+      aria-label={summary.headline || undefined}
+      data-testid="shared-card-summary"
+      data-card-kind={summary.kind}
+      className="not-prose my-2 rounded-xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-hover)] px-4 py-3"
+    >
+      {summary.headline ? (
+        <p className="text-sm font-semibold text-foreground">{summary.headline}</p>
+      ) : null}
+      {summary.text ? (
+        <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{summary.text}</p>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * The cards a shared answer carried, drawn read-only: no chat runtime is
+ * mounted here, so a card cannot send, respond or resume, and kinds that need
+ * the owner's session arrive as their headline and text only.
+ */
+function SharedAnswer({ message }: { message: Message }) {
+  const { cards, summaries } = readSharedMessageCards(message);
+  const leading = cards.filter((card) => cardLeadsProse(card, undefined));
+  const trailing = cards.filter((card) => !cardLeadsProse(card, undefined));
+  return (
+    <>
+      {leading.length > 0 ? (
+        <InteractiveCardBlock
+          cards={leading}
+          assistantText={message.content}
+          className="not-prose"
+        />
+      ) : null}
+      <MarkdownContent content={message.content} />
+      {trailing.length > 0 ? (
+        <InteractiveCardBlock
+          cards={trailing}
+          assistantText={message.content}
+          className="not-prose"
+        />
+      ) : null}
+      {summaries.map((summary) => (
+        <CardSummary key={summary.cardId} summary={summary} />
+      ))}
+    </>
+  );
 }
 
 export interface SharedSession {
@@ -153,7 +212,11 @@ export function SharedSessionViewer({
                   ))}
                 </div>
               )}
-              <MarkdownContent content={message.content} literalHtml={message.role === 'user'} />
+              {message.role === 'user' ? (
+                <MarkdownContent content={message.content} literalHtml />
+              ) : (
+                <SharedAnswer message={message} />
+              )}
             </div>
           </div>
         ))}

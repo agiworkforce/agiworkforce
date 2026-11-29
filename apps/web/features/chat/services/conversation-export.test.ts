@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PRODUCT_COPYRIGHT_NAME, weatherAnswerUiBody } from '@agiworkforce/types';
 
 import { ChatExportService, EXPIRING_LINK_PLACEHOLDER } from './conversation-export';
 import type { ChatMessage, ChatSession } from '../types';
@@ -294,5 +295,151 @@ describe('a readable export keeps the sources its numeric markers point at', () 
     const markdown = service.exportAsMarkdown(session('t'), answer);
     expect(markdown).toContain('Created budget.xlsx.');
     expect(markdown).not.toContain('sandbox:');
+  });
+});
+
+describe('ChatExportService turn labels and cards', () => {
+  const STOCK_CARD = {
+    schemaVersion: 1,
+    cardId: 'stock-1',
+    kind: 'stock-quote.v1',
+    createdAt: '2026-11-28T15:00:00.000Z',
+    fallback: { headline: 'Acme Corp (ACME)', text: '$123.45, up 1.2% today' },
+    producedBy: { toolCallId: 'toolu_1', toolName: 'get_stock_quote' },
+    body: {
+      symbol: 'ACME',
+      name: 'Acme Corp',
+      currency: 'USD',
+      price: 123.45,
+      change: 1.46,
+      changePercent: 1.2,
+      asOf: '2026-11-28T14:30:00.000Z',
+      session: 'regular',
+      stats: [],
+      source: { name: 'Example Quotes', url: 'https://quotes.example.test/acme' },
+    },
+  };
+  const UNREADABLE_CARD = {
+    ...STOCK_CARD,
+    cardId: 'places-1',
+    kind: 'places.v1',
+    fallback: { headline: 'Coffee near you', text: 'Blue Door Cafe' },
+    body: { not: 'a places body' },
+  };
+
+  function withCards(): ChatMessage[] {
+    const turns = messages();
+    turns[1]!.metadata = { interactiveCards: [STOCK_CARD, UNREADABLE_CARD] };
+    return turns;
+  }
+
+  it('labels turns You and the product name, with no emoji', () => {
+    const markdown = new ChatExportService().exportAsMarkdown(session('Plan'), messages());
+    const html = new ChatExportService().exportAsHTML(session('Plan'), messages());
+
+    expect(markdown).toContain('## You\n');
+    expect(markdown).toContain(`## ${PRODUCT_COPYRIGHT_NAME}\n`);
+    expect(html).toContain('<div class="role">You</div>');
+    expect(html).toContain(`<div class="role">${PRODUCT_COPYRIGHT_NAME}</div>`);
+    expect(`${markdown}${html}`).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('writes each card as its title, values, source and time in markdown', () => {
+    const markdown = new ChatExportService().exportAsMarkdown(session('Plan'), withCards());
+    const asOf = new Date(STOCK_CARD.body.asOf).toLocaleString();
+    const madeAt = new Date(UNREADABLE_CARD.createdAt).toLocaleString();
+
+    expect(markdown).toContain('**Acme Corp (ACME)**\n\n$123.45, up 1.2% today\n\n');
+    expect(markdown).toContain(
+      `*Source: Example Quotes (https://quotes.example.test/acme) · As of ${asOf}*`,
+    );
+    expect(markdown).toContain(`**Coffee near you**\n\nBlue Door Cafe\n\n*As of ${madeAt}*`);
+  });
+
+  it('writes the same cards, escaped, in html', () => {
+    const turns = withCards();
+    turns[1]!.metadata = {
+      interactiveCards: [
+        { ...STOCK_CARD, fallback: { headline: '<b>Acme</b>', text: '<script>x</script>' } },
+      ],
+    };
+    const html = new ChatExportService().exportAsHTML(session('Plan'), turns);
+
+    expect(html).toContain('<div class="card-title">&lt;b&gt;Acme&lt;/b&gt;</div>');
+    expect(html).toContain('&lt;script&gt;x&lt;/script&gt;');
+    expect(html).toContain('Source: Example Quotes (https://quotes.example.test/acme)');
+  });
+
+  it('names the forecast source of a weather card and every product source of a comparison', () => {
+    const turns = messages();
+    turns[1]!.metadata = {
+      interactiveCards: [
+        {
+          ...STOCK_CARD,
+          cardId: 'weather-toolu_9',
+          kind: 'answer-ui.v1',
+          fallback: { headline: 'Chicago weather', text: 'Sat: Overcast, 48°F / 33°F' },
+          producedBy: { toolCallId: 'toolu_9', toolName: 'get_weather' },
+          body: weatherAnswerUiBody({
+            title: 'Chicago weather for Saturday, November 28',
+            placeLine: 'Chicago, Illinois · Tomorrow',
+            conditions: 'Overcast',
+            high: { primary: '48°F', secondary: '9°C' },
+            low: { primary: '33°F', secondary: '1°C' },
+            now: null,
+            dayRain: '9%',
+            nightRain: '20%',
+            rain: null,
+            wind: 'SW, up to 11 mph',
+            sunrise: '6:55 AM',
+            sunset: '4:21 PM',
+            hours: [{ time: '9 AM', conditions: 'Overcast', temperature: '40°F' }],
+            days: [],
+            source: 'Forecast from Open-Meteo, updated 11:30 AM.',
+          }),
+        },
+        {
+          ...STOCK_CARD,
+          cardId: 'compare-1',
+          kind: 'product-comparison.v1',
+          fallback: { headline: 'Two kettles', text: 'Kettle A or Kettle B' },
+          producedBy: { toolCallId: 'toolu_2', toolName: 'compare_products' },
+          body: {
+            title: 'Two kettles',
+            specLabels: [],
+            checkedAt: '2026-11-27T09:00:00.000Z',
+            products: [
+              {
+                id: 'a',
+                name: 'Kettle A',
+                specs: [],
+                sources: [{ url: 'https://shop.example.test/a', title: 'Shop A' }],
+              },
+              {
+                id: 'b',
+                name: 'Kettle B',
+                specs: [],
+                sources: [{ url: 'https://shop.example.test/b', title: 'Shop B' }],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const markdown = new ChatExportService().exportAsMarkdown(session('Plan'), turns);
+    const checkedAt = new Date('2026-11-27T09:00:00.000Z').toLocaleString();
+
+    expect(markdown).toContain('*Source: Forecast from Open-Meteo, updated 11:30 AM. · As of');
+    expect(markdown).toContain(
+      `*Source: Shop A (https://shop.example.test/a); Shop B (https://shop.example.test/b) · As of ${checkedAt}*`,
+    );
+  });
+
+  it('writes no card text for a person’s own turn', () => {
+    const turns = withCards();
+    turns[0]!.metadata = { interactiveCards: [STOCK_CARD] };
+    const markdown = new ChatExportService().exportAsMarkdown(session('Plan'), turns);
+
+    expect(markdown.match(/\*\*Acme Corp \(ACME\)\*\*/g)).toHaveLength(1);
   });
 });
