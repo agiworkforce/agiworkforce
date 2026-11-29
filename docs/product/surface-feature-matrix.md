@@ -52,6 +52,8 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Search | general_availability | Unverified | Unverified | Unverified | Present | Unverified | Unverified | Present |
 | Work | general_availability | Present | Present | Present | Present | Present | Present | Present |
 | Settings | not in the feature registry | Present | Present | Present | Present | Unverified | Unverified | Present |
+| Media model preference | not in the feature registry | Present | Present | Absent | Absent | Absent | Absent | Present |
+| Show model name under responses | not in the feature registry | Present | Absent | Absent | Absent | Absent | Absent | Absent |
 | Plan status | not in the feature registry | Present | Unverified | Present | Present | Present | Unverified | Present |
 | Help | not in the feature registry | Present | Unverified | Unverified | Present | Unverified | Present | Present |
 
@@ -122,13 +124,15 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-19 of 51 rows name no feature in
+21 of 53 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
 
 - Memory
 - Settings
+- Media model preference
+- Show model name under responses
 - Plan status
 - Help
 - Analyze
@@ -238,6 +242,26 @@ this document.
 - **vscode**: unverified. Settled by: apps/extension-vscode/src/features/settings is a directory, not an entry point. A file in it that the surface's shell imports or routes to would settle this, naming both. Ledger: 78 mapped (14 done, 22 missing, 42 n/a). Verified: no record.
 - **chrome**: unverified. Settled by: apps/extension/src/options.ts exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 78 mapped (19 done, 27 missing, 30 n/a, 2 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/settings/preferences/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 78 mapped (78 n/a). Verified: no record.
+
+### Media model preference
+
+- **web**: present. `apps/web/features/settings/components/MediaModelPreferenceRow.tsx`, reached by `apps/web/features/settings/sections/GeneralSection.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **desktop**: present. `apps/web/features/settings/components/MediaModelPreferenceRow.tsx`, reached by `apps/web/features/settings/sections/GeneralSection.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **mobile**: absent. No control for it under apps/mobile. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207). Ledger: 1 mapped (1 missing). Verified: no record.
+- **cli**: absent. No control for it under apps/cli. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207). Ledger: 1 mapped (1 missing). Verified: no record.
+- **vscode**: absent. No control for it under apps/extension-vscode. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207). Ledger: 1 mapped (1 missing). Verified: no record.
+- **chrome**: absent. No control for it under apps/extension. The server applies the saved choice to image and video requests from this surface (apps/web/app/api/media/image/lib/managed-image-generation.ts:376, apps/web/app/api/media/video/generate/route.ts:1207). Ledger: 1 mapped (1 missing). Verified: no record.
+- **api**: present. `apps/web/app/api/me/routing-preferences/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 1 mapped (1 done). Verified: no record.
+
+### Show model name under responses
+
+- **web**: present. `apps/web/features/settings/sections/GeneralSection.tsx`, reached by `apps/web/features/settings/components/WebSettingsModal.tsx` (import). Ledger: 1 mapped (1 done). Verified: no record.
+- **desktop**: absent. The desktop reply footer (packages/ui/unified-chat ProvenanceFooter, used by apps/desktop/src) takes a showModelName flag but nothing passes it the account preference yet (backlog E2E-45). The Electron window loads the hosted web app, whose replies do read it. Ledger: 1 mapped (1 missing). Verified: no record.
+- **mobile**: absent. The mobile reply footer reads no show-model-name preference, so the account choice does not reach it. Backlog E2E-45. Ledger: 1 mapped (1 missing). Verified: no record.
+- **cli**: absent. The CLI reads no show-model-name preference, so the account choice does not reach it. Ledger: 1 mapped (1 missing). Verified: no record.
+- **vscode**: absent. The VS Code extension reads no show-model-name preference, so the account choice does not reach it. Ledger: 1 mapped (1 missing). Verified: no record.
+- **chrome**: absent. The Chrome extension reads no show-model-name preference, so the account choice does not reach it. Ledger: 1 mapped (1 missing). Verified: no record.
+- **api**: absent. A display preference stored in the settings document; no API behaviour reads it. Ledger: 1 mapped (1 n/a). Verified: no record.
 
 ### Plan status
 
