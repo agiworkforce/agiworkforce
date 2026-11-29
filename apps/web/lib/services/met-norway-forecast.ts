@@ -66,7 +66,17 @@ interface MetTimeseriesWire {
   };
 }
 
+const PROCESS_CACHE_MAX_ENTRIES = 500;
 const processCache = new Map<string, MetCacheEntry>();
+
+function rememberInProcess(key: string, entry: MetCacheEntry): void {
+  processCache.delete(key);
+  processCache.set(key, entry);
+  if (processCache.size > PROCESS_CACHE_MAX_ENTRIES) {
+    const oldest = processCache.keys().next().value;
+    if (oldest !== undefined) processCache.delete(oldest);
+  }
+}
 let processBackoffUntilMs = 0;
 
 async function isBackingOff(store: KeyValueStore | null, now: number): Promise<boolean> {
@@ -166,14 +176,14 @@ async function writeEntry(
 ): Promise<void> {
   const ttlMilliseconds = Math.max(entry.expiresAtMs - now, 0) + RETAIN_PAST_EXPIRY_MS;
   if (!store) {
-    processCache.set(key, entry);
+    rememberInProcess(key, entry);
     return;
   }
   try {
     await store.set(key, entry, { ttlMilliseconds });
   } catch (error) {
     logger.warn({ error }, '[weather] the forecast cache could not be written');
-    processCache.set(key, entry);
+    rememberInProcess(key, entry);
   }
 }
 

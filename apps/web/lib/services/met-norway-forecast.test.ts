@@ -270,4 +270,69 @@ describe('MET Norway forecast days', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('falls to MET Norway when a configured Open-Meteo plan fails or hangs', async () => {
+    const calls: string[] = [];
+    const chain = vi.fn(async (input: URL | RequestInfo) => {
+      const url = new URL(String(input));
+      calls.push(url.hostname);
+      if (url.hostname === 'customer-geocoding-api.open-meteo.com') {
+        return new Response(
+          JSON.stringify({
+            results: [
+              {
+                name: 'Paris',
+                latitude: 48.8566,
+                longitude: 2.3522,
+                country: 'France',
+                country_code: 'FR',
+                timezone: 'Europe/Paris',
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.hostname === 'customer-api.open-meteo.com') {
+        return new Response('down', { status: 503 });
+      }
+      return metResponse();
+    }) as unknown as typeof fetch;
+
+    const outcome = await executeWeatherTool(
+      { location: 'Paris, France' },
+      {
+        toolCallId: 'call_fallback',
+        env: { OPEN_METEO_API_KEY: 'k-test' } as unknown as NodeJS.ProcessEnv,
+        fetchImpl: chain,
+        now: () => new Date(START),
+      },
+    );
+
+    expect(outcome.ok && outcome.report.provider).toBe('met-norway');
+    expect(calls).toEqual([
+      'customer-geocoding-api.open-meteo.com',
+      'customer-api.open-meteo.com',
+      'api.met.no',
+    ]);
+  });
+
+  it('does not keep an unbounded number of places in process memory', async () => {
+    const fetchImpl = vi.fn(async () => metResponse());
+    for (let i = 0; i < 520; i += 1) {
+      await loadMetSeries(10 + i / 100, 20, {
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        now: () => START,
+        store: null,
+      });
+    }
+    await loadMetSeries(10, 20, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      now: () => START,
+      store: null,
+    });
+
+    // The oldest places were forgotten, so the first one is asked for again.
+    expect(fetchImpl).toHaveBeenCalledTimes(521);
+  });
 });
