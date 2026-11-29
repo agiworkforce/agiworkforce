@@ -5769,6 +5769,9 @@
     "announceSkillCatalogChanged": [
       "apps/web/shared/events/skill-catalog-events.ts"
     ],
+    "announceSpendCeilingCrossings": [
+      "apps/web/lib/services/spend-alert-service.ts"
+    ],
     "announceTwoFactorChange": [
       "apps/web/lib/server/two-factor-security-events.ts"
     ],
@@ -81887,9 +81890,6 @@
     "MANAGED_USAGE_RECONCILIATION_FINDINGS": [
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
-    "MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS": [
-      "apps/web/lib/server/managed-usage-policy.ts"
-    ],
     "MANAGED_WORKTREE_CREATE": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
     ],
@@ -98088,6 +98088,9 @@
       "apps/web/lib/server/neon-types.ts",
       "apps/web/lib/services/enterprise-billing-service.ts"
     ],
+    "OrganizationBillingState": [
+      "apps/web/lib/services/spend-limit-service.ts"
+    ],
     "organizationCanShareArtifacts": [
       "apps/web/lib/services/org-entitlements.ts"
     ],
@@ -98153,6 +98156,9 @@
     ],
     "OrganizationMemberRow": [
       "apps/web/lib/server/neon-types.ts"
+    ],
+    "OrganizationMemberSpend": [
+      "apps/web/lib/services/cogs-ledger-service.ts"
     ],
     "organizationMemoryGate": [
       "apps/web/lib/services/managed-memory-context-service.ts"
@@ -98265,6 +98271,9 @@
       "apps/web/features/plugins/server/directory/skill-companions.ts"
     ],
     "OrganizationSpendPeriod": [
+      "apps/web/lib/services/cogs-ledger-service.ts"
+    ],
+    "OrganizationSpendSummary": [
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
     "OrganizationToolDecisions": [
@@ -140874,6 +140883,9 @@
     "spendCapExceeded": [
       "packages/contracts/types/src/billing-plan-catalog.ts"
     ],
+    "SpendCeiling": [
+      "apps/web/lib/services/spend-limit-service.ts"
+    ],
     "SpendDecision": [
       "apps/web/lib/services/spend-limit-service.ts"
     ],
@@ -144660,6 +144672,9 @@
     ],
     "summarizeOpenAIResponsesRequest": [
       "packages/ai/providers/openai/src/index.ts"
+    ],
+    "summarizeOrganizationSpend": [
+      "apps/web/lib/services/cogs-ledger-service.ts"
     ],
     "summarizePlanChange": [
       "apps/web/features/billing/lib/plan-display.ts"
@@ -154372,6 +154387,9 @@
     ],
     "UNREPORTED_PROVIDERS": [
       "apps/web/app/api/cron/reconcile-provider-costs/lib/provider-cost-reports.ts"
+    ],
+    "UNRESOLVED_REVENUE_CONTEXT": [
+      "packages/contracts/types/src/billing-revenue.ts"
     ],
     "UNRESOLVED_UI_GAP_STATUSES": [
       "scripts/ui-gaps-lib.mjs"
