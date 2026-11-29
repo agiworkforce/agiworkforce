@@ -38,6 +38,7 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
 
 vi.mock('@/lib/services/aggregator-routing', () => ({
   dispatchProviderForRoute: vi.fn(),
+  registryTransportForDispatchProvider: (provider: string) => provider,
   openRouterSlugFor: vi.fn(),
   validateRouteSelection: vi.fn(),
 }));
