@@ -259,19 +259,7 @@ describe('POST /api/upgrade/preview', () => {
     expect(subscriptionDetails).not.toHaveProperty('proration_date');
   });
 
-  it('quotes the renewal in the selected price currency with its tax treatment', async () => {
-    pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
-      priceId: 'price_max_15x_monthly_inr',
-      currency: 'inr',
-      amountMinor: 999_900,
-    });
-
-    expect(await (await POST(makeRequest())).json()).toMatchObject({
-      recurringAmountCents: 999_900,
-      recurringCurrency: 'inr',
-      recurringTaxBehavior: 'inclusive',
-    });
-
+  it('quotes the renewal at the USD catalog price, tax-exclusive', async () => {
     pricingMocks.getPriceSelectionForCurrency.mockResolvedValue({
       priceId: 'price_max_15x_monthly',
       currency: 'usd',

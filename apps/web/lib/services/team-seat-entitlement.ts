@@ -3,8 +3,8 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   DEFAULT_TEAM_SEAT_TYPE,
-  normalizeBillingPlanTier,
   normalizeTeamSeatType,
+  requireBillingPlanTier,
   teamSeatPlanTier,
   teamSeatTypeOfPlan,
   type BillingPlanTier,
@@ -69,7 +69,7 @@ export function seatHolderPlanTier(
   row: SeatAssignmentColumns | null | undefined,
   ownerPeriodEnd: PaidPeriodEnd,
 ): BillingPlanTier {
-  const tier = normalizeBillingPlanTier(planTier);
+  const tier = requireBillingPlanTier(planTier);
   if (teamSeatTypeOfPlan(tier) !== DEFAULT_TEAM_SEAT_TYPE || !row) return tier;
   return teamSeatPlanTier(entitledSeatType(row, ownerPeriodEnd));
 }
@@ -98,7 +98,7 @@ export async function resolveOwnerSeatPlanTier(
   stripeSubscriptionId: string | null,
   ownerPeriodEnd: PaidPeriodEnd,
 ): Promise<BillingPlanTier> {
-  const tier = normalizeBillingPlanTier(planTier);
+  const tier = requireBillingPlanTier(planTier);
   if (teamSeatTypeOfPlan(tier) !== DEFAULT_TEAM_SEAT_TYPE) return tier;
   const [row] = await db.query<SeatAssignmentColumns>(OWNER_SEAT_SQL, [
     ownerUserId,

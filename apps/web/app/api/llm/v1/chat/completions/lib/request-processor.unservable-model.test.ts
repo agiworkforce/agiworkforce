@@ -134,7 +134,7 @@ const UNSERVABLE_MODEL = listCanonicalModels().find(
 )?.id;
 
 describe('a model AGI Cloud cannot serve is not called a higher plan', () => {
-  it.each(['max_15x', 'max', 'team_premium', 'pro_plus'])(
+  it.each(['max_15x', 'max', 'team_premium', 'team'])(
     'tells a %s account the model is not on AGI Cloud, not that it needs Premium',
     async (planTier) => {
       expect(UNSERVABLE_MODEL).toBeDefined();

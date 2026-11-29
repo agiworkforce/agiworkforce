@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BILLING_PLAN_PRICING,
-  getPlanPriceInr,
   getPublishedPlanPriceCents,
   listPlansForProduct,
   type BillingPlanTier,
@@ -80,11 +79,10 @@ describe('the published pricing page cannot state a price the catalog does not',
     for (const tier of Object.keys(BILLING_PLAN_PRICING) as BillingPlanTier[]) {
       if (tier === 'enterprise') continue;
       for (const plan of listPlansForProduct(tier)) {
-        const expected =
-          plan.currency === 'inr'
-            ? Math.round((getPlanPriceInr(tier, plan.interval) ?? 0) * 100)
-            : getPublishedPlanPriceCents(tier, plan.interval);
-        expect(plan.priceMinorUnits, `${tier} ${plan.interval} ${plan.currency}`).toBe(expected);
+        expect(plan.currency, `${tier} ${plan.interval}`).toBe('usd');
+        expect(plan.priceMinorUnits, `${tier} ${plan.interval}`).toBe(
+          getPublishedPlanPriceCents(tier, plan.interval),
+        );
       }
     }
   });

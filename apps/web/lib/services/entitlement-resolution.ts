@@ -2,17 +2,17 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  BILLING_PLAN_UNRECOGNIZED_CODE,
   isContractPricedPlan,
   isEntitledSubscriptionStatus,
   isEntitledSubscriptionStatusForTier,
   isFreeBillingPlanTier,
   isPerSeatBillingPlan,
-  normalizeBillingPlanTier,
+  isUnrecognizedBillingPlanError,
+  requireBillingPlanTier,
   type BillingPlanTier,
   type CapabilityDenialReason,
-  type RevenueContext,
 } from '@agiworkforce/types';
-import { revenueContextOfSubscription } from '@/lib/billing/revenue-context';
 import { logger } from '@/lib/logger';
 import { recordCapabilityDenial } from '@/lib/observability/denials';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -32,7 +32,7 @@ import {
 } from '@/lib/services/team-seat-entitlement';
 
 export function isSeatBearingBillingPlan(planTier: string | null | undefined): boolean {
-  const tier = normalizeBillingPlanTier(planTier);
+  const tier = requireBillingPlanTier(planTier);
   return isPerSeatBillingPlan(tier) || isContractPricedPlan(tier);
 }
 
@@ -137,7 +137,7 @@ async function resolveSeatSubscription(
   const rows = await getNeonDb().query<SeatCandidateRow>(SEAT_CANDIDATES_SQL, [userId]);
 
   for (const row of workspaceFirst(rows, workspaceOrganizationId)) {
-    const orgTier = normalizeBillingPlanTier(row.billing_plan_tier);
+    const orgTier = requireBillingPlanTier(row.billing_plan_tier);
     if (!isSeatBearingBillingPlan(orgTier)) continue;
     if (!(await isSeatEntitled(row, orgTier))) continue;
 
@@ -175,7 +175,6 @@ export async function ensureSeatMemberCreditAccount(
     {
       tier: subscription.plan_tier,
       catalogVersion: subscription.plan_catalog_version,
-      revenueContext: revenueContextOfSubscription(subscription),
     },
     'monthly',
   );
@@ -218,7 +217,6 @@ export interface EntitlementBundle {
   userId: string;
   plan: BillingPlanTier;
   catalogVersion: number | null;
-  revenueContext: RevenueContext | null;
   status: string | null;
   entitled: boolean;
   source: EntitlementSource;
@@ -230,7 +228,6 @@ export interface EntitlementBundle {
 export interface UsageAllowanceSubject {
   tier: string;
   catalogVersion: number | null;
-  revenueContext: RevenueContext | null;
 }
 
 /**
@@ -243,7 +240,6 @@ export function usageAllowanceSubject(bundle: EntitlementBundle): UsageAllowance
   return {
     tier: subscription?.plan_tier || 'free',
     catalogVersion: subscription?.plan_catalog_version ?? null,
-    revenueContext: revenueContextOfSubscription(subscription),
   };
 }
 
@@ -289,9 +285,8 @@ function buildBundle(
   if (!subscription) {
     return {
       userId,
-      plan: normalizeBillingPlanTier('free'),
+      plan: 'free',
       catalogVersion: null,
-      revenueContext: null,
       status: null,
       entitled: false,
       source: 'none',
@@ -301,17 +296,11 @@ function buildBundle(
     };
   }
 
-  const held = entitled
-    ? resolveSubscriberPlan({
-        tier: subscription.plan_tier,
-        soldUnderCatalogVersion: subscription.plan_catalog_version ?? null,
-      })
-    : null;
+  const held = entitled ? resolveHeldPlan(userId, subscription) : null;
   return {
     userId,
-    plan: held?.effective ?? normalizeBillingPlanTier('free'),
+    plan: held?.effective ?? 'free',
     catalogVersion: held?.soldUnderCatalogVersion ?? null,
-    revenueContext: entitled ? revenueContextOfSubscription(subscription) : null,
     status: subscription.status,
     entitled,
     source,
@@ -319,6 +308,34 @@ function buildBundle(
     subscription,
     denialReason: entitled ? null : 'payment_required',
   };
+}
+
+/**
+ * The plan an entitled row holds. A stored key the catalog does not name is
+ * refused loudly: the row is a paying subscription, so reading it as Free
+ * would take away what the customer pays for, and reading it as any paid plan
+ * could grant what they do not.
+ */
+function resolveHeldPlan(userId: string, subscription: SubscriptionInfo) {
+  try {
+    return resolveSubscriberPlan({
+      tier: subscription.plan_tier,
+      soldUnderCatalogVersion: subscription.plan_catalog_version ?? null,
+    });
+  } catch (error) {
+    if (isUnrecognizedBillingPlanError(error)) {
+      logger.error(
+        {
+          userId,
+          subscriptionId: subscription.id,
+          storedPlanKey: error.raw,
+          reconcile: BILLING_PLAN_UNRECOGNIZED_CODE,
+        },
+        'Stored plan key is not in the billing catalog; entitlement refused until it is reconciled',
+      );
+    }
+    throw error;
+  }
 }
 
 async function isEnterpriseCollectionReadOnly(userId: string): Promise<boolean> {
@@ -340,7 +357,7 @@ async function isOwnSubscriptionEntitled(
   userId: string,
   subscription: SubscriptionInfo,
 ): Promise<boolean> {
-  const tier = normalizeBillingPlanTier(subscription.plan_tier);
+  const tier = requireBillingPlanTier(subscription.plan_tier);
   if (!isContractPricedPlan(tier)) return isEntitledSubscriptionStatus(subscription.status);
   return isEntitledSubscriptionStatusForTier(
     tier,
@@ -392,7 +409,7 @@ export async function resolveEntitlementBundle(
     own
       ? bundleFrom(userId, own, 'subscription', ownEntitled)
       : bundleFrom(userId, null, 'none', false);
-  if (own && ownEntitled && !isFreeBillingPlanTier(normalizeBillingPlanTier(own.plan_tier))) {
+  if (own && ownEntitled && !isFreeBillingPlanTier(requireBillingPlanTier(own.plan_tier))) {
     if (options.includeSeats === false) return settleOnOwn();
     return bundleFrom(userId, await withOwnerSeat(userId, own), 'subscription', true);
   }

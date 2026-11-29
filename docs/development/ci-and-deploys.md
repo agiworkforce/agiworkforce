@@ -268,12 +268,13 @@ is separate from production; `--target staging` does not check database identity
 
 Vercel's Preview environment is the staging runtime, and it shares no Stripe,
 Clerk, Redis or OpenRouter credential with Production. `apps/web/lib/validate-env.ts` fails
-the boot without Clerk keys, Stripe keys, the five required `STRIPE_PRICE_*` ids
-and `NEXT_PUBLIC_APP_URL`, and refuses live Stripe keys in Preview, so Preview
-carries its own:
+the boot without Clerk keys, Stripe keys and `NEXT_PUBLIC_APP_URL`, and refuses
+live Stripe keys in Preview, so Preview carries its own:
 
-- Clerk development-instance keys and Stripe test-mode keys, with test-mode
-  prices behind the `STRIPE_PRICE_*` ids;
+- Clerk development-instance keys and Stripe test-mode keys. No price id is
+  configured: the app finds each test-mode price by its `agi_*` lookup key, so
+  `node scripts/billing/stripe-catalog-sync.mjs` must have been run against the
+  test account (`docs/architecture/billing-and-pricing.md`);
 - `STRIPE_WEBHOOK_SECRET` and `TOTP_ENCRYPTION_KEY`, generated for Preview;
 - the Upstash Redis store `agiworkforce-staging-redis`, connected for Preview
   only, which supplies the `KV_*` and `REDIS_URL` variables;

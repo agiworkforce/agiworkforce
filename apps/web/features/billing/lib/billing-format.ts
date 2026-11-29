@@ -1,8 +1,4 @@
-import {
-  billingCurrencyTerms,
-  formatBillingMoney,
-  type PriceTaxBehavior,
-} from '@agiworkforce/types';
+import { formatBillingMoney, type PriceTaxBehavior } from '@agiworkforce/types';
 
 export { formatBillingMoney, formatUsdAmount } from '@agiworkforce/types';
 
@@ -43,8 +39,7 @@ export function formatRenewalTerms(
   interval: 'monthly' | 'yearly',
 ): string {
   const price = formatRecurringMoney(terms.amountCents, terms.currency, interval);
-  if (terms.taxBehavior === 'exclusive') return `${price} plus tax`;
-  return `${price} including ${billingCurrencyTerms(terms.currency)?.includedTax?.label ?? 'tax'}`;
+  return terms.taxBehavior === 'exclusive' ? `${price} plus tax` : `${price} including tax`;
 }
 
 export function formatRatio(value: number): string {

@@ -817,8 +817,8 @@ describe('POST /api/media/image/generate', () => {
       expect(data.error.required_plans).toContain('pro');
     });
 
-    it('should return 403 when plan tier is hobby', async () => {
-      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'hobby' });
+    it('should return 403 when plan tier is basic', async () => {
+      mockGetSubscription.mockResolvedValue({ ...PRO_SUBSCRIPTION, plan_tier: 'basic' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a cat' }));
       const data = await response.json();

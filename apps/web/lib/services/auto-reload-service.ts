@@ -433,12 +433,6 @@ export async function saveAutoReloadSettings(
   if (!instrument) {
     throw createError.serviceUnavailable('Auto-reload is not available right now.').asUserSafe();
   }
-  if (instrument.currency !== RELOAD_CURRENCY) {
-    throw createError.validation(
-      `Auto-reload is billed in USD and your plan is billed in ${instrument.currency ?? 'another currency'}. ` +
-        'Upgrade your plan for more included usage, or contact support.',
-    );
-  }
   if (!instrument.card) return { status: 'payment_method_required' };
   if (update.consentVersion !== AUTO_RELOAD_CONSENT_VERSION) return { status: 'consent_outdated' };
 
@@ -875,15 +869,6 @@ async function chargeReload(
     await releaseLease(db, userId, attemptId);
     return 'unavailable';
   }
-  if (instrument.currency !== RELOAD_CURRENCY) {
-    logger.warn(
-      { userId, currency: instrument.currency },
-      'Auto-reload skipped: top-ups are billed in USD and this plan is not',
-    );
-    await releaseLease(db, userId, attemptId);
-    return 'ineligible';
-  }
-
   const failure = { userId, attemptId, credits: plan.quote.credits };
   if (!instrument.card) {
     await failReload(db, { ...failure, reason: 'payment_method_missing' });

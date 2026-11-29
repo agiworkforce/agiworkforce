@@ -1,20 +1,28 @@
 import type Stripe from 'stripe';
-import { billingCurrencyTerms, type PriceTaxBehavior } from '@agiworkforce/types';
+import { BILLING_BASE_PRICE_TAX_BEHAVIOR, type PriceTaxBehavior } from '@agiworkforce/types';
 
 /**
  * The ONE place that decides how AGI Workforce charges tax.
  *
  * ## Policy
  *
- * Whether a price includes tax is a property of the currency it is sold in,
- * recorded in `BILLING_CURRENCY_TERMS` in `packages/contracts/types`. USD prices
- * are **tax-exclusive**: they are the net amount, and sales tax / VAT is added on
- * top at checkout. INR prices are **tax-inclusive**: the published amount already
- * contains India's GST, and Stripe Tax carves the GST out of it. `/terms` §10
- * ("Prices exclude taxes unless stated otherwise") holds only because the INR
- * prices say so where they are shown. A Stripe Price's `tax_behavior` cannot be
- * changed after it is created, so checkout refuses a Price whose behaviour
- * disagrees with its currency (`lib/server/localized-pricing-service.ts`).
+ * Every price is a USD base price and is **tax-exclusive**: it is the net amount,
+ * and Stripe Tax adds the sales tax, VAT or GST the buyer's location requires on
+ * top at checkout (`BILLING_BASE_PRICE_TAX_BEHAVIOR` in `packages/contracts/types`).
+ * No price includes tax and no tax rate is kept in this repository. A Stripe
+ * Price's `tax_behavior` cannot be changed once set, so checkout refuses a Price
+ * that is not tax-exclusive (`lib/stripe-price-registry.ts`).
+ *
+ * Stripe Adaptive Pricing may show an eligible buyer the total in their own
+ * currency. Tax is still calculated on the USD price and reported in USD
+ * (https://docs.stripe.com/tax/calculating/adaptive-pricing); the conversion
+ * fee is the buyer's and is not taxable. Tax collected is owed to the tax
+ * authority and is never revenue: a usage budget is sized from the plan, and a
+ * top-up is credited from the session subtotal, which excludes tax.
+ *
+ * Stripe Tax calculates and reports; it does not register AGI anywhere or file
+ * a return. Where AGI must register, file and remit is the owner's obligation
+ * (`docs/architecture/billing-and-pricing.md`).
  *
  * ## Supported jurisdictions
  *
@@ -68,7 +76,7 @@ import { billingCurrencyTerms, type PriceTaxBehavior } from '@agiworkforce/types
  */
 export const CHECKOUT_TAX_POLICY = {
   engine: 'stripe-tax',
-  defaultPriceMode: 'exclusive' satisfies PriceTaxBehavior,
+  defaultPriceMode: BILLING_BASE_PRICE_TAX_BEHAVIOR,
   collectsBusinessTaxIds: true,
   requiresFullBillingAddress: true,
   persistsTaxIdentifiers: false,
@@ -130,8 +138,24 @@ export function buildPaymentIntentTaxCalculationParams(options: {
   };
 }
 
-export function priceTaxBehaviorForCurrency(currency: string): PriceTaxBehavior {
-  return billingCurrencyTerms(currency)?.taxBehavior ?? CHECKOUT_TAX_POLICY.defaultPriceMode;
+/** Every price and charge is tax-exclusive, whatever currency the buyer sees it in. */
+export function priceTaxBehaviorForCurrency(_currency: string): PriceTaxBehavior {
+  return CHECKOUT_TAX_POLICY.defaultPriceMode;
+}
+
+export type CheckoutLocalizationParams = Pick<
+  Stripe.Checkout.SessionCreateParams,
+  'adaptive_pricing'
+>;
+
+/**
+ * Let Stripe present an eligible buyer's total in their local currency. The
+ * session carries no `currency`, so Stripe prices it from the USD Price; a
+ * session Adaptive Pricing cannot convert is charged in USD
+ * (https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing).
+ */
+export function buildCheckoutLocalizationParams(): CheckoutLocalizationParams {
+  return { adaptive_pricing: { enabled: true } };
 }
 
 export interface SessionTaxOutcome {

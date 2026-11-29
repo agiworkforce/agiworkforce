@@ -18,9 +18,8 @@ import {
   MIN_PURCHASABLE_SEATS,
   billingIntervalsForPlan,
   getPlanPriceCents,
-  BILLING_CURRENCY_TERMS,
-  getPlanPriceInCurrency,
-  getPlanPriceInr,
+  BILLING_BASE_CURRENCY,
+  BILLING_BASE_PRICE_TAX_BEHAVIOR,
   getPlanPriceUsd,
   getPublishedMonthlyPriceUsd,
   getPublishedPlanPricePerMonthUsd,
@@ -69,7 +68,6 @@ describe('billing catalog', () => {
       id: 'max_15x',
       label: 'Ultra',
       monthlyPriceUsd: 200,
-      monthlyPriceInr: 19999,
     });
     expect(isMax15xPlanTier('max_15x')).toBe(true);
     expect(canUseBillingPlanCapability('max_15x', 'video_generation')).toBe(true);
@@ -132,7 +130,7 @@ describe('billing catalog', () => {
     expect(getPlanPriceCents('pro', 'yearly')).toBeNull();
     expect(getPlanPriceCents('max')).toBe(10000);
     expect(getPlanPriceCents('max_15x')).toBe(20000);
-    expect(getPlanPriceCents('basic')).toBe(700);
+    expect(getPlanPriceCents('basic')).toBe(800);
     expect(getPlanPriceCents('team')).toBe(2500);
     expect(getPlanPriceCents('team', 'yearly')).toBe(24000);
     for (const plan of Object.values(BILLING_PLAN_PRICING)) {
@@ -194,18 +192,12 @@ describe('billing catalog', () => {
     });
   });
 
-  it('exposes the GST-inclusive India prices the owner set on 2026-10-10', () => {
-    expect(getPlanPriceInr('basic')).toBe(399);
-    expect(getPlanPriceInr('pro')).toBe(1999);
-    expect(getPlanPriceInr('max')).toBe(9999);
-    expect(getPlanPriceInr('max_15x')).toBe(19999);
-    expect(getPlanPriceInr('team')).toBe(2499);
-    expect(getPlanPriceInr('team', 'yearly')).toBe(23988);
-    expect(getPlanPriceInr('pro', 'yearly')).toBeNull();
-    expect(BILLING_CURRENCY_TERMS.inr.taxBehavior).toBe('inclusive');
-    expect(BILLING_CURRENCY_TERMS.usd.taxBehavior).toBe('exclusive');
-    expect(getPlanPriceInCurrency('max_15x', 'monthly', 'inr')).toBe(19999);
-    expect(getPlanPriceInCurrency('max_15x', 'monthly', 'usd')).toBe(getPlanPriceUsd('max_15x'));
+  it('sells one tax-exclusive USD base price per plan and no regional price', () => {
+    expect(BILLING_BASE_CURRENCY).toBe('usd');
+    expect(BILLING_BASE_PRICE_TAX_BEHAVIOR).toBe('exclusive');
+    for (const pricing of Object.values(BILLING_PLAN_PRICING)) {
+      expect(Object.keys(pricing).filter((key) => /inr|eur|gbp/i.test(key))).toEqual([]);
+    }
   });
 
   describe('plan surface visibility', () => {
@@ -241,7 +233,7 @@ describe('billing catalog', () => {
 
     it('keeps Basic in every customer app plan selector', () => {
       expect(PLAN_SURFACE_VISIBILITY.basic).toEqual(['web', 'desktop', 'mobile']);
-      expect(getPlanPriceCents('basic')).toBe(700);
+      expect(getPlanPriceCents('basic')).toBe(800);
     });
   });
 

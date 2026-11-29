@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { BILLING_CURRENCY_TERMS } from '@agiworkforce/types';
-
 import {
   CHECKOUT_TAX_POLICY,
+  buildCheckoutLocalizationParams,
   buildCheckoutTaxParams,
   buildPaymentIntentTaxCalculationParams,
   describeSessionTax,
@@ -41,19 +40,23 @@ describe('buildCheckoutTaxParams', () => {
     expect(CHECKOUT_TAX_POLICY.persistsTaxIdentifiers).toBe(false);
   });
 
-  it('prices INR with GST included, as the catalog records', () => {
-    expect(BILLING_CURRENCY_TERMS.inr.includedTax?.label).toBe('GST');
-    expect(priceTaxBehaviorForCurrency('inr')).toBe('inclusive');
+  it('keeps every currency tax-exclusive: no price includes tax, India included', () => {
+    for (const currency of ['inr', 'eur', 'gbp', 'jpy', 'cad', 'aud']) {
+      expect(priceTaxBehaviorForCurrency(currency)).toBe('exclusive');
+    }
+    expect(CHECKOUT_TAX_POLICY.defaultPriceMode).toBe('exclusive');
   });
+});
 
-  it('falls back to exclusive for a currency the catalog does not sell', () => {
-    expect(priceTaxBehaviorForCurrency('eur')).toBe(CHECKOUT_TAX_POLICY.defaultPriceMode);
+describe('buildCheckoutLocalizationParams', () => {
+  it('turns on Adaptive Pricing for the session', () => {
+    expect(buildCheckoutLocalizationParams()).toEqual({ adaptive_pricing: { enabled: true } });
   });
 });
 
 describe('buildPaymentIntentTaxCalculationParams', () => {
   it.each([
-    ['inr', 'inclusive'],
+    ['inr', 'exclusive'],
     ['usd', 'exclusive'],
   ] as const)('marks a %s line item %s', (currency, behavior) => {
     const params = buildPaymentIntentTaxCalculationParams({

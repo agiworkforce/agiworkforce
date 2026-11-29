@@ -38,6 +38,8 @@ import {
   type MemberAdministrator,
 } from '@/lib/services/organization-member-admin-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import { getStripeClientOrNull } from '@/lib/server/stripe-client';
+import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { withSeatAccountingErrors } from '@/lib/services/organization-seat-service';
 import { SubscriptionService, type SubscriptionInfo } from '@/lib/services/subscription-service';
 
@@ -398,6 +400,7 @@ async function readSeatBilling(
 ): Promise<TeamSeatBilling | null> {
   if (!ownerUserId) return null;
   const owned = await ownSubscriptionOf(privileged, ownerUserId);
+  await loadStripePriceRegistry(getStripeClientOrNull());
   const point = owned?.stripe_price_id ? getPricePointForPriceId(owned.stripe_price_id) : null;
   if (!point || teamSeatTypeOfPlan(point.plan) === null) return null;
   return {
@@ -405,8 +408,7 @@ async function readSeatBilling(
     currency: point.currency,
     premiumSeatsSold:
       point.currency === DEFAULT_CHECKOUT_CURRENCY &&
-      getConfiguredPriceId(teamSeatPlanTier('premium'), point.interval, point.currency) !==
-        undefined,
+      getConfiguredPriceId(teamSeatPlanTier('premium'), point.interval) !== undefined,
   };
 }
 

@@ -1,4 +1,5 @@
 import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { catalogStripePrice, installStripeCatalogPrices } from '@/test/stripe-catalog-prices';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LEDGER_REPLAY_SCENARIOS,
@@ -31,8 +32,10 @@ const live =
 
 if (live) {
   process.env['AGI_KV_PROVIDER'] = 'none';
-  process.env['STRIPE_PRICE_PRO_MONTHLY'] = REPLAY_PRICES.pro;
-  process.env['STRIPE_PRICE_MAX_MONTHLY'] = REPLAY_PRICES.max;
+  installStripeCatalogPrices([
+    catalogStripePrice('agi_premium_monthly', REPLAY_PRICES.pro),
+    catalogStripePrice('agi_max_monthly', REPLAY_PRICES.max),
+  ]);
 }
 
 const scope = vi.hoisted(() => ({ db: null as DatabaseAdapter | null }));

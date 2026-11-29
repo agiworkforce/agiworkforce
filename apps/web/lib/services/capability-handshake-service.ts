@@ -50,11 +50,11 @@ import {
   buildEffectiveCapabilityDocument,
   canUseBillingPlanCapability,
   computeCapabilityDocumentVersion,
-  hasReleasedConnectors,
   getTierPolicy,
+  hasReleasedConnectors,
   isCapabilityDocumentStale,
   modelsCatalog,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
   surfaceCapabilityGrant,
   wirePlanOf,
   type CapabilityDenialReason,
@@ -64,7 +64,6 @@ import {
   type EffectiveCapabilityDocument,
   type ModelCapabilities,
   type PlatformCapability,
-  type RevenueContext,
   type SyncedAppSurface,
   type WorkspaceFeature,
   type WorkspaceFeatureAccess,
@@ -225,14 +224,13 @@ const NO_CAPABILITY_LIMIT_RESETS: CapabilityLimitResets = {
 function buildLimits(
   tier: string | null | undefined,
   catalogVersion: number | null,
-  revenueContext: RevenueContext | null,
   resets: CapabilityLimitResets,
 ): CapabilityLimit[] {
   const policy = getTierPolicy(tier);
   const tierSource = `tier:${policy.tier}`;
-  const billingTier = normalizeBillingPlanTier(tier);
+  const billingTier = requireBillingPlanTier(tier);
   const usageSource = `managed-usage-caps:${wirePlanOf(billingTier).tier}`;
-  const allowance = { tier: billingTier, catalogVersion, revenueContext };
+  const allowance = { tier: billingTier, catalogVersion };
   const uncapped = isPlanUsageUncapped(allowance);
   const limits: CapabilityLimit[] = [
     {
@@ -335,7 +333,6 @@ export interface BuildMeCapabilityHandshakeInput {
   userId: string;
   tier: string | null | undefined;
   catalogVersion?: number | null;
-  revenueContext?: RevenueContext | null;
   surface: SyncedAppSurface;
   cloudExecutionDeploymentEnabled: boolean;
   /** Capabilities an operator has switched off, from the kill-switch gate. */
@@ -366,7 +363,6 @@ export function buildMeCapabilityHandshake(
   const limits = buildLimits(
     input.tier,
     input.catalogVersion ?? null,
-    input.revenueContext ?? null,
     input.resets ?? NO_CAPABILITY_LIMIT_RESETS,
   );
   return buildEffectiveCapabilityDocument({

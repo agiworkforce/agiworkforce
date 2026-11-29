@@ -3,10 +3,11 @@
 //! `packages/contracts/types/src/__tests__/fixtures/plan-tier-conformance.json`
 //! records what every copy of the plan-tier rules answers today, per spelling;
 //! the TypeScript suite `plan-tier-conformance.test.ts` documents the contract.
-//! This crate owns one copy, `registry.routesLike`: the Auto resolver's private
-//! tier normaliser. It cannot be called directly, so the answer is observed the
-//! only way a caller can: the plan buckets the resolver treats identically to
-//! the spelling, over every alias, task, trust mode and US-only setting.
+//! This crate owns one copy, `registry.routesLike`: the Auto resolver's tier
+//! mapping, `routing_tier`. The answer is observed the way a caller sees it:
+//! the plan buckets the resolver treats identically to the spelling, over every
+//! alias, task, trust mode and US-only setting, or "refused" when the resolver
+//! rejects the spelling as a plan key the billing catalog does not name.
 //!
 //! Regenerate with `AGI_UPDATE_PLAN_CONFORMANCE=1`, after the TypeScript suite
 //! has written the spellings and before it runs again to refresh `differs`.
@@ -14,7 +15,8 @@
 use std::collections::BTreeMap;
 
 use agiworkforce_model_registry::{
-    AutoRouteDecision, AutoRoutingRequest, RoutingTaskType, TrustMode, resolve_auto_route,
+    AutoRouteDecision, AutoRoutingRequest, RegistryError, RoutingTaskType, TrustMode,
+    resolve_auto_route,
 };
 use serde_json::{Map, Value, json};
 
@@ -29,6 +31,8 @@ const FIXTURE_PATH: &str = concat!(
 const REGISTRY: &str = include_str!("../src/generated/model_registry.json");
 const UPDATE_ENV: &str = "AGI_UPDATE_PLAN_CONFORMANCE";
 const COPY_ID: &str = "registry.routesLike";
+/// What the TypeScript suite records for a reader that refuses the key.
+const REFUSED: &str = "refused";
 
 const TASKS: [RoutingTaskType; 11] = [
     RoutingTaskType::SimpleChat,
@@ -68,7 +72,8 @@ fn encode(decision: &AutoRouteDecision) -> String {
     }
 }
 
-fn routing_signature(tier: &str, aliases: &[String]) -> String {
+/// The resolver's answers for `tier`, or `None` when it refuses the key.
+fn routing_signature(tier: &str, aliases: &[String]) -> Option<String> {
     let mut signature = String::new();
     for alias in aliases {
         for task in TASKS {
@@ -82,19 +87,24 @@ fn routing_signature(tier: &str, aliases: &[String]) -> String {
                         us_only,
                         ..Default::default()
                     };
-                    let decision =
-                        resolve_auto_route(&request).expect("generated registry should load");
+                    let decision = match resolve_auto_route(&request) {
+                        Ok(decision) => decision,
+                        Err(RegistryError::UnrecognizedPlan { .. }) => return None,
+                        Err(error) => panic!("generated registry should load: {error}"),
+                    };
                     signature.push_str(&encode(&decision));
                     signature.push('\n');
                 }
             }
         }
     }
-    signature
+    Some(signature)
 }
 
 fn routes_like(spelling: &str, buckets: &[(String, String)], aliases: &[String]) -> Value {
-    let signature = routing_signature(spelling, aliases);
+    let Some(signature) = routing_signature(spelling, aliases) else {
+        return json!(REFUSED);
+    };
     let mut like: Vec<&str> = buckets
         .iter()
         .filter(|(_, bucket_signature)| *bucket_signature == signature)
@@ -138,7 +148,11 @@ fn the_auto_resolver_buckets_every_recorded_spelling_as_recorded() {
         .as_object()
         .expect("registry tierAllowedSlots")
         .keys()
-        .map(|bucket| (bucket.clone(), routing_signature(bucket, &aliases)))
+        .map(|bucket| {
+            let signature = routing_signature(bucket, &aliases)
+                .unwrap_or_else(|| panic!("the resolver refuses its own bucket {bucket:?}"));
+            (bucket.clone(), signature)
+        })
         .collect();
 
     let updating = std::env::var(UPDATE_ENV).is_ok_and(|value| value == "1");
@@ -154,7 +168,7 @@ fn the_auto_resolver_buckets_every_recorded_spelling_as_recorded() {
             "language": "rust",
             "scope": "spelling",
             "question": "resolverBucket",
-            "source": "crates/agiworkforce-model-registry/src/lib.rs normalize_tier, observed through resolve_auto_route",
+            "source": "crates/agiworkforce-model-registry/src/lib.rs routing_tier, observed through resolve_auto_route",
         });
         let spellings: Vec<String> = rows(&fixture).keys().cloned().collect();
         for spelling in spellings {

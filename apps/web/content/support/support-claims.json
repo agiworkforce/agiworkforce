@@ -2843,7 +2843,7 @@
       "doc": "billing-and-plans",
       "section": "Upgrading",
       "kind": "prose",
-      "sentence": "The pricing page carries the current prices, regional prices and per-plan limits, and adds the connector limits once connectors are open. {{AVAILABILITY.connectors}}",
+      "sentence": "The pricing page carries the current prices and per-plan limits, and adds the connector limits once connectors are open. {{AVAILABILITY.connectors}}",
       "implementation": [
         "apps/web/app/pricing/page.tsx",
         "apps/web/features/billing/lib/plan-display.ts#getBillingPlanDisplay"
@@ -2857,7 +2857,7 @@
         {
           "kind": "test",
           "file": "apps/web/app/pricing/page.test.tsx",
-          "name": "renders trusted regional prices without exposing India pricing to other regions"
+          "name": "shows a buyer in any country the USD base price, never a converted or tax-inclusive one"
         },
         {
           "kind": "test",
@@ -2906,7 +2906,7 @@
       "kind": "prose",
       "sentence": "If you already pay yearly for {{PLAN.pro}}, nothing changes.",
       "implementation": [
-        "apps/web/lib/price-tier-mapping.ts#STRIPE_PRICE_PRO_YEARLY",
+        "apps/web/lib/price-tier-mapping.ts#isGrandfatheredPriceId",
         "packages/contracts/types/src/billing-plan-catalog.ts#WITHDRAWN_BILLING_INTERVALS"
       ],
       "proof": [
@@ -3116,18 +3116,18 @@
       "doc": "billing-and-plans",
       "section": "Team seat types",
       "kind": "prose",
-      "sentence": "Premium seats are priced in US dollars only.",
-      "implementation": ["packages/contracts/types/src/billing-catalog.ts#BILLING_PLAN_PRICING"],
+      "sentence": "Every plan and seat type is priced in US dollars, before tax.",
+      "implementation": ["packages/contracts/types/src/billing-catalog.ts#BILLING_BASE_CURRENCY"],
       "proof": [
         {
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/team-seat-types.test.ts",
-          "name": "publishes no rupee price, because none has been set"
+          "name": "publishes only the USD base price"
         },
         {
           "kind": "test",
           "file": "apps/web/app/api/checkout/route.premium-seats.test.ts",
-          "name": "refuses to mix a rupee Standard seat with a dollar Premium seat"
+          "name": "charges both seat types at their USD base price wherever the buyer is, leaving the local currency to Stripe"
         }
       ]
     },

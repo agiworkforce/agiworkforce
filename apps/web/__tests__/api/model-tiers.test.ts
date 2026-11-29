@@ -39,11 +39,16 @@ describe('shared subscription model gate', () => {
     expect(getDefaultModelFor('free', 'chat')).toBe(fastOpenAI);
   });
 
-  it('fails closed for local-only, BYOK, and unrecognized tiers', () => {
-    for (const tier of ['local-only', 'byok', 'unknown-tier', '']) {
+  it('fails closed for local-only, BYOK and no tier, and refuses an unrecognized one loudly', () => {
+    for (const tier of ['local-only', 'byok', '']) {
       for (const model of [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS]) {
         expect(canAccessModel(model, tier)).toBe(false);
       }
+    }
+    for (const tier of ['unknown-tier', 'hobby', 'max_plus']) {
+      expect(() => canAccessModel(ECONOMY_MODELS[0]!, tier), tier).toThrow(
+        /not in the billing catalog/,
+      );
     }
   });
 
@@ -56,7 +61,6 @@ describe('shared subscription model gate', () => {
   it('keeps Basic on the economy roster only', () => {
     for (const model of ECONOMY_MODELS) {
       expect(canAccessModel(model, 'basic')).toBe(true);
-      expect(canAccessModel(model, 'hobby')).toBe(true);
     }
     for (const model of [...PRO_MODELS, ...MAX_MODELS]) {
       expect(canAccessModel(model, 'basic')).toBe(false);
@@ -72,10 +76,10 @@ describe('shared subscription model gate', () => {
     }
   });
 
-  it('gives Max, Max+, and Enterprise the same full model roster', () => {
+  it('gives Max, Ultra, and Enterprise the same full model roster', () => {
     for (const model of [...ECONOMY_MODELS, ...PRO_MODELS, ...MAX_MODELS]) {
       expect(canAccessModel(model, 'max')).toBe(true);
-      expect(canAccessModel(model, 'max_plus')).toBe(true);
+      expect(canAccessModel(model, 'max_15x')).toBe(true);
       expect(canAccessModel(model, 'enterprise')).toBe(true);
     }
   });

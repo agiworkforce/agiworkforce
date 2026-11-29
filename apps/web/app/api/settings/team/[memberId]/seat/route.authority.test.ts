@@ -1,4 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  catalogStripePrice,
+  clearStripeCatalogPrices,
+  installStripeCatalogPrices,
+} from '@/test/stripe-catalog-prices';
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
@@ -7,11 +12,6 @@ const ORGANIZATION = '11111111-1111-4111-8111-111111111111';
 const STANDARD_PRICE = 'price_team_standard';
 const PREMIUM_PRICE = 'price_team_premium';
 const PERIOD_END_SECONDS = Math.floor(Date.now() / 1000) + 12 * 86_400;
-
-vi.hoisted(() => {
-  process.env['STRIPE_PRICE_TEAM_MONTHLY_USD'] = 'price_team_standard';
-  process.env['STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD'] = 'price_team_premium';
-});
 
 const state = vi.hoisted(() => ({
   role: 'owner' as string | null,
@@ -202,9 +202,15 @@ afterEach(() => {
 });
 
 afterAll(() => {
-  delete process.env['STRIPE_PRICE_TEAM_MONTHLY_USD'];
-  delete process.env['STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD'];
+  clearStripeCatalogPrices();
 });
+
+beforeEach(() =>
+  installStripeCatalogPrices([
+    catalogStripePrice('agi_team_monthly', 'price_team_standard'),
+    catalogStripePrice('agi_team_premium_monthly', 'price_team_premium'),
+  ]),
+);
 
 describe('PATCH /api/settings/team/[memberId]/seat, through the real seat service', () => {
   it('refuses a plain member before Stripe is read', async () => {

@@ -204,14 +204,14 @@ describe('POST /api/checkout', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('max_15x', 'monthly', 'US');
+    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('max_15x', 'monthly');
   });
 
-  it('derives the charged currency from trusted server geolocation', async () => {
+  it('charges the USD catalog price wherever the buyer is and lets Stripe present the local currency', async () => {
     mockGetCheckoutPriceSelection.mockResolvedValueOnce({
       priceId: 'price_pro_monthly',
-      currency: 'inr',
-      amountMinor: 99_900,
+      currency: 'usd',
+      amountMinor: 2_000,
     });
     const response = await POST(
       new NextRequest('http://localhost/api/checkout', {
@@ -222,13 +222,15 @@ describe('POST /api/checkout', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('pro', 'monthly', 'IN');
-    expect(mockCheckoutCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        currency: 'inr',
-        line_items: [{ price: 'price_pro_monthly', quantity: 1 }],
-      }),
-    );
+    expect(mockGetCheckoutPriceSelection).toHaveBeenCalledWith('pro', 'monthly');
+    const session = (
+      mockCheckoutCreate.mock.calls as unknown as Array<[Record<string, unknown>]>
+    )[0]?.[0];
+    expect(session).not.toHaveProperty('currency');
+    expect(session).toMatchObject({
+      adaptive_pricing: { enabled: true },
+      line_items: [{ price: 'price_pro_monthly', quantity: 1 }],
+    });
   });
 
   it('collects tax and a business tax id on every checkout session', async () => {

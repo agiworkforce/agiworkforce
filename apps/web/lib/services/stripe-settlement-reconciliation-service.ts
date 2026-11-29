@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { getSubscriptionPeriod } from '@/lib/stripe-types';
 import { toStoredSubscriptionStatus } from '@/app/api/stripe-webhook/lib/subscription-status';
 import { updateSubscriptionFromStripeSubscription } from '@/app/api/stripe-webhook/lib/db';
+import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 
 export const STRIPE_RECONCILIATION_ALERT_RATIO = 0.05;
 export const STRIPE_RECONCILIATION_MIN_SAMPLE = 20;
@@ -104,6 +105,8 @@ export async function reconcileStripeSettlement(input: {
   stripe: Stripe;
   limit?: number;
 }): Promise<StripeReconciliationSummary> {
+  // A repair resolves each price to its plan through the account's price list.
+  await loadStripePriceRegistry(input.stripe);
   const rows = await input.db.query<StoredSubscriptionRow>(SELECT_STRIPE_BILLED_SUBSCRIPTIONS, [
     input.limit ?? DEFAULT_BATCH,
   ]);

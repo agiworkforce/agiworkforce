@@ -4,12 +4,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
-  UNRESOLVED_REVENUE_CONTEXT,
   classifyManagedQuotaErrorCode,
   getNextUpgradeTier,
   isContractPricedPlan,
   isSelfServePaidPlanTier,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import {
   getArtifactRuntimeUsageLimits,
@@ -95,7 +94,7 @@ export function resolveManagedQuotaRecovery(input: {
       ? { action: 'manage_billing', href: TOP_UP_HREF }
       : { action: 'contact_support', href: BLOCK_APPEAL_PATH };
   }
-  const planTier = normalizeBillingPlanTier(input.planTier);
+  const planTier = requireBillingPlanTier(input.planTier);
   if (block.clearedByCredits && input.billedByStripe && isSelfServePaidPlanTier(planTier)) {
     return { action: 'top_up', href: TOP_UP_HREF };
   }
@@ -583,11 +582,8 @@ async function resolveReservationAllowance(
       ...(await SubscriptionService.readOpenCreditPeriodAllowance(db, userId)),
     };
   } catch (error) {
-    logger.warn(
-      { error, userId },
-      'Plan catalog lookup failed; using the current catalog at the smallest regional allowance',
-    );
-    return { tier: planTier, catalogVersion: null, revenueContext: UNRESOLVED_REVENUE_CONTEXT };
+    logger.warn({ error, userId }, 'Plan catalog lookup failed; using the current catalog');
+    return { tier: planTier, catalogVersion: null };
   }
 }
 

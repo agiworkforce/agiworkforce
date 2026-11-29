@@ -224,8 +224,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/billing/tax-policy.test.ts`: Tax parameter builder and currency terms.
 - `apps/web/app/api/stripe-webhook/lib/__tests__/checkout-tax.test.ts`: Webhook never persists address or tax ID.
 - `apps/web/app/api/checkout/route.tax-errors.test.ts`: Logging of Stripe refusals about tax.
-- `apps/web/features/billing/lib/__tests__/localized-included-tax.test.ts`: Included-tax label.
-- `apps/web/lib/server/__tests__/localized-pricing-service.test.ts`: Tax behaviour match for checkout readiness.
+- `apps/web/lib/server/__tests__/localized-pricing-service.test.ts`: USD base price for every country; checkout readiness by lookup key.
 - `apps/web/features/billing/components/UpgradeOrderPanel.test.tsx`: Order panel rows including tax.
 
 **Test scenarios**

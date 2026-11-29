@@ -1,186 +1,239 @@
 import {
-  BILLING_CURRENCIES,
-  BILLING_CURRENCY_TERMS,
-  getPlanPriceInCurrency,
   getPlanPriceUsd,
-  type BillingCurrency,
+  type BillingInterval,
   type BillingPlanTier,
+  type SelfServeIndividualPlanTier,
 } from './billing-catalog';
-import { CREDITS_PER_CENT } from './credits';
-import {
-  managedUsageLimitsForCatalogVersion,
-  planCreditAllowanceFromLimit,
-  type ManagedUsageLimit,
-  type PlanCreditAllowance,
-} from './managed-usage-limits';
+import { MICROUSD_PER_USD, MICROUSD_PER_CREDIT } from './credits';
+import { CATALOG_PRICE_POINTS, type CatalogPricePlan } from './billing-price-points';
+import { managedUsageLimitsForCatalogVersion } from './managed-usage-limits';
 import {
   BASIS_POINTS_PER_WHOLE,
+  MOBILE_IAP_SUBSCRIPTION_PRODUCT_KEYS,
+  getMobileIapProductDefinition,
   mobileIapStoreCommissionBasisPoints,
   type MobileIapPlatform,
 } from './mobile-iap';
 
+/**
+ * How a subscription was bought. The channel decides who bills the customer
+ * and what that costs AGI; it never decides what the customer receives. A
+ * plan's entitlement comes from the plan and its catalog version alone and is
+ * the same on every channel (`managed-usage-limits.ts`).
+ */
 export type RevenueChannel = 'web' | MobileIapPlatform;
 
-/**
- * Where a subscription's money comes from: the channel that sold it and the
- * currency it is charged in. A subscription with no paid source at all (a plan
- * granted by hand, Free) has no context and is sized like a US web subscriber,
- * the budget every base value in `managed-usage-limits.ts` was set against.
- * `unresolved` marks a paid subscription whose source could not be read, such
- * as a price id no configured price point names: it is sized at the smallest
- * budget any channel and currency gives the plan, never the US one.
- */
-export interface RevenueContext {
-  channel: RevenueChannel;
-  currency: BillingCurrency;
-  purchaseCountry?: string | null;
-  unresolved?: boolean;
-}
-
-export const UNRESOLVED_REVENUE_CONTEXT: RevenueContext = Object.freeze({
-  channel: 'web',
-  currency: 'usd',
-  unresolved: true,
-});
-
-const RESOLVED_REVENUE_CONTEXTS: readonly RevenueContext[] = Object.freeze([
-  ...BILLING_CURRENCIES.map((currency) => ({ channel: 'web' as const, currency })),
-  { channel: 'ios', currency: 'usd' },
-  { channel: 'android', currency: 'usd' },
-]);
-
-export const REFERENCE_REVENUE_CONTEXT: RevenueContext = Object.freeze({
-  channel: 'web',
-  currency: 'usd',
-});
+export const REVENUE_CHANNELS = [
+  'web',
+  'ios',
+  'android',
+] as const satisfies readonly RevenueChannel[];
 
 /**
- * What a Stripe charge costs this account, a US Stripe account settling in USD.
- * The tax-calculation fee applies only where the account is registered to
- * collect tax; it is counted on every web charge because Checkout enables
- * automatic tax on every session, which errs toward the smaller budget.
+ * The versioned estimate of what a payment costs AGI, used to authorize a plan
+ * for sale on a channel. It is an estimate: the books are reconciled against
+ * Stripe balance transactions, App Store proceeds and Google Play earnings, and
+ * a gap between the two is a reason to revise this policy, never to change a
+ * customer's allowance.
+ *
+ * Web prices are tax-exclusive USD, so the gross here is already net of tax and
+ * no tax is deducted again. Adaptive Pricing's conversion fee is paid by the
+ * customer, not by AGI (https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing),
+ * so no currency-conversion cost is counted; every web charge is costed as an
+ * international card, the larger fee, because the buyer's card is not known.
  */
-export const CARD_PAYMENT_FEES = Object.freeze({
-  accountSettlementCurrency: 'usd' satisfies BillingCurrency,
-  cardBasisPoints: 290,
-  fixedUsd: 0.3,
-  internationalCardBasisPoints: 150,
-  currencyConversionBasisPoints: 100,
-  recurringBillingBasisPoints: 70,
-  taxCalculationBasisPoints: 50,
-  sources: Object.freeze({
-    card: 'https://stripe.com/pricing',
-    recurringBilling: 'https://stripe.com/billing/pricing',
-    taxCalculation: 'https://stripe.com/tax/pricing',
+export const PAYMENT_COST_POLICY = Object.freeze({
+  version: '2026-11-28',
+  stripe: Object.freeze({
+    cardBasisPoints: 290,
+    fixedUsd: 0.3,
+    internationalCardBasisPoints: 150,
+    recurringBillingBasisPoints: 70,
+    taxCalculationBasisPoints: 50,
+    adaptivePricingMerchantBasisPoints: 0,
+    sources: Object.freeze({
+      card: 'https://stripe.com/pricing',
+      recurringBilling: 'https://stripe.com/billing/pricing',
+      taxCalculation: 'https://stripe.com/tax/pricing',
+      adaptivePricing:
+        'https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing#pricing',
+    }),
+    verifiedOn: '2026-11-28',
+    basis: 'published list rates; the account has no negotiated rate on record',
   }),
-  verifiedOn: '2026-10-10',
+  /**
+   * Shares of revenue set aside before the included allowance is paid for.
+   * Both are the lead's assumed pass-rule inputs of 2026-11-28, because no
+   * measured refund or provider-retry rate exists yet.
+   */
+  refundShare: 0.02,
+  providerFailureBufferShare: 0.05,
+  bufferBasis: 'assumed (economics pass rule of 2026-11-28); replace with measured rates',
 });
 
-function webNetRevenueUsd(tier: BillingPlanTier, currency: BillingCurrency): number | null {
-  const gross = getPlanPriceInCurrency(tier, 'monthly', currency);
-  if (gross === null || gross <= 0) return null;
-  const terms = BILLING_CURRENCY_TERMS[currency];
-  const beforeIncludedTax = gross / (1 + (terms.includedTax?.rate ?? 0));
-  const grossUsd = beforeIncludedTax * terms.usdPerUnit.rate;
-  const feeBasisPoints =
-    CARD_PAYMENT_FEES.cardBasisPoints +
-    (terms.typicalCardOrigin === 'international'
-      ? CARD_PAYMENT_FEES.internationalCardBasisPoints
-      : 0) +
-    (currency === CARD_PAYMENT_FEES.accountSettlementCurrency
-      ? 0
-      : CARD_PAYMENT_FEES.currencyConversionBasisPoints) +
-    CARD_PAYMENT_FEES.recurringBillingBasisPoints +
-    CARD_PAYMENT_FEES.taxCalculationBasisPoints;
-  return grossUsd * (1 - feeBasisPoints / BASIS_POINTS_PER_WHOLE) - CARD_PAYMENT_FEES.fixedUsd;
+export interface NetProceedsInput {
+  channel: RevenueChannel;
+  grossUsd: number;
+  /** A store subscription after its first paid year, where the store charges less. */
+  afterFirstYear?: boolean;
 }
 
-function storeNetRevenueUsd(tier: BillingPlanTier, context: RevenueContext): number | null {
-  if (context.channel === 'web') return null;
-  const price = getPlanPriceUsd(tier, 'monthly');
-  if (price === null || price <= 0) return null;
+/** What AGI keeps of one tax-exclusive charge after the processor's or the store's cut. */
+export function expectedNetProceedsUsd(input: NetProceedsInput): number {
+  if (!(input.grossUsd > 0)) return 0;
+  if (input.channel === 'web') {
+    const stripe = PAYMENT_COST_POLICY.stripe;
+    const basisPoints =
+      stripe.cardBasisPoints +
+      stripe.internationalCardBasisPoints +
+      stripe.recurringBillingBasisPoints +
+      stripe.taxCalculationBasisPoints +
+      stripe.adaptivePricingMerchantBasisPoints;
+    return Math.max(
+      0,
+      input.grossUsd * (1 - basisPoints / BASIS_POINTS_PER_WHOLE) - stripe.fixedUsd,
+    );
+  }
   const commission = mobileIapStoreCommissionBasisPoints({
-    platform: context.channel,
+    platform: input.channel,
     kind: 'subscription',
-    afterFirstYear: false,
-    purchaseCountry: context.purchaseCountry ?? null,
+    afterFirstYear: input.afterFirstYear ?? false,
   });
-  return price * (1 - commission / BASIS_POINTS_PER_WHOLE);
+  return input.grossUsd * (1 - commission / BASIS_POINTS_PER_WHOLE);
 }
 
 /**
- * One month of a plan's revenue in USD after the payment processor's or the
- * store's cut and after any tax the price already includes. Null where the plan
- * has no price in that currency or channel.
+ * The US base price each store subscription is planned at, as data for the
+ * sellability check and the store listing; the price a buyer pays is whatever
+ * the store returns for the product in their storefront. Max and Ultra are
+ * higher on the stores, as the leading assistants price them on iOS, because
+ * the store keeps up to 30% of the first year.
  */
-export function monthlyNetRevenueUsd(
-  tier: BillingPlanTier,
-  context: RevenueContext,
+export const MOBILE_STORE_PRICE_TARGETS_USD: Readonly<
+  Record<SelfServeIndividualPlanTier, Readonly<Record<MobileIapPlatform, number>>>
+> = Object.freeze({
+  basic: Object.freeze({ ios: 8, android: 8 }),
+  pro: Object.freeze({ ios: 20, android: 20 }),
+  max: Object.freeze({ ios: 124.99, android: 124.99 }),
+  max_15x: Object.freeze({ ios: 249.99, android: 249.99 }),
+});
+
+export function channelPriceUsd(
+  plan: BillingPlanTier,
+  channel: RevenueChannel,
+  interval: BillingInterval = 'monthly',
 ): number | null {
-  return context.channel === 'web'
-    ? webNetRevenueUsd(tier, context.currency)
-    : storeNetRevenueUsd(tier, context);
+  if (channel === 'web') return getPlanPriceUsd(plan, interval);
+  if (interval !== 'monthly') return null;
+  const targets = (
+    MOBILE_STORE_PRICE_TARGETS_USD as Readonly<
+      Partial<Record<string, Readonly<Record<MobileIapPlatform, number>>>>
+    >
+  )[plan];
+  return targets?.[channel] ?? null;
+}
+
+/** The provider cost of using a plan's whole monthly allowance, at the credit's value. */
+export function includedUsageCostUsd(
+  plan: BillingPlanTier,
+  catalogVersion?: number | null,
+): number | null {
+  const limit = managedUsageLimitsForCatalogVersion(catalogVersion)[plan];
+  if (!limit || limit.unlimited) return null;
+  return (limit.monthlyCredits * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD;
+}
+
+export interface ChannelSellabilityVerdict {
+  plan: BillingPlanTier;
+  channel: RevenueChannel;
+  interval: BillingInterval;
+  priceUsd: number | null;
+  monthlyNetProceedsUsd: number | null;
+  includedUsageCostUsd: number | null;
+  requiredUsd: number | null;
+  sellable: boolean;
+  reason: string;
 }
 
 /**
- * The share of the plan's base budget this subscriber's revenue pays for,
- * against the US web price of the same plan. A yearly seat is sized from the
- * monthly price of its region and channel, as monthly seats are.
+ * Whether a plan may be sold on a channel at its planned price: what AGI keeps
+ * of a month's charge, less the refund share, must pay for the customer using
+ * the whole advertised allowance plus the provider-failure buffer, in the
+ * store's dearest (first) year. It is a check before a plan goes on sale. It
+ * never changes what a customer already bought receives; a failing plan is
+ * repriced or its allowance decided again, then sold.
  */
-export function revenueBudgetRatio(
-  tier: BillingPlanTier,
-  context: RevenueContext | null | undefined,
-): number {
-  if (!context) return 1;
-  if (context.unresolved) return smallestRevenueBudgetRatio(tier);
-  const reference = monthlyNetRevenueUsd(tier, REFERENCE_REVENUE_CONTEXT);
-  const subject = monthlyNetRevenueUsd(tier, context);
-  if (reference === null || subject === null || reference <= 0) return 1;
-  return Math.max(0, subject / reference);
-}
-
-/** The least any channel and currency the plan is priced in pays for, against US web. */
-function smallestRevenueBudgetRatio(tier: BillingPlanTier): number {
-  const ratios = RESOLVED_REVENUE_CONTEXTS.flatMap((context) => {
-    const reference = monthlyNetRevenueUsd(tier, REFERENCE_REVENUE_CONTEXT);
-    const subject = monthlyNetRevenueUsd(tier, context);
-    return reference === null || subject === null || reference <= 0
-      ? []
-      : [Math.max(0, subject / reference)];
-  });
-  return ratios.length === 0 ? 1 : Math.min(1, ...ratios);
-}
-
-function scaleCredits(credits: number, ratio: number): number {
-  return Math.floor((credits * ratio) / CREDITS_PER_CENT) * CREDITS_PER_CENT;
-}
-
-export function effectiveManagedUsageLimit(
-  tier: BillingPlanTier,
-  catalogVersion: number | null | undefined,
-  context: RevenueContext | null | undefined,
-): ManagedUsageLimit {
-  const limit = managedUsageLimitsForCatalogVersion(catalogVersion)[tier];
-  if (limit.unlimited) return limit;
-  const ratio = revenueBudgetRatio(tier, context);
-  if (ratio === 1) return limit;
+export function channelSellability(
+  plan: BillingPlanTier,
+  channel: RevenueChannel,
+  interval: BillingInterval = 'monthly',
+  catalogVersion?: number | null,
+): ChannelSellabilityVerdict {
+  const priceUsd = channelPriceUsd(plan, channel, interval);
+  const usage = includedUsageCostUsd(plan, catalogVersion);
+  const base = { plan, channel, interval, priceUsd, includedUsageCostUsd: usage };
+  if (priceUsd === null || priceUsd <= 0) {
+    return {
+      ...base,
+      monthlyNetProceedsUsd: null,
+      requiredUsd: null,
+      sellable: false,
+      reason: `no ${interval} price is planned for ${plan} on ${channel}`,
+    };
+  }
+  const months = interval === 'yearly' ? 12 : 1;
+  const monthlyNet = expectedNetProceedsUsd({ channel, grossUsd: priceUsd }) / months;
+  if (usage === null) {
+    return {
+      ...base,
+      monthlyNetProceedsUsd: monthlyNet,
+      requiredUsd: null,
+      sellable: false,
+      reason: `${plan} has no bounded allowance to cost; it is not sold self-serve`,
+    };
+  }
+  const available = monthlyNet * (1 - PAYMENT_COST_POLICY.refundShare);
+  const requiredUsd = usage * (1 + PAYMENT_COST_POLICY.providerFailureBufferShare);
+  const sellable = available >= requiredUsd;
   return {
-    ...limit,
-    monthlyCredits: scaleCredits(limit.monthlyCredits, ratio),
-    weeklyCredits: scaleCredits(limit.weeklyCredits, ratio),
-    fiveHourCredits:
-      limit.fiveHourCredits === null ? null : scaleCredits(limit.fiveHourCredits, ratio),
-    dailyCredits: scaleCredits(limit.dailyCredits, ratio),
+    ...base,
+    monthlyNetProceedsUsd: monthlyNet,
+    requiredUsd,
+    sellable,
+    reason: sellable
+      ? `net ${available.toFixed(2)} USD a month covers the full allowance at ${requiredUsd.toFixed(2)} USD`
+      : `net ${available.toFixed(2)} USD a month cannot pay for the full allowance at ${requiredUsd.toFixed(2)} USD`,
   };
 }
 
-export function getEffectivePlanCreditAllowance(
-  tier: BillingPlanTier,
-  catalogVersion: number | null | undefined,
-  context: RevenueContext | null | undefined,
-): PlanCreditAllowance {
-  return planCreditAllowanceFromLimit(
-    tier,
-    effectiveManagedUsageLimit(tier, catalogVersion, context),
-  );
+export interface ChannelOffer {
+  plan: BillingPlanTier;
+  channel: RevenueChannel;
+  interval: BillingInterval;
+}
+
+/** Every plan, channel and interval the catalog offers for sale. */
+export function listChannelOffers(): ChannelOffer[] {
+  const web: ChannelOffer[] = CATALOG_PRICE_POINTS.map((point) => ({
+    plan: point.plan as CatalogPricePlan,
+    channel: 'web' as const,
+    interval: point.interval,
+  }));
+  const stores: ChannelOffer[] = MOBILE_IAP_SUBSCRIPTION_PRODUCT_KEYS.flatMap((key) => {
+    const definition = getMobileIapProductDefinition(key);
+    if (definition?.kind !== 'subscription') return [];
+    return (['ios', 'android'] as const).map((channel) => ({
+      plan: definition.planTier,
+      channel,
+      interval: definition.interval,
+    }));
+  });
+  return [...web, ...stores];
+}
+
+/** The offers that fail the sellability check; an empty list is the release condition. */
+export function unsellableChannelOffers(): ChannelSellabilityVerdict[] {
+  return listChannelOffers()
+    .map((offer) => channelSellability(offer.plan, offer.channel, offer.interval))
+    .filter((verdict) => !verdict.sellable);
 }
