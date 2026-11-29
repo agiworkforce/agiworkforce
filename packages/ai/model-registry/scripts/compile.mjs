@@ -2161,6 +2161,29 @@ function validateSemanticResponseAssessmentPolicy(policy, harnessCatalog) {
   assert.ok(Array.isArray(policy.residencyRegions));
 }
 
+function validateManagedRouteCostGuard(guard, routes) {
+  assert.equal(typeof guard, 'object', 'auto.managedRouteCostGuard must be an object');
+  for (const field of ['referenceInputTokens', 'referenceOutputTokens']) {
+    assert.ok(
+      Number.isInteger(guard[field]) && guard[field] > 0,
+      `managedRouteCostGuard.${field} must be a positive integer`,
+    );
+  }
+  assert.ok(
+    typeof guard.cachedShareOfInput === 'number' &&
+      guard.cachedShareOfInput >= 0 &&
+      guard.cachedShareOfInput <= 1,
+    'managedRouteCostGuard.cachedShareOfInput must be between 0 and 1',
+  );
+  assert.ok(
+    Array.isArray(guard.allowAboveCreditPriceRoutes),
+    'managedRouteCostGuard.allowAboveCreditPriceRoutes must be an array',
+  );
+  for (const routeId of guard.allowAboveCreditPriceRoutes) {
+    assert.ok(routes[routeId], `managedRouteCostGuard allows unknown route ${routeId}`);
+  }
+}
+
 function validateAutoPolicy(autoPolicy, models, capabilities, harnessCatalog) {
   const aliasKeys = Object.keys(autoPolicy.aliases).sort();
   const compatibilityAliases = [...AUTO_POLICY_MODEL_IDS].sort();
@@ -2831,6 +2854,7 @@ function buildNormalizedRegistry(
     catalog,
   );
   validateAutoPolicy(resolvedAutoPolicy, models, capabilities, harnessCatalog);
+  validateManagedRouteCostGuard(resolvedAutoPolicy.managedRouteCostGuard, routes);
   const autoPolicy = normalizeAutoPolicy(resolvedAutoPolicy);
   const runtimeProfiles = buildRuntimeProfiles(harnessCatalog);
   const retiredModels = loadRetiredModels();

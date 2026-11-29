@@ -1345,6 +1345,8 @@ describe('managed agent stream', () => {
       unknown
     >;
     expect(metadata['truncated']).toBe(true);
+    // Stored as the failure it was, so a reload shows an error with Retry.
+    expect(metadata['streamError']).toMatchObject({ code: 'empty_response' });
   });
 
   it('persists validated cards for a detached turn and caps them before metadata serialization', async () => {

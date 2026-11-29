@@ -54,7 +54,7 @@ import type { WebChatMessageMetadata } from '../../types/message-metadata';
 import type { ImageRevisionRequest } from '@features/chat/lib/imageGenerationOptions';
 import { MessageBubble, type RegenerateModelOption } from './MessageBubble';
 import { openModelPicker } from '@features/chat/lib/model-picker-trigger';
-import { pickStandardModel } from '@features/chat/lib/eligible-model';
+import { pickStandardModel, serverAlternative } from '@features/chat/lib/eligible-model';
 import { hasCompatibleFreeErrorRecoveryModel } from '../../lib/free-error-model-recovery';
 import type { ResearchPlanDecision, ResearchPlanOptions } from '../research/ResearchActivity';
 import type { AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
@@ -761,9 +761,16 @@ const MessageRow = memo(function MessageRow({
   const paywallAlternative = useMemo(
     () =>
       paywall?.suggestStandardModel && onRegenerateWithModel && regenerateModelOptions
-        ? pickStandardModel(regenerateModelOptions, meta?.model)
+        ? (serverAlternative(regenerateModelOptions, paywall.alternativeModelId) ??
+          pickStandardModel(regenerateModelOptions, meta?.model))
         : null,
-    [paywall?.suggestStandardModel, onRegenerateWithModel, regenerateModelOptions, meta?.model],
+    [
+      paywall?.suggestStandardModel,
+      paywall?.alternativeModelId,
+      onRegenerateWithModel,
+      regenerateModelOptions,
+      meta?.model,
+    ],
   );
   const handlePaywallSwitchModel = useCallback(
     (modelId: string) => onRegenerateWithModel?.(message.id, modelId),
@@ -822,109 +829,117 @@ const MessageRow = memo(function MessageRow({
   // other conversation, which is the whole defect. Per-turn refusals, the ones
   // a different request can answer, keep their card on the turn that caused
   // them.
-  if (paywall && isAccountWideUsageBlock(paywall)) return null;
-  if (paywall) {
-    // The card takes the turn's place in the transcript, so it takes the
-    // transcript's column too. Rendered bare it spanned the full surface.
-    // 206px past the message and composer edges on either side.
-    return (
-      <div className="message-row">
-        <div className="message-inner">
-          <div className="min-w-0 flex-1">
-            <InlinePaywallCard
-              feature={normalizePaywallFeature(paywall.feature)}
-              currentTier={currentTier}
-              requiredTier={requiredTier}
-              reason={paywall.reason}
-              showUpgradeCta={paywall.showUpgradeCta ?? true}
-              suggestStandardModel={paywall.suggestStandardModel ?? false}
-              resetLabel={paywallResetLabel(paywall)}
-              recoveryAction={paywall.recoveryAction ?? 'upgrade'}
-              {...(freeCapacityRecovery ? { freeCapacity: freeCapacityRecovery } : {})}
-              {...(freeLimitRecovery ? { freeLimit: freeLimitRecovery } : {})}
-              {...(paywallAlternative
-                ? { alternativeModel: paywallAlternative, onSwitchModel: handlePaywallSwitchModel }
-                : {})}
-              onUpgrade={handlePaywallUpgrade}
-              onDismiss={handlePaywallDismiss}
-            />
-          </div>
+  // A limit that stopped a turn after it produced work keeps the answer and
+  // sits under it; only a turn that never ran gives its place to the card.
+  const keepsPartialAnswer = paywall?.keepsPartialAnswer === true;
+  if (paywall && !keepsPartialAnswer && isAccountWideUsageBlock(paywall)) return null;
+  const paywallCard = paywall ? (
+    // The card takes the transcript's column. Rendered bare it spanned the
+    // full surface, 206px past the message and composer edges on either side.
+    <div className="message-row">
+      <div className="message-inner">
+        <div className="min-w-0 flex-1">
+          <InlinePaywallCard
+            feature={normalizePaywallFeature(paywall.feature)}
+            currentTier={currentTier}
+            requiredTier={requiredTier}
+            reason={paywall.reason}
+            showUpgradeCta={paywall.showUpgradeCta ?? true}
+            suggestStandardModel={paywall.suggestStandardModel ?? false}
+            resetLabel={paywallResetLabel(paywall)}
+            recoveryAction={paywall.recoveryAction ?? 'upgrade'}
+            {...(freeCapacityRecovery ? { freeCapacity: freeCapacityRecovery } : {})}
+            {...(freeLimitRecovery ? { freeLimit: freeLimitRecovery } : {})}
+            {...(paywallAlternative
+              ? { alternativeModel: paywallAlternative, onSwitchModel: handlePaywallSwitchModel }
+              : {})}
+            onUpgrade={handlePaywallUpgrade}
+            onDismiss={handlePaywallDismiss}
+          />
         </div>
       </div>
-    );
-  }
+    </div>
+  ) : null;
+  if (paywallCard && !keepsPartialAnswer) return paywallCard;
 
   const displayRole = message.role === 'system' ? 'assistant' : message.role;
+  const partialAnswerCard =
+    paywallCard && keepsPartialAnswer && paywall && !isAccountWideUsageBlock(paywall)
+      ? paywallCard
+      : null;
 
   return (
-    <MessageBubble
-      message={{
-        id: message.id,
-        role: displayRole,
-        content: message.content,
-        timestamp,
-        isStreaming: message.isStreaming,
-        attachments,
-        metadata: message.metadata as Parameters<typeof MessageBubble>[0]['message']['metadata'],
-      }}
-      onFollowUp={displayRole === 'assistant' ? onSubmitPrompt : undefined}
-      onRegenerate={
-        onRegenerate &&
-        (displayRole === 'assistant'
-          ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE
-          : !isResendBlocked)
-          ? handleRegenerate
-          : undefined
-      }
-      onRetryResearch={
-        onRetryResearch && displayRole === 'assistant' && message.metadata?.['research']
-          ? onRetryResearch
-          : undefined
-      }
-      onResearchPlanDecision={
-        onResearchPlanDecision && displayRole === 'assistant' && message.metadata?.['research']
-          ? onResearchPlanDecision
-          : undefined
-      }
-      onAgiWorkPlanDecision={
-        onAgiWorkPlanDecision && displayRole === 'assistant' && message.metadata?.['agiWorkPlan']
-          ? onAgiWorkPlanDecision
-          : undefined
-      }
-      isRetryingResearch={retryingResearchMessageId === message.id}
-      onEdit={onEdit && displayRole === 'user' ? handleEdit : undefined}
-      onDelete={onDelete ? handleDelete : undefined}
-      onDeleteVariant={onDeleteVariant}
-      countVariantFollowers={countVariantFollowers}
-      onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
-      onPin={onPin}
-      onFenceEdit={onFenceEdit}
-      onBranch={onBranch ? handleBranch : undefined}
-      isBranching={isBranching}
-      branchNavigation={branchNavigation}
-      variantInfo={variantInfo}
-      {...(connectorSuggestions ? { connectorSuggestions } : {})}
-      onSelectVariant={onSelectVariant}
-      isConversationStreaming={isConversationStreaming}
-      onRegenerateImage={onRegenerateImage ? handleRegenerateImage : undefined}
-      onResumeVideo={onResumeVideo}
-      onRetryVideo={onRetryVideo}
-      onReadAloud={displayRole === 'assistant' ? onReadAloud : undefined}
-      readAloudUnavailableReason={messageReadAloudUnavailable(message)}
-      isReadingAloud={speakingMessageId === message.id}
-      isReadAloudSupported={isReadAloudSupported}
-      isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
-      {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
-        ? { turnFailureReason: lastTurnFailureReason }
-        : {})}
-      {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureActions
-        ? { turnFailureActions: lastTurnFailureActions }
-        : {})}
-      onRegenerateWithModel={
-        onRegenerateWithModel && displayRole === 'assistant' ? onRegenerateWithModel : undefined
-      }
-      regenerateModelOptions={regenerateModelOptions}
-    />
+    <>
+      <MessageBubble
+        message={{
+          id: message.id,
+          role: displayRole,
+          content: message.content,
+          timestamp,
+          isStreaming: message.isStreaming,
+          attachments,
+          metadata: message.metadata as Parameters<typeof MessageBubble>[0]['message']['metadata'],
+        }}
+        onFollowUp={displayRole === 'assistant' ? onSubmitPrompt : undefined}
+        onRegenerate={
+          onRegenerate &&
+          (displayRole === 'assistant'
+            ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE
+            : !isResendBlocked)
+            ? handleRegenerate
+            : undefined
+        }
+        onRetryResearch={
+          onRetryResearch && displayRole === 'assistant' && message.metadata?.['research']
+            ? onRetryResearch
+            : undefined
+        }
+        onResearchPlanDecision={
+          onResearchPlanDecision && displayRole === 'assistant' && message.metadata?.['research']
+            ? onResearchPlanDecision
+            : undefined
+        }
+        onAgiWorkPlanDecision={
+          onAgiWorkPlanDecision && displayRole === 'assistant' && message.metadata?.['agiWorkPlan']
+            ? onAgiWorkPlanDecision
+            : undefined
+        }
+        isRetryingResearch={retryingResearchMessageId === message.id}
+        onEdit={onEdit && displayRole === 'user' ? handleEdit : undefined}
+        onDelete={onDelete ? handleDelete : undefined}
+        onDeleteVariant={onDeleteVariant}
+        countVariantFollowers={countVariantFollowers}
+        onReact={onReact && displayRole === 'assistant' ? onReact : undefined}
+        onPin={onPin}
+        onFenceEdit={onFenceEdit}
+        onBranch={onBranch ? handleBranch : undefined}
+        isBranching={isBranching}
+        branchNavigation={branchNavigation}
+        variantInfo={variantInfo}
+        {...(connectorSuggestions ? { connectorSuggestions } : {})}
+        onSelectVariant={onSelectVariant}
+        isConversationStreaming={isConversationStreaming}
+        onRegenerateImage={onRegenerateImage ? handleRegenerateImage : undefined}
+        onResumeVideo={onResumeVideo}
+        onRetryVideo={onRetryVideo}
+        onReadAloud={displayRole === 'assistant' ? onReadAloud : undefined}
+        readAloudUnavailableReason={messageReadAloudUnavailable(message)}
+        isReadingAloud={speakingMessageId === message.id}
+        isReadAloudSupported={isReadAloudSupported}
+        isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
+        {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
+          ? { turnFailureReason: lastTurnFailureReason }
+          : {})}
+        {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureActions
+          ? { turnFailureActions: lastTurnFailureActions }
+          : {})}
+        onRegenerateWithModel={
+          onRegenerateWithModel && displayRole === 'assistant' ? onRegenerateWithModel : undefined
+        }
+        regenerateModelOptions={regenerateModelOptions}
+      />
+      {partialAnswerCard}
+    </>
   );
 }, messageRowPropsEqual);
 

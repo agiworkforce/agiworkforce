@@ -2002,6 +2002,7 @@ mod tests {
             (429, "flagship_weekly_limit_reached"),
             (402, "insufficient_credits"),
             (402, "monthly_credit_limit_reached"),
+            (402, "model_exceeds_remaining_usage"),
         ] {
             let body = serde_json::json!({
                 "error": {

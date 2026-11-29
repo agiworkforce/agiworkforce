@@ -13,7 +13,7 @@ import {
   canUseBillingPlanCapability,
   getModelMetadataById,
   getSlotForModel,
-  isFlagshipRoutingSlot,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import { slackChannelToolAllowed, type SlackChannelTool } from '@agiworkforce/cloud-contracts';
@@ -478,7 +478,7 @@ export async function runSlackAssistantTurn(input: SlackTurnInput): Promise<Slac
     transportProvider: dispatchProvider,
   });
   if (!modelAccess.allowed) return refused(modelAccess.code, modelAccess.reason);
-  const isFlagship = isFlagshipRoutingSlot(getSlotForModel(route.modelKey));
+  const isFlagship = isFlagshipModel(route.modelKey);
 
   const fullPlan = await buildScheduledToolPlan({
     db,

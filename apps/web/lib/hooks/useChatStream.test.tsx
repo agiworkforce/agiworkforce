@@ -648,6 +648,53 @@ describe('useChatStream', () => {
         expect(savedMetadata(saved)?.['fallbackReason']).toBe('free_limit_reached');
       }
     });
+
+    it('keeps the answer a plan limit stopped when Continue is refused by the same limit', async () => {
+      const assistantMessageId = '0190a000-0000-7000-8000-0000000000fb';
+      useChatStore.setState({
+        activeConversationId: conversation.id,
+        conversations: [conversation],
+        messages: [
+          {
+            id: 'user-1',
+            role: 'user',
+            content: 'Hello',
+            createdAt: '2026-10-02T00:00:00.000Z',
+          },
+          {
+            id: assistantMessageId,
+            role: 'assistant',
+            content: 'Half an answer',
+            createdAt: '2026-10-02T00:00:01.000Z',
+            model: fallbackKey,
+            metadata: { finishReason: 'usage_limit' },
+          },
+        ],
+      });
+      vi.mocked(fetch).mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'rolling_five_hour_limit_reached',
+              message: 'You have used your rolling 5-hour capacity.',
+              resets_at: '2026-10-02T05:00:00.000Z',
+            },
+          }),
+          { status: 429 },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.continueGeneration(assistantMessageId);
+      });
+
+      const assistant = useChatStore
+        .getState()
+        .messagesByConversation[conversation.id]?.find((entry) => entry.id === assistantMessageId);
+      expect(assistant?.content).toBe('Half an answer');
+      expect(assistant?.metadata?.paywall).toMatchObject({ keepsPartialAnswer: true });
+    });
   });
 
   it('shows the free limit card, without reading the free catalogue, when Free Auto is refused', async () => {
