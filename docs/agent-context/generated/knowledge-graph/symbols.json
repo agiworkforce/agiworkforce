@@ -2716,6 +2716,9 @@
     "addAgentFile": [
       "apps/web/lib/services/custom-agent-service.ts"
     ],
+    "addAppliedEffortHeaders": [
+      "packages/contracts/types/src/design-system/effort.ts"
+    ],
     "addAttachmentTruncationHeader": [
       "packages/contracts/cloud-contracts/src/chat-attachment-truncation.ts"
     ],
@@ -3130,6 +3133,9 @@
     ],
     "admitLiveDeveloperProjectForKey": [
       "apps/web/lib/services/developer-project-service.ts"
+    ],
+    "admitLiveVoiceSession": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts"
     ],
     "admitManagedCloudRoute": [
       "apps/web/lib/server/managed-cloud-routing/admission.ts"
@@ -7054,6 +7060,9 @@
     ],
     "APPLIED_CHECKSUMS_PATH": [
       "scripts/check-migration-dependencies.mjs"
+    ],
+    "APPLIED_EFFORT_HEADER": [
+      "packages/contracts/types/src/design-system/effort.ts"
     ],
     "applied_file": [
       "apps/cli/src/shell_snapshot.rs"
@@ -20554,6 +20563,9 @@
     "checkVisualSessionTelemetry": [
       "scripts/check-visual-session-telemetry.mjs"
     ],
+    "checkVoiceSessionFunding": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-schedule.ts"
+    ],
     "checkVoiceSessionMetering": [
       "scripts/check-voice-session-metering.mjs"
     ],
@@ -23167,6 +23179,9 @@
       "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
     ],
     "closeVoiceSessionsForConversation": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
+    ],
+    "closeVoiceSessionsPastFunding": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
     ],
     "cloud": [
@@ -29091,6 +29106,9 @@
     "COMPUTER_USE_MODEL": [
       "apps/extension/src/features/computer-use/cloudAgentClient.ts"
     ],
+    "COMPUTER_USE_MONTHLY_LIMIT_CODE": [
+      "apps/web/lib/services/tier-unit-quota-service.ts"
+    ],
     "COMPUTER_USE_PANEL_CSS": [
       "apps/extension/src/features/side-panel/computerUsePanel.ts"
     ],
@@ -29324,6 +29342,9 @@
     "ComputerUseWatchInputMessage": [
       "apps/extension/src/types.ts"
     ],
+    "computerUseWithheldNotice": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-quota-feature.ts"
+    ],
     "ComputeSession": [
       "packages/contracts/types/src/suite-contracts.ts"
     ],
@@ -29413,6 +29434,9 @@
     ],
     "concurrencyFrom": [
       "scripts/run-guard-chain.mjs"
+    ],
+    "CONCURRENT_VOICE_LIMIT_CODE": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts"
     ],
     "conditionsMatch": [
       "apps/web/lib/feature-flags/evaluate-flags.ts"
@@ -40926,6 +40950,9 @@
     "describeAnswerUiScatter": [
       "apps/mobile/src/features/chat/components/cards/answer-ui.ts"
     ],
+    "describeAppliedEffort": [
+      "packages/contracts/types/src/design-system/effort.ts"
+    ],
     "describeApprovalReason": [
       "apps/desktop/src/lib/toolApprovalCopy.ts",
       "apps/extension/src/features/computer-use/approvalPolicy.ts"
@@ -48744,6 +48771,9 @@
     "EndpointProbe": [
       "services/signaling-server/src/readiness.ts"
     ],
+    "endProviderLiveSession": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
     "endRecordingSession": [
       "apps/extension/src/features/background/recordingSessions.ts"
     ],
@@ -48768,6 +48798,9 @@
     ],
     "endUndoCleanup": [
       "apps/web/lib/server/account-security/store.ts"
+    ],
+    "endVoiceSessionAtProvider": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
     ],
     "enforce_agent_mode_gate": [
       "apps/desktop/src-tauri/src/sys/commands/tool_confirmation.rs"
@@ -58238,6 +58271,9 @@
     ],
     "fundedSandboxLifetimeNotice": [
       "apps/web/lib/e2b/unavailability.ts"
+    ],
+    "fundVoiceSessionThrough": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
     ],
     "fuzzy": [
       "apps/cli/src/tui/mod.rs"
@@ -71691,10 +71727,7 @@
       "scripts/check-cron-contract.mjs"
     ],
     "isFlagshipModel": [
-      "packages/contracts/types/src/flagship-routing.ts"
-    ],
-    "isFlagshipRoutingSlot": [
-      "packages/contracts/types/src/flagship-routing.ts"
+      "packages/contracts/types/src/model-catalog.ts"
     ],
     "isFlashcardSetComplete": [
       "apps/web/features/chat/components/artifacts/study/StudySetEditors.tsx"
@@ -77619,6 +77652,9 @@
     "listTriggers": [
       "apps/web/lib/triggers/trigger-service.ts"
     ],
+    "listUnfinishedVoiceSessions": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
+    ],
     "listUnmetMarketplaceDependencies": [
       "apps/web/features/plugins/server/directory/installed-dependents.ts"
     ],
@@ -77776,6 +77812,9 @@
     "LIVE_VOICE_CLIENT_HANDOFFS": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
     ],
+    "LIVE_VOICE_CUTOFF_GRACE_SECONDS": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
+    ],
     "LIVE_VOICE_EXCLUDED_TOOLS": [
       "apps/web/lib/voice/live-voice-tools.ts"
     ],
@@ -77796,6 +77835,15 @@
     ],
     "LIVE_VOICE_MESSAGE": [
       "apps/mobile/src/features/voice/services/liveVoiceAvailability.ts"
+    ],
+    "LIVE_VOICE_PROVIDER_END_ATTEMPTS": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
+    ],
+    "LIVE_VOICE_PROVIDER_KEY_ENV": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
+    "LIVE_VOICE_RATE_CARD_FEATURE": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts"
     ],
     "LIVE_VOICE_REASONING": [
       "apps/web/features/chat/lib/live-voices.ts",
@@ -77961,6 +78009,12 @@
       "apps/mobile/src/features/voice/services/liveVoiceSession.ts",
       "apps/web/features/chat/lib/live-voice-session.ts"
     ],
+    "LiveSessionEnd": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
+    "LiveSessionEndError": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
     "LiveSessionFailure": [
       "apps/web/lib/voice/live-voice-billing.ts"
     ],
@@ -77974,9 +78028,18 @@
     "liveSessionsFor": [
       "apps/desktop/src/features/browser/permissionProfiles.ts"
     ],
+    "liveSessionSidebandUrl": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
     "liveSessionsOnProfile": [
       "packages/contracts/types/src/browser-permission-profile.ts",
       "packages/contracts/types/src/index.ts"
+    ],
+    "LiveSidebandConnect": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
+    ],
+    "LiveSidebandSocket": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
     ],
     "LiveSourceScan": [
       "services/upload-scanner/src/source-scan.ts"
@@ -78073,6 +78136,9 @@
     ],
     "LiveVoicePendingApproval": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
+    ],
+    "liveVoiceProviderApiKey": [
+      "apps/web/lib/voice/live-voice-provider-session.ts"
     ],
     "LiveVoiceProviderError": [
       "apps/web/features/chat/lib/live-voice-session.ts"
@@ -83618,6 +83684,9 @@
     "ManagedRequestContext": [
       "apps/cli/src/tier_cache.rs"
     ],
+    "ManagedRouteCostGuardPolicy": [
+      "packages/ai/routing/src/auto.ts"
+    ],
     "ManagedSandboxPolicy": [
       "apps/cli/src/features/hooks/managed.rs"
     ],
@@ -84739,6 +84808,9 @@
     ],
     "markVideoGenerationOutcomeUnknown": [
       "apps/web/lib/server/video-generation-jobs.ts"
+    ],
+    "markVoiceSessionSettled": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
     ],
     "maskEmail": [
       "apps/web/lib/github-install-app-return.ts"
@@ -86312,7 +86384,9 @@
       "apps/web/app/api/security-scan/sessions/[sessionId]/route.ts",
       "apps/web/app/api/settings/organization/keys/rewrap/route.ts",
       "apps/web/app/api/slack/runs/[runId]/approval/route.ts",
+      "apps/web/app/api/voice/live/sessions/[sessionId]/extend/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/tools/route.ts",
+      "apps/web/app/api/voice/live/sessions/route.ts",
       "apps/web/app/api/webhooks/gmail/route.ts",
       "apps/web/app/api/webhooks/slack-interactions/route.ts",
       "apps/web/app/api/webhooks/slack/route.ts",
@@ -91003,6 +91077,9 @@
     "MODEL_ESCALATION_PREFIX": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/lib/modelEscalation.ts"
+    ],
+    "MODEL_EXCEEDS_REMAINING_USAGE_CODE": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "model_family": [
       "crates/agiworkforce-model-registry/src/lib.rs"
@@ -112079,6 +112156,9 @@
     "quotaCredentialMatches": [
       "apps/web/lib/free-quota-authorization.ts"
     ],
+    "QuotaFeature": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-quota-feature.ts"
+    ],
     "QuotaPool": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/runtime-state.ts"
@@ -114576,6 +114656,9 @@
       "apps/web/features/desktop-host/index.ts",
       "apps/web/features/desktop-host/lib/local-model-selection.ts"
     ],
+    "readServedModelFrame": [
+      "packages/contracts/types/src/chat-fallback-reason.ts"
+    ],
     "readServerSentEvents": [
       "packages/client/client-runtime/src/sse.ts"
     ],
@@ -114984,6 +115067,9 @@
     "readUpstashCredentials": [
       "packages/platform/key-value/src/adapters/upstash.ts",
       "packages/platform/key-value/src/index.ts"
+    ],
+    "readUsageLimitStop": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "readUsagePromotionsOn": [
       "apps/web/lib/feature-flags/usage-promotions-gate.ts"
@@ -115522,6 +115608,9 @@
     ],
     "reconcileVideoGenerationWorkflowStep": [
       "apps/web/lib/workflows/steps/reconcile-video-generation.ts"
+    ],
+    "reconcileVoiceSessions": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
     ],
     "RECONCILIATION_STATUSES": [
       "apps/web/features/admin/services/economics-summary.ts"
@@ -116424,6 +116513,12 @@
     ],
     "recordVideoProviderTask": [
       "apps/web/lib/server/video-generation-jobs.ts"
+    ],
+    "recordVoiceProviderEnd": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
+    ],
+    "recordVoiceProviderEndAttempt": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
     ],
     "recordWithdrawalConsent": [
       "apps/web/app/api/stripe-webhook/lib/withdrawal-consent-events.ts"
@@ -117773,6 +117868,9 @@
       "packages/contracts/types/src/model-catalog.ts",
       "tools/evals/src/live.ts"
     ],
+    "RegistryRoutePricing": [
+      "packages/ai/routing/src/auto.ts"
+    ],
     "RegistryServer": [
       "apps/web/lib/connectors/directory/registry-client.ts"
     ],
@@ -118194,6 +118292,9 @@
     ],
     "releaseLegalHold": [
       "apps/web/lib/services/retention-service.ts"
+    ],
+    "releaseLiveVoiceAdmission": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts"
     ],
     "releaseLocalChatAttachments": [
       "apps/mobile/services/localChatAttachments.ts"
@@ -120550,6 +120651,9 @@
       "packages/client/client-runtime/src/desktop-index.ts",
       "packages/client/client-runtime/src/deviceAuthorization.ts",
       "packages/client/client-runtime/src/index.ts"
+    ],
+    "REQUESTED_EFFORT_HEADER": [
+      "packages/contracts/types/src/design-system/effort.ts"
     ],
     "requestedDevicePermissions": [
       "apps/web/features/chat/components/messages/cards/McpAppCard.tsx"
@@ -126368,6 +126472,9 @@
       "scripts/check-membership-revocation.mjs",
       "scripts/check-session-lifetime-enforcement.mjs"
     ],
+    "ROUTE_GONE_CODE": [
+      "packages/ai/provider-runtime/src/errors.ts"
+    ],
     "ROUTE_HANDLER_DELEGATES": [
       "apps/web/lib/services/audit-coverage/registry.ts"
     ],
@@ -126466,6 +126573,10 @@
       "packages/ai/routing/src/auto.ts",
       "packages/ai/routing/src/index.ts",
       "packages/contracts/types/src/model-catalog.ts"
+    ],
+    "routeCostsAboveCreditPrice": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
     ],
     "routed": [
       "apps/cli/src/models/mod.rs",
@@ -126693,6 +126804,10 @@
       "packages/ai/routing/src/index.ts"
     ],
     "RoutePreviewScoreFactors": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
+    ],
+    "routePriceExceedsCreditPrice": [
       "packages/ai/routing/src/auto.ts",
       "packages/ai/routing/src/index.ts"
     ],
@@ -128364,6 +128479,9 @@
     ],
     "runViewerImageAction": [
       "apps/mobile/src/features/image/services/viewerImageActions.ts"
+    ],
+    "runVoiceFundingCheckJob": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-schedule.ts"
     ],
     "RUNWAY_API_BASE": [
       "apps/web/lib/server/provider-endpoints.ts"
@@ -130679,6 +130797,12 @@
     ],
     "ScheduleValidationResult": [
       "apps/web/features/schedules/lib/schedule-form.ts"
+    ],
+    "scheduleVoiceFundingCheck": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-schedule.ts"
+    ],
+    "scheduleVoiceSessionFinish": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-schedule.ts"
     ],
     "ScheduleWithdrawalOptions": [
       "apps/mobile/src/features/schedules/service.ts"
@@ -133806,6 +133930,9 @@
     "serve_developer_session_websocket": [
       "crates/agiworkforce-app-server/src/lib.rs"
     ],
+    "SERVED_MODEL_DELTA_KEY": [
+      "packages/contracts/types/src/chat-fallback-reason.ts"
+    ],
     "served_model_id": [
       "apps/cli/src/model_catalog.rs"
     ],
@@ -133817,6 +133944,9 @@
     ],
     "servedFamilies": [
       "scripts/lib/workspace-policy-enforcement.mjs"
+    ],
+    "ServedModelFrame": [
+      "packages/contracts/types/src/chat-fallback-reason.ts"
     ],
     "servedOnIsolatedPromotionCredential": [
       "apps/web/lib/server/free-model-promotion.ts"
@@ -133892,6 +134022,9 @@
     ],
     "SERVER_WARNING": [
       "crates/agiworkforce-protocol/src/developer_session.rs"
+    ],
+    "serverAlternative": [
+      "apps/web/features/chat/lib/eligible-model.ts"
     ],
     "ServerCapabilities": [
       "apps/desktop/src-tauri/src/core/mcp/protocol.rs"
@@ -135869,7 +136002,7 @@
       "apps/cli/src/agent/chat.rs"
     ],
     "settleAbandonedVoiceSessions": [
-      "apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts"
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
     ],
     "settleAccountDeletionCancellation": [
       "apps/web/features/settings/hooks/use-account-deletion-status.ts"
@@ -143489,6 +143622,7 @@
       "apps/web/features/support/components/SupportLauncher.tsx",
       "apps/web/lib/services/model-rollout/rollout-evaluation-service.ts",
       "apps/web/lib/surface-status.ts",
+      "apps/web/lib/voice/live-voice-provider-session.ts",
       "apps/web/shared/stores/web-chat-store.ts",
       "packages/contracts/types/src/rate-card.ts",
       "packages/contracts/types/src/suite-contracts.ts",
@@ -153037,6 +153171,9 @@
     "turnOffDailyBrief": [
       "apps/mobile/src/features/settings/notifications/dailyBrief.ts"
     ],
+    "turnOffersComputerUse": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-quota-feature.ts"
+    ],
     "turnOffFromEmailLink": [
       "apps/web/features/account-security/lib/account-security-client.ts",
       "apps/web/lib/server/account-security/undo.ts"
@@ -153080,6 +153217,9 @@
     ],
     "turnProhibitsTool": [
       "apps/web/app/api/llm/v1/chat/completions/lib/turn-tool-prohibition.ts"
+    ],
+    "turnQuotaFeature": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-quota-feature.ts"
     ],
     "turnRanAnyTool": [
       "packages/ui/unified-chat/src/lib/web-search-notice.ts"
@@ -153545,6 +153685,9 @@
     ],
     "unaccountedClientSurfaces": [
       "apps/web/lib/observability/signal-coverage.ts"
+    ],
+    "unaffordablePickResponse": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts"
     ],
     "UnansweredQuestion": [
       "apps/mobile/src/features/chat/finishedRunAnswer.ts"
@@ -155722,11 +155865,17 @@
     "usage_limit_context_from": [
       "apps/cli/src/usage_summary.rs"
     ],
+    "USAGE_LIMIT_FINISH_REASON": [
+      "packages/ui/unified-chat/src/lib/continue-generation.ts"
+    ],
     "USAGE_LIMIT_PROMOTION_KINDS": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
     ],
     "USAGE_LIMIT_RESET_SOURCES": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
+    ],
+    "USAGE_LIMIT_STOP_DELTA_KEY": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "USAGE_LIMIT_UPLIFT_WINDOWS": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
@@ -155929,6 +156078,9 @@
     ],
     "UsageLimitResetState": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
+    ],
+    "UsageLimitStop": [
+      "packages/contracts/types/src/billing-catalog.ts"
     ],
     "UsageLimitUpliftOffer": [
       "packages/contracts/types/src/usage-limit-promotions.ts"
@@ -160564,6 +160716,9 @@
     "voice_enable_barge_in": [
       "apps/desktop/src-tauri/src/sys/commands/voice.rs"
     ],
+    "VOICE_FUNDING_CHECK_JOB": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-schedule.ts"
+    ],
     "voice_get_capabilities": [
       "apps/desktop/src-tauri/src/sys/commands/voice.rs"
     ],
@@ -160705,6 +160860,9 @@
     ],
     "VoiceActivityPanelProps": [
       "apps/web/features/chat/components/Voice/VoiceActivityPanel.tsx"
+    ],
+    "VoiceAdmission": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts"
     ],
     "VoiceAnnouncementInput": [
       "apps/web/features/chat/components/Voice/voice-announcements.ts"
@@ -161042,6 +161200,15 @@
       "apps/desktop/src-tauri/src/sys/commands/voice.rs",
       "packages/contracts/types/src/voice.ts"
     ],
+    "VoiceProviderEnder": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
+    ],
+    "VoiceProviderEndResult": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
+    ],
+    "VoiceReconcileSummary": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
+    ],
     "VoiceReconnectState": [
       "apps/web/features/chat/hooks/use-voice-session.ts"
     ],
@@ -161090,6 +161257,9 @@
     "VoiceSessionEvent": [
       "packages/ui/unified-chat/src/index.ts",
       "packages/ui/unified-chat/src/voice/voice-session-machine.ts"
+    ],
+    "voiceSessionFundedDeadlineMs": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-reconcile.ts"
     ],
     "VoiceSessionRecord": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts"
@@ -163403,6 +163573,9 @@
     ],
     "withoutComments": [
       "scripts/check-provider-call-reservation.mjs"
+    ],
+    "withoutComputerUse": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/turn-quota-feature.ts"
     ],
     "withoutCredentialFields": [
       "apps/extension/src/features/auth/authInterop.ts"
