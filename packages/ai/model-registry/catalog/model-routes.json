@@ -1013,6 +1013,34 @@
           }
         }
       ]
+    },
+    "minimax-m3.1-flash": {
+      "defaultRoute": {
+        "commercialStatus": "customer_byok"
+      },
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "minimax/minimax-m3.1-flash",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "blocked",
+          "pricing": {
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.6,
+            "cacheReadPerMillion": 0.015,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to the inference-net/fp4/us endpoint with fallbacks off. Blocked until the owner confirms the MiniMax licence notice and attribution; the endpoint is on https://openrouter.ai/api/v1/endpoints/zdr, read 2026-11-29.",
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["inference-net/fp4/us"],
+            "source": "https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "quantization": "fp4"
+        }
+      ]
     }
   }
 }
