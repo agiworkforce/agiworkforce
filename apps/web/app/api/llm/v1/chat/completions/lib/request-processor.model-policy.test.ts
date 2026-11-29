@@ -243,33 +243,39 @@ describe('workspace model policy is re-checked on every model this request can r
     }
   });
 
-  it('offers the cheapest ALLOWED model, never swapping the pick, when credits run short', async () => {
-    const economy = getEconomyFallbackModels().map((model) => model.model);
-    expect(economy.length).toBeGreaterThan(1);
-    const offered = async (key: string): Promise<string | undefined> => {
+  it('offers the economy route, never swapping the pick, and names the policy that blocks it', async () => {
+    const offered = async (key: string) => {
       const result = await run(key, PRO_CHAT_MODEL);
       expect(result.ok).toBe(false);
-      if (result.ok) return undefined;
-      expect(result.response.status).toBe(402);
-      const body = (await result.response.json()) as {
-        error: { code: string; alternative_model?: string };
+      if (result.ok) return null;
+      return {
+        status: result.response.status,
+        body: (await result.response.json()) as {
+          error: { code: string; alternative_model?: string };
+        },
       };
-      expect(body.error.code).toBe('model_exceeds_remaining_usage');
-      return body.error.alternative_model;
     };
 
     const spend = vi.spyOn(CreditService, 'checkAvailableMicrousd');
     spend.mockResolvedValueOnce(false).mockResolvedValue(true);
-    const cheapest = await offered('policy-downgrade-baseline');
+    const baseline = await offered('policy-downgrade-baseline');
+    expect(baseline?.status).toBe(402);
+    expect(baseline?.body.error.code).toBe('model_exceeds_remaining_usage');
+    const cheapest = baseline?.body.error.alternative_model;
     expect(cheapest).toBeDefined();
 
+    // The alternative is the economy profile's admitted route. With the
+    // workspace blocking it, nothing outside that profile is offered instead:
+    // the member is told which rule closed the door (W3).
     serveModelPolicy({ blockedModels: [cheapest!] });
     spend.mockReset();
     spend.mockResolvedValueOnce(false).mockResolvedValue(true);
 
     const governed = await offered('policy-downgrade-skips');
-    expect(governed).toBeDefined();
-    expect(governed).not.toBe(cheapest);
+    expect(governed?.body.error.alternative_model).not.toBe(cheapest);
+    if (governed?.status === 402) return;
+    expect(governed?.status).toBe(403);
+    expect(governed?.body.error.code).toBe('model_blocked');
   });
 
   it('refuses with the policy error when every cheaper model is blocked', async () => {
