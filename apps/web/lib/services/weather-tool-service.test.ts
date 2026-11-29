@@ -8,6 +8,7 @@ import {
   executeWeatherTool,
   hasWeatherIntent,
   localClock,
+  localDateTime,
   weatherCondition,
   weatherSourceLine,
   weatherToolEnabled,
@@ -120,6 +121,17 @@ describe('get_weather', () => {
     expect(outcome.content).not.toContain('"label"');
   });
 
+  it('gives a client with no card the same figures with the source and time, and no card trailer', async () => {
+    const { outcome } = await weatherCard({ location: 'Tokyo, Japan', days: 3 });
+
+    expect(outcome.plainContent).toContain('"time":"2026-11-26T16:00"');
+    expect(outcome.plainContent).toContain('draws no weather card');
+    expect(outcome.plainContent).toContain('Forecast from Open-Meteo');
+    expect(outcome.plainContent).not.toContain('Do not repeat the card');
+    expect(outcome.plainContent).not.toContain('already see');
+    expect(outcome.content).toContain('Do not repeat the card');
+  });
+
   it('asks the provider for sunset, wind and hourly conditions over the forecast days only', async () => {
     const { fetchImpl } = await weatherCard({ location: 'Tokyo, Japan', days: 3 });
     const url = new URL(String(vi.mocked(fetchImpl).mock.calls[1]?.[0]));
@@ -162,7 +174,7 @@ describe('get_weather', () => {
       ['4 AM', 'rain'],
     ]);
     expect(view.days.map((day) => day.label)).toEqual(['Fri, Nov 27', 'Sat, Nov 28']);
-    expect(view.source).toBe('Forecast from Open-Meteo, updated 3:30 PM.');
+    expect(view.source).toBe('Forecast from Open-Meteo, updated Nov 26, 2026, 3:30 PM GMT+9.');
   });
 
   it('shows the asked day across the day, drops now, and lists the other asked days', async () => {
@@ -323,10 +335,11 @@ describe('weather intent and gating', () => {
 });
 
 describe('weather wording', () => {
-  it('writes the source line with a clock time, never an ISO timestamp', () => {
+  it('writes the source line with a date, a clock time and the zone, never an ISO timestamp', () => {
     expect(weatherSourceLine({ current: undefined })).toBe('Forecast from Open-Meteo.');
-    const line = (time: string) =>
+    const line = (time: string, timezone?: string) =>
       weatherSourceLine({
+        timezone,
         current: {
           time,
           conditions: 'Clear',
@@ -336,11 +349,29 @@ describe('weather wording', () => {
           wind: null,
         },
       });
-    expect(line('2026-11-27T11:30')).toBe('Forecast from Open-Meteo, updated 11:30 AM.');
-    expect(line('2026-11-27T00:05')).toBe('Forecast from Open-Meteo, updated 12:05 AM.');
-    expect(line('2026-11-27T12:00')).toBe('Forecast from Open-Meteo, updated 12:00 PM.');
-    expect(line('2026-11-27T23:45')).not.toMatch(/\d{4}-\d{2}-\d{2}|T\d{2}:/);
+    expect(line('2026-11-27T11:30', 'America/Chicago')).toBe(
+      'Forecast from Open-Meteo, updated Nov 27, 2026, 11:30 AM CST.',
+    );
+    expect(line('2026-07-04T00:05', 'America/Chicago')).toBe(
+      'Forecast from Open-Meteo, updated Jul 4, 2026, 12:05 AM CDT.',
+    );
+    expect(line('2026-11-27T12:00', 'Asia/Tokyo')).toBe(
+      'Forecast from Open-Meteo, updated Nov 27, 2026, 12:00 PM GMT+9.',
+    );
+    expect(line('2026-11-27T23:45', 'America/Chicago')).not.toMatch(/\d{4}-\d{2}-\d{2}|T\d{2}:/);
     expect(localClock('not a time')).toBeNull();
+  });
+
+  it('keeps the date when the zone is unknown, and says nothing it cannot work out', () => {
+    expect(localDateTime('2026-11-27T16:21')).toBe('Nov 27, 2026, 4:21 PM');
+    expect(localDateTime('2026-11-27T16:21', 'Not/AZone')).toBe('Nov 27, 2026, 4:21 PM');
+    expect(localDateTime('4:21 PM', 'America/Chicago')).toBeNull();
+  });
+
+  it('reads the zone at the local time, across a daylight saving change', () => {
+    // US clocks went back at 2:00 AM on 2026-11-01: the 1:30 AM reading is CDT or CST by the hour.
+    expect(localDateTime('2026-11-01T12:30', 'America/Chicago')).toContain('CST');
+    expect(localDateTime('2026-10-31T12:30', 'America/Chicago')).toContain('CDT');
   });
 
   it('names the wind direction on an eight-point compass', () => {

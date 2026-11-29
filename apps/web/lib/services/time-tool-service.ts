@@ -143,7 +143,14 @@ function relative(minutes: number): string {
 }
 
 export type TimeToolOutcome =
-  { ok: true; content: string; card: InteractiveCard } | { ok: false; content: string };
+  | {
+      ok: true;
+      content: string;
+      /** The same times for a client that draws no card: no card trailer, the instant stated. */
+      plainContent: string;
+      card: InteractiveCard;
+    }
+  | { ok: false; content: string };
 
 function clockIdsFor(timeZones: readonly string[]): string[] {
   const seen = new Map<string, number>();
@@ -284,6 +291,13 @@ export function executeTimeTool(
     content:
       JSON.stringify(rows.map(([place, time, day, diff]) => ({ place, time, day, diff }))) +
       '\n\nThe user sees these times as world-clock cards. Answer in one sentence; do not repeat the times as a table.',
+    plainContent:
+      JSON.stringify(rows.map(([place, time, day, diff]) => ({ place, time, day, diff }))) +
+      `\n\nThis user's app draws no clock card, so give the times in your answer. ${
+        convert
+          ? "They are converted with each place's daylight-saving rules for that date."
+          : `They are the current times, read from the server clock at ${now.toISOString()}.`
+      }`,
     card,
   };
 }

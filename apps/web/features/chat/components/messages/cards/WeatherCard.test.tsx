@@ -125,7 +125,9 @@ describe('WeatherCard', () => {
     expect(screen.queryByRole('list', { name: WEATHER_DAYS_LABEL })).toBeNull();
 
     const source = within(card).getByText(/^Forecast from Open-Meteo/);
-    expect(source.textContent).toBe('Forecast from Open-Meteo, updated 11:30 AM.');
+    expect(source.textContent).toBe(
+      'Forecast from Open-Meteo, updated Nov 27, 2026, 11:30 AM CST.',
+    );
     expect(card.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|local time/);
   });
 

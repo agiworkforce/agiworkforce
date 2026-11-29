@@ -55,6 +55,22 @@ describe('convert_currency', () => {
     expect(urls[1]).toBe('https://api.frankfurter.dev/v1/2026-10-27..?from=USD&to=EUR');
   });
 
+  it('gives a client with no card the figures, source and date, and no card trailer', async () => {
+    const fetchImpl = stub({ date: '2026-11-25', rates: { EUR: 0.92 } }, SERIES);
+    const outcome = await executeCurrencyTool(
+      { from: 'usd', to: 'eur', amount: 250 },
+      { toolCallId: 'call_fx', now: NOW, fetchImpl },
+    );
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.content).toContain('converter card');
+    expect(outcome.plainContent).toContain('"converted":230');
+    expect(outcome.plainContent).toContain('"date":"2026-11-25"');
+    expect(outcome.plainContent).toContain('Frankfurter');
+    expect(outcome.plainContent).toContain('draws no converter card');
+    expect(outcome.plainContent).not.toMatch(/user sees|Do not repeat the card/);
+  });
+
   it('still converts when the trend is unavailable', async () => {
     const outcome = await executeCurrencyTool(
       { from: 'GBP', to: 'JPY' },

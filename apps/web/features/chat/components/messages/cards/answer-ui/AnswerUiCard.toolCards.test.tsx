@@ -93,7 +93,9 @@ describe('weather card', () => {
     expect(within(hours!).getByText('9 AM')).toBeTruthy();
     expect(within(days!).getByText('Sun, Nov 29')).toBeTruthy();
     expect(screen.queryByTestId('answer-ui-disclosure')).toBeNull();
-    expect(await screen.findByText('Forecast from Open-Meteo, updated 11:15 PM.')).toBeTruthy();
+    expect(
+      await screen.findByText('Forecast from Open-Meteo, updated Nov 26, 2026, 11:15 PM CST.'),
+    ).toBeTruthy();
   });
 });
 

@@ -1495,6 +1495,67 @@ export function offeredFileFormats(textFilesOnly: boolean): string {
   return fileFormatList(definition.function.parameters.properties.format.enum);
 }
 
+/**
+ * Surfaces whose clients can draw interactive cards. The public Desktop shows the
+ * hosted web app, so it is admitted wherever web is.
+ */
+const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
+  'web',
+  'desktop',
+  'mobile',
+  'chrome',
+]);
+
+/**
+ * Whether the client declared it can draw this card kind. The one predicate for
+ * "draw the card": the offers and the tool loop both ask it.
+ */
+export function clientDrawsCardKind(
+  supported: readonly string[] | undefined,
+  kind: string,
+): boolean {
+  return supported?.includes(kind) === true;
+}
+
+/**
+ * The one gate for every card tool: a tool-capable turn that streams to a client
+ * which declared it can draw the kind. The client's declared kinds are the
+ * authority; the surface set only keeps API callers, which never draw cards, out.
+ */
+function cardToolOffered(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean },
+  kind: string,
+): boolean {
+  return (
+    CARD_TOOL_SURFACES.has(params.surface) &&
+    params.toolsCapable &&
+    request.stream === true &&
+    clientDrawsCardKind(request.x_interactive_cards?.supported, kind)
+  );
+}
+
+/**
+ * Live-data tools (weather, stock quotes, currency, time) answer in text when the
+ * client draws no card, so every client that talks to the assistant gets them,
+ * the developer surfaces included. Only API callers, who bring their own tools,
+ * are left out.
+ */
+const LIVE_DATA_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
+  ...CARD_TOOL_SURFACES,
+  'vscode',
+  'cli',
+]);
+
+function liveDataToolOffered(
+  request: ChatCompletionRequest,
+  params: { surface: CloudChatSurface; toolsCapable: boolean },
+): boolean {
+  return (
+    LIVE_DATA_TOOL_SURFACES.has(params.surface) && params.toolsCapable && request.stream === true
+  );
+}
+
 export function applyClarifyCardCapability(
   request: ChatCompletionRequest,
   params: {
@@ -1506,11 +1567,8 @@ export function applyClarifyCardCapability(
   },
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    !request.stream ||
+    !cardToolOffered(request, params, 'clarify.v1') ||
     request.research === true ||
-    !request.x_interactive_cards?.supported.includes('clarify.v1') ||
     !offeredForConversation(params.stableTools === true, () =>
       turnWarrantsClarifyTool({
         userMessage: params.userMessage,
@@ -1565,10 +1623,7 @@ export function applyMapSearchCardCapability(
   },
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    !request.stream ||
-    !request.x_interactive_cards?.supported.includes('map-search.v1') ||
+    !cardToolOffered(request, params, 'map-search.v1') ||
     (params.stableTools !== true &&
       (params.placesSearchOffered || !hasMapSearchIntent(params.userMessage)))
   ) {
@@ -1598,10 +1653,7 @@ export function applyWeatherToolCapability(
   params: CardToolOfferParams,
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !liveDataToolOffered(request, params) ||
     !weatherToolEnabled() ||
     !offeredForConversation(params.stableTools === true, () => hasWeatherIntent(params.userMessage))
   ) {
@@ -1624,10 +1676,7 @@ export function applyTranslationToolCapability(
   params: CardToolOfferParams,
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(TRANSLATION_CARD_KIND) !== true ||
+    !cardToolOffered(request, params, TRANSLATION_CARD_KIND) ||
     !offeredForConversation(params.stableTools === true, () =>
       hasTranslationIntent(params.userMessage),
     )
@@ -1647,10 +1696,7 @@ export function applyTimeToolCapability(
   params: CardToolOfferParams,
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !liveDataToolOffered(request, params) ||
     !offeredForConversation(params.stableTools === true, () => hasTimeIntent(params.userMessage))
   ) {
     return null;
@@ -1668,10 +1714,7 @@ export function applyCurrencyToolCapability(
   params: CardToolOfferParams,
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(ANSWER_UI_CARD_KIND) !== true ||
+    !liveDataToolOffered(request, params) ||
     !currencyToolEnabled() ||
     !offeredForConversation(params.stableTools === true, () =>
       hasCurrencyIntent(params.userMessage),
@@ -1692,10 +1735,7 @@ export function applyQuizToolCapability(
   params: CardToolOfferParams,
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(QUIZ_CARD_KIND) !== true ||
+    !cardToolOffered(request, params, QUIZ_CARD_KIND) ||
     !offeredForConversation(params.stableTools === true, () => hasQuizIntent(params.userMessage))
   ) {
     return null;
@@ -1712,10 +1752,7 @@ export function applyStockQuoteToolCapability(
   params: CardToolOfferParams,
 ): TurnToolOffer {
   if (
-    (params.surface !== 'web' && params.surface !== 'mobile' && params.surface !== 'chrome') ||
-    !params.toolsCapable ||
-    request.stream !== true ||
-    request.x_interactive_cards?.supported.includes(STOCK_QUOTE_CARD_KIND) !== true ||
+    !liveDataToolOffered(request, params) ||
     !offeredForConversation(params.stableTools === true, () =>
       hasStockQuoteIntent(params.userMessage),
     ) ||
@@ -1730,13 +1767,6 @@ export function applyStockQuoteToolCapability(
   return { name: STOCK_QUOTE_TOOL_NAME, fitsTurn: true };
 }
 
-const CARD_TOOL_SURFACES: ReadonlySet<CloudChatSurface> = new Set<CloudChatSurface>([
-  'web',
-  'desktop',
-  'mobile',
-  'chrome',
-]);
-
 export function applyItineraryToolCapability(
   request: ChatCompletionRequest,
   params: {
@@ -1747,10 +1777,7 @@ export function applyItineraryToolCapability(
   },
 ): TurnToolOffer {
   if (
-    !CARD_TOOL_SURFACES.has(params.surface) ||
-    !params.toolsCapable ||
-    !request.stream ||
-    !request.x_interactive_cards?.supported.includes(ITINERARY_CARD_KIND) ||
+    !cardToolOffered(request, params, ITINERARY_CARD_KIND) ||
     !offeredForConversation(params.stableTools === true, () => asksForItinerary(params.userMessage))
   ) {
     return null;
@@ -1764,35 +1791,35 @@ export function applyItineraryToolCapability(
 }
 
 /**
- * The live cards this surface and account can show, for the capability
- * overview: the same gates as each card's own offer, without the intent check,
- * so "what can you do" names a card only when a request for it would get one.
+ * The live cards and lookups this surface and account can show, for the capability
+ * overview: the same gates as each tool's own offer, without the intent check, so
+ * "what can you do" names one only when a request for it would get it. Weather,
+ * stock quotes, currency and time are named as a card when the client draws the
+ * kind, and as a `<id>_lookup` the assistant states in text when it does not.
  * Recipe and news cards are drawn by the web client from the reply itself.
  */
 export function liveCardFacts(
   request: ChatCompletionRequest,
   params: { surface: CloudChatSurface; toolsCapable: boolean; placesAvailable: boolean },
 ): string[] {
-  if (!CARD_TOOL_SURFACES.has(params.surface) || !params.toolsCapable || request.stream !== true) {
-    return [];
-  }
-  const supported = request.x_interactive_cards?.supported ?? [];
-  const answerUi = params.surface !== 'desktop' && supported.includes(ANSWER_UI_CARD_KIND);
+  const supported = request.x_interactive_cards?.supported;
+  const offered = (kind: string) => cardToolOffered(request, params, kind);
   const cards: string[] = [];
-  if (answerUi && weatherToolEnabled()) cards.push('weather');
-  if (
-    params.surface !== 'desktop' &&
-    supported.includes(STOCK_QUOTE_CARD_KIND) &&
-    resolveStockQuoteProvider() !== null
-  ) {
-    cards.push('stocks');
+  if (liveDataToolOffered(request, params)) {
+    const liveData = (id: string, kind: string) =>
+      cards.push(clientDrawsCardKind(supported, kind) ? id : `${id}_lookup`);
+    if (weatherToolEnabled()) liveData('weather', ANSWER_UI_CARD_KIND);
+    if (resolveStockQuoteProvider() !== null) liveData('stocks', STOCK_QUOTE_CARD_KIND);
+    if (currencyToolEnabled()) liveData('currency', ANSWER_UI_CARD_KIND);
+    liveData('world_time', ANSWER_UI_CARD_KIND);
   }
-  if (answerUi && currencyToolEnabled()) cards.push('currency');
-  if (answerUi) cards.push('world_time', 'translation');
-  if (params.surface !== 'desktop' && supported.includes(QUIZ_CARD_KIND)) cards.push('quiz');
-  if (params.placesAvailable && supported.includes(ITINERARY_CARD_KIND)) cards.push('places');
-  if (supported.includes(PRODUCT_COMPARISON_CARD_KIND)) cards.push('product_comparison');
-  if (params.surface === 'web') cards.push('recipe', 'news');
+  if (offered(TRANSLATION_CARD_KIND)) cards.push('translation');
+  if (offered(QUIZ_CARD_KIND)) cards.push('quiz');
+  if (params.placesAvailable && offered(ITINERARY_CARD_KIND)) cards.push('places');
+  if (offered(PRODUCT_COMPARISON_CARD_KIND)) cards.push('product_comparison');
+  if (CARD_TOOL_SURFACES.has(params.surface) && params.toolsCapable && request.stream === true) {
+    if (params.surface === 'web' || params.surface === 'desktop') cards.push('recipe', 'news');
+  }
   return cards;
 }
 
@@ -1822,11 +1849,8 @@ export function productComparisonOffer(
   },
 ): TurnToolOffer {
   if (
-    !CARD_TOOL_SURFACES.has(params.surface) ||
-    !params.toolsCapable ||
-    request.stream !== true ||
+    !cardToolOffered(request, params, PRODUCT_COMPARISON_CARD_KIND) ||
     classifyAttachedSearchTool(params.tools) === null ||
-    request.x_interactive_cards?.supported.includes(PRODUCT_COMPARISON_CARD_KIND) !== true ||
     !offeredForConversation(params.stableTools === true, () =>
       asksForProductComparison(params.userMessage),
     )

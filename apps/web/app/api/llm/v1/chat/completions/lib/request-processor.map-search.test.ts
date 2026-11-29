@@ -69,6 +69,19 @@ describe('map search card capability', () => {
     expect(parsed.tool_choice).toBeUndefined();
   });
 
+  it('offers the same card contract to the Desktop app, which shows the web client', () => {
+    const parsed = request();
+
+    applyMapSearchCardCapability(parsed, {
+      surface: 'desktop',
+      toolsCapable: true,
+      placesSearchOffered: false,
+      userMessage: 'Show coffee shops on a map.',
+    });
+
+    expect(parsed.tools?.[0]?.function.name).toBe('search_maps');
+  });
+
   it('preserves an explicit caller tool choice', () => {
     const parsed = request({ tool_choice: 'none' });
 
@@ -87,7 +100,7 @@ describe('map search card capability', () => {
     [
       'unsupported surface',
       {
-        surface: 'desktop' as const,
+        surface: 'cli' as const,
         toolsCapable: true,
         placesSearchOffered: false,
         userMessage: 'Show this on a map.',

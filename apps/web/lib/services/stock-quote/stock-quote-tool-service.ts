@@ -146,8 +146,42 @@ export function stockStats(snapshot: StockSnapshot): StockQuoteCardBody['stats']
 
 const round = (value: number, digits = 4) => Math.round(value * 10 ** digits) / 10 ** digits;
 
-export function stockQuoteCardBody(
+/** What the card contract needs: a time, a change and a session, none of them guessed. */
+export type CompleteStockSnapshot = StockSnapshot &
+  Required<Pick<StockSnapshot, 'asOf' | 'change' | 'changePercent' | 'session'>>;
+
+export function isCompleteSnapshot(snapshot: StockSnapshot): snapshot is CompleteStockSnapshot {
+  return (
+    snapshot.asOf !== undefined &&
+    snapshot.change !== undefined &&
+    snapshot.changePercent !== undefined &&
+    snapshot.session !== undefined
+  );
+}
+
+/**
+ * The card has no way to say "time unknown" or "change unknown", so a quote
+ * missing either goes to the model as text, saying what is missing.
+ */
+export function incompleteQuoteContent(
   snapshot: StockSnapshot,
+  provider: Pick<StockQuoteProvider, 'name'>,
+): string {
+  const missing = [
+    snapshot.asOf === undefined ? 'its time' : null,
+    snapshot.change === undefined || snapshot.changePercent === undefined
+      ? 'its change since the previous close'
+      : null,
+  ].filter((part): part is string => part !== null);
+  return (
+    `${provider.name} gave ${snapshot.symbol} at ${money(snapshot.price, snapshot.currency)} ` +
+    `without ${missing.join(' or ')}. Tell the user the price and that ${missing.join(' and ')} ` +
+    'is not known; do not call it live or current, and do not work out a change from memory.'
+  );
+}
+
+export function stockQuoteCardBody(
+  snapshot: CompleteStockSnapshot,
   chart: StockQuoteChart | null,
   provider: Pick<StockQuoteProvider, 'name' | 'url' | 'sample'>,
 ): StockQuoteCardBody {
@@ -242,7 +276,14 @@ export function stockFallbackText(body: StockQuoteCardBody): string {
 }
 
 export type StockQuoteToolOutcome =
-  | { ok: true; content: string; card: InteractiveCard; body: StockQuoteCardBody }
+  | {
+      ok: true;
+      content: string;
+      /** The same figures for a client that draws no card: no card trailer, source and time stated. */
+      plainContent: string;
+      card: InteractiveCard;
+      body: StockQuoteCardBody;
+    }
   | { ok: false; content: string };
 
 export async function executeStockQuoteTool(
@@ -292,6 +333,10 @@ export async function executeStockQuoteTool(
     };
   }
 
+  if (!isCompleteSnapshot(snapshot)) {
+    return { ok: false, content: incompleteQuoteContent(snapshot, provider) };
+  }
+
   const body = fitStockCardBody(stockQuoteCardBody(snapshot, chart, provider));
   const card = parseInteractiveCardDelta({
     card: {
@@ -316,6 +361,14 @@ export async function executeStockQuoteTool(
       '\n\nThe user can already see this as a stock card with the price, chart and stats. ' +
       'Do not repeat the stats as a list. Answer the question in a sentence or two using these ' +
       'figures and their time' +
+      (body.sample
+        ? '. These are SAMPLE prices for testing, not real market data: say so plainly.'
+        : '; for why it moved, search the news.'),
+    plainContent:
+      JSON.stringify(forModel) +
+      "\n\nThis user's app draws no stock card, so give the quote in your answer: the price, " +
+      'the change and its percent, and the time it is as of (asOf), and name the source ' +
+      `(${body.source.name}). Use these figures, not memory` +
       (body.sample
         ? '. These are SAMPLE prices for testing, not real market data: say so plainly.'
         : '; for why it moved, search the news.'),

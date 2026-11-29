@@ -16,10 +16,13 @@ export interface StockSnapshot {
   currency: string;
   logoUrl?: string;
   price: number;
-  change: number;
-  changePercent: number;
-  asOf: Date;
-  session: StockQuoteSession;
+  /** Absent when the provider sent no change and no previous close to work it out from. */
+  change?: number;
+  changePercent?: number;
+  /** Absent when the provider sent no timestamp: a price with no time is never stamped "now". */
+  asOf?: Date;
+  /** Absent with `asOf`: without a trade time there is nothing to say a session from. */
+  session?: StockQuoteSession;
   extended?: Omit<StockQuoteExtendedPrice, 'asOf'> & { asOf: Date };
   previousClose?: number;
   open?: number;
@@ -109,4 +112,23 @@ export function usSessionFor(date: Date): StockQuoteSession {
   if (minutes >= 9 * 60 + 30 && minutes < 16 * 60) return 'regular';
   if (minutes >= 16 * 60 && minutes < 20 * 60) return 'post';
   return 'closed';
+}
+
+/**
+ * How recent the latest trade must be for the market to count as open. A quote
+ * older than this on a weekday is a holiday, an early close or a halted feed,
+ * and is shown as a close rather than "Live".
+ */
+export const FRESH_TRADE_MS = 20 * 60_000;
+
+/**
+ * The session the data itself supports. The New York clock says which session
+ * the market would be in, but only a recent trade in that same session shows it
+ * is: a holiday weekday at 11:00 has a "regular" clock and a day-old last trade,
+ * and reads closed.
+ */
+export function sessionFromTrade(latestTradeAt: Date, now: Date): StockQuoteSession {
+  if (Math.abs(now.getTime() - latestTradeAt.getTime()) > FRESH_TRADE_MS) return 'closed';
+  const session = usSessionFor(latestTradeAt);
+  return session === usSessionFor(now) ? session : 'closed';
 }
