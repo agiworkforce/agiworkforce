@@ -109,6 +109,9 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
     if (state.kind !== 'ready' || state.saving) return;
     const previous = state.loaded;
     setState({ kind: 'ready', loaded: previous, saving: true, message: null, failed: false });
+    // Only the server's own refusal reaches the row; a network or parse failure
+    // shows the fixed copy, never its runtime message.
+    let failure = saveFailed;
     try {
       const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
       // The preferences route merges, so only this choice travels.
@@ -117,7 +120,10 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
         headers,
         body: JSON.stringify({ [copy.field]: modelId === AUTOMATIC ? null : modelId }),
       });
-      if (!response.ok) throw new Error(await errorMessage(response, saveFailed));
+      if (!response.ok) {
+        failure = await errorMessage(response, saveFailed);
+        throw new Error('Save refused');
+      }
       setState({
         kind: 'ready',
         loaded: await read(),
@@ -125,15 +131,8 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
         message: 'Saved.',
         failed: false,
       });
-    } catch (error) {
-      setState({
-        kind: 'ready',
-        loaded: previous,
-        saving: false,
-        message:
-          error instanceof Error && error.message !== 'Unavailable' ? error.message : saveFailed,
-        failed: true,
-      });
+    } catch {
+      setState({ kind: 'ready', loaded: previous, saving: false, message: failure, failed: true });
     }
   };
 
