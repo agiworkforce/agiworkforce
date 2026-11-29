@@ -5,8 +5,14 @@
     {
       "date": "2026-11-28",
       "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
+      "status": "DEPRECATION",
+      "notes": "Seven rows were past their deprecation_date and still live: sonar, sonar-pro, sonar-reasoning-pro and sonar-deep-research (2026-09-27) and veo-3.1, veo-3.1-fast and veo-3.1-lite (2026-10-22). deprecation_date was only read at request time by some callers and the compiler never derived deprecated from it, so the compiled registry kept them live, selectable and managed-eligible, and resolveAutoRoute selected sonar explicitly for a Max account on managed_cloud unless the caller passed retiredModelKeys, which only the web managed-cloud request builder does. The four Sonar rows now carry deprecated true and lifecycle stage deprecated, the existing retirement rule (family-slots.mjs retire). Dates: Google's deprecations page (https://aistudio.google.com/docs/deprecations, read 2026-11-28) lists the three Veo 3.1 models with shutdown 2026-10-22 and gemini-omni-1.2-flash as the replacement. Perplexity's changelog (https://docs.perplexity.ai/changelog/changelog, read 2026-11-28) says only that Sonar Chat Completions became the Agent API in July 2026 and gives no day; the 2026-09-27 day is the catalog's own and is corroborated only by third-party pages, so confirm it on Perplexity's migration guide. The three Veo rows are NOT flagged: veo-3.1 is the active model of the google/veo family slot, which the compiler requires to be live, and a deprecated family member must name a live successor in its own family, which Veo does not have (Google's replacement, gemini-omni-1.2-flash, is not in the catalog). Web already refuses them at request time through isModelLive, so managed video is off; they wait for the owner's successor decision. No price, slot or tier changed."
+    },
+    {
+      "date": "2026-11-28",
+      "verifiedBy": "owner-decision-2026-11-28-stale-provider-pricing",
       "status": "ADDITION",
-      "notes": "Added claude-fable-5-2 (Claude API id claude-fable-5-2, released 2026-11-09) at lifecycle stage registered, read on 2026-11-28 from platform.claude.com/docs/en/models/fable-5-2/overview and /whats-new-fable-5-2 and platform.claude.com/docs/en/about-claude/pricing: 1M context, 128K output, Jun 2026 knowledge cutoff, text and image input, adaptive thinking always on with the five effort levels low to max and high as the default, forced tool use and sampling parameters rejected, $8/$40 with cache reads at $0.20, writes at $10 (5 minutes) and $16 (1 hour), batch $4/$20, retirement not sooner than 2027-11-09. It mirrors Fable 5.1's plan availability through minTier max and is in no tier list, no family slot and no routing slot, so the anthropic/claude-fable slot still serves Fable 5.1 and nothing routes to 5.2 until the owner promotes it. The 512-token cacheable minimum, the summarized thinking display and the pdf input are carried from Fable 5.1 and were not read for 5.2; Anthropic's page lists text and images only, so confirm pdf before promotion. The only extra route is OpenRouter, whose public model list shows $8/$40/$0.20 with writes at $10 and $16 on the same day; the gateways that serve Fable 5.1 were not re-read and carry no 5.2 route. No provider call was made and the eval gate was not run."
+      "notes": "Added claude-fable-5-2 (Claude API id claude-fable-5-2, released 2026-11-09) at lifecycle stage registered, read on 2026-11-28 from platform.claude.com/docs/en/models/fable-5-2/overview and /whats-new-fable-5-2 and platform.claude.com/docs/en/about-claude/pricing: 1M context, 128K output, Jun 2026 knowledge cutoff, text and image input, adaptive thinking always on with the five effort levels low to max and high as the default, forced tool use and sampling parameters rejected, $8/$40 with cache reads at $0.20, writes at $10 (5 minutes) and $16 (1 hour), batch $4/$20, retirement not sooner than 2027-11-09. It mirrors Fable 5.1's plan availability through minTier max and is in no tier list, no family slot and no routing slot, so the anthropic/claude-fable slot still serves Fable 5.1. It is listed as availability coming_soon, the catalog's state for a released model that no slot serves (the Gemini 4 Argon precedent), because the picker lists every live managed-eligible model and the current-generation test allows only the model its family slot holds; promotion over Fable 5.1 is the owner's call and flips it to live. The 512-token cacheable minimum, the summarized thinking display and the pdf input are carried from Fable 5.1 and were not read for 5.2; Anthropic's page lists text and images only, so confirm pdf before promotion. The only extra route is OpenRouter, whose public model list shows $8/$40/$0.20 with writes at $10 and $16 on the same day; the gateways that serve Fable 5.1 were not re-read and carry no 5.2 route. No provider call was made and the eval gate was not run."
     },
     {
       "date": "2026-11-28",
@@ -1465,6 +1471,8 @@
       "description": "Frontier reasoning for complex agent work.",
       "inputModalities": ["text", "image", "pdf"],
       "deprecation_date": null,
+      "availability": "coming_soon",
+      "unavailableReason": "Anthropic released Claude Fable 5.2 on 2026-11-09, but no routing slot or tier list serves it yet, so it stays out of every routable reference until the owner promotes it over Fable 5.1.",
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -2338,6 +2346,7 @@
       "bestFor": ["Web Search", "Quick Research", "Citations"],
       "description": "Quick web answers with citations.",
       "deprecation_date": "2026-09-27",
+      "deprecated": true,
       "reasoning": {
         "capable": false,
         "control": "none"
@@ -2346,9 +2355,9 @@
         "minTier": "free"
       },
       "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar"
+        "stage": "deprecated",
+        "stagedOn": "2026-11-28",
+        "source": "catalog/models.curation.json#sonar.deprecation_date"
       }
     },
     "sonar-reasoning-pro": {
@@ -2365,6 +2374,7 @@
       "bestFor": ["Deep Research", "Complex Analysis", "Citations"],
       "description": "Reasoned web research with citations.",
       "deprecation_date": "2026-09-27",
+      "deprecated": true,
       "reasoning": {
         "capable": true,
         "control": "always_on",
@@ -2377,9 +2387,9 @@
         }
       },
       "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar-reasoning-pro"
+        "stage": "deprecated",
+        "stagedOn": "2026-11-28",
+        "source": "catalog/models.curation.json#sonar-reasoning-pro.deprecation_date"
       }
     },
     "sonar-pro": {
@@ -2396,14 +2406,15 @@
       "bestFor": ["Professional Research", "Long Context Search"],
       "description": "In-depth web search over long sources.",
       "deprecation_date": "2026-09-27",
+      "deprecated": true,
       "reasoning": {
         "capable": false,
         "control": "none"
       },
       "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar-pro"
+        "stage": "deprecated",
+        "stagedOn": "2026-11-28",
+        "source": "catalog/models.curation.json#sonar-pro.deprecation_date"
       }
     },
     "sonar-deep-research": {
@@ -2420,6 +2431,7 @@
       "bestFor": ["Deep Research", "Multi-Source Synthesis", "Comprehensive Analysis"],
       "description": "Multi-source research reports.",
       "deprecation_date": "2026-09-27",
+      "deprecated": true,
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -2437,9 +2449,9 @@
         "minTier": "pro"
       },
       "lifecycle": {
-        "stage": "evaluated",
-        "stagedOn": "2026-09-05",
-        "source": "models.dev#sonar-deep-research"
+        "stage": "deprecated",
+        "stagedOn": "2026-11-28",
+        "source": "catalog/models.curation.json#sonar-deep-research.deprecation_date"
       }
     },
     "runway-gen-4": {
