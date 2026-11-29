@@ -3349,6 +3349,35 @@ describe('useChatStream', () => {
         ]);
       });
 
+      it('settles an approved call on its approval row instead of adding a second row', async () => {
+        const searches = await storedSearches([
+          {
+            choices: [
+              {
+                delta: {
+                  x_tool_approval_request: {
+                    tool_call_id: 'call_a',
+                    name: 'web_search',
+                    args: { query: 'installed capacity 2024' },
+                  },
+                },
+              },
+            ],
+          },
+          status('call_a', 'running', 'installed capacity 2024'),
+          status('call_a', 'completed'),
+          toolResult('call_a', 'EIA: 26 GW'),
+        ]);
+
+        expect(searches).toHaveLength(1);
+        expect(searches[0]).toMatchObject({
+          toolCallId: 'call_a',
+          requiresApproval: true,
+          status: 'completed',
+          result: 'EIA: 26 GW',
+        });
+      });
+
       it('does not let a result that names no call settle a named one', async () => {
         const searches = await storedSearches([
           status('call_a', 'running', 'installed capacity 2024'),
