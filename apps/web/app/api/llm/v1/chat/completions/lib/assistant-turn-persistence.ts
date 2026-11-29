@@ -210,6 +210,12 @@ export interface AssistantTurnSnapshot {
   finishReason?: string | null;
   fallbackReason?: string;
   /**
+   * Why a turn that ended without an answer ended, under the `streamError` key
+   * the client renders as an error with Retry. A failed turn with no text is
+   * never stored as a reply that merely ran short.
+   */
+  streamError?: { message: string; code?: string };
+  /**
    * The pages this turn cited. Written under the same `searchResults` key the
    * client uses, so a reload after a failed client save renders the source
    * chips instead of an answer that looks unsourced.
@@ -425,6 +431,7 @@ export async function persistAssistantTurn(params: {
         : null,
     ...buildAssistantTurnAttribution(processed, snapshot),
     ...(snapshot.fallbackReason ? { fallbackReason: snapshot.fallbackReason } : {}),
+    ...(snapshot.streamError ? { streamError: snapshot.streamError } : {}),
     ...(snapshot.runReference ? { cloudAgentRun: snapshot.runReference } : {}),
     // The on-conflict set-list merges with `||`, so a client save that lands
     // later overwrites this key with its own richer copy. This is the floor,
