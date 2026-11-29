@@ -135,11 +135,14 @@ export interface ResponseOutputRefusalContent {
   refusal: string;
 }
 
+export type ResponseOutputMessagePhase = 'commentary' | 'final_answer';
+
 export interface ResponseOutputMessageItem {
   type: 'message';
   id: string;
   role: string;
   status?: string;
+  phase?: ResponseOutputMessagePhase | null;
   content?: Array<ResponseOutputTextContent | ResponseOutputRefusalContent>;
 }
 
