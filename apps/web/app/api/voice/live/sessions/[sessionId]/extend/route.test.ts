@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRoutingSlotModel } from '@agiworkforce/types';
 import { NO_TRAINING_VOICE_MESSAGE } from '@/lib/server/provider-training-opt-out';
+type VoiceSessionScheduleModule = typeof import('../../lib/voice-session-schedule');
 type ScanModule0 = typeof import('@/lib/server/provider-training-opt-out');
 type ScanModule1 = typeof import('@/lib/csrf');
 type ScanModule2 = typeof import('@/lib/rate-limit');
@@ -97,7 +98,8 @@ vi.mock('../../lib/voice-session-store', async (importOriginal) => ({
   touchVoiceSession: (...args: unknown[]) => mocks.touchSession(...args),
   fundVoiceSessionThrough: (...args: unknown[]) => mocks.fund(...args),
 }));
-vi.mock('../../lib/voice-session-schedule', () => ({
+vi.mock('../../lib/voice-session-schedule', async (importOriginal) => ({
+  ...(await importOriginal<VoiceSessionScheduleModule>()),
   scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
 }));
 

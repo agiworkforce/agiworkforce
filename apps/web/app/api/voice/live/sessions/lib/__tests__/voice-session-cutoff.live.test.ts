@@ -9,6 +9,8 @@ import {
   getRoutingSlotModel,
   getVoiceLiveBackendModel,
 } from '@agiworkforce/types';
+type AutoReloadServiceModule = typeof import('@/lib/services/auto-reload-service');
+type NeonDbModule = typeof import('@/lib/server/neon-db');
 
 /**
  * A live voice session against the real voice, ledger and cost tables, and a
@@ -27,13 +29,17 @@ if (connectionString) {
 }
 
 const mocks = vi.hoisted(() => ({ db: undefined as DatabaseAdapter | undefined }));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<NeonDbModule>()),
   getNeonDb: () => {
     if (!mocks.db) throw new Error('The voice cutoff fixture database is not ready.');
     return mocks.db;
   },
 }));
-vi.mock('@/lib/services/auto-reload-service', () => ({ maybeTriggerAutoReload: () => {} }));
+vi.mock('@/lib/services/auto-reload-service', async (importOriginal) => ({
+  ...(await importOriginal<{ alias }>()),
+  maybeTriggerAutoReload: () => {},
+}));
 
 const { reconcileVoiceSessions } = await import('../voice-session-reconcile');
 const { voiceReservationIdentity } = await import('../voice-session-budget');

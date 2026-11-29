@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultModelFor } from '@agiworkforce/types';
 
 type PreambleModule = typeof import('@/app/api/llm/v1/chat/completions/lib/capability-preamble');
+type RateLimitModule = typeof import('@/lib/rate-limit');
 
 const mocks = vi.hoisted(() => ({
   classify: vi.fn((..._args: unknown[]) => ({ shouldRun: false, approvalMode: 'auto' })),
@@ -14,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   acquireManagedTurnSlot: (...args: unknown[]) => mocks.acquire(...args),
 }));
 
