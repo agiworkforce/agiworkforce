@@ -348,6 +348,10 @@
         "zeroDataRetentionOnRequest": {
           "providerSupport": "native",
           "implementation": "implemented"
+        },
+        "upstreamEndpointPin": {
+          "providerSupport": "native",
+          "implementation": "implemented"
         }
       }
     },
@@ -367,6 +371,14 @@
       "trustModes": ["managed_cloud", "byok"],
       "features": {
         "zeroDataRetentionOnRequest": {
+          "providerSupport": "native",
+          "implementation": "implemented"
+        },
+        "upstreamRegionPin": {
+          "providerSupport": "native",
+          "implementation": "implemented"
+        },
+        "upstreamEndpointPin": {
           "providerSupport": "native",
           "implementation": "implemented"
         }

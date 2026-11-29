@@ -20,7 +20,17 @@ import {
   type RouteHealthSnapshot,
   type RoutingRuntimeState,
 } from './runtime-state';
-import { residencyRejection, routeKeepsCache, strictResidencyRejection } from './route-ranking';
+import {
+  NOT_RUN_IN_REGION_REASON,
+  inferenceRegionRejection,
+  legalExclusionRejection,
+  residencyRejection,
+  routeKeepsCache,
+  strictResidencyRejection,
+  type ResidencyAdmissionPolicyView,
+  type RouteUpstreamPinView,
+  type TransportInferenceLocation,
+} from './route-ranking';
 import { routingStageEnabled } from './routing-stages';
 import type { TaskFamily } from './task-family';
 import {
@@ -110,6 +120,7 @@ interface RegistryRoute {
   commercialStatus: RouteCommercialStatus;
   dataRetention: RouteDataRetention;
   pricing: RegistryRoutePricing;
+  upstreamPin?: RouteUpstreamPinView;
 }
 
 interface RegistryHarnessFeature {
@@ -159,6 +170,7 @@ interface AutoPolicy {
   jurisdictionFallbackSlots?: Record<string, readonly string[]>;
   taskFamilies?: Record<string, TaskFamilyPolicyEntry>;
   managedRouteCostGuard: ManagedRouteCostGuardPolicy;
+  residencyAdmission?: ResidencyAdmissionPolicyView;
 }
 
 interface AutoSlotPolicy {
@@ -174,7 +186,14 @@ export interface RoutingRegistryView {
   runtimeProfiles: Record<string, RegistryRuntimeProfile>;
   capabilities: Record<string, RegistryCapabilities>;
   limits: Record<string, { contextTokens?: number }>;
-  governance?: Record<string, { residencyRegions?: readonly string[] | null }>;
+  governance?: Record<
+    string,
+    {
+      residencyRegions?: readonly string[] | null;
+      inferenceLocation?: TransportInferenceLocation;
+      operatorJurisdiction?: { country: string };
+    }
+  >;
   developers?: Record<string, { jurisdiction?: string | null }>;
   /** Each model's canonical list price, which is what managed credits charge. */
   pricing?: Record<string, RegistryRoutePricing>;
@@ -1121,10 +1140,12 @@ export function routeCostsAboveCreditPrice(routeId: string, now: Date = new Date
 
 const EXCLUDED_TRANSPORT_REASON = 'dispatches through an excluded transport';
 
+function isRegionRefusal(reason: string): boolean {
+  return reason.endsWith(EXCLUDED_TRANSPORT_REASON) || reason.includes(NOT_RUN_IN_REGION_REASON);
+}
+
 function refusedOnlyForRegion(reasons: readonly string[]): boolean {
-  return (
-    reasons.length > 0 && reasons.every((reason) => reason.endsWith(EXCLUDED_TRANSPORT_REASON))
-  );
+  return reasons.length > 0 && reasons.every(isRegionRefusal);
 }
 
 function routeAdmissionRejections(
@@ -1155,6 +1176,40 @@ function routeAdmissionRejections(
       published: subject === 'route' ? transportRegions : modelRegions,
     });
     if (pinnedRejection) reasons.push(pinnedRejection);
+  }
+  if (request.trustMode === MANAGED_TRUST_MODE) {
+    const policy = registry.policies.auto.residencyAdmission;
+    const governance = registry.governance?.[route.provider];
+    const harnessSendsPin = (feature: string) =>
+      registry.harnesses[route.harnessId]?.features[feature]?.implementation ===
+      IMPLEMENTED_FEATURE;
+    const legalRejection = legalExclusionRejection({
+      routeId,
+      policy,
+      location: governance?.inferenceLocation,
+      operatorCountry: governance?.operatorJurisdiction?.country,
+      pin: route.upstreamPin,
+      harnessSendsPin,
+    });
+    if (legalRejection) reasons.push(legalRejection);
+    // An account's policy names a region through residencyRegion; the home
+    // region is governed only when the registry lists it, which it does not.
+    const namedRegion = request.residencyRegion;
+    const governed = namedRegion
+      ? policy && { ...policy, enforcedRegions: [...policy.enforcedRegions, namedRegion] }
+      : policy;
+    for (const region of new Set([request.region, namedRegion].filter(Boolean))) {
+      const regionRejection = inferenceRegionRejection({
+        routeId,
+        transport: route.provider,
+        region,
+        policy: region === namedRegion ? governed : policy,
+        location: governance?.inferenceLocation,
+        pin: route.upstreamPin,
+        harnessSendsPin,
+      });
+      if (regionRejection) reasons.push(regionRejection);
+    }
   }
   if (request.organizationPolicy) {
     // Both provider identities: the VENDOR that owns the model and the

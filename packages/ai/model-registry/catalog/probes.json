@@ -106,21 +106,31 @@
       "toolOutcome": "skipped",
       "toolDetail": null
     },
-    "gpt-6-astra": {
-      "routeId": "openai/gpt-6-astra",
-      "probedOn": "2026-10-07",
-      "outcome": "answered",
-      "ttfbMs": 1457,
-      "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
     "gpt-6-luna": {
       "routeId": "openai/gpt-6-luna",
       "probedOn": "2026-10-07",
       "outcome": "answered",
       "ttfbMs": 795,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
+    "gpt-6.1-terra": {
+      "routeId": "openai/gpt-6.1-terra",
+      "probedOn": "2026-11-29",
+      "outcome": "answered",
+      "ttfbMs": 1148,
+      "echoedModelId": null,
+      "detail": null,
+      "toolOutcome": "honoured",
+      "toolDetail": null
+    },
+    "gpt-6.2-astra": {
+      "routeId": "openai/gpt-6.2-astra",
+      "probedOn": "2026-11-29",
+      "outcome": "answered",
+      "ttfbMs": 1799,
       "echoedModelId": null,
       "detail": null,
       "toolOutcome": "honoured",

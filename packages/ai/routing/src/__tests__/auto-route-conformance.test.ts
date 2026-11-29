@@ -93,6 +93,7 @@ const NO_TRAINING_EXPLICIT_PREFIX = 'no_training_explicit';
 /** Ids spread across the hash space so a declared fraction cannot fall entirely on one side. */
 const CANARY_REQUEST_IDS = ['request-a', 'request-b', 'request-c', 'request-d'] as const;
 
+const GOVERNED_REGION_CASE = 'us';
 const OBSERVED_TRUST_MODE: RoutingTrustMode = 'managed_cloud';
 const PENALISED_FAILURE_RATE = 0.9;
 const PENALISED_LATENCY_MS = 4_000;
@@ -183,6 +184,35 @@ function computeCases(): Record<string, string> {
         }
       }
     }
+  }
+
+  // The region rule is judged only for a request that names the region it is
+  // processed in, so the replay carries one: Auto and every explicit model on the
+  // managed trust mode, in a governed region.
+  for (const selection of aliases) {
+    for (const taskType of TASK_TYPES) {
+      for (const subscriptionTier of TIERS) {
+        record(
+          `region_alias|${selection}|${taskType}|${subscriptionTier}|${GOVERNED_REGION_CASE}`,
+          {
+            selection,
+            taskType,
+            subscriptionTier,
+            trustMode: 'managed_cloud',
+            region: GOVERNED_REGION_CASE,
+          },
+        );
+      }
+    }
+  }
+  for (const modelKey of modelKeys) {
+    record(`region_explicit|${modelKey}|${GOVERNED_REGION_CASE}`, {
+      selection: modelKey,
+      taskType: 'general',
+      subscriptionTier: 'max',
+      trustMode: 'managed_cloud',
+      region: GOVERNED_REGION_CASE,
+    });
   }
 
   for (const modelKey of modelKeys) {

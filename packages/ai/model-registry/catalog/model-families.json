@@ -56,6 +56,63 @@
       "minContextTokens": 1050000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "gpt-6.2-astra",
+        "generation": "6.2",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-29",
+        "promotionReason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on openai",
+            "familyIdentity": "matches gpt-frontier at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.4,
+          "cacheWritePerMillion": 10
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": false,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1050000,
+          "maxInputTokens": 922000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-05-18"
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "gpt-6-astra",
         "generation": "6",
         "lifecycle": "stable",
@@ -112,46 +169,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "gpt-5.6-sol",
-        "generation": "5.6",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 4,
-          "outputPerMillion": 20,
-          "cacheReadPerMillion": 0.4,
-          "cacheWritePerMillion": 5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1050000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-02-16"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -159,6 +176,12 @@
           "from": "gpt-5.6-sol",
           "to": "gpt-6-astra",
           "reason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+        },
+        {
+          "promotedAt": "2026-11-29",
+          "from": "gpt-6-astra",
+          "to": "gpt-6.2-astra",
+          "reason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites"
         }
       ]
     },

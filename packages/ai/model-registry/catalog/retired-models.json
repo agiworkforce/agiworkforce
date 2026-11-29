@@ -66,7 +66,8 @@
     "gemini-3.1-pro-preview",
     "gpt-6.1-sol",
     "gpt-image-2.5-sunburst",
-    "gpt-image-2.5-flare"
+    "gpt-image-2.5-flare",
+    "gpt-6-astra"
   ],
   "retiredModels": [
     {
@@ -1368,6 +1369,38 @@
       "retiredOn": "2026-11-28",
       "replacedBy": "gpt-image-2.6-flare",
       "metadataSource": "catalog/models.curation.json#gpt-image-2.5-flare"
+    },
+    {
+      "id": "gpt-6-astra",
+      "displayName": "GPT-6 Astra",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "contextWindow": 1050000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 3, 2026",
+      "retiredOn": "2026-11-29",
+      "replacedBy": "gpt-6.2-astra",
+      "metadataSource": "catalog/models.curation.json#gpt-6-astra"
     }
   ],
   "grandfatheredWithoutMetadata": [

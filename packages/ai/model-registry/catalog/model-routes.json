@@ -51,22 +51,22 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "google/gemini-3.5-flash-lite",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "experientiallabs",
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "gemini-3.5-flash-lite",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 0.3,
             "outputPerMillion": 2.5,
             "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.5-flash-lite (gemini at $0.3/$2.5, openrouter at $0.3/$2.5); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.5-flash-lite on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.5-flash-lite (gemini at $0.3/$2.5, openrouter at $0.3/$2.5); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.5-flash-lite on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
@@ -105,13 +105,13 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "gemini-3.8-flash",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 1.5,
             "outputPerMillion": 7.5,
             "cacheReadPerMillion": 0.15
           },
-          "pricingNote": "Priced at Google's rates from 2027-01-01, $1.50/$7.50 with a $0.15 cache read, because a route sheet cannot carry the promotion end date; this overstates the cost until then and never understates it after. Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.8-flash (gemini at $0.75/$3.75, openrouter at $0.75/$3.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.8-flash on 2026-09-06."
+          "pricingNote": "Priced at Google's rates from 2027-01-01, $1.50/$7.50 with a $0.15 cache read, because a route sheet cannot carry the promotion end date; this overstates the cost until then and never understates it after. Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.8-flash (gemini at $0.75/$3.75, openrouter at $0.75/$3.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.8-flash on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
@@ -148,9 +148,9 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "deepseek-v4-pro",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "deepseek_anthropic",
@@ -224,13 +224,13 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "deepseek-v4-pro",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 1.74,
             "outputPerMillion": 3.48,
             "cacheReadPerMillion": 0.145
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug deepseek-v4-pro (azure_openai at $1.74/$3.48, openrouter at $0.413772/$0.827544, qwen at $1.44/$2.88, tencent at $1.44/$2.88); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/deepseek-v4-pro on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug deepseek-v4-pro (azure_openai at $1.74/$3.48, openrouter at $0.413772/$0.827544, qwen at $1.44/$2.88, tencent at $1.44/$2.88); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/deepseek-v4-pro on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -289,7 +289,14 @@
             "outputPerMillion": 1.28,
             "cacheReadPerMillion": 0.064,
             "cacheWritePerMillion": 0.4
-          }
+          },
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["alibaba/us-east-1"],
+            "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list."
         },
         {
           "provider": "vercel_gateway",
@@ -339,9 +346,9 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "glm-5.3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "zhipu_anthropic",
@@ -403,13 +410,13 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "glm-5.3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 1.4,
             "outputPerMillion": 4.4,
             "cacheReadPerMillion": 0.26
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3 (fireworks at $1.4/$4.4, zai at $1.4/$4.4, openrouter at $1.4/$4.4, tencent at $1.4/$4.4, wafer at $1.19/$4.4); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3 on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3 (fireworks at $1.4/$4.4, zai at $1.4/$4.4, openrouter at $1.4/$4.4, tencent at $1.4/$4.4, wafer at $1.19/$4.4); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3 on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -438,7 +445,15 @@
             "outputPerMillion": 0.5,
             "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
-          }
+          },
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["wafer/us"],
+            "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "quantization": "nvfp4",
+          "pricingNote": "Pinned to the wafer/us endpoint with fallbacks off. The sheet stays at the list price as the request's max-price ceiling; the endpoint listed 0.042/0.184/0.041 on 2026-11-29."
         },
         {
           "provider": "vercel_gateway",
@@ -458,9 +473,9 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "glm-5.3-flash",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "zhipu_anthropic",
@@ -521,13 +536,13 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "glm-5.3-flash",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 0.15,
             "outputPerMillion": 0.5,
             "cacheReadPerMillion": 0.03
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3-flash (fireworks at $0.15/$0.5, zai at $0.15/$0.5, openrouter at $0.075/$0.25, wafer at $0.1/$0.35); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3-flash on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug glm-5.3-flash (fireworks at $0.15/$0.5, zai at $0.15/$0.5, openrouter at $0.075/$0.25, wafer at $0.1/$0.35); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/glm-5.3-flash on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -576,9 +591,9 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "moonshot_anthropic",
@@ -652,13 +667,13 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 3.3,
             "outputPerMillion": 16.5,
             "cacheReadPerMillion": 0.33
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug kimi-k3 (azure_openai at $3.3/$16.5, fireworks at $3/$15, openrouter at $3/$15, tencent at $3/$15, wafer at $3/$12.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/kimi-k3 on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug kimi-k3 (azure_openai at $3.3/$16.5, fireworks at $3/$15, openrouter at $3/$15, tencent at $3/$15, wafer at $3/$12.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/kimi-k3 on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
@@ -771,28 +786,28 @@
           "harnessId": "cheaperinference-anthropic/messages",
           "upstreamModelId": "claude-fable-5.1",
           "cacheClass": "provider_explicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 10,
             "outputPerMillion": 50,
             "cacheReadPerMillion": 0.25,
             "cacheWritePerMillion": 12.5
           },
-          "pricingNote": "The Anthropic Messages dialect carries no minimum-discount control in this registry, so the route is priced at the canonical list price; any marketplace discount lowers the bill but is never assumed."
+          "pricingNote": "The Anthropic Messages dialect carries no minimum-discount control in this registry, so the route is priced at the canonical list price; any marketplace discount lowers the bill but is never assumed. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "experientiallabs_anthropic",
           "harnessId": "experientiallabs-anthropic/messages",
           "upstreamModelId": "claude-fable-5.1",
           "cacheClass": "provider_explicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 10.0,
             "outputPerMillion": 50.0,
             "cacheReadPerMillion": 0.25,
             "cacheWritePerMillion": 12.5
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug claude-fable-5.1 (anthropic at $10/$50, openrouter at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. Cache reads are the rung ceiling and the cache write is Anthropic's list write price, which every rung bills at. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/claude-fable-5.1 on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug claude-fable-5.1 (anthropic at $10/$50, openrouter at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. Cache reads are the rung ceiling and the cache write is Anthropic's list write price, which every rung bills at. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/claude-fable-5.1 on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },
@@ -858,7 +873,14 @@
             "outputPerMillion": 0.47,
             "cacheReadPerMillion": 0.016,
             "cacheWritePerMillion": 0.2
-          }
+          },
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["alibaba/us-east-1"],
+            "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list."
         },
         {
           "provider": "together",
@@ -888,32 +910,6 @@
         }
       ]
     },
-    "gpt-6-astra": {
-      "additionalRoutes": [
-        {
-          "provider": "experientiallabs",
-          "harnessId": "experientiallabs/chat-completions",
-          "upstreamModelId": "gpt-6-astra",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 10.0,
-            "outputPerMillion": 50.0,
-            "cacheReadPerMillion": 1.0
-          },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gpt-6-astra (openai at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gpt-6-astra on 2026-09-06."
-        },
-        {
-          "provider": "cheaperinference",
-          "harnessId": "cheaperinference/chat-completions",
-          "upstreamModelId": "gpt-6-astra",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
-        }
-      ]
-    },
     "qwen-3.8-27b": {
       "additionalRoutes": [
         {
@@ -921,22 +917,22 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "qwen3.8-27b",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "pricing": {
             "inputPerMillion": 0.99,
             "outputPerMillion": 3.2,
             "cacheReadPerMillion": 0.99
           },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug qwen3.8-27b (experiential_cloud at $0.32/$2.4, openrouter at $0.45/$3.2, cerebras at $0.99/$1.49); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/qwen3.8-27b on 2026-09-06."
+          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug qwen3.8-27b (experiential_cloud at $0.32/$2.4, openrouter at $0.45/$3.2, cerebras at $0.99/$1.49); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict zdr_enforceable. Verified against https://api.experientiallabs.ai/api/models/qwen3.8-27b on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         },
         {
           "provider": "cheaperinference",
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "qwen-3-8-27b",
           "cacheClass": "no_provider_cache",
-          "commercialStatus": "authorized_marketplace",
+          "commercialStatus": "experimental_only",
           "discount": "gateway",
-          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling."
+          "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
         {
           "provider": "workers_ai",
@@ -987,6 +983,58 @@
       "defaultRoute": {
         "commercialStatus": "experimental_only"
       }
+    },
+    "deepseek-flash": {
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "deepseek/deepseek-v4.1-flash",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "pricing": {
+            "inputPerMillion": 0.3,
+            "outputPerMillion": 1.2,
+            "cacheReadPerMillion": 0.007,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to the baseten/us endpoint with fallbacks off, which keeps the gateway from reaching any other operator and listed 0.30/1.20/0.007 on 2026-11-29. The cache read is 0.007 against the list's 0.006, about 0.2% over on the guard's reference turn, so the route is on allowAboveCreditPriceRoutes on purpose.",
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["baseten/us"],
+            "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          }
+        }
+      ]
+    },
+    "minimax-m3.1-flash": {
+      "defaultRoute": {
+        "commercialStatus": "customer_byok"
+      },
+      "additionalRoutes": [
+        {
+          "provider": "open_router",
+          "harnessId": "open-router/chat-completions-managed",
+          "upstreamModelId": "minimax/minimax-m3.1-flash",
+          "cacheClass": "provider_implicit_prompt_cache",
+          "commercialStatus": "blocked",
+          "pricing": {
+            "inputPerMillion": 0.15,
+            "outputPerMillion": 0.6,
+            "cacheReadPerMillion": 0.015,
+            "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned to the inference-net/fp4/us endpoint with fallbacks off. Blocked until the owner confirms the MiniMax licence notice and attribution; the endpoint is on https://openrouter.ai/api/v1/endpoints/zdr, read 2026-11-29.",
+          "upstreamPin": {
+            "region": "us",
+            "endpoints": ["inference-net/fp4/us"],
+            "source": "https://openrouter.ai/api/v1/models/minimax/minimax-m3.1-flash/endpoints",
+            "verifiedOn": "2026-11-29"
+          },
+          "quantization": "fp4"
+        }
+      ]
     }
   }
 }
