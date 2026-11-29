@@ -41,7 +41,7 @@ describe('MessageList pin-to-model wiring', () => {
       messagesByConversation: { c1: [autoRouted] },
       isStreaming: false,
     } as never);
-    render(<MessageList conversationId="c1" />);
+    render(<MessageList conversationId="c1" showModelName />);
 
     expect(screen.getByText(`Pin to ${FIXTURE_ROUTED_MODEL_ID}`)).toBeTruthy();
   });
@@ -51,7 +51,7 @@ describe('MessageList pin-to-model wiring', () => {
       messagesByConversation: { c1: [autoRouted] },
       isStreaming: false,
     } as never);
-    render(<MessageList conversationId="c1" />);
+    render(<MessageList conversationId="c1" showModelName />);
 
     fireEvent.click(screen.getByText(`Pin to ${FIXTURE_ROUTED_MODEL_ID}`));
 
