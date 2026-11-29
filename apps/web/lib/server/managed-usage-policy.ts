@@ -18,7 +18,6 @@ import {
 export type ManagedUsageCapCents = number | null;
 export type ManagedUsageCapMicrousd = number | null;
 
-export const MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS = 100_000_000;
 export const MICROUSD_PER_LEDGER_CENT = 10_000;
 
 export { FLAGSHIP_OF_WEEKLY_BUDGET_RATIO };
@@ -95,11 +94,18 @@ export function isPlanUsageUncapped(plan: PlanAllowanceSubject): boolean {
   return getLimit(plan)?.unlimited === true;
 }
 
+/**
+ * Every plan's period ledger holds a finite allowance. A plan flagged unlimited
+ * would have no figure to allocate, so it is refused rather than given a
+ * placeholder that no contract bounds.
+ */
 export function getPlanUsageBudgetCents(
   plan: PlanAllowanceSubject,
   _interval: BillingInterval = 'monthly',
 ): number {
-  if (isPlanUsageUncapped(plan)) return MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS;
+  if (isPlanUsageUncapped(plan)) {
+    throw new Error('Managed usage allocation needs a finite allowance; no plan may be unlimited');
+  }
   if (isFreeSubject(plan)) return 0;
   return creditsToLedgerCents(getPlanMonthlyUsageCredits(plan));
 }

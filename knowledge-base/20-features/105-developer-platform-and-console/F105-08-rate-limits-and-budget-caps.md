@@ -260,7 +260,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/features/workspace-console/components/__tests__/WorkspaceSpendLimit.test.tsx`: Load error, save error, credits shown, invalid values disable save, hidden for non-admin
 - `apps/web/lib/__tests__/rate-limit.test.ts`: Per-endpoint limits and bucket isolation (91 cases; two it titles read)
 - `apps/web/app/api/llm/v1/chat/completions/lib/auth-gate.test.ts`: Mocks developerProjectSpendRefusal; file not read for assertions
-- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts`: name only; file not opened
+- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)
 - `crates/agiworkforce-agent-core/tests/turn_loop.rs`: BudgetExceeded events (lines 692, 718); contents not read
 - `apps/cli/src/lib.rs`: max_budget_usd_flag_parses at line 10791 and a flag combination test near 10915
 

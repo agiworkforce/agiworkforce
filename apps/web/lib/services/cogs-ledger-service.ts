@@ -1391,6 +1391,13 @@ function utcMonthPeriod(now: Date): OrganizationSpendPeriod {
   };
 }
 
+/**
+ * The provider cost an organization's delivered usage carried this period: the
+ * figure its workspace policy cap and its contract overage are measured in. A
+ * provider failure AGI absorbs (an undelivered event, or one marked with
+ * metadata.absorbedReason) is AGI's cost, recorded in the cost of goods and
+ * never counted toward what the customer is capped at or billed for.
+ */
 export async function getOrganizationMonthToDateSpendCents(
   organizationId: string,
   db: DatabaseAdapter = getNeonDb(),
@@ -1401,8 +1408,97 @@ export async function getOrganizationMonthToDateSpendCents(
        from public.provider_cost_events event
       where event.organization_id = $1
         and event.occurred_at >= $2::timestamptz
-        and event.occurred_at < $3::timestamptz`,
+        and event.occurred_at < $3::timestamptz
+        and event.task_outcome is distinct from 'undelivered'
+        and not (coalesce(event.metadata, '{}'::jsonb) ? 'absorbedReason')`,
     [organizationId, period.start, period.end],
   );
   return numberFrom(row?.spend_cents);
+}
+
+interface OrganizationSpendOverviewRow {
+  organization_id: string;
+  organization_name: string | null;
+  billing_state: string;
+  ceiling_source: string | null;
+  ceiling_microusd: number | string | null;
+  settled_microusd: number | string | null;
+  held_microusd: number | string | null;
+  used_pct: number | string | null;
+  highest_alert_pct: number | null;
+  provider_cost_cents: number | string | null;
+  members_with_spend: number | string | null;
+}
+
+interface OrganizationMemberSpendRow {
+  user_id: string;
+  settled_microusd: number | string | null;
+  held_microusd: number | string | null;
+  request_count: number | string | null;
+}
+
+export interface OrganizationMemberSpend {
+  userId: string;
+  settledMicrousd: number;
+  heldMicrousd: number;
+  requestCount: number;
+}
+
+export interface OrganizationSpendSummary {
+  organizationId: string;
+  organizationName: string | null;
+  billingState: string;
+  ceilingSource: string | null;
+  /** The ceiling reservations are admitted against this month; null when nothing bounds the organization. */
+  ceilingMicrousd: number | null;
+  settledMicrousd: number;
+  heldMicrousd: number;
+  usedPct: number | null;
+  /** The highest alert threshold (80, 100) crossed this month, or null. */
+  highestAlertPct: number | null;
+  /** What the provider cost ledger recorded against the organization this month: what AGI paid. */
+  providerCostCents: number;
+  membersWithSpend: number;
+  topMembers: OrganizationMemberSpend[];
+}
+
+/**
+ * Each organization's managed usage this calendar month against its ceiling
+ * (0436, 0437): billed usage settled and held, the provider cost AGI paid for
+ * it, and the members who drove it, largest first.
+ */
+export async function summarizeOrganizationSpend(
+  options: { db?: DatabaseAdapter; membersPerOrganization?: number } = {},
+): Promise<OrganizationSpendSummary[]> {
+  const db = options.db ?? getNeonDb();
+  const rows = await db.query<OrganizationSpendOverviewRow>(
+    'select * from public.organization_spend_overview()',
+  );
+  return Promise.all(
+    rows.map(async (row) => {
+      const members = await db.query<OrganizationMemberSpendRow>(
+        'select * from public.organization_member_spend_microusd($1::uuid, null, $2::integer)',
+        [row.organization_id, options.membersPerOrganization ?? 10],
+      );
+      return {
+        organizationId: row.organization_id,
+        organizationName: row.organization_name,
+        billingState: row.billing_state,
+        ceilingSource: row.ceiling_source,
+        ceilingMicrousd: row.ceiling_microusd === null ? null : numberFrom(row.ceiling_microusd),
+        settledMicrousd: numberFrom(row.settled_microusd),
+        heldMicrousd: numberFrom(row.held_microusd),
+        usedPct: row.used_pct === null ? null : numberFrom(row.used_pct),
+        highestAlertPct: row.highest_alert_pct,
+        providerCostCents: numberFrom(row.provider_cost_cents),
+        membersWithSpend: numberFrom(row.members_with_spend),
+        topMembers: members.map((member) => ({
+          userId: member.user_id,
+          settledMicrousd: numberFrom(member.settled_microusd),
+          heldMicrousd: numberFrom(member.held_microusd),
+          requestCount: numberFrom(member.request_count),
+        })),
+      };
+    }),
+  );
 }

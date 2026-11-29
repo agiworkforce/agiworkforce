@@ -79,11 +79,11 @@ describe('PLAN_CREDIT_ALLOWANCES', () => {
     });
   });
 
-  it('marks enterprise unlimited without a flagship split', () => {
+  it('gives an Enterprise member a finite allowance, never an unlimited one', () => {
     const enterprise = getPlanCreditAllowance('enterprise');
-    expect(enterprise.unlimited).toBe(true);
-    expect(enterprise.monthly).toBe(Infinity);
-    expect(enterprise.flagshipWeekly).toBeNull();
+    expect(enterprise.unlimited).toBe(false);
+    expect(Number.isFinite(enterprise.monthly)).toBe(true);
+    expect(enterprise.monthly).toBe(getPlanCreditAllowance('team_premium').monthly);
   });
 
   it('covers every plan tier exactly once', () => {

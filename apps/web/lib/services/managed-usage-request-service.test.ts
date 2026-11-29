@@ -712,6 +712,77 @@ describe('managed usage request service', () => {
     expect(error).toMatchObject({ status: 429, code: 'rolling_weekly_limit_reached' });
   });
 
+  it.each([
+    [
+      'organization_spend_cap',
+      'ORGANIZATION_SPEND_CEILING_REACHED',
+      'organization_spend_cap_reached',
+    ],
+    ['declined', 'ORGANIZATION_SPEND_CEILING_REACHED', 'organization_spend_cap_reached'],
+    ['declined', 'ORGANIZATION_ACTIVATION_LIMIT_REACHED', 'organization_activation_limit_reached'],
+    ['declined', 'ORGANIZATION_BILLING_RESTRICTED', 'organization_billing_restricted'],
+  ])(
+    'answers a %s step with error %s, first or replayed, with the organization refusal',
+    async (decision, errorCode, code) => {
+      const db = fakeDb([
+        {
+          extension_decision: decision,
+          request_status: 'provider_started',
+          estimated_cost_microusd: 70000,
+          settlement_status: null,
+          error_code: errorCode,
+        },
+      ]);
+
+      const error = await reserveManagedUsageProviderStep({
+        reservation: {
+          db,
+          userId: 'user_1',
+          idempotencyKey: 'external-client:turn_123',
+          requestHash: 'f'.repeat(64),
+          leaseToken: 'lease-6',
+          estimatedCostCents: 7,
+        },
+        operationKey: 'provider:3',
+        estimatedCostCents: 5,
+        planTier: 'enterprise',
+        isFlagship: false,
+      }).catch((caught) => caught);
+
+      expect(error).toBeInstanceOf(ManagedUsageRequestError);
+      expect(error).toMatchObject({ status: 402, code });
+    },
+  );
+
+  it('still answers a plan decline that is not the organization as out of credits', async () => {
+    const db = fakeDb([
+      {
+        extension_decision: 'declined',
+        request_status: 'provider_started',
+        estimated_cost_microusd: 70000,
+        settlement_status: 'terminal',
+        error_code: 'INSUFFICIENT_CREDITS',
+      },
+    ]);
+
+    const error = await reserveManagedUsageProviderStep({
+      reservation: {
+        db,
+        userId: 'user_1',
+        idempotencyKey: 'external-client:turn_123',
+        requestHash: 'f'.repeat(64),
+        leaseToken: 'lease-6',
+        estimatedCostCents: 7,
+      },
+      operationKey: 'provider:3',
+      estimatedCostCents: 5,
+      planTier: 'pro',
+      isFlagship: false,
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 402, code: 'insufficient_credits' });
+  });
+
   it('emits one valid seven-argument finalization function call', async () => {
     const db = fakeDb([
       {

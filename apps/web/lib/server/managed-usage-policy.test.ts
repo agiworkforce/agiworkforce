@@ -4,7 +4,6 @@ import { CREDITS_PER_CENT, MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 vi.mock('server-only', () => ({}));
 
 import {
-  MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS,
   getPlanFiveHourUsageBudgetMicrousd,
   getPlanFiveHourUsageCredits,
   getPlanFlagshipWeeklyUsageBudgetCents,
@@ -50,17 +49,23 @@ describe('managed usage policy', () => {
     for (const tier of ['basic', 'pro', 'max', 'max_15x', 'team'] as const) {
       expect(getPlanUsageBudgetCents(tier), tier).toBe(PLAN_TABLE[tier].monthly / CREDITS_PER_CENT);
     }
-    expect(getPlanUsageBudgetCents('enterprise')).toBe(
-      MANAGED_USAGE_UNCAPPED_LEDGER_ALLOCATION_CENTS,
-    );
+    // No placeholder: an Enterprise member's ledger holds the finite seat allowance.
+    expect(getPlanUsageBudgetCents('enterprise')).toBe(getPlanUsageBudgetCents('team_premium'));
+    expect(getPlanUsageBudgetCents('enterprise')).toBe(10_000 / CREDITS_PER_CENT);
     expect(getPlanUsageBudgetCents('free')).toBe(0);
   });
 
-  it('separates a declared-uncapped tier from a zero ceiling', () => {
-    expect(isPlanUsageUncapped('enterprise')).toBe(true);
-    expect(getPlanSessionUsageCapCents('enterprise')).toBeNull();
-    expect(getPlanWeeklyUsageCapCents('enterprise')).toBeNull();
-    expect(getPlanFlagshipWeeklyUsageCapCents('enterprise')).toBeNull();
+  it('caps every tier, Enterprise included, and keeps a zero ceiling apart from none', () => {
+    expect(isPlanUsageUncapped('enterprise')).toBe(false);
+    expect(getPlanSessionUsageCapCents('enterprise')).toBe(
+      getPlanSessionUsageCapCents('team_premium'),
+    );
+    expect(getPlanWeeklyUsageCapCents('enterprise')).toBe(
+      getPlanWeeklyUsageCapCents('team_premium'),
+    );
+    expect(getPlanFlagshipWeeklyUsageCapCents('enterprise')).toBe(
+      getPlanFlagshipWeeklyUsageCapCents('team_premium'),
+    );
 
     for (const tier of ['byok', 'local-only', 'free', 'unknown-tier', null]) {
       expect(isPlanUsageUncapped(tier)).toBe(false);
