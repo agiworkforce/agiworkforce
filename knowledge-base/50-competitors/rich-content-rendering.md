@@ -661,7 +661,7 @@ Topic answers render as purpose-built cards: maps with pins, weather, recipes wi
 
 - Capability ledger items: S22.04, S22.10, S22.11, S22.12, S22.13, S22.14, S22.15, S22.16, S22.17, S22.18, S22.19, S22.20, S22.21, S22.22, S22.23, S22.24, S22.26, S22.27
 - Comparison list ids: M35, M36, M39, W80, W83
-- Code: `apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx`; `apps/mobile/src/features/chat/components/MapFenceSurface.tsx`
+- Code: `apps/web/features/chat/components/messages/cards/PlacesCard.tsx`; `apps/mobile/src/features/chat/components/MapFenceSurface.tsx`
 
 **Gap.** All topic cards except maps and comparison.
 

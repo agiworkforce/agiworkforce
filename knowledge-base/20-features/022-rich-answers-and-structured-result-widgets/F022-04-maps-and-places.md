@@ -165,7 +165,7 @@ From reading the code. Not a test result.
 | endpoint | GET /api/maps/config | `apps/web/app/api/maps/config/route.ts` | Tile config to clients (MAP_CONFIG_PATH) |
 | endpoint | GET /api/maps/place-photo | `apps/web/app/api/maps/place-photo/route.ts` | Place photos |
 | component | LeafletMapCanvas | `apps/web/features/chat/components/messages/cards/map/LeafletMapCanvas.tsx` | Map drawing, no wheel zoom |
-| component | PlacesMapCard | `apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx` | Places map, list, popup, empty and unavailable text |
+| component | PlacesCard | `apps/web/features/chat/components/messages/cards/PlacesCard.tsx` | Google Places list with no map (Maps Platform terms), Google Maps credit, rows from `map/PlaceRow.tsx` |
 | component | MapSearchCard | `apps/web/features/chat/components/messages/cards/MapSearchCard.tsx` | Map search card |
 | component | AnswerUiMap (web) | `apps/web/features/chat/components/messages/cards/answer-ui/AnswerUiMap.tsx` | Pins, list, Maps link, note |
 | component | AnswerSurface MapCard | `packages/ui/unified-chat/src/components/markdown/AnswerSurface.tsx` | Map fence with fixed public tile (:155-199) |
@@ -180,7 +180,7 @@ From reading the code. Not a test result.
 | component | Chrome mapPreview | `apps/extension/src/features/side-panel/mapPreview.ts` | Tile fitting and drawing |
 | service | request-processor card offers | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts` | applyMapSearchCardCapability :1318, placesToolOffer :1391 |
 | test | map-tile-provider test | `apps/web/lib/maps/map-tile-provider.test.ts` | Tile config |
-| test | PlacesMapCard test | `apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx` | Places card |
+| test | PlacesCard test | `apps/web/features/chat/components/messages/cards/PlacesCard.test.tsx` | Places card |
 | test | Chrome map preview test | `apps/extension/__tests__/side-panel-map-preview.test.ts` | Chrome map |
 
 ## 6. Execution and data flow
@@ -243,7 +243,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/app/api/maps/tile/[z]/[x]/[y]/route.test.ts`: Tile route (file exists)
 - `apps/web/lib/places/places-tool.test.ts`: Places tool (file exists)
 - `apps/web/lib/places/google-places-provider.test.ts`: Provider (file exists)
-- `apps/web/features/chat/components/messages/cards/PlacesMapCard.test.tsx`: Places card (file exists)
+- `apps/web/features/chat/components/messages/cards/PlacesCard.test.tsx`: Places card (file exists)
 - `apps/web/features/chat/components/messages/cards/MapSearchCard.test.tsx`: Map search card (file exists)
 - `apps/mobile/src/features/chat/components/cards/__tests__/PlacesCard.test.tsx`: Mobile places (file exists)
 - `apps/mobile/src/features/chat/components/cards/__tests__/MapCardsSafety.test.tsx`: Mobile map safety (by name)
