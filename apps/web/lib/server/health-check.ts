@@ -321,7 +321,7 @@ async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
     logger.error(
       {
         step,
-        unusable: unusable.map((entry) => ({ key: entry.key, problems: entry.problems })),
+        unusable: unusable.map((entry) => ({ pricePoint: entry.key, problems: entry.problems })),
       },
       'Stripe health check failed',
     );

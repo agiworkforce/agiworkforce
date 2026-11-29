@@ -328,7 +328,7 @@ function resolveHeldPlan(userId: string, subscription: SubscriptionInfo) {
         {
           userId,
           subscriptionId: subscription.id,
-          storedPlanKey: error.raw,
+          storedPlanSpelling: error.raw,
           reconcile: BILLING_PLAN_UNRECOGNIZED_CODE,
         },
         'Stored plan key is not in the billing catalog; entitlement refused until it is reconciled',

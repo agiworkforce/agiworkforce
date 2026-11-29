@@ -939,7 +939,7 @@ async function resolveGrandfatheredPlanTier(
   const recorded = parseBillingPlanTier(rows[0]?.plan_tier);
   if (recorded.status === 'unrecognized') {
     logger.error(
-      { stripeSubId, storedPlanKey: recorded.raw, reconcile: BILLING_PLAN_UNRECOGNIZED_CODE },
+      { stripeSubId, storedPlanSpelling: recorded.raw, reconcile: BILLING_PLAN_UNRECOGNIZED_CODE },
       'Stored plan key is not in the billing catalog; refusing to carry it onto a Stripe update',
     );
     return null;

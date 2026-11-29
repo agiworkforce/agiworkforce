@@ -156,6 +156,7 @@
         "early_access_codes",
         "early_access_cohort_members",
         "organization_subscription_state_transitions",
+        "plan_key_migration_0446_backup",
         "subscriptions"
       ]
     },
