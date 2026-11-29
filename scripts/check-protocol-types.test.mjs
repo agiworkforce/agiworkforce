@@ -19,6 +19,7 @@ import {
   runtimeListing,
   stringUnionMembers,
   tsPlanWindowCredits,
+  tsUsageLimitCodes,
   zodObjectKeys,
 } from './check-protocol-types.mjs';
 import { makeTempDir } from './lib/test-temp-dir.mjs';
@@ -264,4 +265,20 @@ test('a plan the line reader cannot see is a difference, not a silent pass', () 
 
   assert.equal(tsPlanWindowCredits(reflowed).has('free'), true);
   assert.equal(lineReadPlanWindowCredits(reflowed).has('free'), false);
+});
+
+test('a quota block keyed by a code constant is read as that code', () => {
+  const source = [
+    "export const PLAN_ENDED_CODE = 'plan_ended';",
+    'const MANAGED_QUOTA_BLOCKS = Object.freeze({',
+    "  plan_upgrade_required: { kind: 'plan_limit' },",
+    "  [PLAN_ENDED_CODE]: { kind: 'billing_period' },",
+    "  rate_limited: { kind: 'rate_limit' },",
+    '});',
+  ].join('\n');
+  assert.deepEqual(tsUsageLimitCodes(source), ['plan_upgrade_required', 'plan_ended']);
+  assert.equal(
+    tsUsageLimitCodes(source.replace("export const PLAN_ENDED_CODE = 'plan_ended';", '')),
+    null,
+  );
 });
