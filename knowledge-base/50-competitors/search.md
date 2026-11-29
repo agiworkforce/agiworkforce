@@ -350,7 +350,7 @@ Search shows product cards, local places on a map, and reservation options.
 
 - Capability ledger items: none matched
 - Comparison list ids: W100, W97; rows without an id: Search and research: Local place results with a map (web, no list_id); Search and research: Shopping and product comparison cards (web, no list_id)
-- Code: `apps/web/features/chat/components/messages/cards/PlacesMapCard.tsx`; `apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx`
+- Code: `apps/web/features/chat/components/messages/cards/PlacesCard.tsx`; `apps/web/features/chat/components/messages/cards/ProductComparisonCard.tsx`
 
 **Gap.** No reservations, buyer's guides or try-on.
 
