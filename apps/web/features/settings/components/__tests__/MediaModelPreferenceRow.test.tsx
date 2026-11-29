@@ -4,15 +4,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchMock = vi.hoisted(() => vi.fn());
 // The real owner is one object per signed-in session, so the fixture is too.
 const owner = vi.hoisted(() => ({ session: {}, isCurrent: () => true }));
-vi.mock('../../hooks/use-preference-owner', () => ({
+vi.mock('../../hooks/use-preference-owner', async (importOriginal) => ({
+  ...(await importOriginal<UsePreferenceOwnerModule>()),
   usePreferenceOwner: () => owner,
 }));
 vi.mock('@/lib/identity/request-authority', () => ({
   createRequestAuthority: () => ({ fetch: fetchMock, retire: () => undefined }),
 }));
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async (headers: object) => headers }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  addCsrfHeaders: async (headers: object) => headers,
+}));
 
 import { MediaModelPreferenceRow } from '../MediaModelPreferenceRow';
+
+type UsePreferenceOwnerModule = typeof import('../../hooks/use-preference-owner');
+type CsrfModule = typeof import('@/lib/client/csrf');
 
 const IMAGE = {
   automatic: { model_id: 'fixture-auto', name: 'Fixture Auto' },

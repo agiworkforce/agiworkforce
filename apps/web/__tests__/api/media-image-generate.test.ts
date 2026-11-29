@@ -33,10 +33,12 @@ vi.mock('server-only', () => ({}));
 
 const imageRequestScreen = vi.hoisted(() => ({ screen: vi.fn() }));
 const savedImageModel = vi.hoisted(() => ({ id: null as string | null }));
-vi.mock('@/lib/services/user-routing-preferences', () => ({
+vi.mock('@/lib/services/user-routing-preferences', async (importOriginal) => ({
+  ...(await importOriginal<UserRoutingPreferencesModule>()),
   resolveUserMediaModelPreferences: async () => ({ imageModel: savedImageModel.id }),
 }));
-vi.mock('@/lib/moderation/image-request-classifier', () => ({
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
   screenImageRequest: (...args: unknown[]) => imageRequestScreen.screen(...args),
 }));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
@@ -392,6 +394,9 @@ import { chargeMicrousdForProviderCost } from '@agiworkforce/types';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { PLATFORM_POLICY_REFUSAL } from '@/lib/moderation';
+
+type UserRoutingPreferencesModule = typeof import('@/lib/services/user-routing-preferences');
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CsrfModule = typeof import('@/lib/csrf');

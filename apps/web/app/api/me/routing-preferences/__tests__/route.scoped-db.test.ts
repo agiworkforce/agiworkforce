@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
+type TypesModule = typeof import('@agiworkforce/types');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -30,12 +32,13 @@ vi.mock('../media-model-options', () => ({
   mediaModelOptionsForAccount: vi.fn(async () => ({ image: IMAGE_OPTIONS, video: VIDEO_OPTIONS })),
 }));
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  ...(await importOriginal<TypesModule>()),
   getRoutingSlotModel: () => 'video-runnable',
   getModelMetadataById: (id: string) =>
     id === 'video-runnable' ? { id, name: 'Runnable Video' } : undefined,
 }));
-vi.mock('@/app/api/media/image/lib/image-model-choice', () => ({
+vi.mock('@/app/api/media/image/lib/image-model-choice', async (importOriginal) => ({
+  ...(await importOriginal<ImageModelChoiceModule>()),
   resolveImageModelChoice: vi.fn(() => ({
     ok: true,
     provider: 'google',
@@ -46,6 +49,8 @@ vi.mock('@/app/api/media/image/lib/image-model-choice', () => ({
 
 import { GET, PUT } from '../route';
 import { GET as GET_MEDIA_MODELS } from '../media-models/route';
+
+type ImageModelChoiceModule = typeof import('@/app/api/media/image/lib/image-model-choice');
 
 function jsonRequest(body: unknown): NextRequest {
   return new NextRequest('https://agiworkforce.com/api/me/routing-preferences', {

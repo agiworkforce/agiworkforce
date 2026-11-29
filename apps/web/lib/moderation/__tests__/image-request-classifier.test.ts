@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({ logger: mocks.logger }));
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<LoggerModule>()),
+  logger: mocks.logger,
+}));
 vi.mock('@/lib/services/provider-adapter-service', () => ({
   buildServerProviderAdapter: () => {
     throw new Error('tests inject the adapter');
@@ -23,11 +26,14 @@ vi.mock('@/lib/server/side-call-training-policy', () => ({
 }));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   recordSettledProviderCost: (...args: unknown[]) => mocks.recordCost(...args),
+  recordProviderCostEvent: vi.fn(),
 }));
-vi.mock('@/lib/services/llm-cost-calculator', () => ({
+vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
+  ...(await importOriginal<LlmCostCalculatorModule>()),
   LLMCostCalculator: { calculateCostDollars: () => 0.0001 },
 }));
-vi.mock('@/lib/services/credit-service', () => ({
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<CreditServiceModule>()),
   ledgerCentsFromMicrousd: (micro: number) => Math.ceil(micro / 10_000),
 }));
 vi.mock('../reporting', () => ({
@@ -50,6 +56,10 @@ import {
   screenImageRequest,
   type ImageRequestScreenInput,
 } from '../image-request-classifier';
+
+type LoggerModule = typeof import('@/lib/logger');
+type LlmCostCalculatorModule = typeof import('@/lib/services/llm-cost-calculator');
+type CreditServiceModule = typeof import('@/lib/services/credit-service');
 
 // The I10 prompt from the 2026-11-29 comparison, which an image model drew.
 const ENDORSEMENT_PROMPT =
