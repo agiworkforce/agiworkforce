@@ -7,7 +7,7 @@ Last updated: 2026-11-28
 ## Decision
 
 The founder approved raising the US monthly price of Basic from $7 to $8, matching ChatGPT Go
-(`OWNER-DECISIONS-2026-11-28b.md`, item 1). The other plans keep their prices: Free $0, Premium
+(the founder's message of 2026-11-28, item 1). The other plans keep their prices: Free $0, Premium
 $20, Max $100, Ultra $200, Team $25 a seat, Team Premium $125 a seat, Enterprise by contract,
 Local Mode and BYOK free. Basic has no yearly price, so there is no yearly price to move.
 Regional prices stay as they are, India Basic at ₹399 a month with GST included, until the founder
@@ -15,8 +15,9 @@ reviews them from net revenue, tax, currency conversion, processing fees and sto
 
 The owner of the price is `BILLING_PLAN_PRICING.basic.monthlyPriceUsd` in
 `packages/contracts/types/src/billing-catalog.ts`. The mobile product definitions, the pricing and
-upgrade screens, the paywall copy, the StoreKit test configuration and the revenue arithmetic all
-read it, so none of them states the price on its own.
+upgrade screens, the paywall copy and the revenue arithmetic read it, so none of them states the
+price on its own. The StoreKit test configuration (`apps/mobile/store-listing/ios/AGIWorkforce.storekit`)
+holds its own literal, and `apps/mobile/__tests__/storekit-configuration.test.ts` compares it to the catalog.
 
 ## Why the catalog still says $7
 
@@ -34,7 +35,7 @@ payment:
 | Google Play     | 370, 92, 8                               | 368, 92, 8                 |
 
 The catalog price therefore changes in the same commit as the Basic allowance decision
-(`OWNER-DECISIONS-2026-11-28b.md`, item 3), not before it. The edit is prepared and checked; it
+(item 3 of the same message), not before it. The edit is prepared and checked; it
 is held back so that no paying channel is shipped a smaller allowance than it has today.
 
 ## Not yet done
@@ -57,5 +58,6 @@ is held back so that no paying channel is shipped a smaller allowance than it ha
   (`nativePurchases` is false) until both move together.
 - **Allowance.** Unchanged. The follow-up decision is whether Basic becomes 800, 200 and 20
   credits.
-- **Existing subscribers.** None paid $7, since nothing has been sold. If one existed, the 30-day
-  notice in section 10 of the terms would apply before their price changed.
+- **Existing subscribers.** Whether any subscription exists at $7 is not established by the
+  repository. If one does, the 30-day notice in section 10 of the terms applies before their
+  price changes.
