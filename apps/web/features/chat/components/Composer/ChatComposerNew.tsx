@@ -4849,6 +4849,7 @@ const ChatComposerNewComponent = ({
   return (
     <div
       data-testid="chat-composer"
+      data-composer-empty={emptyState ? 'true' : undefined}
       className="chat-composer-container @container/composer relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] backdrop-blur-sm md:static md:bg-transparent md:backdrop-blur-none"
       style={
         softKeyboardInset > 0 ? { transform: `translateY(-${softKeyboardInset}px)` } : undefined
@@ -5404,7 +5405,7 @@ const ChatComposerNewComponent = ({
           void preloadTranscriptMarkdown();
         }}
         onBlurCapture={composerFocusEvents.onBlurCapture}
-        className="chat-composer-focus @container relative z-[var(--z-control)] rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
+        className="chat-composer-focus @container relative z-[var(--z-control)] rounded-2xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]"
       >
         {notice}
         {trialExhausted && (
@@ -5700,8 +5701,8 @@ const ChatComposerNewComponent = ({
 
         <div
           className={cn(
-            'flex flex-col gap-1.5 p-1.5',
-            emptyState && 'px-space-3 py-1.5 sm:gap-2 sm:px-5 sm:py-space-3',
+            'flex flex-col gap-1.5 px-[var(--chat-composer-pad-x)] py-1.5',
+            emptyState && 'sm:gap-2 sm:py-space-3',
           )}
         >
           {attachmentUploadAttempt && uploadAttemptPreviews.length > 0 ? (
@@ -6272,10 +6273,10 @@ const ChatComposerNewComponent = ({
 
       {/* Design revision 3, R3-3: the footer on the page background: Project,
           the reminder, and the approvals control. */}
-      <div className="chat-composer-footer @container mt-1.5 flex min-w-0 px-1">
+      <div className="chat-composer-footer @container mt-1.5 flex min-w-0 ps-[var(--chat-composer-inset-x)]">
         <div
           className={cn(
-            'chat-composer-controls flex w-full min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
+            'chat-composer-controls me-[var(--chat-composer-trailing-offset)] flex w-full min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
             mediaControlsWrap && 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1.5',
           )}
         >

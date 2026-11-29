@@ -387,6 +387,29 @@ describe('ChatComposerNew', () => {
     expect(footer.contains(dictation)).toBe(false);
   });
 
+  it('insets the footer row from the card padding token, not from a pixel value', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} />);
+    const card = container.querySelector('#chat-composer') as HTMLElement;
+    const footer = container.querySelector('.chat-composer-footer') as HTMLElement;
+    const controls = container.querySelector('.chat-composer-controls') as HTMLElement;
+    const cardContent = card.firstElementChild as HTMLElement;
+
+    expect(cardContent).toHaveClass('px-[var(--chat-composer-pad-x)]');
+    expect(card).toHaveClass('border-[length:var(--chat-composer-border-width)]');
+    expect(footer).toHaveClass('ps-[var(--chat-composer-inset-x)]');
+    expect(controls).toHaveClass('me-[var(--chat-composer-trailing-offset)]');
+    expect(footer.className).not.toMatch(/\bpx-1\b/);
+  });
+
+  it('gives the empty first-paint composer the same token, so the row follows its wider padding', () => {
+    const { container } = render(<ChatComposerNew onSend={vi.fn()} emptyState />);
+    const root = container.querySelector('[data-testid="chat-composer"]') as HTMLElement;
+    expect(root).toHaveAttribute('data-composer-empty', 'true');
+    expect(
+      (container.querySelector('#chat-composer') as HTMLElement).firstElementChild,
+    ).toHaveClass('px-[var(--chat-composer-pad-x)]');
+  });
+
   it('gives a draft that wraps the full width while the footer row stays put', () => {
     const scrollHeight = vi
       .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
