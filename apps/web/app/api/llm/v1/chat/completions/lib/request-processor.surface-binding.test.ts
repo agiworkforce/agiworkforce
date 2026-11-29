@@ -58,6 +58,9 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { CreditService } from '@/lib/services/credit-service';
 import { MAP_SEARCH_TOOL_NAME } from '@/lib/services/map-search-tool-service';
+import { TIME_TOOL_NAME } from '@/lib/services/time-tool-service';
+import { CURRENCY_TOOL_NAME } from '@/lib/services/currency-tool-service';
+import { WEATHER_TOOL_NAME } from '@/lib/services/weather-tool-service';
 import { processRequest } from './request-processor';
 import type { AuthGateSuccess } from './auth-gate';
 import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
@@ -172,7 +175,10 @@ describe('processRequest surface binding', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.chatSurface).toBe('cli');
-    expect(result.chatRequest.tools ?? []).toEqual([]);
+    // Since 7219ff9e33 the cli gets the live-data lookups, answered as text, and nothing else.
+    expect((result.chatRequest.tools ?? []).map((tool) => tool.function.name).sort()).toEqual(
+      [TIME_TOOL_NAME, CURRENCY_TOOL_NAME, WEATHER_TOOL_NAME].sort(),
+    );
   });
 
   it('pins an API key to the api surface despite a spoofed header', async () => {
