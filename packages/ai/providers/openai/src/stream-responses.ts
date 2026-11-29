@@ -6,6 +6,7 @@ import type {
   ResponseOutputFunctionCallItem,
   ResponseOutputItem,
   ResponseOutputMessageItem,
+  ResponseOutputMessagePhase,
   ResponseWebSearchAction,
   ResponseWebSearchCallItem,
   ResponsesStreamEvent,
@@ -14,9 +15,11 @@ import type {
 const OPENAI_TRACKING_PARAM = 'utm_source';
 const OPENAI_TRACKING_VALUE = 'openai';
 const CODE_INTERPRETER_CALL = 'code_interpreter_call';
+const UNLABELED_PHASE = 'unlabeled';
 
 interface OpenItem {
   type: 'message' | 'function_call' | 'reasoning' | 'web_search_call';
+  phase?: ResponseOutputMessagePhase;
   callId?: string;
   name?: string;
   argumentsEmitted?: string;
@@ -34,6 +37,12 @@ export interface OpenAIResponsesStreamDiagnostics {
   eventTypes: Record<string, number>;
   finalOutputItemTypes: Record<string, number>;
   finalContentTypes: Record<string, number>;
+  /** Message items by the `phase` they had when first seen, which decides how their text is shown. */
+  messagePhases?: Record<string, number>;
+  /** Message items in the terminal response's output by `phase`. */
+  finalMessagePhases?: Record<string, number>;
+  /** Commentary-phase text parts shown as answer text versus dropped behind a final answer. */
+  commentary?: { shownAsText: number; dropped: number };
   responseStatus?: string;
   terminalEventType: string;
   emitted: {
@@ -59,6 +68,11 @@ function isFunctionCallItem(item: ResponseOutputItem): item is ResponseOutputFun
 
 function isMessageItem(item: ResponseOutputItem): item is ResponseOutputMessageItem {
   return item.type === 'message' && Array.isArray(item['content']);
+}
+
+function messagePhaseOf(item: ResponseOutputItem): ResponseOutputMessagePhase | undefined {
+  const phase = (item as { phase?: unknown }).phase;
+  return phase === 'commentary' || phase === 'final_answer' ? phase : undefined;
 }
 
 function isWebSearchItem(item: ResponseOutputItem): item is ResponseWebSearchCallItem {
@@ -226,7 +240,15 @@ async function* translateResponsesEvents(
   const emittedCitationUrls = new Set<string>();
   let textStarted = false;
   let diagnosticsEmitted = false;
-  let visibleText = '';
+  // Every message text part seen, shown or held, in arrival order: what
+  // `response.output_text` aggregates, so recovery compares against this.
+  let seenText = '';
+  // Commentary-phase text waits here until what follows it is known.
+  const heldCommentary = new Map<string, string>();
+  const announcedToolItems = new Set<number>();
+  let finalAnswerShown = false;
+  const messagePhases: Record<string, number> = {};
+  const commentary = { shownAsText: 0, dropped: 0 };
 
   function emitDiagnostics(
     terminalEventType: string,
@@ -236,9 +258,11 @@ async function* translateResponsesEvents(
     diagnosticsEmitted = true;
     const finalOutputItemTypes: Record<string, number> = {};
     const finalContentTypes: Record<string, number> = {};
+    const finalMessagePhases: Record<string, number> = {};
     for (const item of response?.output ?? []) {
       incrementCount(finalOutputItemTypes, item.type);
       if (isMessageItem(item)) {
+        incrementCount(finalMessagePhases, messagePhaseOf(item) ?? UNLABELED_PHASE);
         for (const content of item.content ?? []) {
           incrementCount(finalContentTypes, content.type);
         }
@@ -249,6 +273,11 @@ async function* translateResponsesEvents(
         eventTypes,
         finalOutputItemTypes,
         finalContentTypes,
+        ...(Object.keys(messagePhases).length > 0 ? { messagePhases } : {}),
+        ...(Object.keys(finalMessagePhases).length > 0 ? { finalMessagePhases } : {}),
+        ...(commentary.shownAsText + commentary.dropped > 0
+          ? { commentary: { ...commentary } }
+          : {}),
         ...(response?.status ? { responseStatus: response.status } : {}),
         terminalEventType,
         emitted: { ...emitted },
@@ -258,24 +287,120 @@ async function* translateResponsesEvents(
     }
   }
 
-  function recoverText(key: string, text: string): StreamChunk[] {
+  /**
+   * The phase a message item has when first seen decides how all of its text
+   * is shown; a phase that only appears later cannot recall text already shown.
+   */
+  function trackMessage(
+    outputIndex: number,
+    phase: ResponseOutputMessagePhase | undefined,
+  ): OpenItem {
+    const existing = items.get(outputIndex);
+    if (existing) return existing;
+    const state: OpenItem = { type: 'message', ...(phase ? { phase } : {}) };
+    items.set(outputIndex, state);
+    incrementCount(messagePhases, phase ?? UNLABELED_PHASE);
+    return state;
+  }
+
+  function showText(text: string, startsVisibleText: boolean): StreamChunk[] {
     if (!text) return [];
-    const alreadyEmitted = emittedText.get(key) ?? '';
-    const missing = text.startsWith(alreadyEmitted) ? text.slice(alreadyEmitted.length) : '';
-    if (!missing) return [];
-    emittedText.set(key, text);
-    visibleText += missing;
+    const chunks: StreamChunk[] = [];
+    if (startsVisibleText && !textStarted) {
+      textStarted = true;
+      for (const searchResult of flushWebSearchResults()) {
+        emitted.serverTool = true;
+        chunks.push(searchResult);
+      }
+    }
     emitted.text = true;
-    return [{ type: 'text-delta', delta: missing }];
+    chunks.push({ type: 'text-delta', delta: text });
+    return chunks;
+  }
+
+  /**
+   * Commentary followed by a tool call, by unlabeled text, or by nothing is
+   * shown as text, exactly as before phases existed; the chat turns pre-tool
+   * text into a step note.
+   */
+  function showHeldCommentary(): StreamChunk[] {
+    if (heldCommentary.size === 0) return [];
+    const text = [...heldCommentary.values()].join('');
+    commentary.shownAsText += heldCommentary.size;
+    heldCommentary.clear();
+    return showText(text, true);
+  }
+
+  /** Only a tool item's first sighting releases commentary; recovery passes revisit it. */
+  function showCommentaryBeforeTool(outputIndex: number): StreamChunk[] {
+    if (announcedToolItems.has(outputIndex)) return [];
+    announcedToolItems.add(outputIndex);
+    return showHeldCommentary();
+  }
+
+  /**
+   * A final answer stands alone: OpenAI writes it so that earlier commentary is
+   * never needed to read it, and models restate the commentary in it, so
+   * showing both doubles the answer.
+   */
+  function dropHeldCommentary(): void {
+    commentary.dropped += heldCommentary.size;
+    heldCommentary.clear();
+  }
+
+  function settleHeldCommentary(): StreamChunk[] {
+    if (finalAnswerShown) {
+      dropHeldCommentary();
+      return [];
+    }
+    return showHeldCommentary();
+  }
+
+  function acceptText(
+    outputIndex: number,
+    contentIndex: number,
+    text: string,
+    fromDelta: boolean,
+    holdable: boolean,
+  ): StreamChunk[] {
+    if (!text) return [];
+    const key = `${outputIndex}:${contentIndex}`;
+    emittedText.set(key, `${emittedText.get(key) ?? ''}${text}`);
+    seenText += text;
+    const state = trackMessage(outputIndex, undefined);
+    if (holdable && state.phase === 'commentary') {
+      heldCommentary.set(key, `${heldCommentary.get(key) ?? ''}${text}`);
+      return [];
+    }
+    const chunks: StreamChunk[] = [];
+    if (state.phase === 'final_answer') {
+      dropHeldCommentary();
+      finalAnswerShown = true;
+    } else {
+      chunks.push(...showHeldCommentary());
+    }
+    chunks.push(...showText(text, fromDelta));
+    return chunks;
+  }
+
+  function recoverText(
+    outputIndex: number,
+    contentIndex: number,
+    text: string,
+    holdable: boolean,
+  ): StreamChunk[] {
+    if (!text) return [];
+    const alreadyEmitted = emittedText.get(`${outputIndex}:${contentIndex}`) ?? '';
+    const missing = text.startsWith(alreadyEmitted) ? text.slice(alreadyEmitted.length) : '';
+    return acceptText(outputIndex, contentIndex, missing, false, holdable);
   }
 
   function recoverAggregateText(text: string): StreamChunk[] {
-    if (!text || text === visibleText) return [];
-    const missing = text.startsWith(visibleText) ? text.slice(visibleText.length) : '';
+    if (!text || text === seenText) return [];
+    const missing = text.startsWith(seenText) ? text.slice(seenText.length) : '';
     if (!missing) return [];
-    visibleText += missing;
-    emitted.text = true;
-    return [{ type: 'text-delta', delta: missing }];
+    seenText += missing;
+    return showText(missing, false);
   }
 
   function recoverFunctionCall(
@@ -350,9 +475,13 @@ async function* translateResponsesEvents(
     closeFunctionCall: boolean,
   ): StreamChunk[] {
     if (isFunctionCallItem(item)) {
-      return recoverFunctionCall(outputIndex, item, closeFunctionCall);
+      return [
+        ...showCommentaryBeforeTool(outputIndex),
+        ...recoverFunctionCall(outputIndex, item, closeFunctionCall),
+      ];
     }
     if (isMessageItem(item)) {
+      trackMessage(outputIndex, messagePhaseOf(item));
       const citationChunks: StreamChunk[] = [];
       for (const content of item.content ?? []) {
         if (content.type !== 'output_text') continue;
@@ -374,12 +503,13 @@ async function* translateResponsesEvents(
         ...citationChunks,
         ...(item.content ?? []).flatMap((content, contentIndex) =>
           content.type === 'output_text'
-            ? recoverText(`${outputIndex}:${contentIndex}`, content.text)
-            : recoverText(`${outputIndex}:${contentIndex}`, content.refusal),
+            ? recoverText(outputIndex, contentIndex, content.text, true)
+            : recoverText(outputIndex, contentIndex, content.refusal, false),
         ),
       ];
     }
-    return [];
+    if (item.type === 'reasoning' || item.type === 'message') return [];
+    return showCommentaryBeforeTool(outputIndex);
   }
 
   function updateWebSearch(outputIndex: number, item: ResponseWebSearchCallItem): WebSearchState {
@@ -430,58 +560,41 @@ async function* translateResponsesEvents(
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.output_item.added' }>;
         const idx = ev.output_index;
         if (isFunctionCallItem(ev.item)) {
+          for (const chunk of showCommentaryBeforeTool(idx)) yield chunk;
           for (const chunk of recoverFunctionCall(idx, ev.item, false)) yield chunk;
         } else if (ev.item.type === 'message') {
-          items.set(idx, { type: 'message' });
+          trackMessage(idx, messagePhaseOf(ev.item));
         } else if (ev.item.type === 'reasoning') {
           items.set(idx, { type: 'reasoning' });
         } else if (isWebSearchItem(ev.item)) {
+          for (const chunk of showCommentaryBeforeTool(idx)) yield chunk;
           items.set(idx, { type: 'web_search_call', callId: ev.item.id, emittedStart: true });
           updateWebSearch(idx, ev.item);
           emitted.serverTool = true;
           yield { type: 'server-tool-use', toolUseId: ev.item.id, name: 'web_search' };
+        } else {
+          for (const chunk of showCommentaryBeforeTool(idx)) yield chunk;
         }
         break;
       }
       case 'response.output_text.delta': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.output_text.delta' }>;
-        if (ev.delta) {
-          if (!textStarted) {
-            textStarted = true;
-            for (const searchResult of flushWebSearchResults()) {
-              emitted.serverTool = true;
-              yield searchResult;
-            }
-          }
-          const key = `${ev.output_index}:${ev.content_index}`;
-          emittedText.set(key, `${emittedText.get(key) ?? ''}${ev.delta}`);
-          visibleText += ev.delta;
-          emitted.text = true;
-          yield { type: 'text-delta', delta: ev.delta };
+        for (const chunk of acceptText(ev.output_index, ev.content_index, ev.delta, true, true)) {
+          yield chunk;
         }
         break;
       }
       case 'response.output_text.done': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.output_text.done' }>;
-        for (const chunk of recoverText(`${ev.output_index}:${ev.content_index}`, ev.text))
+        for (const chunk of recoverText(ev.output_index, ev.content_index, ev.text, true)) {
           yield chunk;
+        }
         break;
       }
       case 'response.refusal.delta': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.refusal.delta' }>;
-        if (ev.delta) {
-          if (!textStarted) {
-            textStarted = true;
-            for (const searchResult of flushWebSearchResults()) {
-              emitted.serverTool = true;
-              yield searchResult;
-            }
-          }
-          const key = `${ev.output_index}:${ev.content_index}`;
-          emittedText.set(key, `${emittedText.get(key) ?? ''}${ev.delta}`);
-          visibleText += ev.delta;
-          emitted.text = true;
-          yield { type: 'text-delta', delta: ev.delta };
+        for (const chunk of acceptText(ev.output_index, ev.content_index, ev.delta, true, false)) {
+          yield chunk;
         }
         break;
       }
@@ -584,6 +697,7 @@ async function* translateResponsesEvents(
             updateWebSearch(outputIndex, item);
           }
         }
+        for (const chunk of settleHeldCommentary()) yield chunk;
         if (ev.response.output_text) {
           for (const chunk of recoverAggregateText(ev.response.output_text)) {
             yield chunk;
@@ -633,6 +747,7 @@ async function* translateResponsesEvents(
       }
       case 'response.incomplete': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.incomplete' }>;
+        for (const chunk of settleHeldCommentary()) yield chunk;
         for (const searchResult of flushWebSearchResults()) {
           emitted.serverTool = true;
           yield searchResult;
@@ -649,6 +764,7 @@ async function* translateResponsesEvents(
       }
       case 'response.failed': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'response.failed' }>;
+        for (const chunk of settleHeldCommentary()) yield chunk;
         for (const searchResult of flushWebSearchResults()) {
           emitted.serverTool = true;
           yield searchResult;
@@ -667,6 +783,7 @@ async function* translateResponsesEvents(
       case 'error':
       case 'response.error': {
         const ev = event as Extract<ResponsesStreamEvent, { type: 'error' | 'response.error' }>;
+        for (const chunk of settleHeldCommentary()) yield chunk;
         for (const searchResult of flushWebSearchResults()) {
           emitted.serverTool = true;
           yield searchResult;
@@ -687,6 +804,7 @@ async function* translateResponsesEvents(
   }
 
   if (!stopEmitted) {
+    for (const chunk of settleHeldCommentary()) yield chunk;
     for (const searchResult of flushWebSearchResults()) {
       emitted.serverTool = true;
       yield searchResult;
