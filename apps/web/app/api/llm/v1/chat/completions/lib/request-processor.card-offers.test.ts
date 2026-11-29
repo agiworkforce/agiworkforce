@@ -117,6 +117,7 @@ afterEach(() => {
 describe('card tool offers', () => {
   it('gives desktop exactly the offers web gets, for every card tool', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     const web = offersFor('web', ALL_KINDS);
     expect(web).toEqual(
       Object.fromEntries(Object.keys(OFFERS).map((k) => [k, expect.any(String)])),
@@ -126,6 +127,7 @@ describe('card tool offers', () => {
 
   it('gives desktop the live card list web gets, recipe and news included', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     const params = { toolsCapable: true, placesAvailable: true };
     const web = liveCardFacts(chat(ALL_KINDS), { ...params, surface: 'web' });
     expect(web).toEqual(
@@ -138,6 +140,7 @@ describe('card tool offers', () => {
     'offers no card tool on %s when the client declares no kinds',
     (surface) => {
       vi.stubEnv('FMP_API_KEY', 'test-key');
+      vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
       expect(cardOffers(surface, undefined).filter(([, tool]) => tool)).toEqual([]);
       expect(cardOffers(surface, []).filter(([, tool]) => tool)).toEqual([]);
       const facts = liveCardFacts(chat([]), {
@@ -153,6 +156,7 @@ describe('card tool offers', () => {
 
   it('offers a card tool only for the kind the client declared', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     const cardsOf = (kinds: string[]) =>
       cardOffers('desktop', kinds)
         .filter(([, tool]) => tool)
@@ -186,6 +190,7 @@ describe('card tool offers', () => {
 
   it('keeps the API surface out even when it declares kinds', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     expect(offeredNames('api', ALL_KINDS)).toEqual([]);
   });
 });
@@ -196,12 +201,14 @@ describe('capability overview of live data', () => {
 
   it('names live weather, stocks, currency and time as lookups on the CLI, which draws no card', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     expect(liveCardFacts(chat(undefined), { ...params, surface: 'cli' })).toEqual(LOOKUPS);
     expect(liveCardFacts(chat([]), { ...params, surface: 'vscode' })).toEqual(LOOKUPS);
   });
 
   it('names them as cards on web when the client draws the kinds', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     expect(
       liveCardFacts(chat([ANSWER_UI_CARD_KIND, STOCK_QUOTE_CARD_KIND]), {
         ...params,
@@ -212,6 +219,7 @@ describe('capability overview of live data', () => {
 
   it('names each as a card or a lookup by its own kind', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     expect(
       liveCardFacts(chat([ANSWER_UI_CARD_KIND]), { ...params, surface: 'web' }).slice(0, 4),
     ).toEqual(['weather', 'stocks_lookup', 'currency', 'world_time']);
@@ -235,6 +243,7 @@ describe('live data tool offers', () => {
     'offers weather, time, currency and stock quotes on %s whether or not the client draws cards',
     (surface) => {
       vi.stubEnv('FMP_API_KEY', 'test-key');
+      vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
       expect(offeredNames(surface, [])).toEqual(expect.arrayContaining(LIVE_DATA));
       expect(offeredNames(surface, ['clarify.v1'])).toEqual(expect.arrayContaining(LIVE_DATA));
       expect(offeredNames(surface, ALL_KINDS)).toEqual(expect.arrayContaining(LIVE_DATA));
@@ -243,6 +252,7 @@ describe('live data tool offers', () => {
 
   it('gives the CLI the live data tools and nothing that needs a card', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     expect(offeredNames('cli', [])).toEqual(LIVE_DATA);
   });
 
@@ -254,6 +264,7 @@ describe('live data tool offers', () => {
 
   it('keeps the API surface and a turn that cannot call tools out', () => {
     vi.stubEnv('FMP_API_KEY', 'test-key');
+    vi.stubEnv('AGI_FMP_DISPLAY_LICENSE', '1');
     expect(offeredNames('api', [])).toEqual([]);
     const request = chat([]);
     applyWeatherToolCapability(request, {

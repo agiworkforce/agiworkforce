@@ -2,6 +2,7 @@ import 'server-only';
 
 import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import {
+  GOOGLE_MAPS_ATTRIBUTION,
   INTERACTIVE_CARD_MAX_SERIALIZED_LENGTH,
   INTERACTIVE_CARD_SCHEMA_VERSION,
   PLACES_CARD_MAX_PHOTOS_PER_PLACE,
@@ -19,23 +20,17 @@ export const PLACES_CARD_KIND = 'places.v1';
 const CARD_FALLBACK_HEADLINE_PREFIX = 'Places for';
 const NO_PLACES_FALLBACK = 'No places matched this search.';
 
-function hasCoordinates(place: PlaceRecord): place is LocatedPlace {
-  return typeof place.latitude === 'number' && typeof place.longitude === 'number';
-}
-
-type LocatedPlace = PlaceRecord & { latitude: number; longitude: number };
-
-function toCardPlace(place: LocatedPlace, photoLimit: number): PlacesCardPlace {
+function toCardPlace(place: PlaceRecord, photoLimit: number): PlacesCardPlace {
   const photos = (place.photos ?? []).slice(0, photoLimit).map((photo) => ({
     reference: photo.reference,
     ...(photo.attribution ? { attribution: photo.attribution } : {}),
+    ...(photo.authorUrl ? { authorUrl: photo.authorUrl } : {}),
+    ...(photo.sourceUrl ? { sourceUrl: photo.sourceUrl } : {}),
   }));
 
   return {
     placeId: place.placeId,
     name: place.name,
-    latitude: place.latitude,
-    longitude: place.longitude,
     ...(place.address ? { address: place.address } : {}),
     ...(place.rating !== undefined ? { rating: place.rating } : {}),
     ...(place.reviewCount !== undefined ? { reviewCount: place.reviewCount } : {}),
@@ -68,10 +63,9 @@ function cardBody(payload: PlacesSearchPayload, photoLimit: number): PlacesCardB
     ...(payload.near ? { near: payload.near } : {}),
     openNowRequested: payload.openNowRequested,
     ...(payload.localTime ? { localTime: payload.localTime } : {}),
-    attribution: payload.attribution,
+    attribution: GOOGLE_MAPS_ATTRIBUTION,
     ...(payload.termsUrl ? { termsUrl: payload.termsUrl } : {}),
     places: payload.places
-      .filter(hasCoordinates)
       .slice(0, PLACES_CARD_MAX_PLACES)
       .map((place) => toCardPlace(place, photoLimit)),
   };

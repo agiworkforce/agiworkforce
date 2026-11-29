@@ -339,8 +339,19 @@ describe('sample provider', () => {
       resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', VERCEL_ENV: 'production' })),
     ).toBeNull();
     expect(resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1' }))?.sample).toBe(true);
-    expect(resolveStockQuoteProvider(env({ FMP_API_KEY: 'k' }))?.sample).toBe(false);
+    expect(
+      resolveStockQuoteProvider(env({ FMP_API_KEY: 'k', AGI_FMP_DISPLAY_LICENSE: '1' }))?.sample,
+    ).toBe(false);
     expect(resolveStockQuoteProvider(env({}))).toBeNull();
+  });
+
+  it('never turns FMP on from the key alone, because its plans forbid showing quotes to others', () => {
+    const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
+    expect(resolveStockQuoteProvider(env({ FMP_API_KEY: 'k' }))).toBeNull();
+    expect(
+      resolveStockQuoteProvider(env({ FMP_API_KEY: 'k', AGI_FMP_DISPLAY_LICENSE: '0' })),
+    ).toBeNull();
+    expect(resolveStockQuoteProvider(env({ AGI_FMP_DISPLAY_LICENSE: '1' }))).toBeNull();
   });
 });
 

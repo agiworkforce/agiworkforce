@@ -17,6 +17,7 @@ import {
   type CloudHistoryLoad,
 } from './cloudHistoryLoad';
 import { settleRunningSteps } from './conversationTurnState';
+import { storableMessage, storableMessageMap } from './storableMessage';
 
 interface CloudMessageState {
   conversations: ConversationSummary[];
@@ -315,7 +316,9 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
       skipHydration: true,
       merge: (persistedState, currentState) => {
         invalidateAllCloudHistoryLoads();
-        return { ...currentState, ...(persistedState as Partial<CloudMessageState>) };
+        const persisted = persistedState as Partial<CloudMessageState>;
+        const messages = storableMessageMap(persisted.messages);
+        return { ...currentState, ...persisted, ...(messages ? { messages } : {}) };
       },
       onRehydrateStorage: () => (_state, error) => {
         publishCloudHistoryLoading();
@@ -359,7 +362,7 @@ export const useChatCloudMessageStore = create<CloudMessageState>()(
                 dirtyMessageIds?.has(message.id) === true && !selectedIds.has(message.id),
             );
             messages[id] = [...dirtyOutsideCap, ...selected].map((message) =>
-              stripEphemeralGeneratedImage(resolveInterruptedGeneration(message)),
+              storableMessage(stripEphemeralGeneratedImage(resolveInterruptedGeneration(message))),
             );
           }
         }

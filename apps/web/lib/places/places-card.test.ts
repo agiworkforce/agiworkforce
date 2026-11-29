@@ -57,21 +57,21 @@ describe('buildPlacesCard', () => {
       toolCallId: TOOL_CALL_ID,
       toolName: PLACES_SEARCH_TOOL_NAME,
     });
-    expect(card.body.attribution).toBe('Powered by a places provider');
+    expect(card.body.attribution).toBe('Google Maps');
     expect(card.body.termsUrl).toBe('https://example.com/terms');
     expect(card.body.places[0]).toMatchObject({
       placeId: 'one',
       name: 'Blue Bottle Coffee',
-      latitude: 37.788,
-      longitude: -122.407,
       directionsUrl: 'https://maps.example.com/blue-bottle',
       websiteUrl: 'https://bluebottle.example.com',
     });
+    expect(card.body.places[0]).not.toHaveProperty('latitude');
+    expect(card.body.places[0]).not.toHaveProperty('longitude');
     expect(card.body.places[0]).not.toHaveProperty('phone');
     expect(card.body.places[0]).not.toHaveProperty('hours');
   });
 
-  it('skips a place the provider could not put on the map', () => {
+  it('lists a place that has no coordinates, because no map is drawn from them', () => {
     const card = buildPlacesCard(
       payload({
         places: [
@@ -83,7 +83,8 @@ describe('buildPlacesCard', () => {
     );
 
     if (!card?.recognized || card.kind !== PLACES_CARD_KIND) throw new Error('not a places card');
-    expect(card.body.places.map((place) => place.placeId)).toEqual(['located']);
+    expect(card.body.places.map((place) => place.placeId)).toEqual(['no-location', 'located']);
+    expect(JSON.stringify(card.body)).not.toMatch(/latitude|longitude/u);
   });
 
   it('gives up photos rather than places to stay inside the envelope budget', () => {

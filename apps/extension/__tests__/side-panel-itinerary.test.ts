@@ -53,7 +53,7 @@ beforeEach(() => {
 
 describe('side panel itinerary card', () => {
   it('draws a plan that was not looked up as days of stops, with no failure notes', () => {
-    const card = buildItineraryCard(PLAN, undefined);
+    const card = buildItineraryCard(PLAN);
 
     expect([...card.querySelectorAll('.sp-itinerary__day')].map((day) => day.textContent)).toEqual([
       'Day 1',
@@ -65,7 +65,7 @@ describe('side panel itinerary card', () => {
   });
 
   it('says once, in one line, that the stops were not checked against live place data', () => {
-    const card = buildItineraryCard(PLAN, undefined);
+    const card = buildItineraryCard(PLAN);
 
     const notices = card.querySelectorAll('[data-itinerary-not-checked]');
     expect(notices).toHaveLength(1);
@@ -73,30 +73,24 @@ describe('side panel itinerary card', () => {
   });
 
   it('says nothing about checking when a provider was asked and found nothing', () => {
-    const card = buildItineraryCard(
-      {
-        ...PLAN,
-        places: PLAN.places.map((place) =>
-          place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
-        ),
-      },
-      undefined,
-    );
+    const card = buildItineraryCard({
+      ...PLAN,
+      places: PLAN.places.map((place) =>
+        place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
+      ),
+    });
 
     expect(card.querySelector('[data-itinerary-not-checked]')).toBeNull();
   });
 
   it('still flags a stop the provider could not find', () => {
-    const card = buildItineraryCard(
-      {
-        ...PLAN,
-        places: PLAN.places.map((place) =>
-          place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
-        ),
-        route: { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 2 },
-      },
-      undefined,
-    );
+    const card = buildItineraryCard({
+      ...PLAN,
+      places: PLAN.places.map((place) =>
+        place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
+      ),
+      route: { status: 'unavailable', reason: 'unresolved_stops', unresolvedStopCount: 2 },
+    });
 
     expect(card.querySelectorAll('.sp-itinerary__missing')).toHaveLength(2);
   });

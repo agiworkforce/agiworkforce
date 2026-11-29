@@ -1,6 +1,9 @@
 import 'server-only';
 
+import { isGoogleMapsLinkUrl } from '@agiworkforce/cloud-contracts';
 import {
+  GOOGLE_MAPS_ATTRIBUTION,
+  GOOGLE_PLACES_PROVIDER_ID,
   PLACE_PRICE_LEVELS,
   PLACES_SEARCH_MAX_LIMIT,
   PLACES_SEARCH_MIN_LIMIT,
@@ -29,10 +32,10 @@ import {
   type PlacesSearchQuery,
 } from '@/lib/places/places-provider';
 
-export const GOOGLE_PLACES_PROVIDER_ID = 'google_places';
+export { GOOGLE_PLACES_PROVIDER_ID };
 const GOOGLE_PLACES_API_ORIGIN = 'https://places.googleapis.com';
 const GOOGLE_PLACES_TEXT_SEARCH_URL = `${GOOGLE_PLACES_API_ORIGIN}/v1/places:searchText`;
-const GOOGLE_PLACES_ATTRIBUTION = 'Powered by Google';
+const GOOGLE_PLACES_ATTRIBUTION = GOOGLE_MAPS_ATTRIBUTION;
 const GOOGLE_PLACES_TERMS_URL = 'https://www.google.com/help/terms_maps/';
 const GOOGLE_PLACES_MEDIA_PATH_SUFFIX = '/media';
 const GOOGLE_PLACES_PHOTO_REFERENCE_RE =
@@ -46,7 +49,6 @@ const RESPONSE_FIELDS: readonly string[] = [
   'places.id',
   'places.displayName',
   'places.formattedAddress',
-  'places.location',
   'places.rating',
   'places.userRatingCount',
   'places.primaryTypeDisplayName',
@@ -61,6 +63,7 @@ const RESPONSE_FIELDS: readonly string[] = [
   'places.photos.widthPx',
   'places.photos.heightPx',
   'places.photos.authorAttributions',
+  'places.photos.googleMapsUri',
 ];
 
 const GOOGLE_PRICE_LEVEL_PREFIX = 'PRICE_LEVEL_';
@@ -82,6 +85,7 @@ interface GoogleOpeningHours {
 
 interface GoogleAuthorAttribution {
   displayName?: unknown;
+  uri?: unknown;
 }
 
 interface GooglePhoto {
@@ -89,13 +93,13 @@ interface GooglePhoto {
   widthPx?: unknown;
   heightPx?: unknown;
   authorAttributions?: unknown;
+  googleMapsUri?: unknown;
 }
 
 interface GooglePlaceWire {
   id?: unknown;
   displayName?: GoogleLocalizedText;
   formattedAddress?: unknown;
-  location?: { latitude?: unknown; longitude?: unknown };
   rating?: unknown;
   userRatingCount?: unknown;
   primaryTypeDisplayName?: GoogleLocalizedText;
@@ -148,6 +152,17 @@ function photoAttribution(value: unknown): string | undefined {
   return names.length > 0 ? names.join(', ') : undefined;
 }
 
+function googleMapsLink(value: unknown): string | undefined {
+  const url = httpsUrl(value);
+  return url && isGoogleMapsLinkUrl(url) ? url : undefined;
+}
+
+/** The profile link of the one author a photo credits; a photo with several is credited by name only. */
+function photoAuthorUrl(value: unknown): string | undefined {
+  if (!Array.isArray(value) || value.length !== 1) return undefined;
+  return googleMapsLink((value[0] as GoogleAuthorAttribution | undefined)?.uri);
+}
+
 function toPhotos(value: unknown): PlacePhoto[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const photos: PlacePhoto[] = [];
@@ -157,11 +172,15 @@ function toPhotos(value: unknown): PlacePhoto[] | undefined {
     const widthPx = finiteNumber(entry?.widthPx);
     const heightPx = finiteNumber(entry?.heightPx);
     const attribution = photoAttribution(entry?.authorAttributions);
+    const authorUrl = photoAuthorUrl(entry?.authorAttributions);
+    const sourceUrl = googleMapsLink(entry?.googleMapsUri);
     photos.push({
       reference,
       ...(widthPx !== undefined ? { widthPx } : {}),
       ...(heightPx !== undefined ? { heightPx } : {}),
       ...(attribution ? { attribution } : {}),
+      ...(authorUrl ? { authorUrl } : {}),
+      ...(sourceUrl ? { sourceUrl } : {}),
     });
   }
   return photos.length > 0 ? photos : undefined;
@@ -187,8 +206,6 @@ export function normalizeGooglePlace(wire: GooglePlaceWire): PlaceRecord | null 
   const phone = text(wire.nationalPhoneNumber);
   const website = httpsUrl(wire.websiteUri);
   const mapsUrl = httpsUrl(wire.googleMapsUri);
-  const latitude = finiteNumber(wire.location?.latitude);
-  const longitude = finiteNumber(wire.location?.longitude);
   const photos = toPhotos(wire.photos);
 
   return {
@@ -204,8 +221,6 @@ export function normalizeGooglePlace(wire: GooglePlaceWire): PlaceRecord | null 
     ...(phone ? { phone } : {}),
     ...(website ? { website } : {}),
     ...(mapsUrl ? { mapsUrl } : {}),
-    ...(latitude !== undefined ? { latitude } : {}),
-    ...(longitude !== undefined ? { longitude } : {}),
     ...(photos ? { photos } : {}),
   };
 }

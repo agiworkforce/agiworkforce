@@ -53,8 +53,6 @@ function place(name: string, placeId: string, photoCount: number): PlacesCardPla
   return {
     placeId,
     name,
-    latitude: 30.2672,
-    longitude: -97.7431,
     photos: photos(photoCount, placeId),
   };
 }
@@ -68,7 +66,8 @@ function sheet(target: PlacesCardPlace) {
         total={2}
         note={null}
         photoAccess={ACCESS}
-        attribution="Provider credit"
+        scope="coffee"
+        attribution="Google Maps"
         termsUrl={undefined}
         onClose={jest.fn()}
         onStep={jest.fn()}
@@ -232,7 +231,7 @@ describe('place photo pager', () => {
   it('replaces only the photo that fails and keeps the others and their attribution', () => {
     render(sheet(place('Cafe One', 'one', 3)));
     measure();
-    expect(screen.getByText('Photo by one')).toBeTruthy();
+    expect(screen.getByTestId('places-photo-credit')).toHaveTextContent('Photo: Photo by one');
 
     const second = mockExpoImage.mock.calls
       .map(([props]) => props)
@@ -242,7 +241,7 @@ describe('place photo pager', () => {
 
     expect(screen.getAllByTestId('places-photo-placeholder')).toHaveLength(1);
     expect(screen.getByText('Photo unavailable')).toBeTruthy();
-    expect(screen.getByText('Photo by one')).toBeTruthy();
+    expect(screen.getByTestId('places-photo-credit')).toHaveTextContent('Photo: Photo by one');
   });
 
   it('starts at the first photo when the place changes', () => {

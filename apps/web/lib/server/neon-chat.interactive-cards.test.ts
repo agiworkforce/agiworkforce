@@ -78,21 +78,49 @@ describe('normalizeMessageMetadata interactive cards', () => {
     expect(() => normalizeMessageMetadata(metadata)).toThrow(/too many interactive cards/i);
   });
 
-  it('stores a places card whole, so the map re-renders on reload', () => {
+  it('stores a places card as place ids and the words of the search, nothing Google returned', () => {
     const stored = placesCard('tool-fixture-places');
 
     const normalized = normalizeMessageMetadata({ interactiveCards: [stored] }) as {
       interactiveCards: unknown[];
     };
-    const rehydrated = readPersistedInteractiveCards(normalized);
+    const serialized = JSON.stringify(normalized);
 
-    expect(rehydrated).toHaveLength(1);
-    const restored = rehydrated[0];
-    expect(restored?.recognized).toBe(true);
+    for (const content of [
+      'Blue Bottle Coffee',
+      '66 Mint St',
+      'Coffee shop',
+      '37.788',
+      '-122.407',
+      'maps.example.com',
+      'bluebottle.example.com',
+      'photos/a',
+      '4.5',
+    ]) {
+      expect(serialized).not.toContain(content);
+    }
+    const [restored] = readPersistedInteractiveCards(normalized);
     if (!restored?.recognized || restored.kind !== 'places.v1') {
       throw new Error('the persisted places card did not survive the round trip');
     }
-    expect(restored.body).toEqual(stored.body);
+    expect(restored.body.query).toBe('best coffee');
+    expect(restored.body.near).toBe('Union Square San Francisco');
+    expect(restored.body.attribution).toBe('Google Maps');
+    expect(restored.body.places).toEqual([{ placeId: 'one' }]);
+  });
+
+  it('shows a card stored before the rule the same way, without rewriting what is stored', () => {
+    const legacy = placesCard('tool-fixture-legacy');
+    const before = JSON.stringify(legacy);
+
+    const [restored] = readPersistedInteractiveCards({ interactiveCards: [legacy] });
+
+    if (!restored?.recognized || restored.kind !== 'places.v1')
+      throw new Error('not a places card');
+    expect(restored.body.places).toEqual([{ placeId: 'one' }]);
+    expect(restored.fallback.text).not.toContain('Blue Bottle');
+    expect(JSON.stringify(legacy)).toBe(before);
+    expect(readPersistedInteractiveCards({ interactiveCards: [restored] })[0]).toEqual(restored);
   });
 
   it('keeps only cards that pass the canonical persisted-card parser', () => {

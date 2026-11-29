@@ -1,6 +1,6 @@
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { Modal, View as MockView } from 'react-native';
-import type { InteractiveCard, ItineraryCardBody } from '@agiworkforce/types';
+import type { InteractiveCard, ItineraryCardBody, MapSearchCardBody } from '@agiworkforce/types';
 
 const mockExpoImage = jest.fn();
 const mockApiFetch = jest.fn();
@@ -58,10 +58,7 @@ jest.mock('@/src/ui/theme', () => {
   return { useThemeColors: () => colors, useTheme: () => ({ colors, isDark: false }) };
 });
 
-import {
-  ITINERARY_MAP_UNAVAILABLE_MESSAGE,
-  InteractiveCardBlock,
-} from '../../InteractiveCardBlock';
+import { InteractiveCardBlock } from '../../InteractiveCardBlock';
 import { MAP_ENTER_FULLSCREEN_LABEL, MapViewer, clampZoom, panView, zoomView } from '../MapViewer';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { FULL_SCREEN_TOUCH_TARGET } from '@/src/features/chat/chrome/fullScreenChrome';
@@ -130,10 +127,54 @@ function itineraryCard(body: ItineraryCardBody = ITINERARY): InteractiveCard {
   };
 }
 
+const MAP_SEARCH: MapSearchCardBody = {
+  title: 'Austin to Dallas',
+  query: 'austin to dallas',
+  actions: [
+    {
+      provider: 'google_maps',
+      label: 'Open in Google Maps',
+      url: 'https://www.google.com/maps/search/?api=1&query=austin%20to%20dallas',
+    },
+  ],
+  view: { latitude: 31.5, longitude: -97.3, zoom: 6, attribution: 'Map data provider' },
+  places: [
+    { label: 'Austin, Travis County, Texas', latitude: 30.27, longitude: -97.74 },
+    { label: 'Dallas, Dallas County, Texas', latitude: 32.78, longitude: -96.8 },
+  ],
+};
+
+function mapSearchCard(): InteractiveCard {
+  return {
+    schemaVersion: 1,
+    cardId: 'map-search-card',
+    createdAt: '2026-11-14T12:00:00.000Z',
+    fallback: { headline: 'Austin to Dallas', text: 'Map' },
+    producedBy: { toolCallId: 'map-search-card', toolName: 'search_maps' },
+    recognized: true,
+    kind: 'map-search.v1',
+    body: MAP_SEARCH,
+  };
+}
+
 const PHONE: Metrics = {
   frame: { x: 0, y: 0, width: 393, height: 852 },
   insets: { top: 59, right: 0, bottom: 34, left: 0 },
 };
+
+function renderMapSearch() {
+  return render(
+    <SafeAreaProvider initialMetrics={PHONE}>
+      <InteractiveCardBlock
+        cards={[mapSearchCard()]}
+        tileBaseUrl={TILE_ORIGIN}
+        canLoadManagedCloudTiles
+        messageId="msg-map"
+        conversationId="conv-map"
+      />
+    </SafeAreaProvider>,
+  );
+}
 
 function renderItinerary(canLoadManagedCloudTiles = true) {
   return render(
@@ -155,12 +196,6 @@ function tileZooms(): number[] {
     .map((uri) => /\/api\/maps\/tile\/(\d+)\//.exec(uri)?.[1])
     .filter((zoom): zoom is string => Boolean(zoom))
     .map(Number);
-}
-
-function tileUris(): string[] {
-  return mockExpoImage.mock.calls
-    .map(([props]) => (props.source as { uri?: string } | undefined)?.uri ?? '')
-    .filter(Boolean);
 }
 
 describe('map view math', () => {
@@ -189,7 +224,7 @@ describe('map view math', () => {
   });
 });
 
-describe('itinerary map', () => {
+describe('itinerary stops', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     resetMapTileConfigCache();
@@ -197,68 +232,24 @@ describe('itinerary map', () => {
     mockApiFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve(TILE_CONFIG) });
   });
 
-  it('draws a numbered marker for each resolved stop on the first-party tiles', async () => {
-    const { findAllByTestId, getByTestId, getByText } = renderItinerary();
+  it('lists the stops with their addresses and draws no map, tile or marker', () => {
+    const { getByText, queryByTestId, queryByLabelText } = renderItinerary();
 
-    const markers = await findAllByTestId('itinerary-map-marker', { includeHiddenElements: true });
-    expect(markers.map((marker) => marker.props.accessibilityLabel)).toEqual([
-      'Stop 1: Austin',
-      'Stop 2: Dallas',
-    ]);
-    expect(getByTestId('itinerary-map-attribution')).toHaveTextContent('Light tile credit');
-    for (const uri of tileUris()) {
-      expect(uri.startsWith('https://app.agi.example/api/maps/tile/')).toBe(true);
-    }
-    expect(getByText('Marfa lights')).toBeTruthy();
-  });
-
-  it('highlights the marker and centres the map on a stop tapped in the list', async () => {
-    const { findByLabelText, getAllByTestId } = renderItinerary();
-
-    const dallas = await findByLabelText('Show Dallas on the map');
-    const before = new Set(tileUris());
-    mockExpoImage.mockClear();
-    fireEvent.press(dallas);
-
-    const markers = getAllByTestId('itinerary-map-marker', { includeHiddenElements: true });
-    expect(markers[1]).toBeSelected();
-    expect(markers[0]).not.toBeSelected();
-    expect(tileUris().some((uri) => !before.has(uri))).toBe(true);
-  });
-
-  it('selects a stop from its marker', async () => {
-    const { findAllByTestId, getByLabelText } = renderItinerary();
-
-    const markers = await findAllByTestId('itinerary-map-marker', { includeHiddenElements: true });
-    fireEvent.press(markers[0]!);
-    expect(getByLabelText('Show Austin on the map')).toBeSelected();
-  });
-
-  it('keeps the stops with the map note when every tile fails', async () => {
-    const { findAllByTestId, findByTestId, getByText, queryByTestId } = renderItinerary();
-
-    await findAllByTestId('itinerary-map-marker', { includeHiddenElements: true });
-    act(() => {
-      for (const [props] of mockExpoImage.mock.calls) {
-        (props.onError as (() => void) | undefined)?.();
-      }
-    });
-
-    expect(await findByTestId('itinerary-map-unavailable')).toHaveTextContent(
-      ITINERARY_MAP_UNAVAILABLE_MESSAGE,
-    );
-    expect(queryByTestId('itinerary-map')).toBeNull();
     expect(getByText('Austin')).toBeTruthy();
+    expect(getByText('Austin, TX')).toBeTruthy();
     expect(getByText('Dallas')).toBeTruthy();
+    expect(getByText('Marfa lights')).toBeTruthy();
+    expect(queryByTestId('itinerary-map')).toBeNull();
+    expect(queryByTestId('itinerary-map-marker')).toBeNull();
+    expect(queryByLabelText(MAP_ENTER_FULLSCREEN_LABEL)).toBeNull();
+    expect(mockApiFetch).not.toHaveBeenCalled();
+    expect(mockExpoImage).not.toHaveBeenCalled();
   });
 
-  it('draws no map and asks for no token in a Local chat', () => {
-    const { queryByTestId, getByText } = renderItinerary(false);
+  it('asks for no map token in a Local chat', () => {
+    const { getByText } = renderItinerary(false);
 
-    expect(queryByTestId('itinerary-map')).toBeNull();
-    expect(queryByTestId('itinerary-map-unavailable')).toBeNull();
     expect(mockGetAuthHeaders).not.toHaveBeenCalled();
-    expect(mockApiFetch).not.toHaveBeenCalled();
     expect(getByText('Austin')).toBeTruthy();
   });
 });
@@ -272,11 +263,11 @@ describe('full screen map', () => {
   });
 
   it('opens from the map, zooms within the provider bounds and closes back to the chat', async () => {
-    const { findByLabelText, getByTestId, queryByTestId } = renderItinerary();
+    const { findByLabelText, getByTestId, queryByTestId } = renderMapSearch();
 
     fireEvent.press(await findByLabelText(MAP_ENTER_FULLSCREEN_LABEL));
     const viewer = within(getByTestId('map-viewer'));
-    expect(viewer.getByText('Map of Texas day')).toBeTruthy();
+    expect(viewer.getByText('Austin to Dallas')).toBeTruthy();
     expect(viewer.getByText('Light tile credit')).toBeTruthy();
 
     act(() => {
@@ -284,11 +275,7 @@ describe('full screen map', () => {
         nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } },
       });
     });
-    await waitFor(() =>
-      expect(viewer.getAllByLabelText(/^Stop \d: /, { includeHiddenElements: true })).toHaveLength(
-        2,
-      ),
-    );
+    await waitFor(() => expect(tileZooms().length).toBeGreaterThan(0));
     const startZoom = Math.max(...tileZooms());
 
     mockExpoImage.mockClear();
@@ -341,7 +328,7 @@ describe('full screen map', () => {
   });
 
   it('lets the canvas take a drag so the map moves instead of the chat', async () => {
-    const { findByLabelText, getByTestId } = renderItinerary();
+    const { findByLabelText, getByTestId } = renderMapSearch();
 
     fireEvent.press(await findByLabelText(MAP_ENTER_FULLSCREEN_LABEL));
     const canvas = getByTestId('map-viewer-canvas');
