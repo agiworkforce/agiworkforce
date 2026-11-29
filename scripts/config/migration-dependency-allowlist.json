@@ -25,6 +25,11 @@
       "file": "apps/web/app/api/user/export/route.ts",
       "migration": 443,
       "reason": "False match: the export reads settled_at from another table, not voice_sessions; it does not depend on 0443."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts",
+      "migration": 444,
+      "reason": "Live voice starts are admitted against the plan concurrency ceiling through live_voice_admissions. Apply 0444 before this code reaches production, or every voice session start fails closed with billing unavailable."
     }
   ]
 }
