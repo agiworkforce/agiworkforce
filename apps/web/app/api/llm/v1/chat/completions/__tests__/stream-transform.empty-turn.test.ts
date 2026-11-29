@@ -151,6 +151,52 @@ describe('buildAdapterStreamResponse, a turn with nothing in it', () => {
     expect(successfulTurns).toBe(0);
   });
 
+  it('stores and announces a turn that produced nothing as a failure, never an empty reply', async () => {
+    const { body, persisted } = await run([{ type: 'stop', reason: 'end_turn' }]);
+
+    expect(persisted[0]).toMatchObject({
+      truncated: true,
+      content: '',
+      streamError: { code: 'empty_response' },
+    });
+    expect(body).toContain('"x_stream_error":{"message":');
+    expect(body).toContain('"code":"empty_response"');
+  });
+
+  it('shows and stores a refusal with no text as a refusal, not an empty reply', async () => {
+    const { body, persisted } = await run([{ type: 'stop', reason: 'refusal' }]);
+
+    expect(persisted[0]).toMatchObject({
+      truncated: true,
+      content: '',
+      streamError: { code: 'content_blocked' },
+    });
+    expect(body).toContain('"code":"content_blocked"');
+  });
+
+  it('stores the provider error a turn ended on when it produced nothing', async () => {
+    const { persisted } = await run([
+      { type: 'error', message: 'Gone', code: '410', retryable: false },
+      { type: 'stop', reason: 'error' },
+    ]);
+
+    // The provider's failure, in the shared copy, not an "empty response".
+    const stored = (persisted[0] as { streamError?: { code: string; message: string } })
+      .streamError;
+    expect(persisted[0]).toMatchObject({ truncated: true });
+    expect(stored?.message.length).toBeGreaterThan(0);
+    expect(stored?.code).not.toBe('empty_response');
+  });
+
+  it('keeps no failure on a turn that delivered text before it was cut short', async () => {
+    const { persisted } = await run([
+      { type: 'text-delta', delta: 'Half an ans' },
+      { type: 'stop', reason: 'error' },
+    ]);
+
+    expect(persisted[0]).not.toHaveProperty('streamError');
+  });
+
   it('records a turn the provider cut short as truncated, keeping the text it delivered', async () => {
     const { successfulTurns, persisted } = await run([
       { type: 'text-delta', delta: 'Half an ans' },
