@@ -34,7 +34,7 @@ vi.mock('@/lib/services/free-trial-service', async (importOriginal) => ({
   releaseExpiredFreeTrialReservations: mockReleaseExpiredFree,
 }));
 
-vi.mock('@/app/api/voice/live/sessions/lib/voice-session-settlement', async (importOriginal) => ({
+vi.mock('@/app/api/voice/live/sessions/lib/voice-session-reconcile', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   settleAbandonedVoiceSessions: mockSettleAbandonedVoice,
 }));

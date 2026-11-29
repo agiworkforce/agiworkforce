@@ -1,8 +1,13 @@
 import 'server-only';
 
 export const runtime = 'nodejs';
+/**
+ * Long enough for the invocation to outlive the block it just funded and end
+ * the session at the provider if its tab never asks for the next one.
+ */
+export const maxDuration = 120;
 
-import { getVoiceLiveBackendModel } from '@agiworkforce/types';
+import { getVoiceLiveBackendModel, isFlagshipModel } from '@agiworkforce/types';
 import {
   GOOGLE_USER_DATA_VOICE_MESSAGE,
   storedConversationCarriesGoogleUserData,
@@ -50,10 +55,12 @@ import {
   voiceUsageErrorResponse,
 } from '../../lib/voice-session-budget';
 import {
+  fundVoiceSessionThrough,
   getVoiceSessionByProviderId,
   touchVoiceSession,
   type VoiceSessionRecord,
 } from '../../lib/voice-session-store';
+import { scheduleVoiceFundingCheck } from '../../lib/voice-session-schedule';
 
 const ExtendLiveSessionSchema = z.object({
   block: z
@@ -61,6 +68,46 @@ const ExtendLiveSessionSchema = z.object({
     .int()
     .min(VOICE_INITIAL_BLOCK + 1),
 });
+
+/**
+ * Records that the session is funded through `block` and arranges for the
+ * server to end it when that runs out. The time is raised only after the
+ * block is reserved or granted, so the deadline never runs ahead of the money.
+ */
+async function fundThroughBlock(input: {
+  db: Awaited<ReturnType<typeof getUserScopedDb>>['db'];
+  userId: string;
+  record: VoiceSessionRecord;
+  block: number;
+}): Promise<void> {
+  const fundedSeconds = input.block * LIVE_VOICE_BLOCK_SECONDS;
+  const funded = await fundVoiceSessionThrough({
+    db: input.db,
+    userId: input.userId,
+    voiceSessionId: input.record.id,
+    fundedSeconds,
+  });
+  await scheduleVoiceFundingCheck({
+    db: input.db,
+    record: input.record,
+    fundedSeconds: funded?.fundedSeconds ?? fundedSeconds,
+  });
+}
+
+/**
+ * A refused or failed extension leaves the session on the time it already
+ * has; this invocation still ends it there if the tab does not.
+ */
+async function holdToCurrentFunding(input: {
+  db: Awaited<ReturnType<typeof getUserScopedDb>>['db'];
+  record: VoiceSessionRecord;
+}): Promise<void> {
+  await scheduleVoiceFundingCheck({
+    db: input.db,
+    record: input.record,
+    fundedSeconds: input.record.fundedSeconds ?? LIVE_VOICE_BLOCK_SECONDS,
+  });
+}
 
 function billingUnavailable(request: NextRequest): NextResponse {
   return voiceUsageErrorResponse(
@@ -102,8 +149,12 @@ async function extendOnFreeAllowance(input: {
     },
   );
   const grantedBlocks = Math.floor(input.session.grantedSeconds / LIVE_VOICE_BLOCK_SECONDS);
-  if (block <= grantedBlocks) return covered();
+  if (block <= grantedBlocks) {
+    await fundThroughBlock({ db, userId, record, block: grantedBlocks });
+    return covered();
+  }
   if (block !== grantedBlocks + 1) {
+    await holdToCurrentFunding({ db, record });
     return voiceJsonError(
       request,
       409,
@@ -121,7 +172,11 @@ async function extendOnFreeAllowance(input: {
       seconds: LIVE_VOICE_BLOCK_SECONDS,
       limitSeconds: FREE_VOICE_SESSION_ALLOWANCE_SECONDS,
     });
-    if (grant.granted) return covered();
+    if (grant.granted) {
+      await fundThroughBlock({ db, userId, record, block });
+      return covered();
+    }
+    await holdToCurrentFunding({ db, record });
     if (grant.reason === 'session_settled') {
       return voiceJsonError(request, 409, 'voice_session_closed', 'This voice session has ended.');
     }
@@ -132,6 +187,7 @@ async function extendOnFreeAllowance(input: {
       { event: 'live_voice_extension_failed', error, userId, sessionId: record.providerSessionId },
       'Live voice allowance could not be extended',
     );
+    await holdToCurrentFunding({ db, record });
     return billingUnavailable(request);
   }
 }
@@ -177,9 +233,10 @@ async function handleExtendLiveSession(
       'The voice session could not be read, so it was not extended. Try again.',
     );
   }
-  if (!record || record.status !== 'active') {
+  if (!record || record.status !== 'active' || record.conversationId === null) {
     return voiceJsonError(request, 409, 'voice_session_closed', 'This voice session has ended.');
   }
+  const conversationId = record.conversationId;
   let entitlement: Awaited<ReturnType<typeof resolveEntitlementBundle>>;
   try {
     entitlement = await resolveEntitlementBundle(scoped.db, userId);
@@ -203,7 +260,7 @@ async function handleExtendLiveSession(
         scoped.db,
         userId,
         scoped.organizationId,
-        record.conversationId,
+        conversationId,
       )
     ) {
       return voiceJsonError(request, 403, 'model_may_train', GOOGLE_USER_DATA_VOICE_MESSAGE);
@@ -255,6 +312,7 @@ async function handleExtendLiveSession(
     const operationKey = voiceBlockOperationKey(body.block);
     const state = await readVoiceReservation({ db: scoped.db, userId, ...identity, operationKey });
     if (!state) {
+      await holdToCurrentFunding({ db: scoped.db, record });
       return voiceJsonError(
         request,
         409,
@@ -262,7 +320,10 @@ async function handleExtendLiveSession(
         'This voice session has no reservation to extend.',
       );
     }
-    if (state.extensionStatus === 'extended') return covered();
+    if (state.extensionStatus === 'extended') {
+      await fundThroughBlock({ db: scoped.db, userId, record, block: body.block });
+      return covered();
+    }
 
     await assertTierUnitAllowance({
       db: scoped.db,
@@ -276,7 +337,7 @@ async function handleExtendLiveSession(
       operationKey: voiceBlockOperationKey(VOICE_INITIAL_BLOCK),
       estimatedCostMicrousd: 0,
       planTier,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(record.modelId) || isFlagshipModel(backendModelId),
     });
     await reserveManagedUsageProviderStep({
       reservation,
@@ -286,10 +347,17 @@ async function handleExtendLiveSession(
         liveVoiceBlockChargeMicrousd(record.modelId, backendModelId) ??
         0,
       planTier,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(record.modelId) || isFlagshipModel(backendModelId),
     });
+    await fundThroughBlock({ db: scoped.db, userId, record, block: body.block });
     return covered();
   } catch (error) {
+    await holdToCurrentFunding({ db: scoped.db, record }).catch((scheduleError: unknown) => {
+      logger.error(
+        { event: 'live_voice_funding_check_failed', error: scheduleError, userId, sessionId },
+        'The funded-time check could not be arranged after a refused extension',
+      );
+    });
     if (error instanceof ManagedUsageRequestError) return voiceUsageErrorResponse(request, error);
     logger.error(
       { event: 'live_voice_extension_failed', error, userId, sessionId },

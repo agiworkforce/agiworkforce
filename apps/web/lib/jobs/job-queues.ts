@@ -97,6 +97,20 @@ export const JOB_QUEUE_POLICIES = {
     retainFinishedDays: 7,
     retainDeadDays: 30,
   },
+  /**
+   * Ending a live voice session at the provider once its funded time is up,
+   * and finishing its settlement. Short backoff: every minute a session runs
+   * unfunded is paid for by the company.
+   */
+  voice: {
+    maxConcurrency: 10,
+    maxAttempts: 6,
+    backoffBaseSeconds: 15,
+    backoffMaxSeconds: 300,
+    leaseSeconds: 60,
+    retainFinishedDays: 2,
+    retainDeadDays: 30,
+  },
 } as const satisfies Record<string, JobQueuePolicy>;
 
 export type JobQueueName = keyof typeof JOB_QUEUE_POLICIES;
@@ -125,6 +139,7 @@ export const JOB_KINDS = {
   'email.data-export-ready': 'email',
   'webhooks.signaling-device-revoke': 'webhooks',
   'webhooks.identity-account-status': 'webhooks',
+  'voice.funding-check': 'voice',
 } as const satisfies Record<string, JobQueueName>;
 
 export type JobKind = keyof typeof JOB_KINDS;

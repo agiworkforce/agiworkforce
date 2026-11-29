@@ -23,6 +23,7 @@ import {
   isModelLive,
   MICROUSD_PER_USD,
   resolveEffectiveModelPricingForInputTokens,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 import { getUserScopedDb } from '@/lib/server/rls-db';
@@ -162,7 +163,7 @@ async function handleSpeech(request: NextRequest) {
       model: model.id,
       estimatedCostMicrousd: costMicrousd,
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(model.id),
     });
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {

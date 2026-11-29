@@ -9,7 +9,7 @@ import { CreditService } from '@/lib/services/credit-service';
 import { releaseExpiredFreeTrialReservations } from '@/lib/services/free-trial-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { getVoiceLiveBackendModel } from '@agiworkforce/types';
-import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
+import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-reconcile';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;

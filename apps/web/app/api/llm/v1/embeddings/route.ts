@@ -5,7 +5,12 @@ import {
   toEmbeddingInputs,
   type ManagedEmbeddingsResponse,
 } from '@agiworkforce/cloud-contracts';
-import { getModels, getModelMetadataById, type ModelMetadata } from '@agiworkforce/types';
+import {
+  getModels,
+  getModelMetadataById,
+  type ModelMetadata,
+  isFlagshipModel,
+} from '@agiworkforce/types';
 
 import { withErrorHandler } from '@/lib/error-handler';
 import { withAdmittedRateLimitHeaders } from '@/lib/rate-limit-headers';
@@ -221,7 +226,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
       model: model.id,
       estimatedCostMicrousd: estimateEmbeddingCostMicrousd(model, estimatedTokens),
       planTier: entitlement.plan,
-      isFlagship: false,
+      isFlagship: isFlagshipModel(model.id),
     });
   } catch (error) {
     const managedError =

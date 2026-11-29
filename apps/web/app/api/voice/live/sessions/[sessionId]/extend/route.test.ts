@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
   touchSession: vi.fn(),
   readFreeSession: vi.fn(),
   grantFree: vi.fn(),
+  fund: vi.fn(),
+  scheduleCheck: vi.fn(),
   keepsOutOfTraining: vi.fn<(modelId: string) => boolean | null>(() => null),
 }));
 
@@ -93,6 +95,10 @@ vi.mock('../../lib/voice-session-store', async (importOriginal) => ({
   ...(await importOriginal<ScanModule11>()),
   getVoiceSessionByProviderId: (...args: unknown[]) => mocks.getSession(...args),
   touchVoiceSession: (...args: unknown[]) => mocks.touchSession(...args),
+  fundVoiceSessionThrough: (...args: unknown[]) => mocks.fund(...args),
+}));
+vi.mock('../../lib/voice-session-schedule', () => ({
+  scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
 }));
 
 const { POST, OPTIONS } = await import('./route');
@@ -157,6 +163,8 @@ beforeEach(() => {
   });
   mocks.reserveStep.mockResolvedValue({ operationResult: 'extended' });
   mocks.assertTierUnitAllowance.mockResolvedValue({});
+  mocks.fund.mockResolvedValue(null);
+  mocks.scheduleCheck.mockResolvedValue(undefined);
 });
 
 describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
@@ -182,6 +190,39 @@ describe('POST /api/voice/live/sessions/[sessionId]/extend', () => {
       quotaFeature: 'voice_live',
     });
     expect(mocks.touchSession).toHaveBeenCalled();
+    expect(mocks.fund).toHaveBeenCalledWith(
+      expect.objectContaining({
+        voiceSessionId: 'vs_1',
+        fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS,
+      }),
+    );
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: 2 * LIVE_VOICE_BLOCK_SECONDS }),
+    );
+    expect(mocks.fund.mock.invocationCallOrder[0]!).toBeGreaterThan(
+      mocks.reserveStep.mock.invocationCallOrder.at(-1)!,
+    );
+  });
+
+  it('funds nothing new when the block is refused, and still ends the call where its funding runs out', async () => {
+    mocks.reserveStep.mockImplementation(async (input: { operationKey: string }) => {
+      if (input.operationKey === 'provider:2') {
+        throw new ManagedUsageRequestError(
+          'The 5-hour window is used.',
+          429,
+          'session_limit_reached',
+        );
+      }
+      return { operationResult: 'covered', estimatedCostCents: 0 };
+    });
+
+    const response = await extend({ block: 2 });
+
+    expect(response.status).toBe(429);
+    expect(mocks.fund).not.toHaveBeenCalled();
+    expect(mocks.scheduleCheck).toHaveBeenCalledWith(
+      expect.objectContaining({ fundedSeconds: LIVE_VOICE_BLOCK_SECONDS }),
+    );
   });
 
   it('checks the monthly voice minutes before it reserves the block', async () => {
