@@ -106,11 +106,19 @@ function scopedRequestForOrganization(organizationId: string | null): ScopedRequ
   };
 }
 
+const BILLING_UNAVAILABLE_CODE = 'billing_unavailable';
+const BILLING_UNAVAILABLE_REASON = 'Managed usage billing is temporarily unavailable.';
+
+/**
+ * The workspaces whose budget binds this request: the selected one and the one
+ * that funds the caller. Null when the funding workspace cannot be read, so the
+ * caller refuses rather than checking a budget that may not be the one paying.
+ */
 async function resolveBudgetOrganizationIds(
   db: DatabaseAdapter,
   userId: string,
   selectedOrganizationId: string | null,
-): Promise<string[]> {
+): Promise<string[] | null> {
   const organizationIds = selectedOrganizationId ? [selectedOrganizationId] : [];
   try {
     const fundingOrganizationId = await resolveEnterpriseFundingOrganizationId(db, userId);
@@ -120,8 +128,9 @@ async function resolveBudgetOrganizationIds(
   } catch (error) {
     logger.error(
       { error, userId },
-      '[managed-compute-access] funding organization unreadable; spend limit checked for the selected workspace only',
+      '[managed-compute-access] funding organization unreadable; request refused',
     );
+    return null;
   }
   return organizationIds;
 }
@@ -137,13 +146,22 @@ async function withSpendLimit(
     userId,
     policyDecision.organizationId,
   );
+  if (organizationIds === null) {
+    return {
+      allowed: false,
+      code: BILLING_UNAVAILABLE_CODE,
+      reason: BILLING_UNAVAILABLE_REASON,
+      organizationId: policyDecision.organizationId,
+    };
+  }
   for (const organizationId of organizationIds) {
     const spend = await evaluateSpendLimit(organizationId);
     if (!spend.allowed) {
+      const unavailable = spend.code === 'unavailable';
       return {
         allowed: false,
-        code: spend.code,
-        reason: spend.reason,
+        code: unavailable ? BILLING_UNAVAILABLE_CODE : spend.code,
+        reason: unavailable ? BILLING_UNAVAILABLE_REASON : spend.reason,
         organizationId: policyDecision.organizationId,
       };
     }
@@ -204,6 +222,10 @@ export function buildManagedComputeAccessGateResponse(
         code: decision.code,
       },
     },
-    { status: isPolicyUnavailable(decision) ? 503 : 403, headers },
+    {
+      status:
+        isPolicyUnavailable(decision) || decision.code === BILLING_UNAVAILABLE_CODE ? 503 : 403,
+      headers,
+    },
   );
 }

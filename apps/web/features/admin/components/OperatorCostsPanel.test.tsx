@@ -107,6 +107,34 @@ const EXPLAIN = {
   createdAt: '2026-09-05T09:00:00.000Z',
 };
 
+const ORGANIZATION = {
+  organizationId: '11111111-1111-4111-8111-111111111111',
+  organizationName: 'Fixture Industries',
+  billingState: 'activation_pending',
+  ceilingSource: 'activation',
+  ceilingMicrousd: 50_000_000,
+  settledMicrousd: 30_000_000,
+  heldMicrousd: 12_000_000,
+  usedPct: 84,
+  highestAlertPct: 80,
+  providerCostCents: 1_900,
+  membersWithSpend: 2,
+  topMembers: [
+    {
+      userId: 'user_member_heavy',
+      settledMicrousd: 25_000_000,
+      heldMicrousd: 10_000_000,
+      requestCount: 40,
+    },
+    {
+      userId: 'user_member_light',
+      settledMicrousd: 5_000_000,
+      heldMicrousd: 2_000_000,
+      requestCount: 9,
+    },
+  ],
+};
+
 function jsonResponse(body: unknown, status = 200) {
   return { ok: status < 400, status, json: async () => body } as unknown as Response;
 }
@@ -115,7 +143,10 @@ function respondWith(options: { populated: boolean; rows: unknown[] }) {
   return async (url: string) => {
     if (url.startsWith('/api/operator')) {
       return jsonResponse({
-        costs: { windows: [costWindow(7, options.populated), costWindow(30, options.populated)] },
+        costs: {
+          windows: [costWindow(7, options.populated), costWindow(30, options.populated)],
+          organizations: options.populated ? [ORGANIZATION] : [],
+        },
       });
     }
     if (url.startsWith('/api/admin/observability/explain')) {
@@ -156,6 +187,33 @@ describe('OperatorCostsPanel', () => {
     expect(await screen.findByText(BREAKDOWN_ROW.key)).toBeInTheDocument();
     expect(screen.getByText('42.0%')).toBeInTheDocument();
     expect(screen.getByText('3.00x')).toBeInTheDocument();
+  });
+
+  it('shows each organization against its ceiling with its largest members', async () => {
+    mocks.fetch.mockImplementation(respondWith({ populated: true, rows: [BREAKDOWN_ROW] }));
+    render(<OperatorCostsPanel />);
+
+    expect(await screen.findByText('Fixture Industries')).toBeInTheDocument();
+    expect(screen.getByText('activation_pending')).toBeInTheDocument();
+    expect(screen.getByText('$50.00')).toBeInTheDocument();
+    expect(screen.getByText('$30.00')).toBeInTheDocument();
+    expect(screen.getByText('$12.00')).toBeInTheDocument();
+    expect(screen.getByText('84.0%')).toBeInTheDocument();
+    expect(screen.getByText('80%')).toBeInTheDocument();
+    expect(screen.getByText('$19.00')).toBeInTheDocument();
+    expect(screen.getByText('user_member_heavy')).toBeInTheDocument();
+    expect(screen.getByText('$35.00')).toBeInTheDocument();
+  });
+
+  it('says when no organization has a ceiling or usage', async () => {
+    mocks.fetch.mockImplementation(respondWith({ populated: false, rows: [] }));
+    render(<OperatorCostsPanel />);
+
+    expect(
+      await screen.findByText(
+        'No organization has a ceiling or recorded managed usage this month.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('names what would populate an empty window and an empty breakdown', async () => {

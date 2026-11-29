@@ -5,7 +5,10 @@ import { creditsFromCents, creditsFromMicrousd, microusdFromCredits } from '@agi
 
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { dispatchSpendAlertIfDue } from '@/lib/services/spend-alert-service';
+import {
+  announceSpendCeilingCrossings,
+  dispatchSpendAlertIfDue,
+} from '@/lib/services/spend-alert-service';
 
 export type SpendEnforcement = 'off' | 'notify' | 'block';
 
@@ -18,19 +21,35 @@ export interface SpendLimit {
   updatedAt: string;
 }
 
+export type OrganizationBillingState =
+  'not_invoiced' | 'activation_pending' | 'active' | 'invoice_overdue' | 'suspended';
+
+export interface SpendCeiling {
+  /** The least of every limit that binds the organization this month (0436), in credits. */
+  ceilingCredits: number;
+  /** Which limit that is: contract, default, activation, customer_limit, workspace_policy, or why spend is suspended. */
+  source: string | null;
+  billingState: OrganizationBillingState;
+  usedPct: number | null;
+}
+
 export interface SpendState {
   configured: boolean;
   monthlyCapCredits: number | null;
   enforcement: SpendEnforcement;
   alertThresholdPct: number;
+  /** Finished requests' charges plus what every member's in-flight requests hold, this calendar month. */
   spentCredits: number;
   /** null when uncapped, so a caller cannot divide by a cap that is not there. */
   usedPct: number | null;
   overCap: boolean;
   overThreshold: boolean;
+  /** The ceiling reservations are admitted against, or null when nothing bounds the organization. */
+  ceiling: SpendCeiling | null;
 }
 
-export type SpendDecisionCode = 'allowed' | 'ungoverned' | 'over_cap';
+export type SpendDecisionCode =
+  'allowed' | 'ungoverned' | 'over_cap' | 'billing_restricted' | 'unavailable';
 
 export interface SpendDecision {
   allowed: boolean;
@@ -47,13 +66,12 @@ const UNGOVERNED: SpendDecision = {
 };
 
 /**
- * How long a spend decision is reused before the sum is recomputed.
+ * How long an admitting spend decision is reused before the sum is recomputed.
  *
- * Summing month-to-date spend on every turn would put an aggregate scan on the
- * hot path. Caching makes enforcement EVENTUAL rather than exact: a workspace
- * can overshoot its cap by roughly one window of spend. That trade is stated in
- * the console in those words, because a cap presented as exact when it is not is
- * the same class of lie as a retention window nothing sweeps.
+ * Only this early answer is cached. The reservation (0436) checks the ceiling
+ * exactly, under the organization lock, on every reservation and provider
+ * step, so a cached admit can never let spend pass the ceiling; it can only
+ * delay the friendlier refusal by one window. A refusal is never cached.
  */
 export const SPEND_CACHE_TTL_MS = 60_000;
 
@@ -74,6 +92,10 @@ interface LimitAndSpendRow {
   enforcement: SpendEnforcement | null;
   alert_threshold_pct: number | null;
   spent_microusd: string | number | null;
+  governed: boolean | null;
+  billing_state: OrganizationBillingState | null;
+  ceiling_microusd: string | number | null;
+  ceiling_source: string | null;
 }
 
 function toNumber(value: string | number | null | undefined): number {
@@ -83,17 +105,19 @@ function toNumber(value: string | number | null | undefined): number {
 }
 
 /**
- * Reads the cap and the month-to-date spend in ONE round trip.
+ * Reads the customer's limit, the organization's ceiling and the month's spend
+ * in ONE round trip.
  *
- * A separate limit read followed by a sum would double the latency this adds to
- * every governed turn, and the two could disagree if a write landed between
- * them. Returns no row when the workspace has no limit, which reads as
- * ungoverned.
+ * Spend is what the reservation hook (0436) admits against: finished requests'
+ * charges plus every member's in-flight holds, counted by the organization that
+ * funds each request rather than the workspace it selected. A separate limit
+ * read followed by a sum would double the latency this adds to every governed
+ * turn, and the two could disagree if a write landed between them.
  *
- * The sum covers every member's completed requests, so it is read through the
- * privileged adapter: a caller-scoped adapter only sees that caller's own rows
- * and would report, and cache for everyone, an undercounted total. Callers
- * authorize the organization before asking.
+ * The sums cover every member, so they are read through the privileged adapter:
+ * a caller-scoped adapter only sees that caller's own rows and would report, and
+ * cache for everyone, an undercounted total. Callers authorize the organization
+ * before asking.
  */
 export async function readSpendState(
   organizationId: string,
@@ -103,35 +127,39 @@ export async function readSpendState(
     `select l.monthly_cap_cents,
             l.enforcement,
             l.alert_threshold_pct,
-            coalesce((
-              select sum(coalesce(m.actual_cost_microusd, 0))
-                from public.managed_usage_requests m
-               where m.organization_id = $1
-                 and m.status = 'completed'
-                 and m.created_at >= date_trunc('month', now())
-            ), 0) as spent_microusd
-       from public.organization_spend_limits l
-      where l.organization_id = $1
-      limit 1`,
+            spend.settled_microusd + spend.held_microusd as spent_microusd,
+            ceiling.governed,
+            ceiling.billing_state,
+            ceiling.ceiling_microusd,
+            ceiling.ceiling_source
+       from public.organization_month_spend_microusd($1::uuid) spend
+       cross join public.organization_spend_ceiling_microusd($1::uuid) ceiling
+       left join public.organization_spend_limits l on l.organization_id = $1::uuid`,
     [organizationId],
   );
+  if (!row || row.governed === null || row.spent_microusd === null) {
+    throw new Error(`organization spend state returned no row for ${organizationId}`);
+  }
 
-  if (!row || row.monthly_cap_cents === null) {
+  const spent = toNumber(row.spent_microusd);
+  const ceiling = readCeiling(row, spent);
+
+  if (row.monthly_cap_cents === null) {
     return {
       configured: false,
       monthlyCapCredits: null,
       enforcement: 'off',
       alertThresholdPct: 80,
-      spentCredits: 0,
+      spentCredits: creditsFromMicrousd(spent),
       usedPct: null,
       overCap: false,
       overThreshold: false,
+      ceiling,
     };
   }
 
   const capCredits = creditsFromCents(row.monthly_cap_cents);
   const cap = microusdFromCredits(capCredits);
-  const spent = toNumber(row.spent_microusd);
   const threshold = row.alert_threshold_pct ?? 80;
 
   return {
@@ -143,20 +171,79 @@ export async function readSpendState(
     usedPct: Math.round((spent / cap) * 100),
     overCap: spent >= cap,
     overThreshold: spent >= (cap * threshold) / 100,
+    ceiling,
+  };
+}
+
+function readCeiling(row: LimitAndSpendRow, spent: number): SpendCeiling | null {
+  if (!row.governed || row.ceiling_microusd === null || row.billing_state === null) return null;
+  const ceiling = toNumber(row.ceiling_microusd);
+  return {
+    ceilingCredits: creditsFromMicrousd(ceiling),
+    source: row.ceiling_source,
+    billingState: row.billing_state,
+    usedPct: ceiling > 0 ? Math.round((spent / ceiling) * 100) : null,
+  };
+}
+
+const SPEND_UNAVAILABLE: SpendDecision = {
+  allowed: false,
+  code: 'unavailable',
+  reason:
+    'Workspace spending could not be checked, so no model request was sent. Try again shortly.',
+  state: null,
+};
+
+function decide(state: SpendState): SpendDecision {
+  if (state.ceiling?.billingState === 'suspended') {
+    return {
+      allowed: false,
+      code: 'billing_restricted',
+      reason:
+        "This workspace's managed usage is paused because of its billing status. Chats, files and settings stay available; a workspace owner can contact support to restore it.",
+      state,
+    };
+  }
+  if (state.configured && state.enforcement === 'block' && state.overCap) {
+    return {
+      allowed: false,
+      code: 'over_cap',
+      reason:
+        'This workspace has reached its monthly spend limit. An owner or admin can raise it, or wait until the limit resets at the start of next month.',
+      state,
+    };
+  }
+  if (state.ceiling && state.spentCredits >= state.ceiling.ceilingCredits) {
+    return {
+      allowed: false,
+      code: 'over_cap',
+      reason:
+        'This workspace has reached its spending limit for this month. A workspace owner can contact support to raise it, or it resets at the start of next month.',
+      state,
+    };
+  }
+  return {
+    allowed: true,
+    code: state.configured || state.ceiling ? 'allowed' : 'ungoverned',
+    reason: 'Within the workspace spend limit.',
+    state,
   };
 }
 
 /**
- * Decides whether a managed turn may run against the workspace budget.
+ * Decides whether a managed turn may run against the workspace budget, before
+ * any model is chosen.
  *
- * Only `block` refuses. `off` and `notify` always allow, `notify` exists so a
- * finance owner can watch a budget before deciding to enforce it, and turning
- * it into a refusal would be the opposite of what they asked for.
+ * The binding check is the reservation itself: 0436 admits every reservation
+ * and provider step under an organization lock against the ceiling, counting
+ * holds and spend. This earlier answer turns away a turn that cannot be
+ * admitted anyway, with a reason a person can act on. `notify` and `off`
+ * customer limits never refuse; a suspended organization and one at its
+ * ceiling are refused.
  *
- * Ungoverned when the state cannot be read. A billing lookup failing is an
- * infrastructure fault, not an administrator's decision, and refusing every
- * member's work because the spend table blipped would be a worse outcome than
- * briefly overshooting a cap.
+ * When the state cannot be read the turn is refused. A turn that cannot be
+ * shown to be within budget must not start spending; the reservation would
+ * fail on the same database anyway.
  */
 export async function evaluateSpendLimit(
   organizationId: string | null,
@@ -174,37 +261,36 @@ export async function evaluateSpendLimit(
   } catch (error) {
     logger.error(
       { error, organizationId },
-      '[spend-limit] state unavailable; request treated as ungoverned',
+      '[spend-limit] state unavailable; request refused until it can be read',
     );
-    return UNGOVERNED;
+    return SPEND_UNAVAILABLE;
   }
 
-  const decision: SpendDecision =
-    state.configured && state.enforcement === 'block' && state.overCap
-      ? {
-          allowed: false,
-          code: 'over_cap',
-          reason:
-            'This workspace has reached its monthly spend limit. An owner or admin can raise it, or wait until the limit resets at the start of next month.',
-          state,
-        }
-      : {
-          allowed: true,
-          code: state.configured ? 'allowed' : 'ungoverned',
-          reason: 'Within the workspace spend limit.',
-          state,
-        };
-
-  cache.set(organizationId, { expiresAt: now + SPEND_CACHE_TTL_MS, decision });
-  await announceSpendCrossing(organizationId, state);
+  const decision = decide(state);
+  if (decision.allowed) {
+    cache.set(organizationId, { expiresAt: now + SPEND_CACHE_TTL_MS, decision });
+  }
+  await announceSpendCrossing(organizationId, state, options.db);
   return decision;
 }
 
-async function announceSpendCrossing(organizationId: string, state: SpendState): Promise<void> {
+async function announceSpendCrossing(
+  organizationId: string,
+  state: SpendState,
+  db?: DatabaseAdapter,
+): Promise<void> {
   try {
-    await dispatchSpendAlertIfDue(organizationId, state);
+    await dispatchSpendAlertIfDue(organizationId, state, db);
   } catch (error) {
     logger.error({ error, organizationId }, '[spend-limit] crossing could not be announced');
+  }
+  try {
+    await announceSpendCeilingCrossings(organizationId, db);
+  } catch (error) {
+    logger.error(
+      { error, organizationId },
+      '[spend-limit] ceiling crossing could not be announced',
+    );
   }
 }
 

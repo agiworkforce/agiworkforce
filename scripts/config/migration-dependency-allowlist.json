@@ -30,6 +30,11 @@
       "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts",
       "migration": 434,
       "reason": "Live voice starts are admitted against the plan concurrency ceiling through live_voice_admissions. Apply 0434 before this code reaches production, or every voice session start fails closed with billing unavailable."
+    },
+    {
+      "file": "apps/web/lib/services/spend-alert-service.ts",
+      "migration": 436,
+      "reason": "Announces the organization spend ceiling crossings 0436's reservation hook records in organization_spend_ceiling_alerts. Apply 0436 before this code reaches production; until then the claim query fails inside its own try in announceSpendCrossing and nothing else in the turn depends on it."
     }
   ]
 }

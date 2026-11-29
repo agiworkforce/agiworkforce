@@ -256,7 +256,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/web/lib/services/managed-usage-request-service.test.ts`: By file name: reservation and refusal behaviour. Contents not read.
 - `apps/web/lib/services/tier-unit-quota-service.test.ts`: By file name: unit quotas. Contents not read.
 - `apps/web/lib/services/__tests__/spend-limit-service.test.ts`: By file name: workspace and personal spend limit. Contents not read.
-- `apps/web/lib/services/__tests__/managed-usage-request-service.spend-cap.test.ts`: By file name: the policy spend cap at reservation. Contents not read.
+- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)
 - `apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.test.ts`: Includes a check of the Retry-After value 30 (line 55); the rest not read.
 - `apps/web/lib/__tests__/rate-limit.test.ts`: By file name: rate limit behaviour. Contents not read.
 - `apps/web/db/neon/personal-spend-limit-migration.test.ts`: By file name: the personal limit migration. Contents not read.
