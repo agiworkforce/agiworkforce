@@ -51,9 +51,9 @@ describe('a pinned gateway route is held to its region on the wire', () => {
   it('sends OpenRouter the pinned endpoints with fallbacks off, beside the price ceiling', () => {
     openRouterRoute.upstreamPin = { region: 'us', endpoints: ['baseten/us'], ...PIN_SOURCE };
     const chatRequest = toCanonicalChatRequest(processed(openRouterRoute.modelKey, 'openrouter'));
-    const routing = chatRequest.metadata?.openRouterProviderRouting as Record<string, unknown>;
-    expect(routing.order).toEqual(['baseten/us']);
-    expect(routing.allowFallbacks).toBe(false);
+    const routing = chatRequest.metadata?.['openRouterProviderRouting'] as Record<string, unknown>;
+    expect(routing['order']).toEqual(['baseten/us']);
+    expect(routing['allowFallbacks']).toBe(false);
   });
 
   it('sends Vercel the inference region, and the hosts when the pin names them', () => {
@@ -71,7 +71,7 @@ describe('a pinned gateway route is held to its region on the wire', () => {
 
     vercelRoute.upstreamPin = { region: 'us', endpoints: ['baseten'], ...PIN_SOURCE };
     const withHosts = toCanonicalChatRequest(processed(vercelRoute.modelKey, 'vercel_gateway'));
-    expect(withHosts.metadata?.vercelGatewayProviderOptions).toEqual({
+    expect(withHosts.metadata?.['vercelGatewayProviderOptions']).toEqual({
       inferenceRegion: { scope: 'zone', geoRegion: 'us' },
       only: ['baseten'],
     });
@@ -79,7 +79,7 @@ describe('a pinned gateway route is held to its region on the wire', () => {
 
   it('sends nothing for a route with no pin', () => {
     const chatRequest = toCanonicalChatRequest(processed(vercelRoute.modelKey, 'vercel_gateway'));
-    expect(chatRequest.metadata?.vercelGatewayProviderOptions).toBeUndefined();
+    expect(chatRequest.metadata?.['vercelGatewayProviderOptions']).toBeUndefined();
   });
 
   it('pins the route it dispatches, by id', () => {
