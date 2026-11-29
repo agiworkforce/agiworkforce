@@ -251,12 +251,18 @@
     "subprocessors": {
       "route": "/subprocessors",
       "slug": "subprocessors",
-      "current": "2026-11-21",
+      "current": "2026-11-29",
       "versions": [
+        {
+          "date": "2026-11-29",
+          "summary": "Perplexity no longer serves chat models on Cloud, so it is no longer listed among the Cloud model providers. It remains a subprocessor for one role: the backend for web search, which receives your search query.",
+          "status": "current",
+          "published": null
+        },
         {
           "date": "2026-11-21",
           "summary": "We clarify that the VS Code extension uses the local CLI for sessions on your provider key.",
-          "status": "current",
+          "status": "archived",
           "published": null
         },
         {

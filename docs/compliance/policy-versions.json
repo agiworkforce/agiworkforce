@@ -670,6 +670,53 @@
           "digest": "291cd691506fdbf8",
           "note": "Clarifies that VS Code invokes the local CLI for provider-key developer sessions. The recipients and processing purposes are unchanged.",
           "summary": "We clarify that the VS Code extension uses the local CLI for sessions on your provider key."
+        },
+        {
+          "date": "2026-11-29",
+          "digest": "983afb12a5e1dc7e",
+          "summary": "Perplexity no longer serves chat models on Cloud, so it is no longer listed among the Cloud model providers. It remains a subprocessor for one role: the backend for web search, which receives your search query.",
+          "note": "Perplexity no longer processes model requests; role narrowed to web search. No subprocessor was added and no recipient entity was removed; the Perplexity row stays. The provider id perplexity leaves the registry-provider set because every Perplexity chat model was retired (7930d13c95). Whether a subprocessor change notice is owed is pending the owner's legal review; there are no paying customers. This version needs human legal review before release.",
+          "subprocessorNames": [
+            "Cheaper Inference (operated by Keak)",
+            "Clerk",
+            "Cloudflare",
+            "E2B",
+            "Experiential Labs (operated by Resolute Labs AI, Inc.)",
+            "Expo",
+            "Fly.io",
+            "GitHub",
+            "Google (Places API)",
+            "Google (Play Android Publisher)",
+            "Google Analytics",
+            "Model providers (Cloud)",
+            "Neon",
+            "OpenAI (dictation and Voice Mode)",
+            "OpenRouter",
+            "OpenStreetMap Foundation (Nominatim)",
+            "Perplexity",
+            "Qwen (Alibaba) and Zhipu",
+            "Resend",
+            "Runway",
+            "Sentry",
+            "Stripe",
+            "Upstash",
+            "Vercel"
+          ],
+          "subprocessorProviders": [
+            "anthropic",
+            "cheaperinference",
+            "deepseek",
+            "experientiallabs",
+            "google",
+            "moonshot",
+            "open_router",
+            "openai",
+            "qwen",
+            "vercel_gateway",
+            "workers_ai",
+            "xai",
+            "zhipu"
+          ]
         }
       ]
     },
