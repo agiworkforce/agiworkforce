@@ -28,6 +28,10 @@ const LIVE_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live'))!;
 const BACKEND_MODEL = getModelMetadataById(getRoutingSlotModel('voice_live_backend'))!;
 
 const mocks = vi.hoisted(() => ({
+  admit: vi.fn(
+    async (..._args: unknown[]) => ({ admitted: true, limit: 3 }) as Record<string, unknown>,
+  ),
+  releaseAdmission: vi.fn(async (..._args: unknown[]) => undefined),
   scheduleCheck: vi.fn(async (..._args: unknown[]) => undefined),
   scheduleFinish: vi.fn(async (..._args: unknown[]) => undefined),
   endProvider: vi.fn(async (..._args: unknown[]) => ({
@@ -148,6 +152,11 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
 vi.mock('./lib/voice-session-budget', async (importOriginal) => ({
   ...(await importOriginal<ScanModule2>()),
   assessVoiceBudget: (...args: unknown[]) => mocks.assess(...args),
+}));
+vi.mock('./lib/voice-session-admission', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  admitLiveVoiceSession: (...args: unknown[]) => mocks.admit(...args),
+  releaseLiveVoiceAdmission: (...args: unknown[]) => mocks.releaseAdmission(...args),
 }));
 vi.mock('./lib/voice-session-schedule', () => ({
   scheduleVoiceFundingCheck: (...args: unknown[]) => mocks.scheduleCheck(...args),
@@ -780,6 +789,53 @@ describe('POST /api/voice/live/sessions', () => {
     );
     expect(offeredTools.length).toBeGreaterThan(0);
     expect(JSON.parse(String(insert?.[1]?.[10]))).toEqual(offeredTools);
+  });
+
+  it('refuses a start past the plan concurrency ceiling before reserving or opening anything', async () => {
+    mocks.admit.mockResolvedValueOnce({ admitted: false, limit: 1, active: 1 });
+
+    const response = await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID }));
+
+    expect(response.status).toBe(429);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe('concurrent_voice_limit_reached');
+    expect(mocks.reserve).not.toHaveBeenCalled();
+    expect(mocks.grantFree).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('frees the admission of a start whose session could not be recorded', async () => {
+    mocks.fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({ session: { id: 'live_4' }, transport: { type: 'webrtc', sdp: 'answer' } }),
+        { status: 201 },
+      ),
+    );
+    mocks.userScopedDb.mockResolvedValue({
+      db: {
+        query: async (sql: string) => (sql.includes('to_regclass') ? [{ ready: true }] : []),
+      },
+      userId: 'user-1',
+      organizationId: null,
+    });
+
+    const response = await POST(request({ sdp: OFFER, conversationId: 'conv-1' }));
+
+    expect(response.status).toBe(503);
+    expect(mocks.admit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        conversationId: 'conv-1',
+        planTier: expect.any(String),
+      }),
+    );
+    expect(mocks.releaseAdmission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        voiceSessionId: (mocks.admit.mock.calls.at(-1)![0] as { voiceSessionId: string })
+          .voiceSessionId,
+      }),
+    );
   });
 
   it('refuses a session the store could not record and charges nothing for it', async () => {
