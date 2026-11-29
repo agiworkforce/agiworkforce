@@ -9,10 +9,12 @@ const savedVideoModel = vi.hoisted(() => ({ id: null as string | null }));
 const videoRequestScreen = vi.hoisted(() => ({
   screen: vi.fn(async () => ({ allowed: true, classifierModel: 'fixture-classifier' })),
 }));
-vi.mock('@/lib/moderation/image-request-classifier', () => ({
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
   screenImageRequest: (...args: unknown[]) => videoRequestScreen.screen(...(args as [])),
 }));
-vi.mock('@/lib/services/user-routing-preferences', () => ({
+vi.mock('@/lib/services/user-routing-preferences', async (importOriginal) => ({
+  ...(await importOriginal<UserRoutingPreferencesModule>()),
   resolveUserMediaModelPreferences: async () => ({
     imageModel: null,
     videoModel: savedVideoModel.id,
@@ -344,6 +346,9 @@ import {
   type ModelMetadata,
 } from '@agiworkforce/types';
 import { MANAGED_COMPUTE_PRIVATE_BETA_ENV } from '@/lib/managed-compute-gate';
+
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
+type UserRoutingPreferencesModule = typeof import('@/lib/services/user-routing-preferences');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CorsModule = typeof import('@/lib/cors');

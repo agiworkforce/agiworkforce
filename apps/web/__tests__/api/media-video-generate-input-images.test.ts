@@ -8,7 +8,8 @@ type ScanModule3 = typeof import('@/lib/services/managed-usage-request-service')
 const videoRequestScreen = vi.hoisted(() => ({
   screen: vi.fn(async () => ({ allowed: true, classifierModel: 'fixture-classifier' })),
 }));
-vi.mock('@/lib/moderation/image-request-classifier', () => ({
+vi.mock('@/lib/moderation/image-request-classifier', async (importOriginal) => ({
+  ...(await importOriginal<ImageRequestClassifierModule>()),
   screenImageRequest: (...args: unknown[]) => videoRequestScreen.screen(...(args as [])),
 }));
 vi.mock('server-only', () => ({}));
@@ -337,6 +338,8 @@ import { POST } from '@/app/api/media/video/generate/route';
 import { getModels, isExecutableVideoModel, type ModelMetadata } from '@agiworkforce/types';
 import { managedMediaVideoInputImageLimit } from '@agiworkforce/cloud-contracts';
 import { MANAGED_COMPUTE_PRIVATE_BETA_ENV } from '@/lib/managed-compute-gate';
+
+type ImageRequestClassifierModule = typeof import('@/lib/moderation/image-request-classifier');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type LoggerModule = typeof import('@/lib/logger');
 type CorsModule = typeof import('@/lib/cors');
