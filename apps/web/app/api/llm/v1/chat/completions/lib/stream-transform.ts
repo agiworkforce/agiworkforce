@@ -285,11 +285,33 @@ export async function settleStreamBilling(input: {
   let providerCostMicrousd: number;
   let billedCostMicrousd: number;
   let costSource: 'provider_reported' | 'estimated';
+  // A turn that failed after the provider produced tokens is not charged, but
+  // the provider billed them: that spend is recorded as absorbed cost of goods.
+  let absorbedProviderCostMicrousd = 0;
 
   if (billedOutcome === 'failed') {
     providerCostMicrousd = 0;
     billedCostMicrousd = 0;
     costSource = 'estimated';
+    if (totalTokens > 0) {
+      absorbedProviderCostMicrousd =
+        LLMCostCalculator.calculateCostMicrousd(
+          provider,
+          model,
+          {
+            promptTokens: usage.inputTokens,
+            completionTokens: usage.outputTokens,
+            totalTokens,
+            reasoningTokens: usage.reasoningOutputTokens || undefined,
+            cacheReadInputTokens: usage.cacheReadInputTokens || undefined,
+            cacheCreationInputTokens: usage.cacheCreationInputTokens || undefined,
+            cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens || undefined,
+            speed: usage.speed,
+          },
+          undefined,
+          buildServingRouteId(provider, model),
+        ) + serverTools.providerMicrousd;
+    }
   } else if (totalTokens > 0) {
     const tokenUsage = {
       promptTokens: usage.inputTokens,
@@ -338,6 +360,12 @@ export async function settleStreamBilling(input: {
       attempt,
       actualCostMicrousd: billedCostMicrousd,
       providerCostMicrousd,
+      ...(absorbedProviderCostMicrousd > 0
+        ? {
+            absorbedProviderCostMicrousd,
+            absorbedReason: 'provider_failed_after_output',
+          }
+        : {}),
       usage: {
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
@@ -736,10 +764,11 @@ export async function buildAdapterStreamResponse(
             userId,
             provider: providerUsed,
             model: modelUsed,
-            usage: streamBillingUsage(
-              request.signal.aborted ? stoppedUsage() : usage,
-              streamStartedAt,
-            ),
+            // The provider reports counts only as its stream ends, so a stream
+            // that threw stands in the prompt estimate and the text that
+            // arrived: a stopped turn is billed on it, a failed one records it
+            // as absorbed spend.
+            usage: streamBillingUsage(stoppedUsage(), streamStartedAt),
             outcome: 'failed',
             errorClass: classifyError(streamError).category,
             ...(request.signal.aborted ? { cancelled: true } : {}),
@@ -840,7 +869,10 @@ export async function buildAdapterStreamResponse(
           userId,
           provider: providerUsed,
           model: modelUsed,
-          usage: streamBillingUsage(usage, streamStartedAt),
+          usage: streamBillingUsage(
+            assembler.lastError === null ? usage : stoppedUsage(),
+            streamStartedAt,
+          ),
           outcome: assembler.lastError === null ? 'completed' : 'failed',
           errorClass: lastErrorCode,
           ...(firstTokenTimestampMs !== null ? { latencyMs: firstTokenTimestampMs } : {}),
