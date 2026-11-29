@@ -112,10 +112,13 @@ function formatChartValue(value: ChartCellValue | undefined): string {
 }
 
 /** Hover text for one plotted point: the category, then the value. */
-export function chartHoverText(label: unknown, value: unknown): string {
+export function chartHoverText(
+  label: unknown,
+  value: unknown,
+  formatValue: (value: number) => string = (number) => number.toLocaleString(),
+): string {
   const category = label == null || label === '' ? 'Value' : String(label);
-  const shown =
-    typeof value === 'number' ? value.toLocaleString() : value == null ? '' : String(value);
+  const shown = typeof value === 'number' ? formatValue(value) : value == null ? '' : String(value);
   return shown ? `${category}: ${shown}` : category;
 }
 

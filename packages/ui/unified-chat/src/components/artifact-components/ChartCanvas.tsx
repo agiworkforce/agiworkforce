@@ -40,12 +40,102 @@ const TOOLTIP_RADIUS_PX = 8;
 const DEFAULT_SERIES_KEY = 'value';
 const SCATTER_X_KEY = 'x';
 const SCATTER_Y_KEY = 'y';
+/** Up to this many categories every one gets a label; above it recharts thins them. */
+const CATEGORY_LABEL_ALL_MAX = 12;
+const CATEGORY_LABEL_MAX_LINES = 2;
+const CATEGORY_LABEL_LINE_HEIGHT_PX = 14;
+const CATEGORY_LABEL_CHAR_WIDTH_EM = 0.6;
+const WRAPPED_X_AXIS_HEIGHT_PX = 40;
+const ELLIPSIS = '\u2026';
+
+/** Word-wraps a category name into at most `maxLines` lines of `maxChars`, ending the last line
+ *  with an ellipsis when it does not fit. The full name stays in the tick's <title>. */
+export function wrapCategoryLabel(label: string, maxChars: number, maxLines: number): string[] {
+  const limit = Math.max(1, Math.floor(maxChars));
+  const lines: string[] = [];
+  let current = '';
+  for (const word of label.split(/\s+/).filter(Boolean)) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= limit || !current) {
+      current = candidate;
+      continue;
+    }
+    lines.push(current);
+    current = word;
+  }
+  if (current) lines.push(current);
+  const kept = lines
+    .slice(0, maxLines)
+    .map((line) =>
+      line.length > limit ? `${line.slice(0, Math.max(1, limit - 1))}${ELLIPSIS}` : line,
+    );
+  if (lines.length > maxLines) {
+    const last = kept[maxLines - 1]!;
+    kept[maxLines - 1] =
+      `${last.slice(0, Math.max(1, limit - 1)).replace(new RegExp(`${ELLIPSIS}$`), '')}${ELLIPSIS}`;
+  }
+  return kept;
+}
+
+function CategoryTick({
+  x,
+  y,
+  width,
+  visibleTicksCount,
+  payload,
+  fill,
+}: {
+  x?: number;
+  y?: number;
+  width?: number;
+  visibleTicksCount?: number;
+  payload?: { value?: unknown };
+  fill: string;
+}) {
+  const label = String(payload?.value ?? '');
+  const band = (width ?? 0) / Math.max(1, visibleTicksCount ?? 1);
+  const lines = wrapCategoryLabel(
+    label,
+    band / (AXIS_FONT_SIZE_PX * CATEGORY_LABEL_CHAR_WIDTH_EM),
+    CATEGORY_LABEL_MAX_LINES,
+  );
+  // A shortened name keeps the whole one as the tick's hover title; a name shown in full needs none.
+  const shortened = lines.join(' ') !== label.trim().split(/\s+/).join(' ');
+  return (
+    <g transform={`translate(${x ?? 0},${y ?? 0})`} data-chart-category-tick="">
+      {shortened ? <title>{label}</title> : null}
+      <text
+        className="recharts-cartesian-axis-tick-value"
+        textAnchor="middle"
+        fill={fill}
+        fontSize={AXIS_FONT_SIZE_PX}
+      >
+        {lines.length === 1 ? (
+          <tspan x={0} dy={AXIS_FONT_SIZE_PX}>
+            {lines[0]}
+          </tspan>
+        ) : (
+          lines.map((line, index) => (
+            <tspan
+              key={index}
+              x={0}
+              dy={index === 0 ? AXIS_FONT_SIZE_PX : CATEGORY_LABEL_LINE_HEIGHT_PX}
+            >
+              {index < lines.length - 1 ? `${line} ` : line}
+            </tspan>
+          ))
+        )}
+      </text>
+    </g>
+  );
+}
 
 function ChartHover({
   active,
   label,
   payload,
   chrome,
+  formatValue,
 }: {
   active?: boolean;
   label?: string | number;
@@ -55,6 +145,7 @@ function ChartHover({
     dataKey?: string | number;
   }>;
   chrome: ChartChrome;
+  formatValue?: (value: number) => string;
 }) {
   if (!active || !payload?.length) return null;
   return (
@@ -64,10 +155,14 @@ function ChartHover({
       style={{ backgroundColor: chrome.surface, borderColor: chrome.border, color: chrome.text }}
     >
       {payload.length === 1
-        ? chartHoverText(label, payload[0]?.value)
+        ? chartHoverText(label, payload[0]?.value, formatValue)
         : payload.map((entry, index) => (
             <p key={entry.dataKey ?? index}>
-              {chartHoverText(`${label ?? ''} · ${entry.name ?? entry.dataKey ?? ''}`, entry.value)}
+              {chartHoverText(
+                `${label ?? ''} · ${entry.name ?? entry.dataKey ?? ''}`,
+                entry.value,
+                formatValue,
+              )}
             </p>
           ))}
     </div>
@@ -79,9 +174,17 @@ export interface ChartCanvasProps {
   palette: readonly string[];
   chrome: ChartChrome;
   animate: boolean;
+  /** Formats hover values; a surface passes its own rule so hover matches its other figures. */
+  formatValue?: (value: number) => string;
 }
 
-export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCanvasProps) {
+export default function ChartCanvas({
+  spec,
+  palette,
+  chrome,
+  animate,
+  formatValue,
+}: ChartCanvasProps) {
   const { kind, rows, xKey, series, showLegend } = spec;
   const lineDomain =
     kind === 'line'
@@ -102,6 +205,16 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
     override ?? palette[index % palette.length]!;
 
   const axisTick = { fill: chrome.axis, fontSize: AXIS_FONT_SIZE_PX };
+  const labelEveryCategory = kind === 'bar' && rows.length <= CATEGORY_LABEL_ALL_MAX;
+  const categoryAxis = labelEveryCategory
+    ? { interval: 0 as const, tick: <CategoryTick fill={chrome.axis} /> }
+    : { tick: axisTick };
+  const categoryAxisHeight = (labeled: boolean) =>
+    labeled
+      ? LABELED_X_AXIS_HEIGHT_PX + (labelEveryCategory ? CATEGORY_LABEL_LINE_HEIGHT_PX : 0)
+      : labelEveryCategory
+        ? WRAPPED_X_AXIS_HEIGHT_PX
+        : undefined;
   const xLabel = spec.xLabel
     ? {
         value: spec.xLabel,
@@ -121,6 +234,12 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
     },
     labelStyle: { color: chrome.label },
     itemStyle: { color: chrome.text },
+    ...(formatValue
+      ? {
+          formatter: (value: unknown) =>
+            typeof value === 'number' ? formatValue(value) : String(value ?? ''),
+        }
+      : {}),
   };
   const legendStyle = { color: chrome.label, fontSize: AXIS_FONT_SIZE_PX };
   const shareLabel = ({ x, y, textAnchor, percent }: PieLabelRenderProps) => (
@@ -143,11 +262,11 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
         <CartesianGrid vertical={false} stroke={chrome.grid} />
         <XAxis
           dataKey={xKey}
-          tick={axisTick}
+          {...categoryAxis}
           tickLine={false}
           stroke={chrome.grid}
           label={xLabel}
-          height={xLabel ? LABELED_X_AXIS_HEIGHT_PX : undefined}
+          height={categoryAxisHeight(Boolean(xLabel))}
         />
         <YAxis
           tick={axisTick}
@@ -159,7 +278,7 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
         />
         <Tooltip
           {...tooltipStyles}
-          content={<ChartHover chrome={chrome} />}
+          content={<ChartHover chrome={chrome} formatValue={formatValue} />}
           cursor={{ fill: chrome.hover }}
         />
         {showLegend && <Legend wrapperStyle={legendStyle} />}
@@ -193,7 +312,10 @@ export default function ChartCanvas({ spec, palette, chrome, animate }: ChartCan
           domain={lineDomain?.domain ?? [0, 'auto']}
           allowDecimals={lineDomain?.allowDecimals ?? false}
         />
-        <Tooltip {...tooltipStyles} content={<ChartHover chrome={chrome} />} />
+        <Tooltip
+          {...tooltipStyles}
+          content={<ChartHover chrome={chrome} formatValue={formatValue} />}
+        />
         {showLegend && <Legend wrapperStyle={legendStyle} />}
         {series.map((entry, index) => (
           <Line

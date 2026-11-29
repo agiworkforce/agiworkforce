@@ -75,6 +75,7 @@ export function AnswerUiChart({
           spec={spec}
           height={ANSWER_UI_CHART_HEIGHT_PX}
           resetKey={resetKey}
+          formatValue={formatAnswerUiNumber}
           loadingLabel={CHART_LOADING_LABEL}
           fallback={
             <p className="flex h-full items-center justify-center px-4 text-center text-sm text-[color:var(--chat-text-secondary)]">
