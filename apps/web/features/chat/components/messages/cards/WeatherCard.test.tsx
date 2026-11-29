@@ -62,7 +62,11 @@ async function chicagoCard(args: Record<string, unknown>): Promise<InteractiveCa
   }) as unknown as typeof fetch;
   const outcome = await executeWeatherTool(
     { location: 'Chicago, Illinois', ...args },
-    { toolCallId: 'weather', env: {} as NodeJS.ProcessEnv, fetchImpl },
+    {
+      toolCallId: 'weather',
+      env: { OPEN_METEO_API_KEY: 'k-test' } as unknown as NodeJS.ProcessEnv,
+      fetchImpl,
+    },
   );
   if (!outcome.ok) throw new Error(outcome.content);
   return outcome.card;
@@ -124,8 +128,10 @@ describe('WeatherCard', () => {
     expect(iconsIn(card)[0]).toBe('partly-cloudy');
     expect(screen.queryByRole('list', { name: WEATHER_DAYS_LABEL })).toBeNull();
 
-    const source = within(card).getByText(/^Forecast from Open-Meteo/);
-    expect(source.textContent).toBe(
+    const licence = within(card).getByRole('link', { name: 'Open-Meteo' });
+    expect(licence.getAttribute('href')).toBe('https://open-meteo.com/en/license');
+    expect(licence.getAttribute('rel')).toContain('noopener');
+    expect(licence.parentElement?.textContent).toBe(
       'Forecast from Open-Meteo, updated Nov 27, 2026, 11:30 AM CST.',
     );
     expect(card.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|local time/);

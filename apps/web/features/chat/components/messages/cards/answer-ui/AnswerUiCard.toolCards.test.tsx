@@ -75,7 +75,11 @@ describe('weather card', () => {
     }) as unknown as typeof fetch;
     const outcome = await executeWeatherTool(
       { location: 'Chicago, Illinois', days: 4, focus_dates: ['2026-11-28', '2026-11-29'] },
-      { toolCallId: 'weather', env: {} as NodeJS.ProcessEnv, fetchImpl },
+      {
+        toolCallId: 'weather',
+        env: { OPEN_METEO_API_KEY: 'k-test' } as unknown as NodeJS.ProcessEnv,
+        fetchImpl,
+      },
     );
     if (!outcome.ok) throw new Error(outcome.content);
 
@@ -94,8 +98,8 @@ describe('weather card', () => {
     expect(within(days!).getByText('Sun, Nov 29')).toBeTruthy();
     expect(screen.queryByTestId('answer-ui-disclosure')).toBeNull();
     expect(
-      await screen.findByText('Forecast from Open-Meteo, updated Nov 26, 2026, 11:15 PM CST.'),
-    ).toBeTruthy();
+      (await screen.findByRole('link', { name: 'Open-Meteo' })).parentElement?.textContent,
+    ).toBe('Forecast from Open-Meteo, updated Nov 26, 2026, 11:15 PM CST.');
   });
 });
 

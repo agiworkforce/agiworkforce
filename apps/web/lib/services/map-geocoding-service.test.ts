@@ -272,6 +272,12 @@ describe('the geocoder endpoint', () => {
     },
   );
 
+  it('refuses the public Nominatim server on a production deployment, even when it is named', () => {
+    const publicServer = 'https://nominatim.openstreetmap.org/search';
+    expect(geocoderEndpoint({ ...production, [MAP_GEOCODER_URL_ENV]: publicServer })).toBeNull();
+    expect(geocoderEndpoint({ [MAP_GEOCODER_URL_ENV]: publicServer })).toBe(publicServer);
+  });
+
   it('sends the lookup to the configured endpoint', async () => {
     vi.stubEnv(MAP_GEOCODER_URL_ENV, own);
     stubGeocoder(() => [CHICAGO]);

@@ -25,9 +25,12 @@ const GEOCODE_TIMEOUT_MS = 4_000;
 
 export const OSM_ATTRIBUTION = '© OpenStreetMap contributors';
 
+const PUBLIC_NOMINATIM_HOST = /(^|\.)nominatim\.openstreetmap\.org$/iu;
+
 /**
  * The search endpoint to geocode with, or null when this deployment has none it
- * may use: a production deployment without a valid AGI_MAP_GEOCODER_URL.
+ * may use: a production deployment without a valid AGI_MAP_GEOCODER_URL, or one
+ * that names the public Nominatim server, which no production app may rely on.
  */
 export function geocoderEndpoint(env: EnvironmentSource = process.env): string | null {
   const production = isProductionRuntime(env);
@@ -36,6 +39,13 @@ export function geocoderEndpoint(env: EnvironmentSource = process.env): string |
   if (!configured) return fallback;
   try {
     const url = new URL(configured);
+    if (production && PUBLIC_NOMINATIM_HOST.test(url.hostname)) {
+      logger.error(
+        { env: MAP_GEOCODER_URL_ENV },
+        '[maps] the public Nominatim server may not serve a production app',
+      );
+      return null;
+    }
     if (url.protocol === 'https:' && !url.username && !url.password) return url.toString();
   } catch {
     // Reported below with the other unusable values.
@@ -44,7 +54,8 @@ export function geocoderEndpoint(env: EnvironmentSource = process.env): string |
   return fallback;
 }
 
-function userAgent(): string {
+/** The identifying User-Agent that OpenStreetMap and MET Norway both require of an app. */
+export function outboundUserAgent(): string {
   const contact = process.env['AGI_MAP_GEOCODER_CONTACT']?.trim();
   return `AGIWorkforce/1.0 (${contact && contact.length <= 120 ? contact : SITE_URL})`;
 }
@@ -53,6 +64,8 @@ interface NominatimResult {
   lat: string;
   lon: string;
   display_name: string;
+  name?: string;
+  address?: { state?: string; country?: string; country_code?: string };
   importance?: number;
   category?: string;
   class?: string;
@@ -146,7 +159,7 @@ async function geocodeOne(
 
   const response = await fetch(url, {
     signal,
-    headers: { 'User-Agent': userAgent(), Accept: 'application/json' },
+    headers: { 'User-Agent': outboundUserAgent(), Accept: 'application/json' },
     next: { revalidate: 86_400 },
   });
   if (!response.ok) return null;
@@ -299,4 +312,55 @@ export async function resolveMapView(
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export interface GeocodedPlaceName {
+  /** The place's own name, such as "Chicago". */
+  name: string;
+  /** Its state or country, such as "Illinois". */
+  region?: string;
+  countryCode?: string;
+  latitude: number;
+  longitude: number;
+}
+
+/**
+ * One place name to coordinates for tools that need only a point, such as the
+ * forecast. Null when this deployment has no geocoder it may use, or no match.
+ */
+export async function geocodePlaceName(
+  query: string,
+  signal: AbortSignal,
+  env: EnvironmentSource = process.env,
+): Promise<GeocodedPlaceName | null> {
+  const endpoint = geocoderEndpoint(env);
+  if (!endpoint) return null;
+  const url = new URL(endpoint);
+  url.searchParams.set('q', query);
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('limit', '5');
+  url.searchParams.set('addressdetails', '1');
+  const response = await fetch(url, {
+    signal,
+    headers: { 'User-Agent': outboundUserAgent(), Accept: 'application/json' },
+    next: { revalidate: 86_400 },
+  });
+  if (!response.ok) throw new Error(`geocoder returned ${response.status}`);
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload)) return null;
+  const first = pickBestResult(payload.filter(isUsableResult));
+  if (!first) return null;
+  const latitude = finiteNumber(first.lat);
+  const longitude = finiteNumber(first.lon);
+  if (latitude === null || longitude === null) return null;
+  if (Math.abs(latitude) > 85.05112878 || Math.abs(longitude) > 180) return null;
+  const region = first.address?.state ?? first.address?.country;
+  const countryCode = first.address?.country_code?.toUpperCase();
+  return {
+    name: first.name?.trim() || first.display_name.split(',')[0]!.trim(),
+    ...(region ? { region } : {}),
+    ...(countryCode ? { countryCode } : {}),
+    latitude,
+    longitude,
+  };
 }
