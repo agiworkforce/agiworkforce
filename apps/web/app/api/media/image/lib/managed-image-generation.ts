@@ -3,6 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { NextResponse, after } from 'next/server';
 import {
+  MANAGED_MEDIA_MAX_IMAGES,
   ManagedMediaImageGenerationRequestSchema,
   supportsManagedMediaImageEdit,
 } from '@agiworkforce/cloud-contracts';
@@ -682,7 +683,14 @@ export async function generateManagedImage(
 
   annotateActiveSpan({ 'media.provider': provider, 'media.model': catalogModel.id });
 
-  const estimatedCostMicrousd = estimateImageCostMicrousd(provider, n, quality, catalogModel.id);
+  // An edit can carry a source image and references, so the reservation prices the most it may hold.
+  const estimatedCostMicrousd = estimateImageCostMicrousd(
+    provider,
+    n,
+    quality,
+    catalogModel.id,
+    operation === 'generate' ? 0 : MANAGED_MEDIA_MAX_IMAGES,
+  );
   let reservation: ManagedUsageRequestReservation;
   let sourceSurface: ManagedMediaSurface;
   let organizationId: string | null;
