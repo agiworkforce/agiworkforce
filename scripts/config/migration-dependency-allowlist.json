@@ -35,6 +35,21 @@
       "file": "apps/web/lib/services/spend-alert-service.ts",
       "migration": 436,
       "reason": "Announces the organization spend ceiling crossings 0436's reservation hook records in organization_spend_ceiling_alerts. Apply 0436 before this code reaches production; until then the claim query fails inside its own try in announceSpendCrossing and nothing else in the turn depends on it."
+    },
+    {
+      "file": "apps/web/lib/services/cogs-ledger-service.ts",
+      "migration": 441,
+      "reason": "Cost rows record who funded the spend in provider_cost_events.funding_class. Apply 0441 before this code reaches production; the deploy order applies 0426 onward in one db:migrate apply before code, or every cost-row write fails on the missing column."
+    },
+    {
+      "file": "apps/web/lib/services/free-trial-service.ts",
+      "migration": 440,
+      "reason": "Free usage reservations record their feature, funding class, tool cost and absorbed cost on free_daily_usage_reservations. Apply 0440 before this code reaches production, or every Free reservation write fails on the missing columns."
+    },
+    {
+      "file": "apps/web/lib/services/infrastructure-allocation-service.ts",
+      "migration": 440,
+      "reason": "Infrastructure allocation groups Free usage by free_daily_usage_reservations.feature. Apply 0440 before this code reaches production, or the allocation query fails on the missing column."
     }
   ]
 }
