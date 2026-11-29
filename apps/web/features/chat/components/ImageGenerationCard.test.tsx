@@ -717,6 +717,9 @@ describe('ImageGenerationCard lightbox', () => {
     const image = screen.getByAltText('A red fox reading a book');
     fireEvent.load(image);
 
+    expect(screen.getByRole('button', { name: 'Open image' }).className).toContain(
+      'conic-gradient',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Open image' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Image preview' });
