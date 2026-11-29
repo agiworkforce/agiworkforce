@@ -17991,6 +17991,9 @@
     "catalogVersionSold": [
       "apps/web/lib/services/plan-catalog-service.ts"
     ],
+    "catalogWithSyntheticModels": [
+      "packages/contracts/types/src/synthetic-catalog.ts"
+    ],
     "CATCH_UP_DAYS": [
       "apps/web/app/api/cron/reconcile-provider-costs/lib/provider-cost-reports.ts"
     ],
@@ -106605,6 +106608,9 @@
       "apps/desktop/src/stores/settings/voice.ts",
       "apps/desktop/src/stores/settingsStore.ts"
     ],
+    "PostPromoPrices": [
+      "apps/desktop/src-tauri/src/core/llm/models_config.rs"
+    ],
     "postPrReview": [
       "apps/web/lib/github-app.ts"
     ],
@@ -109518,6 +109524,9 @@
     ],
     "promoteProseEmailDraft": [
       "packages/ui/unified-chat/src/components/markdown/richBlocks.ts"
+    ],
+    "promotion_first_post_day": [
+      "apps/desktop/src-tauri/src/core/llm/models_config.rs"
     ],
     "PROMOTION_GATE_FILE": [
       "scripts/lib/eval-gate-policy.mjs"
@@ -117775,6 +117784,9 @@
     ],
     "RegistryTransport": [
       "apps/cli/src/features/plugins/registry.rs"
+    ],
+    "registryWithSyntheticModels": [
+      "packages/contracts/types/src/synthetic-catalog.ts"
     ],
     "regular_executable": [
       "crates/agiworkforce-worktree/src/snapshot.rs"
@@ -126378,6 +126390,9 @@
       "apps/web/lib/services/free-lane/plan.ts"
     ],
     "route_pricing": [
+      "crates/agiworkforce-model-registry/src/lib.rs"
+    ],
+    "route_pricing_at": [
       "crates/agiworkforce-model-registry/src/lib.rs"
     ],
     "ROUTE_RATE_LIMIT_POLICY": [
@@ -145967,6 +145982,9 @@
     "synthetic_lsp_stderr_requested": [
       "apps/cli/src/native_process_test_fixture.rs"
     ],
+    "SYNTHETIC_MODELS": [
+      "packages/contracts/types/src/synthetic-catalog.ts"
+    ],
     "SYNTHETIC_RETIRED_VIDEO_MODEL_ID": [
       "apps/mobile/test-utils/modelFixtures.ts"
     ],
@@ -145976,6 +145994,9 @@
       "packages/contracts/compliance/src/article50-marker.ts",
       "packages/contracts/compliance/src/index.ts",
       "packages/contracts/types/src/ai-act-provenance.ts"
+    ],
+    "SyntheticModelSpec": [
+      "packages/contracts/types/src/synthetic-catalog.ts"
     ],
     "sys": [
       "apps/desktop/src-tauri/src/lib.rs"

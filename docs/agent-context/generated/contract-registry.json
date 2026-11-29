@@ -134,6 +134,7 @@
     "surface-binding",
     "surface-capability-manifest",
     "sync",
+    "synthetic-catalog",
     "tauri",
     "time-focus",
     "tool-approval-policy",
