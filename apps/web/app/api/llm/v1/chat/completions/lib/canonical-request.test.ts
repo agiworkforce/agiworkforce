@@ -16,6 +16,7 @@ import {
   buildGoogleChatRequest,
   computeAnthropicCacheConfig,
   resolveWebOpenAIReasoningEffort,
+  openRouterPriceCeiling,
 } from './canonical-request';
 import type { ProcessedRequest } from './request-processor';
 
@@ -222,6 +223,34 @@ describe('toCanonicalChatRequest', () => {
     expect(chatRequest.metadata).toEqual({
       openRouterProviderRouting: {
         maxPrice: { prompt: sheet.inputPerMillion, completion: sheet.outputPerMillion },
+      },
+    });
+  });
+
+  it('caps an OpenRouter route at its post-promotion rate once the introductory price ends', () => {
+    const promoted = listCanonicalModels()
+      .flatMap((model) => getRoutePricingForModel(model.id))
+      .find(
+        (route) =>
+          isPricedOpenRouterRoute(route) && route.promoExpiresAt && route.postPromoPrices?.input,
+      );
+    if (!promoted?.promoExpiresAt || !promoted.postPromoPrices) {
+      throw new Error(
+        'Canonical request test needs an OpenRouter route with an introductory price',
+      );
+    }
+    const ends = Date.parse(promoted.promoExpiresAt);
+    expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends - 1))).toEqual({
+      openRouterProviderRouting: {
+        maxPrice: { prompt: promoted.inputPerMillion, completion: promoted.outputPerMillion },
+      },
+    });
+    expect(openRouterPriceCeiling(promoted.modelKey, new Date(ends))).toEqual({
+      openRouterProviderRouting: {
+        maxPrice: {
+          prompt: promoted.postPromoPrices.input,
+          completion: promoted.postPromoPrices.output,
+        },
       },
     });
   });
