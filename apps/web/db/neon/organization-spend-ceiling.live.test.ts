@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getOrganizationMonthToDateSpendCents } from '@/lib/services/cogs-ledger-service';
+import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 vi.mock('server-only', () => ({}));
 
@@ -111,6 +112,7 @@ async function actAs(tx: DatabaseAdapter, userId: string, organizationId: string
             set_config('request.jwt.claim.org_id', $2, true)`,
     [userId, organizationId ?? ''],
   );
+  await setPlanBreakerAllowance(tx);
 }
 
 async function race<T>(work: (tx: DatabaseAdapter, device: number) => Promise<T>): Promise<T[]> {

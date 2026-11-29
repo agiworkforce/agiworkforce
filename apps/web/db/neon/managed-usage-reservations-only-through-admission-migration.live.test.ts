@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 /**
  * 0432 against PostgreSQL, as the application role. The fixture database holds
@@ -39,6 +40,7 @@ async function asApplication(work: (tx: DatabaseAdapter) => Promise<void>): Prom
       );
       await tx.execute(`set local role app_rls`);
       await tx.execute(`select set_config('request.jwt.claim.sub', $1, true)`, [USER]);
+      await setPlanBreakerAllowance(tx);
       await work(tx);
       throw new RolledBack();
     }),
