@@ -104,6 +104,21 @@ export interface ComposerToggleState {
   } | null;
   agiWorkScope: AgiWorkComposerScope | null;
   deviceStepsEnabled?: boolean;
+  /**
+   * Image mode's model, shape and transparency. Held here, not in component
+   * state, so the first send of a new chat (which remounts the composer under
+   * the new conversation) keeps them; the pending bucket is adopted as a whole.
+   */
+  imageSettings?: ComposerImageSettings;
+}
+
+export interface ComposerImageSettings {
+  /** The model shown and sent; '' is Automatic, the server's choice. */
+  modelId: string;
+  /** The model the user picked, restored when a refresh briefly drops it. */
+  explicitModelId: string;
+  aspectRatio: 'auto' | ManagedMediaImageAspectRatio;
+  transparent: boolean;
 }
 
 export interface AgiWorkComposerScope {
