@@ -214,7 +214,7 @@ pub fn parse_paywall_body(body: &str) -> Option<PaywallNotice> {
     })
 }
 
-pub const MANAGED_USAGE_LIMIT_CODES: [&str; 11] = [
+pub const MANAGED_USAGE_LIMIT_CODES: [&str; 12] = [
     "free_trial_token_budget_reached",
     "free_trial_model_only",
     "free_trial_feature_unavailable",
@@ -228,6 +228,8 @@ pub const MANAGED_USAGE_LIMIT_CODES: [&str; 11] = [
     // An explicitly chosen model the usage left cannot cover; the server's
     // message names the lighter model it offers instead.
     "model_exceeds_remaining_usage",
+    // A paid plan whose billing period ended without renewing (743a53a914).
+    "billing_period_not_renewed",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
