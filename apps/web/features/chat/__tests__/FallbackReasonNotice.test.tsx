@@ -240,3 +240,28 @@ describe('provider-outage / credit-downgrade fallback reason reaches the streami
     expect(screen.queryByTestId('fallback-reason-notice')).toBeNull();
   });
 });
+
+describe('the reply names the reasoning effort that ran', () => {
+  const bubble = (metadata: Record<string, string>) => ({
+    id: 'assistant-effort',
+    role: 'assistant' as const,
+    content: 'answer',
+    timestamp: new Date('2026-08-01T00:00:00.000Z'),
+    isStreaming: false,
+    metadata: { model: SUBSTITUTED_MODEL, ...metadata },
+  });
+
+  it('says so when the turn ran below the picked effort', () => {
+    render(<MessageBubble message={bubble({ appliedEffort: 'high', requestedEffort: 'xhigh' })} />);
+
+    expect(screen.getByTestId('applied-effort-receipt').textContent).toBe(
+      'Ran at Deep, not Extended, for this short request.',
+    );
+  });
+
+  it('adds nothing when the turn ran at the picked effort', () => {
+    render(<MessageBubble message={bubble({ appliedEffort: 'xhigh' })} />);
+
+    expect(screen.queryByTestId('applied-effort-receipt')).toBeNull();
+  });
+});

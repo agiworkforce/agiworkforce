@@ -8,6 +8,7 @@ import { getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { toOtelAttributes } from '@/lib/cost-tracker';
 import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
+import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
@@ -968,6 +969,10 @@ export async function buildAdapterStreamResponse(
   }
   addFallbackReasonHeader(streamHeaders, processed);
   addModelEscalationHeaders(streamHeaders, processed);
+  addAppliedEffortHeaders(streamHeaders, {
+    appliedEffort: processed.llmRequest?.effort ?? null,
+    requestedEffort: processed.requestedEffort ?? null,
+  });
   addSecretRedactionNoticeHeader(streamHeaders, processed);
   addAttachmentTruncationHeader(streamHeaders, processed);
   addProjectSourcesHeader(streamHeaders, processed);

@@ -50,6 +50,7 @@ import {
   IMAGE_CARD_KIND,
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
+  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   PRODUCT_NAMES,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
@@ -3732,6 +3733,37 @@ export function handleCreditError(
   );
 }
 
+/** A named model, as opposed to Auto or a router alias that is allowed to choose for the person. */
+function userPickedModel(requestedModel: string): boolean {
+  return (
+    !isAutoModeModelId(requestedModel) && getModelRegistryFacts(requestedModel)?.isRouter !== true
+  );
+}
+
+function modelLabel(modelId: string): string {
+  return getModelMetadataById(modelId)?.name ?? modelId;
+}
+
+export function unaffordablePickResponse(
+  subscription: SubscriptionInfo | undefined,
+  input: { model: string; alternativeModel: string; resetsAt: string | null },
+): NextResponse {
+  const error = new ManagedUsageRequestError(
+    `Your plan usage left this period cannot cover ${modelLabel(input.model)} for this message. Switch to ${modelLabel(input.alternativeModel)}, add usage credits, or upgrade. Nothing was sent.`,
+    402,
+    MODEL_EXCEEDS_REMAINING_USAGE_CODE,
+  );
+  error.limitContext = { resetsAt: input.resetsAt, alternativeModel: input.alternativeModel };
+  return NextResponse.json(
+    createManagedUsageErrorBody(
+      error,
+      'insufficient_quota',
+      quotaRecoveryFor(error.code, subscription),
+    ),
+    { status: error.status },
+  );
+}
+
 function managedUsageErrorResponse(
   error: ManagedUsageRequestError,
   subscription?: SubscriptionInfo,
@@ -6954,6 +6986,18 @@ async function processAdmittedRequest(
           existingBalance,
         );
 
+        if (hasFallbackCredits && userPickedModel(requestedModel)) {
+          // The owner's rule: a model the person chose is never swapped for a
+          // cheaper one behind their back. They are told why and pick.
+          return {
+            ok: false,
+            response: unaffordablePickResponse(subscription, {
+              model: chatRequest.model,
+              alternativeModel: fallbackModel.model,
+              resetsAt: toIsoTimestamp(existingBalance?.period_end),
+            }),
+          };
+        }
         if (hasFallbackCredits) {
           usedFallback = true;
           fallbackReason = 'insufficient_credits';

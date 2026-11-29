@@ -80,6 +80,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 });
 
 import { runToolLoop, type ToolLoopProviderExecutor } from './tool-loop';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
 const SANDBOX_OWNER = 'user-sandbox-owner';
 import type { ProcessedRequest } from './request-processor';
@@ -1022,6 +1023,103 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
 
     expect(order).toEqual(['reserve:provider:1', 'provider:1', 'reserve:provider:2', 'provider:2']);
     expect(processed.managedUsage.estimatedCostCents).toBe(12);
+  });
+
+  function paidProcessed(): ProcessedRequest {
+    const processed = makeProcessed();
+    processed.provider = 'openai';
+    processed.chatRequest.model = PAID_OPENAI_MODEL;
+    processed.llmRequest.model = PAID_OPENAI_MODEL;
+    processed.subscriptionTier = 'pro';
+    processed.managedUsage = {
+      db: {} as never,
+      userId: 'user-1',
+      idempotencyKey: 'managed-paid-turn-limit',
+      requestHash: 'b'.repeat(64),
+      leaseToken: 'lease-paid-limit',
+      estimatedCostCents: 7,
+    };
+    return processed;
+  }
+
+  function windowRefusal(): ManagedUsageRequestError {
+    const refusal = new ManagedUsageRequestError(
+      'You have used your rolling 5-hour capacity.',
+      429,
+      'rolling_five_hour_limit_reached',
+    );
+    refusal.limitContext = { resetsAt: '2026-11-28T22:00:00.000Z', alternativeModel: null };
+    return refusal;
+  }
+
+  const firstStepWithTool: ToolLoopProviderExecutor = async () => ({
+    lines: [
+      {
+        line: chunk({ content: 'Here is the first part.' }),
+        publicTextDelta: 'Here is the first part.',
+      },
+    ],
+    finishReason: 'tool_calls',
+    pendingToolCalls: [{ id: 'call_limit', qualifiedName: 'execute_code', args: {} }],
+    textContent: 'Here is the first part.',
+    publicTextTail: 'Here is the first part.',
+    generatedFileRefs: [],
+    thinkingBlocks: [],
+    canonicalText: 'Here is the first part.',
+    usage: {
+      providerCalls: 1,
+      inputTokens: 10,
+      outputTokens: 5,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheWrite1hTokens: 0,
+      reasoningTokens: 0,
+    },
+  });
+
+  it('stops a paid turn at a plan limit between steps with the work kept, the reset and no error', async () => {
+    mockReserveManagedUsageProviderStep.mockImplementation(async (input) => {
+      if (input.operationKey === 'provider:2') throw windowRefusal();
+      return { operationResult: 'covered', estimatedCostCents: 7 };
+    });
+
+    const output = await drain(
+      runToolLoop(paidProcessed(), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        providerExecutor: vi.fn<ToolLoopProviderExecutor>(firstStepWithTool),
+        toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
+      }),
+    );
+
+    expect(output).toContain('Here is the first part.');
+    expect(output).toContain('"x_usage_limit":{"code":"rolling_five_hour_limit_reached"');
+    expect(output).toContain('"resets_at":"2026-11-28T22:00:00.000Z"');
+    expect(output).toContain('"finish_reason":"usage_limit"');
+    expect(agentEvents(output).some((event) => event.event.type === 'error')).toBe(false);
+  });
+
+  it('still refuses with the limit error when the first step is refused and nothing was done', async () => {
+    mockReserveManagedUsageProviderStep.mockRejectedValue(windowRefusal());
+    const providerExecutor = vi.fn<ToolLoopProviderExecutor>(firstStepWithTool);
+
+    const output = await drain(
+      runToolLoop(paidProcessed(), {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        providerExecutor,
+        toolExecutor: vi.fn().mockResolvedValue({ content: 'ok', isError: false }),
+      }),
+    );
+
+    expect(providerExecutor).not.toHaveBeenCalled();
+    expect(output).not.toContain('x_usage_limit');
+    expect(
+      agentEvents(output).some(
+        (event) =>
+          event.event.type === 'error' && event.event.code === 'rolling_five_hour_limit_reached',
+      ),
+    ).toBe(true);
   });
 
   it('uses the stable global provider operation key on a durable continuation', async () => {

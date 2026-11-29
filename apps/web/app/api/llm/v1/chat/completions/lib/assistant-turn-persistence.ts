@@ -192,6 +192,7 @@ export type AssistantTurnOrigin = Pick<
       | 'retries'
       | 'toolExecutionObserved'
       | 'llmRequest'
+      | 'requestedEffort'
       | 'chatRequest'
       | 'assistantContinuationSeed'
       | 'assistantContentEditRevision'
@@ -316,6 +317,7 @@ export function buildAssistantTurnAttribution(
     reasoningProfile: {
       thinking: processed.llmRequest?.thinking_mode === true,
       effort: processed.llmRequest?.effort ?? null,
+      requestedEffort: processed.requestedEffort ?? processed.llmRequest?.effort ?? null,
       budgetTokens: processed.llmRequest?.thinking?.budget_tokens ?? null,
     },
     toolInvocations: {
@@ -404,6 +406,13 @@ export async function persistAssistantTurn(params: {
     // inherit the first attempt's disclosure.
     movedFromModel: processed.movedFromModel ?? null,
     movedReason: processed.movedFromModel ? (processed.movedReason ?? null) : null,
+    // Asserted like the move: the reply's effort receipt reads these keys, and
+    // the picked effort is kept only when the turn ran below it.
+    appliedEffort: processed.llmRequest?.effort ?? null,
+    requestedEffort:
+      processed.requestedEffort && processed.requestedEffort !== processed.llmRequest?.effort
+        ? processed.requestedEffort
+        : null,
     ...buildAssistantTurnAttribution(processed, snapshot),
     ...(snapshot.fallbackReason ? { fallbackReason: snapshot.fallbackReason } : {}),
     ...(snapshot.runReference ? { cloudAgentRun: snapshot.runReference } : {}),
