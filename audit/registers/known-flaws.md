@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform + security
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 Every defect this repository knows about and has not fixed, one section per surface,
 open rows only. Check it before reporting a bug as new.
