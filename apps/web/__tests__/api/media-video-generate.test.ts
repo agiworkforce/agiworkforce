@@ -906,8 +906,8 @@ describe('POST /api/media/video/generate', () => {
       expect(data.error.required_plans).toEqual(['max_15x', 'enterprise']);
     });
 
-    it('should return 403 when plan tier is hobby', async () => {
-      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'hobby' });
+    it('should return 403 when plan tier is basic', async () => {
+      mockGetSubscription.mockResolvedValue({ ...VIDEO_SUBSCRIPTION, plan_tier: 'basic' });
 
       const response = await POST(makeAuthedRequest({ prompt: 'a sunset' }));
       const data = await response.json();

@@ -246,7 +246,7 @@ export function isPlanSelectableOnSurface(
 
 export function isBillingPlanTier(value: string | null | undefined): value is BillingPlanTier {
   if (!value) return false;
-  return value in BILLING_PLAN_PRICING;
+  return Object.prototype.hasOwnProperty.call(BILLING_PLAN_PRICING, value);
 }
 
 export function isFreeBillingPlanTier(value: string | null | undefined): value is 'free' {
@@ -1111,22 +1111,78 @@ export function managedQuotaResetAt(
   }
 }
 
-/**
- * Tier spellings this catalogue retired, still on rows written before the
- * rename. Folding them here is what stops each client inventing its own map.
- */
-export const LEGACY_BILLING_PLAN_TIER_ALIASES: Readonly<Record<string, BillingPlanTier>> =
-  Object.freeze({
-    hobby: 'basic',
-    pro_plus: 'max',
-  });
+export type BillingPlanParse =
+  | { status: 'plan'; plan: BillingPlanTier }
+  | { status: 'absent' }
+  | { status: 'unrecognized'; raw: string };
 
+/**
+ * The one reading of a stored or wire plan key, on every surface. Only the
+ * catalog's own keys are plans; nothing else is folded into one. Retired
+ * spellings (`hobby`, `pro_plus`, `max_20x`) were rewritten in every stored row
+ * by migration 0446, and a payment provider names its plan through price
+ * metadata or a store product key, never through a spelling.
+ */
+export function parseBillingPlanTier(value: unknown): BillingPlanParse {
+  if (value === null || value === undefined) return { status: 'absent' };
+  if (typeof value !== 'string') return { status: 'unrecognized', raw: String(value) };
+  const trimmed = value.trim();
+  if (trimmed === '') return { status: 'absent' };
+  const lowered = trimmed.toLowerCase();
+  return isBillingPlanTier(lowered)
+    ? { status: 'plan', plan: lowered }
+    : { status: 'unrecognized', raw: trimmed };
+}
+
+export const BILLING_PLAN_UNRECOGNIZED_CODE = 'billing_plan_unrecognized';
+
+/**
+ * A plan key no catalog entry names. It is never read as Free: a paying
+ * customer whose row carries it would lose what they pay for, and it is never
+ * read as any paid plan, which could grant what they do not.
+ */
+export class UnrecognizedBillingPlanError extends Error {
+  readonly code = BILLING_PLAN_UNRECOGNIZED_CODE;
+  readonly raw: string;
+
+  constructor(raw: string) {
+    super(`The plan key "${raw}" is not in the billing catalog.`);
+    this.name = 'UnrecognizedBillingPlanError';
+    this.raw = raw;
+  }
+}
+
+export function isUnrecognizedBillingPlanError(
+  error: unknown,
+): error is UnrecognizedBillingPlanError {
+  return (
+    error instanceof UnrecognizedBillingPlanError ||
+    (typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: unknown }).code === BILLING_PLAN_UNRECOGNIZED_CODE)
+  );
+}
+
+/**
+ * A plan key from a source the reader trusts: a stored row, the server's own
+ * reply, a resolved entitlement. No plan is Free; a key the catalog does not
+ * name throws, so the caller refuses loudly instead of guessing.
+ */
+export function requireBillingPlanTier(value: unknown): BillingPlanTier {
+  const parsed = parseBillingPlanTier(value);
+  if (parsed.status === 'plan') return parsed.plan;
+  if (parsed.status === 'absent') return 'free';
+  throw new UnrecognizedBillingPlanError(parsed.raw);
+}
+
+/**
+ * A plan key from input nothing is granted on, such as a pricing page query
+ * or a selector: the catalog's own key, otherwise Free. Never use it to decide
+ * what an account may do; use {@link requireBillingPlanTier}.
+ */
 export function normalizeBillingPlanTier(value: string | null | undefined): BillingPlanTier {
-  if (!value) return 'free';
-  const normalized = value.toLowerCase();
-  const alias = LEGACY_BILLING_PLAN_TIER_ALIASES[normalized];
-  if (alias !== undefined) return alias;
-  return isBillingPlanTier(normalized) ? normalized : 'free';
+  const parsed = parseBillingPlanTier(value);
+  return parsed.status === 'plan' ? parsed.plan : 'free';
 }
 
 export function getBillingPlanPricing(plan: string | null | undefined): BillingPlanPricing {

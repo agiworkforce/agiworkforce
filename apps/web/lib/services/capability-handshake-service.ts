@@ -50,11 +50,11 @@ import {
   buildEffectiveCapabilityDocument,
   canUseBillingPlanCapability,
   computeCapabilityDocumentVersion,
-  hasReleasedConnectors,
   getTierPolicy,
+  hasReleasedConnectors,
   isCapabilityDocumentStale,
   modelsCatalog,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
   surfaceCapabilityGrant,
   wirePlanOf,
   type CapabilityDenialReason,
@@ -228,7 +228,7 @@ function buildLimits(
 ): CapabilityLimit[] {
   const policy = getTierPolicy(tier);
   const tierSource = `tier:${policy.tier}`;
-  const billingTier = normalizeBillingPlanTier(tier);
+  const billingTier = requireBillingPlanTier(tier);
   const usageSource = `managed-usage-caps:${wirePlanOf(billingTier).tier}`;
   const allowance = { tier: billingTier, catalogVersion };
   const uncapped = isPlanUsageUncapped(allowance);

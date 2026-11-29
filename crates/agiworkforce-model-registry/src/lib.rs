@@ -1063,10 +1063,9 @@ fn same_model_fallbacks(
 /// subscription buys, so it carries its own `tier_allowed_slots` entry.
 fn normalize_tier(tier: Option<&str>) -> &'static str {
     match tier.unwrap_or_default().to_ascii_lowercase().as_str() {
-        "basic" | "hobby" => "basic",
+        "basic" => "basic",
         "pro" | "team" => "pro",
-        "max" | "max_15x" | "max-15x" | "max15x" | "max+" | "max_plus" | "max-plus"
-        | "team_premium" => "max",
+        "max" | "max_15x" | "team_premium" => "max",
         "enterprise" => "enterprise",
         "byok" => "byok",
         _ => "free",

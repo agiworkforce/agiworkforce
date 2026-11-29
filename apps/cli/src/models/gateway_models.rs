@@ -226,7 +226,7 @@ fn user_tier(value: &str) -> UserTier {
         "basic" => UserTier::Basic,
         "pro" => UserTier::Pro,
         "max" => UserTier::Max,
-        "max_15x" | "max15x" => UserTier::Max15x,
+        "max_15x" => UserTier::Max15x,
         "team" => UserTier::Team,
         "team_premium" => UserTier::TeamPremium,
         "enterprise" => UserTier::Enterprise,
