@@ -13844,9 +13844,9 @@
     "open_router/deepseek-v4-pro": {
       "modelKey": "deepseek-v4-pro",
       "provider": "open_router",
-      "providerModelId": "deepseek/deepseek-v4-pro",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
+      "providerModelId": "deepseek/deepseek-v4-pro-0813",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
       "availability": "live",
       "selectable": true,
       "isDefault": false,
@@ -13856,11 +13856,18 @@
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
-        "inputPerMillion": 1.0423,
-        "outputPerMillion": 2.0845,
-        "cacheReadPerMillion": 0.0869,
-        "cacheWritePerMillion": 1.0423
-      }
+        "inputPerMillion": 1.3,
+        "outputPerMillion": 2.6,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 0
+      },
+      "upstreamPin": {
+        "endpoints": ["deepinfra/fp8"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints",
+        "verifiedOn": "2026-11-29"
+      },
+      "quantization": "fp8"
     },
     "vercel_gateway/deepseek-v4-pro": {
       "modelKey": "deepseek-v4-pro",
@@ -14572,11 +14579,18 @@
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
-        "inputPerMillion": 1.4,
-        "outputPerMillion": 4.4,
-        "cacheReadPerMillion": 0.14,
+        "inputPerMillion": 0.179,
+        "outputPerMillion": 1.4,
+        "cacheReadPerMillion": 0.178,
         "cacheWritePerMillion": 0
-      }
+      },
+      "upstreamPin": {
+        "endpoints": ["wafer/us", "wafer/fp4"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.3/endpoints",
+        "verifiedOn": "2026-11-29"
+      },
+      "quantization": "fp4"
     },
     "vercel_gateway/glm-5.3": {
       "modelKey": "glm-5.3",
@@ -15092,8 +15106,8 @@
       "modelKey": "kimi-k3",
       "provider": "open_router",
       "providerModelId": "moonshotai/kimi-k3",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
       "availability": "live",
       "selectable": true,
       "isDefault": false,
@@ -15103,10 +15117,16 @@
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
-        "inputPerMillion": 3,
-        "outputPerMillion": 15,
-        "cacheReadPerMillion": 0.3,
+        "inputPerMillion": 2.55,
+        "outputPerMillion": 12.95,
+        "cacheReadPerMillion": 0.255,
         "cacheWritePerMillion": 0
+      },
+      "upstreamPin": {
+        "endpoints": ["wafer/us", "digitalocean"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/moonshotai/kimi-k3/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "vercel_gateway/kimi-k3": {
