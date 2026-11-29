@@ -407,3 +407,74 @@ test('every curated model carries the one-line description the model picker show
     );
   }
 });
+
+// Google shut its current video family down on 2026-10-22. Its newest member is the active model of the
+// google/veo family slot, which the compiler requires to be live, and a deprecated family member
+// must name a live successor in its own family, which that family does not have. Web refuses them
+// at request time through isModelLive. Drop the prefix when the family has a successor.
+const AWAITING_A_SUCCESSOR_PREFIX = 'veo-';
+
+test('a model past its deprecation date as of the catalog date is flagged deprecated', () => {
+  const catalogDay = authoredCuration.lastUpdated;
+  assert.match(catalogDay, /^\d{4}-\d{2}-\d{2}$/u);
+  const unflagged = Object.entries(authoredCuration.models)
+    .filter(
+      ([id, model]) =>
+        typeof model.deprecation_date === 'string' &&
+        model.deprecation_date <= catalogDay &&
+        model.deprecated !== true &&
+        !id.startsWith(AWAITING_A_SUCCESSOR_PREFIX),
+    )
+    .map(([id, model]) => `${id} (${model.deprecation_date})`);
+  assert.deepEqual(
+    unflagged,
+    [],
+    'deprecation_date is read at request time by only some callers; flag the row with `family-slots.mjs retire`',
+  );
+});
+
+test('no routing slot, tier list or family slot serves a deprecated model', () => {
+  const served = new Map();
+  for (const [slotId, slot] of Object.entries(registry.policies.auto.slots)) {
+    served.set(slot.modelKey, `routing slot ${slotId}`);
+  }
+  for (const [tier, keys] of Object.entries(curation.tierAllowedModels)) {
+    for (const key of keys) served.set(key, `tier list ${tier}`);
+  }
+  for (const [familyId, family] of Object.entries(familyCatalog.families)) {
+    served.set(family.active.modelKey, `family slot ${familyId}`);
+  }
+  assert.ok(served.size > 0);
+  const deprecated = [...served]
+    .filter(([key]) => registry.models[key]?.lifecycle.deprecated === true)
+    .map(([key, where]) => `${key} in ${where}`);
+  assert.deepEqual(deprecated, []);
+});
+
+test('no provider default or task routing names a deprecated, retired or past-date model', () => {
+  const catalogDay = authoredCuration.lastUpdated;
+  const retiredIds = new Set(retiredModels.retiredModelIds);
+  const offenders = [];
+  for (const [providerId, provider] of Object.entries(authoredCuration.providers)) {
+    const named = [
+      ['defaultModel', provider.defaultModel],
+      ...Object.entries(provider.taskRouting ?? {}).map(([task, id]) => [
+        `taskRouting.${task}`,
+        id,
+      ]),
+    ];
+    for (const [where, id] of named) {
+      // An empty string is how a provider with no model says so, as an omitted key is.
+      if (typeof id !== 'string' || id === '' || id.startsWith('family:')) continue;
+      const model = authoredCuration.models[id];
+      const gone =
+        retiredIds.has(id) ||
+        model === undefined ||
+        model.deprecated === true ||
+        model.status === 'deprecated' ||
+        (typeof model.deprecation_date === 'string' && model.deprecation_date <= catalogDay);
+      if (gone) offenders.push(`${providerId}.${where} -> ${id}`);
+    }
+  }
+  assert.deepEqual(offenders, [], 'a provider with no live model must omit defaultModel');
+});

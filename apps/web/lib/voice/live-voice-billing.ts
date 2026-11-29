@@ -4,6 +4,7 @@ import {
   MICROUSD_PER_USD,
   chargeMicrousdForProviderCost,
   getModelMetadataById,
+  resolveEffectiveModelPricing,
 } from '@agiworkforce/types';
 
 export const LIVE_VOICE_FEATURE = 'voice_live';
@@ -61,9 +62,10 @@ export function liveVoiceBackendAllowanceMicrousd(
   const model = getModelMetadataById(backendModelId);
   if (!model || !(seconds > 0)) return 0;
   const minutes = seconds / SECONDS_PER_MINUTE;
+  const rates = resolveEffectiveModelPricing(model, new Date());
   const usd =
-    (minutes * BACKEND_INPUT_TOKENS_PER_MINUTE * model.inputCost +
-      minutes * BACKEND_OUTPUT_TOKENS_PER_MINUTE * model.outputCost) /
+    (minutes * BACKEND_INPUT_TOKENS_PER_MINUTE * rates.inputCost +
+      minutes * BACKEND_OUTPUT_TOKENS_PER_MINUTE * rates.outputCost) /
     TOKENS_PER_MILLION;
   return Math.ceil(usd * MICROUSD_PER_USD);
 }

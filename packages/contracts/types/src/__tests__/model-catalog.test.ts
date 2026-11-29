@@ -34,6 +34,7 @@ import {
   getModelsForProvider,
   resolveMaxOutputTokens,
   modelsById,
+  getMinimumRequiredTier,
   getModelMetadataById,
   isAutoModeModelId,
   isExecutableImageModel,
@@ -740,6 +741,31 @@ describe('model catalog helpers', () => {
     for (const modelId of getAllowedModelsForTier('flagship_additions')) {
       expect(canAccessModelForSubscriptionTier(modelId, 'max_plus')).toBe(true);
     }
+  });
+
+  it('gives each flagship generation the plan floor of the one before it, live or still coming soon', () => {
+    const generations = Object.values(modelsCatalog.models)
+      .filter((model) => model.provider === 'anthropic' && model.id.startsWith('claude-fable-'))
+      .map((model) => model.id)
+      .sort();
+    expect(generations.length).toBeGreaterThan(1);
+    for (let index = 1; index < generations.length; index += 1) {
+      const [older, newer] = [generations[index - 1]!, generations[index]!];
+      expect(getModelMetadataById(newer)?.tierPolicy?.minTier).toBe(
+        getModelMetadataById(older)?.tierPolicy?.minTier,
+      );
+      if (isModelLive(getModelMetadataById(newer)!) && isModelLive(getModelMetadataById(older)!)) {
+        expect(getMinimumRequiredTier(newer)).toBe(getMinimumRequiredTier(older));
+        for (const tier of ['free', 'basic', 'pro', 'max', 'max_plus', 'enterprise']) {
+          expect(canAccessModelForSubscriptionTier(newer, tier)).toBe(
+            canAccessModelForSubscriptionTier(older, tier),
+          );
+        }
+      }
+    }
+    expect(getModelMetadataById(generations[generations.length - 1]!)?.tierPolicy?.minTier).toBe(
+      'max',
+    );
   });
 
   it('derives the single selectable Auto from routing policy', () => {

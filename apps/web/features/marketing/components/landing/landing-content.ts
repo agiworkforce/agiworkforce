@@ -1,4 +1,10 @@
-import { BILLING_PLAN_PRICING, PRODUCT_BRAND, modelsCatalogJson } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_PRICING,
+  PRODUCT_BRAND,
+  modelsCatalogJson,
+  resolveEffectiveModelPricing,
+  type PricedModel,
+} from '@agiworkforce/types';
 import {
   AVAILABLE_NOW_LABEL,
   BYOK_SURFACES,
@@ -13,7 +19,7 @@ import { CATALOG_SCOPES } from '@/lib/catalog-scopes';
 import { LANE_NAMES, type LaneId } from '../system/lanes';
 import { WEB_ENTRY_HREF } from '../system/nav';
 
-type CatalogModel = {
+type CatalogModel = Partial<Omit<PricedModel, 'inputCost'>> & {
   id: string;
   provider: string;
   qualityTier?: string;
@@ -93,10 +99,17 @@ function providerDefaultModelId(providerId: string): string {
   return catalogProviders[providerId]?.defaultModel ?? '';
 }
 
+function effectiveInputCost(model: CatalogModel): number {
+  return resolveEffectiveModelPricing(
+    { ...model, outputCost: model.outputCost ?? model.inputCost },
+    new Date(),
+  ).inputCost;
+}
+
 function cheapestModelId(filter: (model: CatalogModel) => boolean): string {
   const [first] = Object.values(catalogModels)
     .filter(filter)
-    .sort((a, b) => a.inputCost - b.inputCost || a.id.localeCompare(b.id));
+    .sort((a, b) => effectiveInputCost(a) - effectiveInputCost(b) || a.id.localeCompare(b.id));
   return first?.id ?? '';
 }
 
