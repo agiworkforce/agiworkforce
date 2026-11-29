@@ -4,9 +4,11 @@ import {
   ANSWER_UI_TOOL_NAME,
   INTERACTIVE_CARD_REQUEST_KEY,
   KNOWN_INTERACTIVE_CARD_KINDS,
+  getModelMetadataById,
   listCanonicalModels,
   requireProviderDefaultModel,
 } from '@agiworkforce/types';
+import { SYNTHETIC_MODELS } from '@agiworkforce/types/synthetic-catalog';
 import { SKILL_TOOL_NAME } from '@agiworkforce/skills';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import { resolveWebCloudModelRoute } from '@/lib/server/managed-cloud-routing/routing-request';
@@ -52,17 +54,9 @@ const ZHIPU_MODEL_ID = (() => {
   if (!model) throw new Error('no Zhipu model is admitted on the free plan');
   return model.id;
 })();
-// Perplexity retired its search chat models on 2026-09-27 and the catalog marks each one deprecated,
-// so no served model is tool-less today. The gate below waits for one instead of failing; it needs
-// a synthetic catalog row to stand in once the catalog has none (open item for the catalog owner).
-const PERPLEXITY_TOOLLESS_MODEL = listCanonicalModels().find(
-  (candidate) =>
-    candidate.provider === 'perplexity' &&
-    candidate.capabilities.tools === false &&
-    candidate.deprecated !== true &&
-    candidate.status !== 'deprecated',
-);
-const PERPLEXITY_TOOLLESS_MODEL_ID = PERPLEXITY_TOOLLESS_MODEL?.id ?? '';
+// No served catalog model is tool-less, so the gate below runs on a synthetic one added to a copy of
+// the catalog (see the `vi.mock` calls and `@agiworkforce/types/synthetic-catalog`).
+const TOOLLESS_MODEL_ID = SYNTHETIC_MODELS.toollessSearch.id;
 
 const admitManagedTurnSlot = () => ({
   admitted: true,
@@ -86,6 +80,29 @@ vi.mock('@/lib/agents/agent-turn-config', async (importOriginal) => ({
   loadAgentTurnConfig: agentTurnMocks.loadAgentTurnConfig,
 }));
 
+vi.mock('@agiworkforce/types/models.json', async () => {
+  const actual = await vi.importActual<{ default: Record<string, unknown> }>(
+    '@agiworkforce/types/models.json',
+  );
+  const registry = await vi.importActual<{ modelRegistry: Record<string, unknown> }>(
+    '@agiworkforce/model-registry',
+  );
+  const { catalogWithSyntheticModels } = await import('@agiworkforce/types/synthetic-catalog');
+  return { default: catalogWithSyntheticModels(actual.default, registry.modelRegistry) };
+});
+vi.mock('@agiworkforce/model-registry', async () => {
+  const actual = await vi.importActual<{ modelRegistry: Record<string, unknown> }>(
+    '@agiworkforce/model-registry',
+  );
+  const catalog = await vi.importActual<{ default: Record<string, unknown> }>(
+    '@agiworkforce/types/models.json',
+  );
+  const { registryWithSyntheticModels } = await import('@agiworkforce/types/synthetic-catalog');
+  return {
+    ...actual,
+    modelRegistry: registryWithSyntheticModels(actual.modelRegistry, catalog.default),
+  };
+});
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<TypesModule>()),
   connectorsReleased: () => true,
@@ -1193,65 +1210,52 @@ describe('Managed Web conversation run concurrency guard', () => {
 });
 
 describe('Per-model tools capability gate', () => {
-  // llm-guardrail-allow: no served catalog model is tool-less since the search rows retired.
-  it.skipIf(PERPLEXITY_TOOLLESS_MODEL === undefined)(
-    'does not load MCP/connector tools for a catalog tools:false search model',
-    async () => {
-      vi.clearAllMocks();
-      mockGetClerkAuthUser.mockResolvedValue({
-        userId: 'user-1',
-        email: 'u@example.com',
-        boundSurface: 'web',
-      });
-      mockGetSubscription.mockResolvedValue({ ...makeSubscription(), plan_tier: 'max' });
-      rlsMocks.getUserScopedDb.mockResolvedValue({
-        organizationId: null,
-        db: { query: vi.fn(async () => []) },
-        userId: 'user-1',
-      });
-      mockCheckAvailable.mockResolvedValue(true);
-      mockDeductCredits.mockResolvedValue({ success: true, remaining_cents: 10000 });
-      mockGetBalance.mockResolvedValue({
-        account_id: 'acct-1',
-        credits_remaining_cents: 10000,
-        credits_allocated_cents: 20000,
-      });
-      managedUsageMocks.reserve.mockImplementation(async (input) => ({
-        db: input.db,
-        userId: input.userId,
-        idempotencyKey: input.idempotencyKey,
-        requestHash: input.requestHash,
-        leaseToken: 'lease-test',
-        estimatedCostMicrousd: input.estimatedCostMicrousd,
-        estimatedCostCents: input.estimatedCostCents,
-      }));
-      mockGetProviderFromModel.mockReturnValue('perplexity');
-      workflowRouteMocks.loadMcpTools.mockResolvedValue([{ name: 'op_tool' }]);
-      workflowRouteMocks.loadConnectorTools.mockResolvedValue({
-        tools: [{ name: 'gh_tool' }],
-        dropped: [],
-        limit: 32,
-      });
+  it('does not load MCP/connector tools for a catalog tools:false search model', async () => {
+    vi.clearAllMocks();
+    mockGetClerkAuthUser.mockResolvedValue({
+      userId: 'user-1',
+      email: 'u@example.com',
+      boundSurface: 'web',
+    });
+    mockGetSubscription.mockResolvedValue({ ...makeSubscription(), plan_tier: 'max' });
+    rlsMocks.getUserScopedDb.mockResolvedValue({
+      organizationId: null,
+      db: { query: vi.fn(async () => []) },
+      userId: 'user-1',
+    });
+    mockCheckAvailable.mockResolvedValue(true);
+    mockDeductCredits.mockResolvedValue({ success: true, remaining_cents: 10000 });
+    mockGetBalance.mockResolvedValue({
+      account_id: 'acct-1',
+      credits_remaining_cents: 10000,
+      credits_allocated_cents: 20000,
+    });
+    managedUsageMocks.reserve.mockImplementation(async (input) => ({
+      db: input.db,
+      userId: input.userId,
+      idempotencyKey: input.idempotencyKey,
+      requestHash: input.requestHash,
+      leaseToken: 'lease-test',
+      estimatedCostMicrousd: input.estimatedCostMicrousd,
+      estimatedCostCents: input.estimatedCostCents,
+    }));
+    mockGetProviderFromModel.mockReturnValue(
+      getModelMetadataById(TOOLLESS_MODEL_ID)?.provider ?? 'perplexity',
+    );
+    workflowRouteMocks.loadMcpTools.mockResolvedValue([{ name: 'op_tool' }]);
+    workflowRouteMocks.loadConnectorTools.mockResolvedValue({
+      tools: [{ name: 'gh_tool' }],
+      dropped: [],
+      limit: 32,
+    });
 
-      const retiresAt = PERPLEXITY_TOOLLESS_MODEL?.deprecation_date
-        ? Date.parse(PERPLEXITY_TOOLLESS_MODEL.deprecation_date)
-        : null;
-      if (retiresAt !== null) {
-        vi.useFakeTimers({ toFake: ['Date'] });
-        vi.setSystemTime(retiresAt - 24 * 60 * 60 * 1000);
-      }
-      try {
-        const response = await POST(makeRequest(PERPLEXITY_TOOLLESS_MODEL_ID, undefined, true));
+    const response = await POST(makeRequest(TOOLLESS_MODEL_ID, undefined, true));
 
-        expect(workflowRouteMocks.loadMcpTools).not.toHaveBeenCalled();
-        expect(workflowRouteMocks.loadConnectorTools).not.toHaveBeenCalled();
-        expect(workflowRouteMocks.start).not.toHaveBeenCalled();
-        expect(response.status).toBe(200);
-      } finally {
-        vi.useRealTimers();
-      }
-    },
-  );
+    expect(workflowRouteMocks.loadMcpTools).not.toHaveBeenCalled();
+    expect(workflowRouteMocks.loadConnectorTools).not.toHaveBeenCalled();
+    expect(workflowRouteMocks.start).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+  });
 });
 
 type CompleteMockModule0 = typeof import('@/lib/api-auth');
