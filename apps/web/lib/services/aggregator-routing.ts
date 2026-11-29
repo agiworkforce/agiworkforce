@@ -53,6 +53,11 @@ export function dispatchProviderForRoute(routeId: string): string | undefined {
   return route.provider === OPEN_ROUTER_PROVIDER ? OPEN_ROUTER_DISPATCH_PROVIDER : route.provider;
 }
 
+/** The registry transport a dispatch provider id names (OpenRouter dispatches as `openrouter`). */
+export function registryTransportForDispatchProvider(provider: string): string {
+  return provider === OPEN_ROUTER_DISPATCH_PROVIDER ? OPEN_ROUTER_PROVIDER : provider;
+}
+
 export function dispatchProviderForSelectedRoute(route: {
   routeId: string;
   provider: string;

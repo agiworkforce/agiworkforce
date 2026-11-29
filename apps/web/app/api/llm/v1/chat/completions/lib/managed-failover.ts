@@ -78,7 +78,11 @@ import {
 } from '@/lib/server/managed-cloud-routing/routing-request';
 import { rereadInferenceKillSwitches } from '@/lib/feature-flags/inference-kill-switches';
 import { modelKeepsInputsOutOfTraining } from '@/lib/server/provider-training-opt-out';
-import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
+import {
+  getProviderInferenceLocation,
+  providerKeepsInputsOutOfTraining,
+} from '@agiworkforce/model-registry';
+import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { nativeSearchToolName } from '@/lib/web-search/required-search';
 import { isGatewayBackedHarness, type FailoverRoute } from './failover-plan';
 import { retargetServingModel, servingModelFor, type ModelSelection } from './capability-preamble';
@@ -91,6 +95,21 @@ import {
   resolveRequestEffort,
 } from './request-processor';
 import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
+import { ProviderFirstTokenDeadlineError } from './provider-deadlines';
+
+/**
+ * Our own first-token deadline expiring is not a provider failure: the route
+ * was still working on the request. Re-running the same request elsewhere
+ * doubles the spend of the longest, most expensive turns (a maximum-effort
+ * reasoning run) and meets the same deadline again, so the turn ends with the
+ * timeout instead (E2E-55).
+ */
+export function isOwnDeadlineExpiry(error: unknown): boolean {
+  return (
+    error instanceof ProviderFirstTokenDeadlineError ||
+    (error instanceof Error && error.name === 'ProviderFirstTokenDeadlineError')
+  );
+}
 
 /** Availability classes only, plus direct-provider rate limits. A managed Auto
  *  request should not fail because one upstream project exhausted quota;
@@ -159,6 +178,14 @@ const NEVER_ROTATE_CATEGORIES: ReadonlySet<string> = new Set([
 ]);
 
 const BILLING_EXHAUSTED_CATEGORY = 'billing_exhausted';
+/** The operations alert a managed account that cannot fund a turn raises. */
+export const MANAGED_ACCOUNT_UNFUNDED_ALERT = 'managed_account_unfunded';
+
+/** A gateway is a transport whose inference location depends on the upstream it picks. */
+function isGatewayTransport(provider: string): boolean {
+  const transport = registryTransportForDispatchProvider(provider);
+  return getProviderInferenceLocation(transport)?.scope === 'route_pin';
+}
 
 const REQUEST_REJECTION_CATEGORY = 'client_error';
 const REQUEST_REJECTION_STATUS = 400;
@@ -896,6 +923,18 @@ export function createFailoverPlan(
   return {
     next: (error: unknown, context?: FailoverStepContext): FailoverAttempt | null => {
       if (options.signal.aborted) return null;
+      if (isOwnDeadlineExpiry(error)) {
+        logger.warn(
+          {
+            requestId: processed.requestId,
+            provider: latestView.provider,
+            model: latestView.chatRequest.model,
+            routeId: latestRouteId,
+          },
+          'Managed failover refused: our own first-token deadline expired, which is not a provider failure',
+        );
+        return null;
+      }
       // A promoted turn is bounded by the spend it reserved on one credential,
       // and its failures describe that credential rather than the managed one,
       // so nothing is reported to shared health and the only move is the free
@@ -942,6 +981,22 @@ export function createFailoverPlan(
           routeId: latestRouteId,
           category,
         });
+      }
+      if (category === BILLING_EXHAUSTED_CATEGORY) {
+        // Our own managed account (a gateway's prepaid balance included) has
+        // run out: an operator has to top it up, whatever the turn does next.
+        logger.error(
+          {
+            requestId: processed.requestId,
+            operationsAlert: MANAGED_ACCOUNT_UNFUNDED_ALERT,
+            provider: latestView.provider,
+            routeId: latestRouteId,
+            viaGateway:
+              isGatewayBackedHarness(latestHarnessId) || isGatewayTransport(latestView.provider),
+            code: classified.code,
+          },
+          'Operations alert: a managed provider account cannot fund the turn',
+        );
       }
       // Checked FIRST and unconditionally: the credential-rotation path below
       // must not be able to re-open a class we have decided may never rotate.
