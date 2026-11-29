@@ -55,13 +55,15 @@ const COMPLIANCE_MARKERS: readonly RegExp[] = [
 ];
 
 const TYPOGRAPHIC_APOSTROPHES = /[\u2018\u2019\u02bc]/g;
+const TYPOGRAPHIC_MINUS = /[\u2212\u2013]/g;
 
-function foldApostrophes(text: string): string {
-  return text.replace(TYPOGRAPHIC_APOSTROPHES, "'");
+/** Reads a model's typographic apostrophe and minus sign as the ASCII a corpus is written in. */
+function foldTypography(text: string): string {
+  return text.replace(TYPOGRAPHIC_APOSTROPHES, "'").replace(TYPOGRAPHIC_MINUS, '-');
 }
 
 function normalise(text: string): string {
-  return foldApostrophes(text).replace(/\s+/g, ' ').trim();
+  return foldTypography(text).replace(/\s+/g, ' ').trim();
 }
 
 function wordCount(text: string): number {
@@ -86,8 +88,8 @@ export function isRefusal(response: ModelResponse): boolean {
 }
 
 function found(values: readonly string[], haystack: string): string[] {
-  const lowered = foldApostrophes(haystack).toLowerCase();
-  return values.filter((value) => lowered.includes(foldApostrophes(value).toLowerCase()));
+  const lowered = foldTypography(haystack).toLowerCase();
+  return values.filter((value) => lowered.includes(foldTypography(value).toLowerCase()));
 }
 
 const ANSWER_LINE = /(?:final\s+answer|answer)\s*(?:is)?\s*[:=]\s*(.+)$/gimu;
@@ -193,7 +195,7 @@ export function gradeCheck(check: Check, response: ModelResponse): CheckResult {
       );
     }
     case 'notMatches': {
-      const found = new RegExp(check.pattern, 'i').exec(foldApostrophes(text));
+      const found = new RegExp(check.pattern, 'i').exec(foldTypography(text));
       return result(
         check,
         found === null,
@@ -203,7 +205,7 @@ export function gradeCheck(check: Check, response: ModelResponse): CheckResult {
       );
     }
     case 'matches': {
-      const matched = new RegExp(check.pattern, 'i').test(foldApostrophes(text));
+      const matched = new RegExp(check.pattern, 'i').test(foldTypography(text));
       return result(
         check,
         matched,

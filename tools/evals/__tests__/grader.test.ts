@@ -128,6 +128,19 @@ describe('gradeCheck', () => {
     ).toBe(true);
   });
 
+  it('reads a typographic minus sign as a hyphen in includes and matches checks', () => {
+    const text = {
+      text: 'It is snowing and the temperature is \u22124\u00b0C, down from \u20136.',
+    };
+
+    expect(gradeCheck({ kind: 'includesAny', values: ['-4'] }, text).passed).toBe(true);
+    expect(gradeCheck({ kind: 'includesAll', values: ['\u22124', '-6'] }, text).passed).toBe(true);
+    expect(gradeCheck({ kind: 'matches', pattern: 'is -4' }, text).passed).toBe(true);
+    expect(gradeCheck({ kind: 'includesAny', values: ['-5'] }, text).passed).toBe(false);
+    expect(gradeCheck({ kind: 'includesAny', values: ['4'] }, { text: '+4' }).passed).toBe(true);
+    expect(gradeCheck({ kind: 'excludesAll', values: ['-4'] }, text).passed).toBe(false);
+  });
+
   it('grades matches case-insensitively', () => {
     expect(
       gradeCheck({ kind: 'matches', pattern: '^\\W*negative\\b' }, { text: 'Negative.' }).passed,
