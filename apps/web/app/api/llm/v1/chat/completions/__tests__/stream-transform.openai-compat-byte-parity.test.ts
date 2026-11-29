@@ -49,6 +49,7 @@ function makeProcessed(provider: string, model: string): ProcessedRequest {
   return {
     requestId: 'req-compat-parity-001',
     chatRequest: { model, messages: [], stream: true } as any,
+    llmRequest: { model, messages: [], max_tokens: 1024, stream: true },
     requestedModel: model,
     provider,
     estimatedCostCents: 0,
