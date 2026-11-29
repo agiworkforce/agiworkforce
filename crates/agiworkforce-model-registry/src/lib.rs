@@ -340,9 +340,12 @@ struct RegistryIdentity {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct RegistryLifecycle {
     availability: String,
     deprecated: bool,
+    #[serde(default)]
+    deprecation_date: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -844,6 +847,13 @@ fn utc_date_prefix(now: SystemTime) -> String {
     )
 }
 
+/// `date` is `YYYY-MM-DD` or an RFC 3339 instant; both order lexically against
+/// `now` in UTC, and a bare date means its first instant.
+fn deprecation_date_passed(date: &str, now: &str) -> bool {
+    let date = date.trim();
+    !date.is_empty() && date <= now
+}
+
 struct SheetPrices {
     input: f64,
     output: f64,
@@ -1143,6 +1153,16 @@ fn evaluate_eligibility<'a>(
     }
     if model.lifecycle.deprecated {
         reasons.push(format!("model {model_key} is deprecated"));
+    }
+    // The date retires the model whether or not the row is flagged yet,
+    // matching the TypeScript resolver.
+    if model
+        .lifecycle
+        .deprecation_date
+        .as_deref()
+        .is_some_and(|date| deprecation_date_passed(date, &utc_date_prefix(SystemTime::now())))
+    {
+        reasons.push(format!("model {model_key} passed its deprecation date"));
     }
 
     let tier = normalize_tier(request.subscription_tier);
@@ -1842,6 +1862,63 @@ mod tests {
         };
         assert_eq!(unavailable.code, UnavailableCode::UnknownTask);
         assert_eq!(unavailable.reasons, vec!["unknown routing task: coding"]);
+    }
+
+    #[test]
+    fn a_deprecation_date_compares_against_utc_now_as_a_date_or_an_instant() {
+        assert_eq!(utc_date_prefix(UNIX_EPOCH), "1970-01-01T00:00:00Z");
+        let now = "2026-11-28T12:00:00Z";
+        assert!(deprecation_date_passed("2026-09-27", now));
+        assert!(deprecation_date_passed("2026-11-28", now));
+        assert!(deprecation_date_passed("2026-11-28T11:59:59Z", now));
+        assert!(!deprecation_date_passed("2026-11-29", now));
+        assert!(!deprecation_date_passed("", now));
+    }
+
+    #[test]
+    fn a_model_past_its_deprecation_date_is_never_routed_even_unflagged() {
+        let registry = registry().expect("generated registry should load");
+        let now = utc_date_prefix(SystemTime::now());
+        let past: Vec<&str> = registry
+            .models
+            .iter()
+            .filter(|(_, model)| {
+                model
+                    .lifecycle
+                    .deprecation_date
+                    .as_deref()
+                    .is_some_and(|date| deprecation_date_passed(date, &now))
+            })
+            .map(|(key, _)| key.as_str())
+            .collect();
+        assert!(
+            !past.is_empty(),
+            "the catalog records models past their date"
+        );
+        for model_key in past {
+            for trust_mode in [TrustMode::ManagedCloud, TrustMode::Byok] {
+                let request = AutoRoutingRequest {
+                    selection: Some(model_key),
+                    task_type: RoutingTaskType::General,
+                    subscription_tier: Some("enterprise"),
+                    trust_mode,
+                    ..Default::default()
+                };
+                let AutoRouteDecision::Unavailable(unavailable) =
+                    resolve_against(registry, &request)
+                else {
+                    panic!("{model_key} is past its deprecation date and must not route");
+                };
+                assert!(
+                    unavailable
+                        .reasons
+                        .iter()
+                        .any(|reason| reason.contains("passed its deprecation date")),
+                    "{model_key}: {:?}",
+                    unavailable.reasons
+                );
+            }
+        }
     }
 
     #[test]
