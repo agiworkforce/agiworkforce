@@ -297,19 +297,19 @@ begin
 
   -- A parent counts at its recorded spend in place of its holds. With no
   -- recorded spend it is not singled out, so its holds count as 0420 counts
-  -- them.
+  -- them. Nor is a parent that moved to usage credits mid-turn: its earlier
+  -- holds were booked on the plan and stay in the windows as they are.
   if p_parent_idempotency_key is not null then
     select request_row.* into v_parent
     from public.managed_usage_requests request_row
     where request_row.user_id = p_user_id
       and request_row.idempotency_key = p_parent_idempotency_key
       and request_row.status in ('reserving', 'reserved', 'provider_started');
-    if found and v_parent.observed_cost_microusd is not null then
+    if found
+      and v_parent.observed_cost_microusd is not null
+      and not v_parent.is_overage then
       v_parent_request_id := v_parent.id;
-      v_parent_spend := case
-        when v_parent.is_overage then 0
-        else v_parent.observed_cost_microusd
-      end;
+      v_parent_spend := v_parent.observed_cost_microusd;
     end if;
   end if;
 
