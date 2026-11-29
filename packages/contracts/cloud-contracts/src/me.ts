@@ -33,7 +33,7 @@ export const MeFeatureFlagsSchema = z
   .catchall(z.unknown());
 
 export const ME_ROUTING_PREFERENCES_PATH = '/api/me/routing-preferences';
-export const ME_IMAGE_MODEL_OPTIONS_PATH = '/api/me/routing-preferences/image-models';
+export const ME_MEDIA_MODEL_OPTIONS_PATH = '/api/me/routing-preferences/media-models';
 
 export const ROUTING_GEO_OVERLAYS = ['auto', 'us', 'in', 'cn'] as const;
 
@@ -49,10 +49,12 @@ export const RoutingPreferencesSchema = z.object({
    * Absent means Automatic, the registry's image slot; null in a write clears it.
    */
   image_model: MediaModelPreferenceSchema.nullable().optional(),
+  /** The video equivalent of `image_model`. */
+  video_model: MediaModelPreferenceSchema.nullable().optional(),
 });
 export type RoutingPreferences = z.infer<typeof RoutingPreferencesSchema>;
 
-/** One image model the account may save, and why it cannot be chosen when it cannot. */
+/** One image or video model the account may save, and why it cannot be chosen when it cannot. */
 export const ImageModelPreferenceOptionSchema = z.object({
   model_id: z.string(),
   name: z.string(),
@@ -62,15 +64,21 @@ export const ImageModelPreferenceOptionSchema = z.object({
 });
 export type ImageModelPreferenceOption = z.infer<typeof ImageModelPreferenceOptionSchema>;
 
-export const ImageModelPreferenceOptionsReplySchema = z.object({
-  /** The model Automatic resolves to today, or null when no image model can run. */
-  automatic_image_model: z.object({ model_id: z.string(), name: z.string() }).nullable(),
-  image_model_options: z.array(ImageModelPreferenceOptionSchema),
-  /** Present when the saved image model can no longer run; generations use Automatic. */
-  image_model_notice: z.string().optional(),
+const MediaModelPreferenceKindSchema = z.object({
+  /** The model Automatic resolves to today, or null when none can run. */
+  automatic: z.object({ model_id: z.string(), name: z.string() }).nullable(),
+  options: z.array(ImageModelPreferenceOptionSchema),
+  /** Present when the saved model can no longer run; generations use Automatic. */
+  notice: z.string().optional(),
 });
-export type ImageModelPreferenceOptionsReply = z.infer<
-  typeof ImageModelPreferenceOptionsReplySchema
+
+/** What Settings offers for the image and video models. */
+export const MediaModelPreferenceOptionsReplySchema = z.object({
+  image: MediaModelPreferenceKindSchema,
+  video: MediaModelPreferenceKindSchema,
+});
+export type MediaModelPreferenceOptionsReply = z.infer<
+  typeof MediaModelPreferenceOptionsReplySchema
 >;
 
 export const MeRoutingPreferencesSchema = z
@@ -78,6 +86,7 @@ export const MeRoutingPreferencesSchema = z
     us_only: z.boolean().optional(),
     geo_overlay: z.string().optional(),
     image_model: z.string().optional(),
+    video_model: z.string().optional(),
   })
   .catchall(z.unknown());
 

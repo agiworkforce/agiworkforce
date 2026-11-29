@@ -1,21 +1,9 @@
 import 'server-only';
 
-import {
-  supportsManagedMediaImageEdit,
-  type ImageModelPreferenceOption,
-} from '@agiworkforce/cloud-contracts';
+import { supportsManagedMediaImageEdit } from '@agiworkforce/cloud-contracts';
 import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
-import {
-  billingPlanCapabilityUpgradeMessage,
-  canUseBillingPlanCapability,
-  getModelMetadataById,
-  type ExecutableImageModel,
-} from '@agiworkforce/types';
-import {
-  MODEL_MAY_TRAIN_MESSAGE,
-  modelKeepsInputsOutOfTraining,
-} from '@/lib/server/provider-training-opt-out';
-import { resolveMediaModelAvailability } from '@/lib/services/media-model-availability-service';
+import { getModelMetadataById, type ExecutableImageModel } from '@agiworkforce/types';
+import { modelKeepsInputsOutOfTraining } from '@/lib/server/provider-training-opt-out';
 import {
   automaticImageModel,
   isProviderAvailable,
@@ -95,41 +83,4 @@ export function resolveImageModelChoice(input: {
     source: 'automatic',
     ...(notice ? { notice } : {}),
   };
-}
-
-const UNAVAILABLE_REASON = "This model isn't available right now.";
-
-/**
- * The image models Settings offers, by the same rules a generation applies:
- * the plan's image capability, this deployment's admission of the model
- * (keys, storage, adapter), and the account's no-training choice. The
- * workspace model policy is checked when an image is made, against the model
- * it would run on.
- */
-export function imageModelPreferenceOptions(input: {
-  planTier: string | null | undefined;
-  trainingOptOut: boolean;
-}): ImageModelPreferenceOption[] {
-  const planAllows = canUseBillingPlanCapability(input.planTier, 'image_generation');
-  return resolveMediaModelAvailability()
-    .models.filter((model) => model.kind === 'image')
-    .map((model) => {
-      const reason = !planAllows
-        ? billingPlanCapabilityUpgradeMessage('image_generation')
-        : model.state !== 'enabled'
-          ? UNAVAILABLE_REASON
-          : input.trainingOptOut &&
-              !(
-                modelKeepsInputsOutOfTraining(model.model_id) &&
-                providerKeepsInputsOutOfTraining(model.provider)
-              )
-            ? MODEL_MAY_TRAIN_MESSAGE
-            : undefined;
-      return {
-        model_id: model.model_id,
-        name: model.name,
-        runnable: reason === undefined,
-        ...(reason ? { reason } : {}),
-      };
-    });
 }

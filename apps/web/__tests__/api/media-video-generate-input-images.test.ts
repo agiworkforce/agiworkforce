@@ -5,6 +5,12 @@ type ScanModule1 = typeof import('@/lib/errors');
 type ScanModule2 = typeof import('@/lib/error-handler');
 type ScanModule3 = typeof import('@/lib/services/managed-usage-request-service');
 
+const videoRequestScreen = vi.hoisted(() => ({
+  screen: vi.fn(async () => ({ allowed: true, classifierModel: 'fixture-classifier' })),
+}));
+vi.mock('@/lib/moderation/image-request-classifier', () => ({
+  screenImageRequest: (...args: unknown[]) => videoRequestScreen.screen(...(args as [])),
+}));
 vi.mock('server-only', () => ({}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({

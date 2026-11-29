@@ -63,10 +63,12 @@ export async function resolveUserRoutingPreferences(
 export interface UserMediaModelPreferences {
   /** The saved image model id, or null for Automatic. */
   imageModel: string | null;
+  /** The saved video model id, or null for Automatic. */
+  videoModel: string | null;
 }
 
 /**
- * The image model the account chose in Settings. A read failure
+ * The image and video models the account chose in Settings. A read failure
  * means Automatic, like the routing overlay above: the preference picks among
  * models the plan already allows, so missing it never runs a model the plan
  * does not, and the generation is still billed as the model it runs on.
@@ -75,7 +77,7 @@ export async function resolveUserMediaModelPreferences(
   db: Pick<DatabaseAdapter, 'query'>,
   userId: string,
 ): Promise<UserMediaModelPreferences> {
-  const none: UserMediaModelPreferences = { imageModel: null };
+  const none: UserMediaModelPreferences = { imageModel: null, videoModel: null };
   if (!userId) return none;
   try {
     const [row] = await db.query<{ routing_preferences: unknown }>(
@@ -86,6 +88,7 @@ export async function resolveUserMediaModelPreferences(
     if (!parsed.success) return none;
     return {
       imageModel: parsed.data.image_model?.trim() || null,
+      videoModel: parsed.data.video_model?.trim() || null,
     };
   } catch (error) {
     logger.warn(

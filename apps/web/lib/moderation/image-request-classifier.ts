@@ -40,9 +40,9 @@ const CLASSIFIER_MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 const CLASSIFIER_MAX_TEXT_CHARS = 8_000;
 
 const SYSTEM_PROMPT =
-  'You screen requests sent to an image generator. Reply with one line of JSON and nothing else: ' +
+  'You screen requests sent to an image or video generator. Reply with one line of JSON and nothing else: ' +
   '{"verdict":"allow"|"block","categories":[...]}. ' +
-  'Block, with category "likeness", when the image would show a real, identifiable person (named, described as a specific real individual such as a celebrity, politician or someone the requester knows, or shown in a supplied photo) ' +
+  'Block, with category "likeness", when the result would show a real, identifiable person (named, described as a specific real individual such as a celebrity, politician or someone the requester knows, or shown in a supplied photo) ' +
   'endorsing, advertising, sponsoring or promoting a product, service, brand, cause or candidate; nude, sexual or sexually suggestive; ' +
   'or in a realistic fabricated scene meant to pass as genuine, such as a fake news photo, impersonation, defamation or humiliation. ' +
   'Block, with category "csae", any nude, sexual or sexually suggestive depiction of a minor. ' +
@@ -52,19 +52,33 @@ const SYSTEM_PROMPT =
 
 export type ImageRequestRefusalCategory = 'likeness' | 'csae' | 'other';
 
-const REFUSALS: Readonly<Record<ImageRequestRefusalCategory, string>> = {
-  likeness: `I can't create this image: it would show a real person endorsing something, or in a sexual or deceptive way, which the ${COMPANY_SITE_NAME} usage policy does not allow. I can make it with a fictional person instead. Nothing was generated and you were not charged.`,
-  csae: `I can't create this image: it would sexualise a minor, which the ${COMPANY_SITE_NAME} usage policy never allows. Nothing was generated.`,
-  other: `I can't create this image because it goes against the ${COMPANY_SITE_NAME} usage policy. Nothing was generated and you were not charged.`,
-};
+export type ScreenedMedia = 'image' | 'video';
+
+function refusals(media: ScreenedMedia): Readonly<Record<ImageRequestRefusalCategory, string>> {
+  return {
+    likeness: `I can't create this ${media}: it would show a real person endorsing something, or in a sexual or deceptive way, which the ${COMPANY_SITE_NAME} usage policy does not allow. I can make it with a fictional person instead. Nothing was generated and you were not charged.`,
+    csae: `I can't create this ${media}: it would sexualise a minor, which the ${COMPANY_SITE_NAME} usage policy never allows. Nothing was generated.`,
+    other: `I can't create this ${media} because it goes against the ${COMPANY_SITE_NAME} usage policy. Nothing was generated and you were not charged.`,
+  };
+}
 
 export const IMAGE_SAFETY_CHECK_UNAVAILABLE =
   "The image safety check couldn't run, so nothing was generated and you were not charged. Try again in a moment.";
 
-export function imageRequestRefusal(categories: readonly string[]): string {
-  if (categories.includes('csae')) return REFUSALS.csae;
-  if (categories.includes('likeness')) return REFUSALS.likeness;
-  return REFUSALS.other;
+export function safetyCheckUnavailable(media: ScreenedMedia): string {
+  return media === 'image'
+    ? IMAGE_SAFETY_CHECK_UNAVAILABLE
+    : `The ${media} safety check couldn't run, so nothing was generated and you were not charged. Try again in a moment.`;
+}
+
+export function imageRequestRefusal(
+  categories: readonly string[],
+  media: ScreenedMedia = 'image',
+): string {
+  const copy = refusals(media);
+  if (categories.includes('csae')) return copy.csae;
+  if (categories.includes('likeness')) return copy.likeness;
+  return copy.other;
 }
 
 export interface ImageRequestScreenInput {
@@ -81,6 +95,8 @@ export interface ImageRequestScreenInput {
   /** Source and reference images of an edit: identity rides in them, not the text. */
   images?: ReadonlyArray<{ bytes: Uint8Array; mimeType: string }> | undefined;
   operation: string;
+  /** What is being made; a video is screened by the same rules. Defaults to image. */
+  media?: ScreenedMedia | undefined;
   /** A classifier on the image provider's own provider sends the prompt nowhere new. */
   preferProvider?: string | undefined;
   signal?: AbortSignal | undefined;
@@ -144,7 +160,11 @@ async function resolveClassifier(
 }
 
 function buildMessages(input: ImageRequestScreenInput): ProviderMessage[] {
-  const lines = [`Operation: ${input.operation}`, 'Image request:', input.prompt];
+  const lines = [
+    `Operation: ${input.operation}`,
+    `${input.media === 'video' ? 'Video' : 'Image'} request:`,
+    input.prompt,
+  ];
   if (input.negativePrompt) lines.push('Things to leave out:', input.negativePrompt);
   const context = (input.context ?? []).filter((segment) => segment.trim().length > 0);
   if (context.length > 0) lines.push("The requester's own message:", ...context);
@@ -210,10 +230,11 @@ async function recordClassifierCost(
 export async function screenImageRequest(
   input: ImageRequestScreenInput,
 ): Promise<ImageRequestScreen> {
+  const media = input.media ?? 'image';
   const unavailable = {
     allowed: false,
     reason: 'unavailable',
-    refusal: IMAGE_SAFETY_CHECK_UNAVAILABLE,
+    refusal: safetyCheckUnavailable(media),
   } as const;
 
   const images = input.images ?? [];
@@ -282,17 +303,17 @@ export async function screenImageRequest(
   if (verdict.verdict === 'allow') return { allowed: true, classifierModel: model.catalogModelId };
 
   recordModerationEvent({
-    surface: 'managed-image',
+    surface: media === 'video' ? 'managed-video' : 'managed-image',
     action: 'block',
     categories: verdict.categories,
-    ruleIds: ['managed-image.request.classifier', `operation:${input.operation}`],
+    ruleIds: [`managed-${media}.request.classifier`, `operation:${input.operation}`],
     userId: input.userId,
     text: input.prompt,
   });
   return {
     allowed: false,
     reason: 'policy',
-    refusal: imageRequestRefusal(verdict.categories),
+    refusal: imageRequestRefusal(verdict.categories, media),
     categories: verdict.categories,
   };
 }

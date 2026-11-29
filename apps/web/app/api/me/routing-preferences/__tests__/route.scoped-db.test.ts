@@ -25,8 +25,15 @@ const IMAGE_OPTIONS = [
     reason: "This model isn't available right now.",
   },
 ];
-vi.mock('../image-model-options', () => ({
-  imageModelOptionsForAccount: vi.fn(async () => IMAGE_OPTIONS),
+const VIDEO_OPTIONS = [{ model_id: 'video-runnable', name: 'Runnable Video', runnable: true }];
+vi.mock('../media-model-options', () => ({
+  mediaModelOptionsForAccount: vi.fn(async () => ({ image: IMAGE_OPTIONS, video: VIDEO_OPTIONS })),
+}));
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@agiworkforce/types')>()),
+  getRoutingSlotModel: () => 'video-runnable',
+  getModelMetadataById: (id: string) =>
+    id === 'video-runnable' ? { id, name: 'Runnable Video' } : undefined,
 }));
 vi.mock('@/app/api/media/image/lib/image-model-choice', () => ({
   resolveImageModelChoice: vi.fn(() => ({
@@ -38,7 +45,7 @@ vi.mock('@/app/api/media/image/lib/image-model-choice', () => ({
 }));
 
 import { GET, PUT } from '../route';
-import { GET as GET_IMAGE_MODELS } from '../image-models/route';
+import { GET as GET_MEDIA_MODELS } from '../media-models/route';
 
 function jsonRequest(body: unknown): NextRequest {
   return new NextRequest('https://agiworkforce.com/api/me/routing-preferences', {
@@ -104,6 +111,7 @@ describe('routing-preferences route reads and writes under row-level security', 
   });
 
   it('PUT writes routing_preferences through the policy-scoped client', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
     const response = await PUT(jsonRequest({ us_only: true }));
 
     expect(response.status).toBe(200);
@@ -153,36 +161,72 @@ describe('routing-preferences route reads and writes under row-level security', 
   });
 
   it('PUT with a null image model goes back to Automatic', async () => {
-    await PUT(jsonRequest({ us_only: false, image_model: null }));
+    scopedDb.query.mockResolvedValue([
+      { routing_preferences: { us_only: true, image_model: 'image-runnable' } },
+    ]);
+    await PUT(jsonRequest({ image_model: null }));
 
     expect(scopedDb.execute).toHaveBeenCalledWith(expect.any(String), [
-      JSON.stringify({ us_only: false }),
+      JSON.stringify({ us_only: true }),
       'user_123',
     ]);
   });
 
-  it('lists image models with the reason for each that cannot run, and what Automatic is', async () => {
+  it('PUT merges a partial update, so another setting cannot wipe the media choices', async () => {
+    scopedDb.query.mockResolvedValue([
+      {
+        routing_preferences: { image_model: 'image-runnable', video_model: 'video-runnable' },
+      },
+    ]);
+    await PUT(jsonRequest({ us_only: true }));
+
+    expect(scopedDb.execute).toHaveBeenCalledWith(expect.any(String), [
+      JSON.stringify({
+        image_model: 'image-runnable',
+        video_model: 'video-runnable',
+        us_only: true,
+      }),
+      'user_123',
+    ]);
+  });
+
+  it('PUT saves a runnable video model and refuses one the account cannot run', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
+    expect((await PUT(jsonRequest({ video_model: 'video-runnable' }))).status).toBe(200);
+    expect((await PUT(jsonRequest({ video_model: 'some-other-video' }))).status).toBe(400);
+  });
+
+  it('lists image and video models with reasons, and what Automatic is for each', async () => {
     scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
     const body = await (
-      await GET_IMAGE_MODELS(
-        new NextRequest('https://agiworkforce.com/api/me/routing-preferences/image-models'),
+      await GET_MEDIA_MODELS(
+        new NextRequest('https://agiworkforce.com/api/me/routing-preferences/media-models'),
       )
     ).json();
 
     expect(body).toEqual({
-      automatic_image_model: { model_id: 'image-runnable', name: 'Runnable Image' },
-      image_model_options: IMAGE_OPTIONS,
+      image: {
+        automatic: { model_id: 'image-runnable', name: 'Runnable Image' },
+        options: IMAGE_OPTIONS,
+      },
+      video: {
+        automatic: { model_id: 'video-runnable', name: 'Runnable Video' },
+        options: VIDEO_OPTIONS,
+      },
     });
   });
 
-  it('says in one line when the saved image model can no longer run', async () => {
-    scopedDb.query.mockResolvedValue([{ routing_preferences: { image_model: 'image-blocked' } }]);
+  it('says in one line when a saved model can no longer run', async () => {
+    scopedDb.query.mockResolvedValue([
+      { routing_preferences: { image_model: 'image-blocked', video_model: 'video-retired' } },
+    ]);
     const body = await (
-      await GET_IMAGE_MODELS(
-        new NextRequest('https://agiworkforce.com/api/me/routing-preferences/image-models'),
+      await GET_MEDIA_MODELS(
+        new NextRequest('https://agiworkforce.com/api/me/routing-preferences/media-models'),
       )
     ).json();
 
-    expect(body.image_model_notice).toBe("Blocked Image isn't available, so Automatic is used.");
+    expect(body.image.notice).toBe("Blocked Image isn't available, so Automatic is used.");
+    expect(body.video.notice).toBe("Your saved video model isn't available, so Automatic is used.");
   });
 });
