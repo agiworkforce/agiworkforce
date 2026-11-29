@@ -39,6 +39,7 @@ const { reserveBackgroundUsage } = await import('@/lib/services/background-usage
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
 const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
 const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
+const { withPlanBreakerAllowance } = await import('@/lib/server/plan-spend-breaker');
 
 const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
 const { getModelMetadataById } = await import('@agiworkforce/types');
@@ -87,6 +88,39 @@ async function makeAccounts(prefix: string, count: number, existing: boolean): P
   return ids;
 }
 
+async function payingAccounts(prefix: string, count: number): Promise<string[]> {
+  const ids = await makeAccounts(prefix, count, true);
+  await serviceDb.execute(
+    `insert into public.subscriptions (user_id, plan_tier, status)
+     select id, 'pro', 'active' from unnest($1::text[]) id
+     on conflict (user_id) do update set plan_tier = 'pro', status = 'active'`,
+    [ids],
+  );
+  return ids;
+}
+
+/** One paid admission through the hook, bound exactly as the service binds it. */
+function admitPaid(userId: string, key: string, estimate: number, dailyMax: number) {
+  const bound = withPlanBreakerAllowance(
+    `select * from public.managed_usage_platform_admission_microusd(
+       $1::text, $2::text, null, 'reserve', $3::bigint, false, false)`,
+    [userId, key, estimate],
+    dailyMax,
+  );
+  return scoped(userId).query<{ decision: string | null; error_code: string | null }>(
+    bound.sql,
+    bound.params,
+  );
+}
+
+async function planCommitted(): Promise<string | undefined> {
+  const [row] = await serviceDb.query<{ committed: string }>(
+    `select committed_microusd::text as committed
+       from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
+  );
+  return row?.committed;
+}
+
 async function counters(): Promise<Record<string, { held: number; spent: number }>> {
   const rows = await serviceDb.query<{ line_id: string; held: string; spent: string }>(
     `select line_id, sum(held_microusd)::text as held, sum(spent_microusd)::text as spent
@@ -113,6 +147,8 @@ function begin(userId: string, requestId: string, estimatedMicrousd?: number) {
 async function resetFixture(): Promise<void> {
   await serviceDb.execute(
     `truncate public.managed_usage_plan_daily_spend, public.managed_usage_plan_breaker_holds,
+              public.managed_usage_plan_daily_accounts, public.subscriptions,
+              public.managed_usage_requests,
               public.managed_usage_plan_breaker_alerts,
               public.free_daily_usage_reservations, public.free_usage_budget_counters,
               public.free_usage_budget_alerts, public.free_usage_external_spend,
@@ -120,7 +156,8 @@ async function resetFixture(): Promise<void> {
               public.website_auto_economy_trial_usage cascade`,
   );
   await serviceDb.execute(
-    `delete from public.provider_cost_events where source_ref like 'free_trial%'`,
+    `delete from public.provider_cost_events
+      where source_ref like 'free_trial%' or user_id like 'ea-%'`,
   );
   await serviceDb.execute(
     `update public.free_usage_controls
@@ -140,10 +177,10 @@ async function resetFixture(): Promise<void> {
   );
   await serviceDb.execute(
     `insert into public.managed_usage_plan_breakers
-       (plan_tier, expected_daily_microusd, alert_multiple, trip_multiple)
-     values ('*', 5000000, 3, 5)
-     on conflict (plan_tier) do update set expected_daily_microusd = 5000000,
-       alert_multiple = 3, trip_multiple = 5`,
+       (plan_tier, trip_margin, expected_share, alert_multiple)
+     values ('*', 1.5, 0.25, 2)
+     on conflict (plan_tier) do update set trip_margin = 1.5, expected_share = 0.25,
+       alert_multiple = 2`,
   );
   await serviceDb.execute(`delete from public.managed_usage_plan_breakers where plan_tier <> '*'`);
   await serviceDb.execute(
@@ -428,69 +465,75 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     });
   });
 
-  it('trips the per-plan daily breaker under concurrent paid admissions', async () => {
-    await serviceDb.execute(
-      `update public.managed_usage_plan_breakers
-          set expected_daily_microusd = 10000, alert_multiple = 2, trip_multiple = 5`,
+  it('admits a plan whose every account spends its full weekly allowance in one day', async () => {
+    const WEEKLY = 2_500_000;
+    const payers = await payingAccounts('ea-full', 12);
+    const results = await Promise.all(
+      payers.map((userId) => admitPaid(userId, `full-${userId}`, WEEKLY, WEEKLY)),
     );
-    const payers = await makeAccounts('ea-payer', 30, true);
-    await serviceDb.execute(
-      `insert into public.subscriptions (user_id, plan_tier, status)
-       select id, 'pro', 'active' from unnest($1::text[]) id
-       on conflict (user_id) do update set plan_tier = 'pro', status = 'active'`,
-      [payers],
-    );
-    const decisions = await Promise.all(
-      payers.map((userId) =>
-        scoped(userId).query<{ decision: string | null; error_code: string | null }>(
-          `select * from public.managed_usage_platform_admission_microusd(
-             $1, $2, null, 'reserve', 3000, false, false)`,
-          [userId, `breaker-${userId}`],
-        ),
-      ),
-    );
-    const admitted = decisions.filter((rows) => rows.length === 0).length;
-    expect(admitted).toBe(16);
-    expect(
-      decisions.filter((rows) => rows[0]?.error_code === 'PLATFORM_DAILY_LIMIT_REACHED').length,
-    ).toBe(14);
-    const [spend] = await serviceDb.query<{
-      committed: string;
-      tripped: boolean;
-      alerted: boolean;
-    }>(
-      `select committed_microusd::text as committed, tripped, alerted
-         from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
-    );
-    expect(spend).toEqual({ committed: '48000', tripped: true, alerted: true });
+    expect(results.every((rows) => rows.length === 0)).toBe(true);
+    expect(await planCommitted()).toBe(String(12 * WEEKLY));
+  });
 
-    // A finished request gives back its estimate; what AGI paid comes back
-    // with its cost row, and an absorbed failure counts at its provider cost.
-    const payer = payers.find((_, index) => decisions[index]?.length === 0)!;
+  it('trips when a plan spends twice what its accounts can legitimately spend, and alerts first', async () => {
+    const WEEKLY = 2_500_000;
+    const payers = await payingAccounts('ea-leak', 12);
+    const first = await Promise.all(
+      payers.map((userId) => admitPaid(userId, `leak-a-${userId}`, WEEKLY, WEEKLY)),
+    );
+    expect(first.every((rows) => rows.length === 0)).toBe(true);
+    const second = await Promise.all(
+      payers.map((userId) => admitPaid(userId, `leak-b-${userId}`, WEEKLY, WEEKLY)),
+    );
+    const refused = second.filter(
+      (rows) => rows[0]?.error_code === 'PLATFORM_DAILY_LIMIT_REACHED',
+    ).length;
+    // 1.5 x 12 accounts x the weekly cap admits six more holds and no more.
+    expect(second.length - refused).toBe(6);
+    expect(Number(await planCommitted())).toBeLessThanOrEqual(1.5 * 12 * WEEKLY);
+    const alerts = await serviceDb.query<{ kind: string }>(
+      `select kind from public.managed_usage_plan_breaker_alerts order by kind`,
+    );
+    expect(alerts.map((row) => row.kind)).toEqual(['alert', 'trip']);
+  });
+
+  it('does not count customer-paid extra usage, and refuses a reservation without its bound', async () => {
+    const [payer] = await payingAccounts('ea-overage', 1);
+    const overage = await scoped(payer!).query(
+      `select * from public.managed_usage_platform_admission_microusd(
+         $1, 'overage-1', null, 'extra_usage', 900000000, true, false)`,
+      [payer],
+    );
+    expect(overage).toEqual([]);
+    expect(await planCommitted()).toBeUndefined();
+    const unbound = await scoped(payer!).query<{ error_code: string }>(
+      `select * from public.managed_usage_platform_admission_microusd(
+         $1, 'unbound-1', null, 'reserve', 1000, false, false)`,
+      [payer],
+    );
+    expect(unbound[0]?.error_code).toBe('PLATFORM_BREAKER_UNCONFIGURED');
+  });
+
+  it('sums what AGI pays: estimates leave on completion, cost and absorbed rows add', async () => {
+    const [payer] = await payingAccounts('ea-cost', 1);
+    expect(await admitPaid(payer!, `cost-${payer}`, 3_000, 2_500_000)).toEqual([]);
     await serviceDb.execute(
       `insert into public.managed_usage_requests
          (user_id, idempotency_key, request_hash, provider, model, estimated_cost_cents,
           lease_token, lease_expires_at, status, estimated_cost_microusd)
        values ($1, $2, $3, 'openai', 'fixture', 1, 'lease', now() + interval '1 hour', 'reserved', 3000)`,
-      [payer, `breaker-${payer}`, 'd'.repeat(64)],
+      [payer, `cost-${payer}`, 'd'.repeat(64)],
     );
     await serviceDb.execute(
       `update public.managed_usage_requests set status = 'completed', actual_cost_microusd = 500
         where user_id = $1`,
       [payer],
     );
-    const committed = async () =>
-      (
-        await serviceDb.query<{ committed: string }>(
-          `select committed_microusd::text as committed
-             from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
-        )
-      )[0]?.committed;
-    expect(await committed()).toBe('45000');
+    expect(await planCommitted()).toBe('0');
     const { recordSettledProviderCost } = await import('@/lib/services/cogs-ledger-service');
     const costRow = (sourceRef: string, providerMicrousd: number, delivered: boolean) =>
       recordSettledProviderCost({
-        userId: payer,
+        userId: payer!,
         organizationId: null,
         provider: 'openai',
         model: MODEL,
@@ -502,11 +545,12 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         usage: { operation: 'chat' },
         db: serviceDb,
       });
-    await costRow(`managed_usage:${payer}:breaker-${payer}:${'d'.repeat(64)}`, 700, true);
-    expect(await committed()).toBe('45700');
+    await costRow(`managed_usage:${payer}:cost-${payer}:${'d'.repeat(64)}`, 700, true);
+    expect(await planCommitted()).toBe('700');
     await costRow(`absorbed_managed_usage:${payer}:turn-failed:${'e'.repeat(64)}`, 300, false);
-    expect(await committed()).toBe('46000');
+    expect(await planCommitted()).toBe('1000');
   });
+
   it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
     const turn = await begin(OLD_ACCOUNT, 'absorbed-0001', 5_000);
     if (!turn.ok) throw new Error('turn refused');
