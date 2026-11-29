@@ -604,6 +604,132 @@
       "residencyRegions": null,
       "evidenceRefs": []
     },
+    "sonar": {
+      "identity": {
+        "key": "sonar",
+        "displayName": "Sonar",
+        "provider": "perplexity",
+        "developer": "perplexity",
+        "providerModelId": "sonar",
+        "openRouterSlug": "perplexity/sonar",
+        "kind": "search",
+        "openWeight": false,
+        "license": "proprietary",
+        "aliases": ["perplexity/sonar"],
+        "family": null,
+        "version": null
+      },
+      "lifecycle": {
+        "status": "active",
+        "availability": "unavailable",
+        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
+        "released": "January 2025",
+        "deprecated": false,
+        "releasedOn": null,
+        "deprecatedOn": null,
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "stageSource": "models.dev#sonar",
+        "replacedBy": null
+      },
+      "speed": "fast",
+      "residencyRegions": ["us"],
+      "evidenceRefs": []
+    },
+    "sonar-reasoning-pro": {
+      "identity": {
+        "key": "sonar-reasoning-pro",
+        "displayName": "Sonar Reasoning Pro",
+        "provider": "perplexity",
+        "developer": "perplexity",
+        "providerModelId": "sonar-reasoning-pro",
+        "openRouterSlug": "perplexity/sonar-reasoning-pro",
+        "kind": "search",
+        "openWeight": false,
+        "license": "proprietary",
+        "aliases": ["perplexity/sonar-reasoning-pro"],
+        "family": null,
+        "version": null
+      },
+      "lifecycle": {
+        "status": "active",
+        "availability": "unavailable",
+        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
+        "deprecated": false,
+        "releasedOn": null,
+        "deprecatedOn": null,
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "stageSource": "models.dev#sonar-reasoning-pro",
+        "replacedBy": null
+      },
+      "speed": "medium",
+      "residencyRegions": ["us"],
+      "evidenceRefs": []
+    },
+    "sonar-pro": {
+      "identity": {
+        "key": "sonar-pro",
+        "displayName": "Sonar Pro",
+        "provider": "perplexity",
+        "developer": "perplexity",
+        "providerModelId": "sonar-pro",
+        "openRouterSlug": "perplexity/sonar-pro",
+        "kind": "search",
+        "openWeight": false,
+        "license": "proprietary",
+        "aliases": ["perplexity/sonar-pro"],
+        "family": null,
+        "version": null
+      },
+      "lifecycle": {
+        "status": "active",
+        "availability": "unavailable",
+        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
+        "released": "January 2025",
+        "deprecated": false,
+        "releasedOn": null,
+        "deprecatedOn": null,
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "stageSource": "models.dev#sonar-pro",
+        "replacedBy": null
+      },
+      "speed": "medium",
+      "residencyRegions": ["us"],
+      "evidenceRefs": []
+    },
+    "sonar-deep-research": {
+      "identity": {
+        "key": "sonar-deep-research",
+        "displayName": "Sonar Deep Research",
+        "provider": "perplexity",
+        "developer": "perplexity",
+        "providerModelId": "sonar-deep-research",
+        "openRouterSlug": "perplexity/sonar-deep-research",
+        "kind": "search",
+        "openWeight": false,
+        "license": "proprietary",
+        "aliases": ["perplexity/sonar-deep-research"],
+        "family": null,
+        "version": null
+      },
+      "lifecycle": {
+        "status": "active",
+        "availability": "unavailable",
+        "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed.",
+        "deprecated": false,
+        "releasedOn": null,
+        "deprecatedOn": null,
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "stageSource": "models.dev#sonar-deep-research",
+        "replacedBy": null
+      },
+      "speed": "slow",
+      "residencyRegions": ["us"],
+      "evidenceRefs": []
+    },
     "runway-gen-4": {
       "identity": {
         "key": "runway-gen-4",
@@ -12490,6 +12616,7 @@
     ],
     "deepseek": ["deepseek-v4-pro", "deepseek-flash"],
     "qwen": ["qwen-3.5-flash", "qwen-3.8-flash", "qwen-3.7-plus"],
+    "perplexity": ["sonar", "sonar-reasoning-pro", "sonar-pro", "sonar-deep-research"],
     "runway": ["runway-gen-4"],
     "open_router": [
       "seedance-2.5",
@@ -13888,6 +14015,82 @@
         "cacheWritePerMillion": 0.15
       },
       "responseFormats": ["json_schema"]
+    },
+    "perplexity/sonar": {
+      "modelKey": "sonar",
+      "provider": "perplexity",
+      "providerModelId": "sonar",
+      "harnessId": "perplexity/chat-completions",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "unavailable",
+      "selectable": false,
+      "isDefault": true,
+      "cacheClass": "no_provider_cache",
+      "commercialStatus": "experimental_only",
+      "dataRetention": "zero_retention",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 1,
+        "outputPerMillion": 1
+      }
+    },
+    "perplexity/sonar-reasoning-pro": {
+      "modelKey": "sonar-reasoning-pro",
+      "provider": "perplexity",
+      "providerModelId": "sonar-reasoning-pro",
+      "harnessId": "perplexity/chat-completions",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "unavailable",
+      "selectable": false,
+      "isDefault": true,
+      "cacheClass": "no_provider_cache",
+      "commercialStatus": "experimental_only",
+      "dataRetention": "zero_retention",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 2,
+        "outputPerMillion": 8
+      }
+    },
+    "perplexity/sonar-pro": {
+      "modelKey": "sonar-pro",
+      "provider": "perplexity",
+      "providerModelId": "sonar-pro",
+      "harnessId": "perplexity/chat-completions",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "unavailable",
+      "selectable": false,
+      "isDefault": true,
+      "cacheClass": "no_provider_cache",
+      "commercialStatus": "experimental_only",
+      "dataRetention": "zero_retention",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 3,
+        "outputPerMillion": 15
+      }
+    },
+    "perplexity/sonar-deep-research": {
+      "modelKey": "sonar-deep-research",
+      "provider": "perplexity",
+      "providerModelId": "sonar-deep-research",
+      "harnessId": "perplexity/chat-completions",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "unavailable",
+      "selectable": false,
+      "isDefault": true,
+      "cacheClass": "no_provider_cache",
+      "commercialStatus": "experimental_only",
+      "dataRetention": "zero_retention",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 2,
+        "outputPerMillion": 8
+      }
     },
     "runway/runway-gen-4": {
       "modelKey": "runway-gen-4",
@@ -23194,6 +23397,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23237,6 +23441,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23274,6 +23479,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "open-router/chat-completions",
         "open-router/chat-completions-managed",
@@ -23314,6 +23520,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23360,6 +23567,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "open-router/chat-completions",
         "open-router/chat-completions-managed",
@@ -23386,6 +23594,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23427,6 +23636,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "open-router/chat-completions",
         "open-router/chat-completions-managed",
@@ -23453,6 +23663,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23494,6 +23705,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23526,6 +23738,7 @@
         "moonshot/chat-completions",
         "mistral/chat-completions",
         "zhipu/chat-completions",
+        "perplexity/chat-completions",
         "groq/chat-completions",
         "minimax/chat-completions",
         "open-router/chat-completions-managed",
@@ -23982,6 +24195,102 @@
       "deepResearch": false,
       "codeExecution": false,
       "promptCaching": true
+    },
+    "sonar": {
+      "textInput": true,
+      "imageInput": true,
+      "audioInput": false,
+      "videoInput": false,
+      "textOutput": true,
+      "imageOutput": false,
+      "audioOutput": false,
+      "videoOutput": false,
+      "streaming": true,
+      "structuredOutput": true,
+      "functionCalling": false,
+      "reasoning": false,
+      "imageEditing": null,
+      "realtime": null,
+      "reranking": null,
+      "toolSchemaSupport": null,
+      "computerUse": false,
+      "agentic": false,
+      "webSearch": true,
+      "deepResearch": false,
+      "codeExecution": false,
+      "promptCaching": false
+    },
+    "sonar-reasoning-pro": {
+      "textInput": true,
+      "imageInput": false,
+      "audioInput": false,
+      "videoInput": false,
+      "textOutput": true,
+      "imageOutput": false,
+      "audioOutput": false,
+      "videoOutput": false,
+      "streaming": true,
+      "structuredOutput": true,
+      "functionCalling": false,
+      "reasoning": true,
+      "imageEditing": null,
+      "realtime": null,
+      "reranking": null,
+      "toolSchemaSupport": null,
+      "computerUse": false,
+      "agentic": false,
+      "webSearch": true,
+      "deepResearch": true,
+      "codeExecution": false,
+      "promptCaching": false
+    },
+    "sonar-pro": {
+      "textInput": true,
+      "imageInput": true,
+      "audioInput": false,
+      "videoInput": false,
+      "textOutput": true,
+      "imageOutput": false,
+      "audioOutput": false,
+      "videoOutput": false,
+      "streaming": true,
+      "structuredOutput": true,
+      "functionCalling": false,
+      "reasoning": false,
+      "imageEditing": null,
+      "realtime": null,
+      "reranking": null,
+      "toolSchemaSupport": null,
+      "computerUse": false,
+      "agentic": false,
+      "webSearch": true,
+      "deepResearch": true,
+      "codeExecution": false,
+      "promptCaching": false
+    },
+    "sonar-deep-research": {
+      "textInput": true,
+      "imageInput": false,
+      "audioInput": false,
+      "videoInput": false,
+      "textOutput": true,
+      "imageOutput": false,
+      "audioOutput": false,
+      "videoOutput": false,
+      "streaming": true,
+      "structuredOutput": true,
+      "functionCalling": false,
+      "reasoning": true,
+      "imageEditing": null,
+      "realtime": null,
+      "reranking": null,
+      "toolSchemaSupport": null,
+      "computerUse": false,
+      "agentic": false,
+      "webSearch": true,
+      "deepResearch": true,
+      "codeExecution": false,
+      "promptCaching": false
     },
     "runway-gen-4": {
       "textInput": true,
@@ -33665,6 +33974,30 @@
       "inputPerMillion": 0.15,
       "outputPerMillion": 0.47
     },
+    "sonar": {
+      "currency": "USD",
+      "unit": "per_million_tokens",
+      "inputPerMillion": 1,
+      "outputPerMillion": 1
+    },
+    "sonar-reasoning-pro": {
+      "currency": "USD",
+      "unit": "per_million_tokens",
+      "inputPerMillion": 2,
+      "outputPerMillion": 8
+    },
+    "sonar-pro": {
+      "currency": "USD",
+      "unit": "per_million_tokens",
+      "inputPerMillion": 3,
+      "outputPerMillion": 15
+    },
+    "sonar-deep-research": {
+      "currency": "USD",
+      "unit": "per_million_tokens",
+      "inputPerMillion": 2,
+      "outputPerMillion": 8
+    },
     "runway-gen-4": {
       "currency": "USD",
       "unit": "per_second",
@@ -36639,6 +36972,10 @@
       "maxInputTokens": 991808,
       "maxOutputTokens": 131072
     },
+    "sonar": { "contextTokens": 128000 },
+    "sonar-reasoning-pro": { "contextTokens": 128000 },
+    "sonar-pro": { "contextTokens": 200000 },
+    "sonar-deep-research": { "contextTokens": 128000 },
     "runway-gen-4": {
       "videoGeneration": {
         "durationSecs": [2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -37282,6 +37619,49 @@
     "deepseek-flash": {},
     "qwen-3.5-flash": {},
     "qwen-3.8-flash": {},
+    "sonar": {
+      "mmlu": {
+        "value": 75,
+        "source": "models.dev",
+        "version": null,
+        "date": null,
+        "confidence": "aggregated"
+      }
+    },
+    "sonar-reasoning-pro": {
+      "mmlu": {
+        "value": 85,
+        "source": "models.dev",
+        "version": null,
+        "date": null,
+        "confidence": "aggregated"
+      },
+      "gpqa": {
+        "value": 62,
+        "source": "models.dev",
+        "version": null,
+        "date": null,
+        "confidence": "aggregated"
+      }
+    },
+    "sonar-pro": {
+      "mmlu": {
+        "value": 88,
+        "source": "models.dev",
+        "version": null,
+        "date": null,
+        "confidence": "aggregated"
+      }
+    },
+    "sonar-deep-research": {
+      "mmlu": {
+        "value": 88,
+        "source": "models.dev",
+        "version": null,
+        "date": null,
+        "confidence": "aggregated"
+      }
+    },
     "runway-gen-4": {},
     "seedance-2.5": {},
     "gpt-image-2.5-sunburst": {},
@@ -39704,114 +40084,6 @@
       "released": "January 2026",
       "retiredOn": "2026-07-22",
       "metadataSource": "packages/contracts/types/src/models.json@5a165d78b",
-      "metadataPreserved": true
-    },
-    "sonar": {
-      "id": "sonar",
-      "displayName": "Sonar",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 128000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": true,
-        "json": true,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": false,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": "January 2025",
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar",
-      "metadataPreserved": true
-    },
-    "sonar-deep-research": {
-      "id": "sonar-deep-research",
-      "displayName": "Sonar Deep Research",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 128000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": null,
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar-deep-research",
-      "metadataPreserved": true
-    },
-    "sonar-pro": {
-      "id": "sonar-pro",
-      "displayName": "Sonar Pro",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 200000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": true,
-        "json": true,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": "January 2025",
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar-pro",
-      "metadataPreserved": true
-    },
-    "sonar-reasoning-pro": {
-      "id": "sonar-reasoning-pro",
-      "displayName": "Sonar Reasoning Pro",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 128000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": null,
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar-reasoning-pro",
       "metadataPreserved": true
     },
     "sora-2": { "id": "sora-2", "metadataPreserved": false },

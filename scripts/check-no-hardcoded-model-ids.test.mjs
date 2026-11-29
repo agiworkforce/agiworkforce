@@ -42,7 +42,7 @@ const generatedRegistry = JSON.parse(
   readFileSync(path.join(REPO_ROOT, 'packages/ai/model-registry/generated/registry.json'), 'utf8'),
 );
 // The live catalog may hold no model whose display name is a single word
-// (Sonar was the last, retired 2026-11-29), so the derivation of word-only
+// whenever catalog changes remove the last one, so the derivation of word-only
 // names is proven on a copy of the catalog with one synthetic model added.
 const wordOnlyDisplayName =
   Object.values(curation.models).find(

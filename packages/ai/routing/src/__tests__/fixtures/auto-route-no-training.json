@@ -651,6 +651,10 @@
   "no_training_explicit|qwen-3.8-flash|managed_cloud": "selected;qwen-3.8-flash;qwen/qwen-3.8-flash;explicit;~;~;",
   "no_training_explicit|runway-gen-4|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|seedance-2.5|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
+  "no_training_explicit|sonar|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
+  "no_training_explicit|sonar-deep-research|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
+  "no_training_explicit|sonar-pro|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
+  "no_training_explicit|sonar-reasoning-pro|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|veo-3.1|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|veo-3.1-fast|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;",
   "no_training_explicit|veo-3.1-lite|managed_cloud": "unavailable;~;~;explicit_model_ineligible;~;~;"
