@@ -625,7 +625,7 @@ describe('reserveSandboxComputeInterval', () => {
     });
     expect(outcome).toMatchObject({ outcome: 'reserved', ttlMs: 600_000 });
     const full = chargeMicrousdForProviderCost(600 * DEFAULT_SHAPE_RATE);
-    expect(spend.hold).toHaveBeenCalledWith(full);
+    expect(spend.hold).toHaveBeenCalledWith(full, 'sandbox');
     expect(transferFreeTrialHold).toHaveBeenCalledWith(
       expect.objectContaining({ parent, reservedMicrousd: full }),
     );
@@ -651,7 +651,7 @@ describe('reserveSandboxComputeInterval', () => {
     if (outcome.outcome !== 'reserved') throw new Error('expected a reservation');
     expect(outcome.ttlMs).toBe(Math.floor(10_000 / DEFAULT_SHAPE_RATE) * 1_000);
     expect(outcome.ttlMs).toBeLessThan(600_000);
-    expect(spend.hold).toHaveBeenCalledWith(10_000);
+    expect(spend.hold).toHaveBeenCalledWith(10_000, 'sandbox');
   });
 
   it('refuses when the Free turn cannot fund a minimum run, and gives back a failed move', async () => {

@@ -22,6 +22,10 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mockVerifyCron }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: mockGetNeonDb }));
+vi.mock('@/lib/early-access/free-usage-program', () => ({
+  raiseFreeUsageAlerts: vi.fn(async () => 2),
+  flagFreeUsageCostOutliers: vi.fn(async () => 1),
+}));
 vi.mock('@/lib/services/credit-service', () => ({
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
@@ -72,6 +76,8 @@ describe('GET /api/cron/recover-reservations', () => {
       terminal: 0,
       free: { released: 0, absorbedMicrousd: 0 },
       voice: 0,
+      freeAlerts: 2,
+      freeOutliers: 1,
     });
   });
 

@@ -55,6 +55,12 @@ vi.mock('@/lib/server/provider-training-opt-out', async (importOriginal) => {
 });
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/voice/free-voice-program', () => ({
+  // The Free program's voice admission runs against Postgres in
+  // free-usage-program.live.test.ts; these cases cover the allowance itself.
+  assertFreeVoiceAdmitted: vi.fn(async () => undefined),
+  recordFreeVoiceSpend: vi.fn(async () => null),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {

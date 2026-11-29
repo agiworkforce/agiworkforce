@@ -165,6 +165,7 @@ describe('reserveBackgroundUsage on Free', () => {
       leaseSeconds: 60,
       provider: 'openai',
       model: MODEL,
+      feature: 'background',
     });
     expect(mocks.reserve).not.toHaveBeenCalled();
   });

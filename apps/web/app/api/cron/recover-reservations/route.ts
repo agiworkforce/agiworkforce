@@ -7,6 +7,10 @@ import { lowPowerCronSkip } from '@/lib/server/cron-low-power';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { CreditService } from '@/lib/services/credit-service';
 import { releaseExpiredFreeTrialReservations } from '@/lib/services/free-trial-service';
+import {
+  flagFreeUsageCostOutliers,
+  raiseFreeUsageAlerts,
+} from '@/lib/early-access/free-usage-program';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { getVoiceLiveBackendModel } from '@agiworkforce/types';
 import { settleAbandonedVoiceSessions } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
@@ -64,6 +68,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         'Released expired Free usage reservations',
       );
     }
+    // Budget alerts and cost outliers reach the operator as error-level
+    // events. A failure here never blocks recovery; the cutoff itself is
+    // enforced at admission, not by this sweep.
+    const freeAlerts = await raiseFreeUsageAlerts(db).catch((error: unknown) => {
+      logger.error({ error }, 'Free and plan budget alerts could not be raised');
+      return 0;
+    });
+    const freeOutliers = await flagFreeUsageCostOutliers(db).catch((error: unknown) => {
+      logger.error({ error }, 'Free cost outliers could not be read');
+      return 0;
+    });
     if (free.released >= RECOVERY_DRAIN_BATCH) {
       logger.warn(
         { event: 'free_usage_reservation_recovery_saturated', ...free },
@@ -82,7 +97,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         'Reservation recovery filled its batch; a backlog remains for the next sweep',
       );
     }
-    return NextResponse.json({ ...summary, free, voice });
+    return NextResponse.json({ ...summary, free, voice, freeAlerts, freeOutliers });
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : String(error) },
