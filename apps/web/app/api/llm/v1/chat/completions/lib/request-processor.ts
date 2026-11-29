@@ -3416,6 +3416,8 @@ export async function resolveRouteHealthRuntimeState(
 const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`;
 const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE =
   'The selected model is not available for this task in Managed Web chat.';
+const MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE =
+  'This model is not available on AGI Cloud on any plan. Use it with your own provider key, or choose another model.';
 const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
   'This model is not available in your region. Choose Auto or another model.';
 
@@ -3504,9 +3506,26 @@ export function autoModelMove(
   return { movedFromModel: priorModelKey, movedReason: routeDecision.reason ?? null };
 }
 
-/** A model the caller named that only a higher plan includes. */
+/**
+ * A model the caller named that only a higher plan includes. A model no plan
+ * includes, because AGI Cloud has no route it may serve it on, is said to be
+ * that instead: naming a plan there sent an Ultra account to upgrade to Premium.
+ */
 function modelNotOnPlanResponse(model: string): NextResponse {
-  const requiredTierKey = getMinimumRequiredTier(model) ?? 'pro';
+  const floor = getMinimumRequiredTier(model);
+  if (floor === null) {
+    return NextResponse.json(
+      {
+        error: {
+          message: MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE,
+          type: 'invalid_request_error',
+          code: 'model_route_unavailable',
+        },
+      },
+      { status: 422 },
+    );
+  }
+  const requiredTierKey = floor;
   const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
   return NextResponse.json(
     {
