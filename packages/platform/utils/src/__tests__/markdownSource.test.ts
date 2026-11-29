@@ -24,6 +24,19 @@ describe('tilde code fence math source', () => {
     expect(normalizeMathDelimiters('Use ~~~ and \\(x^2\\).')).toBe('Use ~~~ and $x^2$.');
   });
 
+  it('trims the padding inside inline \\( \\) delimiters', () => {
+    expect(normalizeMathDelimiters('Area is \\( x^2 \\).')).toBe('Area is $x^2$.');
+  });
+
+  it('keeps an escaped currency sign inside an inline formula instead of ending it early', () => {
+    const source =
+      'Your balance grows to \\( \\$5{,}000 \\times (1.005)^{120} = \\$9{,}096.98 \\).';
+
+    expect(normalizeMathDelimiters(source)).toBe(
+      'Your balance grows to $$\\$5{,}000 \\times (1.005)^{120} = \\$9{,}096.98$$.',
+    );
+  });
+
   it('protects the complete streaming tail of an unclosed tilde fence', () => {
     const source = '~~~latex\n' + '\\(x\\) '.repeat(30_000);
 

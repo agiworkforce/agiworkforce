@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { normalizeMathDelimiters } from '@agiworkforce/utils/markdown-source';
 import { preprocessMath } from './preprocessMath';
 
 describe('preprocessMath', () => {
@@ -113,7 +114,12 @@ describe('preprocessMath, scanner parity with the expression it replaced', () =>
       ) => {
         if (code != null) return code;
         if (display != null) return '\n\n$$\n' + display + '\n$$\n\n';
-        if (inline != null) return '$' + inline + '$';
+        if (inline != null) {
+          const inner = inline.trim();
+          if (!inner) return '$' + inline + '$';
+          const fence = inner.includes('$') ? '$$' : '$';
+          return fence + inner + fence;
+        }
         return match;
       },
     );
@@ -145,8 +151,12 @@ describe('preprocessMath, scanner parity with the expression it replaced', () =>
       const len = 1 + Math.floor(rnd() * 9);
       let input = '';
       for (let k = 0; k < len; k += 1) input += atoms[Math.floor(rnd() * atoms.length)];
-      expect(preprocessMath(input), `input: ${JSON.stringify(input)}`).toBe(legacy(input));
+      expect(normalizeMathDelimiters(input), `input: ${JSON.stringify(input)}`).toBe(legacy(input));
     }
+  });
+
+  it('shows a formula holding a currency sign as display math when it stands alone on its line', () => {
+    expect(preprocessMath('\\( \\$5 \\times 2 \\)')).toBe('\n$$\n\\$5 \\times 2\n$$\n');
   });
 
   it('stays linear on the unterminated fence a streaming message produces', () => {

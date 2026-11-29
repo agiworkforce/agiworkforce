@@ -198,7 +198,12 @@ export function normalizeMathDelimiters(content: string): string {
       if (content.startsWith('\\(', i)) {
         const end = content.indexOf('\\)', i + 3);
         if (end !== -1) {
-          out += `$${content.slice(i + 2, end)}$`;
+          // Inline math closes at the first run of dollars as long as its opener, so a
+          // formula holding an escaped currency sign needs the two-dollar opener.
+          const raw = content.slice(i + 2, end);
+          const inner = raw.trim();
+          const fence = inner.includes(DOLLAR) ? '$$' : '$';
+          out += inner ? `${fence}${inner}${fence}` : `$${raw}$`;
           i = end + 2;
           continue;
         }
