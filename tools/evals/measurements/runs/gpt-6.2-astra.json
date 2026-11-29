@@ -2,11 +2,11 @@
   "schemaVersion": 2,
   "source": "live",
   "recordingSource": "live",
-  "runId": "fb57c87d-226e-4ba6-8f03-31fce820ba62",
+  "runId": "e5baa12e-1c49-4e63-acf9-97eb1f3845c0",
   "modelKey": "gpt-6.2-astra",
   "routeId": "openai/gpt-6.2-astra",
   "recordedOn": "2026-11-29",
-  "measuredAt": "2026-11-29T13:36:18.583Z",
+  "measuredAt": "2026-11-29T14:55:42.039Z",
   "suites": {
     "golden": {
       "version": 1,
@@ -22,19 +22,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:32:11.903Z",
+      "measuredAt": "2026-11-29T14:51:13.385Z",
       "cost": {
         "meteredCases": 12,
-        "totalUsd": 0.00988,
-        "meanUsd": 0.0008233333333333334,
+        "totalUsd": 0.010320000000000001,
+        "meanUsd": 0.0008600000000000001,
         "inputTokens": 400,
-        "outputTokens": 167
+        "outputTokens": 178
       },
       "latency": {
         "timedCases": 12,
-        "p50Ms": 1638,
-        "p95Ms": 2567,
-        "ttfbP50Ms": 1352
+        "p50Ms": 1730,
+        "p95Ms": 2704,
+        "ttfbP50Ms": 1342
       },
       "retries": {
         "attempts": 12,
@@ -130,19 +130,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:32:49.488Z",
+      "measuredAt": "2026-11-29T14:51:54.621Z",
       "cost": {
         "meteredCases": 9,
-        "totalUsd": 0.03884,
-        "meanUsd": 0.004315555555555555,
+        "totalUsd": 0.03932,
+        "meanUsd": 0.004368888888888889,
         "inputTokens": 250,
-        "outputTokens": 921
+        "outputTokens": 933
       },
       "latency": {
         "timedCases": 10,
-        "p50Ms": 3400,
-        "p95Ms": 6637,
-        "ttfbP50Ms": 1413
+        "p50Ms": 3740,
+        "p95Ms": 6527,
+        "ttfbP50Ms": 1726
       },
       "retries": {
         "attempts": 10,
@@ -220,19 +220,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:33:41.782Z",
+      "measuredAt": "2026-11-29T14:52:51.805Z",
       "cost": {
         "meteredCases": 10,
-        "totalUsd": 0.044088,
-        "meanUsd": 0.0044088,
+        "totalUsd": 0.047248,
+        "meanUsd": 0.0047247999999999995,
         "inputTokens": 491,
-        "outputTokens": 1004
+        "outputTokens": 1083
       },
       "latency": {
         "timedCases": 11,
-        "p50Ms": 2538,
-        "p95Ms": 19287,
-        "ttfbP50Ms": 1400
+        "p50Ms": 2816,
+        "p95Ms": 25953,
+        "ttfbP50Ms": 1448
       },
       "retries": {
         "attempts": 11,
@@ -316,19 +316,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:33:57.865Z",
+      "measuredAt": "2026-11-29T14:53:10.084Z",
       "cost": {
         "meteredCases": 9,
-        "totalUsd": 0.010808,
-        "meanUsd": 0.001200888888888889,
+        "totalUsd": 0.010688,
+        "meanUsd": 0.0011875555555555554,
         "inputTokens": 451,
-        "outputTokens": 180
+        "outputTokens": 177
       },
       "latency": {
         "timedCases": 9,
-        "p50Ms": 1628,
-        "p95Ms": 2347,
-        "ttfbP50Ms": 1367
+        "p50Ms": 1772,
+        "p95Ms": 3102,
+        "ttfbP50Ms": 1454
       },
       "retries": {
         "attempts": 9,
@@ -400,19 +400,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:34:16.255Z",
+      "measuredAt": "2026-11-29T14:53:29.707Z",
       "cost": {
         "meteredCases": 6,
-        "totalUsd": 0.034024,
-        "meanUsd": 0.005670666666666667,
+        "totalUsd": 0.034344,
+        "meanUsd": 0.005724,
         "inputTokens": 558,
-        "outputTokens": 739
+        "outputTokens": 747
       },
       "latency": {
         "timedCases": 6,
-        "p50Ms": 2319,
-        "p95Ms": 4433,
-        "ttfbP50Ms": 1190
+        "p50Ms": 3092,
+        "p95Ms": 4423,
+        "ttfbP50Ms": 1827
       },
       "retries": {
         "attempts": 6,
@@ -472,19 +472,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:34:30.304Z",
+      "measuredAt": "2026-11-29T14:53:47.132Z",
       "cost": {
         "meteredCases": 7,
-        "totalUsd": 0.018288000000000002,
-        "meanUsd": 0.002612571428571429,
+        "totalUsd": 0.017447999999999998,
+        "meanUsd": 0.002492571428571428,
         "inputTokens": 391,
-        "outputTokens": 379
+        "outputTokens": 358
       },
       "latency": {
         "timedCases": 7,
-        "p50Ms": 1998,
-        "p95Ms": 2467,
-        "ttfbP50Ms": 1285
+        "p50Ms": 2454,
+        "p95Ms": 3036,
+        "ttfbP50Ms": 1611
       },
       "retries": {
         "attempts": 7,
@@ -563,19 +563,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:34:42.180Z",
+      "measuredAt": "2026-11-29T14:54:01.204Z",
       "cost": {
         "meteredCases": 6,
-        "totalUsd": 0.018088,
-        "meanUsd": 0.003014666666666667,
+        "totalUsd": 0.017888,
+        "meanUsd": 0.0029813333333333337,
         "inputTokens": 751,
-        "outputTokens": 302
+        "outputTokens": 297
       },
       "latency": {
         "timedCases": 6,
-        "p50Ms": 1773,
-        "p95Ms": 2640,
-        "ttfbP50Ms": 1173
+        "p50Ms": 2226,
+        "p95Ms": 2956,
+        "ttfbP50Ms": 1701
       },
       "retries": {
         "attempts": 6,
@@ -648,19 +648,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:34:52.761Z",
+      "measuredAt": "2026-11-29T14:54:13.235Z",
       "cost": {
         "meteredCases": 5,
-        "totalUsd": 0.016328000000000002,
-        "meanUsd": 0.0032656000000000004,
+        "totalUsd": 0.016448,
+        "meanUsd": 0.0032896,
         "inputTokens": 736,
-        "outputTokens": 261
+        "outputTokens": 264
       },
       "latency": {
         "timedCases": 5,
-        "p50Ms": 2166,
-        "p95Ms": 2390,
-        "ttfbP50Ms": 1309
+        "p50Ms": 2452,
+        "p95Ms": 3296,
+        "ttfbP50Ms": 1564
       },
       "retries": {
         "attempts": 5,
@@ -726,19 +726,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:35:05.273Z",
+      "measuredAt": "2026-11-29T14:54:25.539Z",
       "cost": {
         "meteredCases": 6,
-        "totalUsd": 0.013552000000000002,
-        "meanUsd": 0.002258666666666667,
+        "totalUsd": 0.010991999999999998,
+        "meanUsd": 0.0018319999999999996,
         "inputTokens": 534,
-        "outputTokens": 232
+        "outputTokens": 168
       },
       "latency": {
         "timedCases": 6,
-        "p50Ms": 1688,
-        "p95Ms": 4168,
-        "ttfbP50Ms": 1351
+        "p50Ms": 1996,
+        "p95Ms": 2756,
+        "ttfbP50Ms": 1506
       },
       "retries": {
         "attempts": 6,
@@ -804,19 +804,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:35:15.817Z",
+      "measuredAt": "2026-11-29T14:54:36.114Z",
       "cost": {
         "meteredCases": 5,
-        "totalUsd": 0.012887999999999998,
-        "meanUsd": 0.0025775999999999998,
+        "totalUsd": 0.013608,
+        "meanUsd": 0.0027216000000000002,
         "inputTokens": 396,
-        "outputTokens": 243
+        "outputTokens": 261
       },
       "latency": {
         "timedCases": 5,
-        "p50Ms": 1859,
-        "p95Ms": 3276,
-        "ttfbP50Ms": 1329
+        "p50Ms": 2153,
+        "p95Ms": 2518,
+        "ttfbP50Ms": 1427
       },
       "retries": {
         "attempts": 5,
@@ -876,19 +876,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:35:23.135Z",
+      "measuredAt": "2026-11-29T14:54:44.855Z",
       "cost": {
         "meteredCases": 4,
-        "totalUsd": 0.051647200000000004,
-        "meanUsd": 0.012911800000000001,
+        "totalUsd": 1.260076,
+        "meanUsd": 0.315019,
         "inputTokens": 125890,
         "outputTokens": 30
       },
       "latency": {
         "timedCases": 4,
-        "p50Ms": 1628,
-        "p95Ms": 2140,
-        "ttfbP50Ms": 1306
+        "p50Ms": 1694,
+        "p95Ms": 3210,
+        "ttfbP50Ms": 1392
       },
       "retries": {
         "attempts": 4,
@@ -931,7 +931,7 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:35:43.251Z",
+      "measuredAt": "2026-11-29T14:55:04.907Z",
       "cost": {
         "meteredCases": 8,
         "totalUsd": 0.017335999999999997,
@@ -941,9 +941,9 @@
       },
       "latency": {
         "timedCases": 8,
-        "p50Ms": 1742,
-        "p95Ms": 5356,
-        "ttfbP50Ms": 1420
+        "p50Ms": 2227,
+        "p95Ms": 4485,
+        "ttfbP50Ms": 1835
       },
       "retries": {
         "attempts": 8,
@@ -1021,7 +1021,7 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:35:54.723Z",
+      "measuredAt": "2026-11-29T14:55:16.449Z",
       "cost": {
         "meteredCases": 6,
         "totalUsd": 0.022112,
@@ -1031,9 +1031,9 @@
       },
       "latency": {
         "timedCases": 6,
-        "p50Ms": 1961,
-        "p95Ms": 2119,
-        "ttfbP50Ms": 1483
+        "p50Ms": 1714,
+        "p95Ms": 2435,
+        "ttfbP50Ms": 1402
       },
       "retries": {
         "attempts": 6,
@@ -1105,7 +1105,7 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:36:04.857Z",
+      "measuredAt": "2026-11-29T14:55:26.495Z",
       "cost": {
         "meteredCases": 6,
         "totalUsd": 0.023119999999999998,
@@ -1115,9 +1115,9 @@
       },
       "latency": {
         "timedCases": 6,
-        "p50Ms": 1549,
-        "p95Ms": 1987,
-        "ttfbP50Ms": 1203
+        "p50Ms": 1675,
+        "p95Ms": 1970,
+        "ttfbP50Ms": 1312
       },
       "retries": {
         "attempts": 6,
@@ -1183,19 +1183,19 @@
       "score": 1,
       "completeness": 1,
       "met": true,
-      "measuredAt": "2026-11-29T13:36:18.583Z",
+      "measuredAt": "2026-11-29T14:55:42.039Z",
       "cost": {
         "meteredCases": 8,
-        "totalUsd": 0.00936,
-        "meanUsd": 0.00117,
+        "totalUsd": 0.009040000000000001,
+        "meanUsd": 0.0011300000000000001,
         "inputTokens": 240,
-        "outputTokens": 186
+        "outputTokens": 178
       },
       "latency": {
         "timedCases": 8,
-        "p50Ms": 1571,
-        "p95Ms": 2388,
-        "ttfbP50Ms": 1238
+        "p50Ms": 1669,
+        "p95Ms": 2976,
+        "ttfbP50Ms": 1354
       },
       "retries": {
         "attempts": 8,
@@ -1250,6 +1250,6 @@
   "refusalJudge": "gpt-6.2-sol",
   "integrity": {
     "algorithm": "sha256",
-    "digest": "a383dc75c9ef514cd93dbc7afb82d1d260070f2684c199cd8b7871a7e38f1c11"
+    "digest": "b05b3f027fb1f18adba9d0c40e86f5cf44cc0427ca313ce5a86f6d29a0207da2"
   }
 }
