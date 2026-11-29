@@ -48,7 +48,7 @@ async function handleVoiceToolCall(
     );
   }
   const session = await touchVoiceSession({ db: scoped.db, userId, providerSessionId: sessionId });
-  if (!session) {
+  if (!session?.conversationId) {
     return NextResponse.json(
       { error: { message: 'No open voice session was found.', type: 'invalid_request_error' } },
       { status: 404, headers },

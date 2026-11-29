@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { getModelMetadataById, type RateCardFeature } from '@agiworkforce/types';
+import { getModelMetadataById } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { isManagedProviderId } from '@/lib/server/provider-endpoints';
@@ -25,7 +25,7 @@ import {
   liveVoiceProviderApiKey,
   type LiveSessionEnd,
 } from '@/lib/voice/live-voice-provider-session';
-import { settleVoiceSession } from './voice-session-settlement';
+import { LIVE_VOICE_RATE_CARD_FEATURE, settleVoiceSession } from './voice-session-settlement';
 import {
   closeExpiredVoiceSessions,
   closeVoiceSessionsPastFunding,
@@ -57,12 +57,14 @@ export const LIVE_VOICE_PROVIDER_END_ATTEMPTS = 3;
  * which ends its own provider session before reporting it, so a refused
  * attach there means the session is already gone; a live one accepts it.
  */
-const SERVER_CLOSE_REASONS = new Set(['funded_time_ended', 'expired', 'superseded']);
+const SERVER_CLOSE_REASONS = new Set([
+  'funded_time_ended',
+  'expired',
+  'superseded',
+  'conversation_deleted',
+]);
 
 const RECONCILE_BATCH = 100;
-
-/** The rate-card feature the founder economics view classes live voice spend under. */
-const LIVE_VOICE_RATE_CARD_FEATURE = 'voice_live_minute' satisfies RateCardFeature;
 
 export type VoiceProviderEnder = (record: VoiceSessionRecord) => Promise<LiveSessionEnd>;
 

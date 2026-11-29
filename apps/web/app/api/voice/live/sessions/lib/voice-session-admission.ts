@@ -40,7 +40,7 @@ export async function admitLiveVoiceSession(input: {
          left join public.voice_sessions s on s.id = a.voice_session_id
         where a.user_id = $1
           and a.released_at is null
-          and a.conversation_id <> $2
+          and a.conversation_id is distinct from $2
           and (
             s.status = 'active'
             or (s.id is null and a.admitted_at > now() - make_interval(secs => $3))

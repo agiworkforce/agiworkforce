@@ -233,9 +233,10 @@ async function handleExtendLiveSession(
       'The voice session could not be read, so it was not extended. Try again.',
     );
   }
-  if (!record || record.status !== 'active') {
+  if (!record || record.status !== 'active' || record.conversationId === null) {
     return voiceJsonError(request, 409, 'voice_session_closed', 'This voice session has ended.');
   }
+  const conversationId = record.conversationId;
   let entitlement: Awaited<ReturnType<typeof resolveEntitlementBundle>>;
   try {
     entitlement = await resolveEntitlementBundle(scoped.db, userId);
@@ -259,7 +260,7 @@ async function handleExtendLiveSession(
         scoped.db,
         userId,
         scoped.organizationId,
-        record.conversationId,
+        conversationId,
       )
     ) {
       return voiceJsonError(request, 403, 'model_may_train', GOOGLE_USER_DATA_VOICE_MESSAGE);
