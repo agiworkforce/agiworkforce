@@ -114,6 +114,9 @@
     "_arrowhead": [
       ".agents/skills/presentation-creation/scripts/deckicons.py"
     ],
+    "_axis_number": [
+      ".agents/skills/spreadsheet-creation/scripts/recalc.py"
+    ],
     "_bar": [
       ".agents/skills/presentation-creation/scripts/deckicons.py"
     ],
@@ -125,6 +128,9 @@
     ],
     "_body_lines": [
       ".agents/skills/document-creation/scripts/inspect_docx.py"
+    ],
+    "_bookmark_heading": [
+      ".agents/skills/document-creation/scripts/docx_helpers.py"
     ],
     "_borders": [
       ".agents/skills/pdf-creation/scripts/pdfbuild.py"
@@ -298,6 +304,9 @@
       "tools/skill-vetting/src/skillspector/nodes/analyzers/osv_client.py"
     ],
     "_field_run": [
+      ".agents/skills/document-creation/scripts/docx_helpers.py"
+    ],
+    "_field_xml": [
       ".agents/skills/document-creation/scripts/docx_helpers.py"
     ],
     "_fill": [
@@ -719,6 +728,9 @@
     "_sender_block": [
       ".agents/skills/pdf-creation/scripts/pdfdocs.py"
     ],
+    "_series_numbers": [
+      ".agents/skills/spreadsheet-creation/scripts/recalc.py"
+    ],
     "_set_compat_mode": [
       ".agents/skills/document-creation/scripts/docx_helpers.py"
     ],
@@ -812,6 +824,9 @@
       ".agents/skills/presentation-creation/scripts/deckkit.py"
     ],
     "_toc_anchor": [
+      ".agents/skills/document-creation/scripts/docx_helpers.py"
+    ],
+    "_toc_headings": [
       ".agents/skills/document-creation/scripts/docx_helpers.py"
     ],
     "_toc_page_numbers": [
@@ -9624,6 +9639,9 @@
     "asOfDate": [
       "scripts/check-trust-claims.mjs"
     ],
+    "aspectRatioFromPrompt": [
+      "apps/web/app/api/media/image/lib/image-generation-provider.ts"
+    ],
     "asPlanTier": [
       "apps/desktop/src/lib/cloudAccountTypes.ts"
     ],
@@ -11770,6 +11788,9 @@
     ],
     "AutoLoadedFormatSkill": [
       "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts"
+    ],
+    "automaticImageModel": [
+      "apps/web/app/api/media/image/lib/image-generation-provider.ts"
     ],
     "automation": [
       "apps/desktop/src-tauri/src/lib.rs",
@@ -18367,6 +18388,9 @@
     "changesFilter": [
       "apps/web/features/code/code-surface.ts"
     ],
+    "changesImageInConversation": [
+      "apps/web/features/chat/lib/imageEditIntent.ts"
+    ],
     "changeSiteViewer": [
       "apps/web/features/sites/services/sites-service.ts"
     ],
@@ -18495,7 +18519,8 @@
       "packages/ui/unified-chat/src/index.ts"
     ],
     "chart_xml": [
-      ".agents/skills/presentation-creation/scripts/deckkit.py"
+      ".agents/skills/presentation-creation/scripts/deckkit.py",
+      ".agents/skills/spreadsheet-creation/scripts/test_helpers.py"
     ],
     "ChartArtifact": [
       "packages/ui/unified-chat/src/components/artifact-components/ChartArtifact.tsx",
@@ -18516,6 +18541,9 @@
     ],
     "ChartArtifactView": [
       "apps/mobile/src/features/chat/components/ChartArtifactView.tsx"
+    ],
+    "ChartAxisTests": [
+      ".agents/skills/spreadsheet-creation/scripts/test_helpers.py"
     ],
     "ChartCanvas": [
       "packages/ui/unified-chat/src/components/artifact-components/ChartCanvas.tsx"
@@ -27254,6 +27282,9 @@
     "coerceTier": [
       "apps/extension-vscode/src/integrations/tierResolver.ts"
     ],
+    "coffee_shop_book": [
+      ".agents/skills/spreadsheet-creation/scripts/test_helpers.py"
+    ],
     "COGS_ADJUSTMENT_ATTRIBUTION_KINDS": [
       "apps/web/lib/services/cogs-ledger-service.ts"
     ],
@@ -28883,6 +28914,9 @@
     ],
     "ComposerFullScreenEditor": [
       "apps/mobile/src/features/chat/components/ComposerFullScreenEditor.tsx"
+    ],
+    "ComposerImageSettings": [
+      "apps/web/shared/stores/web-chat-store.ts"
     ],
     "ComposerInput": [
       "apps/web/features/chat/components/Composer/ComposerInput.tsx"
@@ -33488,6 +33522,9 @@
     ],
     "conversationHoldsGoogleUserData": [
       "apps/web/lib/connectors/google-user-data.ts"
+    ],
+    "conversationHoldsImage": [
+      "apps/web/features/chat/lib/imageEditIntent.ts"
     ],
     "conversationHoldsLocalTurns": [
       "apps/web/features/chat/lib/local-origin.ts",
@@ -45765,6 +45802,9 @@
       "apps/cli/src/features/exec/tools/common/mod.rs",
       "apps/cli/src/path_security.rs"
     ],
+    "DISPLAY_PREFERENCES_NAMESPACE": [
+      "packages/contracts/types/src/display-preferences.ts"
+    ],
     "display_tab": [
       "apps/cli/src/permissions.rs"
     ],
@@ -46580,6 +46620,9 @@
     ],
     "downloadFailureMessage": [
       "apps/mobile/services/fileCreation.ts"
+    ],
+    "downloadFilename": [
+      "apps/web/lib/server/download-filename.ts"
     ],
     "downloadGeneratedFile": [
       "apps/mobile/services/fileCreation.ts",
@@ -55346,6 +55389,9 @@
     "fit_to_pages": [
       ".agents/skills/pdf-creation/scripts/pdfbuild.py"
     ],
+    "fit_trend_axes": [
+      ".agents/skills/spreadsheet-creation/scripts/recalc.py"
+    ],
     "FitError": [
       ".agents/skills/presentation-creation/scripts/deckkit.py"
     ],
@@ -59460,6 +59506,7 @@
       "apps/web/app/api/mcp-apps/payload/[payloadId]/route.ts",
       "apps/web/app/api/mcp-apps/sandbox/route.ts",
       "apps/web/app/api/me/route.ts",
+      "apps/web/app/api/me/routing-preferences/media-models/route.ts",
       "apps/web/app/api/me/routing-preferences/route.ts",
       "apps/web/app/api/media/availability/route.ts",
       "apps/web/app/api/media/image/status/route.ts",
@@ -66907,6 +66954,9 @@
     "image_close_tag_text": [
       "crates/agiworkforce-protocol/src/models.rs"
     ],
+    "IMAGE_CONTENT_POLICY_CODE": [
+      "apps/web/lib/hooks/useMediaGeneration.ts"
+    ],
     "image_counts": [
       ".agents/skills/pdf-creation/scripts/pdftools.py"
     ],
@@ -66965,6 +67015,12 @@
       "packages/platform/utils/src/imageMetadata.ts",
       "packages/platform/utils/src/index.ts"
     ],
+    "IMAGE_MODEL_AUTOMATIC": [
+      "apps/web/features/chat/lib/imageGenerationOptions.ts"
+    ],
+    "IMAGE_MODEL_AUTOMATIC_LABEL": [
+      "apps/web/features/chat/lib/imageGenerationOptions.ts"
+    ],
     "IMAGE_MODEL_DEFAULT": [
       "apps/web/features/chat/lib/imageGenerationOptions.ts"
     ],
@@ -67006,6 +67062,9 @@
     ],
     "IMAGE_RETRY_PATH": [
       "apps/cli/src/cloud/image.rs"
+    ],
+    "IMAGE_SAFETY_CHECK_UNAVAILABLE": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
     ],
     "IMAGE_SCENE_MODEL": [
       "apps/web/features/marketing/components/scenes/ImageScene.tsx"
@@ -67080,6 +67139,9 @@
     ],
     "ImageBlock": [
       "packages/contracts/types/src/provider-adapter.ts"
+    ],
+    "ImageCallCost": [
+      "apps/web/app/api/media/image/lib/image-generation-provider.ts"
     ],
     "ImageCardBody": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -67241,6 +67303,9 @@
       "apps/web/app/api/media/image/lib/managed-image-generation.ts",
       "apps/web/features/media/services/media-api-service.ts"
     ],
+    "ImageGenerationResult": [
+      "apps/web/app/api/media/image/lib/image-generation-provider.ts"
+    ],
     "ImageGenerationStoppedError": [
       "apps/mobile/src/features/image/services/imagegen.ts"
     ],
@@ -67325,8 +67390,20 @@
     "ImageModelAdmission": [
       "apps/cli/src/cloud/image.rs"
     ],
+    "ImageModelChoice": [
+      "apps/web/app/api/media/image/lib/image-model-choice.ts"
+    ],
+    "ImageModelChoiceSource": [
+      "apps/web/app/api/media/image/lib/image-model-choice.ts"
+    ],
     "ImageModelOption": [
       "apps/web/features/chat/lib/imageGenerationOptions.ts"
+    ],
+    "ImageModelPreferenceOption": [
+      "packages/contracts/cloud-contracts/src/me.ts"
+    ],
+    "ImageModelPreferenceOptionSchema": [
+      "packages/contracts/cloud-contracts/src/me.ts"
     ],
     "ImageOff": [
       "apps/extension/src/assets/icons.ts",
@@ -67374,8 +67451,20 @@
     "ImageRequestOptions": [
       "apps/cli/src/cloud/image.rs"
     ],
+    "imageRequestRefusal": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
+    ],
     "ImageRequestRefusal": [
       "packages/contracts/types/src/image-generation.ts"
+    ],
+    "ImageRequestRefusalCategory": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
+    ],
+    "ImageRequestScreen": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
+    ],
+    "ImageRequestScreenInput": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
     ],
     "imageResourceKey": [
       "packages/ui/unified-chat/src/components/markdown/assistantFenceEdits.ts"
@@ -87948,6 +88037,9 @@
     "ME_CONTRACT": [
       "scripts/check-feature-flags.mjs"
     ],
+    "ME_MEDIA_MODEL_OPTIONS_PATH": [
+      "packages/contracts/cloud-contracts/src/me.ts"
+    ],
     "ME_PLAN_MAX_AGE_MS": [
       "packages/contracts/cloud-contracts/src/me.ts"
     ],
@@ -88222,6 +88314,24 @@
     ],
     "mediaModelIdForMode": [
       "apps/mobile/src/features/chat/actions/mediaMode.ts"
+    ],
+    "mediaModelOptionsForAccount": [
+      "apps/web/app/api/me/routing-preferences/media-model-options.ts"
+    ],
+    "MediaModelOptionsForAccount": [
+      "apps/web/app/api/me/routing-preferences/media-model-options.ts"
+    ],
+    "mediaModelPreferenceOptions": [
+      "apps/web/lib/services/media-model-preference-options.ts"
+    ],
+    "MediaModelPreferenceOptionsReply": [
+      "packages/contracts/cloud-contracts/src/me.ts"
+    ],
+    "MediaModelPreferenceOptionsReplySchema": [
+      "packages/contracts/cloud-contracts/src/me.ts"
+    ],
+    "MediaModelPreferenceRow": [
+      "apps/web/features/settings/components/MediaModelPreferenceRow.tsx"
     ],
     "medianOf": [
       "tools/evals/scripts/promotion-gate.d.mts",
@@ -96925,6 +97035,12 @@
     "OpenAIImageRequestOptions": [
       "packages/contracts/types/src/image-generation.ts"
     ],
+    "OpenAIImageUsage": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
+    "openAIImageUsageCostMicrousd": [
+      "packages/contracts/types/src/image-generation.ts"
+    ],
     "OpenAiOpts": [
       "crates/agiworkforce-llm/src/lib.rs",
       "crates/agiworkforce-llm/src/spec.rs"
@@ -97881,6 +97997,7 @@
       "apps/web/app/api/maps/tile/[z]/[x]/[y]/route.ts",
       "apps/web/app/api/mcp-apps/payload/[payloadId]/route.ts",
       "apps/web/app/api/me/route.ts",
+      "apps/web/app/api/me/routing-preferences/media-models/route.ts",
       "apps/web/app/api/me/routing-preferences/route.ts",
       "apps/web/app/api/media/availability/route.ts",
       "apps/web/app/api/media/image/cancel/route.ts",
@@ -114932,6 +115049,9 @@
     "readShellWindowState": [
       "apps/desktop/electron/shellWindowStore.ts"
     ],
+    "readShowModelName": [
+      "packages/contracts/types/src/display-preferences.ts"
+    ],
     "readSignatureStatus": [
       "services/upload-scanner/src/clamd.ts"
     ],
@@ -123376,6 +123496,9 @@
     "resolveImageGenerationRequestOptions": [
       "apps/web/features/chat/lib/imageGenerationOptions.ts"
     ],
+    "resolveImageModelChoice": [
+      "apps/web/app/api/media/image/lib/image-model-choice.ts"
+    ],
     "resolveImageProviderFromCatalogModel": [
       "apps/web/app/api/media/image/lib/image-generation-provider.ts"
     ],
@@ -124231,6 +124354,9 @@
     ],
     "resolveUsageWindow": [
       "apps/web/lib/services/usage-aggregation.ts"
+    ],
+    "resolveUserMediaModelPreferences": [
+      "apps/web/lib/services/user-routing-preferences.ts"
     ],
     "resolveUserPersonalPlanTier": [
       "apps/web/lib/services/org-entitlements.ts"
@@ -128859,6 +128985,9 @@
     "safety_patterns": [
       "apps/desktop/src-tauri/src/automation/mod.rs"
     ],
+    "safetyCheckUnavailable": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
+    ],
     "SafetyConfig": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/safety.rs"
@@ -131307,12 +131436,18 @@
     "screenChangesSeen": [
       "apps/desktop/electron/runtime/computerUseService.ts"
     ],
+    "ScreenedMedia": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
+    ],
     "ScreenElement": [
       "apps/desktop/src-tauri/src/automation/computer_use/mod.rs",
       "apps/desktop/src-tauri/src/automation/computer_use/types.rs"
     ],
     "ScreenHeader": [
       "apps/mobile/src/shared/components/cloud-screen/index.tsx"
+    ],
+    "screenImageRequest": [
+      "apps/web/lib/moderation/image-request-classifier.ts"
     ],
     "ScreenInfo": [
       "apps/desktop/src-tauri/src/automation/screen/dxgi.rs",
@@ -137642,6 +137777,12 @@
     "SHOW_LESS_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
+    "SHOW_MODEL_NAME_DEFAULT": [
+      "packages/contracts/types/src/display-preferences.ts"
+    ],
+    "SHOW_MODEL_NAME_KEY": [
+      "packages/contracts/types/src/display-preferences.ts"
+    ],
     "SHOW_MORE_PREFIX": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
@@ -141655,6 +141796,9 @@
     ],
     "StaleFlagReason": [
       "apps/web/lib/feature-flags/stale-flags.ts"
+    ],
+    "staleImageModelNotice": [
+      "apps/web/app/api/media/image/lib/image-model-choice.ts"
     ],
     "StaleObservation": [
       "apps/desktop/src-tauri/src/automation/computer_use/control.rs"
@@ -152497,6 +152641,9 @@
     "treeRef": [
       "apps/web/features/plugins/server/directory/inspection.ts"
     ],
+    "trend_axis_floor": [
+      ".agents/skills/spreadsheet-creation/scripts/recalc.py"
+    ],
     "TRIAL_CANCEL_PATH": [
       "apps/web/lib/services/trial-cancel-link.ts"
     ],
@@ -158321,6 +158468,9 @@
     "UserMarketplaceState": [
       "apps/web/features/directory/services/plugins-directory.ts"
     ],
+    "UserMediaModelPreferences": [
+      "apps/web/lib/services/user-routing-preferences.ts"
+    ],
     "UserMemoryRow": [
       "apps/web/lib/server/neon-types.ts"
     ],
@@ -159713,6 +159863,9 @@
     ],
     "validFormatCode": [
       "apps/web/lib/services/managed-workbook-cells.ts"
+    ],
+    "value_axis": [
+      ".agents/skills/spreadsheet-creation/scripts/test_helpers.py"
     ],
     "VALUE_DIGEST_PREFIX": [
       "crates/agiworkforce-sandbox-policy/src/launch_env.rs",
