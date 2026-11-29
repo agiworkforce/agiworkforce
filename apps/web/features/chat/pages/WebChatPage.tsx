@@ -458,6 +458,7 @@ import { takeStagedLibraryAttachments } from '@features/library/lib/library-chat
 import {
   useMediaGeneration,
   cancelImageGenerations,
+  IMAGE_CONTENT_POLICY_CODE,
   IMAGE_GENERATION_CANCELLED_CODE,
   MediaGenerationApiError,
   type GeneratedImageResult,
@@ -3216,16 +3217,26 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       const keepsPicture = accountWideBlock && Boolean(previousMetadata?.imageUrl);
       const storedPaywall = keepsPicture ? null : paywall;
+      // A policy refusal is the assistant's answer, not a failed job: it reads as
+      // a plain reply with no image card and no Try again, as the leaders show it.
+      const refused = apiError?.code === IMAGE_CONTENT_POLICY_CODE;
       const content =
-        storedPaywall || keepsPicture ? '' : cancelled ? raw : `Image generation failed: ${raw}`;
+        storedPaywall || keepsPicture
+          ? ''
+          : cancelled || refused
+            ? raw
+            : `Image generation failed: ${raw}`;
       const metadata: MessageMetadata = {
         ...imageGenerationFailureMetadata(previousMetadata, {
           ...(storedPaywall ? { paywall: storedPaywall } : {}),
           ...(apiError?.resetAt ? { retryAt: apiError.resetAt } : {}),
           ...(apiError?.jobId ? { jobId: apiError.jobId } : {}),
         }),
+        ...(refused ? { toolType: undefined } : {}),
         errorCode:
-          storedPaywall || keepsPicture || cancelled ? undefined : IMAGE_GENERATION_FAILED_CODE,
+          storedPaywall || keepsPicture || cancelled || refused
+            ? undefined
+            : IMAGE_GENERATION_FAILED_CODE,
       };
       updateMessage(
         msgId,

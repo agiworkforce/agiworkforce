@@ -254,6 +254,7 @@ async function runImagePipeline(
         operationId: operationId(context),
       }),
       modelPolicyRefusal: (model) => modelPolicyRefusal(context, model),
+      moderationContext: [context.userMessage],
     }),
   );
   const payload = (await response.json().catch(() => ({}))) as ImagePipelinePayload;

@@ -137,6 +137,8 @@ const IMAGE_GENERATION_TIMEOUT_CODE = 'image_generation_timeout';
 const IMAGE_GENERATION_TIMEOUT_MESSAGE =
   'The image did not finish in time. Try again or pick another image model.';
 export const IMAGE_GENERATION_CANCELLED_CODE = 'image_generation_cancelled';
+/** The server's code for a request the image safety floor refused. */
+export const IMAGE_CONTENT_POLICY_CODE = 'content_policy_violation';
 const IMAGE_GENERATION_CANCELLED_MESSAGE = 'You stopped this image.';
 export const IMAGE_JOB_IN_PROGRESS_CODE = 'image_job_in_progress';
 const IMAGE_JOB_IN_PROGRESS_MESSAGE = 'This image is still being generated. Try again in a moment.';
