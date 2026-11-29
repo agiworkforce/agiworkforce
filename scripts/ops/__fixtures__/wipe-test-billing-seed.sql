@@ -97,3 +97,32 @@ insert into public.provider_cost_reconciliation_days (provider, day, reported_co
   values ('openai', current_date, 10, 'wipe');
 insert into public.cogs_adjustments (kind, amount_cents, source_ref, currency)
   values ('stripe_fee', 3, 'wipe-fee', 'usd');
+
+-- Tables from migrations 0436 to 0441. wipe_line is operator configuration the
+-- wipe keeps; the counters, alerts and spend rows against it are history.
+insert into public.free_usage_budget_lines (id, funding_class, period, providers, limit_microusd)
+  values ('wipe_line', 'public_free', 'month', array['wipe-provider'], 1000);
+insert into public.free_usage_external_spend (user_id, funding_class, provider, feature,
+                                              spent_microusd, source_ref)
+  values ('user_wipe_b', 'public_free', 'wipe-provider', 'voice', 10, 'wipe-voice');
+insert into public.free_usage_budget_counters (line_id, period_start, spent_microusd)
+  values ('wipe_line', date_trunc('month', now())::date, 10)
+  on conflict (line_id, period_start) do nothing;
+insert into public.free_usage_budget_alerts (line_id, period_start, threshold_pct,
+                                             committed_microusd, limit_microusd)
+  values ('wipe_line', date_trunc('month', now())::date, 50, 500, 1000);
+insert into public.managed_usage_plan_breaker_holds (user_id, idempotency_key, plan_tier, day,
+                                                     admitted_microusd)
+  values ('user_wipe_a', 'wipe-usage-1', 'pro', current_date, 10);
+insert into public.managed_usage_plan_daily_accounts (plan_tier, day, user_id, legitimate_microusd)
+  values ('pro', current_date, 'user_wipe_a', 1000);
+insert into public.managed_usage_plan_daily_spend (plan_tier, day, committed_microusd)
+  values ('pro', current_date, 10)
+  on conflict (plan_tier, day) do nothing;
+insert into public.managed_usage_plan_breaker_alerts (plan_tier, day, kind, committed_microusd,
+                                                      threshold_microusd)
+  values ('pro', current_date, 'alert', 10, 5);
+insert into public.organization_spend_ceiling_alerts (organization_id, period_start, threshold_pct,
+                                                      billing_state, ceiling_microusd, used_microusd)
+  values ('00000000-0000-4000-8000-00000000a001', date_trunc('month', now())::date, 80, 'active',
+          1000, 800);

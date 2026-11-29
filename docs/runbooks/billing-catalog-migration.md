@@ -236,10 +236,15 @@ Deleted: `credit_settlement_jobs`, `credit_idempotency_keys`,
 `mobile_iap_notification_receipts`, `usage_limit_promotion_grants`,
 `managed_usage_request_extensions`, `managed_usage_requests`, `usage_events`,
 `organization_usage_ledger`, `free_daily_usage_reservations`,
-`website_auto_economy_trial_usage`, `organization_spend_alerts`,
+`website_auto_economy_trial_usage`, `free_usage_external_spend`,
+`free_usage_budget_alerts`, `free_usage_budget_counters`,
+`managed_usage_plan_breaker_holds`, `managed_usage_plan_daily_accounts`,
+`managed_usage_plan_daily_spend`, `managed_usage_plan_breaker_alerts`,
+`organization_spend_alerts`, `organization_spend_ceiling_alerts`,
 `provider_cost_events`, `provider_cost_reconciliation_days`, `cogs_adjustments`.
 Kept, with the reason for each in the script: accounts, workspaces,
 conversations and content, every audit, consent, erasure and security record,
 `processed_stripe_events`, `stripe_cogs_import_coverage`,
 `infrastructure_vendor_bills`, store account tokens, spending and auto-reload
-settings, promotion and referral records.
+settings, the operator Free budget, plan breaker and spend ceiling settings,
+promotion and referral records.
