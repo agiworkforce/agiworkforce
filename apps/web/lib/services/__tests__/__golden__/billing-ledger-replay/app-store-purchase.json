@@ -21,8 +21,8 @@
     "billing_disputes": [],
     "credit_transactions": [
       {
-        "amount_cents": 741,
-        "amount_microusd": 7410000,
+        "amount_cents": 1000,
+        "amount_microusd": 10000000,
         "credit_account_id": "<id 1>",
         "description": "initial credit allocation for billing period",
         "id": "<id 2>",
@@ -69,8 +69,8 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 741,
-        "credits_allocated_microusd": 7410000,
+        "credits_allocated_cents": 1000,
+        "credits_allocated_microusd": 10000000,
         "credits_used_cents": 0,
         "credits_used_microusd": 0,
         "id": "<id 1>",

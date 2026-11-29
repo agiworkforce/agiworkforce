@@ -54,11 +54,20 @@
         "transaction_type": "refund"
       },
       {
+        "amount_cents": 1000,
+        "amount_microusd": 10000000,
+        "credit_account_id": "<id 1>",
+        "description": "initial credit allocation for billing period",
+        "id": "<id 3>",
+        "metadata": null,
+        "transaction_type": "allocation"
+      },
+      {
         "amount_cents": 500,
         "amount_microusd": 5000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile android refund reversed GPA.ledger-replay-top-up",
-        "id": "<id 3>",
+        "id": "<id 4>",
         "metadata": null,
         "transaction_type": "purchase"
       },
@@ -67,22 +76,13 @@
         "amount_microusd": 5000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile android top-up GPA.ledger-replay-top-up",
-        "id": "<id 4>",
+        "id": "<id 5>",
         "metadata": {
           "charged_cents": 2000,
           "charged_currency": "usd",
           "store_environment": "production"
         },
         "transaction_type": "purchase"
-      },
-      {
-        "amount_cents": 900,
-        "amount_microusd": 9000000,
-        "credit_account_id": "<id 1>",
-        "description": "initial credit allocation for billing period",
-        "id": "<id 5>",
-        "metadata": null,
-        "transaction_type": "allocation"
       }
     ],
     "expiring_credit_purchases": [],
@@ -139,8 +139,8 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 1900,
-        "credits_allocated_microusd": 19000000,
+        "credits_allocated_cents": 2000,
+        "credits_allocated_microusd": 20000000,
         "credits_used_cents": 500,
         "credits_used_microusd": 5000000,
         "id": "<id 1>",

@@ -50,26 +50,26 @@
         "transaction_type": "refund"
       },
       {
+        "amount_cents": 1000,
+        "amount_microusd": 10000000,
+        "credit_account_id": "<id 1>",
+        "description": "initial credit allocation for billing period",
+        "id": "<id 3>",
+        "metadata": null,
+        "transaction_type": "allocation"
+      },
+      {
         "amount_cents": 500,
         "amount_microusd": 5000000,
         "credit_account_id": "<id 1>",
         "description": "Mobile ios top-up apple-ledger-replay-top-up",
-        "id": "<id 3>",
+        "id": "<id 4>",
         "metadata": {
           "charged_cents": 2000,
           "charged_currency": "usd",
           "store_environment": "production"
         },
         "transaction_type": "purchase"
-      },
-      {
-        "amount_cents": 741,
-        "amount_microusd": 7410000,
-        "credit_account_id": "<id 1>",
-        "description": "initial credit allocation for billing period",
-        "id": "<id 4>",
-        "metadata": null,
-        "transaction_type": "allocation"
       }
     ],
     "expiring_credit_purchases": [],
@@ -126,8 +126,8 @@
     "token_credits": [
       {
         "bonus_granted_cents": 0,
-        "credits_allocated_cents": 1241,
-        "credits_allocated_microusd": 12410000,
+        "credits_allocated_cents": 1500,
+        "credits_allocated_microusd": 15000000,
         "credits_used_cents": 500,
         "credits_used_microusd": 5000000,
         "id": "<id 1>",
