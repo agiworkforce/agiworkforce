@@ -945,9 +945,7 @@ describe('model catalog helpers', () => {
     const managedCloudProviders = getManagedCloudProviderIds();
     expect(managedCloudProviders).toContain('groq');
     expect(managedCloudProviders).toContain('mistral');
-    // Every Perplexity chat model is retired and its harness left the cloud profile;
-    // web search reaches Perplexity through the Search API, not as a chat provider.
-    expect(managedCloudProviders).not.toContain('perplexity');
+    expect(managedCloudProviders).toContain('perplexity');
     expect(getManagedCloudProviderIds({ includeSearchProviders: false })).toEqual(
       managedCloudProviders.filter((provider) => provider !== 'perplexity'),
     );

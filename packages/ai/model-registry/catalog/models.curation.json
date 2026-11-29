@@ -2329,6 +2329,128 @@
         "source": "catalog/model-families.json#qwen/qwen-flash"
       }
     },
+    "sonar": {
+      "id": "sonar",
+      "apiModelId": "sonar",
+      "openRouterSlug": "perplexity/sonar",
+      "name": "Sonar",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "good",
+      "qualityTier": "fast",
+      "bestFor": ["Web Search", "Quick Research", "Citations"],
+      "description": "Quick web answers with citations.",
+      "reasoning": {
+        "capable": false,
+        "control": "none"
+      },
+      "tierPolicy": {
+        "minTier": "free"
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
+    "sonar-reasoning-pro": {
+      "id": "sonar-reasoning-pro",
+      "apiModelId": "sonar-reasoning-pro",
+      "openRouterSlug": "perplexity/sonar-reasoning-pro",
+      "name": "Sonar Reasoning Pro",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "excellent",
+      "qualityTier": "balanced",
+      "bestFor": ["Deep Research", "Complex Analysis", "Citations"],
+      "description": "Reasoned web research with citations.",
+      "reasoning": {
+        "capable": true,
+        "control": "always_on",
+        "canDisableThinking": false,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar-reasoning-pro"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
+    "sonar-pro": {
+      "id": "sonar-pro",
+      "apiModelId": "sonar-pro",
+      "openRouterSlug": "perplexity/sonar-pro",
+      "name": "Sonar Pro",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "excellent",
+      "qualityTier": "balanced",
+      "bestFor": ["Professional Research", "Long Context Search"],
+      "description": "In-depth web search over long sources.",
+      "reasoning": {
+        "capable": false,
+        "control": "none"
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar-pro"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
+    "sonar-deep-research": {
+      "id": "sonar-deep-research",
+      "apiModelId": "sonar-deep-research",
+      "openRouterSlug": "perplexity/sonar-deep-research",
+      "name": "Sonar Deep Research",
+      "provider": "perplexity",
+      "modelType": "search",
+      "openWeight": false,
+      "license": "proprietary",
+      "quality": "excellent",
+      "qualityTier": "best",
+      "bestFor": ["Deep Research", "Multi-Source Synthesis", "Comprehensive Analysis"],
+      "description": "Multi-source research reports.",
+      "reasoning": {
+        "capable": true,
+        "control": "effort_levels",
+        "supportedEfforts": ["minimal", "low", "medium", "high"],
+        "defaultEffort": "medium",
+        "canDisableThinking": false,
+        "request": {
+          "api": "chat",
+          "effortPath": "reasoning_effort",
+          "togglePath": null,
+          "budgetPath": null
+        }
+      },
+      "tierPolicy": {
+        "minTier": "pro"
+      },
+      "lifecycle": {
+        "stage": "evaluated",
+        "stagedOn": "2026-09-05",
+        "source": "models.dev#sonar-deep-research"
+      },
+      "availability": "unavailable",
+      "unavailableReason": "Perplexity moved Sonar Chat Completions to the Agent API (2026-07); the AGI harness needs that migration. Retirement date unconfirmed."
+    },
     "runway-gen-4": {
       "id": "runway-gen-4",
       "apiModelId": "gen4.5",

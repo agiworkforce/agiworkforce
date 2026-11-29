@@ -64,11 +64,7 @@
     "qwen-3.6-27b",
     "openrouter-free",
     "gemini-3.1-pro-preview",
-    "gpt-6.1-sol",
-    "sonar",
-    "sonar-pro",
-    "sonar-reasoning-pro",
-    "sonar-deep-research"
+    "gpt-6.1-sol"
   ],
   "retiredModels": [
     {
@@ -1306,110 +1302,6 @@
       "retiredOn": "2026-11-26",
       "replacedBy": "gpt-6.2-sol",
       "metadataSource": "catalog/models.curation.json#gpt-6.1-sol"
-    },
-    {
-      "id": "sonar",
-      "displayName": "Sonar",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 128000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": true,
-        "json": true,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": false,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": "January 2025",
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar"
-    },
-    {
-      "id": "sonar-pro",
-      "displayName": "Sonar Pro",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 200000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": true,
-        "json": true,
-        "thinking": false,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": "January 2025",
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar-pro"
-    },
-    {
-      "id": "sonar-reasoning-pro",
-      "displayName": "Sonar Reasoning Pro",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 128000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": null,
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar-reasoning-pro"
-    },
-    {
-      "id": "sonar-deep-research",
-      "displayName": "Sonar Deep Research",
-      "provider": "perplexity",
-      "developer": "perplexity",
-      "modelType": "search",
-      "contextWindow": 128000,
-      "capabilities": {
-        "streaming": true,
-        "tools": false,
-        "vision": false,
-        "json": true,
-        "thinking": true,
-        "computerUse": false,
-        "agentic": false,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": false,
-        "caching": false
-      },
-      "released": null,
-      "retiredOn": "2026-11-29",
-      "metadataSource": "catalog/models.curation.json#sonar-deep-research"
     }
   ],
   "grandfatheredWithoutMetadata": [

@@ -29,7 +29,8 @@ const COMPAT_PROVIDER_CASES = [
   { provider: 'qwen', content: 'Qwen says hi.' },
   { provider: 'deepseek', content: 'DeepSeek says hi.' },
   { provider: 'xai', content: 'XAI says hi.' },
-  { provider: 'perplexity', content: 'Perplexity says hi.' },
+  // Perplexity is absent: its chat models are unavailable until the harness moves
+  // to the Agent API, and the provider has no default chat model to dispatch.
 ] as const;
 
 const COMPAT_CASES = COMPAT_PROVIDER_CASES.map(({ provider, content }) => ({

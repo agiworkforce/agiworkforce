@@ -967,6 +967,26 @@
           "pricingNote": "Vercel AI Gateway lists google/gemini-embedding-2 at $0.0000002 per input token through GET https://ai-gateway.vercel.sh/v1/models, retrieved 2026-09-17, and its OpenAI-compatible /v1/embeddings endpoint maps the root-level dimensions field to the provider (vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions/embeddings)."
         }
       ]
+    },
+    "sonar": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "sonar-reasoning-pro": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "sonar-pro": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
+    },
+    "sonar-deep-research": {
+      "defaultRoute": {
+        "commercialStatus": "experimental_only"
+      }
     }
   }
 }

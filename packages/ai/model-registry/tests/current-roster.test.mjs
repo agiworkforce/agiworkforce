@@ -342,8 +342,11 @@ test('selects the founder-approved roster and subscription bands', () => {
     assert.equal(basicRoster.has(modelKey), true, `${modelKey} must stay in economy`);
     assert.equal(compatibility.models[modelKey].tierPolicy.minTier, 'free', `${modelKey} is free`);
   }
-  // Every Perplexity chat model is retired (2026-11-29); search runs on the Search API.
-  assert.equal(registry.providerModelKeys.perplexity, undefined);
+  for (const modelKey of registry.providerModelKeys.perplexity) {
+    assert.equal(basicRoster.has(modelKey), false);
+    assert.equal(compatibility.tierAllowedModels.pro_additions.includes(modelKey), false);
+    assert.equal(selectableRoster.has(modelKey), false);
+  }
 
   // MiniMax stays out of managed production until its terms are reviewed
   // (D-2026-09-15-08): its own route is customer-key only, its marketplace
@@ -419,8 +422,8 @@ test('selects the founder-approved roster and subscription bands', () => {
   assert.equal(compatibility.models[basicCodingModel].capabilities.tools, true);
   assert.equal(compatibility.models[basicCodingModel].capabilities.codeExecution, true);
 
-  const addressableFormerPicker = Object.keys(registry.models).find(
-    (modelKey) => !selectableRoster.has(modelKey),
+  const addressableFormerPicker = registry.providerModelKeys.perplexity.find(
+    (modelKey) => registry.models[modelKey] && !selectableRoster.has(modelKey),
   );
   assert.ok(
     addressableFormerPicker,
