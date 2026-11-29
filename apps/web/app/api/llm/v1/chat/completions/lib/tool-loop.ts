@@ -93,7 +93,9 @@ import type {
 } from '@agiworkforce/types/protocol';
 import type { InteractiveCard, ReasoningReplayBlock } from '@agiworkforce/types';
 import {
+  classifyManagedQuotaErrorCode,
   getModelMetadataById,
+  SERVED_MODEL_DELTA_KEY,
   getRegistryRoute,
   harnessFeatureImplemented,
   isAutoModeModelId,
@@ -106,6 +108,8 @@ import {
   resolveModelOutputTokenLimit,
   resolveOutputLimitRetryCeiling,
   skillLoadActivitySummary,
+  USAGE_LIMIT_STOP_DELTA_KEY,
+  type UsageLimitStop,
 } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -308,7 +312,10 @@ import { prohibitedToolResultMessage, turnProhibitsTool } from './turn-tool-proh
 import { turnWithholdsTool, withheldToolResultMessage } from './turn-tool-offer';
 import { markTurnTiming, TURN_TIMING_SEGMENT } from './turn-timing';
 import { displaySourceSnippet } from '@agiworkforce/unified-chat/message-sources';
-import { TIME_LIMIT_FINISH_REASON } from '@agiworkforce/unified-chat/continue-generation';
+import {
+  TIME_LIMIT_FINISH_REASON,
+  USAGE_LIMIT_FINISH_REASON,
+} from '@agiworkforce/unified-chat/continue-generation';
 import { resolveNativeSearchMaxUses } from './request-processor';
 import { e2bCutoverEnabled } from '@/lib/e2b/gate';
 import {
@@ -4380,6 +4387,7 @@ export async function* runToolLoop(
   let googleUserDataRead = messagesCarryGoogleToolUse(processed.chatRequest?.messages ?? []);
   const encoder = new TextEncoder();
   const responseModel = processed.requestedModel;
+  let announcedServedModel = processed.chatRequest?.model ?? processed.llmRequest.model;
   const turnId = options.eventTurnId ?? (processed.requestId || crypto.randomUUID());
   const callerContinuation =
     processed.chatRequest?.caller_tool_handoff_version === AGENT_EVENT_SCHEMA_VERSION;
@@ -5945,9 +5953,38 @@ export async function* runToolLoop(
     yield* flushTerminal('error');
   }
 
+  async function* stopAtUsageLimit(err: ManagedUsageRequestError): AsyncGenerator<Uint8Array> {
+    const stop: UsageLimitStop = {
+      code: err.code,
+      message: err.message,
+      ...(err.limitContext?.resetsAt ? { resets_at: err.limitContext.resetsAt } : {}),
+      ...(err.limitContext?.alternativeModel
+        ? { alternative_model: err.limitContext.alternativeModel }
+        : {}),
+    };
+    yield encoder.encode(
+      sseData({
+        choices: [{ index: 0, delta: { [USAGE_LIMIT_STOP_DELTA_KEY]: stop } }],
+        model: responseModel,
+      }),
+    );
+    yield encoder.encode(
+      sseData({
+        choices: [{ delta: {}, finish_reason: USAGE_LIMIT_FINISH_REASON, index: 0 }],
+        model: responseModel,
+      }),
+    );
+    yield* flushTerminal(
+      'max-tokens',
+      'partial',
+      'Agent work stopped at a plan usage limit with part of the task done.',
+    );
+  }
+
   async function* flushTerminal(
     reason: AgentEventStopReason = 'end-turn',
     stoppedShort?: Extract<AgentTaskState, 'partial' | 'timed_out'>,
+    stoppedShortMessage?: string,
   ): AsyncGenerator<Uint8Array> {
     await recordGroundingSpend(reason !== 'error' && reason !== 'cancelled');
     for (const line of await harvestGeneratedFilesEvents()) {
@@ -5976,7 +6013,7 @@ export async function* runToolLoop(
       yield encoder.encode(
         taskStateEvent(
           'partial',
-          'Agent work stopped at its step limit with part of the task done.',
+          stoppedShortMessage ?? 'Agent work stopped at its step limit with part of the task done.',
         ),
       );
     } else if (reason === 'error' || reason === 'refusal') {
@@ -7722,6 +7759,13 @@ export async function* runToolLoop(
           });
         } catch (err) {
           if (err instanceof ManagedUsageRequestError) {
+            if (observedUsage.providerCalls > 0 && classifyManagedQuotaErrorCode(err.code)) {
+              // A plan limit between steps ends the task, not the work: what
+              // the earlier steps produced stays, and the client is told the
+              // limit, when it resets and how to go on instead of an error.
+              yield* stopAtUsageLimit(err);
+              return;
+            }
             yield encoder.encode(
               eventStream.emit({
                 type: 'error',
@@ -7891,6 +7935,32 @@ export async function* runToolLoop(
           },
           '[tool-loop] provider step finished',
         );
+        const servedModel =
+          servingProcessed.chatRequest?.model ?? servingProcessed.llmRequest.model;
+        if (servedModel && servedModel !== announcedServedModel) {
+          // The response header named the first step's model. A later step
+          // answered by another one is announced here, so the reply is never
+          // labelled with a model that did not write it.
+          announcedServedModel = servedModel;
+          yield encoder.encode(
+            sseData({
+              choices: [
+                {
+                  index: 0,
+                  delta: {
+                    [SERVED_MODEL_DELTA_KEY]: {
+                      model: servedModel,
+                      ...(servingProcessed.fallbackReason
+                        ? { reason: servingProcessed.fallbackReason }
+                        : {}),
+                    },
+                  },
+                },
+              ],
+              model: responseModel,
+            }),
+          );
+        }
       } catch (err) {
         if (options.shouldPropagateExecutionError?.(err)) throw err;
         yield* emitNarrationDecision(narrationHold.release());
