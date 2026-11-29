@@ -613,7 +613,7 @@ async function resolveReservationAllowance(
     };
   } catch (error) {
     logger.warn({ error, userId }, 'Plan catalog lookup failed; using the current catalog');
-    return { tier: planTier, catalogVersion: null, revenueContext: null };
+    return { tier: planTier, catalogVersion: null };
   }
 }
 

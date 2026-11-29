@@ -157,14 +157,16 @@ describe('checkout binds price, plan and customer on the server', () => {
     expect(priceSelection).toHaveBeenCalledWith(
       resolveCheckoutPlan(combination.plan),
       combination.billingInterval,
-      'US',
     );
     const selection = await priceSelection.mock.results.at(-1)!.value;
     const session = createdSession();
     expect(session.line_items).toEqual([
       { price: selection.priceId, quantity: resolveCheckoutQuantity(combination) },
     ]);
-    expect(session.currency).toBe(selection.currency);
+    // No session currency: Stripe prices from the USD catalog price and
+    // Adaptive Pricing presents the buyer's own currency.
+    expect(session).not.toHaveProperty('currency');
+    expect(selection.currency).toBe('usd');
     expect(session.mode).toBe('subscription');
   });
 

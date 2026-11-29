@@ -54,7 +54,7 @@ describe('plan economics', () => {
       dailyCredits: 0,
       unlimited: false,
     });
-    for (const version of [1, 2, 3, BILLING_PLAN_CATALOG_VERSION]) {
+    for (const version of [1, 2, 3, 4, BILLING_PLAN_CATALOG_VERSION]) {
       expect(managedUsageLimitsForCatalogVersion(version).free).toBe(MANAGED_USAGE_LIMITS.free);
     }
   });

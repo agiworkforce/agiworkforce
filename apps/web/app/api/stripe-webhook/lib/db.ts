@@ -1004,10 +1004,10 @@ export async function updateSubscriptionFromStripeSubscription(
         priceIsRegistered,
         hasMetadata: !!subscription.metadata?.['plan_tier'],
         registeredPriceIds: Object.keys(getTierMapping()),
-        envVarHint:
-          'Ensure the current Stripe Price env vars (STRIPE_PRICE_BASIC_MONTHLY_USD, STRIPE_PRICE_PRO_MONTHLY, STRIPE_PRICE_MAX_MONTHLY, STRIPE_PRICE_MAX_20X_MONTHLY, the Team and regional variants, and the retired STRIPE_PRICE_PRO_YEARLY while yearly Pro subscriptions remain) are set in Vercel environment variables',
+        configurationHint:
+          'Run scripts/billing/stripe-catalog-sync.mjs for this Stripe mode: every AGI price needs its agi_plan and agi_interval metadata, and each current price its agi_* lookup key',
       },
-      'CRITICAL: Cannot determine valid plan_tier for subscription update - check if Stripe price IDs are registered in environment variables',
+      'CRITICAL: Cannot determine valid plan_tier for subscription update - the Stripe price is not an AGI catalog price',
     );
     logger.warn(
       { subscriptionId: subscription.id },

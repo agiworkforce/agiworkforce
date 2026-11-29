@@ -5,14 +5,12 @@ import {
   CREDITS_PER_CENT,
   FLAGSHIP_OF_WEEKLY_BUDGET_RATIO,
   MICROUSD_PER_CREDIT,
-  effectiveManagedUsageLimit,
   getPlanMaxArtifactAiCallsPerApp,
   isFreeBillingPlanTier,
   managedUsageLimitsForCatalogVersion,
   type BillingInterval,
   type BillingPlanTier,
   type ManagedUsageLimit,
-  type RevenueContext,
 } from '@agiworkforce/types';
 
 export type ManagedUsageCapCents = number | null;
@@ -29,10 +27,13 @@ export function toPublicUsagePercentage(used: number, limit: number): number {
   return Math.round((boundedUsed / limit) * 10_000) / 100;
 }
 
+/**
+ * A plan and the catalog version it was sold at. That is the whole entitlement:
+ * the channel and currency a subscription is paid in never change it.
+ */
 export interface VersionedPlanTier {
   tier: string | null | undefined;
   catalogVersion: number | null | undefined;
-  revenueContext?: RevenueContext | null;
 }
 
 export type PlanAllowanceSubject = string | null | undefined | VersionedPlanTier;
@@ -48,11 +49,7 @@ function getLimit(plan: PlanAllowanceSubject): ManagedUsageLimit | null {
   const versioned = typeof plan === 'object' && plan !== null ? plan : null;
   const limits = managedUsageLimitsForCatalogVersion(versioned?.catalogVersion ?? null);
   if (!Object.prototype.hasOwnProperty.call(limits, tier)) return null;
-  return effectiveManagedUsageLimit(
-    tier as BillingPlanTier,
-    versioned?.catalogVersion ?? null,
-    versioned?.revenueContext ?? null,
-  );
+  return limits[tier as BillingPlanTier];
 }
 
 function isFreeSubject(plan: PlanAllowanceSubject): boolean {

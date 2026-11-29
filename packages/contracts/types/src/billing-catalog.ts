@@ -143,8 +143,6 @@ export interface BillingPlanPricing {
   label: string;
   monthlyPriceUsd?: number;
   yearlyPriceUsd?: number;
-  monthlyPriceInr?: number;
-  yearlyPriceInr?: number;
   perSeat?: boolean;
   contractPriced?: true;
   trialDays?: number;
@@ -185,34 +183,28 @@ export const BILLING_PLAN_PRICING = {
   basic: {
     id: 'basic',
     label: 'Basic',
-    monthlyPriceUsd: 7,
-    monthlyPriceInr: 399,
+    monthlyPriceUsd: 8,
   },
   pro: {
     id: 'pro',
     label: 'Premium',
     monthlyPriceUsd: 20,
-    monthlyPriceInr: 1999,
   },
   max: {
     id: 'max',
     label: 'Max',
     monthlyPriceUsd: 100,
-    monthlyPriceInr: 9999,
   },
   max_15x: {
     id: 'max_15x',
     label: 'Ultra',
     monthlyPriceUsd: 200,
-    monthlyPriceInr: 19999,
   },
   team: {
     id: 'team',
     label: 'Team',
     monthlyPriceUsd: 25,
     yearlyPriceUsd: 240,
-    monthlyPriceInr: 2499,
-    yearlyPriceInr: 23988,
     perSeat: true,
   },
   team_premium: {
@@ -444,6 +436,34 @@ export function billingPlanCapabilitiesAddedOver(
 ): BillingPlanCapability[] {
   const included = new Set(billingPlanCapabilities(baseline));
   return billingPlanCapabilities(plan).filter((capability) => !included.has(capability));
+}
+
+/**
+ * What a plan includes that the baseline plan does not, in words a pricing
+ * card would use: capabilities first, then the product limits that go from
+ * none or capped to available. It is the benefit an upgrade prompt names when
+ * the next plan's credits are not the reason to move.
+ */
+export function billingPlanUpgradeHighlights(
+  plan: string | null | undefined,
+  baseline: string | null | undefined,
+): string[] {
+  const highlights = billingPlanCapabilitiesAddedOver(plan, baseline).map(
+    (capability) => BILLING_PLAN_CAPABILITY_LABELS[capability],
+  );
+  if (planIncludesAgiCode(plan) && !planIncludesAgiCode(baseline)) highlights.push('AGI Code');
+  if (getPlanMaxScheduledTasks(baseline) === 0 && getPlanMaxScheduledTasks(plan) !== 0) {
+    highlights.push('Scheduled tasks');
+  }
+  if (getPlanMaxProjects(baseline) !== null && getPlanMaxProjects(plan) === null) {
+    highlights.push('Unlimited projects');
+  }
+  return highlights;
+}
+
+function getPlanMaxProjects(plan: string | null | undefined): number | null {
+  const limits = getBillingPlanProductLimits(plan);
+  return limits ? toEnforceableBillingPlanLimit(limits.projects) : 0;
 }
 
 export const USAGE_WORKLOAD_LABELS: Readonly<Record<string, string>> = Object.freeze({
@@ -1133,79 +1153,14 @@ export function getPublishedPlanPricePerMonthUsd(
   return interval === 'yearly' ? Math.round(cents / 12) / 100 : cents / 100;
 }
 
-export function getPlanPriceInr(
-  plan: string | null | undefined,
-  interval: BillingInterval = 'monthly',
-): number | null {
-  const pricing = getBillingPlanPricing(plan);
-  const amount = interval === 'yearly' ? pricing.yearlyPriceInr : pricing.monthlyPriceInr;
-  return typeof amount === 'number' ? amount : null;
-}
-
-export const BILLING_CURRENCIES = ['usd', 'inr'] as const;
-
-export type BillingCurrency = (typeof BILLING_CURRENCIES)[number];
+/**
+ * Every published price is a USD base price, net of tax. Stripe Tax adds the
+ * tax a jurisdiction requires at checkout, and Stripe Adaptive Pricing or the
+ * app store presents the local currency; neither the amount nor the tax is
+ * computed here, and no second currency is sold.
+ */
+export const BILLING_BASE_CURRENCY = 'usd' as const;
 
 export type PriceTaxBehavior = 'inclusive' | 'exclusive';
 
-export interface BillingCurrencyTerms {
-  taxBehavior: PriceTaxBehavior;
-  includedTax: { label: string; rate: number; source: string; decidedOn: string } | null;
-  usdPerUnit: { rate: number; source: string; observedOn: string };
-  typicalCardOrigin: 'domestic' | 'international';
-}
-
-const ECB_REFERENCE_RATES = Object.freeze({
-  source: 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml',
-  observedOn: '2026-10-09',
-  usdPerEur: 1.1206,
-  inrPerEur: 108.3965,
-});
-
-/**
- * How each sold currency is priced. INR prices include India's 18% GST, the way
- * ChatGPT, Google AI and Cursor price in India; every other price is net of tax,
- * which Stripe Tax adds at checkout. The USD rate turns a local price into the
- * revenue a budget is sized against and is a dated reference, not a live quote.
- */
-export const BILLING_CURRENCY_TERMS: Readonly<Record<BillingCurrency, BillingCurrencyTerms>> =
-  Object.freeze({
-    usd: {
-      taxBehavior: 'exclusive',
-      includedTax: null,
-      usdPerUnit: { rate: 1, source: 'identity', observedOn: ECB_REFERENCE_RATES.observedOn },
-      typicalCardOrigin: 'domestic',
-    },
-    inr: {
-      taxBehavior: 'inclusive',
-      includedTax: {
-        label: 'GST',
-        rate: 0.18,
-        source: 'owner decision of 2026-10-10: INR prices include 18% GST',
-        decidedOn: '2026-10-10',
-      },
-      usdPerUnit: {
-        rate: ECB_REFERENCE_RATES.usdPerEur / ECB_REFERENCE_RATES.inrPerEur,
-        source: ECB_REFERENCE_RATES.source,
-        observedOn: ECB_REFERENCE_RATES.observedOn,
-      },
-      typicalCardOrigin: 'international',
-    },
-  });
-
-export function isBillingCurrency(value: string | null | undefined): value is BillingCurrency {
-  return (BILLING_CURRENCIES as readonly string[]).includes(value?.trim().toLowerCase() ?? '');
-}
-
-export function billingCurrencyTerms(currency: string): BillingCurrencyTerms | null {
-  const normalized = currency.trim().toLowerCase();
-  return isBillingCurrency(normalized) ? BILLING_CURRENCY_TERMS[normalized] : null;
-}
-
-export function getPlanPriceInCurrency(
-  plan: string | null | undefined,
-  interval: BillingInterval,
-  currency: BillingCurrency,
-): number | null {
-  return currency === 'inr' ? getPlanPriceInr(plan, interval) : getPlanPriceUsd(plan, interval);
-}
+export const BILLING_BASE_PRICE_TAX_BEHAVIOR: PriceTaxBehavior = 'exclusive';

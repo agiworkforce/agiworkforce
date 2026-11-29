@@ -35,9 +35,8 @@ import {
   CHECKOUT_AVAILABILITY_LOADING_NOTICE,
   CHECKOUT_DISABLED_NOTICE,
   CHECKOUT_ENABLED,
-  checkoutUnavailableInRegionNotice,
+  checkoutUnavailableNotice,
   localizedFreePrice,
-  localizedIncludedTax,
   localizedPricePerMonth,
   planCheckoutReady,
   teamBillingInterval,
@@ -55,7 +54,6 @@ import {
   pricingUsageExplainer,
   teamPlanFeatures,
   teamSeatRows,
-  withIncludedTax,
   type BusinessPlanCard,
   type PlanCard,
   type PricingT,
@@ -144,11 +142,7 @@ function buildPlanCard(
       id: plan,
       name,
       price: null,
-      priceSub: withIncludedTax(
-        t('perSeatPricingSub'),
-        localizedIncludedTax(plans, plan, interval),
-        t,
-      ),
+      priceSub: t('perSeatPricingSub'),
       billing: interval === 'yearly' ? t('billedYearly') : t('billedMonthly'),
       seats: teamSeatRows(t, plans, interval, undefined),
       body: planTierBody(plan, t),
@@ -162,9 +156,7 @@ function buildPlanCard(
     price: isFreeBillingPlanTier(plan)
       ? localizedFreePrice(plans, undefined)
       : localizedPricePerMonth(plans, plan, 'monthly', undefined),
-    priceSub: isFreeBillingPlanTier(plan)
-      ? t('perMonth')
-      : withIncludedTax(t('perMonth'), localizedIncludedTax(plans, plan, 'monthly'), t),
+    priceSub: t('perMonth'),
     billing: null,
     seats: [],
     body: planTierBody(plan, t),
@@ -183,7 +175,7 @@ function checkoutNotices(
   if (pricingStatus === 'loading') return [CHECKOUT_AVAILABILITY_LOADING_NOTICE];
   if (pricingStatus === 'error') return [CHECKOUT_AVAILABILITY_ERROR_NOTICE];
   return PAID_INDIVIDUAL_PLANS.filter((plan) => !planCheckoutReady(plans, plan, 'monthly')).map(
-    checkoutUnavailableInRegionNotice,
+    checkoutUnavailableNotice,
   );
 }
 

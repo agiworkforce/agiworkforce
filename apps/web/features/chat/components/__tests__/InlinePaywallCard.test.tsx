@@ -59,7 +59,7 @@ describe('InlinePaywallCard', () => {
     // $99.99/month"), read via the same getBillingPlanPricing/getPlanPriceUsd
     // call the component already made for the tier label.
     const cases: Array<[PaywallFeature, RequiredTier, string]> = [
-      ['web_search', 'basic', 'Upgrade to Basic, $7/mo for web search'],
+      ['web_search', 'basic', 'Upgrade to Basic, $8/mo for web search'],
       [
         'video_generation',
         'max_15x',
@@ -72,8 +72,8 @@ describe('InlinePaywallCard', () => {
       // "usage", not "token": Desktop Cloud said "higher usage limits" for the
       // same refusal, and usage is what every meter in the product is labelled.
       // Both cards now read PAYWALL_FEATURE_COPY.
-      ['token_cap', 'basic', 'Upgrade to Basic, $7/mo for higher usage limits'],
-      ['mcp', 'basic', 'Upgrade to Basic, $7/mo for MCP server support'],
+      ['token_cap', 'basic', 'Upgrade to Basic, $8/mo for higher usage limits'],
+      ['mcp', 'basic', 'Upgrade to Basic, $8/mo for MCP server support'],
     ];
 
     it.each(cases)(

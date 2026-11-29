@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CREDITS_PER_CENT, getEffectivePlanCreditAllowance } from '@agiworkforce/types';
+import { CREDITS_PER_CENT, getPlanCreditAllowance } from '@agiworkforce/types';
 
 const mockGetOrCreateAccount = vi.fn();
 const mockResetForPeriod = vi.fn();
@@ -70,7 +70,7 @@ describe('SubscriptionService managed usage periods', () => {
       1,
     );
     expect(scopedQuery).toHaveBeenCalledWith(
-      expect.stringContaining('select plan_catalog_version, stripe_price_id'),
+      expect.stringContaining('select plan_catalog_version'),
       ['subscription-1', 'user-1'],
     );
   });
@@ -82,7 +82,7 @@ describe('SubscriptionService managed usage periods', () => {
       'pro',
       new Date('2026-07-18T12:00:00.000Z'),
       new Date('2026-08-18T12:00:00.000Z'),
-      { db: scopedDb, catalogVersion: 1, revenueContext: null },
+      { db: scopedDb, catalogVersion: 1 },
     );
 
     expect(scopedQuery).not.toHaveBeenCalled();
@@ -97,26 +97,22 @@ describe('SubscriptionService managed usage periods', () => {
     );
   });
 
-  it('allocates a rupee subscriber the budget their price pays for, in ledger cents', async () => {
-    const revenueContext = { channel: 'web', currency: 'inr' } as const;
+  it('allocates every subscriber the catalog budget of their plan, in ledger cents', async () => {
     await SubscriptionService.allocateCreditsForPeriod(
       'user-1',
       'subscription-1',
       'pro',
       new Date('2026-07-18T12:00:00.000Z'),
       new Date('2026-08-18T12:00:00.000Z'),
-      { db: scopedDb, catalogVersion: 1, revenueContext },
+      { db: scopedDb, catalogVersion: 1 },
     );
 
-    const expectedCents =
-      getEffectivePlanCreditAllowance('pro', 1, revenueContext).monthly / CREDITS_PER_CENT;
-    expect(expectedCents).toBeLessThan(1_000);
     expect(mockGetOrCreateAccount).toHaveBeenCalledWith(
       'user-1',
       'subscription-1',
       new Date('2026-07-18T12:00:00.000Z'),
       new Date('2026-08-18T12:00:00.000Z'),
-      expectedCents,
+      getPlanCreditAllowance('pro', 1).monthly / CREDITS_PER_CENT,
       scopedDb,
       1,
     );
@@ -282,7 +278,7 @@ describe('SubscriptionService period of a plan granted by hand', () => {
       subscription!.plan_tier,
       subscription!.current_period_start,
       subscription!.current_period_end,
-      { db: scopedDb, catalogVersion: 1, revenueContext: null },
+      { db: scopedDb, catalogVersion: 1 },
     );
     expect(mockGetOrCreateAccount).toHaveBeenCalledWith(
       'user-1',

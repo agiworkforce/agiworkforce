@@ -5,9 +5,10 @@ import {
   type TeamSeatType,
 } from '@agiworkforce/types';
 import { getPricePointForPriceId } from '@/lib/pricing';
+import { resolveStripePrice, type StripePriceLike } from '@/lib/stripe-price-registry';
 
 export interface SeatLineItem {
-  price?: string | { id?: string | null } | null;
+  price?: string | ({ id?: string | null } & Partial<Omit<StripePriceLike, 'id'>>) | null;
   quantity?: number | null;
 }
 
@@ -22,7 +23,17 @@ function seatQuantityOf(item: SeatLineItem): number {
   return Math.min(quantity, MAX_PURCHASABLE_SEATS);
 }
 
+/**
+ * The seat type a line bills. A line that carries its price object resolves
+ * from that price's own AGI metadata; a bare price id is looked up in the
+ * account's price registry.
+ */
 export function seatTypeOfLineItem(item: SeatLineItem): TeamSeatType | null {
+  const price = item.price;
+  if (price && typeof price === 'object' && price.id && price.metadata) {
+    const own = resolveStripePrice({ ...price, id: price.id });
+    if (own) return teamSeatTypeOfPlan(own.plan);
+  }
   const priceId = priceIdOf(item);
   const point = priceId ? getPricePointForPriceId(priceId.trim()) : null;
   return point ? teamSeatTypeOfPlan(point.plan) : null;

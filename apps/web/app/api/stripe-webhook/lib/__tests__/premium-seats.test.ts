@@ -30,6 +30,13 @@ type SeatsModule = typeof import('../seats');
 
 async function loadSeats(): Promise<SeatsModule> {
   vi.resetModules();
+  const { catalogStripePrice, installStripeCatalogPrices } =
+    await import('@/test/stripe-catalog-prices');
+  installStripeCatalogPrices([
+    catalogStripePrice('agi_team_monthly', STANDARD_PRICE),
+    catalogStripePrice('agi_team_premium_monthly', PREMIUM_PRICE),
+    catalogStripePrice('agi_team_premium_yearly', PREMIUM_YEARLY_PRICE),
+  ]);
   return import('../seats');
 }
 
@@ -64,9 +71,6 @@ const TEAM_INPUT = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv('STRIPE_PRICE_TEAM_MONTHLY_USD', STANDARD_PRICE);
-  vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD', PREMIUM_PRICE);
-  vi.stubEnv('STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD', PREMIUM_YEARLY_PRICE);
 });
 
 afterEach(() => {

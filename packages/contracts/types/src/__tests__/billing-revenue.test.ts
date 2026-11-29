@@ -1,163 +1,150 @@
 import { describe, expect, it } from 'vitest';
 
+import { getPlanPriceUsd, type BillingPlanTier } from '../billing-catalog';
+import { CATALOG_PRICE_POINTS } from '../billing-price-points';
 import {
-  BILLING_CURRENCY_TERMS,
-  getPlanPriceInr,
-  getPlanPriceUsd,
-  type BillingPlanTier,
-} from '../billing-catalog';
-import {
-  CARD_PAYMENT_FEES,
-  REFERENCE_REVENUE_CONTEXT,
-  effectiveManagedUsageLimit,
-  getEffectivePlanCreditAllowance,
-  monthlyNetRevenueUsd,
-  revenueBudgetRatio,
-  type RevenueContext,
+  MOBILE_STORE_PRICE_TARGETS_USD,
+  PAYMENT_COST_POLICY,
+  channelSellability,
+  expectedNetProceedsUsd,
+  includedUsageCostUsd,
+  listChannelOffers,
+  unsellableChannelOffers,
 } from '../billing-revenue';
-import { CREDITS_PER_CENT } from '../credits';
+import { MICROUSD_PER_CREDIT, MICROUSD_PER_USD } from '../credits';
 import { MANAGED_USAGE_LIMITS } from '../managed-usage-limits';
 import {
+  APPLE_SMALL_BUSINESS_PROGRAM,
   BASIS_POINTS_PER_WHOLE,
   MOBILE_IAP_STORE_COMMISSION,
   mobileIapStoreCommissionBasisPoints,
 } from '../mobile-iap';
 
-const PAID_TIERS = ['basic', 'pro', 'max', 'max_15x', 'team'] as const;
-const INDIA_WEB: RevenueContext = { channel: 'web', currency: 'inr' };
-const IOS: RevenueContext = { channel: 'ios', currency: 'usd' };
-const ANDROID: RevenueContext = { channel: 'android', currency: 'usd' };
-
-function feeShare(basisPoints: number): number {
+function share(basisPoints: number): number {
   return basisPoints / BASIS_POINTS_PER_WHOLE;
 }
 
-function usWebNet(tier: BillingPlanTier): number {
-  const price = getPlanPriceUsd(tier, 'monthly')!;
-  const share = feeShare(
-    CARD_PAYMENT_FEES.cardBasisPoints +
-      CARD_PAYMENT_FEES.recurringBillingBasisPoints +
-      CARD_PAYMENT_FEES.taxCalculationBasisPoints,
-  );
-  return price * (1 - share) - CARD_PAYMENT_FEES.fixedUsd;
-}
-
-function indiaWebNet(tier: BillingPlanTier): number {
-  const terms = BILLING_CURRENCY_TERMS.inr;
-  const beforeGst = getPlanPriceInr(tier, 'monthly')! / (1 + terms.includedTax!.rate);
-  const share = feeShare(
-    CARD_PAYMENT_FEES.cardBasisPoints +
-      CARD_PAYMENT_FEES.internationalCardBasisPoints +
-      CARD_PAYMENT_FEES.currencyConversionBasisPoints +
-      CARD_PAYMENT_FEES.recurringBillingBasisPoints +
-      CARD_PAYMENT_FEES.taxCalculationBasisPoints,
-  );
-  return beforeGst * terms.usdPerUnit.rate * (1 - share) - CARD_PAYMENT_FEES.fixedUsd;
-}
-
-describe('revenue budget ratio', () => {
-  it.each(PAID_TIERS)('sizes a US web %s subscriber at the full base budget', (tier) => {
-    expect(revenueBudgetRatio(tier, REFERENCE_REVENUE_CONTEXT)).toBe(1);
-    expect(monthlyNetRevenueUsd(tier, REFERENCE_REVENUE_CONTEXT)).toBeCloseTo(usWebNet(tier), 9);
+describe('payment cost policy', () => {
+  it('costs a web charge as an international card with recurring billing and tax, and no conversion fee', () => {
+    const stripe = PAYMENT_COST_POLICY.stripe;
+    const expected =
+      8 *
+        (1 -
+          share(
+            stripe.cardBasisPoints +
+              stripe.internationalCardBasisPoints +
+              stripe.recurringBillingBasisPoints +
+              stripe.taxCalculationBasisPoints,
+          )) -
+      stripe.fixedUsd;
+    expect(stripe.adaptivePricingMerchantBasisPoints).toBe(0);
+    expect(expectedNetProceedsUsd({ channel: 'web', grossUsd: 8 })).toBeCloseTo(expected, 9);
   });
 
-  it('gives a subscriber with no known region the US budget', () => {
-    for (const tier of PAID_TIERS) {
-      expect(revenueBudgetRatio(tier, null)).toBe(1);
-      expect(effectiveManagedUsageLimit(tier, null, null)).toEqual(MANAGED_USAGE_LIMITS[tier]);
-    }
+  it('keeps what each store leaves after its commission, at the standard first-year rate', () => {
+    expect(expectedNetProceedsUsd({ channel: 'ios', grossUsd: 100 })).toBeCloseTo(
+      100 * (1 - share(MOBILE_IAP_STORE_COMMISSION.ios.subscriptionFirstYearBasisPoints)),
+      9,
+    );
+    expect(expectedNetProceedsUsd({ channel: 'android', grossUsd: 100 })).toBeCloseTo(
+      100 * (1 - share(MOBILE_IAP_STORE_COMMISSION.android.subscriptionFirstYearBasisPoints)),
+      9,
+    );
   });
 
-  it.each(PAID_TIERS)(
-    'sizes India web %s from the price after the included GST and card fees',
-    (tier) => {
-      expect(revenueBudgetRatio(tier, INDIA_WEB)).toBeCloseTo(
-        indiaWebNet(tier) / usWebNet(tier),
-        9,
-      );
-    },
-  );
-
-  it('gives India Basic a smaller budget than US Basic', () => {
-    const india = effectiveManagedUsageLimit('basic', null, INDIA_WEB);
-    const us = effectiveManagedUsageLimit('basic', null, REFERENCE_REVENUE_CONTEXT);
-    expect(revenueBudgetRatio('basic', INDIA_WEB)).toBeLessThan(1);
-    expect(india.monthlyCredits).toBeLessThan(us.monthlyCredits);
-    expect(india.weeklyCredits).toBeLessThan(us.weeklyCredits);
-    expect(india.fiveHourCredits).toBeLessThan(us.fiveHourCredits ?? 0);
+  it('does not count Apple Small Business Program rates until enrollment is recorded', () => {
+    expect(APPLE_SMALL_BUSINESS_PROGRAM.enrolled).toBe(false);
+    expect(
+      mobileIapStoreCommissionBasisPoints({
+        platform: 'ios',
+        kind: 'subscription',
+        afterFirstYear: false,
+      }),
+    ).toBe(MOBILE_IAP_STORE_COMMISSION.ios.subscriptionFirstYearBasisPoints);
   });
 
-  it('applies the store commission to an App Store or Google Play subscription', () => {
-    for (const tier of ['basic', 'pro', 'max', 'max_15x'] as const) {
-      const price = getPlanPriceUsd(tier, 'monthly')!;
-      const ios = feeShare(MOBILE_IAP_STORE_COMMISSION.ios.subscriptionFirstYearBasisPoints);
-      const android = feeShare(
-        MOBILE_IAP_STORE_COMMISSION.android.subscriptionFirstYearBasisPoints,
-      );
-      expect(revenueBudgetRatio(tier, IOS)).toBeCloseTo((price * (1 - ios)) / usWebNet(tier), 9);
-      expect(revenueBudgetRatio(tier, ANDROID)).toBeCloseTo(
-        (price * (1 - android)) / usWebNet(tier),
-        9,
-      );
-      expect(revenueBudgetRatio(tier, IOS)).toBeLessThan(revenueBudgetRatio(tier, ANDROID));
-    }
-  });
-
-  it('scales every window and keeps each one a whole number of ledger cents', () => {
-    const scaled = effectiveManagedUsageLimit('pro', null, INDIA_WEB);
-    for (const credits of [scaled.monthlyCredits, scaled.weeklyCredits, scaled.fiveHourCredits]) {
-      expect(credits === null ? null : credits % CREDITS_PER_CENT).toBe(0);
-    }
-    const allowance = getEffectivePlanCreditAllowance('pro', null, INDIA_WEB);
-    expect(allowance.monthly).toBe(scaled.monthlyCredits);
-    expect(allowance.weekly).toBe(scaled.weeklyCredits);
-    expect(allowance.fiveHour).toBe(scaled.fiveHourCredits);
-  });
-
-  it('leaves an uncapped plan uncapped', () => {
-    expect(effectiveManagedUsageLimit('enterprise', null, INDIA_WEB).unlimited).toBe(true);
-  });
-
-  it('keeps a plan with no price in that currency on the US budget', () => {
-    expect(getPlanPriceInr('team_premium')).toBeNull();
-    expect(revenueBudgetRatio('team_premium', INDIA_WEB)).toBe(1);
-  });
-});
-
-describe('Google Play service fees', () => {
-  it('takes 15% of a subscription in every market', () => {
-    for (const purchaseCountry of ['US', 'DE', 'IN', null]) {
+  it('charges Google Play top-ups at the rollout rate in Australia and Japan', () => {
+    for (const purchaseCountry of ['AU', 'JP', 'US', 'DE']) {
       expect(
         mobileIapStoreCommissionBasisPoints({
           platform: 'android',
-          kind: 'subscription',
+          kind: 'top_up',
           afterFirstYear: false,
           purchaseCountry,
         }),
-      ).toBe(1_500);
+      ).toBe(2_500);
     }
-  });
-
-  it('takes 25% of a top-up in the US, UK and EEA and 30% elsewhere or when unknown', () => {
-    const topUp = (purchaseCountry: string | null) =>
+    expect(
       mobileIapStoreCommissionBasisPoints({
         platform: 'android',
         kind: 'top_up',
         afterFirstYear: false,
-        purchaseCountry,
-      });
-    expect(topUp('US')).toBe(2_500);
-    expect(topUp('gb')).toBe(2_500);
-    expect(topUp('DE')).toBe(2_500);
-    expect(topUp('IN')).toBe(3_000);
-    expect(topUp(null)).toBe(3_000);
+        purchaseCountry: 'IN',
+      }),
+    ).toBe(MOBILE_IAP_STORE_COMMISSION.android.oneTimeBasisPoints);
   });
 
-  it('keeps the App Store standard rates', () => {
-    const ios = (kind: 'subscription' | 'top_up', afterFirstYear: boolean) =>
-      mobileIapStoreCommissionBasisPoints({ platform: 'ios', kind, afterFirstYear });
-    expect(ios('subscription', false)).toBe(3_000);
-    expect(ios('subscription', true)).toBe(1_500);
-    expect(ios('top_up', false)).toBe(3_000);
+  it('never returns negative proceeds', () => {
+    expect(expectedNetProceedsUsd({ channel: 'web', grossUsd: 0.1 })).toBe(0);
+    expect(expectedNetProceedsUsd({ channel: 'ios', grossUsd: 0 })).toBe(0);
+  });
+});
+
+describe('channel sellability', () => {
+  it('lists every web price point and every store subscription as an offer', () => {
+    const offers = listChannelOffers();
+    expect(offers.filter((offer) => offer.channel === 'web')).toHaveLength(
+      CATALOG_PRICE_POINTS.length,
+    );
+    for (const plan of Object.keys(MOBILE_STORE_PRICE_TARGETS_USD)) {
+      expect(offers).toContainEqual({ plan, channel: 'ios', interval: 'monthly' });
+      expect(offers).toContainEqual({ plan, channel: 'android', interval: 'monthly' });
+    }
+  });
+
+  it('passes every offer in the active catalog at the full advertised allowance', () => {
+    expect(unsellableChannelOffers()).toEqual([]);
+  });
+
+  it('costs the whole monthly allowance at the credit value', () => {
+    const basic = MANAGED_USAGE_LIMITS.basic.monthlyCredits;
+    expect(includedUsageCostUsd('basic')).toBeCloseTo(
+      (basic * MICROUSD_PER_CREDIT) / MICROUSD_PER_USD,
+      9,
+    );
+    expect(includedUsageCostUsd('enterprise')).toBeNull();
+  });
+
+  it('refuses a plan whose net proceeds cannot pay for its allowance, without touching the allowance', () => {
+    const verdict = channelSellability('max_15x', 'web', 'monthly');
+    expect(verdict.sellable).toBe(true);
+    const before = structuredClone(MANAGED_USAGE_LIMITS.max_15x);
+
+    const free = channelSellability('free' as BillingPlanTier, 'web');
+    expect(free.sellable).toBe(false);
+    expect(free.reason).toMatch(/no monthly price/);
+    expect(MANAGED_USAGE_LIMITS.max_15x).toEqual(before);
+  });
+
+  it('refuses a channel the plan has no planned price on', () => {
+    expect(channelSellability('team', 'ios').sellable).toBe(false);
+    expect(channelSellability('pro', 'ios', 'yearly').sellable).toBe(false);
+  });
+
+  it('sizes a yearly seat by its monthly share of the yearly charge', () => {
+    const verdict = channelSellability('team', 'web', 'yearly');
+    expect(verdict.priceUsd).toBe(getPlanPriceUsd('team', 'yearly'));
+    expect(verdict.monthlyNetProceedsUsd).toBeCloseTo(
+      expectedNetProceedsUsd({ channel: 'web', grossUsd: verdict.priceUsd! }) / 12,
+      9,
+    );
+  });
+
+  it('plans store prices at or above the web price', () => {
+    for (const [plan, targets] of Object.entries(MOBILE_STORE_PRICE_TARGETS_USD)) {
+      const web = getPlanPriceUsd(plan, 'monthly')!;
+      expect(targets.ios).toBeGreaterThanOrEqual(web);
+      expect(targets.android).toBeGreaterThanOrEqual(web);
+    }
   });
 });

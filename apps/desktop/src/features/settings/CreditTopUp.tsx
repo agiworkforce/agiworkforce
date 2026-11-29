@@ -9,6 +9,7 @@ import {
   PLAN_LABEL,
   TOP_UP_PRESET_AMOUNTS_USD,
   TOP_UP_UNITS_PER_USD,
+  billingPlanUpgradeHighlights,
   formatCredits,
   getNextUpgradeTier,
   getPlanPriceUsd,
@@ -35,7 +36,18 @@ function formatTopUpPrice(priceCents: number): string {
   }).format(priceCents / CENTS_PER_USD);
 }
 
-function upgradeCreditsPerDollarPrompt(plan: string | null | undefined): string | null {
+function formatHighlights(highlights: readonly string[]): string {
+  if (highlights.length <= 2) return highlights.join(' and ');
+  return `${highlights.slice(0, -1).join(', ')} and ${highlights[highlights.length - 1]}`;
+}
+
+/**
+ * Why the next plan is worth it. When its included credits cost less than a
+ * pack, that is the reason; otherwise the prompt names what the plan adds, so a
+ * plan that is not cheaper per credit (Basic over Free) still says what it is
+ * for instead of the prompt disappearing.
+ */
+function upgradePrompt(plan: string | null | undefined): string | null {
   const current = normalizeBillingPlanTier(plan);
   if (!isFreeBillingPlanTier(current) && !isBasicPlanTier(current) && !isProPlanTier(current)) {
     return null;
@@ -44,8 +56,11 @@ function upgradeCreditsPerDollarPrompt(plan: string | null | undefined): string 
   const price = next ? getPlanPriceUsd(next, 'monthly') : null;
   if (!next || !price) return null;
   const ratio = MANAGED_USAGE_LIMITS[next].monthlyCredits / price / TOP_UP_UNITS_PER_USD;
-  if (!Number.isFinite(ratio) || ratio <= 1) return null;
-  return `${PLAN_LABEL[next]} gives you ${ratio.toLocaleString(undefined, { maximumFractionDigits: 1 })}x more credits per dollar.`;
+  if (Number.isFinite(ratio) && ratio > 1) {
+    return `${PLAN_LABEL[next]} gives you ${ratio.toLocaleString(undefined, { maximumFractionDigits: 1 })}x more credits per dollar.`;
+  }
+  const highlights = billingPlanUpgradeHighlights(next, current);
+  return highlights.length > 0 ? `${PLAN_LABEL[next]} adds ${formatHighlights(highlights)}.` : null;
 }
 
 export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void }) {
@@ -70,7 +85,7 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
   if (!eligible) return null;
 
   const quote = quoteTopUp(selection.kind === 'pack' ? selection.amountUsd : Number(otherAmount));
-  const upgradePrompt = upgradeCreditsPerDollarPrompt(plan);
+  const prompt = upgradePrompt(plan);
 
   const buy = async () => {
     if (opening || !quote) return;
@@ -106,9 +121,9 @@ export function CreditTopUp({ onComparePlans }: { onComparePlans?: () => void })
         </p>
       </div>
 
-      {upgradePrompt ? (
+      {prompt ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
-          <p className="text-sm text-foreground">{upgradePrompt}</p>
+          <p className="text-sm text-foreground">{prompt}</p>
           {onComparePlans ? (
             <Button variant="outline" size="sm" onClick={onComparePlans}>
               Compare plans
