@@ -1383,9 +1383,13 @@ export async function finalizeManagedUsageRequest(
   // delivered path uses keeps the COGS ledger honest, and `billedCents` is
   // already zero for an undelivered outcome, so no user is charged twice.
   if (operationResult === 'already_finalized' && requestStatus === 'outcome_unknown') {
+    // Recovery (0431) already settled the spend the turn recorded, as the row's
+    // actual cost; only what the turn cost beyond it is still owed.
+    const recoveredMicrousd = ledgerAmount(row['actual_cost_microusd']) ?? 0;
+    const lateMicrousd = Math.max(0, actualCostMicrousd - recoveredMicrousd);
     const lateSettlement =
-      input.outcome === 'completed' && actualCostMicrousd > 0
-        ? await settleLateManagedUsage(input, actualCostMicrousd)
+      input.outcome === 'completed' && lateMicrousd > 0
+        ? await settleLateManagedUsage(input, lateMicrousd)
         : null;
 
     logger.error(
