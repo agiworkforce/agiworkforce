@@ -59,6 +59,23 @@ describe('a turn whose provider failed after producing output', () => {
     expect(call.absorbedReason).toBe('provider_failed_after_output');
   });
 
+  it('prices a stream that ended before reporting counts on what it produced, charging nothing', async () => {
+    await settleStreamBilling({
+      processed: processed(),
+      userId: 'user-absorbed',
+      provider: PROVIDER,
+      model: MODEL,
+      usage: { inputTokens: 0, outputTokens: 0 },
+      absorbedUsage: { inputTokens: 4_000, outputTokens: 900 },
+      outcome: 'failed',
+    });
+
+    const call = finalize.mock.calls[0]?.[0];
+    expect(call.actualCostMicrousd).toBe(0);
+    expect(call.absorbedProviderCostMicrousd).toBeGreaterThan(0);
+    expect(call.usage).toMatchObject({ inputTokens: 0, outputTokens: 0 });
+  });
+
   it('reports no absorbed spend for a failure that produced no tokens', async () => {
     await settleStreamBilling({
       processed: processed(),
