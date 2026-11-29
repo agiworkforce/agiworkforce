@@ -52,6 +52,18 @@ and rollback: `docs/runbooks/billing-catalog-migration.md`.
   payment-eligibility questions (RBI e-mandate ceiling, Razorpay, OIDAR GST) are
   not settled by this record and remain founder actions.
 
+## Test billing history wiped at launch, 2026-11-29
+
+The founder decided (2026-11-29) to permanently delete all test billing history
+for every account at launch: subscriptions, entitlements, the credit ledger and
+grants, prepaid balances and top-ups, invoices and payments, refunds and
+disputes, store purchases, managed usage and cost-of-goods history. The reason:
+there are no real customers; every subscription belongs to the founder's own
+accounts. User accounts, their content and every audit record stay, and Stripe's
+own records are untouched. It is a one-time operation
+(`scripts/ops/wipe-test-billing.mjs`, runbook §6), not a migration, and the
+founder runs it after taking a Neon backup branch.
+
 ## Proposal: wire keys that match the plan names
 
 Proposed, not decided; the founder decides. Premium and Ultra are stored and sent

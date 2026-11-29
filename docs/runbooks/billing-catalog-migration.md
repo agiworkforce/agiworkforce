@@ -186,3 +186,60 @@ Reading the result:
   blocks the deploy until the founder decides each row's plan from its billing
   record.
 - **null**: no plan stored; read as Free, as before.
+
+## 6. Launch: wipe the test billing history
+
+Every subscription before launch belongs to the founder's own accounts, so the
+founder decided to delete the whole test billing history at launch
+(`docs/decisions/2026-11-28-global-usd-catalog.md`). The founder runs these
+steps; no agent runs them against production. `scripts/ops/wipe-test-billing.mjs`
+does the deletion. It is not a migration, so it never re-runs on a new database
+or a replayed branch.
+
+1. **Back up.** Create a Neon branch of production now. It is the only way to
+   recover the deleted rows. Note its name.
+2. **Dry run, then execute.** With `AGI_DATABASE_URL` set to the production
+   direct (non-pooler) connection string of the database owner role:
+
+   ```bash
+   node scripts/ops/wipe-test-billing.mjs --database <name>
+   node scripts/ops/wipe-test-billing.mjs --execute --database <name> \
+     --backup-branch <branch> --target production --confirm-production
+   ```
+
+   The dry run prints the rows each table holds and changes nothing. The
+   execute refuses unless `--database` is the connected database's name, the
+   backup branch is named, and the role bypasses row-level security (otherwise
+   it would see only some rows). It runs in one transaction, blocks writes to
+   the listed tables until it commits, deletes in foreign-key order, resets each
+   workspace's plan columns (`billing_plan_tier`, `stripe_subscription_id`,
+   `licensed_premium_seats`, `seat_billing_updated_at`; `stripe_customer_id`
+   stays), checks that every listed table is empty, and records the backup branch
+   in `security_audit_logs` (`billing.test_history_wiped`). It refuses, changing
+   nothing, if a generated image or video still references a usage row, or if
+   the database holds a billing-like table the script does not classify. A
+   second run is a no-op.
+
+3. **Migrate.** Apply the migrations, 0446 included (`pnpm db:migrate -- apply
+--target production --confirm-production`), after the §5 query.
+4. **Deploy** the code.
+5. **Verify.** The founder's accounts show the Free plan with no credit
+   history, `/api/health` reports billing healthy, and the dry run reports every
+   listed table empty.
+
+Deleted: `credit_settlement_jobs`, `credit_idempotency_keys`,
+`expiring_credit_purchases`, `credit_transactions`, `bonus_credit_grants`,
+`token_credits`, `subscriptions`, `organization_subscription_state_transitions`,
+`enterprise_offline_payment_records`, `organization_billing_invoices`,
+`organization_billing_contracts`, `organization_commercial_agreements`,
+`billing_refund_requests`, `billing_disputes`, `mobile_iap_transactions`,
+`mobile_iap_notification_receipts`, `usage_limit_promotion_grants`,
+`managed_usage_request_extensions`, `managed_usage_requests`, `usage_events`,
+`organization_usage_ledger`, `free_daily_usage_reservations`,
+`website_auto_economy_trial_usage`, `organization_spend_alerts`,
+`provider_cost_events`, `provider_cost_reconciliation_days`, `cogs_adjustments`.
+Kept, with the reason for each in the script: accounts, workspaces,
+conversations and content, every audit, consent, erasure and security record,
+`processed_stripe_events`, `stripe_cogs_import_coverage`,
+`infrastructure_vendor_bills`, store account tokens, spending and auto-reload
+settings, promotion and referral records.
