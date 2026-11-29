@@ -101,7 +101,6 @@ const MEDIA_CAPABILITIES: readonly BillingPlanCapability[] = [
   'video_generation',
 ];
 
-const UNNAMED_SAMPLE_COUNT = 3;
 const UNNAMED_SAMPLE_IDS = [
   'unnamed_routed_cheapest',
   'unnamed_routed_median',
@@ -176,8 +175,10 @@ function modelSamples(): ModelSample[] {
       const price = (id: string) => catalogModels[id]!.inputCost + catalogModels[id]!.outputCost;
       return price(left) - price(right) || codeUnitOrder(left, right);
     });
-  if (unnamed.length < UNNAMED_SAMPLE_COUNT) {
-    throw new Error('the generated catalog names fewer unnamed chat models than the samples need');
+  // The three samples are the cheapest, the median and the dearest, as in the Rust copies, so a
+  // catalog with fewer than three unnamed models repeats one; none at all leaves nothing to record.
+  if (unnamed.length === 0) {
+    throw new Error('the generated catalog names no unnamed managed chat model for the samples');
   }
   const unnamedPicks = [0, Math.floor(unnamed.length / 2), unnamed.length - 1].map(
     (index) => unnamed[index]!,

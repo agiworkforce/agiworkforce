@@ -149,8 +149,16 @@ describe('Auto never reaches a flagship on its own', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('still serves a flagship the user picks by name on Max', () => {
-    for (const flagship of FLAGSHIP_MODELS) {
+  it('still serves a live flagship the user picks by name on Max', () => {
+    // A flagship still listed as coming soon is unselectable by definition, so only live ones
+    // are asked to be served by name; the test above still keeps every flagship out of Auto.
+    const liveFlagships = FLAGSHIP_MODELS.filter(
+      (modelKey) =>
+        (modelRegistry.models as Record<string, { lifecycle: { availability: string } }>)[modelKey]
+          ?.lifecycle.availability === 'live',
+    );
+    expect(liveFlagships.length).toBeGreaterThan(0);
+    for (const flagship of liveFlagships) {
       const decision = resolveAutoRoute({
         selection: flagship,
         taskType: 'coding',

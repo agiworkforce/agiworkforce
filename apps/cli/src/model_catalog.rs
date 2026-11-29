@@ -2040,7 +2040,9 @@ mod tests {
     fn all_providers_represented() {
         // nvidia_nim and open_router are supported provider slots but the
         // 2026-07 catalog restructure zeroed out their model lists (dead
-        // free-tier entries retired), no bundled models to assert on.
+        // free-tier entries retired), no bundled models to assert on. perplexity is
+        // absent for the same reason: its search chat models were retired on 2026-09-27
+        // and the catalog marks every one of them deprecated.
         let cat = Catalog::bundled();
         for p in [
             "anthropic",
@@ -2049,7 +2051,6 @@ mod tests {
             "minimax",
             "xai",
             "deepseek",
-            "perplexity",
             "qwen",
             "zhipu",
             "moonshot",

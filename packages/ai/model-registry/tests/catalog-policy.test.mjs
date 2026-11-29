@@ -407,3 +407,28 @@ test('every curated model carries the one-line description the model picker show
     );
   }
 });
+
+// Google shut its current video family down on 2026-10-22. Its newest member is the active model of the
+// google/veo family slot, which the compiler requires to be live, and a deprecated family member
+// must name a live successor in its own family, which that family does not have. Web refuses them
+// at request time through isModelLive. Drop the prefix when the family has a successor.
+const AWAITING_A_SUCCESSOR_PREFIX = 'veo-';
+
+test('a model past its deprecation date as of the catalog date is flagged deprecated', () => {
+  const catalogDay = authoredCuration.lastUpdated;
+  assert.match(catalogDay, /^\d{4}-\d{2}-\d{2}$/u);
+  const unflagged = Object.entries(authoredCuration.models)
+    .filter(
+      ([id, model]) =>
+        typeof model.deprecation_date === 'string' &&
+        model.deprecation_date <= catalogDay &&
+        model.deprecated !== true &&
+        !id.startsWith(AWAITING_A_SUCCESSOR_PREFIX),
+    )
+    .map(([id, model]) => `${id} (${model.deprecation_date})`);
+  assert.deepEqual(
+    unflagged,
+    [],
+    'deprecation_date is read at request time by only some callers; flag the row with `family-slots.mjs retire`',
+  );
+});
