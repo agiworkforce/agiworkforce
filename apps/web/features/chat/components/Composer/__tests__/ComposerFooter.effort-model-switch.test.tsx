@@ -88,7 +88,19 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
     );
   });
 
-  it('says one thing about the level in use when the model cannot turn reasoning off', () => {
+  it('does not claim Off was refused when nobody asked for Off on a model that always reasons', () => {
+    useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID);
+    render(<ComposerFooter conversationId={null} />);
+    const panel = screen
+      .getByRole('slider', { name: 'Reasoning effort' })
+      .closest('[data-testid="popover-content"]') as HTMLElement;
+    expect(within(panel).getByText('Always on for this model')).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent(/off is not supported/i);
+    expect(panel).not.toHaveTextContent(/global default/i);
+  });
+
+  it('says Off is not supported when this chat turned thinking off on another model', () => {
+    useThinkingStore.getState().setConversationEnabled('__new_conversation__', false);
     useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID);
     render(<ComposerFooter conversationId={null} />);
     const panel = screen
@@ -98,6 +110,18 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
       within(panel).getByText("Off is not supported by this model. Using the model's default."),
     ).toBeInTheDocument();
     expect(panel).not.toHaveTextContent(/global default/i);
+  });
+
+  it('drops the Off notice as soon as a level is picked', async () => {
+    useThinkingStore.getState().setConversationEnabled('__new_conversation__', false);
+    useModelStore.getState().setSelectedModelId(BALANCED_MODEL_ID);
+    render(<ComposerFooter conversationId={null} />);
+    const slider = screen.getByRole('slider', { name: 'Reasoning effort' });
+    slider.focus();
+    await userEvent.keyboard('{End}');
+    const panel = slider.closest('[data-testid="popover-content"]') as HTMLElement;
+    expect(within(panel).getByText('Always on for this model')).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent(/off is not supported/i);
   });
 
   it('never names a global default of Off on a model that always reasons', () => {
