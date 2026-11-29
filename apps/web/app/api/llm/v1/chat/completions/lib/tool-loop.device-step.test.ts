@@ -27,6 +27,7 @@ vi.mock('@/lib/mcp-tool-executor', async () => {
 
 const mockRecordAuditEvent = vi.fn(async (_event: unknown) => undefined);
 vi.mock('@/lib/security-audit', () => ({
+  logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: (event: unknown) => mockRecordAuditEvent(event),
   BLOCK_APPEAL_PATH: '/support',
 }));
