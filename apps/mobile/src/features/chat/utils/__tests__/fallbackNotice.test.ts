@@ -40,6 +40,8 @@ describe('model substitution disclosure', () => {
         fallbackReason: 'insufficient_credits',
         servedModel: 'unknown-model',
       }),
-    ).toBe('You were out of credits for the model you picked, so a cheaper model answered.');
+    ).toBe(
+      "Your plan usage left could not cover Auto's first choice, so a lighter model answered.",
+    );
   });
 });

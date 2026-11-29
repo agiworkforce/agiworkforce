@@ -11,9 +11,8 @@ import type {
 } from '@agiworkforce/types';
 import {
   CLOUD_CODE_DEFAULT_TURN_MODE,
-  SLOT_REGISTRY,
   isCloudCodeTurnMode,
-  normalizeModelId,
+  isFlagshipModel,
 } from '@agiworkforce/types';
 import { getE2BExecutor, revokeE2BSessionCredentials } from '@/lib/e2b/runtime';
 import {
@@ -309,16 +308,6 @@ function settledTurnCostCents(provider: string, model: string, usage: CloudCodeT
 
   const costCents = observedProviderUsageLedgerCents(usage, { provider, model });
   return costCents > 0 ? Math.max(MINIMUM_BILLED_TURN_CENTS, costCents) : ESTIMATED_TURN_COST_CENTS;
-}
-
-const FLAGSHIP_MODEL_IDS: ReadonlySet<string> = new Set(
-  Object.values(SLOT_REGISTRY)
-    .filter((definition) => definition.slot.startsWith('flagship_'))
-    .map((definition) => definition.modelId),
-);
-
-function isFlagshipModel(model: string): boolean {
-  return FLAGSHIP_MODEL_IDS.has(normalizeModelId(model) ?? model);
 }
 
 const CANCELLABLE_TURN_STATES = ['running', 'awaiting_approval'];

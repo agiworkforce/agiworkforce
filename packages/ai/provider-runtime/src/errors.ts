@@ -829,6 +829,8 @@ function isRequestRejectedStatus(status: number | undefined): boolean {
  * @param err, the SDK or fetch error caught by the adapter.
  * @returns ClassifiedError with retry/fallback hints.
  */
+export const ROUTE_GONE_CODE = 'route_gone_410';
+
 export function classifyError(err: unknown): ClassifiedError {
   return classifyWithExhaustionEvidence(err, 'code_fields_or_message');
 }
@@ -1073,6 +1075,21 @@ function classifyWithExhaustionEvidence(
       status: 400,
       message,
       requestField,
+    };
+  }
+
+  // 410 Gone: this host no longer serves the model. That is a fact about the
+  // route, not the request, so another host of the same model may still
+  // answer; classified with the other route-level refusals so failover moves
+  // on instead of ending the turn, or worse, ending it with nothing.
+  if (status === 410) {
+    return {
+      category: 'capacity_off_switch',
+      code: ROUTE_GONE_CODE,
+      retryable: false,
+      fallbackable: true,
+      status,
+      message,
     };
   }
 

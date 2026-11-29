@@ -137,6 +137,13 @@ export interface PaywallSlot {
   showUpgradeCta?: boolean;
   showResetTime?: boolean;
   suggestStandardModel?: boolean;
+  /** The server's own pick of a model that can answer now; preferred over any local guess. */
+  alternativeModelId?: string;
+  /**
+   * The limit stopped a turn that had already produced work. The answer stays
+   * on screen and this card sits under it, instead of replacing the turn.
+   */
+  keepsPartialAnswer?: boolean;
   resetAt?: string;
   freeCapacity?: FreeCapacitySlot;
   freeLimit?: FreeLimitSlot;

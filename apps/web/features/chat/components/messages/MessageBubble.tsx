@@ -100,6 +100,7 @@ import { useScheduleFromTurn } from '@/features/schedules/components/schedule-fr
 import { TokenUsageDisplay } from '../tokens/TokenUsageDisplay';
 import {
   cardLeadsProse,
+  describeAppliedEffort,
   hasKnownMediaFrame,
   isAutoModeModelId,
   placeWebImageRows,
@@ -594,6 +595,9 @@ interface Message {
     /** The model Auto left, and why, when this turn escalated off the pin. */
     movedFromModel?: string;
     movedReason?: string;
+    /** The reasoning effort this turn ran at, and the picked one when it ran below it. */
+    appliedEffort?: string;
+    requestedEffort?: string;
     /** `X-AGI-Route-Lane` value naming the lane that served this turn. */
     routeLane?: string;
     /** The server would have run this turn as Work on a plan that includes it. */
@@ -877,6 +881,10 @@ const MessageBubbleComponent = function MessageBubble({
     movedReason: message.metadata?.movedReason ?? null,
     servedModelId: message.model ?? message.metadata?.model ?? null,
   });
+  const appliedEffortReceipt = describeAppliedEffort(
+    message.metadata?.requestedEffort,
+    message.metadata?.appliedEffort,
+  );
   const servedModelId = message.model ?? message.metadata?.model;
   const fallbackNotice = describeFallbackReason(
     message.metadata?.fallbackReason,
@@ -3863,6 +3871,15 @@ const MessageBubbleComponent = function MessageBubble({
               className="mt-1.5 text-caption leading-4 text-[var(--chat-text-muted)]"
             >
               {modelEscalation.line}
+            </p>
+          )}
+
+          {!isUser && !message.isStreaming && appliedEffortReceipt && (
+            <p
+              data-testid="applied-effort-receipt"
+              className="mt-1.5 text-caption leading-4 text-[var(--chat-text-muted)]"
+            >
+              {appliedEffortReceipt}
             </p>
           )}
 

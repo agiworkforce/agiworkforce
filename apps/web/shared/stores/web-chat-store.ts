@@ -243,6 +243,10 @@ export interface MessageMetadata {
    */
   movedFromModel?: string;
   movedReason?: string;
+  /** The reasoning effort this turn ran at, from `X-AGI-Effort-Applied`. */
+  appliedEffort?: string;
+  /** The effort the person picked, present only when the turn ran below it. */
+  requestedEffort?: string;
   /** User-pinned message flag; persisted to messages.metadata and synced cross-device. */
   isPinned?: boolean;
   /** Explicit trust-boundary labels for cross-mode handoff and persisted evidence. */

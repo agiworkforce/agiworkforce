@@ -69,7 +69,7 @@ export type RouteCommercialStatus =
 
 export type RouteDataRetention = 'zero_retention' | 'provider_default' | 'conditional' | 'unknown';
 
-interface RegistryRoutePricing {
+export interface RegistryRoutePricing {
   currency: string;
   unit: string;
   inputPerMillion?: number;
@@ -77,6 +77,22 @@ interface RegistryRoutePricing {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  promoExpiresAt?: string;
+  postPromoPrices?: { input?: number; output?: number; cached_input?: number };
+}
+
+/**
+ * Managed traffic never lands on a route that costs AGI more than the credits
+ * the turn is charged, which are the model's canonical list price. Compared at
+ * a configured reference turn with a realistic cached share, because a route
+ * that bills cached input at the full rate looks harmless on list input alone.
+ * A route may serve above the credit price only when named here on purpose.
+ */
+export interface ManagedRouteCostGuardPolicy {
+  referenceInputTokens: number;
+  referenceOutputTokens: number;
+  cachedShareOfInput: number;
+  allowAboveCreditPriceRoutes: readonly string[];
 }
 
 interface RegistryRoute {
@@ -140,6 +156,7 @@ interface AutoPolicy {
   slotBackups?: Record<string, readonly string[]>;
   jurisdictionFallbackSlots?: Record<string, readonly string[]>;
   taskFamilies?: Record<string, TaskFamilyPolicyEntry>;
+  managedRouteCostGuard: ManagedRouteCostGuardPolicy;
 }
 
 interface AutoSlotPolicy {
@@ -157,6 +174,8 @@ export interface RoutingRegistryView {
   limits: Record<string, { contextTokens?: number }>;
   governance?: Record<string, { residencyRegions?: readonly string[] | null }>;
   developers?: Record<string, { jurisdiction?: string | null }>;
+  /** Each model's canonical list price, which is what managed credits charge. */
+  pricing?: Record<string, RegistryRoutePricing>;
   policies: { auto: AutoPolicy };
 }
 
@@ -714,6 +733,8 @@ const CONDITIONAL_DATA_RETENTION: RouteDataRetention = 'conditional';
 const ZERO_DATA_RETENTION_ON_REQUEST_FEATURE = 'zeroDataRetentionOnRequest';
 const IMPLEMENTED_FEATURE = 'implemented';
 const TOKENS_PER_PRICED_MILLION = 1_000_000;
+/** Float slack only: a route priced exactly at list must never be refused by rounding. */
+const ROUTE_COST_COMPARISON_EPSILON = 1e-9;
 const CENTS_PER_USD = 100;
 
 /**
@@ -1039,6 +1060,78 @@ function routeHasCredential(route: RegistryRoute, request: AutoRoutingRequest): 
   return availableProviderIds.has(route.provider);
 }
 
+function routePricesAt(pricing: RegistryRoutePricing, nowMs: number) {
+  const promoEnded =
+    pricing.promoExpiresAt !== undefined &&
+    pricing.postPromoPrices !== undefined &&
+    Date.parse(pricing.promoExpiresAt) <= nowMs;
+  const post = promoEnded ? pricing.postPromoPrices : undefined;
+  return {
+    input: post?.input ?? pricing.inputPerMillion ?? 0,
+    output: post?.output ?? pricing.outputPerMillion ?? 0,
+    cacheRead: post?.cached_input ?? pricing.cacheReadPerMillion,
+  };
+}
+
+function referenceTurnUsd(
+  prices: { input: number; output: number; cacheRead: number | undefined },
+  guard: ManagedRouteCostGuardPolicy,
+): number {
+  const cached = guard.referenceInputTokens * guard.cachedShareOfInput;
+  const uncached = guard.referenceInputTokens - cached;
+  // A price sheet with no cache-read rate bills cached input at the full rate.
+  const cacheRead = prices.cacheRead ?? prices.input;
+  return (
+    (uncached * prices.input + cached * cacheRead + guard.referenceOutputTokens * prices.output) /
+    TOKENS_PER_PRICED_MILLION
+  );
+}
+
+/**
+ * The comparison itself, over price sheets only, so it can be checked against
+ * prices nobody is editing. `canonical` null means the model has no list price,
+ * so a route cannot be shown to be covered and is refused.
+ */
+export function routePriceExceedsCreditPrice(input: {
+  routePricing: RegistryRoutePricing;
+  canonicalPricing: RegistryRoutePricing | null;
+  guard: ManagedRouteCostGuardPolicy;
+  nowMs: number;
+}): boolean {
+  if (!input.canonicalPricing) return true;
+  const creditUsd = referenceTurnUsd(
+    routePricesAt(input.canonicalPricing, input.nowMs),
+    input.guard,
+  );
+  const routeUsd = referenceTurnUsd(routePricesAt(input.routePricing, input.nowMs), input.guard);
+  return routeUsd > creditUsd * (1 + ROUTE_COST_COMPARISON_EPSILON);
+}
+
+/**
+ * True when serving `routeId` costs more than the credits a managed turn on its
+ * model is charged, unless the policy names the route as allowed to.
+ */
+export function routeCostsAboveCreditPrice(routeId: string, now: Date = new Date()): boolean {
+  const route = registry.routes[routeId];
+  if (!route) return false;
+  const guard = registry.policies.auto.managedRouteCostGuard;
+  if (guard.allowAboveCreditPriceRoutes.includes(routeId)) return false;
+  return routePriceExceedsCreditPrice({
+    routePricing: route.pricing,
+    canonicalPricing: registry.pricing?.[route.modelKey] ?? null,
+    guard,
+    nowMs: now.getTime(),
+  });
+}
+
+const EXCLUDED_TRANSPORT_REASON = 'dispatches through an excluded transport';
+
+function refusedOnlyForRegion(reasons: readonly string[]): boolean {
+  return (
+    reasons.length > 0 && reasons.every((reason) => reason.endsWith(EXCLUDED_TRANSPORT_REASON))
+  );
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1048,7 +1141,7 @@ function routeAdmissionRejections(
 ): string[] {
   const reasons: string[] = [];
   if (request.excludedRouteHosts?.has(route.provider)) {
-    reasons.push(`route ${routeId} dispatches through an excluded transport`);
+    reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
   }
   const transportRegions = registry.governance?.[route.provider]?.residencyRegions;
   const modelRegions = registry.models[route.modelKey]?.residencyRegions;
@@ -1092,6 +1185,9 @@ function routeAdmissionRejections(
   }
   if (!route.selectable || route.availability !== 'live') {
     reasons.push(`route ${routeId} is not selectable`);
+  }
+  if (request.trustMode === MANAGED_TRUST_MODE && routeCostsAboveCreditPrice(routeId)) {
+    reasons.push(`route ${routeId} costs more than the credits a managed turn is charged`);
   }
   if (request.allowedHarnessIds && !request.allowedHarnessIds.includes(route.harnessId)) {
     reasons.push(`harness ${route.harnessId} is not executable on the calling runtime`);
@@ -1354,7 +1450,13 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} availability is ${model.lifecycle.availability}`);
   }
   if (model.lifecycle.deprecated) reasons.push(`model ${modelKey} is deprecated`);
-  if (request.retiredModelKeys?.has(modelKey)) {
+  // The date itself retires the model, whether or not the catalog has flagged
+  // the row yet and whether or not the caller passed a list: a surface that
+  // forgot the list must not be able to route a model past its date.
+  if (
+    request.retiredModelKeys?.has(modelKey) ||
+    deprecationDatePassed(model.lifecycle.deprecationDate, Date.now())
+  ) {
     reasons.push(`model ${modelKey} passed its deprecation date`);
   }
   const tier = normalizeTier(request.subscriptionTier);
@@ -1707,15 +1809,18 @@ function trustModeRejection(
   };
 }
 
+function deprecationDatePassed(deprecationDate: string | null | undefined, nowMs: number): boolean {
+  if (!deprecationDate) return false;
+  const cutoffMs = Date.parse(deprecationDate);
+  return Number.isFinite(cutoffMs) && cutoffMs <= nowMs;
+}
+
 export function modelsPastDeprecationDate(now: Date = new Date()): ReadonlySet<string> {
   const nowMs = now.getTime();
   return new Set(
-    Object.entries(registry.models).flatMap(([modelKey, model]) => {
-      const deprecationDate = model.lifecycle.deprecationDate;
-      if (!deprecationDate) return [];
-      const cutoffMs = Date.parse(deprecationDate);
-      return Number.isFinite(cutoffMs) && cutoffMs <= nowMs ? [modelKey] : [];
-    }),
+    Object.entries(registry.models).flatMap(([modelKey, model]) =>
+      deprecationDatePassed(model.lifecycle.deprecationDate, nowMs) ? [modelKey] : [],
+    ),
   );
 }
 
@@ -1838,9 +1943,14 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
 
     return {
       status: 'unavailable',
-      code: developerJurisdictionAllowed(requestedSelection, request.allowedDeveloperJurisdictions)
-        ? 'explicit_model_ineligible'
-        : 'model_not_available_in_region',
+      // A model whose every route is refused only because its transport sits
+      // outside the request's data region is a region answer, not a model the
+      // plan lacks: saying the latter sent people to change plan or model.
+      code:
+        developerJurisdictionAllowed(requestedSelection, request.allowedDeveloperJurisdictions) &&
+        !refusedOnlyForRegion(eligibility.reasons)
+          ? 'explicit_model_ineligible'
+          : 'model_not_available_in_region',
       requestedSelection,
       requestedProfile: null,
       effectiveProfile: null,
