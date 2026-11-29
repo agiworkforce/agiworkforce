@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { TOOL_APPROVAL_DESTRUCTIVE_NOTICE } from '@agiworkforce/cloud-contracts';
 import type { Message } from '@shared/stores/web-chat-store';
 import { ApprovalInbox, collectPendingApprovals } from './ApprovalInbox';
 
@@ -201,5 +202,75 @@ describe('ApprovalInbox', () => {
     expect(await screen.findByText(/this request expired/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approve Read file' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deny Read file' })).not.toBeInTheDocument();
+  });
+
+  it('shows the risk label and destructive notice the in-chat approval card shows', async () => {
+    const messages: Message[] = [
+      assistantMessage({
+        metadata: {
+          tools: [
+            {
+              name: 'file_write',
+              status: 'awaiting_approval',
+              requiresApproval: true,
+              toolCallId: 'call-reviewed',
+              approvalReview: { riskTier: 'medium', destructive: true, scopes: ['once'] },
+            },
+            {
+              name: 'file_read',
+              status: 'awaiting_approval',
+              requiresApproval: true,
+              toolCallId: 'call-safe',
+              approvalReview: { riskTier: 'low', destructive: false, scopes: ['once'] },
+            },
+            {
+              name: 'unknown_tool',
+              status: 'awaiting_approval',
+              requiresApproval: true,
+              toolCallId: 'call-unreviewed',
+            },
+          ],
+        },
+      }),
+    ];
+    const [reviewed, safe, unreviewed] = collectPendingApprovals(messages);
+    expect(reviewed?.review?.riskTier).toBe('medium');
+    expect(safe?.review?.destructive).toBe(false);
+    expect(unreviewed?.review).toBeUndefined();
+
+    render(<ApprovalInbox messages={messages} onResolve={vi.fn()} isApprovalLive={() => true} />);
+    fireEvent.click(screen.getByRole('button', { name: /Approvals/ }));
+
+    const articles = await screen.findAllByRole('article');
+    expect(articles[0]?.textContent).toContain('Medium risk');
+    expect(articles[0]?.textContent).toContain(TOOL_APPROVAL_DESTRUCTIVE_NOTICE);
+    expect(articles[1]?.textContent).toContain('Low risk');
+    expect(articles[1]?.textContent).not.toContain(TOOL_APPROVAL_DESTRUCTIVE_NOTICE);
+    expect(articles[2]?.textContent).toContain('High risk');
+    expect(articles[2]?.textContent).toContain(TOOL_APPROVAL_DESTRUCTIVE_NOTICE);
+  });
+
+  it('takes the risk review of a persisted cloud call from its tool entry', () => {
+    const messages: Message[] = [
+      assistantMessage({
+        metadata: {
+          cloudApproval: {
+            schemaVersion: 1,
+            runId: '5c8e9b8e-cbad-4e76-87cf-e17e7d828c40',
+            calls: [{ toolCallId: 'call-read', name: 'file_read', input: '{}' }],
+          },
+          tools: [
+            {
+              name: 'file_read',
+              status: 'awaiting_approval',
+              requiresApproval: true,
+              toolCallId: 'call-read',
+              approvalReview: { riskTier: 'low', destructive: false, scopes: ['once'] },
+            },
+          ],
+        },
+      }),
+    ];
+    expect(collectPendingApprovals(messages)[0]?.review?.riskTier).toBe('low');
   });
 });

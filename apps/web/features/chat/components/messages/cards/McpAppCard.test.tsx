@@ -26,7 +26,12 @@ import {
   MCP_APP_SANDBOX_UNAVAILABLE_MESSAGE,
   MCP_APP_TOO_LARGE_MESSAGE,
 } from '@agiworkforce/unified-chat/mcp-app';
-import { McpAppCard, deviceAccessSentence, requestedDevicePermissions } from './McpAppCard';
+import {
+  McpAppCallArguments,
+  McpAppCard,
+  deviceAccessSentence,
+  requestedDevicePermissions,
+} from './McpAppCard';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
 
@@ -252,5 +257,24 @@ describe('McpAppCard device permissions', () => {
     expect(container.querySelector('iframe')?.getAttribute('src')).toBeNull();
     expect(container.querySelector('iframe')?.getAttribute('allow')).toBeNull();
     unmount();
+  });
+});
+
+describe('McpAppCallArguments', () => {
+  it('lists each argument the app passed to the tool as a key and value row', () => {
+    render(<McpAppCallArguments args={{ title: 'Ship it', labels: ['a', 'b'], count: 3 }} />);
+    const rows = screen.getByTestId('mcp-app-call-arguments');
+    expect(rows.textContent).toContain('title');
+    expect(rows.textContent).toContain('Ship it');
+    expect(rows.textContent).toContain('labels');
+    expect(rows.textContent).toContain('["a","b"]');
+    expect(rows.textContent).toContain('count');
+    expect(rows.textContent).toContain('3');
+  });
+
+  it('says so when the call carries no arguments', () => {
+    render(<McpAppCallArguments args={{}} />);
+    expect(screen.getByText('No parameters.')).toBeTruthy();
+    expect(screen.queryByTestId('mcp-app-call-arguments')).toBeNull();
   });
 });

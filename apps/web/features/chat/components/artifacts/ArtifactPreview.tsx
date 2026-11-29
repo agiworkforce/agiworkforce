@@ -231,6 +231,29 @@ const SOURCE_LANGUAGE_FOR_TYPE: Partial<Record<ArtifactData['type'], string>> = 
   react: 'tsx',
 };
 
+const SIMPLIFIED_PREVIEW_NOTE = 'Simplified preview';
+
+function DeckFallbackFrame({ simplified, children }: { simplified: boolean; children: ReactNode }) {
+  if (!simplified) return <>{children}</>;
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <SimplifiedPreviewNote />
+      <div className="min-h-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+function SimplifiedPreviewNote() {
+  return (
+    <p
+      data-testid="artifact-simplified-preview"
+      className="shrink-0 border-b border-border/60 px-3 py-1.5 text-sm text-muted-foreground"
+    >
+      {SIMPLIFIED_PREVIEW_NOTE}
+    </p>
+  );
+}
+
 const INTERRUPTED_ARTIFACT_NOTICE = 'This was saved from a partial response and may be incomplete.';
 
 function publishedAudienceSentence(audience: PublishedArtifactAudience): string {
@@ -2061,32 +2084,36 @@ export function ArtifactPreview({
         />
       ) : isPresentation && variant === 'panel' ? (
         (renderPagePreviews('h-full w-full', 'deck') ?? (
-          <PresentationWorkspace
-            title={artifact.title || 'Presentation'}
-            content={activeContent}
-            editable={canEditSource && sourceDraft === null}
-            handEdited={versionCount > 1}
-            onSave={saveArtifactContent}
-            {...(onRequestEdits && isLatestVersion ? { onRequestEdits } : {})}
-            brandThemes={brandThemes}
-            {...(canEditSource
-              ? {
-                  onCreateBrand: (apply: (meta: Record<string, string>) => void) =>
-                    setBrandApply(() => apply),
-                }
-              : {})}
-            {...(canComment
-              ? {
-                  onCommentSlide: (slide: number) => {
-                    setCommentDraft({ kind: 'slide', slide });
-                    setCommentsOpen(true);
-                  },
-                }
-              : {})}
-          />
+          <DeckFallbackFrame simplified={designedDeck}>
+            <PresentationWorkspace
+              title={artifact.title || 'Presentation'}
+              content={activeContent}
+              editable={canEditSource && sourceDraft === null}
+              handEdited={versionCount > 1}
+              onSave={saveArtifactContent}
+              {...(onRequestEdits && isLatestVersion ? { onRequestEdits } : {})}
+              brandThemes={brandThemes}
+              {...(canEditSource
+                ? {
+                    onCreateBrand: (apply: (meta: Record<string, string>) => void) =>
+                      setBrandApply(() => apply),
+                  }
+                : {})}
+              {...(canComment
+                ? {
+                    onCommentSlide: (slide: number) => {
+                      setCommentDraft({ kind: 'slide', slide });
+                      setCommentsOpen(true);
+                    },
+                  }
+                : {})}
+            />
+          </DeckFallbackFrame>
         ))
       ) : isPresentation ? (
-        <PresentationArtifact artifact={sharedArtifactView} className="h-full rounded-none" />
+        <DeckFallbackFrame simplified={designedDeck}>
+          <PresentationArtifact artifact={sharedArtifactView} className="h-full rounded-none" />
+        </DeckFallbackFrame>
       ) : isChart ? (
         <ChartArtifact artifact={sharedArtifactView} className="h-full rounded-none border-0" />
       ) : (
@@ -2540,10 +2567,12 @@ export function ArtifactPreview({
       if (isMermaid && mermaidSvg) {
         downloads.push({ id: 'svg', label: 'Download as SVG', run: handleDownloadMermaidSvg });
       }
+      // A deck shown from its real file exports the text pulled out of it, not that file.
+      const exportsFileText = isPresentation && designedDeck;
       if (!htmlIsSource) {
         downloads.push({
           id: 'html',
-          label: 'Download as HTML',
+          label: exportsFileText ? 'Download text as HTML' : 'Download as HTML',
           run: () => handleDownload('html'),
         });
       }
@@ -2558,7 +2587,7 @@ export function ArtifactPreview({
       if (isPresentation) {
         downloads.push({
           id: 'deck-pdf',
-          label: 'Download as PDF',
+          label: exportsFileText ? 'Download text as PDF' : 'Download as PDF',
           run: () => void handleExportDeckPdf(),
         });
       }
@@ -3382,13 +3411,16 @@ export function ArtifactPreview({
                     Could not render document: {docxError}
                   </div>
                 ) : docxPreviewHtml ? (
-                  <iframe
-                    title={`${artifact.title || 'DOCX'} document preview`}
-                    srcDoc={docxPreviewHtml}
-                    sandbox=""
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full border-0 bg-background"
-                  />
+                  <div className="flex h-full w-full flex-col">
+                    <SimplifiedPreviewNote />
+                    <iframe
+                      title={`${artifact.title || 'DOCX'} document preview`}
+                      srcDoc={docxPreviewHtml}
+                      sandbox=""
+                      referrerPolicy="no-referrer"
+                      className="min-h-0 w-full flex-1 border-0 bg-background"
+                    />
+                  </div>
                 ) : (
                   <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
                     Converting document...
@@ -3783,16 +3815,19 @@ export function ArtifactPreview({
                   Could not render document: {docxError}
                 </div>
               ) : docxPreviewHtml ? (
-                <iframe
-                  title={`${artifact.title || 'DOCX'} document preview`}
-                  srcDoc={docxPreviewHtml}
-                  sandbox=""
-                  referrerPolicy="no-referrer"
-                  className={cn(
-                    'w-full border-0 bg-background',
-                    isFullscreen ? 'h-[calc(100vh-100px)]' : 'h-[600px]',
-                  )}
-                />
+                <>
+                  <SimplifiedPreviewNote />
+                  <iframe
+                    title={`${artifact.title || 'DOCX'} document preview`}
+                    srcDoc={docxPreviewHtml}
+                    sandbox=""
+                    referrerPolicy="no-referrer"
+                    className={cn(
+                      'w-full border-0 bg-background',
+                      isFullscreen ? 'h-[calc(100vh-100px)]' : 'h-[600px]',
+                    )}
+                  />
+                </>
               ) : (
                 <div className="flex items-center justify-center p-8 text-sm text-muted-foreground">
                   Converting document...

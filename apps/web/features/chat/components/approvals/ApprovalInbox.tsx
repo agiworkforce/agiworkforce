@@ -11,19 +11,30 @@ import {
   Textarea,
   translateUiPlural,
 } from '@agiworkforce/ui';
-import { TOOL_APPROVAL_GUIDANCE_MAX_LENGTH } from '@agiworkforce/cloud-contracts';
+import {
+  TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
+  TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
+  TOOL_APPROVAL_RISK_LABELS,
+  effectiveToolApprovalReview,
+  type ToolApprovalReview,
+} from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 import { isApprovalTurnLive, type ToolApprovalDecision } from '@/lib/hooks/useChatStream';
 import { humanizeToolName } from '../messages/ToolTimeline';
 import { isAwaitingToolApproval } from '../../lib/pending-approval';
+import { cn } from '@shared/lib/utils';
+import { RISK_TEXT } from './ToolApprovalCard';
 
+// Same tones as the in-chat ToolApprovalCard, which keeps its copy private.
 export interface PendingApprovalItem {
   assistantMessageId: string;
   toolCallId: string;
   name: string;
   label: string;
   input?: string;
+  /** Absent when the server sent none; the inbox then shows the fail-closed high-risk wording. */
+  review?: ToolApprovalReview;
 }
 
 type ResolveApproval = (
@@ -66,6 +77,10 @@ function formatApprovalInput(input: string | Record<string, unknown> | undefined
     : formatted;
 }
 
+function reviewOf(review: ToolApprovalReview | undefined): { review?: ToolApprovalReview } {
+  return review ? { review } : {};
+}
+
 export function collectPendingApprovals(messages: Message[]): PendingApprovalItem[] {
   const approvals: PendingApprovalItem[] = [];
   const seen = new Set<string>();
@@ -86,6 +101,10 @@ export function collectPendingApprovals(messages: Message[]): PendingApprovalIte
           name: call.name,
           label: humanizeToolName(call.name, call.input),
           input: formatApprovalInput(call.input),
+          ...reviewOf(
+            message.metadata?.tools?.find((tool) => tool.toolCallId === call.toolCallId)
+              ?.approvalReview,
+          ),
         });
       }
       continue;
@@ -102,6 +121,7 @@ export function collectPendingApprovals(messages: Message[]): PendingApprovalIte
         name: tool.name,
         label: humanizeToolName(tool.name, tool.args, tool.parameters ?? tool.rawArgs),
         input: formatApprovalInput(tool.parameters ?? tool.rawArgs ?? tool.args),
+        ...reviewOf(tool.approvalReview),
       });
     }
   }
@@ -194,6 +214,7 @@ export function ApprovalInbox({
               const key = approvalKey(item);
               const resolving = resolvingKeys.has(key);
               const expired = !isApprovalLive(item.assistantMessageId);
+              const effective = effectiveToolApprovalReview(item.review);
 
               return (
                 <article
@@ -211,7 +232,20 @@ export function ApprovalInbox({
                         {item.name}
                       </p>
                     </div>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full border border-border px-2 py-0.5 text-xs font-medium',
+                        RISK_TEXT[effective.riskTier],
+                      )}
+                    >
+                      {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
+                    </span>
                   </div>
+                  {effective.destructive ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {TOOL_APPROVAL_DESTRUCTIVE_NOTICE}
+                    </p>
+                  ) : null}
 
                   {item.input && (
                     <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap break-all rounded-md bg-background/70 p-2 font-mono text-caption leading-relaxed text-muted-foreground">
