@@ -262,6 +262,7 @@ import {
 } from '@/features/chat/types/message-metadata';
 import {
   CONTINUE_GENERATION_INSTRUCTION,
+  hasVisibleContent,
   isMessageContinuable,
 } from '@/features/chat/lib/continue-generation';
 import { isTerminalAgentEventEnvelope } from '@/features/chat/lib/agent-activity-notice';
@@ -5553,6 +5554,43 @@ export function useChatStream(
             return;
           }
 
+          // A Continue refused by a plan limit keeps the answer as it was,
+          // still continuable, with the limit card under it: no error text is
+          // appended to work the person already has.
+          const billing = useBillingStore.getState().subscription;
+          const continueLimit = resolveQuotaPaywallSlot({
+            code: errorCode,
+            message: errorMessage,
+            planTier: billing?.tier,
+            subscriptionSource: billing?.subscription_source,
+            ...(error instanceof ChatApiError && error.recovery.length > 0
+              ? { recovery: error.recovery }
+              : {}),
+            ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
+            ...(error instanceof ChatApiError && error.alternativeModel
+              ? { alternativeModel: error.alternativeModel }
+              : {}),
+          });
+          if (continueLimit) {
+            updateMessage(
+              assistantMessageId,
+              {
+                isStreaming: false,
+                metadata: {
+                  ...priorMetadata,
+                  paywall: { ...continueLimit, keepsPartialAnswer: true },
+                },
+              },
+              conversationId,
+            );
+            if (isAccountWideUsageBlock(continueLimit)) {
+              useChatStore.getState().setAccountUsageBlock(continueLimit);
+            }
+            stopStreaming(conversationId);
+            setLoading(false, conversationId);
+            return;
+          }
+
           const interrupted = findConversationMessage(conversationId, assistantMessageId);
           const streamedSoFar = interrupted?.content ?? seedContent;
           const mergedContent = `${streamedSoFar}\n\n${buildAssistantErrorContent(errorMessage, errorCode)}`;
@@ -6720,8 +6758,25 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     // The composer carries an account-wide block, so an empty reply row would
     // only sit under it with Regenerate, Branch and More actions for a turn
     // that never ran.
-    if (accountWide && !currentMessage?.content && !paywall.freeLimit) {
+    // A refused Continue lands on a reply that already has an answer. That
+    // answer stays, with the limit card under it, rather than being blanked.
+    const keptAnswer = hasVisibleContent(currentMessage?.content);
+    if (accountWide && !keptAnswer && !paywall.freeLimit) {
       useChatStore.getState().deleteMessage(assistantMessageId, conversationId);
+    } else if (keptAnswer) {
+      updateMessage(
+        assistantMessageId,
+        {
+          isStreaming: false,
+          error: false,
+          metadata: {
+            ...currentMessage?.metadata,
+            ...refusalMetadata,
+            paywall: { ...paywall, keepsPartialAnswer: true },
+          },
+        },
+        conversationId,
+      );
     } else {
       updateMessage(
         assistantMessageId,

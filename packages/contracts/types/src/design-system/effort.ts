@@ -34,10 +34,15 @@ export function addAppliedEffortHeaders(
   }
 }
 
-/** One line for a reply that ran below the picked effort; null when they match. */
+/**
+ * One line for a reply that ran at another effort than the picked one; null
+ * when they match. It names no cause: the turn rule, the plan, the workspace,
+ * the model or a failover can each lower it, and a guessed cause would be a
+ * second claim to get wrong.
+ */
 export function describeAppliedEffort(requested: unknown, applied: unknown): string | null {
   if (!isEffort(requested) || !isEffort(applied) || requested === applied) return null;
-  return `Ran at ${EFFORT_LABEL[applied]}, not ${EFFORT_LABEL[requested]}, for this short request.`;
+  return `Ran at ${EFFORT_LABEL[applied]}, not ${EFFORT_LABEL[requested]}.`;
 }
 
 export const EFFORT_DESCRIPTION: Readonly<Record<Effort, string>> = Object.freeze({

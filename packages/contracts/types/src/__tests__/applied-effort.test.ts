@@ -11,7 +11,7 @@ import {
 describe('the effort a reply ran at', () => {
   it('names the effort that ran and the picked one when the turn ran below it', () => {
     expect(describeAppliedEffort('xhigh', 'high')).toBe(
-      `Ran at ${EFFORT_LABEL.high}, not ${EFFORT_LABEL.xhigh}, for this short request.`,
+      `Ran at ${EFFORT_LABEL.high}, not ${EFFORT_LABEL.xhigh}.`,
     );
   });
 
