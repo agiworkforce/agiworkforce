@@ -16,6 +16,10 @@ import {
   type RoutingTaskType,
   type TaskFamily,
 } from '@agiworkforce/routing';
+import {
+  switchedOffForRouting,
+  type InferenceSwitchedOff,
+} from '@/lib/feature-flags/inference-kill-switches';
 import { admittedHarnessIds } from '@/lib/services/gateway-routing';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import type { WebCloudRolloutInputs } from '@/lib/services/model-rollout/rollout-routing-inputs';
@@ -91,6 +95,8 @@ export interface ManagedCloudRequestFields {
   residencyRegion?: string | null;
   requiredRouteId?: string | null;
   noTrainingOnly?: boolean;
+  /** What an operator has switched off for this caller, read fail-closed. */
+  switchedOff?: InferenceSwitchedOff;
 }
 
 export function buildManagedCloudRoutingRequest(
@@ -145,6 +151,7 @@ export function buildManagedCloudRoutingRequest(
       ? { zeroDataRetentionProviders: fields.zeroDataRetentionProviders }
       : {}),
     ...(fields.noTrainingOnly ? { noTrainingOnly: true } : {}),
+    ...(fields.switchedOff ? { switchedOff: switchedOffForRouting(fields.switchedOff) } : {}),
     ...(fields.organizationPolicy ? { organizationPolicy: fields.organizationPolicy } : {}),
     ...(fields.usOnly ? { usOnly: true } : {}),
     ...(residencyRegion ? { residencyRegion } : {}),
@@ -184,6 +191,7 @@ export function buildWebCloudAutoRoutingRequest(
   residencyRegion?: string | null,
   requiredRouteId?: string | null,
   noTrainingOnly?: boolean,
+  switchedOff?: InferenceSwitchedOff,
 ): AutoRoutingRequest {
   return buildManagedCloudRoutingRequest({
     selection: model,
@@ -201,6 +209,7 @@ export function buildWebCloudAutoRoutingRequest(
     residencyRegion,
     requiredRouteId,
     noTrainingOnly,
+    switchedOff,
   });
 }
 
@@ -234,6 +243,7 @@ export function resolveWebCloudModelRoute(
   rollout?: WebCloudRolloutInputs,
   residencyRegion?: string | null,
   noTrainingOnly?: boolean,
+  switchedOff?: InferenceSwitchedOff,
 ) {
   return resolveAutoRoute(
     buildWebCloudAutoRoutingRequest(
@@ -252,6 +262,7 @@ export function resolveWebCloudModelRoute(
       residencyRegion,
       undefined,
       noTrainingOnly,
+      switchedOff,
     ),
   );
 }

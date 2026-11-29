@@ -17,6 +17,7 @@ import {
   isGateOpen,
   modelKillSwitchKey,
   providerKillSwitchKey,
+  routeKillSwitchKey,
   type KillSwitchCapability,
 } from './kill-switches';
 
@@ -24,6 +25,7 @@ export interface KillSwitchGate {
   capabilityAllowed: (capability: KillSwitchCapability) => boolean;
   modelAllowed: (modelId: string) => boolean;
   providerAllowed: (providerId: string) => boolean;
+  routeAllowed: (routeId: string) => boolean;
   tenantLockedDown: boolean;
   closedCapabilities: KillSwitchCapability[];
 }
@@ -33,6 +35,7 @@ function killSwitchGate(evaluations: Readonly<Record<string, FlagEvaluation>>): 
     capabilityAllowed: (capability) => isGateOpen(evaluations, capabilityKillSwitchKey(capability)),
     modelAllowed: (modelId) => isGateOpen(evaluations, modelKillSwitchKey(modelId)),
     providerAllowed: (providerId) => isGateOpen(evaluations, providerKillSwitchKey(providerId)),
+    routeAllowed: (routeId) => isGateOpen(evaluations, routeKillSwitchKey(routeId)),
     tenantLockedDown: !isGateOpen(evaluations, TENANT_LOCKDOWN_FLAG_KEY),
     closedCapabilities: ALL_KILL_SWITCH_CAPABILITIES.filter(
       (capability) => !isGateOpen(evaluations, capabilityKillSwitchKey(capability)),

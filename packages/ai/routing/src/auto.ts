@@ -200,6 +200,12 @@ export interface RoutingRegistryView {
 
 const registry = modelRegistry as unknown as RoutingRegistryView;
 
+export interface SwitchedOffSubjects {
+  modelKeys: ReadonlySet<string>;
+  providers: ReadonlySet<string>;
+  routeIds: ReadonlySet<string>;
+}
+
 export interface AutoRoutingRequest {
   selection?: string | null;
   taskType: RoutingTaskType;
@@ -277,6 +283,14 @@ export interface AutoRoutingRequest {
    */
   allowedDeveloperJurisdictions?: ReadonlySet<string>;
   retiredModelKeys?: ReadonlySet<string>;
+  /**
+   * What an operator has switched off for this request's subject, as the
+   * caller's flag store answered. A model the user named is refused like any
+   * other, and a provider here is the transport a route dispatches through.
+   * Caller-supplied, like `excludedRouteHosts`, so the conformance fixture and
+   * the Rust resolver are unaffected.
+   */
+  switchedOff?: SwitchedOffSubjects;
   /**
    * The residency region this request must be processed in, such as `us`.
    *
@@ -1161,6 +1175,12 @@ function routeAdmissionRejections(
   vendor: string,
 ): string[] {
   const reasons: string[] = [];
+  if (request.switchedOff?.routeIds.has(routeId)) {
+    reasons.push(`route ${routeId} is switched off`);
+  }
+  if (request.switchedOff?.providers.has(route.provider)) {
+    reasons.push(`route ${routeId} dispatches through ${route.provider}, which is switched off`);
+  }
   if (request.excludedRouteHosts?.has(route.provider)) {
     reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
   }
@@ -1505,6 +1525,9 @@ function evaluateEligibility(
     reasons.push(`model ${modelKey} availability is ${model.lifecycle.availability}`);
   }
   if (model.lifecycle.deprecated) reasons.push(`model ${modelKey} is deprecated`);
+  if (request.switchedOff?.modelKeys.has(modelKey)) {
+    reasons.push(`model ${modelKey} is switched off`);
+  }
   // The date itself retires the model, whether or not the catalog has flagged
   // the row yet and whether or not the caller passed a list: a surface that
   // forgot the list must not be able to route a model past its date.

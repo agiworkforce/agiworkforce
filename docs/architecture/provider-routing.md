@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-11-24
+Last updated: 2026-11-29
 
 This matrix is the product contract for routing and UI labels. It records what AGI may claim in Local/BYOK/Managed modes. Provider SDK details can change; surfaces must read capability metadata instead of hardcoding provider assumptions.
 
@@ -32,6 +32,7 @@ are not derivable from the catalog.
 - File upload, generated-file, and Code Interpreter-style features must attach `ComputeSession`, `GeneratedFile`, and `ArtifactManifest` metadata before surfacing in Web/Desktop/Mobile.
 - OpenAI Code Interpreter container-file citations are adapted in `@agiworkforce/providers-openai` only after caller-supplied file materialization provides URI, byte count, checksum, privacy mode, provider mode, storage scope, owner, and source context.
 - Surfaces show capability labels from shared metadata; they do not infer capabilities from model-name substrings.
+- Operator kill switches for a model (`model.`), a transport (`provider.`) or one route (`model_route.`), set through `/api/admin/feature-flags/kill-switches`, are routing admission inputs (`AutoRoutingRequest.switchedOff`). Chat admission, every managed failover hop and every `admitManagedCloudRoute` call read them, and a model the user named is refused rather than swapped. The read fails closed (`readInferenceKillSwitches`): an instance that has never read the flag store refuses the call, one that has read it before treats every subject a held switch names as closed while the store is unreadable, and an unreadable stored row closes only what it names. A failover hop re-judges the turn's read plus every switch closed for everyone in the definitions the instance holds, which are at most the definition cache lifetime old (`FEATURE_FLAG_DEFINITION_CACHE_TTL_MS`, 30 seconds by default); per-subject overrides changed during a turn take effect on the next one.
 
 ## Model identity and serving routes
 

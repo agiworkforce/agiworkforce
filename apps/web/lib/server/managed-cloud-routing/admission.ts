@@ -94,7 +94,10 @@ export type ManagedCloudCall =
 export type ManagedCloudCallKind = ManagedCloudCall['kind'];
 
 export type ManagedCloudRefusalReason =
-  /** A workspace policy, retention requirement or region could not be read. */
+  /**
+   * A workspace policy, retention requirement or region could not be read, or
+   * the operator switches could not be, so nothing can be shown to be open.
+   */
   | 'policy_unreadable'
   /** The content must stay out of training and no route that keeps it there can serve. */
   | 'no_training_route'
@@ -216,8 +219,11 @@ export async function managedCloudRoutingRequest(
   source: ManagedCloudPolicySource = productionPolicySource,
 ): Promise<ManagedCloudRoutingRequest | ManagedCloudRefused> {
   const { account, selection, tier, need } = callShape(call);
-  const read = need.turnPolicy ?? (account ? await readPolicy(account, source) : OPEN_POLICY);
-  if (!read) return refused(call, 'policy_unreadable');
+  const [read, killSwitches] = await Promise.all([
+    need.turnPolicy ?? (account ? readPolicy(account, source) : OPEN_POLICY),
+    source.killSwitches(account),
+  ]);
+  if (!read || killSwitches.status === 'unverifiable') return refused(call, 'policy_unreadable');
   const policy: ManagedCloudPolicySnapshot = {
     ...read,
     noTrainingOnly: read.noTrainingOnly || need.keepOutOfTraining === true,
@@ -245,6 +251,7 @@ export async function managedCloudRoutingRequest(
       homeRegion: source.deploymentRegion(),
       residencyRegion: policy.residencyRegion,
       noTrainingOnly,
+      switchedOff: killSwitches.switchedOff,
     }),
     ...(call.kind === 'utility' && policy.usOnly
       ? { excludedProviders: US_ONLY_EXCLUDED_PROVIDERS }

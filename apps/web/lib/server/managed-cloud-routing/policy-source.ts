@@ -1,6 +1,10 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import {
+  readInferenceKillSwitches,
+  type InferenceKillSwitchRead,
+} from '@/lib/feature-flags/inference-kill-switches';
 import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { managedCloudDataRegion, readOrganizationRegion } from '@/lib/server/data-region';
@@ -38,6 +42,11 @@ export interface ManagedCloudPolicySource {
   workspaceModelPolicy(account: ManagedCloudAccount): Promise<ModelAccessPolicy | null>;
   workspaceRegion(account: ManagedCloudAccount): Promise<string | null>;
   usOnly(account: ManagedCloudAccount): Promise<boolean>;
+  /**
+   * What an operator has switched off for this caller. Read for every call,
+   * never carried in a turn's snapshot, so a switch closes the next call.
+   */
+  killSwitches(account: ManagedCloudAccount | null): Promise<InferenceKillSwitchRead>;
   deploymentRegion(): string | null;
   availableProviderIds(): ReadonlySet<string>;
   zeroDataRetentionProviders(): ReadonlySet<string>;
@@ -87,6 +96,17 @@ export const productionPolicySource: ManagedCloudPolicySource = {
   async usOnly(account) {
     return (await resolveUserRoutingPreferences(scopedDb(account), account.userId)).usOnly;
   },
+  killSwitches: (account) =>
+    readInferenceKillSwitches({
+      userId: account?.userId ?? '',
+      workspaceId: account?.organizationId ?? null,
+      role: null,
+      plan: null,
+      region: managedCloudDataRegion(),
+      country: null,
+      surface: null,
+      clientVersion: null,
+    }),
   deploymentRegion: () => managedCloudDataRegion(),
   availableProviderIds: () => listAvailableManagedProviderIds(),
   zeroDataRetentionProviders: () => resolveZeroDataRetentionProviderOverrides(),
