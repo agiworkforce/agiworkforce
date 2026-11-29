@@ -598,7 +598,10 @@ describe('useMediaGeneration', () => {
         expect(fetchMock).not.toHaveBeenCalled();
         expect(mediaStoreMocks.updateJob).toHaveBeenLastCalledWith(
           expect.any(String),
-          expect.objectContaining({ status: 'failed', errorMessage: 'You stopped this image.' }),
+          expect.objectContaining({
+            status: 'failed',
+            errorMessage: 'You stopped this image. Nothing was charged.',
+          }),
         );
         expect(cancelImageGenerations('fixture-auth-scope')).toBe(false);
       },
@@ -723,6 +726,39 @@ describe('useMediaGeneration', () => {
       });
       expect(request?.signal?.aborted).toBe(true);
     });
+
+    it.each([
+      [202, 'processing', 'it will finish, be charged and appear in your Library'],
+      [200, 'canceled', 'Nothing was charged'],
+    ])(
+      'says what Stop did when the server answers %s with the job %s',
+      async (httpStatus, jobStatus, expected) => {
+        const dispatched = deferred<void>();
+        vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+          if (input === '/api/media/image/cancel') {
+            return Promise.resolve(
+              new Response(JSON.stringify({ status: jobStatus }), { status: httpStatus }),
+            );
+          }
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('The operation was aborted.', 'AbortError'));
+            });
+            dispatched.resolve();
+          });
+        });
+        const { result } = renderHook(() => useMediaGeneration());
+        const settled = result.current
+          .generateImage('cancel mid provider call', { cancelScope: 'fixture-late-cancel' })
+          .catch((error: unknown) => error);
+        await dispatched.promise;
+
+        expect(cancelImageGenerations('fixture-late-cancel')).toBe(true);
+        const error = (await settled) as Error & { code?: string };
+        expect(error.code).toBe(IMAGE_GENERATION_CANCELLED_CODE);
+        expect(error.message).toContain(expected);
+      },
+    );
   });
 
   describe('generateImage deadline', () => {
