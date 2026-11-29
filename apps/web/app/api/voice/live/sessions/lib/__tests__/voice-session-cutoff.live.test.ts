@@ -37,7 +37,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   },
 }));
 vi.mock('@/lib/services/auto-reload-service', async (importOriginal) => ({
-  ...(await importOriginal<{ alias }>()),
+  ...(await importOriginal<AutoReloadServiceModule>()),
   maybeTriggerAutoReload: () => {},
 }));
 
