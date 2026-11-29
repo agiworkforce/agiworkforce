@@ -35,6 +35,7 @@ import {
 } from '../lib/imageGenerationOptions';
 import { useMediaModelAvailability } from '@features/chat/hooks/use-media-model-availability';
 import { useChatStore, type ImageVersion } from '@shared/stores/web-chat-store';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { RegionSelector } from './RegionSelector';
 import { ImageLightbox } from './ImageLightbox';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -942,6 +943,12 @@ function ResultCard({
 }: ResultCardProps) {
   const { t } = useUiTranslation('chat');
   const modelLabel = getImageModelLabel(modelId);
+  const showModelName = useSettingsStore((state) => state.showModelName);
+  const ratioText = aspectRatio && aspectRatio !== 'auto' ? aspectRatio : null;
+  const captionText =
+    modelLabel && showModelName
+      ? `Generated with ${modelLabel}${ratioText ? ` · ${ratioText}` : ''}`
+      : ratioText;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const [loadedImage, setLoadedImage] = useState<string | null>(null);
   const imgError = failedImage === imageUrl;
@@ -1126,6 +1133,14 @@ function ResultCard({
               aria-label="More actions"
               className="absolute bottom-full start-0 z-[var(--z-dropdown)] mb-1 w-40 rounded-xl border border-border/60 bg-popover/95 p-1 shadow-e4 backdrop-blur-xl"
             >
+              {modelLabel && (
+                <p
+                  data-testid="image-model-details"
+                  className="truncate px-3 py-1.5 text-caption text-muted-foreground"
+                >
+                  {`Made with ${modelLabel}`}
+                </p>
+              )}
               <button
                 type="button"
                 role="menuitem"
@@ -1211,9 +1226,9 @@ function ResultCard({
           </div>
         )}
 
-        {modelLabel && (
+        {captionText && (
           <span className="ms-auto truncate pe-1 text-caption text-muted-foreground">
-            {`Generated with ${modelLabel}${aspectRatio && aspectRatio !== 'auto' ? ` · ${aspectRatio}` : ''}`}
+            {captionText}
           </span>
         )}
       </div>

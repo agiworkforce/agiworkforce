@@ -151,6 +151,15 @@ describe('GeneralSection switches', () => {
     );
   });
 
+  it('offers "Show model name under responses", off, beside the image and video model rows', () => {
+    render(<GeneralSection />);
+
+    const control = screen.getByRole('switch', { name: 'Show model name under responses' });
+    expect(control).toHaveAttribute('aria-checked', 'false');
+    const row = control.closest('div');
+    expect(row?.textContent).toContain('Show model name under responses');
+  });
+
   it('leaves the appearance controls to the Appearance page', () => {
     render(<GeneralSection />);
 

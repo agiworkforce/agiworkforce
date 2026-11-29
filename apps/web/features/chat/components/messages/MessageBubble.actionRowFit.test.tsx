@@ -1,7 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { render, screen } from '@testing-library/react';
 import { getModels, isModelLive } from '@agiworkforce/types';
 import { MessageBubble } from './MessageBubble';
+
+beforeEach(() => {
+  useSettingsStore.setState({ showModelName: true });
+});
 type UnifiedChatModule = typeof import('@agiworkforce/unified-chat');
 
 vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
