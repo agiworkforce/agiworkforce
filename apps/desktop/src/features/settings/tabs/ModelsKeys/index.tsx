@@ -35,7 +35,6 @@ const BYOK_PROVIDERS: ReadonlyArray<{ id: Provider; name: string; placeholder: s
   { id: 'google', name: 'Google (Gemini)', placeholder: 'AIza...' },
   { id: 'xai', name: 'xAI (Grok)', placeholder: 'xai-...' },
   { id: 'deepseek', name: 'DeepSeek', placeholder: 'sk-...' },
-  { id: 'perplexity', name: 'Perplexity', placeholder: 'pplx-...' },
   { id: 'open_router', name: 'OpenRouter', placeholder: 'sk-or-...' },
   { id: 'nvidia_nim', name: 'NVIDIA NIM', placeholder: 'nvapi-...' },
   { id: 'qwen', name: 'Qwen (Alibaba)', placeholder: 'API key...' },

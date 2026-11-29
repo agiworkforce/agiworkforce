@@ -195,46 +195,6 @@
       "detail": null,
       "toolOutcome": "honoured",
       "toolDetail": null
-    },
-    "sonar": {
-      "routeId": "perplexity/sonar",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 791,
-      "echoedModelId": "sonar",
-      "detail": null,
-      "toolOutcome": "failed",
-      "toolDetail": "400 Tool calling is not supported for this model"
-    },
-    "sonar-deep-research": {
-      "routeId": "perplexity/sonar-deep-research",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 30009,
-      "echoedModelId": null,
-      "detail": null,
-      "toolOutcome": "not_honoured",
-      "toolDetail": null
-    },
-    "sonar-pro": {
-      "routeId": "perplexity/sonar-pro",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 739,
-      "echoedModelId": "sonar-pro",
-      "detail": null,
-      "toolOutcome": "honoured",
-      "toolDetail": null
-    },
-    "sonar-reasoning-pro": {
-      "routeId": "perplexity/sonar-reasoning-pro",
-      "probedOn": "2026-09-12",
-      "outcome": "answered",
-      "ttfbMs": 2442,
-      "echoedModelId": "sonar-reasoning-pro",
-      "detail": null,
-      "toolOutcome": "not_honoured",
-      "toolDetail": null
     }
   }
 }
