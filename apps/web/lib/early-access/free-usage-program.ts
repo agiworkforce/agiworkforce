@@ -176,10 +176,17 @@ export function parseAdmissionRow(row: AdmissionRow | undefined): FreeUsageAdmis
  */
 export async function freeFeatureAdmission(
   db: DatabaseAdapter,
-  input: { userId: string; provider: string; feature: FreeUsageFeature },
+  input: {
+    userId: string;
+    provider: string;
+    feature: FreeUsageFeature;
+    routeClass?: FreeRouteClass;
+  },
 ): Promise<FreeUsageAdmission> {
   try {
-    return await db.transaction((tx) => admitFreeUsage(tx, { ...input, routeClass: 'metered' }));
+    return await db.transaction((tx) =>
+      admitFreeUsage(tx, { ...input, routeClass: input.routeClass ?? 'metered' }),
+    );
   } catch (error) {
     logger.error(
       { error, userId: input.userId, feature: input.feature },

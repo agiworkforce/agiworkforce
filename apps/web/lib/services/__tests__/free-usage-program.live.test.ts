@@ -38,6 +38,7 @@ const { beginFreeTrialRequest, settleFreeTrialRequest, estimateFreeTurnHoldMicro
 const { reserveBackgroundUsage } = await import('@/lib/services/background-usage-lease');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
 const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
+const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
 
 const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
 const { getModelMetadataById } = await import('@agiworkforce/types');
@@ -463,7 +464,8 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     );
     expect(spend).toEqual({ committed: '48000', tripped: true, alerted: true });
 
-    // A finished request replaces its counted estimate with its billed actual.
+    // A finished request gives back its estimate; what AGI paid comes back
+    // with its cost row, and an absorbed failure counts at its provider cost.
     const payer = payers.find((_, index) => decisions[index]?.length === 0)!;
     await serviceDb.execute(
       `insert into public.managed_usage_requests
@@ -477,10 +479,33 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
         where user_id = $1`,
       [payer],
     );
-    const [after] = await serviceDb.query<{ committed: string }>(
-      `select committed_microusd::text as committed from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
-    );
-    expect(after?.committed).toBe('45500');
+    const committed = async () =>
+      (
+        await serviceDb.query<{ committed: string }>(
+          `select committed_microusd::text as committed
+             from public.managed_usage_plan_daily_spend where plan_tier = 'pro'`,
+        )
+      )[0]?.committed;
+    expect(await committed()).toBe('45000');
+    const { recordSettledProviderCost } = await import('@/lib/services/cogs-ledger-service');
+    const costRow = (sourceRef: string, providerMicrousd: number, delivered: boolean) =>
+      recordSettledProviderCost({
+        userId: payer,
+        organizationId: null,
+        provider: 'openai',
+        model: MODEL,
+        actualCostCents: 0,
+        providerEstimatedCostMicrousd: providerMicrousd,
+        ...(delivered ? {} : { customerCanonicalMicrousd: 0, billedCents: 0 }),
+        sourceRef,
+        taskOutcome: delivered ? 'delivered' : 'undelivered',
+        usage: { operation: 'chat' },
+        db: serviceDb,
+      });
+    await costRow(`managed_usage:${payer}:breaker-${payer}:${'d'.repeat(64)}`, 700, true);
+    expect(await committed()).toBe('45700');
+    await costRow(`absorbed_managed_usage:${payer}:turn-failed:${'e'.repeat(64)}`, 300, false);
+    expect(await committed()).toBe('46000');
   });
   it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
     const turn = await begin(OLD_ACCOUNT, 'absorbed-0001', 5_000);
@@ -509,5 +534,24 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       absorbedProviderEstimatedCostMicrousd: 400,
       billedCents: 0,
     });
+  });
+  it('counts settled Free voice once against the budget, from a sweep with no claim', async () => {
+    expect((await begin(OLD_ACCOUNT, 'voice-enrol-0001', 5_000)).ok).toBe(true);
+    const spend = {
+      userId: OLD_ACCOUNT,
+      provider: PROVIDER,
+      providerCostMicrousd: 900,
+      sourceRef: `free_voice_allowance:${OLD_ACCOUNT}:session-1`,
+    };
+    await expect(recordFreeVoiceSpend(spend)).resolves.toBe('early_access');
+    await expect(recordFreeVoiceSpend(spend)).resolves.toBeNull();
+    const day = (await counters())['early_access_all_day'];
+    expect(day?.spent).toBe(900);
+  });
+
+  it('rejects a feature switch the program does not know', async () => {
+    await expect(
+      serviceDb.execute(`update public.free_usage_controls set disabled_features = '{serch}'`),
+    ).rejects.toThrow(/disabled_features_known/);
   });
 });

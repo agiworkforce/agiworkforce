@@ -156,7 +156,7 @@ async function recordFreeAllowanceSessionCost(
   const providerCostMicrousd = liveSessionProviderCostMicrousd(billedSeconds, model);
   if (providerCostMicrousd !== null && billedSeconds > 0) {
     const sourceRef = `free_voice_allowance:${record.userId}:${record.id}`;
-    const fundingClass = await recordFreeVoiceSpend(input.db, {
+    const fundingClass = await recordFreeVoiceSpend({
       userId: record.userId,
       provider: record.provider,
       providerCostMicrousd,

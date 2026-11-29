@@ -62,6 +62,10 @@ create table public.free_usage_controls (
   disabled_features text[] not null default '{}',
   alert_thresholds_pct integer[] not null default '{50,80,100}',
   updated_at timestamptz not null default now(),
+  constraint free_usage_controls_disabled_features_known
+    check (disabled_features <@ array['chat', 'background', 'search', 'image', 'voice', 'sandbox', 'places']),
+  constraint free_usage_controls_disabled_providers_shape
+    check (array_to_string(disabled_providers, ',') ~ '^([a-z0-9][a-z0-9_.-]{0,63}(,|$))*$'),
   constraint free_usage_controls_alert_thresholds_valid
     check (alert_thresholds_pct <@ array[1, 5, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 95, 100])
 );
