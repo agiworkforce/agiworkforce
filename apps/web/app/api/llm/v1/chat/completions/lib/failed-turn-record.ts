@@ -23,6 +23,12 @@ export async function recordFailedTurn(
         outputTokens: 0,
         truncated: true,
         finishReason: null,
+        // Recorded as the failure it was, so a reload shows an error with Retry
+        // rather than an empty reply.
+        streamError: {
+          message: 'This answer could not be completed. Try again, or choose another model.',
+          code: 'turn_failed',
+        },
       },
     });
   } catch (error) {

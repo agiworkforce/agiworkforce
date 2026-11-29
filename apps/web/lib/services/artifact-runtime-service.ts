@@ -17,7 +17,7 @@ import {
   getModelMetadataById,
   getSlotForModel,
   getTierPolicy,
-  isFlagshipRoutingSlot,
+  isFlagshipModel,
   type PrivacyMode,
 } from '@agiworkforce/types';
 import { resolveOriginPrivacyMode } from '@agiworkforce/artifacts';
@@ -571,7 +571,7 @@ async function runArtifactToolLoop(input: {
     resolvedSlot: getSlotForModel(input.route.modelKey),
     quotaFeature: 'chat',
     quotaWarningHeader: null,
-    isFlagshipRequest: isFlagshipRoutingSlot(getSlotForModel(input.route.modelKey)),
+    isFlagshipRequest: isFlagshipModel(input.route.modelKey),
     indicResult: detectIndicScript(input.prompt),
     llmRequest: {
       model: input.route.modelKey,
@@ -694,7 +694,7 @@ export async function completeArtifactPrompt(input: {
     estimatedCostMicrousd,
     leaseSeconds: plan ? 300 : 120,
     planTier: input.planTier,
-    isFlagship: isFlagshipRoutingSlot(getSlotForModel(route.modelKey)),
+    isFlagship: isFlagshipModel(route.modelKey),
     attribution: { workload: 'chat' },
     artifactSubject: input.subject,
   });

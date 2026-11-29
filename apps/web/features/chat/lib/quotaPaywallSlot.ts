@@ -55,6 +55,7 @@ export function resolveQuotaPaywallSlot(input: {
   retryAt?: string | undefined;
   freeLimit?: FreeLimit | undefined;
   requestedModel?: string | undefined;
+  alternativeModel?: string | undefined;
 }): PaywallSlot | null {
   const freeCapacity = resolveFreeCapacityPaywallSlot({
     code: input.code,
@@ -99,6 +100,9 @@ export function resolveQuotaPaywallSlot(input: {
       (block.showUpgradeCta && (nextTier !== null || recoveryAction === 'top_up')),
     showResetTime: block.showResetTime,
     suggestStandardModel: block.suggestStandardModel,
+    ...(block.suggestStandardModel && input.alternativeModel
+      ? { alternativeModelId: input.alternativeModel }
+      : {}),
     ...(input.resetAt ? { resetAt: input.resetAt } : {}),
   };
 }

@@ -50,6 +50,7 @@ import {
   IMAGE_CARD_KIND,
   BILLING_PERIOD_NOT_RENEWED_CODE,
   BILLING_PLAN_PRICING,
+  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   PRODUCT_NAMES,
   EDIT_IMAGE_TOOL_NAME,
   GENERATE_IMAGE_TOOL_NAME,
@@ -111,6 +112,12 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
+import {
+  computerUseWithheldNotice,
+  turnQuotaFeature,
+  withoutComputerUse,
+  type QuotaFeature,
+} from './turn-quota-feature';
 import {
   URL_FETCH_MAX_CALLS_PER_AGI_WORK_TURN,
   URL_FETCH_MAX_CALLS_PER_TURN,
@@ -291,7 +298,7 @@ import {
   type Effort,
   type ModelMetadata,
   getSlotForModel,
-  isFlagshipRoutingSlot,
+  isFlagshipModel,
   normalizeModelId,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
@@ -619,7 +626,10 @@ import {
   getPlanUsageBudgetCents,
 } from '@/lib/server/managed-usage-policy';
 import { getAccountOverageMicrousd } from '@/lib/server/rolling-usage';
-import { assertTierUnitAllowance } from '@/lib/services/tier-unit-quota-service';
+import {
+  assertTierUnitAllowance,
+  COMPUTER_USE_MONTHLY_LIMIT_CODE,
+} from '@/lib/services/tier-unit-quota-service';
 import {
   enforceManagedContentSafetyPreference,
   ManagedContentSafetyPolicyError,
@@ -996,8 +1006,6 @@ export type CallerToolFields = Pick<
 
 export type ManagedSkillSelectionResult =
   { ok: true } | { ok: false; code: 'skill_not_found'; message: string };
-
-type QuotaFeature = 'chat' | 'image' | 'video' | 'computer_use';
 
 const RE_CODE_EXECUTION_ACTION = /\b(run|execute|execution|test|benchmark)\b/i;
 const RE_CODE_EXECUTION_SUBJECT =
@@ -3408,6 +3416,8 @@ export async function resolveRouteHealthRuntimeState(
 const AUTO_ROUTE_UNAVAILABLE_MESSAGE = `Auto could not find a model for this request on your plan. Choose a model from the picker. ${PAID_UPGRADE_ACCESS_NOTE}`;
 const EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE =
   'The selected model is not available for this task in Managed Web chat.';
+const MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE =
+  'This model is not available on AGI Cloud on any plan. Use it with your own provider key, or choose another model.';
 const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
   'This model is not available in your region. Choose Auto or another model.';
 
@@ -3496,9 +3506,26 @@ export function autoModelMove(
   return { movedFromModel: priorModelKey, movedReason: routeDecision.reason ?? null };
 }
 
-/** A model the caller named that only a higher plan includes. */
+/**
+ * A model the caller named that only a higher plan includes. A model no plan
+ * includes, because AGI Cloud has no route it may serve it on, is said to be
+ * that instead: naming a plan there sent an Ultra account to upgrade to Premium.
+ */
 function modelNotOnPlanResponse(model: string): NextResponse {
-  const requiredTierKey = getMinimumRequiredTier(model) ?? 'pro';
+  const floor = getMinimumRequiredTier(model);
+  if (floor === null) {
+    return NextResponse.json(
+      {
+        error: {
+          message: MODEL_NOT_ON_MANAGED_CLOUD_MESSAGE,
+          type: 'invalid_request_error',
+          code: 'model_route_unavailable',
+        },
+      },
+      { status: 422 },
+    );
+  }
+  const requiredTierKey = floor;
   const requiredPlan = BILLING_PLAN_PRICING[requiredTierKey].label;
   return NextResponse.json(
     {
@@ -3715,6 +3742,37 @@ export function handleCreditError(
     'monthly_limit_exceeded',
   );
   error.limitContext = limitContext;
+  return NextResponse.json(
+    createManagedUsageErrorBody(
+      error,
+      'insufficient_quota',
+      quotaRecoveryFor(error.code, subscription),
+    ),
+    { status: error.status },
+  );
+}
+
+/** A named model, as opposed to Auto or a router alias that is allowed to choose for the person. */
+function userPickedModel(requestedModel: string): boolean {
+  return (
+    !isAutoModeModelId(requestedModel) && getModelRegistryFacts(requestedModel)?.isRouter !== true
+  );
+}
+
+function modelLabel(modelId: string): string {
+  return getModelMetadataById(modelId)?.name ?? modelId;
+}
+
+export function unaffordablePickResponse(
+  subscription: SubscriptionInfo | undefined,
+  input: { model: string; alternativeModel: string; resetsAt: string | null },
+): NextResponse {
+  const error = new ManagedUsageRequestError(
+    `Your plan usage left this period cannot cover ${modelLabel(input.model)} for this message. Switch to ${modelLabel(input.alternativeModel)}, add usage credits, or upgrade. Nothing was sent.`,
+    402,
+    MODEL_EXCEEDS_REMAINING_USAGE_CODE,
+  );
+  error.limitContext = { resetsAt: input.resetsAt, alternativeModel: input.alternativeModel };
   return NextResponse.json(
     createManagedUsageErrorBody(
       error,
@@ -4428,7 +4486,7 @@ async function processAdmittedRequest(
   // refuses or prompts for every step it produces. Only the desktop and mobile
   // surfaces are believed, each for its own steps, so a browser tab cannot
   // obtain the tools by sending the header and a phone cannot claim a desktop's.
-  const deviceHost = withoutWorkspaceDisabledDeviceCapabilities(
+  let deviceHost = withoutWorkspaceDisabledDeviceCapabilities(
     declaredDeviceHost(request.headers.get(DEVICE_HOST_HEADER), chatSurface),
     workspaceControls,
   );
@@ -6424,17 +6482,12 @@ async function processAdmittedRequest(
     trustMode: MANAGED_CLOUD_TRUST_MODE,
   });
 
+  // Attribution only. Metering reads the model and the turn, never a slot lookup.
   const resolvedSlot: RoutingSlot | null = getSlotForModel(chatRequest.model);
-  const isFlagshipRequest = isFlagshipRoutingSlot(resolvedSlot);
-
-  let quotaFeature: QuotaFeature = 'chat';
-  if (resolvedSlot === 'image_generation') {
-    quotaFeature = 'image';
-  } else if (resolvedSlot === 'video_generation' || resolvedSlot === 'video_generation_pro_plus') {
-    quotaFeature = 'video';
-  } else if (resolvedSlot === 'computer_use' || resolvedSlot === 'computer_use_premium') {
-    quotaFeature = 'computer_use';
-  }
+  // Re-read after any credit fallback below, so the flag follows the model reserved.
+  let isFlagshipRequest = isFlagshipModel(chatRequest.model);
+  let quotaFeature: QuotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
+  let computerUseWithheld: string | null = null;
 
   let quotaWarningHeader: string | null = null;
   let computerUseSoftCapWarning: string | null = null;
@@ -6952,6 +7005,18 @@ async function processAdmittedRequest(
           existingBalance,
         );
 
+        if (hasFallbackCredits && userPickedModel(requestedModel)) {
+          // The owner's rule: a model the person chose is never swapped for a
+          // cheaper one behind their back. They are told why and pick.
+          return {
+            ok: false,
+            response: unaffordablePickResponse(subscription, {
+              model: chatRequest.model,
+              alternativeModel: fallbackModel.model,
+              resetsAt: toIsoTimestamp(existingBalance?.period_end),
+            }),
+          };
+        }
         if (hasFallbackCredits) {
           usedFallback = true;
           fallbackReason = 'insufficient_credits';
@@ -6978,19 +7043,36 @@ async function processAdmittedRequest(
           'tenant_mismatch',
         );
       }
-      if (quotaFeature === 'computer_use') {
-        const decision = await assertTierUnitAllowance({
-          db: scoped.db,
-          userId,
-          planTier: subscription.plan_tier,
-          unit: 'computer_use_requests',
-          requestedUnits: 1,
-        });
-        if (decision.softLimitReached && decision.softLimit !== null) {
-          computerUseSoftCapWarning = buildComputerUseSoftCapWarningHeader({
-            usedUnits: decision.consumed + decision.requested,
-            softLimitUnits: decision.softLimit,
+      isFlagshipRequest = isFlagshipModel(chatRequest.model);
+      quotaFeature = turnQuotaFeature({ model: chatRequest.model, deviceHost });
+      if (quotaFeature === 'computer_use' && deviceHost) {
+        try {
+          const decision = await assertTierUnitAllowance({
+            db: scoped.db,
+            userId,
+            planTier: subscription.plan_tier,
+            unit: 'computer_use_requests',
+            requestedUnits: 1,
           });
+          if (decision.softLimitReached && decision.softLimit !== null) {
+            computerUseSoftCapWarning = buildComputerUseSoftCapWarningHeader({
+              usedUnits: decision.consumed + decision.requested,
+              softLimitUnits: decision.softLimit,
+            });
+          }
+        } catch (error) {
+          // A spent computer-use allowance takes screen control off this turn,
+          // not the turn itself: the same desktop still chats, reads files and
+          // browses, and the model is told so it can say why.
+          if (
+            !(error instanceof ManagedUsageRequestError) ||
+            error.code !== COMPUTER_USE_MONTHLY_LIMIT_CODE
+          ) {
+            throw error;
+          }
+          deviceHost = withoutComputerUse(deviceHost);
+          quotaFeature = 'chat';
+          computerUseWithheld = computerUseWithheldNotice(error.message);
         }
       }
       managedUsage = await timePhase(CHAT_TURN_PHASE.usageReservation, () =>
@@ -7260,6 +7342,7 @@ async function processAdmittedRequest(
     tools: resolvedTools,
   });
   const turnSystemNotices: string[] = [];
+  if (computerUseWithheld) turnSystemNotices.push(computerUseWithheld);
   if (placesEnforcement.mode === 'nudge' || placesRequirement.unavailable) {
     turnSystemNotices.push(
       placesRequirement.unavailable

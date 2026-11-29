@@ -40496,6 +40496,13 @@
         "preferCurrentRouteForCache": true,
         "reevaluateOnTaskChange": true
       },
+      "managedRouteCostGuard": {
+        "note": "Managed traffic is never served by a route whose cost exceeds the credits the turn is charged (the model canonical list price), compared on a reference turn of 3,000 input and 700 output tokens with 80% of the input read from cache. The share follows the audit workloads of 2026-11-28 (83 to 93% cached on warm chat, reasoning and agentic turns). A route may serve above the credit price only when its id is listed in allowAboveCreditPriceRoutes on purpose.",
+        "referenceInputTokens": 3000,
+        "referenceOutputTokens": 700,
+        "cachedShareOfInput": 0.8,
+        "allowAboveCreditPriceRoutes": []
+      },
       "taskFamilies": {
         "deep_research": {
           "appliesToTaskTypes": ["research"],
