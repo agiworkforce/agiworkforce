@@ -38,6 +38,8 @@ export interface ChartSpec {
   series: ChartSeriesSpec[];
   showLegend: boolean;
   totalRows: number;
+  /** Every parsed row, present only when `rows` was capped, so an export is not cut at the plotted rows. */
+  exportRows?: ChartRow[];
   donut?: true;
   title?: string;
   xLabel?: string;
@@ -243,6 +245,7 @@ export function parseChartArtifact(content: string): ChartParseResult {
       series,
       showLegend: readBoolean(spec, LEGEND_KEYS) ?? (series.length > 1 || kind === 'pie'),
       totalRows: allRows.length,
+      ...(allRows.length > rows.length ? { exportRows: allRows } : {}),
       title: readString(spec, TITLE_KEYS),
       xLabel: readAxisLabel(spec, AXIS_CONTAINER_KEYS.x),
       yLabel: readAxisLabel(spec, AXIS_CONTAINER_KEYS.y),

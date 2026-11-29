@@ -3105,6 +3105,24 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__6.effort-medium.thinking-disabled.answers3.s2.json",
+      "digest": "c303dc2aa2f0e08738043d04728ef530742557f03e582a4644ca0a2ddf772533",
+      "runId": "bd2cedb8-814f-4470-b40a-cb03ac5f0a0d",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T01:10:18.785Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T01:10:18.784Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__6.effort-medium.thinking-disabled.cp7.s1.json",
       "digest": "dafa69ab5f5d673da388ffbb7cb3a7fcbe972219428467e579ce0b528713b58d",
       "runId": "94712834-8fd7-4bd4-a652-c5767ac837c6",

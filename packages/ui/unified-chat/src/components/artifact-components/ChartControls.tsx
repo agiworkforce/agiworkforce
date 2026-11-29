@@ -1,9 +1,11 @@
 import { type AgiThemeMode } from '@agiworkforce/design-tokens';
-import { Download } from 'lucide-react';
+import { Download, FileSpreadsheet } from 'lucide-react';
 import { type RefObject } from 'react';
 import { Button, useUiTranslation } from '@agiworkforce/ui';
 import { toUserMessage } from '../../lib/network-error';
+import { toCsv, type TabularData } from '../../lib/tabular';
 import { cn } from '../../lib/utils';
+import { downloadTextFile } from '../markdown/downloadTextFile';
 import { chartChrome } from './chart-spec';
 import { useDocumentTheme } from './chartTheme';
 
@@ -16,12 +18,12 @@ const ACTIONS_CLASS =
 
 export type ChartView = 'chart' | 'table';
 
-export function chartFileName(name: string): string {
+export function chartFileName(name: string, extension: 'png' | 'csv' = 'png'): string {
   const slug = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return `${slug || 'chart'}.png`;
+  return `${slug || 'chart'}.${extension}`;
 }
 
 async function downloadChartPng(
@@ -75,6 +77,7 @@ export function ChartViewControls({
   canvasRef,
   onExportError,
   isDark,
+  data,
 }: {
   view: ChartView;
   onViewChange: (view: ChartView) => void;
@@ -83,11 +86,14 @@ export function ChartViewControls({
   canvasRef: RefObject<HTMLElement | null>;
   onExportError: (message: string | null) => void;
   isDark?: boolean;
+  /** Every row of the chart's data. When given, the actions offer a CSV download of all of it. */
+  data?: TabularData;
 }) {
   const { t } = useUiTranslation('chat');
   const documentMode = useDocumentTheme();
   const mode: AgiThemeMode = isDark === undefined ? documentMode : isDark ? 'dark' : 'light';
   const downloadLabel = t('chart.downloadPng', 'Download {{name}} as PNG', { name: chartName });
+  const csvLabel = t('chart.downloadCsv', 'Download {{name}} data as CSV', { name: chartName });
   const viewOptions = [
     { id: 'chart', label: t('chart.viewChart', 'Chart') },
     { id: 'table', label: t('chart.viewTable', 'Table') },
@@ -119,29 +125,51 @@ export function ChartViewControls({
           </button>
         ))}
       </div>
-      {view === 'chart' && (
+      {(view === 'chart' || data) && (
         <div className={ACTIONS_CLASS} data-testid="chart-artifact-actions">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              if (!canvasRef.current) return;
-              onExportError(null);
-              downloadChartPng(
-                canvasRef.current,
-                chartChrome(mode).surface,
-                chartFileName(chartName),
-              ).catch((error: unknown) =>
-                onExportError(toUserMessage(error, 'The chart could not be downloaded.')),
-              );
-            }}
-            aria-label={downloadLabel}
-            title={downloadLabel}
-            className={ACTION_BUTTON_CLASS}
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          {view === 'chart' && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (!canvasRef.current) return;
+                onExportError(null);
+                downloadChartPng(
+                  canvasRef.current,
+                  chartChrome(mode).surface,
+                  chartFileName(chartName),
+                ).catch((error: unknown) =>
+                  onExportError(toUserMessage(error, 'The chart could not be downloaded.')),
+                );
+              }}
+              aria-label={downloadLabel}
+              title={downloadLabel}
+              className={ACTION_BUTTON_CLASS}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
+          {data && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onExportError(null);
+                downloadTextFile(
+                  toCsv(data),
+                  chartFileName(chartName, 'csv'),
+                  'text/csv;charset=utf-8',
+                );
+              }}
+              aria-label={csvLabel}
+              title={csvLabel}
+              className={ACTION_BUTTON_CLASS}
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
         </div>
       )}
     </div>
