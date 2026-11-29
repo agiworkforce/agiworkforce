@@ -1,12 +1,26 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   IDEMPOTENCY_KEY_HEADER,
   MailCapabilityResponseSchema,
+  MailDraftSchema,
   MailSendResponseSchema,
   conversationMailPath,
+  findMailPlaceholder,
+  mailDraftFingerprintSource,
+  mailSendRecordKey,
   parseMailRecipients,
+  readMailSendRecords,
   type MailCapability,
   type MailSendErrorCode,
   type MailSendRequest,
@@ -21,56 +35,71 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 
 type SendCapability = Extract<EmailSendCapability, { state: 'send' }>;
 type CardDraft = Parameters<SendCapability['send']>[0];
+type CardRef = Parameters<SendCapability['send']>[1];
+type SendResult = Awaited<ReturnType<SendCapability['send']>>;
+type MessageScope = NonNullable<EmailSendCapability['message']>;
+type PriorSend = Awaited<ReturnType<MessageScope['findSend']>>;
 
 const IDEMPOTENCY_KEY_PREFIX = 'agi.mail.web';
+const NOTHING_TO_SEND: EmailSendCapability = { state: 'none' };
+
+/** Answers that say for certain the connector was never asked to send. */
 const NOT_SENT_CODES: ReadonlySet<string> = new Set<MailSendErrorCode>([
   'mail_not_available',
   'mail_trust_boundary',
   'mail_tool_blocked',
   'mail_reconnect_required',
   'mail_send_failed',
+  'mail_card_not_found',
+  'mail_unfilled_placeholder',
 ]);
 
-function certainlyNotSent(error: MailSendError): boolean {
-  if (error.code !== null && NOT_SENT_CODES.has(error.code)) return true;
-  return error.status >= 400 && error.status < 500 && error.code !== 'mail_send_outcome_unknown';
+async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export class MailSendError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string | null,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'MailSendError';
-  }
-}
-
-function sendRequest(connectorId: string, draft: CardDraft): MailSendRequest {
+function mailDraft(draft: CardDraft): MailSendRequest['draft'] {
   return {
-    connectorId,
-    confirmed: true,
-    draft: {
-      to: parseMailRecipients(draft.to),
-      cc: parseMailRecipients(draft.cc),
-      bcc: parseMailRecipients(draft.bcc),
-      subject: draft.subject,
-      body: draft.body,
-    },
+    to: parseMailRecipients(draft.to),
+    cc: parseMailRecipients(draft.cc),
+    bcc: parseMailRecipients(draft.bcc),
+    subject: draft.subject,
+    body: draft.body,
   };
 }
 
-function errorFrom(status: number, payload: unknown): MailSendError {
+/**
+ * The fingerprint the server records for this draft, or null for a draft the
+ * server would refuse, which therefore has no send to find.
+ */
+async function draftFingerprint(draft: CardDraft): Promise<string | null> {
+  const parsed = MailDraftSchema.safeParse(mailDraft(draft));
+  return parsed.success ? sha256Hex(mailDraftFingerprintSource(parsed.data)) : null;
+}
+
+function readError(payload: unknown): { code: string | null; sentAt: string | null } {
   const error =
     payload && typeof payload === 'object' && 'error' in payload
-      ? (payload as { error?: { code?: unknown; message?: unknown } }).error
+      ? (payload as { error?: { code?: unknown; sentAt?: unknown } }).error
       : undefined;
-  return new MailSendError(
-    status,
-    typeof error?.code === 'string' ? error.code : null,
-    typeof error?.message === 'string' ? error.message : '',
-  );
+  return {
+    code: typeof error?.code === 'string' ? error.code : null,
+    sentAt: typeof error?.sentAt === 'string' ? error.sentAt : null,
+  };
+}
+
+/**
+ * Anything that does not say the email went, or say for certain that it did
+ * not, is reported as possibly sent: telling the person to retry an email
+ * that may already be in someone's inbox is the mistake this avoids.
+ */
+function resultFrom(status: number, payload: unknown): SendResult {
+  const { code, sentAt } = readError(payload);
+  if (code === 'mail_already_sent' && sentAt) return { outcome: 'already-sent', sentAt };
+  if (code === 'mail_send_outcome_unknown') return { outcome: 'maybe-sent' };
+  if (code !== null && NOT_SENT_CODES.has(code)) return { outcome: 'not-sent' };
+  return status >= 400 && status < 500 ? { outcome: 'not-sent' } : { outcome: 'maybe-sent' };
 }
 
 async function readCapability(
@@ -91,12 +120,25 @@ function currentReturnPath(): string {
   return `${window.location.pathname}${window.location.search}`;
 }
 
-export function useMailSendCapability(conversationId: string | null): EmailSendCapability | null {
+function receiptKey(messageId: string, blockIndex: number, fingerprint: string): string {
+  return `${messageId}:${mailSendRecordKey(blockIndex, fingerprint)}`;
+}
+
+/**
+ * Sends confirmed in this page, so a card that remounts before the chat is
+ * reloaded still shows Sent; the stored record covers every later load.
+ */
+type SendReceipts = Map<string, string>;
+const MailSendReceiptsContext = createContext<SendReceipts | null>(null);
+
+export function useMailSendCapability(
+  conversationId: string | null,
+  receipts?: SendReceipts,
+): EmailSendCapability | null {
   const [capability, setCapability] = useState<{
     conversationId: string;
     value: MailCapability | null;
   } | null>(null);
-  const keys = useRef(new Map<string, string>());
 
   useEffect(() => {
     if (!conversationId) return;
@@ -120,33 +162,51 @@ export function useMailSendCapability(conversationId: string | null): EmailSendC
           window.location.assign(buildConnectHref(value.connectUrl, currentReturnPath())),
       };
     }
+    const remember = async (draft: CardDraft, card: CardRef, sentAt: string) => {
+      const fingerprint = await draftFingerprint(draft);
+      if (fingerprint)
+        receipts?.set(receiptKey(card.messageId, card.blockIndex, fingerprint), sentAt);
+    };
     return {
       state: 'send',
       connectorName: value.connectorName,
       accountLabel: value.accountLabel ?? value.connectorName,
-      send: async (draft) => {
-        const body = sendRequest(value.connectorId, draft);
-        const fingerprint = JSON.stringify(body);
-        const key =
-          keys.current.get(fingerprint) ?? `${IDEMPOTENCY_KEY_PREFIX}.${crypto.randomUUID()}`;
-        keys.current.set(fingerprint, key);
-        const response = await fetch(conversationMailPath(conversationId), {
-          method: 'POST',
-          credentials: 'include',
-          headers: await addCsrfHeaders({
-            'Content-Type': 'application/json',
-            [IDEMPOTENCY_KEY_HEADER]: key,
-          }),
-          body: fingerprint,
-        });
-        const payload: unknown = await response.json().catch(() => null);
-        if (response.ok && MailSendResponseSchema.safeParse(payload).success) return;
-        const error = errorFrom(response.status, payload);
-        if (certainlyNotSent(error)) keys.current.delete(fingerprint);
-        throw error;
+      findPlaceholder: (draft) => findMailPlaceholder(draft),
+      send: async (draft, card) => {
+        const request: MailSendRequest = {
+          connectorId: value.connectorId,
+          confirmed: true,
+          card,
+          draft: mailDraft(draft),
+        };
+        const body = JSON.stringify(request);
+        let response: Response;
+        let payload: unknown;
+        try {
+          response = await fetch(conversationMailPath(conversationId), {
+            method: 'POST',
+            credentials: 'include',
+            headers: await addCsrfHeaders({
+              'Content-Type': 'application/json',
+              [IDEMPOTENCY_KEY_HEADER]: `${IDEMPOTENCY_KEY_PREFIX}.${await sha256Hex(body)}`,
+            }),
+            body,
+          });
+          payload = await response.json().catch(() => null);
+        } catch {
+          return { outcome: 'maybe-sent' };
+        }
+        const sent = response.ok ? MailSendResponseSchema.safeParse(payload) : null;
+        const result: SendResult = sent?.success
+          ? { outcome: 'sent', sentAt: sent.data.sentAt }
+          : resultFrom(response.status, payload);
+        if (result.outcome === 'sent' || result.outcome === 'already-sent') {
+          await remember(draft, card, result.sentAt);
+        }
+        return result;
       },
     };
-  }, [capability, conversationId]);
+  }, [capability, conversationId, receipts]);
 }
 
 export function ConversationMailSendScope({
@@ -156,6 +216,48 @@ export function ConversationMailSendScope({
   conversationId: string | null;
   children: ReactNode;
 }) {
-  const capability = useMailSendCapability(conversationId);
-  return <EmailSendContext.Provider value={capability}>{children}</EmailSendContext.Provider>;
+  const receipts = useRef<SendReceipts>(new Map()).current;
+  const capability = useMailSendCapability(conversationId, receipts);
+  return (
+    <MailSendReceiptsContext.Provider value={receipts}>
+      <EmailSendContext.Provider value={capability}>{children}</EmailSendContext.Provider>
+    </MailSendReceiptsContext.Provider>
+  );
+}
+
+/**
+ * Gives the email cards of one saved answer its id and the sends recorded on
+ * it, so a reload or a second device shows Sent for a draft that already went.
+ */
+export function MessageMailSendScope({
+  messageId,
+  metadata,
+  children,
+}: {
+  messageId: string;
+  metadata: unknown;
+  children: ReactNode;
+}) {
+  const conversation = useContext(EmailSendContext);
+  const receipts = useContext(MailSendReceiptsContext);
+  const records = useMemo(() => readMailSendRecords(metadata), [metadata]);
+  const findSend = useCallback(
+    async (blockIndex: number, draft: CardDraft): Promise<PriorSend> => {
+      const fingerprint = await draftFingerprint(draft);
+      if (!fingerprint) return null;
+      const stored = records.find(
+        (record) => record.blockIndex === blockIndex && record.fingerprint === fingerprint,
+      );
+      if (stored?.status === 'sent') return { status: 'sent', sentAt: stored.sentAt ?? null };
+      const confirmed = receipts?.get(receiptKey(messageId, blockIndex, fingerprint));
+      if (confirmed) return { status: 'sent', sentAt: confirmed };
+      return stored ? { status: 'pending', sentAt: null } : null;
+    },
+    [messageId, records, receipts],
+  );
+  const value = useMemo<EmailSendCapability>(
+    () => ({ ...(conversation ?? NOTHING_TO_SEND), message: { messageId, findSend } }),
+    [conversation, messageId, findSend],
+  );
+  return <EmailSendContext.Provider value={value}>{children}</EmailSendContext.Provider>;
 }

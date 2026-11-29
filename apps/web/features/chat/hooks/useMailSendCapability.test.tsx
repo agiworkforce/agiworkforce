@@ -8,7 +8,16 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   addCsrfHeaders: async (headers: HeadersInit) => headers,
 }));
 
-import { MailSendError, useMailSendCapability } from './useMailSendCapability';
+import { useContext } from 'react';
+import { render } from '@testing-library/react';
+import {
+  MAIL_SENDS_METADATA_KEY,
+  MailDraftSchema,
+  mailDraftFingerprintSource,
+  mailSendRecordKey,
+} from '@agiworkforce/cloud-contracts';
+import { EmailSendContext, type EmailSendCapability } from '@agiworkforce/unified-chat';
+import { MessageMailSendScope, useMailSendCapability } from './useMailSendCapability';
 
 const CONVERSATION_ID = '0b9f3f5e-8f3c-4c2a-9a55-2f1f4f1d7a10';
 const MAIL_PATH = `/api/chat/conversations/${CONVERSATION_ID}/mail`;
@@ -19,6 +28,9 @@ const DRAFT = {
   subject: 'Lunch',
   body: 'Noon on Friday?',
 };
+
+const CARD = { messageId: '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', blockIndex: 0 };
+const SENT = { status: 'sent', connectorId: 'gmail', sentAt: '2026-11-28T15:04:00.000Z' };
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -100,26 +112,26 @@ describe('useMailSendCapability', () => {
     );
   });
 
-  it('sends the confirmed draft with parsed recipients and one key per draft', async () => {
+  it('sends the confirmed draft from its card and reports when it went', async () => {
     sendCapability();
     const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
     await waitFor(() => expect(result.current?.state).toBe('send'));
     if (result.current?.state !== 'send') throw new Error('expected send');
     expect(result.current.accountLabel).toBe('person@example.test');
 
-    fetchMock.mockRejectedValueOnce(new TypeError('network down'));
-    await expect(result.current.send(DRAFT)).rejects.toThrow('network down');
-    fetchMock.mockResolvedValueOnce(json({ status: 'sent', connectorId: 'gmail', replayed: true }));
-    await expect(result.current.send(DRAFT)).resolves.toBeUndefined();
+    fetchMock.mockResolvedValueOnce(json({ ...SENT, replayed: false }));
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({
+      outcome: 'sent',
+      sentAt: SENT.sentAt,
+    });
 
-    const [first, retry] = fetchMock.mock.calls.slice(1);
-    const firstInit = first?.[1] as RequestInit;
-    const retryInit = retry?.[1] as RequestInit;
-    expect(first?.[0]).toBe(MAIL_PATH);
-    expect(firstInit.method).toBe('POST');
-    expect(JSON.parse(String(firstInit.body))).toEqual({
+    const [url, init] = fetchMock.mock.calls[1] ?? [];
+    expect(url).toBe(MAIL_PATH);
+    expect((init as RequestInit).method).toBe('POST');
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
       connectorId: 'gmail',
       confirmed: true,
+      card: CARD,
       draft: {
         to: ['friend@example.test', 'other@example.test'],
         cc: [],
@@ -128,59 +140,115 @@ describe('useMailSendCapability', () => {
         body: 'Noon on Friday?',
       },
     });
-    const key = (firstInit.headers as Record<string, string>)['idempotency-key'];
-    expect(key).toMatch(/^agi\.mail\.web\./);
-    expect((retryInit.headers as Record<string, string>)['idempotency-key']).toBe(key);
+    expect(((init as RequestInit).headers as Record<string, string>)['idempotency-key']).toMatch(
+      /^agi\.mail\.web\.[0-9a-f]{64}$/,
+    );
   });
 
-  it('uses a new key for a deliberate resend after a definite failure', async () => {
+  it('hands the card the contract’s placeholder rule', async () => {
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
+    expect(result.current.findPlaceholder?.({ ...DRAFT, body: 'Thanks, [Your name]' })).toEqual({
+      field: 'body',
+      text: '[Your name]',
+      index: 8,
+    });
+    expect(result.current.findPlaceholder?.(DRAFT)).toBeNull();
+  });
+
+  it('reports a draft the server already sent as sent, with the first send time', async () => {
     sendCapability();
     const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
     await waitFor(() => expect(result.current?.state).toBe('send'));
     if (result.current?.state !== 'send') throw new Error('expected send');
 
     fetchMock.mockResolvedValueOnce(
-      json({ error: { code: 'mail_send_failed', message: 'not sent' } }, 502),
+      json({ error: { code: 'mail_already_sent', message: 'sent', sentAt: SENT.sentAt } }, 409),
     );
-    await expect(result.current.send(DRAFT)).rejects.toBeInstanceOf(MailSendError);
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({
+      outcome: 'already-sent',
+      sentAt: SENT.sentAt,
+    });
+  });
+
+  it('never reports an answer that leaves the outcome open as not sent', async () => {
+    sendCapability();
+    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
+    await waitFor(() => expect(result.current?.state).toBe('send'));
+    if (result.current?.state !== 'send') throw new Error('expected send');
+
     fetchMock.mockResolvedValueOnce(
       json({ error: { code: 'mail_send_outcome_unknown', message: 'unknown' } }, 409),
     );
-    await expect(result.current.send(DRAFT)).rejects.toMatchObject({
-      code: 'mail_send_outcome_unknown',
-    });
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({ outcome: 'maybe-sent' });
+    fetchMock.mockRejectedValueOnce(new TypeError('network down'));
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({ outcome: 'maybe-sent' });
+    fetchMock.mockResolvedValueOnce(json({ error: { code: 'INTERNAL_ERROR' } }, 500));
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({ outcome: 'maybe-sent' });
     fetchMock.mockResolvedValueOnce(
-      json({ status: 'sent', connectorId: 'gmail', replayed: false }),
+      json({ error: { code: 'mail_send_failed', message: 'not sent' } }, 502),
     );
-    await result.current.send(DRAFT);
-
-    const keys = fetchMock.mock.calls
-      .slice(1)
-      .map(
-        ([, init]) => ((init as RequestInit).headers as Record<string, string>)['idempotency-key'],
-      );
-    expect(keys[0]).not.toBe(keys[1]);
-    expect(keys[2]).toBe(keys[1]);
+    await expect(result.current.send(DRAFT, CARD)).resolves.toEqual({ outcome: 'not-sent' });
   });
+});
 
-  it('keeps the key after a server error that does not say the email was not sent', async () => {
-    sendCapability();
-    const { result } = renderHook(() => useMailSendCapability(CONVERSATION_ID));
-    await waitFor(() => expect(result.current?.state).toBe('send'));
-    if (result.current?.state !== 'send') throw new Error('expected send');
+describe('MessageMailSendScope', () => {
+  function Probe({ onScope }: { onScope: (value: EmailSendCapability | null) => void }) {
+    onScope(useContext(EmailSendContext));
+    return null;
+  }
 
-    fetchMock.mockResolvedValueOnce(
-      json({ error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred' } }, 500),
+  async function storedRecord(draft = DRAFT) {
+    const parsed = MailDraftSchema.parse({
+      to: ['friend@example.test', 'other@example.test'],
+      cc: [],
+      bcc: ['quiet@example.test'],
+      subject: draft.subject,
+      body: draft.body,
+    });
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(mailDraftFingerprintSource(parsed)),
     );
-    await expect(result.current.send(DRAFT)).rejects.toBeInstanceOf(MailSendError);
-    fetchMock.mockResolvedValueOnce(json({ status: 'sent', connectorId: 'gmail', replayed: true }));
-    await result.current.send(DRAFT);
+    const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, '0'),
+    ).join('');
+    return {
+      [mailSendRecordKey(0, fingerprint)]: {
+        status: 'sent',
+        blockIndex: 0,
+        fingerprint,
+        connectorId: 'gmail',
+        to: ['friend@example.test'],
+        claimedAt: SENT.sentAt,
+        sentAt: SENT.sentAt,
+      },
+    };
+  }
 
-    const keys = fetchMock.mock.calls
-      .slice(1)
-      .map(
-        ([, init]) => ((init as RequestInit).headers as Record<string, string>)['idempotency-key'],
-      );
-    expect(keys[1]).toBe(keys[0]);
+  it('finds the stored send of this draft on a fresh page, even with no mail connector', async () => {
+    let scope: EmailSendCapability | null = null;
+    render(
+      <MessageMailSendScope
+        messageId={CARD.messageId}
+        metadata={{ [MAIL_SENDS_METADATA_KEY]: await storedRecord() }}
+      >
+        <Probe onScope={(value) => (scope = value)} />
+      </MessageMailSendScope>,
+    );
+    const found = scope as EmailSendCapability | null;
+    expect(found?.state).toBe('none');
+    expect(found?.message?.messageId).toBe(CARD.messageId);
+    await expect(found?.message?.findSend(0, DRAFT)).resolves.toEqual({
+      status: 'sent',
+      sentAt: SENT.sentAt,
+    });
+    await expect(found?.message?.findSend(1, DRAFT)).resolves.toBeNull();
+    await expect(
+      found?.message?.findSend(0, { ...DRAFT, body: 'Noon on Saturday?' }),
+    ).resolves.toBeNull();
   });
 });

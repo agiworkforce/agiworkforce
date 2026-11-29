@@ -416,6 +416,7 @@ vi.mock('../../components/research/ResearchPanel', async (importOriginal) => ({
 vi.mock('@shared/components/agi/SidebarWordmark', () => ({ SidebarWordmark: () => null }));
 vi.mock('../../hooks/useMailSendCapability', () => ({
   ConversationMailSendScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  MessageMailSendScope: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
 import WebChatPage from '../WebChatPage';

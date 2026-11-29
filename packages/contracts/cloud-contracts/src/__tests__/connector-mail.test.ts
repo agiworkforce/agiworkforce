@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MAIL_SENDS_METADATA_KEY,
+  MailDraftSchema,
+  MailSendRequestSchema,
+  mailDraftFingerprintSource,
+  mailSendRecordKey,
+  findMailPlaceholder,
+  readMailSendRecords,
+} from '../connector-mail';
+
+const FINGERPRINT = 'a'.repeat(64);
+const RECORD = {
+  status: 'sent',
+  blockIndex: 1,
+  fingerprint: FINGERPRINT,
+  connectorId: 'gmail',
+  to: ['friend@example.test'],
+  claimedAt: '2026-11-28T15:04:00.000Z',
+  sentAt: '2026-11-28T15:04:02.000Z',
+};
+const DRAFT = { to: ['friend@example.test'], cc: [], bcc: [], subject: 'Lunch', body: 'Noon?' };
+
+describe('mail send contract', () => {
+  it('requires the card a send comes from', () => {
+    const base = { connectorId: 'gmail', confirmed: true, draft: DRAFT };
+    expect(MailSendRequestSchema.safeParse(base).success).toBe(false);
+    expect(
+      MailSendRequestSchema.safeParse({
+        ...base,
+        card: { messageId: '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', blockIndex: 0 },
+      }).success,
+    ).toBe(true);
+    expect(
+      MailSendRequestSchema.safeParse({ ...base, card: { messageId: 'm-1', blockIndex: 0 } })
+        .success,
+    ).toBe(false);
+  });
+
+  it('reads valid send records and ignores malformed ones', () => {
+    expect(
+      readMailSendRecords({
+        [MAIL_SENDS_METADATA_KEY]: {
+          [mailSendRecordKey(1, FINGERPRINT)]: RECORD,
+          broken: { status: 'sent' },
+        },
+      }),
+    ).toEqual([RECORD]);
+    expect(readMailSendRecords(null)).toEqual([]);
+    expect(readMailSendRecords({ [MAIL_SENDS_METADATA_KEY]: [] })).toEqual([]);
+  });
+
+  it('fingerprints the draft as the schema normalizes it', () => {
+    const spaced = MailDraftSchema.parse({ ...DRAFT, subject: '  Lunch\n' });
+    expect(mailDraftFingerprintSource(spaced)).toBe(
+      mailDraftFingerprintSource(MailDraftSchema.parse(DRAFT)),
+    );
+    expect(
+      mailDraftFingerprintSource(MailDraftSchema.parse({ ...DRAFT, body: 'Later?' })),
+    ).not.toBe(mailDraftFingerprintSource(MailDraftSchema.parse(DRAFT)));
+  });
+});
+
+describe('findMailPlaceholder', () => {
+  const blank = { to: '', cc: '', bcc: '', subject: '', body: '' };
+
+  it('finds a fill-in label in To, Subject or body, first field first', () => {
+    expect(findMailPlaceholder({ ...blank, body: 'Thanks,\n[Your name]' })).toEqual({
+      field: 'body',
+      text: '[Your name]',
+      index: 8,
+    });
+    expect(
+      findMailPlaceholder({ ...blank, subject: "Note for [Landlord's name]", body: '[address]' }),
+    ).toMatchObject({ field: 'subject', text: "[Landlord's name]" });
+    expect(findMailPlaceholder({ ...blank, to: ['[Recipient email]'] })).toMatchObject({
+      field: 'to',
+    });
+  });
+
+  it('leaves ordinary bracketed prose alone', () => {
+    expect(
+      findMailPlaceholder({
+        ...blank,
+        body: 'As noted [1], the lease said "teh" [sic]. See [the docs](https://example.test) and [address].',
+      }),
+    ).toBeNull();
+  });
+});

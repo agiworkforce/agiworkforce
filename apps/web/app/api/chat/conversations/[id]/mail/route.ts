@@ -73,8 +73,7 @@ async function handlePost(request: NextRequest, context: RouteContext): Promise<
   if (limited) return limited;
 
   const conversationId = await readConversationId(context);
-  const idempotencyKey = readIdempotencyKey(request);
-  if (!idempotencyKey) {
+  if (!readIdempotencyKey(request)) {
     throw createError
       .validation('An Idempotency-Key header is required to send email.')
       .asUserSafe();
@@ -84,11 +83,17 @@ async function handlePost(request: NextRequest, context: RouteContext): Promise<
 
   const outcome = await sendConversationMail(
     { db, userId, organizationId, conversationId, request },
-    { connectorId: parsed.data.connectorId, draft: parsed.data.draft, idempotencyKey },
+    { connectorId: parsed.data.connectorId, card: parsed.data.card, draft: parsed.data.draft },
   );
   if (outcome.kind === 'refused') {
     return NextResponse.json(
-      { error: { code: outcome.code, message: outcome.message } },
+      {
+        error: {
+          code: outcome.code,
+          message: outcome.message,
+          ...(outcome.sentAt ? { sentAt: outcome.sentAt } : {}),
+        },
+      },
       { status: outcome.status, headers: NO_STORE_HEADERS },
     );
   }
@@ -97,6 +102,7 @@ async function handlePost(request: NextRequest, context: RouteContext): Promise<
       status: 'sent',
       connectorId: outcome.connectorId,
       replayed: outcome.replayed,
+      sentAt: outcome.sentAt,
     } satisfies MailSendResponse,
     { headers: NO_STORE_HEADERS },
   );

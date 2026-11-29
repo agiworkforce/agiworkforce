@@ -612,6 +612,26 @@ describe('MessageBubble', () => {
       );
     });
 
+    it('keeps the video download visible on a device with no hover', () => {
+      render(
+        <MessageBubble
+          message={makeMessage({
+            role: 'assistant',
+            content: '',
+            isStreaming: false,
+            metadata: {
+              toolType: 'video-generation',
+              videoUrl: 'https://cdn.example.com/clip.mp4',
+            },
+          })}
+        />,
+      );
+
+      const download = screen.getByLabelText('Download video');
+      expect(download.className).toContain('[@media(hover:none)]:opacity-100');
+      expect(download.className).toContain('[@media(pointer:coarse)]:h-11');
+    });
+
     it('offers a bounded retry and keeps the download link when the video fails to load', async () => {
       const user = userEvent.setup();
       render(

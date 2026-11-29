@@ -305,6 +305,7 @@ import { answerFormatCardType } from '@agiworkforce/unified-chat/message-format'
 import { MessageFormatCard } from '../cards/MessageFormatCard';
 import { MediaGenerationPlaceholder } from './MediaGenerationPlaceholder';
 import { EditableMessage } from './EditableMessage';
+import { MessageMailSendScope } from '../../hooks/useMailSendCapability';
 import {
   countEditableAssistantFences,
   collectInlineImageSources,
@@ -2841,7 +2842,7 @@ const MessageBubbleComponent = function MessageBubble({
       </div>
     ) : null;
 
-  return (
+  const bubble = (
     <motion.div
       data-role={isUser ? 'user' : 'assistant'}
       data-message-id={message.id}
@@ -3795,7 +3796,8 @@ const MessageBubbleComponent = function MessageBubble({
                       {/* Overlaid top-right rather than in a row below, matching
                           the reference. focus-within keeps it keyboard-reachable,
                           which hover alone would not, and motion-reduce pins it
-                          visible for users who get no transition cue. */}
+                          visible for users who get no transition cue. A touch
+                          device has no hover, so it stays visible there too. */}
                       <a
                         href={message.metadata.videoUrl}
                         download
@@ -3805,7 +3807,8 @@ const MessageBubbleComponent = function MessageBubble({
                           'rounded-full bg-black/55 text-white hover:bg-black/75',
                           'opacity-0 transition-opacity duration-quick',
                           'group-hover:opacity-100 group-focus-within:opacity-100',
-                          'focus-visible:opacity-100 motion-reduce:opacity-100',
+                          'focus-visible:opacity-100 motion-reduce:opacity-100 [@media(hover:none)]:opacity-100',
+                          '[@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11',
                         )}
                       >
                         <Download size={14} aria-hidden="true" />
@@ -4509,6 +4512,13 @@ const MessageBubbleComponent = function MessageBubble({
         {/* closes .message-inner */}
       </div>
     </motion.div>
+  );
+  return isUser ? (
+    bubble
+  ) : (
+    <MessageMailSendScope messageId={message.id} metadata={message.metadata}>
+      {bubble}
+    </MessageMailSendScope>
   );
 };
 
