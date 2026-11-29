@@ -27,7 +27,10 @@ import {
   subscriptionOwnerHandoffConflictMessage,
 } from '@/lib/server/subscription-owner-handoff';
 import {
+  BILLING_PLAN_UNRECOGNIZED_CODE,
+  isFreeBillingPlanTier,
   isPerSeatBillingPlan,
+  parseBillingPlanTier,
   purchasedCreditMetadata,
   topUpChargedCents,
 } from '@agiworkforce/types';
@@ -933,9 +936,16 @@ async function resolveGrandfatheredPlanTier(
         )
       : [];
 
-  const recorded = rows[0]?.plan_tier?.toLowerCase() ?? null;
-  if (!recorded || recorded === 'free') return null;
-  return recorded;
+  const recorded = parseBillingPlanTier(rows[0]?.plan_tier);
+  if (recorded.status === 'unrecognized') {
+    logger.error(
+      { stripeSubId, storedPlanKey: recorded.raw, reconcile: BILLING_PLAN_UNRECOGNIZED_CODE },
+      'Stored plan key is not in the billing catalog; refusing to carry it onto a Stripe update',
+    );
+    return null;
+  }
+  if (recorded.status === 'absent' || isFreeBillingPlanTier(recorded.plan)) return null;
+  return recorded.plan;
 }
 
 export async function updateSubscriptionFromStripeSubscription(

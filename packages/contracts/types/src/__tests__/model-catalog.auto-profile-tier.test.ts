@@ -21,7 +21,7 @@ describe('the Auto alias tier gate', () => {
   });
 
   it('admits every managed plan that pays for it', () => {
-    for (const tier of ['basic', 'hobby', 'pro', 'team', 'max', 'max_15x', 'enterprise']) {
+    for (const tier of ['basic', 'pro', 'team', 'max', 'max_15x', 'team_premium', 'enterprise']) {
       expect(canAccessAutoRoutingProfileForTier(AUTO, tier), tier).toBe(true);
     }
   });
@@ -33,7 +33,9 @@ describe('the Auto alias tier gate', () => {
   });
 
   it('refuses a tier it cannot place, rather than admitting it', () => {
-    expect(canAccessAutoRoutingProfileForTier(AUTO, 'not-a-plan')).toBe(false);
+    expect(() => canAccessAutoRoutingProfileForTier(AUTO, 'not-a-plan')).toThrow(
+      /not in the billing catalog/,
+    );
     expect(canAccessAutoRoutingProfileForTier('not-an-alias', 'max')).toBe(false);
   });
 });

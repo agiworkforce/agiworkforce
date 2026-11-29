@@ -885,7 +885,7 @@ fn parse_tier_str(s: &str) -> Option<UserTier> {
         "basic" => Some(UserTier::Basic),
         "pro" => Some(UserTier::Pro),
         "max" => Some(UserTier::Max),
-        "max_15x" | "max-15x" | "max15x" => Some(UserTier::Max15x),
+        "max_15x" => Some(UserTier::Max15x),
         "team" => Some(UserTier::Team),
         "team_premium" => Some(UserTier::TeamPremium),
         "enterprise" => Some(UserTier::Enterprise),

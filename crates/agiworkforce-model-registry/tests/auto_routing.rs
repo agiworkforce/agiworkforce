@@ -183,7 +183,7 @@ fn clamps_premium_to_free_tier_maximum() {
 /// clamped to its own slots. Both are still clamped to the economy band, which
 /// is the other half of what this pins.
 #[test]
-fn separates_basic_from_free_and_treats_max_aliases_as_max() {
+fn separates_basic_from_free_and_routes_team_premium_as_max() {
     let basic = resolve_auto_route(&request(
         "auto-premium",
         RoutingTaskType::Coding,
@@ -201,7 +201,7 @@ fn separates_basic_from_free_and_treats_max_aliases_as_max() {
     let max_plus = resolve_auto_route(&request(
         "auto-premium",
         RoutingTaskType::Coding,
-        "max_plus",
+        "team_premium",
         TrustMode::ManagedCloud,
     ))
     .expect("generated registry should load");
@@ -213,7 +213,7 @@ fn separates_basic_from_free_and_treats_max_aliases_as_max() {
         panic!("expected Free to select its route");
     };
     let AutoRouteDecision::Selected(max_plus) = max_plus else {
-        panic!("expected Max+ to select its Max route");
+        panic!("expected Team Premium to select its Max route");
     };
     assert_eq!(basic.model_key, slot_model("coding_fast"));
     assert_eq!(free.model_key, slot_model("free_workhorse"));

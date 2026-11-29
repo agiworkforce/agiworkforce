@@ -41,6 +41,22 @@ The catalog is code: `packages/contracts/types/src/billing-catalog.ts`
   `packages/contracts/types/src/billing-price-points.ts`. The amount is never
   restated there; it is read from the catalog.
 
+### Plan keys
+
+The internal ids in the table are the only plan keys, stored and on the wire.
+Every surface reads one through `parseBillingPlanTier` (`billing-catalog.ts`),
+which returns a plan, no plan, or an unrecognised key, and folds no spelling into
+a plan. A trusted read (a stored row, a resolved entitlement, the routing tier)
+uses `requireBillingPlanTier`: no plan is Free, an unrecognised key throws
+`UnrecognizedBillingPlanError` (code `billing_plan_unrecognized`), and
+entitlement resolution logs it with `reconcile: billing_plan_unrecognized`
+instead of serving the account as Free. `normalizeBillingPlanTier` is only for
+input nothing is granted on. Access tier, product tier and routing tier are
+exhaustive `Record<BillingPlanTier, ...>` tables, so a new plan is a compile
+error. Retired spellings (`hobby`, `pro_plus`, `pro+`, `max-15x`, `max15x`,
+`max_20x`) were rewritten in every stored row by migration 0446, and
+`check:retired-plan-keys` fails on one spelled in product code.
+
 ## 2. Entitlement is the plan, never the channel
 
 A customer's managed usage and features come from the plan and the catalog

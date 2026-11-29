@@ -8,7 +8,7 @@ import {
   getNextUpgradeTier,
   isContractPricedPlan,
   isSelfServePaidPlanTier,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import {
   getArtifactRuntimeUsageLimits,
@@ -96,7 +96,7 @@ export function resolveManagedQuotaRecovery(input: {
       ? { action: 'manage_billing', href: TOP_UP_HREF }
       : { action: 'contact_support', href: BLOCK_APPEAL_PATH };
   }
-  const planTier = normalizeBillingPlanTier(input.planTier);
+  const planTier = requireBillingPlanTier(input.planTier);
   if (block.clearedByCredits && input.billedByStripe && isSelfServePaidPlanTier(planTier)) {
     return { action: 'top_up', href: TOP_UP_HREF };
   }

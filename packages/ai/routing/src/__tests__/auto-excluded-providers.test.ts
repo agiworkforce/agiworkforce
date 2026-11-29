@@ -52,7 +52,7 @@ describe('providers excluded from automatic routing', () => {
       'long_context',
       'research',
     ];
-    for (const tier of ['free', 'basic', 'plus', 'pro', 'max', 'enterprise']) {
+    for (const tier of ['free', 'basic', 'team', 'pro', 'max', 'enterprise']) {
       for (const taskType of tasks) {
         const decision = resolveAutoRoute(
           excluded({ taskType, subscriptionTier: tier, selection: 'auto' }),
@@ -126,7 +126,7 @@ describe('transports excluded from routing', () => {
       'agentic',
       'long_context',
     ];
-    for (const tier of ['free', 'basic', 'plus', 'pro', 'max', 'enterprise']) {
+    for (const tier of ['free', 'basic', 'team', 'pro', 'max', 'enterprise']) {
       for (const taskType of tasks) {
         const decision = resolveAutoRoute(
           withoutVendorHosts({ taskType, subscriptionTier: tier, selection: 'auto' }),

@@ -4,7 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   isContractPricedPlan,
   isFreeBillingPlanTier,
-  normalizeBillingPlanTier,
+  requireBillingPlanTier,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { CreditService } from './credit-service';
@@ -64,7 +64,7 @@ function validDate(value: string | Date | null): Date | null {
 }
 
 function holdsRollingGrant(row: SubscriptionPeriodRow): boolean {
-  const tier = normalizeBillingPlanTier(row.plan_tier);
+  const tier = requireBillingPlanTier(row.plan_tier);
   return (
     row.status?.trim().toLowerCase() === 'active' &&
     row.cancel_at_period_end !== true &&

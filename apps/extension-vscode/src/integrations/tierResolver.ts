@@ -4,6 +4,7 @@ import {
   type EffectiveCapabilityDocumentWire,
 } from '@agiworkforce/cloud-contracts';
 import {
+  parseBillingPlanTier,
   resolveCapabilityDocumentDecision,
   type CapabilityDecision,
   type PlatformCapability,
@@ -33,14 +34,11 @@ const VALID_TIERS: ReadonlySet<string> = new Set<UIPlanTier>([
 
 export function coerceTier(raw: string | undefined): Tier | undefined {
   if (raw === undefined) return undefined;
-  const normalized = raw.toLowerCase().replace(/-/g, '_');
-  const remapped =
-    normalized === 'hobby'
-      ? 'basic'
-      : normalized === 'pro+' || normalized === 'pro_plus'
-        ? 'max'
-        : normalized;
-  return VALID_TIERS.has(remapped) ? (remapped as Tier) : undefined;
+  if (raw.trim().toLowerCase() === 'local') return 'local';
+  const parsed = parseBillingPlanTier(raw);
+  return parsed.status === 'plan' && VALID_TIERS.has(parsed.plan)
+    ? (parsed.plan as Tier)
+    : undefined;
 }
 
 const CACHED_TIER_KEY = 'tierStatus.cachedTier';

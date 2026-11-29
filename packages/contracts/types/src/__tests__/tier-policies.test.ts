@@ -222,8 +222,8 @@ describe('getTierPolicy, public getter', () => {
     expect(getTierPolicy('max_15x')).toBe(TIER_POLICIES.max);
   });
 
-  it('falls back to Free when the tier is unknown', () => {
-    expect(getTierPolicy('unknown-tier')).toBe(TIER_POLICIES.free);
+  it('falls back to Free when there is no tier, and refuses one it does not know', () => {
+    expect(() => getTierPolicy('unknown-tier')).toThrow(/not in the billing catalog/);
     expect(getTierPolicy(null)).toBe(TIER_POLICIES.free);
     expect(getTierPolicy(undefined)).toBe(TIER_POLICIES.free);
     expect(getTierPolicy('')).toBe(TIER_POLICIES.free);
@@ -255,8 +255,8 @@ describe('getTierPolicy, public getter', () => {
     });
   });
 
-  it('unknown tier falls back to Free tier shape', () => {
-    expect(getTierPolicy('plus')).toMatchObject<Partial<TierPolicy>>({
+  it('an absent tier gets the Free tier shape', () => {
+    expect(getTierPolicy(undefined)).toMatchObject<Partial<TierPolicy>>({
       tier: 'free',
       tokenCapPerMonth: null,
       allowedSlots: [
@@ -281,10 +281,10 @@ describe('Task #26, TierPolicy declaration consolidation', () => {
     expect(getTierPolicy('pro').allowManualSelection).toBe(true);
   });
 
-  it('keeps Free Auto-only while basic/hobby get the pro policy (2026-07-16 ladder)', () => {
+  it('keeps Free Auto-only while basic gets the pro policy (2026-07-16 ladder)', () => {
     expect(getTierPolicy('free').manualModelSelection).toBe(false);
     expect(getTierPolicy('free').allowManualSelection).toBe(false);
-    for (const alias of ['basic', 'hobby']) {
+    for (const alias of ['basic']) {
       expect(getTierPolicy(alias).tier).toBe('pro');
       expect(getTierPolicy(alias).manualModelSelection).toBe(true);
       expect(getTierPolicy(alias).allowManualSelection).toBe(true);

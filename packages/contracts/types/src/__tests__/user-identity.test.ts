@@ -19,9 +19,10 @@ describe('UI plan identity', () => {
     expect(normalizeUIPlanTier('enterprise', 'free')).toBe('enterprise');
   });
 
-  it('normalizes host and legacy aliases without crossing trust boundaries', () => {
+  it('normalizes the host alias and reads no retired spelling as a plan', () => {
     expect(normalizeUIPlanTier('local-only')).toBe('local');
-    expect(normalizeUIPlanTier('hobby', 'free')).toBe('basic');
+    expect(normalizeUIPlanTier('hobby', 'free')).toBe('free');
+    expect(normalizeUIPlanTier('pro_plus', 'byok')).toBe('byok');
     expect(normalizeUIPlanTier('unknown-managed-tier', 'free')).toBe('free');
     expect(normalizeUIPlanTier(undefined)).toBe('byok');
   });

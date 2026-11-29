@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { normalizeBillingPlanTier } from '@agiworkforce/types';
+import { requireBillingPlanTier } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { getPlanUsageBudgetCents } from '@/lib/server/managed-usage-policy';
 import { resolveManagedUsagePeriod } from '@/lib/server/managed-usage-period';
@@ -78,7 +78,7 @@ export async function provisionSeatMemberCreditAccounts(
 
   let provisioned = 0;
   for (const row of rows) {
-    const orgTier = normalizeBillingPlanTier(row.billing_plan_tier);
+    const orgTier = requireBillingPlanTier(row.billing_plan_tier);
     if (!isSeatBearingBillingPlan(orgTier)) continue;
     const seatTier = seatHolderPlanTier(orgTier, row, input.periodEnd);
     const budgetCents = getPlanUsageBudgetCents(
