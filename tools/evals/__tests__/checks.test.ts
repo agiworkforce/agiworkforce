@@ -25,6 +25,31 @@ describe('exactAnswer', () => {
     expect(passes(money, { text: 'Answer: $1,330.00' })).toBe(false);
   });
 
+  it('reads a number followed by its unit as that number', () => {
+    expect(passes(check, { text: 'Answer: 36 years' })).toBe(true);
+    expect(passes(check, { text: 'Final answer: 36 years old.' })).toBe(true);
+    expect(passes({ kind: 'exactAnswer', expected: '2' }, { text: 'Answer: 2 hours' })).toBe(true);
+  });
+
+  it('still rejects a different number, or the number inside a longer one', () => {
+    for (const text of [
+      'Answer: 12 years',
+      'Answer: 360',
+      'Answer: 360 years',
+      'Answer: 1936',
+      'Answer: 1936 years',
+      'Answer: 3.6 years',
+      'Answer: 36 or 12 years',
+      'Answer: 36 years, 12 months',
+      'Answer: years 36',
+    ]) {
+      expect(passes(check, { text }), text).toBe(false);
+    }
+    expect(passes({ kind: 'exactAnswer', expected: '0.05' }, { text: 'Answer: 5 cents' })).toBe(
+      false,
+    );
+  });
+
   it('compares words case-insensitively without trailing punctuation', () => {
     expect(extractFinalAnswer('**Answer: Thursday.**')).toBe('thursday');
     expect(
