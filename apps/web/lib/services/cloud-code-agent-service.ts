@@ -22,6 +22,7 @@ import {
 } from '@/lib/e2b/session-store';
 import { logger } from '@/lib/logger';
 import type { RoutingTaskType } from '@agiworkforce/routing';
+import { getModelMetadataById } from '@agiworkforce/types';
 import { buildServerProviderAdapter } from './provider-adapter-service';
 import {
   admitManagedCloudRoute,
@@ -1161,12 +1162,21 @@ export async function prepareCloudCodeAgentTurn(
   // model and provider policy, zero data retention, the legal exclusion, a
   // region pin, qualification, the cost guard and the kill switches all bind a
   // Code turn as they bind chat (policy verification W7).
+  // The agent loop sends the canonical model id to the adapter it is given, so
+  // the admitted route must be the one the model's own provider serves: a
+  // gateway route would need its upstream id. When that route is not admitted
+  // the turn is refused, never moved onto another operator.
   const admission = await admitManagedCloudRoute(
     {
       kind: 'background',
       account: { db, userId: owner.userId, organizationId: owner.organizationId },
       planTier: input.planTier,
-      need: { selection: model, taskType: CODE_AGENT_TASK_TYPE, exactSelection: true },
+      need: {
+        selection: model,
+        taskType: CODE_AGENT_TASK_TYPE,
+        exactSelection: true,
+        provider: getModelMetadataById(model)?.provider ?? model,
+      },
     },
     policySource,
   );

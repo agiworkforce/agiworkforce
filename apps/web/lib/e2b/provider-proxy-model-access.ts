@@ -5,11 +5,10 @@ import {
   type ManagedCloudPolicySource,
 } from '@/lib/server/managed-cloud-routing/admission';
 import { productionPolicySource } from '@/lib/server/managed-cloud-routing/policy-source';
-import { managedRouteIdForHop } from '@/lib/server/managed-cloud-routing/routing-request';
 import { evaluateModelAccessForOrganization } from '@/lib/services/model-policy-gate';
 
 export const PROVIDER_PROXY_MODEL_NOT_IN_PLAN_CODE = 'provider_proxy_model_not_in_plan';
-const PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE = 'policy_unavailable';
+export const PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE = 'policy_unavailable';
 const PROVIDER_PROXY_NO_ROUTE_CODE = 'explicit_route_ineligible';
 
 export type ProviderProxyModelAccess =
@@ -61,14 +60,17 @@ export async function evaluateProviderProxyModelAccess(
     code: PROVIDER_PROXY_NO_ROUTE_CODE,
     message: `${input.requestedModel} is not available through this provider for your workspace. Choose another model for this agent.`,
   };
-  const routeId = managedRouteIdForHop({ modelKey: input.model, provider: input.providerId });
-  if (!routeId) return unavailable;
   const admission = await admitManagedCloudRoute(
     {
       kind: 'background',
       account: { db: null, userId: input.userId, organizationId: input.organizationId },
       planTier: input.planTier,
-      need: { selection: input.model, taskType: 'coding', exactSelection: true, routeId },
+      need: {
+        selection: input.model,
+        taskType: 'coding',
+        exactSelection: true,
+        provider: input.providerId,
+      },
     },
     policySource,
   );
