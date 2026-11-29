@@ -39,7 +39,7 @@ export function reserveImageSearchCharge(
 ): Promise<SearchChargeReservationOutcome> {
   if (billing.freeTrial) {
     return Promise.resolve<SearchChargeReservationOutcome>(
-      billing.freeTrial.hold(imageSearchMicrousdPerCall())
+      billing.freeTrial.hold(imageSearchMicrousdPerCall(), 'image')
         ? { outcome: 'admitted', admission: INCLUDED_SEARCH_ADMISSION }
         : {
             outcome: 'refused',

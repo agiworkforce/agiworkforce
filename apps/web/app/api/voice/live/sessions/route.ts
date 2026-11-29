@@ -107,6 +107,7 @@ import {
   grantFreeVoiceSeconds,
   settleFreeVoiceSeconds,
 } from '@/lib/voice/free-voice-allowance';
+import { assertFreeVoiceAdmitted } from '@/lib/voice/free-voice-program';
 import {
   assessVoiceBudget,
   VOICE_INITIAL_BLOCK,
@@ -454,6 +455,7 @@ async function handleCreateLiveSession(request: NextRequest) {
           'Expired voice sessions could not be settled before the allowance was read',
         );
       });
+      await assertFreeVoiceAdmitted(scoped.db, { userId, provider });
       const grant = await grantFreeVoiceSeconds({
         db: scoped.db,
         userId,

@@ -66,6 +66,7 @@ import {
   grantFreeVoiceSeconds,
   settleFreeVoiceSeconds,
 } from '@/lib/voice/free-voice-allowance';
+import { assertFreeVoiceAdmitted } from '@/lib/voice/free-voice-program';
 import {
   buildManagedComputeAccessGateResponse,
   evaluateManagedComputeSubscriptionAccess,
@@ -633,6 +634,10 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
           { event: 'voice_session_expiry_failed', error, userId },
           'Expired voice sessions could not be settled before the allowance was read',
         );
+      });
+      await assertFreeVoiceAdmitted(scoped.db, {
+        userId,
+        provider: String(selectedModel.provider),
       });
       const grant = await grantFreeVoiceSeconds({
         db: scoped.db,

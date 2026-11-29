@@ -117,7 +117,7 @@ describe('reservePlacesSearchCharge', () => {
       }),
     ).resolves.toEqual({ outcome: 'admitted', admission: INCLUDED_SEARCH_ADMISSION });
 
-    expect(spend.hold).toHaveBeenCalledWith(PUBLISHED_MICROUSD_PER_CALL);
+    expect(spend.hold).toHaveBeenCalledWith(PUBLISHED_MICROUSD_PER_CALL, 'places');
     expect(reserveSearchCharge).not.toHaveBeenCalled();
   });
 
