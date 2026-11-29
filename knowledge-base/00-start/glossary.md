@@ -85,7 +85,7 @@ One tier type, `BillingPlanTier`, names every plan (T/billing-catalog.ts:5-15). 
 | `local-only` | Local | "Local Mode" (catalog); "Local-only" (pricing page) | Free of charge; no plan credits; no managed cloud use | T/billing-catalog.ts:167; I/pricing.json:3 |
 | `byok` | BYOK | "Local Mode + BYOK" (catalog); "BYOK" (pricing page) | Free of charge; the user's own provider key pays the provider | T/billing-catalog.ts:173; I/pricing.json:4 |
 | `free` | Free | "Free" | Entry Cloud plan with a managed allowance | T/billing-catalog.ts:179; I/pricing.json:2 |
-| `basic` | Basic | "Basic" | First paid plan (catalog price 7 USD a month) | T/billing-catalog.ts:185 |
+| `basic` | Basic | "Basic" | First paid plan (catalog price 8 USD a month) | T/billing-catalog.ts:185 |
 | `pro` | Premium | "Premium" | Renamed label; the id still says `pro` (catalog price 20 USD a month) | T/billing-catalog.ts:191; I/pricing.json:5 |
 | `max` | Max | "Max" | 100 USD a month in the catalog | T/billing-catalog.ts:197; I/pricing.json:26 |
 | `max_15x` | Ultra | "Ultra" | Top individual plan, 200 USD a month in the catalog; the id carries the old multiplier name | T/billing-catalog.ts:203 |

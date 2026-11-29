@@ -236,12 +236,11 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `packages/contracts/types/src/__tests__/managed-usage-limits.test.ts`: Plan economics ceiling, Free window numbers, same table for versions 1 to 4, Ultra no session cap, '5x' and '10x weekly' copy, baselines (test titles read)
-- `packages/contracts/types/src/__tests__/billing-revenue.test.ts`: Revenue scaling; contents not read
+- `packages/contracts/types/src/__tests__/billing-revenue.test.ts`: Payment-cost policy and channel sellability (channel scaling retired 2026-11-28)
 - `apps/web/lib/server/managed-usage-policy.test.ts`: Server policy caps; contents not read
-- `apps/web/lib/server/__tests__/managed-usage-policy.revenue.test.ts`: Revenue-scaled caps; contents not read
+- `apps/web/lib/server/__tests__/managed-usage-policy.entitlement.test.ts`: Caps are the catalog entitlement on every channel
 - `apps/web/lib/services/managed-usage-request-service.test.ts`: Reservation and refusals; contents not read
 - `apps/web/features/settings/sections/__tests__/UsageSection.test.tsx`: Usage section; contents not read
-- `apps/web/features/billing/lib/__tests__/plan-display-revenue.test.ts`: Plan display with revenue context; contents not read
 - `apps/cli/src/plans.rs`: Credits per window and Ultra no 5-hour limit (lines 418-437)
 - `apps/web/app/pricing/__tests__/free-plan-allowance-locale-claims.test.ts`: Free allowance claims in locales; contents not read
 

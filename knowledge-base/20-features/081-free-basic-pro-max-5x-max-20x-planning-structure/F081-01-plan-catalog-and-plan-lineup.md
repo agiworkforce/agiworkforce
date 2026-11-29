@@ -110,7 +110,7 @@ From reading the code. Not a test result.
 
 **Working in the code**
 
-- Catalog defines 10 tiers with labels and prices: Free $0; Basic $7; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)
+- Catalog defines 10 tiers with labels and prices: Free $0; Basic $8; Premium $20; Max $100; Ultra $200 (INR 399/1999/9999/19999); Team $25 per seat monthly or $240 yearly; Team Premium $125 monthly or $1200 yearly; Enterprise contract-priced (packages/contracts/types/src/billing-catalog.ts:166-232)
 - Individual plans have a monthly price only; only seat plans have a yearly price (billing-catalog.ts:166-232; doc: docs/decisions/2026-09-27-founder-decisions.md D-2026-09-27-01)
 - Catalog version is 4 (packages/contracts/types/src/billing-plan-catalog.ts:18). Checkout puts it in session metadata (apps/web/app/api/checkout/route.ts:463); the webhook stores it at purchase and keeps it on renewal while the price is unchanged (apps/web/app/api/stripe-webhook/lib/db.ts:811,1117,1348); column added by migration 0300 (apps/web/db/neon/0300_plan_catalog_version.sql:26)
 - Unknown or old tier spellings: hobby reads as Basic, pro_plus as Max, anything else as Free for display and entitlement (billing-catalog.ts:1029-1043)
@@ -271,7 +271,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Open /pricing as a signed-out visitor
   2. Read each individual card price and label
   3. Compare with run of the CLI plans command and VS Code Compare Plans
-  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($7, $20, $100, $200); CLI and VS Code list the same labels in the same order
+  - Expected: Labels read Free, Basic, Premium, Max, Ultra; web prices equal the catalog ($8, $20, $100, $200); CLI and VS Code list the same labels in the same order
 - **Catalog version stamped**
   1. Complete a test-mode Premium checkout on a non-production deployment
   2. Read subscriptions.plan_catalog_version for the user

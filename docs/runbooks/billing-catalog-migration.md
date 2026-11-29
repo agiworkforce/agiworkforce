@@ -1,0 +1,130 @@
+# Billing catalog migration: regional prices to the global USD catalog
+
+Status: Current
+Owner: Founder + platform lead
+Last updated: 2026-11-29
+
+The one-time move from price-id environment variables and regional prices to the
+lookup-keyed global USD catalog (`docs/decisions/2026-11-28-global-usd-catalog.md`,
+`docs/architecture/billing-and-pricing.md`). Stripe and Vercel steps are run by
+the founder or the lead; nothing here is run by an agent. Identifiers below were
+read from the account on 2026-11-28 (account `acct_1SgweG0zEfO6BZMh`, US, default
+USD); re-read them with `--dry-run` before acting.
+
+## 1. Order of operations
+
+Safe before a deploy, because the running code ignores lookup keys and metadata
+and the account default tax behaviour (`inferred_by_currency`) already treats an
+unspecified USD price as exclusive:
+
+1. Test mode: `STRIPE_SECRET_KEY=<test key> pnpm billing:stripe-sync --dry-run`,
+   review, then run without `--dry-run`. Run `--dry-run` again: it must plan nothing.
+2. Live mode: the same with the live key and `--live`. This creates one price
+   (Basic $8), sets `agi_*` lookup keys and `tax_behavior=exclusive` on seven
+   existing USD prices, and stamps `agi_plan` / `agi_interval` on every price of
+   the six plan products. It archives nothing and renames nothing unless asked.
+3. Optional, any time after step 2: `--rename-products` renames the product
+   display names "Pro" to "Premium" and "Max 20x" to "Ultra" (ids unchanged;
+   the new name appears on future invoices and receipts).
+4. Stripe Dashboard: Settings, Adaptive Pricing: turn it on for Checkout in test
+   and live mode (the session also requests it).
+
+Only together with the deploy of this code:
+
+5. Deploy. The new code finds prices by lookup key; the old `STRIPE_PRICE_*`
+   variables are ignored, and boot warns that they are still set.
+6. Verify: `/api/health` billing healthy; `/api/pricing/localized` returns USD
+   entries with `checkoutReady: true`; a test-mode checkout with
+   `customer_email=test+location_IN@example.com` (and `_GB`, `_DE`, `_JP`, `_CA`,
+   `_AU`) shows the local currency and tax; the webhook provisions it.
+
+After verification only:
+
+7. Remove the retired variables from Vercel Preview and Production (list in §3).
+8. Optional: `--archive-retired` archives the retired prices no live subscription
+   uses. Never delete a price or product.
+
+Checkout stays disabled (`STRIPE_CHECKOUT_ENABLED=false`) throughout; opening it
+is a separate launch decision.
+
+## 2. Price identifiers (live)
+
+Current catalog after step 2. Product ids are kept.
+
+| Lookup key                 | Plan         | Price                                     | Product               |
+| -------------------------- | ------------ | ----------------------------------------- | --------------------- |
+| `agi_basic_monthly`        | Basic        | new, $8/month, created by the sync script | `prod_V5wvoibDpZ3zlJ` |
+| `agi_premium_monthly`      | Premium      | `price_1U5l270zEfO6BZMhjM6Nlfc8` ($20)    | `prod_V5wv2PZG40JjUr` |
+| `agi_max_monthly`          | Max          | `price_1U5l2A0zEfO6BZMhpPOPj4Hw` ($100)   | `prod_V5wwg7hOuselQR` |
+| `agi_ultra_monthly`        | Ultra        | `price_1U5l2G0zEfO6BZMhoxBPOIJK` ($200)   | `prod_V5ww4C2wFkTlxG` |
+| `agi_team_monthly`         | Team         | `price_1U5l2N0zEfO6BZMhfM8jWhsG` ($25)    | `prod_V5wwlOG1Q8j0yX` |
+| `agi_team_yearly`          | Team         | `price_1U5l2N0zEfO6BZMhU0yEntYu` ($240)   | `prod_V5wwlOG1Q8j0yX` |
+| `agi_team_premium_monthly` | Team Premium | `price_1UOOgK0zEfO6BZMhIGPThDe6` ($125)   | `prod_VPD61HbOi1lVDF` |
+| `agi_team_premium_yearly`  | Team Premium | `price_1UOOgL0zEfO6BZMhBDdXBP6J` ($1,200) | `prod_VPD61HbOi1lVDF` |
+
+Historical prices, kept resolvable by their `agi_plan` / `agi_interval` metadata:
+
+| Price                            | Was                            | Old lookup key        | Resolves to     |
+| -------------------------------- | ------------------------------ | --------------------- | --------------- |
+| `price_1U5l230zEfO6BZMhf7dQvc9Y` | Basic $7/month                 | `basic_monthly_usd`   | basic monthly   |
+| `price_1U5l230zEfO6BZMh1CkO4IWU` | Basic ₹399/month, GST included | none                  | basic monthly   |
+| `price_1UPdyq0zEfO6BZMhQ8OWJS9U` | Premium ₹1,999/month           | `pro_monthly_inr`     | pro monthly     |
+| `price_1U5l270zEfO6BZMhYYS5Rz6H` | Premium $200/year (archived)   | `pro_annual`          | pro yearly      |
+| `price_1UPdyr0zEfO6BZMh3G2GUTYf` | Max ₹9,999/month               | `max_monthly_inr`     | max monthly     |
+| `price_1UPdys0zEfO6BZMhKDZTJjcs` | Ultra ₹19,999/month            | `max_20x_monthly_inr` | max_15x monthly |
+| `price_1UPdys0zEfO6BZMhOrBZ4x8X` | Team ₹2,499/month              | `team_monthly_inr`    | team monthly    |
+| `price_1UPdyt0zEfO6BZMhJ1flU3EJ` | Team ₹23,988/year              | `team_annual_inr`     | team yearly     |
+| `price_1U5l2N0zEfO6BZMhME8IMLbs` | Team ₹1,999/month (archived)   | none                  | team monthly    |
+
+The old keys `pro_monthly`, `max_monthly`, `max_20x_monthly`, `team_monthly`,
+`team_annual`, `team_premium_monthly` and `team_premium_annual` are replaced on
+their prices by the `agi_*` keys. Nothing in the application ever read a lookup
+key before this change, so no webhook or report depends on the old keys.
+
+Not touched: the archived Hobby, Pro and Max products (`prod_TeFM...`) and their
+prices. They were never in the price variables; a webhook on one of them resolves
+from the stored subscription row, as before. Test mode has the same shape; its
+Ultra price carries `max_15x_monthly`, and its Enterprise and "Unmapped rehearsal
+product" prices are left alone.
+
+Promotion codes and coupons (5 active live codes, the $200 repeating and $20 once
+coupons) are not changed. They apply to whichever price a checkout uses; review
+the $200 repeating coupon as a margin exposure before launch.
+
+## 3. Environment variables
+
+Retired; nothing reads them. Remove from Vercel after step 6:
+
+`STRIPE_PRICE_BASIC_MONTHLY_USD`, `STRIPE_PRICE_BASIC_MONTHLY_INR`,
+`STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_MONTHLY_INR`,
+`STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_MAX_MONTHLY`,
+`STRIPE_PRICE_MAX_MONTHLY_INR`, `STRIPE_PRICE_MAX_20X_MONTHLY`,
+`STRIPE_PRICE_MAX_20X_MONTHLY_INR`, `STRIPE_PRICE_TEAM_MONTHLY_USD`,
+`STRIPE_PRICE_TEAM_MONTHLY_INR`, `STRIPE_PRICE_TEAM_YEARLY_USD`,
+`STRIPE_PRICE_TEAM_YEARLY_INR`, `STRIPE_PRICE_TEAM_PREMIUM_MONTHLY_USD`,
+`STRIPE_PRICE_TEAM_PREMIUM_YEARLY_USD`, `STRIPE_PRICE_ENTERPRISE_MONTHLY`,
+`STRIPE_PRICE_ENTERPRISE_YEARLY`, `PRICE_ID_OVERRIDES`
+(`RETIRED_BILLING_ENV_VARS` in `apps/web/lib/validate-env.ts`).
+
+Replacement: none. Prices are found by lookup key with the existing
+`STRIPE_SECRET_KEY`, which also keeps test and live apart. Unchanged:
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`,
+`STRIPE_CHECKOUT_ENABLED`, `NEXT_PUBLIC_CHECKOUT_ENABLED`, `STRIPE_PRODUCT_ENTERPRISE`.
+
+## 4. Rollback
+
+The migration deletes nothing, so every step reverses without losing a
+subscription, payment or credit.
+
+- **Code.** Redeploy the previous production deployment (`docs/runbooks/release-rollback.md`).
+  It reads the `STRIPE_PRICE_*` variables, which is why they stay until step 7.
+  If step 7 already ran, restore them from the values recorded before removal.
+  The previous code still sees the reused prices under the same ids; only the
+  new $8 Basic price is unknown to it, and Basic checkout is closed either way.
+- **Stripe catalog.** Nothing needs reverting for the old code. To undo by hand:
+  restore an old lookup key with `transfer_lookup_key`; metadata is inert;
+  `tax_behavior=exclusive` cannot be set back to unspecified, and with the
+  account's `inferred_by_currency` default it charges the same.
+- **Archived prices.** Unarchive with `active=true`.
+- **Ledger and credits.** Untouched by this migration; the catalog version 4
+  allowance table stays for subscriptions sold under it.

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder, recorded by the billing program
-Last updated: 2026-10-25
+Last updated: 2026-11-29
 
 The founder's billing decisions of 2026-09-27, in the shape of
 `2026-09-15-founder-decisions.md`.
@@ -49,7 +49,9 @@ The founder's billing decisions of 2026-09-27, in the shape of
     the plan is sold with (`apps/web/lib/validations/checkout.ts`);
   - `STRIPE_PRICE_PRO_YEARLY` is no longer required or sold; it stays optional
     so renewals of existing yearly Pro subscriptions still resolve to Pro
-    (`apps/web/lib/price-tier-mapping.ts`);
+    (`apps/web/lib/price-tier-mapping.ts`; since 2026-11-28 the price resolves
+    through its `agi_plan` metadata and the variable is retired, see
+    `2026-11-28-global-usd-catalog.md`);
   - `assertUpgradeBillingInterval` lets a yearly subscriber upgrade onto a plan
     that is sold monthly only, and the preview clamps what is due today at zero
     and shows the rest as credit (`apps/web/lib/server/stripe-plan-change.ts`,
