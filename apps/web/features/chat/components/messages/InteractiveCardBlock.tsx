@@ -33,7 +33,9 @@ import { useAnswerUiFollowUp } from './cards/answer-ui/answer-ui-follow-up';
 import { ClarifyCard, type ClarifyCardContext } from './cards/ClarifyCard';
 import { CurrencyCard } from './cards/CurrencyCard';
 import { ImageToolCard } from './cards/ImageToolCard';
-import { ItineraryCardLazy, MapSearchCardLazy, PlacesMapCardLazy } from './cards/LazyMapCards';
+import { ItineraryCard } from './cards/ItineraryCard';
+import { MapSearchCardLazy } from './cards/LazyMapCards';
+import { PlacesCard } from './cards/PlacesCard';
 import { McpAppCard } from './cards/McpAppCard';
 import { ProductComparisonCard } from './cards/ProductComparisonCard';
 import { QuizCard } from './cards/QuizCard';
@@ -71,11 +73,11 @@ const WEB_CARD_REGISTRY: WebCardRegistry = {
     <ClarifyCard card={card} body={body} ctx={ctx as ClarifyCardContext} />
   ),
   'image.v1': ({ body }) => <ImageToolCard body={body} />,
-  'itinerary.v1': ({ body }) => <ItineraryCardLazy body={body} />,
+  'itinerary.v1': ({ body }) => <ItineraryCard body={body} />,
   'map-search.v1': ({ body, ctx }) => <MapSearchCardLazy body={body} ctx={ctx} />,
   'mcp-app.v1': ({ body }) => <McpAppCard body={body} />,
   'places.v1': ({ body, ctx }) => (
-    <PlacesMapCardLazy body={body} assistantText={(ctx as WebCardContext).assistantText} />
+    <PlacesCard body={body} assistantText={(ctx as WebCardContext).assistantText} />
   ),
   'product-comparison.v1': ({ body }) => <ProductComparisonCard body={body} />,
   'quiz.v1': ({ body }) => <QuizCard body={body} />,

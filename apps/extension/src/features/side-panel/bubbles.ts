@@ -245,7 +245,7 @@ function interactiveCardRegistry(
   return {
     'clarify.v1': ({ card, body, ctx }) => buildClarifyCard(card, body, ctx),
     'image.v1': ({ card, body }) => buildImageCard(card, body, access),
-    'itinerary.v1': ({ body }) => buildItineraryCard(body, access),
+    'itinerary.v1': ({ body }) => buildItineraryCard(body),
     'map-search.v1': ({ body, ctx }) => buildMapSearchCard(body, ctx, access),
     'product-comparison.v1': ({ body }) => buildProductComparisonCard(body),
   };

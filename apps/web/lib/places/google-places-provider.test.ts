@@ -53,7 +53,7 @@ describe('createGooglePlacesProvider', () => {
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
     expect(outcome.billableCalls).toBe(1);
-    expect(outcome.attribution).toBe('Powered by Google');
+    expect(outcome.attribution).toBe('Google Maps');
     expect(outcome.places).toHaveLength(2);
 
     const [first, second] = outcome.places;
@@ -68,14 +68,16 @@ describe('createGooglePlacesProvider', () => {
       openNow: true,
       phone: '(415) 926-5019',
       website: 'https://www.saintfrankcoffee.com/',
-      latitude: 37.7975,
-      longitude: -122.4223,
     });
+    expect(first).not.toHaveProperty('latitude');
+    expect(first).not.toHaveProperty('longitude');
     expect(first?.hours).toEqual(['Monday: 7:00 AM - 6:00 PM', 'Tuesday: 7:00 AM - 6:00 PM']);
     expect(first?.photos?.[0]).toMatchObject({
       reference: 'places/ChIJ_recorded_saint_frank/photos/recorded-photo-1',
       widthPx: 4032,
       attribution: 'A Google User',
+      authorUrl: 'https://www.google.com/maps/contrib/1/reviews',
+      sourceUrl: 'https://www.google.com/maps/place/?photo=recorded-photo-1',
     });
     expect(second).toMatchObject({ openNow: false, priceLevel: 'inexpensive', reviewCount: 76 });
     expect(second?.hours).toBeUndefined();

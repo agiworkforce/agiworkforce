@@ -14,13 +14,13 @@ import {
   PLACES_SEARCH_QUERY_MAX_LENGTH,
   isValidIanaTimeZone,
   itineraryPlaceNotice,
+  placeIdentityLabel,
   type InteractiveCard,
   type ItineraryCardBody,
   type ItineraryRoute,
   type ItineraryStop,
   type ItineraryTravelMode,
   type PlaceIdentity,
-  type PlaceRecord,
 } from '@agiworkforce/types';
 
 import {
@@ -108,7 +108,7 @@ export function itineraryToolDefinition() {
     function: {
       name: ITINERARY_TOOL_NAME,
       description:
-        'Show a trip plan as an itinerary card: the stops in visiting order, grouped by day, numbered on a map with a route between them the user can open in Google Maps when places can be looked up. Use it when the user asks for an itinerary, a trip of one or more days, a day trip, a walking tour or a plan for visiting a place. Give every stop as a real venue, landmark or address, not an activity, with the town or city to search in, a short start time such as 9:00 or Morning, and one line on why to go. For a plan of several days, give every stop its day label and keep the days in order. Do not use it for a single place or for recommendations that have no order.',
+        'Show a trip plan as an itinerary card: the stops in visiting order, grouped by day, numbered in a list with a route between them the user can open in Google Maps when places can be looked up. Use it when the user asks for an itinerary, a trip of one or more days, a day trip, a walking tour or a plan for visiting a place. Give every stop as a real venue, landmark or address, not an activity, with the town or city to search in, a short start time such as 9:00 or Morning, and one line on why to go. For a plan of several days, give every stop its day label and keep the days in order. Do not use it for a single place or for recommendations that have no order.',
       parameters: {
         type: 'object',
         properties: {
@@ -238,10 +238,9 @@ function lookupKey(stop: ItineraryInput['stops'][number]): string {
   return `${stop.placeQuery.toLowerCase()}\u0000${stop.localityHint.toLowerCase()}`;
 }
 
-function located(
-  place: PlaceRecord,
-): place is PlaceRecord & { latitude: number; longitude: number } {
-  return typeof place.latitude === 'number' && typeof place.longitude === 'number';
+/** The plan's own words for a stop, which a link and a stored card can keep after the provider's name is gone. */
+function lookupText(lookup: Lookup): string {
+  return (lookup.near ? `${lookup.query}, ${lookup.near}` : lookup.query).slice(0, 300);
 }
 
 function toIdentity(
@@ -250,15 +249,14 @@ function toIdentity(
   resolvedAt: string,
 ): PlaceIdentity {
   if (!outcome.ok) return { status: 'unresolved', query: lookup.query, reason: 'provider_error' };
-  const place = outcome.places.find(located);
+  const place = outcome.places[0];
   if (!place) return { status: 'unresolved', query: lookup.query, reason: 'no_match' };
   const displayName = place.name.slice(0, PLACE_NAME_MAX_LENGTH);
   return {
     status: 'resolved',
     provider: outcome.providerId,
     providerPlaceId: place.placeId,
-    lat: place.latitude,
-    lng: place.longitude,
+    query: lookupText(lookup),
     displayName,
     formattedAddress: (place.address ?? displayName).slice(0, PLACE_ADDRESS_MAX_LENGTH),
     resolvedAt,
@@ -336,7 +334,7 @@ async function searchLookup(
 
 function routeEndpoint(place: ResolvedPlace): { point: string; placeId: string | null } {
   return {
-    point: `${place.lat},${place.lng}`,
+    point: place.query ?? placeIdentityLabel(place),
     placeId: place.provider === GOOGLE_PLACES_PROVIDER_ID ? place.providerPlaceId : null,
   };
 }
@@ -412,8 +410,7 @@ function mostCommon(values: readonly string[]): string | undefined {
 }
 
 function placeLabel(place: PlaceIdentity | undefined): string {
-  if (!place) return '';
-  return place.status === 'resolved' ? place.displayName : place.query;
+  return place ? placeIdentityLabel(place, '') : '';
 }
 
 function isResolved(place: PlaceIdentity | undefined): place is ResolvedPlace {
@@ -464,7 +461,7 @@ function modelSummary(body: ItineraryCardBody, lookedUp: boolean): string {
     const when = stopWhen(stop);
     const prefix = when ? `${when}, ` : '';
     if (isResolved(place))
-      return `${stop.pin}. ${prefix}${place.displayName}, ${place.formattedAddress}`;
+      return `${stop.pin}. ${prefix}${place.displayName ?? placeLabel(place)}, ${place.formattedAddress ?? ''}`;
     const note = unresolvedNote(place);
     return note
       ? `${stop.pin}. ${prefix}${note}: "${placeLabel(place)}"`
@@ -480,7 +477,7 @@ function modelSummary(body: ItineraryCardBody, lookedUp: boolean): string {
     ].join('\n');
   }
   return [
-    `Rendered an itinerary card titled "${body.title}" above your reply, with each stop numbered on a map. The user can already see it.`,
+    `Rendered an itinerary card titled "${body.title}" above your reply, with each stop numbered, a route link and the address of each stop. The user can already see it.`,
     ...lines,
     routeLine(body.route),
     'Follow it with a short note on how the plan fits together, practical tips and the sources for anything you checked. Do not repeat the stop list, the addresses or the route links. Name any stop that was not found or could not be looked up, and suggest an alternative.',

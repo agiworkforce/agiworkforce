@@ -32,8 +32,9 @@ export function openNowLabel(openNow: boolean | undefined): string | null {
 }
 
 export function placeMarkerName(place: PlacesCardPlace): string {
+  const name = place.name ?? 'Place';
   const rating = ratingLabel(place.rating);
-  return rating === null ? place.name : `${place.name}, rated ${rating} out of 5`;
+  return rating === null ? name : `${name}, rated ${rating} out of 5`;
 }
 
 export function placeSummaryLine(place: PlacesCardPlace): string {
