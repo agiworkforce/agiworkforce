@@ -59,10 +59,8 @@ export const KNOWN_UNADMITTED = Object.freeze({
     'Video generation; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01 (policy plan phase 3).',
   'apps/web/lib/services/model-rollout/semantic-response-assessment-service.ts':
     'Response-budget decision call; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01.',
-  'apps/web/lib/services/cloud-code-agent-service.ts':
-    'Cloud Code agent; owed admission under policy plan phase 1f.',
   'apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.ts':
-    'Code session provider proxy; owed admission under policy plan phase 1f.',
+    'Reads the managed key for the session provider; every metered call is admitted on that route by evaluateProviderProxyModelAccess before it is forwarded.',
 });
 
 function withoutImports(code) {

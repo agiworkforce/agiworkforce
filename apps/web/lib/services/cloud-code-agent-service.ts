@@ -21,7 +21,14 @@ import {
   type E2BSessionScope,
 } from '@/lib/e2b/session-store';
 import { logger } from '@/lib/logger';
-import { buildServerProviderAdapter, resolveProviderFromModel } from './provider-adapter-service';
+import type { RoutingTaskType } from '@agiworkforce/routing';
+import { buildServerProviderAdapter } from './provider-adapter-service';
+import {
+  admitManagedCloudRoute,
+  type ManagedCloudPolicySource,
+  type ManagedCloudRefused,
+} from '@/lib/server/managed-cloud-routing/admission';
+import { productionPolicySource } from '@/lib/server/managed-cloud-routing/policy-source';
 import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
 import {
   MODEL_MAY_TRAIN_MESSAGE,
@@ -1102,8 +1109,29 @@ export class CloudCodeModelMayTrainError extends Error {
  * transport choice can be made between the two without this file having to know
  * a transport exists.
  */
+/** A Code turn edits and runs code, so its route must carry the coding task's harness features. */
+const CODE_AGENT_TASK_TYPE: RoutingTaskType = 'coding';
+
+/**
+ * Why a Code turn's model was refused, as the error the turn route already
+ * knows how to answer.
+ */
+function codeModelRefusal(model: string, refusal: ManagedCloudRefused): Error {
+  if (refusal.reason === 'no_training_route') return new CloudCodeModelMayTrainError();
+  if (refusal.reason === 'policy_unreadable') {
+    return new CloudCodeUnavailableError(
+      'Model availability could not be confirmed. Try again in a moment.',
+    );
+  }
+  return new CloudCodeValidationError(
+    `${model} is not available for this Code session under your plan and workspace rules. Choose another model.`,
+    refusal.code ?? 'no_route',
+  );
+}
+
 export async function prepareCloudCodeAgentTurn(
   input: StartCloudCodeAgentTurnInput,
+  policySource: ManagedCloudPolicySource = productionPolicySource,
 ): Promise<PreparedCloudCodeAgentTurn> {
   const { db, owner, sessionId, goal, model, idempotencyKey } = input;
 
@@ -1129,7 +1157,21 @@ export async function prepareCloudCodeAgentTurn(
     );
   }
 
-  const provider = resolveProviderFromModel(model);
+  // The model runs on the route managed admission chooses for it: workspace
+  // model and provider policy, zero data retention, the legal exclusion, a
+  // region pin, qualification, the cost guard and the kill switches all bind a
+  // Code turn as they bind chat (policy verification W7).
+  const admission = await admitManagedCloudRoute(
+    {
+      kind: 'background',
+      account: { db, userId: owner.userId, organizationId: owner.organizationId },
+      planTier: input.planTier,
+      need: { selection: model, taskType: CODE_AGENT_TASK_TYPE, exactSelection: true },
+    },
+    policySource,
+  );
+  if (admission.status === 'refused') throw codeModelRefusal(model, admission);
+  const provider = admission.dispatchProvider;
   if (
     !(modelKeepsInputsOutOfTraining(model) && providerKeepsInputsOutOfTraining(provider)) &&
     (await sideCallTrainingOptOut(db, owner.userId))

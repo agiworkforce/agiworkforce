@@ -53,6 +53,12 @@ export interface ManagedCloudNeed {
   requiredCapabilities?: readonly IntrinsicCapability[];
   /** The selection is a pinned model: refuse rather than fall back to Auto. */
   exactSelection?: boolean;
+  /**
+   * The one route the call must use, for a caller whose transport is already
+   * fixed (the Code session provider proxy). Refused, never swapped, when that
+   * route is not admitted.
+   */
+  routeId?: string;
   /** The content itself must stay off providers that may train (Google user data, health). */
   keepOutOfTraining?: boolean;
   requestId?: string;
@@ -252,6 +258,7 @@ export async function managedCloudRoutingRequest(
       residencyRegion: policy.residencyRegion,
       noTrainingOnly,
       switchedOff: killSwitches.switchedOff,
+      ...(need.routeId ? { requiredRouteId: need.routeId } : {}),
     }),
     ...(call.kind === 'utility' && policy.usOnly
       ? { excludedProviders: US_ONLY_EXCLUDED_PROVIDERS }

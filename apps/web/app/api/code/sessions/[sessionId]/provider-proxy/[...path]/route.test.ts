@@ -995,11 +995,14 @@ describe('provider proxy, a model outside the plan or the workspace policy', () 
     const response = await POST(req, context);
 
     expect(response.status).toBe(403);
+    // The user names the account whose own rules (training, retention) apply;
+    // the organization whose policy binds is still the session owner's.
     expect(modelAccess.evaluate).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: 'org-owner', db: { query: mockDbQuery } }),
-    );
-    expect(modelAccess.evaluate).not.toHaveBeenCalledWith(
-      expect.objectContaining({ userId: expect.anything() }),
+      expect.objectContaining({
+        organizationId: 'org-owner',
+        userId: expect.any(String),
+        db: { query: mockDbQuery },
+      }),
     );
     expect(fetchMock).not.toHaveBeenCalled();
 
