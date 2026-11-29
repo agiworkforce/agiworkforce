@@ -1348,6 +1348,11 @@ export function ComposerFooter({
     requestedEffort: thinkingEffort,
   });
   const isAlwaysOn = thinkingPolicy.alwaysOn;
+  // The global default starts as Off, so a fresh picker on an always-on model
+  // would claim an Off nobody asked for. Only an Off chosen in this chat, on a
+  // model that could take it, is one the model refuses.
+  const offRefusedInThisChat =
+    thinkingPolicy.offUnsupported && conversationThinking?.enabled === false;
   const { allowed: effortChips, gated: gatedEffortChips } =
     knownTier === null
       ? { allowed: reasoning.supportedEfforts ?? [], gated: [] as Effort[] }
@@ -2049,7 +2054,7 @@ export function ComposerFooter({
                   </div>
                 )}
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {thinkingPolicy.offUnsupported
+                  {offRefusedInThisChat
                     ? "Off is not supported by this model. Using the model's default."
                     : isAlwaysOn
                       ? 'Always on for this model'

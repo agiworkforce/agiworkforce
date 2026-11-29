@@ -458,6 +458,7 @@ import { takeStagedLibraryAttachments } from '@features/library/lib/library-chat
 import {
   useMediaGeneration,
   cancelImageGenerations,
+  IMAGE_CONTENT_POLICY_CODE,
   IMAGE_GENERATION_CANCELLED_CODE,
   MediaGenerationApiError,
   type GeneratedImageResult,
@@ -469,12 +470,14 @@ import { classifyTaskLocally, requestsSeparateImageResources } from '@agiworkfor
 import { routeVisualRequest } from '@features/chat/components/artifacts/structuredVisualArtifact';
 import { explicitlyRequestsArtifact } from '@features/chat/lib/visual-intent';
 import {
+  IMAGE_MODEL_AUTOMATIC,
   IMAGE_MODELS,
   resolveImageGenerationRequestOptions,
   type ImageAspectRatio,
   type ImageEditRequest,
   type ImageRevisionRequest,
 } from '../lib/imageGenerationOptions';
+import { changesImageInConversation } from '../lib/imageEditIntent';
 import { resolveMediaPaywallSlot, runMediaPaywallRecovery } from '../lib/mediaPaywallRecovery';
 import { normalizeRequiredTier, paywallRecoveryLabel } from '../components/InlinePaywallCard';
 import { useDocumentTitleSync } from '../components/DocumentTitleSync';
@@ -3216,16 +3219,26 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       }
       const keepsPicture = accountWideBlock && Boolean(previousMetadata?.imageUrl);
       const storedPaywall = keepsPicture ? null : paywall;
+      // A policy refusal is the assistant's answer, not a failed job: it reads as
+      // a plain reply with no image card and no Try again, as the leaders show it.
+      const refused = apiError?.code === IMAGE_CONTENT_POLICY_CODE;
       const content =
-        storedPaywall || keepsPicture ? '' : cancelled ? raw : `Image generation failed: ${raw}`;
+        storedPaywall || keepsPicture
+          ? ''
+          : cancelled || refused
+            ? raw
+            : `Image generation failed: ${raw}`;
       const metadata: MessageMetadata = {
         ...imageGenerationFailureMetadata(previousMetadata, {
           ...(storedPaywall ? { paywall: storedPaywall } : {}),
           ...(apiError?.resetAt ? { retryAt: apiError.resetAt } : {}),
           ...(apiError?.jobId ? { jobId: apiError.jobId } : {}),
         }),
+        ...(refused ? { toolType: undefined } : {}),
         errorCode:
-          storedPaywall || keepsPicture || cancelled ? undefined : IMAGE_GENERATION_FAILED_CODE,
+          storedPaywall || keepsPicture || cancelled || refused
+            ? undefined
+            : IMAGE_GENERATION_FAILED_CODE,
       };
       updateMessage(
         msgId,
@@ -4602,15 +4615,18 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         } else if (
           !requestsSeparateImageResources(content) &&
           !conversationHoldsLocalTurns(displayedMessages) &&
+          !changesImageInConversation(content, displayedMessages) &&
           (getProviderModeForModel(targetModelId) === 'ManagedGateway' ||
             getProviderModeForModel(targetModelId) === 'ManagedNative') &&
-          !freeQuotaSelection(targetModelId)
+          !freeQuotaSelection(targetModelId) &&
+          IMAGE_MODELS.length > 0
         ) {
-          const defaultImageModel = IMAGE_MODELS[0];
-          if (defaultImageModel) {
-            handleGenerateImage(content, { aspectRatio: 'auto', modelId: defaultImageModel.id });
-            return;
-          }
+          // No model is named: the server runs the account's Settings choice,
+          // otherwise Automatic. An edit of a picture already in this chat is
+          // not intercepted: the chat turn's edit tool sends that picture as
+          // the source, where this text-to-image path would redraw it.
+          handleGenerateImage(content, { aspectRatio: 'auto', modelId: IMAGE_MODEL_AUTOMATIC });
+          return;
         }
       }
 

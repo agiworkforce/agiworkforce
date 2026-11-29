@@ -31,6 +31,7 @@ import {
 } from '@shared/config/llm';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
+import { MediaModelPreferenceRow } from '@/features/settings/components/MediaModelPreferenceRow';
 import {
   PreferenceSyncNotice,
   SETTINGS_SELECT_CLASS,
@@ -299,6 +300,11 @@ export function GeneralSection() {
 
           {/* Default model */}
           <DefaultModelRow />
+
+          <MediaModelPreferenceRow media="image" />
+          <MediaModelPreferenceRow media="video" />
+
+          <ShowModelNameRow />
 
           {/* Reasoning effort */}
           <ReasoningEffortRow />
@@ -592,6 +598,24 @@ function SendWithEnterRow() {
         checked={sendWithEnter}
         aria-label="Send with Enter"
         onCheckedChange={setSendWithEnter}
+      />
+    </SettingsPreferenceRow>
+  );
+}
+
+function ShowModelNameRow() {
+  const show = useSettingsStore((state) => state.showModelName);
+  const setShow = useSettingsStore((state) => state.setShowModelName);
+
+  return (
+    <SettingsPreferenceRow
+      label="Show model name under responses"
+      hint="Off hides the model line. It stays in the reply's menu, and notices about a change still show."
+    >
+      <Switch
+        checked={show}
+        aria-label="Show model name under responses"
+        onCheckedChange={setShow}
       />
     </SettingsPreferenceRow>
   );

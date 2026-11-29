@@ -12,12 +12,15 @@ import {
   billingPlanCapabilityUpgradeMessage,
   billingPlanCapabilityWireTiers,
   canUseBillingPlanCapability,
+  imageQualityForRequest,
   isFlagshipModel,
+  isImageRequestOffered,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey, type ManagedMediaSurface } from '@agiworkforce/utils';
 import { aiGeneratedHeaders, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
 import { logger } from '@/lib/logger';
 import {
+  inspectImageBytes,
   matchDenylistedUpload,
   moderateManagedPrompt,
   moderateUploadedImage,
@@ -26,6 +29,7 @@ import {
   PLATFORM_POLICY_REFUSAL,
   UPLOADED_IMAGE_REFUSAL,
 } from '@/lib/moderation';
+import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
 import { recordMediaSafety } from '@/lib/observability/media-telemetry';
 import { annotateActiveSpan } from '@/lib/observability/span';
 import { isImageStorageConfigured } from '@/lib/server/media-storage';
@@ -59,7 +63,6 @@ import {
 import { editMaskProblem } from './edit-mask';
 import {
   estimateImageCostMicrousd,
-  getDefaultProvider,
   IMAGE_ASPECT_RATIOS_BY_API,
   isProviderAvailable,
   maxImagesPerRequest,
@@ -67,6 +70,7 @@ import {
   resolveImageProviderFromCatalogModel,
   editImagesSha256,
   resolveImageRefBytes,
+  aspectRatioFromPrompt,
   resolveProviderImageAspectRatio,
   sha256HexFromBytes,
   type ImageProvider,
@@ -79,6 +83,8 @@ import {
   type ImageJobInlineEdit,
 } from './image-job-executor';
 import { scheduleImageGenerationJobDrive } from './image-job-drive-queue';
+import { resolveImageModelChoice } from './image-model-choice';
+import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
 
 export interface ImageGenerationResponse {
   success: boolean;
@@ -93,6 +99,8 @@ export interface ImageGenerationResponse {
   provenance?: AiGeneratedProvenance[];
   job_id?: string;
   retryable?: boolean;
+  /** One line when the saved image model could not run and Automatic was used. */
+  model_notice?: string;
 }
 
 const MINOR_SEXUALIZED_RULE_ID = 'managed-image.minor-sexualized';
@@ -147,6 +155,11 @@ export interface ManagedImageGenerationInput {
   idempotencyKey: string | null;
   modelPolicyRefusal: (model: ManagedImageModelAsk) => Promise<NextResponse | null>;
   assertCapabilityOpen?: (plan: string) => Promise<void>;
+  /**
+   * The requester's own words when a chat model wrote the prompt. The request
+   * classifier reads them with the prompt so a rephrasing cannot launder it.
+   */
+  moderationContext?: readonly string[];
 }
 
 export async function generateManagedImage(
@@ -215,6 +228,9 @@ export async function generateManagedImage(
   }
 
   const validationResult = ManagedMediaImageGenerationRequestSchema.safeParse(body);
+  // The schema defaults `size`, so whether the caller chose one is read from the raw body.
+  const sizeWasSent =
+    typeof body === 'object' && body !== null && 'size' in (body as Record<string, unknown>);
   if (!validationResult.success) {
     return NextResponse.json(
       {
@@ -245,6 +261,7 @@ export async function generateManagedImage(
     size,
     style,
     quality,
+    complexity,
     n,
     negative_prompt,
     operation,
@@ -333,6 +350,8 @@ export async function generateManagedImage(
   }
 
   let provider: ImageProvider;
+  let chosenModelId: string | undefined = requestedModel;
+  let modelNotice: string | undefined;
   try {
     const selectedProvider = requestedProvider ?? catalogProvider;
     if (selectedProvider) {
@@ -353,7 +372,18 @@ export async function generateManagedImage(
       }
       provider = selectedProvider;
     } else {
-      provider = getDefaultProvider();
+      const preferenceDb = (await input.scope()).db;
+      const savedModelId = (await resolveUserMediaModelPreferences(preferenceDb, userId))
+        .imageModel;
+      const choice = resolveImageModelChoice({
+        savedModelId,
+        needsEdit: operation !== 'generate',
+        trainingOptOut: savedModelId ? await sideCallTrainingOptOut(preferenceDb, userId) : false,
+      });
+      if (!choice.ok) throw new Error('No image generation provider is configured');
+      provider = choice.provider;
+      chosenModelId = choice.model.id;
+      modelNotice = choice.notice;
     }
   } catch {
     return NextResponse.json(
@@ -371,7 +401,7 @@ export async function generateManagedImage(
     );
   }
 
-  const catalogModel = resolveImageCatalogModel(provider, requestedModel);
+  const catalogModel = resolveImageCatalogModel(provider, chosenModelId);
 
   // The workspace model policy, checked on the RESOLVED catalog model rather
   // than on what was requested, a provider default must not be a way past a
@@ -466,7 +496,7 @@ export async function generateManagedImage(
 
   const providerAspectRatio = resolveProviderImageAspectRatio(
     catalogModel,
-    requestedAspectRatio,
+    requestedAspectRatio ?? (sizeWasSent ? undefined : aspectRatioFromPrompt(catalogModel, prompt)),
     size,
   );
   if (!providerAspectRatio) {
@@ -682,6 +712,71 @@ export async function generateManagedImage(
     );
   }
 
+  // A quality above hd and the complexity setting are the Image API's, and a model offers them
+  // only when its catalog declaration does: each has a published cost bound, so the reservation
+  // below can hold its worst case. Anything else is refused before it can cost anything.
+  if (quality === 'xhigh' || quality === 'max' || complexity !== undefined) {
+    const offered =
+      provider === 'openai' &&
+      catalogModel.imageGeneration !== undefined &&
+      isImageRequestOffered(catalogModel, {
+        quality: imageQualityForRequest(catalogModel, quality),
+        ...(complexity === undefined ? {} : { complexity }),
+      });
+    if (!offered) {
+      return NextResponse.json(
+        {
+          error: {
+            message: `${catalogModel.name} does not offer quality ${quality}${
+              complexity === undefined ? '' : ` with complexity ${complexity}`
+            }.`,
+            type: 'invalid_request_error',
+            code: 'unsupported_image_option',
+            param: complexity === undefined ? 'quality' : 'complexity',
+          },
+        },
+        { status: 422, headers },
+      );
+    }
+  }
+
+  // The semantic half of the safety floor, after every cheap refusal and before
+  // the reservation and any image provider call: a refused request is never
+  // charged and never reaches an image model. It fails closed.
+  const screened = await screenImageRequest({
+    userId,
+    db: (await input.scope()).db,
+    prompt,
+    negativePrompt: negative_prompt,
+    context: input.moderationContext,
+    images: inlineEdit
+      ? [inlineEdit.sourceBytes, ...(inlineEdit.referenceBytes ?? [])].map((bytes) => {
+          const verdict = inspectImageBytes(bytes);
+          return { bytes, mimeType: verdict.format ?? 'application/octet-stream' };
+        })
+      : undefined,
+    operation,
+    preferProvider: provider,
+  });
+  if (!screened.allowed) {
+    recordMediaSafety({
+      media: 'image',
+      decision: 'blocked',
+      reason: screened.reason === 'policy' ? 'prompt_moderation' : 'moderation_unavailable',
+    });
+    return NextResponse.json(
+      {
+        error: {
+          message: screened.refusal,
+          type: screened.reason === 'policy' ? 'invalid_request_error' : 'server_error',
+          code:
+            screened.reason === 'policy' ? 'content_policy_violation' : 'content_check_unavailable',
+        },
+      },
+      { status: screened.reason === 'policy' ? 422 : 503, headers },
+    );
+  }
+
   annotateActiveSpan({ 'media.provider': provider, 'media.model': catalogModel.id });
 
   // An edit can carry a source image and references, so the reservation prices the most it may hold.
@@ -763,6 +858,7 @@ export async function generateManagedImage(
   const plan: ImageGenerationPlan = {
     aspectRatio: providerAspectRatio,
     quality,
+    ...(complexity ? { complexity } : {}),
     legacySize: size,
     transparentBackground: transparent_background,
     ...(style ? { style } : {}),
@@ -864,6 +960,7 @@ export async function generateManagedImage(
     return NextResponse.json(
       {
         ...publicImageJobSnapshot(job, []),
+        ...(modelNotice ? { model_notice: modelNotice } : {}),
         status: 'queued' as const,
         latency_ms: Date.now() - startTime,
       },
@@ -951,6 +1048,7 @@ export async function generateManagedImage(
       persisted: storageConfigured,
       provenance: outcome.provenance,
       job_id: outcome.job.id,
+      ...(modelNotice ? { model_notice: modelNotice } : {}),
     },
     {
       headers: {

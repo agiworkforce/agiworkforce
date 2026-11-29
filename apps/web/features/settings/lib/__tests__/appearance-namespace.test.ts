@@ -20,6 +20,7 @@ const WEB_DEFAULTS: AppearanceSettings = {
   codeTheme: 'github',
   sendWithEnter: true,
   followUpSuggestionsEnabled: true,
+  showModelName: false,
   followUpBehavior: 'queue',
   dictationEnabled: true,
   voiceSpeed: 'normal',
@@ -76,6 +77,7 @@ describe('the appearance namespace web and mobile share', () => {
       codeTheme: 'catppuccin',
       sendWithEnter: false,
       followUpSuggestionsEnabled: false,
+      showModelName: true,
       followUpBehavior: 'steer',
       dictationEnabled: false,
       voiceSpeed: 'fast',
@@ -140,5 +142,24 @@ describe('the language namespace', () => {
     expect(readStoredLocale({ locale: 7 }, ['en', 'fr'])).toBeNull();
     expect(readStoredLocale({}, ['en', 'fr'])).toBeNull();
     expect(readStoredLocale(null, ['en', 'fr'])).toBeNull();
+  });
+
+  it('carries "show model name under responses" as one boolean, hidden unless the account set it', () => {
+    expect(toAppearanceNamespace(WEB_DEFAULTS).showModelName).toBe(false);
+    expect(toAppearanceNamespace({ ...WEB_DEFAULTS, showModelName: true }).showModelName).toBe(
+      true,
+    );
+    expect(fromAppearanceNamespace({ showModelName: true })).toEqual({ showModelName: true });
+    expect(fromAppearanceNamespace({ showModelName: 'yes' })).toEqual({});
+    expect(fromAppearanceNamespace({})).toEqual({});
+  });
+
+  it('sends only the changed key, so a write never replaces what another surface stored', () => {
+    const stored = toAppearanceNamespace(WEB_DEFAULTS);
+    const delta = appearanceDelta(
+      stored,
+      toAppearanceNamespace({ ...WEB_DEFAULTS, showModelName: true }),
+    );
+    expect(delta).toEqual({ showModelName: true });
   });
 });

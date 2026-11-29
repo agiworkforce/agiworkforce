@@ -85,6 +85,9 @@ vi.mock('@/lib/hooks/useTTS', async (importOriginal) => ({
 vi.mock('@/features/settings/components/CustomCommandsSettings', () => ({
   CustomCommandsSettings: () => null,
 }));
+vi.mock('@/features/settings/components/MediaModelPreferenceRow', () => ({
+  MediaModelPreferenceRow: () => null,
+}));
 vi.mock('@/features/chat/components/dialogs/KeyboardShortcutsDialog', () => ({
   KeyboardShortcutsDialog: () => null,
 }));

@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { ImageGenerationCard, ShareModal, imageDownloadFilename } from './ImageGenerationCard';
 import { IMAGE_MODELS, resolveImageGenerationRequestOptions } from '../lib/imageGenerationOptions';
+
+beforeEach(() => {
+  useSettingsStore.setState({ showModelName: true });
+});
 
 const { admissionFor, toastError } = vi.hoisted(() => ({
   admissionFor: vi.fn(),
@@ -284,6 +289,24 @@ describe('ImageGenerationCard model disclosure', () => {
     );
 
     expect(screen.getByText(`Generating with ${OPENAI_IMAGE_MODEL_LABEL}`)).toBeVisible();
+  });
+
+  it('leaves the model off the finished image caption by default and keeps it in the menu', () => {
+    useSettingsStore.setState({ showModelName: false });
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/original"
+        isGenerating={false}
+        prompt="Draw a star"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+      />,
+    );
+
+    expect(screen.queryByText(/Generated with/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByTestId('image-model-details')).toHaveTextContent(
+      `Made with ${OPENAI_IMAGE_MODEL_LABEL}`,
+    );
   });
 
   it('names the catalog model on the finished image card', () => {
@@ -699,5 +722,33 @@ describe('ImageGenerationCard load failure', () => {
     fireEvent.error(container.querySelector('img') as HTMLImageElement);
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.getByRole('button', { name: 'More actions' })).toBeVisible();
+  });
+});
+
+describe('ImageGenerationCard lightbox', () => {
+  it('opens the finished image full size with Edit and Download, as the leaders do', async () => {
+    const onRegenerate = vi.fn().mockResolvedValue('/api/files/generated');
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/generated"
+        isGenerating={false}
+        prompt="A red fox reading a book"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+        onRegenerate={onRegenerate}
+      />,
+    );
+    const image = screen.getByAltText('A red fox reading a book');
+    fireEvent.load(image);
+
+    expect(screen.getByRole('button', { name: 'Open image' }).className).toContain(
+      'conic-gradient',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open image' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Image preview' });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download image' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit image' }));
+    expect(screen.queryByRole('dialog', { name: 'Image preview' })).toBeNull();
   });
 });
