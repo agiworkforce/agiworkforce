@@ -2310,6 +2310,24 @@ export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro
   return deriveMinimumRequiredTier(canonicalModelId);
 }
 
+/**
+ * The one definition of a flagship model: a model whose plan floor is Max.
+ *
+ * Read through `tierAllowedModels.flagship_additions` for the families the
+ * catalog names and through the price-derived floor for a chat model it names
+ * nowhere. Every surface that meters the flagship weekly share asks this and
+ * nothing else, so a model cannot be gated as a Max model in the picker and
+ * metered as an ordinary one on the turn.
+ *
+ * Deliberately not a routing-slot test: a model sits in several slots and a
+ * slot lookup returns only the first, which silently missed the very models
+ * the share exists for.
+ */
+export function isFlagshipModel(modelId: string | null | undefined): boolean {
+  if (!modelId) return false;
+  return getMinimumRequiredTier(modelId) === 'max';
+}
+
 export function canAccessModelForSubscriptionTier(
   modelId: string,
   subscriptionTier: string,

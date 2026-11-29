@@ -66,8 +66,6 @@ export * from './reasoning-settings';
 
 export * from './provider-offering-label';
 
-export * from './flagship-routing';
-
 export * from './harness-protocol';
 
 import modelsCatalogJson from './models.json' with { type: 'json' };
