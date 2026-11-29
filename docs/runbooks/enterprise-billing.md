@@ -229,7 +229,7 @@ day while the contract sits at `past_due_60` or later, throttled by
 
 Separately from the collection stages, every Enterprise organization's managed
 usage is held to a ceiling at reservation time
-(`apps/web/db/neon/0437_organization_spend_ceiling_admission.sql`). The
+(`apps/web/db/neon/0436_organization_spend_ceiling_admission.sql`). The
 reservation and each provider step take the organization's lock and are
 admitted only while the calendar month's settled usage plus every member's
 in-flight holds plus the new estimate stays within the ceiling, on any device

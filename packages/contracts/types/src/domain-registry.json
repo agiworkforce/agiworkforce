@@ -200,6 +200,8 @@
         "infrastructure_vendor_bills",
         "managed_usage_request_extensions",
         "managed_usage_requests",
+        "organization_spend_ceiling_alerts",
+        "organization_spend_policy",
         "organization_usage_ledger",
         "provider_cost_events",
         "provider_cost_reconciliation_days",

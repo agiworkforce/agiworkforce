@@ -51,5 +51,10 @@
       "why": "how the Slack app behaves in one channel (off, answer only, or start tasks), set by the person who installed it and read for every message in that channel"
     }
   },
-  "unscopedTables": []
+  "unscopedTables": [
+    {
+      "table": "organization_spend_policy",
+      "why": "one platform-wide row (singleton) of operator defaults for organization spend ceilings: per-seat default and activation ceilings, overdue suspension days and alert thresholds. No account, organization, workspace or surface sets it; a contract ceiling on the organization overrides the default"
+    }
+  ]
 }

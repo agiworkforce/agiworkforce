@@ -233,6 +233,9 @@
     "organization_service_principals": {
       "updatedAt": "disabled_at"
     },
+    "organization_spend_ceiling_alerts": {
+      "updatedAt": "notified_at"
+    },
     "plugin_installations": {
       "createdAt": "installed_at"
     },
@@ -342,6 +345,13 @@
       "standIn": "expires_at",
       "why": "the share row records only when the link dies, never who the link was meant for.",
       "fix": "add visibility alongside the token and have the share route read it, as published_artifacts does."
+    },
+    {
+      "table": "organization_spend_policy",
+      "role": "createdAt",
+      "standIn": "updated_at",
+      "why": "a single platform-wide operator policy row, seeded by its migration (0436); when it began is the migration that created it.",
+      "fix": "add created_at if the policy ever gains more than the one seeded row."
     }
   ],
   "shareTokenColumn": "token",
