@@ -12,6 +12,8 @@ import {
   billingPlanCapabilityUpgradeMessage,
   billingPlanCapabilityWireTiers,
   canUseBillingPlanCapability,
+  imageQualityForRequest,
+  isImageRequestOffered,
 } from '@agiworkforce/types';
 import { parseManagedMediaIdempotencyKey, type ManagedMediaSurface } from '@agiworkforce/utils';
 import { aiGeneratedHeaders, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
@@ -244,6 +246,7 @@ export async function generateManagedImage(
     size,
     style,
     quality,
+    complexity,
     n,
     negative_prompt,
     operation,
@@ -681,6 +684,34 @@ export async function generateManagedImage(
     );
   }
 
+  // A quality above hd and the complexity setting are the Image API's, and a model offers them
+  // only when its catalog declaration does: each has a published cost bound, so the reservation
+  // below can hold its worst case. Anything else is refused before it can cost anything.
+  if (quality === 'xhigh' || quality === 'max' || complexity !== undefined) {
+    const offered =
+      provider === 'openai' &&
+      catalogModel.imageGeneration !== undefined &&
+      isImageRequestOffered(catalogModel, {
+        quality: imageQualityForRequest(catalogModel, quality),
+        ...(complexity === undefined ? {} : { complexity }),
+      });
+    if (!offered) {
+      return NextResponse.json(
+        {
+          error: {
+            message: `${catalogModel.name} does not offer quality ${quality}${
+              complexity === undefined ? '' : ` with complexity ${complexity}`
+            }.`,
+            type: 'invalid_request_error',
+            code: 'unsupported_image_option',
+            param: complexity === undefined ? 'quality' : 'complexity',
+          },
+        },
+        { status: 422, headers },
+      );
+    }
+  }
+
   annotateActiveSpan({ 'media.provider': provider, 'media.model': catalogModel.id });
 
   // An edit can carry a source image and references, so the reservation prices the most it may hold.
@@ -762,6 +793,7 @@ export async function generateManagedImage(
   const plan: ImageGenerationPlan = {
     aspectRatio: providerAspectRatio,
     quality,
+    ...(complexity ? { complexity } : {}),
     legacySize: size,
     transparentBackground: transparent_background,
     ...(style ? { style } : {}),

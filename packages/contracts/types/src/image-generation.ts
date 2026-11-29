@@ -71,6 +71,7 @@ export interface ImageGenerationMetadata {
     sizes: readonly string[];
     quality: readonly string[];
     qualityByRequest: Readonly<Record<string, string>>;
+    complexity: readonly string[];
     background: readonly string[];
     outputFormats: readonly string[];
     maxN: number;
@@ -180,17 +181,17 @@ export function buildOpenAIImageRequestFields(
   const format = options.outputFormat;
   if (options.size !== undefined) {
     if (options.size !== 'auto') checkSize(model, path, options.size, pathDeclaration.sizes);
-    fields.size = options.size;
+    fields['size'] = options.size;
   }
   if (options.quality !== undefined) {
     if (!pathDeclaration.quality.includes(options.quality)) {
       refuse(model, path, `quality ${options.quality} is not supported`);
     }
-    fields.quality = options.quality;
+    fields['quality'] = options.quality;
   }
   const n = options.n ?? 1;
   if (!Number.isInteger(n) || n < 1) refuse(model, path, 'n must be a positive integer');
-  if (options.n !== undefined) fields.n = n;
+  if (options.n !== undefined) fields['n'] = n;
   if (options.background !== undefined) {
     if (!pathDeclaration.background.includes(options.background)) {
       refuse(model, path, `background ${options.background} is not supported`);
@@ -201,13 +202,13 @@ export function buildOpenAIImageRequestFields(
     ) {
       refuse(model, path, 'a transparent background needs png or webp output');
     }
-    fields.background = options.background;
+    fields['background'] = options.background;
   }
   if (format !== undefined) {
     if (!pathDeclaration.outputFormats.includes(format)) {
       refuse(model, path, `output format ${format} is not supported`);
     }
-    fields.output_format = format;
+    fields['output_format'] = format;
   }
   if (options.outputCompression !== undefined) {
     if (
@@ -217,13 +218,13 @@ export function buildOpenAIImageRequestFields(
     ) {
       refuse(model, path, 'output_compression is 0 to 100 and only for jpeg or webp');
     }
-    fields.output_compression = options.outputCompression;
+    fields['output_compression'] = options.outputCompression;
   }
   if (options.complexity !== undefined) {
     if (!pathDeclaration.complexity?.levels.includes(options.complexity)) {
       refuse(model, path, `complexity ${options.complexity} is not supported`);
     }
-    fields.complexity = options.complexity;
+    fields['complexity'] = options.complexity;
   }
   if (format === 'svg') {
     const svg = pathDeclaration.svg;
@@ -257,15 +258,16 @@ export function buildOpenAIImageRequestFields(
     ) {
       refuse(model, path, 'frame_duration_ms is outside the documented range');
     }
-    if (options.frameCount !== undefined) fields.frame_count = options.frameCount;
-    if (options.frameDurationMs !== undefined) fields.frame_duration_ms = options.frameDurationMs;
+    if (options.frameCount !== undefined) fields['frame_count'] = options.frameCount;
+    if (options.frameDurationMs !== undefined)
+      fields['frame_duration_ms'] = options.frameDurationMs;
   }
   if (options.partialImages !== undefined) {
     const partial = pathDeclaration.partialImages;
     if (!partial || !within(options.partialImages, partial.min, partial.max)) {
       refuse(model, path, 'partial_images is not supported or is out of range');
     }
-    fields.partial_images = options.partialImages;
+    fields['partial_images'] = options.partialImages;
   }
   if (options.mask === true && !pathDeclaration.mask) {
     refuse(model, path, 'a mask applies to edits only');
@@ -288,6 +290,7 @@ export function isImageRequestOffered(
     background?: string;
     outputFormat?: string;
     n?: number;
+    complexity?: string;
   },
 ): boolean {
   const offers = declaration(model).agiOffers;
@@ -296,18 +299,21 @@ export function isImageRequestOffered(
     (options.quality === undefined || offers.quality.includes(options.quality)) &&
     (options.background === undefined || offers.background.includes(options.background)) &&
     (options.outputFormat === undefined || offers.outputFormats.includes(options.outputFormat)) &&
-    (options.n === undefined || options.n <= offers.maxN)
+    (options.n === undefined || options.n <= offers.maxN) &&
+    (options.complexity === undefined || offers.complexity.includes(options.complexity))
   );
 }
 
-/** Maps a request's `standard` or `hd` to the provider's quality value. */
+/** Maps a request's quality (`standard`, `hd`, `xhigh` or `max`) to the provider's quality value. */
 export function imageQualityForRequest(
   model: ImageModelLike,
   requested: string | undefined,
 ): string {
   const offers = declaration(model).agiOffers;
   return (
-    offers.qualityByRequest[requested ?? 'standard'] ?? offers.qualityByRequest.standard ?? 'medium'
+    offers.qualityByRequest[requested ?? 'standard'] ??
+    offers.qualityByRequest['standard'] ??
+    'medium'
   );
 }
 

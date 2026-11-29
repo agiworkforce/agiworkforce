@@ -652,6 +652,7 @@ async function executeImageGenerationJobAttempt(input: {
       prompt: job.prompt,
       aspectRatio: job.plan.aspectRatio,
       quality: job.plan.quality,
+      ...(job.plan.complexity ? { complexity: job.plan.complexity } : {}),
       style: job.plan.style,
       negativePrompt: job.plan.negativePrompt,
       n: job.imageCount,
