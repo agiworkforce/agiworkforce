@@ -139,7 +139,16 @@ const IMAGE_GENERATION_TIMEOUT_MESSAGE =
 export const IMAGE_GENERATION_CANCELLED_CODE = 'image_generation_cancelled';
 /** The server's code for a request the image safety floor refused. */
 export const IMAGE_CONTENT_POLICY_CODE = 'content_policy_violation';
-const IMAGE_GENERATION_CANCELLED_MESSAGE = 'You stopped this image.';
+const IMAGE_GENERATION_CANCELLED_MESSAGE = 'You stopped this image. Nothing was charged.';
+/**
+ * The cancel route's policy: an attempt already inside its provider call keeps
+ * running, because neither image provider can recall a call it has started,
+ * and it is delivered and charged rather than paid for and thrown away.
+ */
+const IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE =
+  'This image was already being made when you stopped it, so it will finish, be charged and appear in your Library.';
+const IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE =
+  'You stopped this image. If it had already started, it may still finish and be charged; check your Library.';
 export const IMAGE_JOB_IN_PROGRESS_CODE = 'image_job_in_progress';
 const IMAGE_JOB_IN_PROGRESS_MESSAGE = 'This image is still being generated. Try again in a moment.';
 const IMAGE_CANCEL_ATTEMPTS = 5;
@@ -152,26 +161,58 @@ interface ActiveImageGeneration {
   idempotencyKey: string;
   cancelled: boolean;
   requestStarted: boolean;
+  /** The job's state once the server answered the cancel, or null if it never did. */
+  cancelOutcome?: Promise<string | null>;
 }
 
 const activeImageGenerations = new Map<string, ActiveImageGeneration>();
 
-async function requestImageJobCancellation(
+type CancelAnswer = { settled: boolean; status: string | null };
+
+async function sendImageJobCancellation(
   idempotencyKey: string,
   authority: RequestAuthority,
-): Promise<void> {
-  for (let attempt = 0; attempt < IMAGE_CANCEL_ATTEMPTS; attempt += 1) {
-    if (!authority.isCurrent()) return;
-    const response = await authority
-      .fetch('/api/media/image/cancel', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idempotency_key: idempotencyKey }),
-      })
-      .catch(() => null);
-    if (response && response.status !== 404) return;
-    await new Promise((resolve) => setTimeout(resolve, IMAGE_CANCEL_RETRY_MS));
+): Promise<CancelAnswer> {
+  if (!authority.isCurrent()) return { settled: true, status: null };
+  const response = await authority
+    .fetch('/api/media/image/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idempotency_key: idempotencyKey }),
+    })
+    .catch(() => null);
+  if (!response || response.status === 404) return { settled: false, status: null };
+  if (!response.ok) return { settled: true, status: null };
+  const body = (await response.json().catch(() => null)) as { status?: unknown } | null;
+  return { settled: true, status: typeof body?.status === 'string' ? body.status : null };
+}
+
+/**
+ * Asks the server to cancel, retrying while the job is not yet visible. The
+ * returned promise is the first answer only, so the transcript can say what
+ * the cancel did without waiting out the retries.
+ */
+function requestImageJobCancellation(
+  idempotencyKey: string,
+  authority: RequestAuthority,
+): Promise<string | null> {
+  const first = sendImageJobCancellation(idempotencyKey, authority);
+  void first.then(async (answer) => {
+    if (answer.settled) return;
+    for (let attempt = 1; attempt < IMAGE_CANCEL_ATTEMPTS; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, IMAGE_CANCEL_RETRY_MS));
+      if ((await sendImageJobCancellation(idempotencyKey, authority)).settled) return;
+    }
+  });
+  return first.then((answer) => answer.status);
+}
+
+function cancelledImageMessage(outcome: string | null, requestStarted: boolean): string {
+  if (!requestStarted || outcome === 'canceled') return IMAGE_GENERATION_CANCELLED_MESSAGE;
+  if (outcome === 'processing' || outcome === 'queued' || outcome === 'completed') {
+    return IMAGE_GENERATION_CANCEL_TOO_LATE_MESSAGE;
   }
+  return IMAGE_GENERATION_CANCEL_UNCONFIRMED_MESSAGE;
 }
 
 export function cancelImageGenerations(scope: string): boolean {
@@ -181,7 +222,10 @@ export function cancelImageGenerations(scope: string): boolean {
     generation.cancelled = true;
     generation.controller.abort();
     if (generation.requestStarted) {
-      void requestImageJobCancellation(generation.idempotencyKey, generation.authority);
+      generation.cancelOutcome = requestImageJobCancellation(
+        generation.idempotencyKey,
+        generation.authority,
+      );
     }
     cancelled = true;
   }
@@ -551,10 +595,13 @@ export function useMediaGeneration() {
         return result;
       } catch (err) {
         authority.assertCurrent();
+        const cancelOutcome = active.cancelled ? await (active.cancelOutcome ?? null) : null;
+        authority.assertCurrent();
         const error = active.cancelled
-          ? new MediaGenerationApiError(IMAGE_GENERATION_CANCELLED_MESSAGE, {
-              code: IMAGE_GENERATION_CANCELLED_CODE,
-            })
+          ? new MediaGenerationApiError(
+              cancelledImageMessage(cancelOutcome, active.requestStarted),
+              { code: IMAGE_GENERATION_CANCELLED_CODE },
+            )
           : isAbortError(err)
             ? new MediaGenerationApiError(IMAGE_GENERATION_TIMEOUT_MESSAGE, {
                 code: IMAGE_GENERATION_TIMEOUT_CODE,
