@@ -27,8 +27,10 @@ import {
   canUseBillingPlanCapability,
   CLOUD_CODE_DEFAULT_TURN_MODE,
   getBillingPlanPricing,
+  getModelMetadataById,
   PRODUCT_NAMES,
   providerLabels,
+  resolveEffectiveModelPricing,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   type CloudCodeAgentStep,
   type CloudCodeAgentStopReason,
@@ -1002,9 +1004,10 @@ export function localModelSetup(
 const TOP_QUALITY_TIER = 'best';
 
 function offeredCost(modelId: string): number {
-  const metadata = getModelMetadata(modelId);
+  const metadata = getModelMetadataById(modelId);
   if (!metadata) return 0;
-  return metadata.inputCost + metadata.outputCost;
+  const rates = resolveEffectiveModelPricing(metadata, new Date());
+  return rates.inputCost + rates.outputCost;
 }
 
 function isTopTier(modelId: string): boolean {

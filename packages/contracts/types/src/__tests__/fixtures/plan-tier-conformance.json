@@ -231,17 +231,17 @@
     "unnamed_routed_dearest": {
       "answers": {
         "cli.managedPlanNeeded": null,
-        "ts.minimumRequiredTierLabel": "Premium"
+        "ts.minimumRequiredTierLabel": null
       },
-      "differs": ["minimumPlanLabel"],
+      "differs": [],
       "selection": "dearest model of that same set and order"
     },
     "unnamed_routed_median": {
       "answers": {
         "cli.managedPlanNeeded": null,
-        "ts.minimumRequiredTierLabel": "Premium"
+        "ts.minimumRequiredTierLabel": null
       },
-      "differs": ["minimumPlanLabel"],
+      "differs": [],
       "selection": "middle model of that same set and order"
     }
   },
@@ -548,8 +548,8 @@
         "ts.access.canAccessModel@flagship_addition": false,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "pro",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -615,12 +615,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "pro"
       },
-      "differs": [
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median",
-        "recognised"
-      ],
+      "differs": ["modelAdmission@unnamed_routed_cheapest", "recognised"],
       "kind": "letter_case"
     },
     "basic": {
@@ -878,8 +873,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "enterprise",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -987,11 +982,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "enterprise"
       },
-      "differs": [
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median"
-      ],
+      "differs": ["modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "free": {
@@ -1393,8 +1384,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -1485,12 +1476,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "max"
       },
-      "differs": [
-        "media",
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median"
-      ],
+      "differs": ["media", "modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "max+": {
@@ -1515,8 +1501,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": false,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -1648,8 +1634,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": false,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -1721,8 +1707,6 @@
         "identity",
         "media",
         "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median",
         "order",
         "recognised"
       ],
@@ -1750,8 +1734,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": false,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -1883,8 +1867,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": false,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -1956,8 +1940,6 @@
         "identity",
         "media",
         "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median",
         "order",
         "recognised"
       ],
@@ -2029,8 +2011,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -2133,11 +2115,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "max_15x"
       },
-      "differs": [
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median"
-      ],
+      "differs": ["modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "max_plus": {
@@ -2162,8 +2140,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": false,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -2300,8 +2278,8 @@
         "ts.access.canAccessModel@flagship_addition": false,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "pro",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -2383,11 +2361,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "pro"
       },
-      "differs": [
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median"
-      ],
+      "differs": ["modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "pro+": {
@@ -2626,8 +2600,8 @@
         "ts.access.canAccessModel@flagship_addition": false,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "pro",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -2711,11 +2685,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "team"
       },
-      "differs": [
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median"
-      ],
+      "differs": ["modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "team_premium": {
@@ -2774,8 +2744,8 @@
         "ts.access.canAccessModel@flagship_addition": true,
         "ts.access.canAccessModel@pro_addition": true,
         "ts.access.canAccessModel@unnamed_routed_cheapest": true,
-        "ts.access.canAccessModel@unnamed_routed_dearest": true,
-        "ts.access.canAccessModel@unnamed_routed_median": true,
+        "ts.access.canAccessModel@unnamed_routed_dearest": false,
+        "ts.access.canAccessModel@unnamed_routed_median": false,
         "ts.access.normalize": "max",
         "ts.autoProfile.canAccess@auto": true,
         "ts.autoProfile.canAccess@auto-balanced": true,
@@ -2868,12 +2838,7 @@
         "ts.ui.isFree": false,
         "ts.ui.normalize": "team_premium"
       },
-      "differs": [
-        "media",
-        "modelAdmission@unnamed_routed_cheapest",
-        "modelAdmission@unnamed_routed_dearest",
-        "modelAdmission@unnamed_routed_median"
-      ],
+      "differs": ["media", "modelAdmission@unnamed_routed_cheapest"],
       "kind": "canonical"
     },
     "unknown_tier": {

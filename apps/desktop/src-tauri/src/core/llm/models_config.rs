@@ -221,6 +221,12 @@ pub struct ModelEntry {
     /// Dated pricing windows. Empty for the (usual) single-price model.
     #[serde(default)]
     pub pricing_schedule: Vec<PricingWindowEntry>,
+    /// UTC instant at which an introductory price ends. The top-level rates are
+    /// the introductory ones until then, and `post_promo_prices` apply from it.
+    #[serde(default, rename = "promo_expires_at")]
+    pub promo_expires_at: Option<String>,
+    #[serde(default, rename = "post_promo_prices")]
+    pub post_promo_prices: Option<PostPromoPrices>,
     #[serde(default)]
     pub cache_policy: Option<CachePolicyEntry>,
     /// Ordered request-wide token-pricing bands. The greatest threshold that
@@ -260,6 +266,37 @@ pub struct EffectivePricing {
     pub cached_input: Option<f64>,
     pub cached_write: Option<f64>,
     pub cached_write_1h: Option<f64>,
+}
+
+/// Rates that replace an introductory price once its promotion has ended. A
+/// rate left out keeps the one in force before.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct PostPromoPrices {
+    #[serde(default)]
+    pub input: Option<f64>,
+    #[serde(default)]
+    pub output: Option<f64>,
+    #[serde(default)]
+    pub cached_input: Option<f64>,
+    #[serde(default)]
+    pub cached_write: Option<f64>,
+    #[serde(default)]
+    pub cached_write_1h: Option<f64>,
+}
+
+/// The first day on which the post-promotion rates apply. A promotion that ends
+/// at a UTC midnight changes the price on that day; one that ends mid-day keeps
+/// its price through that day, because pricing here resolves by calendar day.
+pub fn promotion_first_post_day(expires_at: &str) -> Option<NaiveDate> {
+    let at = chrono::DateTime::parse_from_rfc3339(expires_at)
+        .ok()?
+        .with_timezone(&chrono::Utc);
+    let day = at.date_naive();
+    if at.time() == chrono::NaiveTime::MIN {
+        Some(day)
+    } else {
+        day.succ_opt()
+    }
 }
 
 impl PricingWindowEntry {
@@ -302,6 +339,25 @@ impl ModelEntry {
     /// schedule (the usual case) or no covering window, the model's top-level
     /// fields, which always hold the enduring/standard price, are returned.
     pub fn effective_pricing(&self, as_of: NaiveDate) -> EffectivePricing {
+        let scheduled = self.scheduled_pricing(as_of);
+        let (Some(expires_at), Some(after)) = (&self.promo_expires_at, &self.post_promo_prices)
+        else {
+            return scheduled;
+        };
+        match promotion_first_post_day(expires_at) {
+            Some(first_day) if as_of >= first_day => EffectivePricing {
+                input_cost: after.input.unwrap_or(scheduled.input_cost),
+                output_cost: after.output.unwrap_or(scheduled.output_cost),
+                cached_input: after.cached_input.or(scheduled.cached_input),
+                cached_write: after.cached_write.or(scheduled.cached_write),
+                cached_write_1h: after.cached_write_1h.or(scheduled.cached_write_1h),
+            },
+            _ => scheduled,
+        }
+    }
+
+    /// The dated schedule window that covers `as_of`, else the top-level rates.
+    fn scheduled_pricing(&self, as_of: NaiveDate) -> EffectivePricing {
         let base = EffectivePricing {
             input_cost: self.input_cost,
             output_cost: self.output_cost,
@@ -768,6 +824,54 @@ mod tests {
         NaiveDate::from_ymd_opt(year, month, day).expect("valid calendar date")
     }
 
+    #[test]
+    fn introductory_prices_end_on_their_published_days() {
+        for (expiry, last_day_before, first_day_after) in [
+            ("2026-12-01T00:00:00Z", day(2026, 11, 30), day(2026, 12, 1)),
+            ("2027-01-01T00:00:00Z", day(2026, 12, 31), day(2027, 1, 1)),
+        ] {
+            let ending: Vec<&ModelEntry> = CONFIG
+                .models
+                .values()
+                .filter(|model| model.promo_expires_at.as_deref() == Some(expiry))
+                .collect();
+            assert!(!ending.is_empty(), "no model's promotion ends at {expiry}");
+            for model in ending {
+                let before = model.effective_pricing(last_day_before);
+                let after = model.effective_pricing(first_day_after);
+                let promo = model.post_promo_prices.as_ref().expect("post-promo rates");
+                assert_eq!(before.input_cost, model.input_cost, "{}", model.id);
+                assert_eq!(
+                    after.input_cost,
+                    promo.input.expect("input"),
+                    "{}",
+                    model.id
+                );
+                assert_eq!(
+                    after.output_cost,
+                    promo.output.expect("output"),
+                    "{}",
+                    model.id
+                );
+                assert_eq!(after.input_cost, before.input_cost * 2.0, "{}", model.id);
+                assert_eq!(after.output_cost, before.output_cost * 2.0, "{}", model.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_promotion_ending_mid_day_keeps_its_price_through_that_day() {
+        assert_eq!(
+            promotion_first_post_day("2026-09-09T16:00:00Z"),
+            Some(day(2026, 9, 10))
+        );
+        assert_eq!(
+            promotion_first_post_day("2026-12-01T00:00:00Z"),
+            Some(day(2026, 12, 1))
+        );
+        assert_eq!(promotion_first_post_day("not a date"), None);
+    }
+
     fn active_catalog_model(
         provider: &str,
         predicate: impl Fn(&ModelEntry) -> bool,
@@ -1102,14 +1206,14 @@ mod tests {
             "resolved stt model must be an stt entry"
         );
 
-        let fast_search = get_model_by_type_and_tier(&Provider::Perplexity, "search", "fast")
-            .expect("perplexity must expose a fast search model");
-        let deep_search = get_model_by_type_and_tier(&Provider::Perplexity, "search", "best")
-            .expect("perplexity must expose a best-tier search model");
-        assert_ne!(
-            fast_search, deep_search,
-            "quick search and deep research must not collapse onto one model"
-        );
+        // Perplexity retired its search chat models on 2026-09-27, so the lookup must
+        // answer nothing rather than a deprecated model.
+        for tier in ["fast", "balanced", "best"] {
+            assert!(
+                get_model_by_type_and_tier(&Provider::Perplexity, "search", tier).is_none(),
+                "no live perplexity search model remains for tier {tier}"
+            );
+        }
 
         assert!(
             get_model_by_type_and_tier(&Provider::Anthropic, "stt", "balanced").is_none(),
