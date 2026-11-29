@@ -558,21 +558,53 @@ describe.skipIf(!connectionString)('organization spend ceiling under concurrent 
     expect(Number(kept?.members)).toBe(MEMBERS + 1);
   });
 
-  it('refuses spend for an unsigned order and for an ended contract', async () => {
+  it('holds an unsigned order to the activation ceiling and refuses spend for an ended contract', async () => {
     const unsigned = await openOrganization({ tier: 'enterprise' });
     await withContract(unsigned, {
       includedCents: 100_000,
       activationBlocked: true,
       paidInvoice: true,
     });
-    expect(await ceilingOf(unsigned)).toMatchObject({
-      state: 'suspended',
-      source: 'activation_blocked',
+    expect(await ceilingOf(unsigned)).toEqual({
+      governed: true,
+      state: 'activation_pending',
+      ceiling: 50_000_000,
+      source: 'activation',
     });
 
     const ended = await openOrganization({ tier: 'enterprise' });
     await withContract(ended, { includedCents: 100_000, ended: true, paidInvoice: true });
     expect(await ceilingOf(ended)).toMatchObject({ state: 'suspended', source: 'contract_ended' });
+  });
+
+  it('activates on an invoice paid out of band or a reconciled bank transfer', async () => {
+    const outOfBand = await openOrganization({ tier: 'enterprise' });
+    await withContract(outOfBand, { includedCents: 100_000 });
+    await control.execute(
+      `insert into public.organization_billing_invoices
+         (stripe_invoice_id, organization_id, status, amount_due_cents, amount_paid_cents, currency)
+       values ($1, $2, 'paid', 100000, 0, 'usd')`,
+      [`in_oob_${outOfBand.id}`, outOfBand.id],
+    );
+    expect(await ceilingOf(outOfBand)).toMatchObject({ state: 'active', ceiling: 1_000_000_000 });
+
+    const wire = await openOrganization({ tier: 'enterprise' });
+    await withContract(wire, { includedCents: 100_000, oldestOpenDueDaysAgo: -10 });
+    await control.execute(
+      `insert into public.organization_billing_invoices
+         (stripe_invoice_id, organization_id, status, amount_due_cents, amount_paid_cents, currency)
+       values ($1, $2, 'open', 100000, 0, 'usd')`,
+      [`in_open_${wire.id}`, wire.id],
+    );
+    expect(await ceilingOf(wire)).toMatchObject({ state: 'activation_pending' });
+    await control.execute(
+      `insert into public.enterprise_offline_payment_records
+         (organization_id, stripe_invoice_id, method, amount_cents, currency, remittance_reference,
+          received_on, reported_by, reconciled_at, reconciled_by)
+       values ($1, $2, 'wire', 100000, 'usd', 'wire-ref-1', current_date, 'org-owner', now(), 'operator')`,
+      [wire.id, `in_open_${wire.id}`],
+    );
+    expect(await ceilingOf(wire)).toMatchObject({ state: 'active' });
   });
 
   it('records the 80% and 100% crossings once per month', async () => {
