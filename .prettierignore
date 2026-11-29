@@ -42,3 +42,7 @@ docs/product/surface-feature-matrix.md
 # Built by knowledge-base/tools from data. The build owns the layout of the pages
 # it writes; formatting them here would make every rebuild a diff.
 knowledge-base
+
+# Pages exactly as a model wrote them, kept byte for byte: the page check's
+# tests assert the parse error at the line the browser reported.
+apps/web/app/api/llm/v1/chat/completions/__tests__/fixtures
