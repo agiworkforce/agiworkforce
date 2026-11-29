@@ -5,10 +5,17 @@ import { createHash } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import {
   CONNECTOR_DISPLAY_NAMES,
+  MAIL_SENDS_METADATA_KEY,
+  MailSendRecordSchema,
+  findMailPlaceholder,
+  mailDraftFingerprintSource,
+  mailSendRecordKey,
   type CatalogConnectorId,
   type MailCapability,
+  type MailCardRef,
   type MailDraft,
   type MailSendErrorCode,
+  type MailSendRecord,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { CONNECTORS_COMING_SOON_MESSAGE, connectorReleased } from '@agiworkforce/types';
@@ -44,6 +51,7 @@ import { logger } from '@/lib/logger';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { OUTBOUND_BLOCKED_MESSAGE } from '@/lib/security/outbound-content-inspection';
 import { getKeyValueStore } from '@/lib/server/key-value';
+import { normalizeMessageMetadata } from '@/lib/server/neon-chat';
 import { readConversationOriginPrivacyMode } from '@/lib/services/artifact-runtime-service';
 import { evaluateConnectorPolicyForUser } from '@/lib/services/connector-policy-gate';
 import {
@@ -66,6 +74,15 @@ export const MAIL_SEND_TOOL_BLOCKED_MESSAGE =
   'Sending email is blocked for this account in connector permissions.';
 export const MAIL_SEND_RECONNECT_MESSAGE =
   'Your mail account needs to be connected again before this email can be sent.';
+export function mailPlaceholderMessage(placeholder: string): string {
+  return `Fill in ${placeholder} before sending.`;
+}
+export const MAIL_SEND_ALREADY_SENT_MESSAGE =
+  'This email was already sent from this card. Change the draft to send a new one.';
+export const MAIL_SEND_CARD_NOT_FOUND_MESSAGE =
+  'This email card is not in a saved answer, so it cannot be sent from here.';
+export const MAIL_SEND_CONTENDED_MESSAGE =
+  'The email was not sent because this answer was changing. Try again.';
 export const MAIL_SEND_UNGUARDED_MESSAGE =
   'Email cannot be sent right now because a second send could not be ruled out. Try again later.';
 
@@ -94,8 +111,14 @@ export interface MailScope {
 }
 
 export type MailSendOutcome =
-  | { kind: 'sent'; connectorId: string; replayed: boolean }
-  | { kind: 'refused'; status: number; code: MailSendErrorCode; message: string };
+  | { kind: 'sent'; connectorId: string; replayed: boolean; sentAt: string }
+  | {
+      kind: 'refused';
+      status: number;
+      code: MailSendErrorCode;
+      message: string;
+      sentAt?: string;
+    };
 
 function qualifiedToolName(connector: MailSendConnector): string {
   return `mcp__${connector.connectorId}__${connector.toolName}`;
@@ -193,20 +216,33 @@ export async function resolveMailCapability(scope: MailScope): Promise<MailCapab
   return resolveCapability(scope, await loadMailPermissions(scope));
 }
 
-function idempotencyKeyFor(
-  scope: MailScope,
-  clientKey: string,
-  connectorId: string,
-  draft: MailDraft,
-): string {
-  const fingerprint = createHash('sha256')
-    .update(JSON.stringify({ connectorId, draft }), 'utf8')
-    .digest('hex');
-  return [IDEMPOTENCY_SCOPE, scope.userId, scope.conversationId, clientKey, fingerprint].join(':');
+export function mailDraftFingerprint(draft: MailDraft): string {
+  return createHash('sha256').update(mailDraftFingerprintSource(draft), 'utf8').digest('hex');
 }
 
-function settledWithoutSending(result: { content: string; isError: boolean }): boolean {
-  return result.isError && parseConnectorAuthorizationRequired(result.content) !== null;
+/**
+ * The card and the draft name the send, not a key the client mints: a reload
+ * or a second device holds no memory of the first click. A changed draft has a
+ * new fingerprint and is a new send.
+ */
+function idempotencyKeyFor(scope: MailScope, card: MailCardRef, fingerprint: string): string {
+  return [
+    IDEMPOTENCY_SCOPE,
+    scope.userId,
+    scope.conversationId,
+    card.messageId,
+    String(card.blockIndex),
+    fingerprint,
+  ].join(':');
+}
+
+/**
+ * Only a send that went out settles the draft. A connector that answered with
+ * an error did not send, and the card tells the person to try again, so that
+ * retry must reach the connector rather than replay the failure.
+ */
+function settledBySending(result: { isError: boolean }): boolean {
+  return !result.isError;
 }
 
 async function auditApproval(
@@ -266,12 +302,126 @@ function failedOutcome(result: { content: string }): MailSendOutcome {
   return refused(502, 'mail_send_failed', MAIL_SEND_FAILED_MESSAGE);
 }
 
+type StoredMetadata = Record<string, unknown> | null;
+
+const RECORD_WRITE_ATTEMPTS = 3;
+
+async function readCardMessage(
+  scope: MailScope,
+  card: MailCardRef,
+): Promise<StoredMetadata | undefined> {
+  const [row] = await scope.db.query<{ metadata: StoredMetadata }>(
+    `select metadata
+       from web_messages
+      where id = $1::uuid
+        and conversation_id = $2::uuid
+        and role = 'assistant'
+        and deleted_at is null
+      limit 1`,
+    [card.messageId, scope.conversationId],
+  );
+  return row ? row.metadata : undefined;
+}
+
+function storedSends(metadata: StoredMetadata): Record<string, unknown> {
+  const raw = metadata?.[MAIL_SENDS_METADATA_KEY];
+  return raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? { ...(raw as Record<string, unknown>) }
+    : {};
+}
+
+function storedRecord(metadata: StoredMetadata, key: string): MailSendRecord | null {
+  const parsed = MailSendRecordSchema.safeParse(storedSends(metadata)[key]);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Writes one send record the way interactive-card responses are written: the
+ * whole metadata, normalized, only if nobody changed it since it was read.
+ */
+async function replaceRecord(
+  scope: MailScope,
+  card: MailCardRef,
+  current: StoredMetadata,
+  key: string,
+  record: MailSendRecord | null,
+): Promise<boolean> {
+  const sends = storedSends(current);
+  if (record) sends[key] = record;
+  else delete sends[key];
+  const { [MAIL_SENDS_METADATA_KEY]: _previous, ...rest } = current ?? {};
+  const next = normalizeMessageMetadata(
+    Object.keys(sends).length > 0 ? { ...rest, [MAIL_SENDS_METADATA_KEY]: sends } : rest,
+  );
+  const updated = await scope.db.execute(
+    `update web_messages
+        set metadata = $1::jsonb
+      where id = $2::uuid
+        and conversation_id = $3::uuid
+        and metadata is not distinct from $4::jsonb`,
+    [
+      JSON.stringify(next ?? {}),
+      card.messageId,
+      scope.conversationId,
+      current === null ? null : JSON.stringify(current),
+    ],
+  );
+  return updated > 0;
+}
+
+type ClaimResult =
+  | { kind: 'claimed' }
+  | { kind: 'existing'; record: MailSendRecord }
+  | { kind: 'missing' }
+  | { kind: 'contended' };
+
+async function claimSend(
+  scope: MailScope,
+  card: MailCardRef,
+  key: string,
+  pending: MailSendRecord,
+): Promise<ClaimResult> {
+  for (let attempt = 0; attempt < RECORD_WRITE_ATTEMPTS; attempt += 1) {
+    const metadata = await readCardMessage(scope, card);
+    if (metadata === undefined) return { kind: 'missing' };
+    const existing = storedRecord(metadata, key);
+    if (existing) return { kind: 'existing', record: existing };
+    if (await replaceRecord(scope, card, metadata, key, pending)) return { kind: 'claimed' };
+  }
+  return { kind: 'contended' };
+}
+
+/** Settles the pending record: `sent` keeps it for good, null removes it so a retry may run. */
+async function settleSend(
+  scope: MailScope,
+  card: MailCardRef,
+  key: string,
+  settled: MailSendRecord | null,
+): Promise<void> {
+  try {
+    for (let attempt = 0; attempt < RECORD_WRITE_ATTEMPTS; attempt += 1) {
+      const metadata = await readCardMessage(scope, card);
+      if (metadata === undefined) break;
+      if (await replaceRecord(scope, card, metadata, key, settled)) return;
+    }
+  } catch (error) {
+    logger.error({ error, messageId: card.messageId }, '[mail-send] send record not settled');
+    return;
+  }
+  // A record left pending blocks a resend of this draft, which is the safe side.
+  logger.error({ messageId: card.messageId }, '[mail-send] send record not settled');
+}
+
 export async function sendConversationMail(
   scope: MailScope,
-  input: { connectorId: string; draft: MailDraft; idempotencyKey: string },
+  input: { connectorId: string; card: MailCardRef; draft: MailDraft },
 ): Promise<MailSendOutcome> {
   if (!(await conversationIsManagedCloud(scope))) {
     return refused(403, 'mail_trust_boundary', MAIL_SEND_TRUST_BOUNDARY_MESSAGE);
+  }
+  const placeholder = findMailPlaceholder(input.draft);
+  if (placeholder) {
+    return refused(422, 'mail_unfilled_placeholder', mailPlaceholderMessage(placeholder.text));
   }
   const permissions = await loadMailPermissions(scope);
   const capability = await resolveCapability(scope, permissions);
@@ -305,6 +455,41 @@ export async function sendConversationMail(
     logger.error({ connectorId: connector.connectorId }, '[mail-send] no idempotency store');
     return refused(503, 'mail_send_failed', MAIL_SEND_UNGUARDED_MESSAGE);
   }
+
+  const { card, draft } = input;
+  const fingerprint = mailDraftFingerprint(draft);
+  const recordKey = mailSendRecordKey(card.blockIndex, fingerprint);
+  const pending: MailSendRecord = {
+    status: 'pending',
+    blockIndex: card.blockIndex,
+    fingerprint,
+    connectorId: connector.connectorId,
+    to: draft.to,
+    claimedAt: new Date().toISOString(),
+  };
+  const claim = await claimSend(scope, card, recordKey, pending);
+  if (claim.kind === 'missing') {
+    return refused(404, 'mail_card_not_found', MAIL_SEND_CARD_NOT_FOUND_MESSAGE);
+  }
+  if (claim.kind === 'contended') {
+    return refused(409, 'mail_send_failed', MAIL_SEND_CONTENDED_MESSAGE);
+  }
+  if (claim.kind === 'existing') {
+    return claim.record.status === 'sent' && claim.record.sentAt
+      ? {
+          ...refused(409, 'mail_already_sent', MAIL_SEND_ALREADY_SENT_MESSAGE),
+          sentAt: claim.record.sentAt,
+        }
+      : refused(409, 'mail_send_outcome_unknown', MAIL_SEND_OUTCOME_UNKNOWN_MESSAGE);
+  }
+
+  const markSent = async (): Promise<string> => {
+    const sentAt = new Date().toISOString();
+    await settleSend(scope, card, recordKey, { ...pending, status: 'sent', sentAt });
+    return sentAt;
+  };
+  const release = () => settleSend(scope, card, recordKey, null);
+
   await auditApproval(scope, connector, gate.reason);
 
   const execute = makeUserConnectorExecutor(scope.userId, scope.organizationId);
@@ -312,27 +497,23 @@ export async function sendConversationMail(
   let result: { content: string; isError: boolean; unavailable?: boolean };
   try {
     result = await runToolCallOnce({
-      idempotencyKey: idempotencyKeyFor(
-        scope,
-        input.idempotencyKey,
-        connector.connectorId,
-        input.draft,
-      ),
+      idempotencyKey: idempotencyKeyFor(scope, card, fingerprint),
       retrySafety: 'unsafe',
       toolName: qualifiedName,
-      settles: (settled) => !settledWithoutSending(settled),
+      settles: settledBySending,
       execute: async () => {
         executed = true;
         const outcome = await execute(
           connector.connectorId,
           connector.toolName,
-          { ...input.draft },
+          { ...draft },
           { refuseRedactedContent: true },
         );
         return { content: outcome.content, isError: outcome.isError || !outcome.handled };
       },
     });
   } catch (error) {
+    // The connector may have sent before it failed, so the pending record stays.
     logger.error({ error, connectorId: connector.connectorId }, '[mail-send] send threw');
     await auditExecution(scope, connector, 'unknown');
     return refused(502, 'mail_send_outcome_unknown', MAIL_SEND_OUTCOME_UNKNOWN_MESSAGE);
@@ -340,6 +521,7 @@ export async function sendConversationMail(
 
   if (!executed) {
     if (result.unavailable === true) {
+      await release();
       return refused(503, 'mail_send_failed', MAIL_SEND_UNGUARDED_MESSAGE);
     }
     if (
@@ -348,13 +530,27 @@ export async function sendConversationMail(
     ) {
       return refused(409, 'mail_send_outcome_unknown', MAIL_SEND_OUTCOME_UNKNOWN_MESSAGE);
     }
-    return result.isError
-      ? failedOutcome(result)
-      : { kind: 'sent', connectorId: connector.connectorId, replayed: true };
+    if (result.isError) {
+      await release();
+      return failedOutcome(result);
+    }
+    return {
+      kind: 'sent',
+      connectorId: connector.connectorId,
+      replayed: true,
+      sentAt: await markSent(),
+    };
   }
 
   await auditExecution(scope, connector, result.isError ? 'failed' : 'sent');
-  return result.isError
-    ? failedOutcome(result)
-    : { kind: 'sent', connectorId: connector.connectorId, replayed: false };
+  if (result.isError) {
+    await release();
+    return failedOutcome(result);
+  }
+  return {
+    kind: 'sent',
+    connectorId: connector.connectorId,
+    replayed: false,
+    sentAt: await markSent(),
+  };
 }

@@ -31,6 +31,7 @@ import { SvgConceptGallery } from './SvgConceptGallery';
 import { LITERAL_HTML_REMARK_PLUGINS, REMARK_PLUGINS } from './remarkPlugins';
 import { StreamTailContext, useIsStreamTail } from './streamTailContext';
 import { EmailBlock } from './EmailBlock';
+import { EmailFenceOffsetContext } from './EmailSendContext';
 import { WritingBlock } from './WritingBlock';
 import {
   RichBlockEditContext,
@@ -794,12 +795,20 @@ function editableFenceIndex(node: HastNode | undefined): number | null {
 
 const renderWritingBody = (text: string) => <MarkdownContent content={text} />;
 
-const RichFence = ({ language, source }: { language: string; source: string }) => {
+const RichFence = ({
+  language,
+  source,
+  fenceIndex = null,
+}: {
+  language: string;
+  source: string;
+  fenceIndex?: number | null;
+}) => {
   const streaming = useIsStreamTail();
   if (language === EMAIL_BLOCK_LANGUAGE) {
     const parsed = parseEmailBlock(source, streaming);
     return parsed ? (
-      <EmailBlock parsed={parsed} streaming={streaming} />
+      <EmailBlock parsed={parsed} streaming={streaming} fenceIndex={fenceIndex} />
     ) : (
       <MarkdownContent content={source} />
     );
@@ -866,7 +875,7 @@ const MarkdownPre = ({
   const source = reactNodeText(children).replace(TRAILING_NEWLINE_PATTERN, '');
   if (isRichBlockLanguage(language)) {
     const index = editableFenceIndex(node);
-    const fence = <RichFence language={language} source={source} />;
+    const fence = <RichFence language={language} source={source} fenceIndex={index} />;
     return index === null ? (
       fence
     ) : (
@@ -1141,15 +1150,17 @@ function MarkdownContentImpl({
                   <SvgConceptGallery slides={svgSlides.slides} />
                 ) : null}
                 <RichBlockEditContext.Provider value={editHandler}>
-                  <ReactMarkdown
-                    remarkPlugins={remarkPlugins}
-                    remarkRehypeOptions={remarkRehypeOptions}
-                    rehypePlugins={rehypePlugins}
-                    urlTransform={markdownUrlTransform}
-                    components={markdownComponents}
-                  >
-                    {processedContent}
-                  </ReactMarkdown>
+                  <EmailFenceOffsetContext.Provider value={fenceIndexOffset}>
+                    <ReactMarkdown
+                      remarkPlugins={remarkPlugins}
+                      remarkRehypeOptions={remarkRehypeOptions}
+                      rehypePlugins={rehypePlugins}
+                      urlTransform={markdownUrlTransform}
+                      components={markdownComponents}
+                    >
+                      {processedContent}
+                    </ReactMarkdown>
+                  </EmailFenceOffsetContext.Provider>
                 </RichBlockEditContext.Provider>
               </Tooltip.Provider>
             </TrustedImagesContext.Provider>

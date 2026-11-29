@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Plug, Send, SquarePen } from 'lucide-react';
 import {
   Button,
@@ -20,9 +20,10 @@ import {
 } from './richBlocks';
 import { useRichBlockEdit } from './RichBlockEdit';
 import { useAutoHeight } from './useAutoHeight';
-import { useEmailSendCapability } from './EmailSendContext';
+import { useEmailCardRef, useEmailSendCapability, type EmailPriorSend } from './EmailSendContext';
 
-type SendState = 'idle' | 'sending' | 'sent' | 'failed' | 'needs-recipient';
+type SendState =
+  'idle' | 'sending' | 'sent' | 'failed' | 'maybe-sent' | 'needs-recipient' | 'needs-fill';
 
 const FIELD_INPUT_CLASS =
   'h-auto min-h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-2 text-[length:var(--chat-type-writing-subject-size)] leading-[var(--chat-type-writing-subject-height)] [font-weight:var(--chat-type-writing-subject-weight)] text-[var(--chat-text-primary)] shadow-none placeholder:text-[var(--chat-text-placeholder)] focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0 read-only:cursor-default';
@@ -39,9 +40,57 @@ function bodyParagraphs(body: string): string[] {
 interface EmailBlockProps {
   parsed: ParsedEmailBlock;
   streaming: boolean;
+  /** The card's place among the answer's editable fences, when the answer is a saved one. */
+  fenceIndex?: number | null;
 }
 
-export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
+function sentTimeText(sentAt: string | null): string | null {
+  if (!sentAt) return null;
+  const date = new Date(sentAt);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/**
+ * The send this exact draft already had from this card, as the host recorded
+ * it. A changed draft looks again and usually finds none, so it is a new send.
+ */
+function usePriorSend(
+  findSend: ((blockIndex: number, draft: EmailDraft) => Promise<EmailPriorSend | null>) | null,
+  blockIndex: number | null,
+  draft: EmailDraft,
+  streaming: boolean,
+): EmailPriorSend | null {
+  const [prior, setPrior] = useState<{ key: string; value: EmailPriorSend | null } | null>(null);
+  const key = JSON.stringify([
+    blockIndex,
+    draft.to,
+    draft.cc,
+    draft.bcc,
+    draft.subject,
+    draft.body,
+  ]);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  useEffect(() => {
+    if (!findSend || blockIndex === null || streaming) return;
+    let current = true;
+    findSend(blockIndex, draftRef.current)
+      .then((value) => {
+        if (current) setPrior({ key, value });
+      })
+      .catch(() => {
+        if (current) setPrior({ key, value: null });
+      });
+    return () => {
+      current = false;
+    };
+  }, [findSend, blockIndex, key, streaming]);
+  return prior?.key === key ? prior.value : null;
+}
+
+export function EmailBlock({ parsed, streaming, fenceIndex = null }: EmailBlockProps) {
   const { t } = useUiTranslation('chat');
   const idPrefix = useId();
   const [edits, setEdits] = useState<Partial<EmailDraft>>({});
@@ -53,9 +102,18 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
   const { copyState, copy } = useRichBlockCopy();
   const { save, saving, error: saveError, canPersist } = useRichBlockEdit();
   const capability = useEmailSendCapability();
+  const cardRef = useEmailCardRef(fenceIndex);
   const [sendState, setSendState] = useState<SendState>('idle');
+  const [sentAt, setSentAt] = useState<string | null>(null);
+  const [unfilled, setUnfilled] = useState<string | null>(null);
   const toRef = useRef<HTMLInputElement>(null);
   const draft: EmailDraft = { ...parsed.draft, ...edits };
+  const prior = usePriorSend(
+    capability?.message?.findSend ?? null,
+    cardRef?.blockIndex ?? null,
+    draft,
+    streaming,
+  );
   const editingBody = showEmptyFields || dirty;
   const bodyRef = useAutoHeight(editingBody ? draft.body : '');
   const subjectRef = useAutoHeight(draft.subject);
@@ -67,7 +125,9 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
           field === 'subject' ? event.target.value.replace(/[\r\n]/g, '') : event.target.value;
         setEdits((current) => ({ ...current, [field]: value }));
         setDirty(true);
-        setSendState((current) => (current === 'needs-recipient' ? 'idle' : current));
+        // A changed draft is a new email: what happened to the old one no longer applies.
+        setSendState((current) => (current === 'sending' ? current : 'idle'));
+        setSentAt(null);
       },
     [],
   );
@@ -110,11 +170,37 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
   const label = t('richBlock.email', 'Email');
 
   const editLabel = t('richBlock.editEmail', 'Edit email');
-  const sent = sendState === 'sent';
+  const sent = sendState === 'sent' || (sendState === 'idle' && prior?.status === 'sent');
+  const shownSentAt = sendState === 'sent' ? sentAt : (prior?.sentAt ?? null);
+  const maybeSent =
+    sendState === 'maybe-sent' || (sendState === 'idle' && prior?.status === 'pending');
   const sending = sendState === 'sending';
 
+  const focusPlaceholder = (field: string, index: number, length: number) => {
+    requestAnimationFrame(() => {
+      const element = document.getElementById(`${idPrefix}-${field}`);
+      if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) return;
+      element.focus();
+      element.setSelectionRange(index, index + length);
+    });
+  };
+
   const requestSend = () => {
-    if (capability?.state !== 'send' || sending || sent) return;
+    if (capability?.state !== 'send' || !cardRef || sending || sent) return;
+    const placeholder = capability.findPlaceholder?.(draft) ?? null;
+    if (placeholder) {
+      setUnfilled(placeholder.text);
+      setSendState('needs-fill');
+      if (
+        placeholder.field === 'body' ||
+        placeholder.field === 'cc' ||
+        placeholder.field === 'bcc'
+      ) {
+        setShowEmptyFields(true);
+      }
+      focusPlaceholder(placeholder.field, placeholder.index, placeholder.text.length);
+      return;
+    }
     const recipients = draft.to.trim();
     if (recipients === '') {
       setSendState('needs-recipient');
@@ -122,6 +208,7 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
       return;
     }
     const snapshot = draft;
+    const card = cardRef;
     const { send, accountLabel, connectorName } = capability;
     confirm({
       title: t('richBlock.sendTitle', 'Send this email?'),
@@ -136,10 +223,16 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
       onConfirm: async () => {
         setSendState('sending');
         try {
-          await send(snapshot);
-          setSendState('sent');
+          const result = await send(snapshot, card);
+          if (result.outcome === 'sent' || result.outcome === 'already-sent') {
+            setSentAt(result.sentAt);
+            setSendState('sent');
+          } else {
+            setSendState(result.outcome === 'maybe-sent' ? 'maybe-sent' : 'failed');
+          }
         } catch {
-          setSendState('failed');
+          // No answer came back, so the email may have gone.
+          setSendState('maybe-sent');
         }
       },
     });
@@ -156,7 +249,7 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
       : '';
 
   const primaryAction =
-    capability?.state === 'send' ? (
+    capability?.state === 'send' && cardRef ? (
       <Button
         type="button"
         size="sm"
@@ -242,14 +335,28 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
     </div>
   );
 
-  const sendNotice =
-    sendState === 'sent'
-      ? t('richBlock.sentNotice', 'Sent to {{recipients}}.', { recipients: draft.to.trim() })
+  const sentTime = sentTimeText(shownSentAt);
+  const sendNotice = sent
+    ? sentTime
+      ? t('richBlock.sentNoticeAt', 'Sent to {{recipients}} on {{time}}.', {
+          recipients: draft.to.trim(),
+          time: sentTime,
+        })
+      : t('richBlock.sentNotice', 'Sent to {{recipients}}.', { recipients: draft.to.trim() })
+    : maybeSent
+      ? t(
+          'richBlock.sendMaybeSent',
+          'This email may already have been sent. Check your Sent folder before sending it again.',
+        )
       : sendState === 'failed'
         ? t('richBlock.sendFailed', 'The email was not sent. Your draft is kept here; try again.')
         : sendState === 'needs-recipient'
           ? t('richBlock.sendNeedsRecipient', 'Add at least one recipient in To before sending.')
-          : null;
+          : sendState === 'needs-fill' && unfilled
+            ? t('richBlock.sendNeedsPlaceholder', 'Fill in {{placeholder}} before sending.', {
+                placeholder: unfilled,
+              })
+            : null;
 
   const status = sendNotice ? (
     <p
@@ -257,7 +364,7 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
       aria-live="polite"
       className={cn(
         'px-5 py-3 text-sm leading-6',
-        sendState === 'sent'
+        sent || maybeSent
           ? 'text-[var(--chat-text-secondary)]'
           : 'text-[var(--chat-destructive-text)]',
       )}
@@ -317,7 +424,7 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
           onChange: edit(field),
           onFocus: () => setFocusedField(field),
           onBlur: () => setFocusedField(null),
-          readOnly: streaming || saving || sending || sent,
+          readOnly: streaming || saving || sending,
           spellCheck: field === 'subject',
           autoComplete: 'off',
         };
@@ -360,7 +467,7 @@ export function EmailBlock({ parsed, streaming }: EmailBlockProps) {
             ref={bodyRef}
             value={draft.body}
             onChange={edit('body')}
-            readOnly={streaming || saving || sending || sent}
+            readOnly={streaming || saving || sending}
             rows={1}
             className="block min-h-0 w-full resize-none overflow-hidden rounded-none border-0 bg-transparent px-5 pb-5 pt-4 text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] [font-weight:var(--chat-type-body-weight)] text-[var(--chat-text-primary)] shadow-none focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0 read-only:cursor-default"
           />

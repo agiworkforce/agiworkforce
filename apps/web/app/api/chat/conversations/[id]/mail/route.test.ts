@@ -35,6 +35,10 @@ const state = vi.hoisted(() => ({
   level: undefined as 'allow' | 'ask' | 'deny' | undefined,
   kvEnabled: true,
   kv: new Map<string, unknown>(),
+  messages: new Map<
+    string,
+    { conversationId: string; role: string; metadata: Record<string, unknown> | null }
+  >(),
   realGate: null as GateModule['resolveToolCallGate'] | null,
 }));
 
@@ -67,10 +71,27 @@ vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
   ...(await importOriginal<LibServerRlsDbModule>()),
   getUserScopedDb: async () => ({
     db: {
-      query: async (sql: string) =>
-        sql.includes('from public.web_conversations') && state.conversation
-          ? [state.conversation]
-          : [],
+      query: async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('from public.web_conversations')) {
+          return state.conversation ? [state.conversation] : [];
+        }
+        if (sql.includes('from web_messages')) {
+          const row = state.messages.get(String(params[0]));
+          return row && row.conversationId === params[1] && row.role === 'assistant'
+            ? [{ metadata: row.metadata }]
+            : [];
+        }
+        return [];
+      },
+      execute: async (sql: string, params: unknown[] = []) => {
+        if (!sql.includes('update web_messages')) return 0;
+        const row = state.messages.get(String(params[1]));
+        if (!row || row.conversationId !== params[2]) return 0;
+        const current = row.metadata === null ? null : JSON.stringify(row.metadata);
+        if (current !== params[3]) return 0;
+        row.metadata = JSON.parse(String(params[0])) as Record<string, unknown>;
+        return 1;
+      },
     },
     userId: 'user-1',
     organizationId: null,
@@ -185,10 +206,13 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy', async (imp
   loadToolApprovalPolicy: async () => 'auto_approve_read_only',
 }));
 
+import { readMailSendRecords } from '@agiworkforce/cloud-contracts';
 import { CONFIRMED_CONTENT_REDACTED_MESSAGE } from '@/lib/user-connector-tools';
 import { GET, POST } from './route';
 
 const routeContext = { params: Promise.resolve({ id: CONVERSATION_ID }) };
+const MESSAGE_ID = '5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
+const CARD = { messageId: MESSAGE_ID, blockIndex: 0 };
 const DRAFT = {
   to: ['friend@example.test'],
   cc: [],
@@ -213,7 +237,7 @@ function postRequest(body: unknown, key: string | null = 'agi.mail.test.key-1'):
 }
 
 function sendBody(overrides: Record<string, unknown> = {}) {
-  return { connectorId: 'gmail', confirmed: true, draft: DRAFT, ...overrides };
+  return { connectorId: 'gmail', confirmed: true, card: CARD, draft: DRAFT, ...overrides };
 }
 
 function connectGmail(): void {
@@ -236,6 +260,12 @@ beforeEach(() => {
   state.level = undefined;
   state.kvEnabled = true;
   state.kv.clear();
+  state.messages.clear();
+  state.messages.set(MESSAGE_ID, {
+    conversationId: CONVERSATION_ID,
+    role: 'assistant',
+    metadata: { model: 'stored-model' },
+  });
   spies.audit.mockClear();
   spies.gmail.mockReset();
   spies.graph.mockReset();
@@ -333,6 +363,7 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
       status: 'sent',
       connectorId: 'gmail',
       replayed: false,
+      sentAt: expect.any(String),
     });
     expect(spies.rateLimit).toHaveBeenCalledWith(
       expect.anything(),
@@ -365,13 +396,14 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
     });
   });
 
-  it('sends a retried request once and replays the first answer', async () => {
+  it('refuses a retried request as already sent, naming when it went', async () => {
     connectGmail();
-    await POST(postRequest(sendBody()), routeContext);
+    const first = await POST(postRequest(sendBody()), routeContext);
+    const { sentAt } = (await first.json()) as { sentAt: string };
     const retry = await POST(postRequest(sendBody()), routeContext);
 
-    expect(retry.status).toBe(200);
-    expect(await retry.json()).toEqual({ status: 'sent', connectorId: 'gmail', replayed: true });
+    expect(retry.status).toBe(409);
+    expect((await retry.json()).error).toMatchObject({ code: 'mail_already_sent', sentAt });
     expect(spies.gmail).toHaveBeenCalledTimes(1);
   });
 
@@ -387,6 +419,112 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
     expect(spies.gmail).toHaveBeenCalledTimes(1);
   });
 
+  it('records the send on the answer, so a reloaded page or second device is refused', async () => {
+    connectGmail();
+    const first = await POST(postRequest(sendBody(), 'agi.mail.web.first-tab'), routeContext);
+    const { sentAt } = (await first.json()) as { sentAt: string };
+
+    const metadata = state.messages.get(MESSAGE_ID)?.metadata;
+    expect(metadata?.['model']).toBe('stored-model');
+    expect(readMailSendRecords(metadata)).toEqual([
+      expect.objectContaining({
+        status: 'sent',
+        blockIndex: 0,
+        connectorId: 'gmail',
+        to: ['friend@example.test'],
+        sentAt,
+      }),
+    ]);
+
+    const otherDevice = await POST(
+      postRequest(sendBody(), 'agi.mail.web.second-device'),
+      routeContext,
+    );
+    expect(otherDevice.status).toBe(409);
+    expect((await otherDevice.json()).error).toMatchObject({ code: 'mail_already_sent', sentAt });
+    expect(spies.gmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('still refuses the same draft after the short retry window has passed', async () => {
+    connectGmail();
+    await POST(postRequest(sendBody()), routeContext);
+    state.kv.clear();
+    const later = await POST(postRequest(sendBody()), routeContext);
+
+    expect(later.status).toBe(409);
+    expect((await later.json()).error.code).toBe('mail_already_sent');
+    expect(spies.gmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a changed draft from the same card as a new email', async () => {
+    connectGmail();
+    await POST(postRequest(sendBody()), routeContext);
+    const changed = await POST(
+      postRequest(sendBody({ draft: { ...DRAFT, body: 'Noon on Saturday?' } })),
+      routeContext,
+    );
+
+    expect(await changed.json()).toMatchObject({ status: 'sent', replayed: false });
+    expect(spies.gmail).toHaveBeenCalledTimes(2);
+    expect(readMailSendRecords(state.messages.get(MESSAGE_ID)?.metadata)).toHaveLength(2);
+  });
+
+  it('keeps the same draft in another email card of the answer separate', async () => {
+    connectGmail();
+    await POST(postRequest(sendBody()), routeContext);
+    const otherCard = await POST(
+      postRequest(sendBody({ card: { ...CARD, blockIndex: 1 } })),
+      routeContext,
+    );
+
+    expect(await otherCard.json()).toMatchObject({ status: 'sent', replayed: false });
+    expect(spies.gmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a card that is not a saved answer in this chat, without sending', async () => {
+    connectGmail();
+    const missing = await POST(
+      postRequest(
+        sendBody({ card: { messageId: '7d2c1c64-3f0e-4b8a-9d3e-5a1b2c3d4e5f', blockIndex: 0 } }),
+      ),
+      routeContext,
+    );
+    state.messages.set(MESSAGE_ID, { conversationId: CONVERSATION_ID, role: 'user', metadata: {} });
+    const userTurn = await POST(postRequest(sendBody()), routeContext);
+
+    expect(missing.status).toBe(404);
+    expect((await missing.json()).error.code).toBe('mail_card_not_found');
+    expect(userTurn.status).toBe(404);
+    expect(spies.gmail).not.toHaveBeenCalled();
+  });
+
+  it('keeps a send whose outcome is unknown blocked on every device, as possibly sent', async () => {
+    connectGmail();
+    spies.gmail.mockRejectedValueOnce(new Error('connection reset'));
+    await POST(postRequest(sendBody()), routeContext);
+    state.kv.clear();
+    const otherDevice = await POST(postRequest(sendBody(), 'agi.mail.web.other'), routeContext);
+
+    expect(otherDevice.status).toBe(409);
+    expect((await otherDevice.json()).error.code).toBe('mail_send_outcome_unknown');
+    expect(readMailSendRecords(state.messages.get(MESSAGE_ID)?.metadata)).toEqual([
+      expect.objectContaining({ status: 'pending' }),
+    ]);
+    expect(spies.gmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the person retry a send the connector refused, without replaying the failure', async () => {
+    connectGmail();
+    spies.gmail.mockResolvedValueOnce({ content: 'Gmail is unavailable', isError: true });
+    const first = await POST(postRequest(sendBody()), routeContext);
+    const retry = await POST(postRequest(sendBody(), 'agi.mail.web.retry'), routeContext);
+
+    expect(first.status).toBe(502);
+    expect((await first.json()).error.code).toBe('mail_send_failed');
+    expect(await retry.json()).toMatchObject({ status: 'sent', replayed: false });
+    expect(spies.gmail).toHaveBeenCalledTimes(2);
+  });
+
   it('lets a send that needed reconnecting run again with the same key', async () => {
     connectGmail();
     spies.gmail.mockResolvedValueOnce({
@@ -400,6 +538,22 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
     expect((await first.json()).error.code).toBe('mail_reconnect_required');
     expect(retry.status).toBe(200);
     expect(spies.gmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a draft that still holds a fill-in label, as a second guard behind the card', async () => {
+    connectGmail();
+    const response = await POST(
+      postRequest(sendBody({ draft: { ...DRAFT, body: 'Noon on Friday?\n\n[Your name]' } })),
+      routeContext,
+    );
+
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toMatchObject({
+      code: 'mail_unfilled_placeholder',
+      message: 'Fill in [Your name] before sending.',
+    });
+    expect(spies.gmail).not.toHaveBeenCalled();
+    expect(readMailSendRecords(state.messages.get(MESSAGE_ID)?.metadata)).toEqual([]);
   });
 
   it('refuses when no released mail connector is connected', async () => {
