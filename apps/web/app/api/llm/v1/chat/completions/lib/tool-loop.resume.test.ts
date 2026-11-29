@@ -211,19 +211,19 @@ describe('runToolLoop, manual approval suspend', () => {
       toolSchemaState: { loadedQualifiedNames: [GITHUB_TOOL] },
       sessionId: 'req-1',
       turnId: 'req-1',
-      nextEventSequence: 6,
+      nextEventSequence: 7,
       completedSteps: 1,
       events: expect.arrayContaining([
         expect.objectContaining({
-          sequence: 3,
+          sequence: 4,
           event: expect.objectContaining({ type: 'approval-requested', toolCallId: 'call_1' }),
         }),
         expect.objectContaining({
-          sequence: 4,
+          sequence: 5,
           event: expect.objectContaining({ type: 'task-state-changed', state: 'awaiting_input' }),
         }),
         expect.objectContaining({
-          sequence: 5,
+          sequence: 6,
           event: expect.objectContaining({ type: 'lifecycle', phase: 'paused' }),
         }),
       ]),
@@ -255,6 +255,12 @@ describe('runToolLoop, manual approval suspend', () => {
         summary: 'Agent started working.',
       },
       { type: 'lifecycle', phase: 'started' },
+      {
+        type: 'progress-update',
+        progressId: 'tool-draft:1',
+        summary: 'Using GitHub connector',
+        status: 'running',
+      },
       {
         type: 'approval-requested',
         approvalId: 'call_1',

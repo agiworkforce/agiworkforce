@@ -398,6 +398,7 @@ import {
   resolveCodeExecutionRequirement,
 } from '@/lib/code-execution/required-execution';
 import {
+  clientDrawsCardKind,
   collectManagedPromptMaterials,
   extractTextContent,
   managedToolInventoryProviderView,
@@ -521,6 +522,7 @@ import { isSensitiveDataToolName } from '@/lib/connectors/sensitive-data-connect
 import { executeWeatherTool, isWeatherTool } from '@/lib/services/weather-tool-service';
 import {
   executeStockQuoteTool,
+  STOCK_QUOTE_CARD_KIND,
   isStockQuoteTool,
 } from '@/lib/services/stock-quote/stock-quote-tool-service';
 import { executeQuizTool, isQuizTool } from '@/lib/services/quiz-tool-service';
@@ -545,7 +547,11 @@ import { dispatchableToolChoice, isForcedToolChoiceFor } from '@/lib/required-to
 import { executeItineraryTool, isItineraryTool } from '@/lib/places/itinerary-tool';
 import type { PlacesSearchBilling } from '@/lib/places/places-cost';
 import { executeClarifyTool, isClarifyTool } from '@/lib/services/clarify-tool-service';
-import { executeAnswerUiTool, isAnswerUiTool } from '@/lib/services/answer-ui-tool-service';
+import {
+  ANSWER_UI_CARD_KIND,
+  executeAnswerUiTool,
+  isAnswerUiTool,
+} from '@/lib/services/answer-ui-tool-service';
 import {
   executeProductComparisonTool,
   isProductComparisonTool,
@@ -2609,6 +2615,24 @@ function placesSearchBilling(
   };
 }
 
+/**
+ * The result of a live-data tool (weather, stock, currency, time). A client that
+ * declared the card kind gets the card and the result that says it is on screen;
+ * any other client gets no card event and the plain figures to state in text.
+ */
+function liveCardResult(
+  outcome:
+    | { ok: true; content: string; plainContent: string; card: InteractiveCard }
+    | { ok: false; content: string },
+  supportedCardKinds: readonly string[] | undefined,
+  cardKind: string,
+): ToolLoopToolResult {
+  if (!outcome.ok) return { content: outcome.content, isError: true };
+  return clientDrawsCardKind(supportedCardKinds, cardKind)
+    ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
+    : { content: outcome.plainContent, isError: false };
+}
+
 async function runMcpTool(
   toolCall: PendingToolCall,
   e2bExecutor: () => Promise<E2BExecutorResolution>,
@@ -2632,6 +2656,8 @@ async function runMcpTool(
     sourcePositionFor?: (url: string) => number | undefined;
     isRetrievedSource?: (url: string) => boolean;
     clientTimeZone?: string;
+    /** The card kinds the client declared it can draw (`x_interactive_cards.supported`). */
+    supportedCardKinds?: readonly string[];
     signal?: AbortSignal;
     allowInputRequired?: boolean;
     inputResponses?: Record<string, unknown>;
@@ -2967,9 +2993,7 @@ async function runMcpTool(
         ? { userTimeZone: executionContext.clientTimeZone }
         : {}),
     });
-    return outcome.ok
-      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
-      : { content: outcome.content, isError: true };
+    return liveCardResult(outcome, executionContext?.supportedCardKinds, ANSWER_UI_CARD_KIND);
   }
 
   if (isCurrencyTool(toolCall.qualifiedName)) {
@@ -2980,9 +3004,7 @@ async function runMcpTool(
       toolCallId: toolCall.id,
       signal: executionContext?.signal,
     });
-    return outcome.ok
-      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
-      : { content: outcome.content, isError: true };
+    return liveCardResult(outcome, executionContext?.supportedCardKinds, ANSWER_UI_CARD_KIND);
   }
 
   if (isQuizTool(toolCall.qualifiedName)) {
@@ -3003,9 +3025,7 @@ async function runMcpTool(
       toolCallId: toolCall.id,
       signal: executionContext?.signal,
     });
-    return outcome.ok
-      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
-      : { content: outcome.content, isError: true };
+    return liveCardResult(outcome, executionContext?.supportedCardKinds, STOCK_QUOTE_CARD_KIND);
   }
 
   if (isWeatherTool(toolCall.qualifiedName)) {
@@ -3016,9 +3036,7 @@ async function runMcpTool(
       toolCallId: toolCall.id,
       signal: executionContext?.signal,
     });
-    return outcome.ok
-      ? { content: outcome.content, isError: false, interactiveCard: outcome.card }
-      : { content: outcome.content, isError: true };
+    return liveCardResult(outcome, executionContext?.supportedCardKinds, ANSWER_UI_CARD_KIND);
   }
 
   if (isPlacesSearchTool(toolCall.qualifiedName)) {
@@ -4722,6 +4740,23 @@ export async function* runToolLoop(
     );
   }
 
+  function toolCallProhibitedThisTurn(qualifiedName: string): boolean {
+    return (
+      (!callerContinuation || !callerOwnedTools.has(qualifiedName)) &&
+      (turnProhibitsTool(turnToolProhibition, qualifiedName) ||
+        turnWithholdsTool(turnWithheldTools, qualifiedName) ||
+        declinedTools.has(qualifiedName))
+    );
+  }
+
+  function toolCallUnofferedThisStep(qualifiedName: string): boolean {
+    return (
+      (!callerContinuation || !callerOwnedTools.has(qualifiedName)) &&
+      (!toolOfferedThisTurn(qualifiedName) ||
+        (mapSearchFoundNoPlaces && isMapSearchTool(qualifiedName)))
+    );
+  }
+
   function stoppedBeforeCallMessage(qualifiedName: string): string {
     return `Tool "${qualifiedName}" was not run: the user stopped this run before it started.`;
   }
@@ -5247,6 +5282,9 @@ export async function* runToolLoop(
       yield encoder.encode(eventStream.emit({ type: 'text-delta', delta: entry.publicTextDelta }));
     }
     for (const draft of entry.toolCallDrafts ?? []) {
+      if (toolCallProhibitedThisTurn(draft.name) || toolCallUnofferedThisStep(draft.name)) {
+        continue;
+      }
       toolDraftCount += 1;
       yield encoder.encode(
         eventStream.emit({
@@ -6345,6 +6383,9 @@ export async function* runToolLoop(
               },
               ...(processed.chatRequest?.client_timezone
                 ? { clientTimeZone: processed.chatRequest.client_timezone }
+                : {}),
+              ...(processed.chatRequest?.x_interactive_cards
+                ? { supportedCardKinds: processed.chatRequest.x_interactive_cards.supported }
                 : {}),
               signal: callSignal,
               ...(allowConnectorInputRequired ? { allowInputRequired: true } : {}),
@@ -8343,22 +8384,14 @@ export async function* runToolLoop(
       }
       messages.push(assistantMessage);
 
-      const prohibitedCalls = pendingToolCalls.filter(
-        (tc) =>
-          (!callerContinuation || !callerOwnedTools.has(tc.qualifiedName)) &&
-          (turnProhibitsTool(turnToolProhibition, tc.qualifiedName) ||
-            turnWithholdsTool(turnWithheldTools, tc.qualifiedName) ||
-            declinedTools.has(tc.qualifiedName)),
+      const prohibitedCalls = pendingToolCalls.filter((tc) =>
+        toolCallProhibitedThisTurn(tc.qualifiedName),
       );
       // A call to a tool this turn never offered has nothing to approve: the
       // model named a tool it saw earlier or invented one. Asking would put a
       // card in front of the user for a call that can only fail.
       const unofferedCalls = pendingToolCalls.filter(
-        (tc) =>
-          (!callerContinuation || !callerOwnedTools.has(tc.qualifiedName)) &&
-          !prohibitedCalls.includes(tc) &&
-          (!toolOfferedThisTurn(tc.qualifiedName) ||
-            (mapSearchFoundNoPlaces && isMapSearchTool(tc.qualifiedName))),
+        (tc) => !prohibitedCalls.includes(tc) && toolCallUnofferedThisStep(tc.qualifiedName),
       );
       const gatedCalls = pendingToolCalls
         .filter((tc) => !callerContinuation || !callerOwnedTools.has(tc.qualifiedName))

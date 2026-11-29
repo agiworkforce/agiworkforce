@@ -99,7 +99,15 @@ function amountText(value: number): string {
 }
 
 export type CurrencyToolOutcome =
-  | { ok: true; content: string; card: InteractiveCard; rate: number; date: string }
+  | {
+      ok: true;
+      content: string;
+      /** The same figures for a client that draws no card: no card trailer, source and date stated. */
+      plainContent: string;
+      card: InteractiveCard;
+      rate: number;
+      date: string;
+    }
   | { ok: false; content: string };
 
 export async function executeCurrencyTool(
@@ -257,6 +265,19 @@ export async function executeCurrencyTool(
       '\n\nThe user sees a converter card that works in both directions, this rate and a 30-day ' +
       'trend behind a toggle. Give the converted ' +
       'amount in one sentence with the rate date, and note that banks add a margin. Do not repeat the card.',
+    plainContent:
+      JSON.stringify({
+        from,
+        to,
+        amount,
+        converted: Number((amount * rate).toFixed(4)),
+        rate,
+        date,
+        change30d: change,
+      }) +
+      "\n\nThis user's app draws no converter card, so give the converted amount in your answer " +
+      'with the rate and its date, say the rate is a central-bank reference rate from Frankfurter, ' +
+      'and note that banks add a margin.',
     card,
     rate,
     date,

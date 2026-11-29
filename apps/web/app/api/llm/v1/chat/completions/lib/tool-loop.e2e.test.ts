@@ -250,11 +250,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(output).toContain('data: [DONE]');
 
     const activity = agentEvents(output);
-    expect(activity.map((entry) => entry.sequence)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(activity.map((entry) => entry.sequence)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(activity.map((entry) => entry.event.type)).toEqual([
       'task-state-changed',
       'task-state-changed',
       'lifecycle',
+      'progress-update',
       'tool-execution-start',
       'tool-execution-end',
       'progress-update',
@@ -282,7 +283,14 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(activity[2]).toMatchObject({
       event: { type: 'lifecycle', phase: 'started' },
     });
+    // The tool call is announced once as a draft when its name first streams (97173dd436).
     expect(activity[3]?.event).toEqual({
+      type: 'progress-update',
+      progressId: 'tool-draft:1',
+      summary: 'Running code',
+      status: 'running',
+    });
+    expect(activity[4]?.event).toEqual({
       type: 'tool-execution-start',
       toolCallId: 'call_1',
       name: 'execute_code',
@@ -290,29 +298,29 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       summary: 'Running code',
       input: { language: 'python', code: 'print(1+1)' },
     });
-    expect(activity[4]?.event).toMatchObject({
+    expect(activity[5]?.event).toMatchObject({
       type: 'tool-execution-end',
       toolCallId: 'call_1',
       name: 'execute_code',
       output: '2\n',
       isError: false,
     });
-    expect(activity[5]?.event).toMatchObject({
+    expect(activity[6]?.event).toMatchObject({
       type: 'progress-update',
       summary: 'The answer is 2.',
       status: 'running',
     });
-    expect(activity[6]?.event).toEqual({
+    expect(activity[7]?.event).toEqual({
       type: 'text-delta',
       delta: 'The answer is 2.',
     });
-    expect(activity[7]?.event).toMatchObject({
+    expect(activity[8]?.event).toMatchObject({
       type: 'task-state-changed',
       taskId: 'req-1',
       previousState: 'running',
       state: 'ready_for_review',
     });
-    expect(activity[8]?.event).toEqual({ type: 'stop', reason: 'end-turn' });
+    expect(activity[9]?.event).toEqual({ type: 'stop', reason: 'end-turn' });
   });
 
   it('tells the model that a failed notebook cell has no process exit code', async () => {
@@ -1244,6 +1252,12 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       },
       {
         type: 'progress-update',
+        progressId: 'tool-draft:1',
+        summary: 'Running code',
+        status: 'running',
+      },
+      {
+        type: 'progress-update',
         progressId: 'provider-step:1',
         summary: 'Selected 1 next action',
         status: 'completed',
@@ -1512,8 +1526,10 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       );
 
     // Web chat always passes a caller-tool checkpoint; only a caller-tool run keeps its last step.
+    // The owner scope is required: getE2BExecutor refuses a call with no owner (WEB-E2B-UNSCOPED-COMPUTE-01).
     const output = await drain(
       runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
         approvalMode: 'auto',
         maxSteps: 2,
         onCallerToolCheckpoint: vi.fn().mockResolvedValue(undefined),

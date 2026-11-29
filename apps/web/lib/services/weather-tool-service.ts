@@ -287,6 +287,69 @@ export function localClock(localIso: string, withMinutes = true): string | null 
   return withMinutes ? `${hour}:${match[2]} ${suffix}` : `${hour} ${suffix}`;
 }
 
+const LOCAL_DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/;
+
+function zoneOffsetMs(instantMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(new Date(instantMs));
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return (
+    Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) -
+    Math.floor(instantMs / 1000) * 1000
+  );
+}
+
+/** "CST", "GMT+9": the zone's own short name at that local time, or null when it has none. */
+function zoneLabel(timeZone: string | undefined, localWallMs: number): string | null {
+  if (!timeZone) return null;
+  try {
+    const guess = localWallMs - zoneOffsetMs(localWallMs, timeZone);
+    const instant = localWallMs - zoneOffsetMs(guess, timeZone);
+    return (
+      new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' })
+        .formatToParts(new Date(instant))
+        .find((part) => part.type === 'timeZoneName')?.value ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A provider's local ISO time as a date, a clock reading and the place's zone
+ * ("Nov 27, 2026, 4:21 PM CST"), so a card opened a day later cannot pass for current.
+ */
+export function localDateTime(localIso: string, timeZone?: string | undefined): string | null {
+  const match = LOCAL_DATE_TIME_RE.exec(localIso);
+  const clock = localClock(localIso);
+  if (!match || !clock) return null;
+  const [, year, month, day, hour, minute] = match.map(Number) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const wallMs = Date.UTC(year, month - 1, day, hour, minute);
+  const date = new Date(wallMs).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const zone = zoneLabel(timeZone, wallMs);
+  return `${date}, ${clock}${zone ? ` ${zone}` : ''}`;
+}
+
 function localHour(localIso: string): number | null {
   const match = LOCAL_TIME_RE.exec(localIso);
   return match ? Number(match[1]) : null;
@@ -522,8 +585,10 @@ function stripHours(report: WeatherReport, heroIsToday: boolean): WeatherHour[] 
   return strip;
 }
 
-export function weatherSourceLine(report: Pick<WeatherReport, 'current'>): string {
-  const updated = report.current ? localClock(report.current.time) : null;
+export function weatherSourceLine(
+  report: Pick<WeatherReport, 'current'> & { timezone?: string | undefined },
+): string {
+  const updated = report.current ? localDateTime(report.current.time, report.timezone) : null;
   return updated ? `Forecast from Open-Meteo, updated ${updated}.` : 'Forecast from Open-Meteo.';
 }
 
@@ -615,7 +680,14 @@ function modelReport(report: WeatherReport): string {
 }
 
 export type WeatherToolOutcome =
-  | { ok: true; content: string; card: InteractiveCard; report: WeatherReport }
+  | {
+      ok: true;
+      content: string;
+      /** The same figures for a client that draws no card: no card trailer, source and time stated. */
+      plainContent: string;
+      card: InteractiveCard;
+      report: WeatherReport;
+    }
   | { ok: false; content: string };
 
 export async function executeWeatherTool(
@@ -713,6 +785,12 @@ export async function executeWeatherTool(
       'hourly strip, and the other asked days (the coming days when no day was asked). Do not ' +
       'repeat the card as a table or list. Give the one or two facts that matter for the request, ' +
       'use these figures (not memory) for any plan, and finish any other part of the request.',
+    plainContent:
+      modelReport(report) +
+      "\n\nThis user's app draws no weather card, so give the forecast in your answer: the " +
+      'figures the request needs (conditions, high and low, rain chance, wind, and any other ' +
+      `asked day). Say where it is from and when: "${content.source}" Use these figures (not ` +
+      'memory) for any plan, and finish any other part of the request.',
     card,
     report,
   };

@@ -39,6 +39,20 @@ describe('world_time', () => {
     ]);
   });
 
+  it('gives a client with no card the times and the instant they were read, and no card trailer', () => {
+    const outcome = executeTimeTool(
+      { places: [{ label: 'Tokyo', time_zone: 'Asia/Tokyo' }] },
+      { toolCallId: 'c', userTimeZone: 'America/Los_Angeles', now: NOW },
+    );
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.content).toContain('world-clock cards');
+    expect(outcome.plainContent).toContain('"place":"Tokyo","time":"5:30 AM"');
+    expect(outcome.plainContent).toContain('2026-11-26T20:30:00.000Z');
+    expect(outcome.plainContent).toContain('draws no clock card');
+    expect(outcome.plainContent).not.toContain('world-clock cards');
+  });
+
   it('draws an analog face for each place at the same instant', () => {
     const outcome = executeTimeTool(
       { places: [{ label: 'Tokyo', time_zone: 'Asia/Tokyo' }] },

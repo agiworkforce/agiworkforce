@@ -8,6 +8,7 @@ import type {
 import {
   thinPoints,
   US_MARKET_TIME_ZONE,
+  sessionFromTrade,
   usSessionFor,
   zonedWallTimeToUnix,
   type StockQuoteProvider,
@@ -188,31 +189,31 @@ export function createFmpStockProvider(
       const quote = first(await get('quote', { symbol }, signal));
       const price = num(quote?.['price']);
       if (!quote || price === undefined) return null;
-      const asOf = fromEpoch(num(quote['timestamp'])) ?? now();
-      const session = usSessionFor(now());
+      // No timestamp means no time: stamping the quote "now" would make an old price read as live.
+      const asOf = fromEpoch(num(quote['timestamp']));
+      const clock = now();
+      const tradingNow = asOf !== undefined && sessionFromTrade(asOf, clock) === 'regular';
       const [profileRaw, ratiosRaw, afterRaw] = await Promise.all([
         optional('profile', { symbol }, signal),
         optional('ratios-ttm', { symbol }, signal),
-        session === 'regular'
-          ? Promise.resolve(undefined)
-          : optional('aftermarket-trade', { symbol }, signal),
+        tradingNow ? Promise.resolve(undefined) : optional('aftermarket-trade', { symbol }, signal),
       ]);
       const profile = first(profileRaw);
       const ratios = first(ratiosRaw);
       const after = first(afterRaw);
 
       const previousClose = num(quote['previousClose']);
-      const change =
-        num(quote['change']) ?? (previousClose !== undefined ? price - previousClose : 0);
+      const change = num(quote['change']) ?? (previousClose ? price - previousClose : undefined);
       const changePercent =
         num(quote['changePercentage'], quote['changesPercentage']) ??
-        (previousClose ? (change / previousClose) * 100 : 0);
+        (previousClose && change !== undefined ? (change / previousClose) * 100 : undefined);
 
       const afterPrice = num(after?.['price']);
       const afterAt = fromEpoch(num(after?.['timestamp']));
       const extended =
         afterPrice !== undefined &&
         afterAt &&
+        asOf &&
         afterAt.getTime() > asOf.getTime() &&
         afterPrice !== price
           ? {
@@ -223,6 +224,8 @@ export function createFmpStockProvider(
               asOf: afterAt,
             }
           : undefined;
+      const latestTrade = extended?.asOf ?? asOf;
+      const session = latestTrade ? sessionFromTrade(latestTrade, clock) : undefined;
 
       const dividendYield = num(ratios?.['dividendYieldTTM']);
       const peRatio = num(quote['pe'], ratios?.['priceToEarningsRatioTTM'], ratios?.['peRatioTTM']);

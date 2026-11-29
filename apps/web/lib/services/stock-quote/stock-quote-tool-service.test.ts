@@ -8,7 +8,12 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { createFmpStockProvider } from './fmp-stock-provider';
 import { createSampleStockProvider } from './sample-stock-provider';
-import { thinPoints, usSessionFor, zonedWallTimeToUnix } from './stock-quote-provider';
+import {
+  sessionFromTrade,
+  thinPoints,
+  usSessionFor,
+  zonedWallTimeToUnix,
+} from './stock-quote-provider';
 import {
   executeStockQuoteTool,
   fitStockCardBody,
@@ -106,6 +111,26 @@ describe('get_stock_quote with Financial Modeling Prep', () => {
     expect(outcome.content).not.toContain('"chart"');
   });
 
+  it('gives a client with no card the quote, its time and source, and no card trailer', async () => {
+    const { impl } = fmpFetch();
+    const provider = createFmpStockProvider('k-test', impl, () => NOW);
+    const outcome = await executeStockQuoteTool(
+      { symbol: '$nvda' },
+      { toolCallId: 'call_1', provider },
+    );
+
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.content).toContain('already see this as a stock card');
+    expect(outcome.plainContent).toContain('"price":149.3');
+    expect(outcome.plainContent).toContain(`"asOf":"${outcome.body.asOf}"`);
+    expect(outcome.plainContent).toContain(outcome.body.source.name);
+    expect(outcome.plainContent).toContain('draws no stock card');
+    expect(outcome.plainContent).not.toContain('already see');
+    expect(outcome.plainContent).not.toContain('"chart"');
+    expect(outcome.plainContent).not.toContain('k-test');
+  });
+
   it('sends the key to the provider and never to the model', async () => {
     const { impl } = fmpFetch();
     const provider = createFmpStockProvider('k-secret', impl, () => NOW);
@@ -149,6 +174,109 @@ describe('get_stock_quote with Financial Modeling Prep', () => {
       { toolCallId: 'c', provider: createSampleStockProvider() },
     );
     expect(outcome.ok).toBe(false);
+  });
+});
+
+describe('a quote is never completed with a guess', () => {
+  const quoteRow = (fields: Record<string, unknown>) => ({
+    symbol: 'NVDA',
+    name: 'NVIDIA Corporation',
+    price: 149.3,
+    exchange: 'NASDAQ',
+    ...fields,
+  });
+
+  it('leaves the time absent when the quote has no timestamp, and gives the model text', async () => {
+    const { impl } = fmpFetch({ quote: [quoteRow({ change: -6.08, changePercentage: -3.91 })] });
+    const provider = createFmpStockProvider('k', impl, () => NOW);
+    const snapshot = await provider.snapshot('NVDA', new AbortController().signal);
+    expect(snapshot?.asOf).toBeUndefined();
+    expect(snapshot?.session).toBeUndefined();
+
+    const outcome = await executeStockQuoteTool({ symbol: 'NVDA' }, { toolCallId: 'c', provider });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.content).toContain('$149.30');
+    expect(outcome.content).toContain('its time is not known');
+    expect(outcome.content).toContain('do not call it live');
+  });
+
+  it('leaves the change absent when there is no change and no previous close', async () => {
+    const { impl } = fmpFetch({ quote: [quoteRow({ timestamp: 1795640401 })] });
+    const provider = createFmpStockProvider('k', impl, () => NOW);
+    const snapshot = await provider.snapshot('NVDA', new AbortController().signal);
+    expect(snapshot?.change).toBeUndefined();
+    expect(snapshot?.changePercent).toBeUndefined();
+    expect(snapshot?.asOf?.toISOString()).toBe('2026-11-25T21:00:01.000Z');
+
+    const outcome = await executeStockQuoteTool({ symbol: 'NVDA' }, { toolCallId: 'c', provider });
+    expect(outcome.ok).toBe(false);
+    expect(outcome.content).toContain('its change since the previous close is not known');
+  });
+
+  it('works the change out from a real previous close, and not from a zero one', async () => {
+    const withClose = fmpFetch({
+      quote: [quoteRow({ timestamp: 1795640401, previousClose: 149.3 + 5 })],
+    });
+    const snapshot = await createFmpStockProvider('k', withClose.impl, () => NOW).snapshot(
+      'NVDA',
+      new AbortController().signal,
+    );
+    expect(snapshot?.change).toBeCloseTo(-5, 6);
+    expect(snapshot?.changePercent).toBeCloseTo((-5 / 154.3) * 100, 6);
+
+    const zeroClose = fmpFetch({ quote: [quoteRow({ timestamp: 1795640401, previousClose: 0 })] });
+    const unknown = await createFmpStockProvider('k', zeroClose.impl, () => NOW).snapshot(
+      'NVDA',
+      new AbortController().signal,
+    );
+    expect(unknown?.change).toBeUndefined();
+  });
+
+  it('does not call a holiday morning live', async () => {
+    // Thanksgiving 2026-11-26, 11:00 New York: the clock says regular, the last trade is yesterday's close.
+    const holiday = new Date('2026-11-26T16:00:00Z');
+    const { impl } = fmpFetch({
+      quote: [quoteRow({ change: -6.08, changePercentage: -3.91, timestamp: 1795640401 })],
+      'aftermarket-trade': [],
+    });
+    const snapshot = await createFmpStockProvider('k', impl, () => holiday).snapshot(
+      'NVDA',
+      new AbortController().signal,
+    );
+    expect(usSessionFor(holiday)).toBe('regular');
+    expect(snapshot?.session).toBe('closed');
+  });
+
+  it('calls a fresh trade in the regular session live, and skips the after-hours lookup', async () => {
+    const open = new Date('2026-11-25T15:00:00Z');
+    const { impl, calls } = fmpFetch({
+      quote: [
+        quoteRow({
+          change: 1,
+          changePercentage: 0.7,
+          timestamp: Math.floor(open.getTime() / 1000) - 60,
+        }),
+      ],
+    });
+    const snapshot = await createFmpStockProvider('k', impl, () => open).snapshot(
+      'NVDA',
+      new AbortController().signal,
+    );
+    expect(snapshot?.session).toBe('regular');
+    expect(calls).not.toContain('aftermarket-trade');
+  });
+
+  it('reads the session from the trades, not from the clock alone', () => {
+    const at = (iso: string) => new Date(iso);
+    expect(sessionFromTrade(at('2026-11-25T14:50:00Z'), at('2026-11-25T15:00:00Z'))).toBe(
+      'regular',
+    );
+    // A stale trade in market hours.
+    expect(sessionFromTrade(at('2026-11-24T21:00:00Z'), at('2026-11-25T15:00:00Z'))).toBe('closed');
+    // A fresh trade in post-market, read while post-market is still on.
+    expect(sessionFromTrade(at('2026-11-25T21:50:00Z'), at('2026-11-25T22:00:00Z'))).toBe('post');
+    // The same trade once the clock has moved past the session.
+    expect(sessionFromTrade(at('2026-11-26T00:59:00Z'), at('2026-11-26T01:05:00Z'))).toBe('closed');
   });
 });
 
@@ -202,6 +330,7 @@ describe('sample provider', () => {
     );
     expect(outcome.ok && outcome.body.sample).toBe(true);
     expect(outcome.ok && outcome.content).toContain('SAMPLE prices');
+    expect(outcome.ok && outcome.plainContent).toContain('SAMPLE prices');
   });
 
   it('is never chosen on a production deployment', () => {
