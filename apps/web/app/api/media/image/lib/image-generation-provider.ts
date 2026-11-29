@@ -482,6 +482,7 @@ async function generateWithOpenAIImage(
   requestedModelId?: string,
   edit?: ImageEditContext,
   transparentBackground = false,
+  complexity?: string,
 ): Promise<{ images: GeneratedImage[]; model: string }> {
   const apiKey = getApiKey('openai');
   const catalogModel = resolveOpenAIImageModel(requestedModelId);
@@ -501,6 +502,7 @@ async function generateWithOpenAIImage(
       size: imageSize,
       quality: imageQuality,
       n: imageCount,
+      ...(complexity ? { complexity } : {}),
       ...(edit.transparentBackground ? { background: 'transparent', outputFormat: 'png' } : {}),
       mask: Boolean(edit.maskBytes),
     });
@@ -565,6 +567,7 @@ async function generateWithOpenAIImage(
         size: imageSize,
         quality: imageQuality,
         n: imageCount,
+        ...(complexity ? { complexity } : {}),
         ...(transparentBackground ? { background: 'transparent', outputFormat: 'png' } : {}),
       }),
     ),
@@ -879,6 +882,7 @@ export async function generateImages(input: {
   catalogModel: ExecutableImageModel;
   edit?: ImageEditContext | undefined;
   transparentBackground?: boolean;
+  complexity?: string | undefined;
 }): Promise<{ images: GeneratedImage[]; model: string }> {
   switch (input.provider) {
     case 'openai':
@@ -890,6 +894,7 @@ export async function generateImages(input: {
         input.catalogModel.id,
         input.edit,
         input.transparentBackground,
+        input.complexity,
       );
     case 'google':
       return generateWithImagen(

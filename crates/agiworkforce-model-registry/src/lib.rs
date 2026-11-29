@@ -308,6 +308,10 @@ struct RegistryPostPromoPrices {
     output: Option<f64>,
     #[serde(default)]
     cached_input: Option<f64>,
+    #[serde(default)]
+    cached_write: Option<f64>,
+    #[serde(default)]
+    cached_write_1h: Option<f64>,
 }
 
 /// Mirrors `managedRouteCostGuard` in `routing-policies.json`.
@@ -688,16 +692,56 @@ const ROUTE_COST_COMPARISON_EPSILON: f64 = 1e-9;
 const CENTS_PER_USD: f64 = 100.0;
 
 pub fn route_pricing(route_id: &str) -> Result<Option<RoutePricing>, RegistryError> {
+    route_pricing_at(route_id, &utc_date_prefix(SystemTime::now()))
+}
+
+/// The route's rates in force at `now`, an RFC 3339 UTC instant: the listed
+/// rates until the promotion's expiry instant and the post-promotion rates from
+/// it, as the TypeScript catalog resolves them. A route with no promotion is
+/// priced at its listed rates on every date.
+pub fn route_pricing_at(route_id: &str, now: &str) -> Result<Option<RoutePricing>, RegistryError> {
     let registry = registry()?;
-    Ok(registry.routes.get(route_id).map(|route| RoutePricing {
-        input_per_million: route.pricing.input_per_million,
-        output_per_million: route.pricing.output_per_million,
-        cache_read_per_million: route.pricing.cache_read_per_million,
-        cache_write_per_million: route.pricing.cache_write_per_million,
-        cache_write_1h_per_million: route.pricing.cache_write_1h_per_million,
-        cache_class: route.cache_class,
-        commercial_status: route.commercial_status,
+    Ok(registry.routes.get(route_id).map(|route| {
+        let rates = route_rates_at(&route.pricing, now);
+        RoutePricing {
+            input_per_million: rates.input_per_million,
+            output_per_million: rates.output_per_million,
+            cache_read_per_million: rates.cache_read_per_million,
+            cache_write_per_million: rates.cache_write_per_million,
+            cache_write_1h_per_million: rates.cache_write_1h_per_million,
+            cache_class: route.cache_class,
+            commercial_status: route.commercial_status,
+        }
     }))
+}
+
+struct RouteRates {
+    input_per_million: Option<f64>,
+    output_per_million: Option<f64>,
+    cache_read_per_million: Option<f64>,
+    cache_write_per_million: Option<f64>,
+    cache_write_1h_per_million: Option<f64>,
+}
+
+fn route_rates_at(pricing: &RegistryRoutePricing, now: &str) -> RouteRates {
+    // RFC 3339 instants in UTC order lexically, as `sheet_prices` relies on.
+    let after = match (&pricing.promo_expires_at, &pricing.post_promo_prices) {
+        (Some(expires), Some(after)) if expires.as_str() <= now => Some(after),
+        _ => None,
+    };
+    RouteRates {
+        input_per_million: after.and_then(|p| p.input).or(pricing.input_per_million),
+        output_per_million: after.and_then(|p| p.output).or(pricing.output_per_million),
+        cache_read_per_million: after
+            .and_then(|p| p.cached_input)
+            .or(pricing.cache_read_per_million),
+        cache_write_per_million: after
+            .and_then(|p| p.cached_write)
+            .or(pricing.cache_write_per_million),
+        cache_write_1h_per_million: after
+            .and_then(|p| p.cached_write_1h)
+            .or(pricing.cache_write_1h_per_million),
+    }
 }
 
 pub fn routing_policy_version() -> Result<Option<u64>, RegistryError> {
@@ -814,8 +858,9 @@ fn route_expected_cents(route: &RegistryRoute, request: &AutoRoutingRequest<'_>)
     let output_tokens = request
         .estimated_output_tokens
         .unwrap_or(DEFAULT_AFFORDABILITY_OUTPUT_TOKENS) as f64;
-    let input_per_million = route.pricing.input_per_million.unwrap_or(0.0);
-    let output_per_million = route.pricing.output_per_million.unwrap_or(0.0);
+    let rates = route_rates_at(&route.pricing, &utc_date_prefix(SystemTime::now()));
+    let input_per_million = rates.input_per_million.unwrap_or(0.0);
+    let output_per_million = rates.output_per_million.unwrap_or(0.0);
     let usd = (input_tokens * input_per_million + output_tokens * output_per_million)
         / TOKENS_PER_PRICED_MILLION;
     usd * CENTS_PER_USD
@@ -1862,6 +1907,95 @@ mod tests {
         };
         assert_eq!(unavailable.code, UnavailableCode::UnknownTask);
         assert_eq!(unavailable.reasons, vec!["unknown routing task: coding"]);
+    }
+
+    fn promotion_routes() -> Vec<(String, String)> {
+        let registry = registry().expect("generated registry should load");
+        let mut found = registry
+            .routes
+            .iter()
+            .filter(|(_, route)| route.pricing.post_promo_prices.is_some())
+            .filter_map(|(id, route)| Some((id.clone(), route.pricing.promo_expires_at.clone()?)))
+            .collect::<Vec<_>>();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn a_route_prices_at_the_listed_rate_until_its_expiry_and_after_it_from_then_on() {
+        let routes = promotion_routes();
+        assert!(!routes.is_empty(), "the catalog runs no promotion");
+        let registry = registry().expect("generated registry should load");
+        for (route_id, expires_at) in routes {
+            let pricing = &registry.routes[&route_id].pricing;
+            let promo = pricing.post_promo_prices.as_ref().expect("promotion");
+            let before = route_pricing_at(&route_id, "0000-01-01T00:00:00Z")
+                .expect("registry loads")
+                .expect("route exists");
+            let after = route_pricing_at(&route_id, &expires_at)
+                .expect("registry loads")
+                .expect("route exists");
+            assert_eq!(
+                before.input_per_million, pricing.input_per_million,
+                "{route_id}"
+            );
+            assert_eq!(after.input_per_million, promo.input, "{route_id}");
+            assert_eq!(after.output_per_million, promo.output, "{route_id}");
+            assert_eq!(
+                after.cache_read_per_million, promo.cached_input,
+                "{route_id}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_two_published_price_rises_land_on_their_dates() {
+        for (expiry, last_second_before) in [
+            ("2026-12-01T00:00:00Z", "2026-11-30T23:59:59Z"),
+            ("2027-01-01T00:00:00Z", "2026-12-31T23:59:59Z"),
+        ] {
+            let routes = promotion_routes()
+                .into_iter()
+                .filter(|(_, expires_at)| expires_at == expiry)
+                .map(|(id, _)| id)
+                .collect::<Vec<_>>();
+            assert!(!routes.is_empty(), "no route's promotion ends at {expiry}");
+            for route_id in routes {
+                let before = route_pricing_at(&route_id, last_second_before)
+                    .expect("registry loads")
+                    .expect("route exists");
+                let after = route_pricing_at(&route_id, expiry)
+                    .expect("registry loads")
+                    .expect("route exists");
+                assert_eq!(
+                    after.input_per_million,
+                    before.input_per_million.map(|rate| rate * 2.0),
+                    "{route_id} input should double at {expiry}"
+                );
+                assert_eq!(
+                    after.output_per_million,
+                    before.output_per_million.map(|rate| rate * 2.0),
+                    "{route_id} output should double at {expiry}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_route_without_a_promotion_keeps_its_listed_rates_on_every_date() {
+        let registry = registry().expect("generated registry should load");
+        let (route_id, route) = registry
+            .routes
+            .iter()
+            .find(|(_, route)| route.pricing.post_promo_prices.is_none())
+            .expect("a route with no promotion");
+        for now in ["2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z"] {
+            let priced = route_pricing_at(route_id, now)
+                .expect("registry loads")
+                .expect("route exists");
+            assert_eq!(priced.input_per_million, route.pricing.input_per_million);
+            assert_eq!(priced.output_per_million, route.pricing.output_per_million);
+        }
     }
 
     #[test]
