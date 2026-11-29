@@ -181,7 +181,8 @@ export interface RunCloudCodeAgentTurnInput {
    * effect.
    */
   isCancelled?: () => boolean;
-  onStepCommitted?: (stepIndex: number) => Promise<void> | void;
+  /** Called before each provider step after the first, with what the turn has used so far. */
+  onStepCommitted?: (stepIndex: number, usage: CloudCodeTurnUsage) => Promise<void> | void;
   providerExecutor?: (request: CloudCodeProviderStepRequest) => Promise<DrainedTurn>;
   toolExecutor?: (request: CloudCodeToolStepRequest) => Promise<CloudCodeToolOutcome>;
   onEvent?: (event: CloudCodeAgentEvent) => Promise<void> | void;
@@ -475,7 +476,7 @@ export async function runCloudCodeAgentTurn(
       return { stopReason: 'timeout', stepsUsed, finalMessage, messages, usage };
     }
 
-    await input.onStepCommitted?.(stepsUsed);
+    await input.onStepCommitted?.(stepsUsed, usage);
 
     const request: ChatRequest = {
       model: input.model,

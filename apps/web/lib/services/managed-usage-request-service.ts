@@ -313,6 +313,46 @@ async function queryOne(
 }
 
 /**
+ * Whether the database counts an in-flight request at its recorded spend
+ * (0429). Code runs against 0425 and against 0429+, so it asks rather than
+ * assumes: without 0429 a parent key is not sent and no spend is recorded, and
+ * the 0420 admission (every hold counts) applies. A positive answer is kept for
+ * the process; a negative or failed probe is asked again after a minute, so an
+ * applied migration is picked up without a deploy.
+ */
+const RECORD_SPEND_PROCEDURE =
+  'public.record_managed_usage_observed_cost_microusd(text,text,text,text,bigint)';
+const LEDGER_PROBE_RETRY_MS = 60_000;
+let ledgerSpendProbe: { recordsSpend: boolean; checkedAt: number } | null = null;
+
+async function ledgerRecordsSpend(db: DatabaseAdapter): Promise<boolean> {
+  if (ledgerSpendProbe?.recordsSpend) return true;
+  if (ledgerSpendProbe && Date.now() - ledgerSpendProbe.checkedAt < LEDGER_PROBE_RETRY_MS) {
+    return false;
+  }
+  let recordsSpend = false;
+  try {
+    const [row] = await db.query<{ records_spend: boolean | null }>(
+      'select to_regprocedure($1) is not null as records_spend',
+      [RECORD_SPEND_PROCEDURE],
+    );
+    recordsSpend = row?.records_spend === true;
+  } catch (error) {
+    logger.warn(
+      { error, code: databaseErrorCode(error) },
+      '[managed-usage] ledger schema probe failed; every hold counts against the rolling windows',
+    );
+  }
+  ledgerSpendProbe = { recordsSpend, checkedAt: Date.now() };
+  return recordsSpend;
+}
+
+/** Test seam: forget the probed ledger schema. */
+export function resetManagedUsageLedgerProbeForTests(): void {
+  ledgerSpendProbe = null;
+}
+
+/**
  * The organization whose spend cap binds this turn.
  *
  * The caller's scoped organization is null on a personal-scope request, which
@@ -764,7 +804,7 @@ export async function reserveManagedUsageRequest(
     funding?: 'plan' | 'extra_usage';
     /** The app whose page made this call; its calls and spend are capped per app as well. */
     artifactSubject?: ArtifactRuntimeUsageSubject;
-    /** The in-flight request this one runs inside; its own hold is not counted against this one's rolling windows. */
+    /** The in-flight request this one runs inside; once it has recorded its spend, the rolling windows count it at that spend instead of its holds. */
     parentIdempotencyKey?: string;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageRequestReservation> {
@@ -789,6 +829,12 @@ export async function reserveManagedUsageRequest(
 
   const idempotencyKey = parseManagedUsageIdempotencyKey(input.idempotencyKey);
   const leaseToken = input.leaseToken ?? randomUUID();
+  // Before 0429 the parent key would exclude the parent's holds with nothing
+  // counted in their place, so it is sent only where the parent's spend counts.
+  const parentIdempotencyKey =
+    input.parentIdempotencyKey && (await ledgerRecordsSpend(input.db))
+      ? input.parentIdempotencyKey
+      : undefined;
   const allowance = await resolveReservationAllowance(input.db, input.userId, input.planTier);
   const artifactLimits = artifactSubjectKey ? getArtifactRuntimeUsageLimits(allowance) : null;
   const caps =
@@ -857,7 +903,7 @@ export async function reserveManagedUsageRequest(
             `select * from public.reserve_managed_usage_request_with_limits_microusd(
       $1::text, $2::text, $3::text, $4::text, $5::text, $6::bigint,
       $7::text, $8::integer, $9::bigint, $10::bigint, $11::bigint, $12::boolean${
-        input.parentIdempotencyKey ? ', 0::bigint, $13::text' : ''
+        parentIdempotencyKey ? ', 0::bigint, $13::text' : ''
       }
     )`,
             [
@@ -873,7 +919,7 @@ export async function reserveManagedUsageRequest(
               caps?.weekly ?? null,
               caps?.flagshipWeekly ?? null,
               input.isFlagship,
-              ...(input.parentIdempotencyKey ? [input.parentIdempotencyKey] : []),
+              ...(parentIdempotencyKey ? [parentIdempotencyKey] : []),
             ],
           );
 
@@ -955,6 +1001,13 @@ export async function reserveManagedUsageProviderStep(
     operationKey: string;
     planTier: string;
     isFlagship: boolean;
+    /**
+     * What the request has spent so far at the billed price, from the provider
+     * calls that have returned. Recorded before the step is admitted, so the
+     * rolling windows count the turn at this spend instead of its step holds.
+     * Omitted, the turn's holds count.
+     */
+    observedCostMicrousd?: number;
   } & ManagedUsageAmount,
 ): Promise<ManagedUsageProviderStepReservation> {
   const stepMicrousd = resolveEstimatedMicrousd(input);
@@ -971,6 +1024,9 @@ export async function reserveManagedUsageProviderStep(
   }
 
   const reservation = input.reservation;
+  if (input.observedCostMicrousd !== undefined) {
+    await recordManagedUsageObservedCost(reservation, input.observedCostMicrousd);
+  }
   const allowance = await resolveReservationAllowance(
     reservation.db,
     reservation.userId,
@@ -1048,6 +1104,40 @@ export async function reserveManagedUsageProviderStep(
     estimatedCostMicrousd: reservedMicrousd,
     estimatedCostCents: reservation.estimatedCostCents,
   };
+}
+
+/**
+ * Records the request's spend so far. The figure only rises in the ledger. A
+ * request no longer in flight answers `conflict`, which the step admission that
+ * follows reports in its own terms. A failed write throws: the windows would
+ * otherwise count a stale, lower spend.
+ */
+async function recordManagedUsageObservedCost(
+  reservation: ManagedUsageRequestReservation,
+  observedCostMicrousd: number,
+): Promise<void> {
+  const observed = Math.ceil(observedCostMicrousd);
+  if (!Number.isFinite(observed) || observed < 0) {
+    throw new ManagedUsageRequestError(
+      'Managed usage spend report is invalid.',
+      503,
+      'billing_protocol_error',
+    );
+  }
+  if (!(await ledgerRecordsSpend(reservation.db))) return;
+  await queryOne(
+    reservation.db,
+    `select * from public.record_managed_usage_observed_cost_microusd(
+      $1::text, $2::text, $3::text, $4::text, $5::bigint
+    )`,
+    [
+      reservation.userId,
+      reservation.idempotencyKey,
+      reservation.requestHash,
+      reservation.leaseToken,
+      observed,
+    ],
+  );
 }
 
 async function transition(
@@ -1148,6 +1238,35 @@ async function settleLateManagedUsage(
   }
 }
 
+/** Cost-of-goods rows for provider spend the user was not charged for; kept apart from `managed_usage:` reconciliation. */
+export const ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX = 'absorbed_managed_usage:';
+
+/**
+ * What the ledger actually collected for a completed request. A settlement
+ * refused terminally leaves the hold as the charge: a turn that cost more than
+ * its hold was charged the hold and the rest was absorbed, and one that cost
+ * less kept the whole hold.
+ */
+function collectedCharge(input: {
+  operationResult: unknown;
+  requestStatus: unknown;
+  settlementStatus: unknown;
+  settledCostMicrousd: number;
+  heldMicrousd: number;
+}): { collectedMicrousd: number; uncollectedMicrousd: number } {
+  if (
+    input.operationResult === 'finalized' &&
+    input.requestStatus === 'completed' &&
+    input.settlementStatus === 'terminal'
+  ) {
+    return {
+      collectedMicrousd: input.heldMicrousd,
+      uncollectedMicrousd: Math.max(0, input.settledCostMicrousd - input.heldMicrousd),
+    };
+  }
+  return { collectedMicrousd: input.settledCostMicrousd, uncollectedMicrousd: 0 };
+}
+
 export async function finalizeManagedUsageRequest(
   input: ManagedUsageRequestReservation & {
     outcome: 'completed' | 'failed';
@@ -1162,6 +1281,13 @@ export async function finalizeManagedUsageRequest(
     providerCostCents?: number;
     usage?: Record<string, unknown>;
     attempt?: GenerationAttempt | null;
+    /**
+     * What a failed turn still cost the company: the provider billed tokens it
+     * produced before failing. The user is charged nothing for it; it is
+     * recorded as absorbed cost of goods under `absorbedReason`.
+     */
+    absorbedProviderCostMicrousd?: number;
+    absorbedReason?: string;
   },
 ): Promise<ManagedUsageFinalization> {
   const billedMicrousd =
@@ -1257,9 +1383,13 @@ export async function finalizeManagedUsageRequest(
   // delivered path uses keeps the COGS ledger honest, and `billedCents` is
   // already zero for an undelivered outcome, so no user is charged twice.
   if (operationResult === 'already_finalized' && requestStatus === 'outcome_unknown') {
+    // Recovery (0431) already settled the spend the turn recorded, as the row's
+    // actual cost; only what the turn cost beyond it is still owed.
+    const recoveredMicrousd = ledgerAmount(row['actual_cost_microusd']) ?? 0;
+    const lateMicrousd = Math.max(0, actualCostMicrousd - recoveredMicrousd);
     const lateSettlement =
-      input.outcome === 'completed' && actualCostMicrousd > 0
-        ? await settleLateManagedUsage(input, actualCostMicrousd)
+      input.outcome === 'completed' && lateMicrousd > 0
+        ? await settleLateManagedUsage(input, lateMicrousd)
         : null;
 
     logger.error(
@@ -1287,6 +1417,27 @@ export async function finalizeManagedUsageRequest(
   if (settledTaskOutcome !== null && recordsProviderCost) {
     const providerEstimatedMicrousd =
       providerSuppliedMicrousd === undefined ? settledCostMicrousd : providerCostMicrousd;
+    const collection = collectedCharge({
+      operationResult,
+      requestStatus,
+      settlementStatus,
+      settledCostMicrousd,
+      heldMicrousd: estimateMicrousdOf(input),
+    });
+    if (collection.uncollectedMicrousd > 0) {
+      logger.error(
+        {
+          event: 'managed_usage_shortfall_uncollected',
+          userId: input.userId,
+          idempotencyKey: input.idempotencyKey,
+          settledCostMicrousd,
+          collectedMicrousd: collection.collectedMicrousd,
+          uncollectedMicrousd: collection.uncollectedMicrousd,
+          errorCode: row['error_code'] ?? null,
+        },
+        'Managed usage cost above its hold could not be charged; the shortfall is recorded as absorbed',
+      );
+    }
     await recordSettledProviderCost({
       userId: input.userId,
       provider: servedRoute?.provider ?? input.provider ?? 'unknown',
@@ -1294,11 +1445,36 @@ export async function finalizeManagedUsageRequest(
       routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
       actualCostCents: ledgerCentsFromMicrousd(providerEstimatedMicrousd),
       providerEstimatedCostMicrousd: providerEstimatedMicrousd,
-      customerCanonicalMicrousd: settledCostMicrousd,
+      customerCanonicalMicrousd: collection.collectedMicrousd,
       sourceRef: `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
       taskOutcome: settledTaskOutcome,
       taskRef: input.requestHash,
-      usage,
+      usage:
+        collection.uncollectedMicrousd > 0
+          ? {
+              ...usage,
+              uncollectedMicrousd: collection.uncollectedMicrousd,
+              uncollectedReason: 'settlement_refused_above_hold',
+            }
+          : usage,
+      ...attribution,
+    });
+  }
+
+  const absorbedMicrousd = Math.max(0, Math.round(input.absorbedProviderCostMicrousd ?? 0));
+  if (operationResult === 'finalized' && requestStatus === 'released' && absorbedMicrousd > 0) {
+    await recordSettledProviderCost({
+      userId: input.userId,
+      provider: servedRoute?.provider ?? input.provider ?? 'unknown',
+      model: servedRoute?.model ?? input.model ?? null,
+      routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
+      actualCostCents: ledgerCentsFromMicrousd(absorbedMicrousd),
+      providerEstimatedCostMicrousd: absorbedMicrousd,
+      customerCanonicalMicrousd: 0,
+      sourceRef: `${ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX}${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
+      taskOutcome: 'undelivered',
+      taskRef: input.requestHash,
+      usage: { ...usage, absorbedReason: input.absorbedReason ?? 'provider_failed' },
       ...attribution,
     });
   }

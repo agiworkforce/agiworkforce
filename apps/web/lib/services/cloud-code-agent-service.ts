@@ -56,6 +56,7 @@ import {
 import {
   createObservedProviderUsage,
   observedProviderUsageLedgerCents,
+  observedProviderUsageLedgerMicrousd,
 } from './managed-usage-accounting-service';
 import {
   CLOUD_CODE_AGENT_MAX_STEPS,
@@ -874,13 +875,14 @@ async function runClaimedAgentTurn(
           MIN_REMAINING_STEPS,
           (stepBound ?? CLOUD_CODE_AGENT_MAX_STEPS) - initialStepIndex,
         ),
-        onStepCommitted: async (step: number) => {
+        onStepCommitted: async (step: number, usage: CloudCodeTurnUsage) => {
           await reserveManagedUsageProviderStep({
             reservation,
             operationKey: `provider:${step + 1}`,
             estimatedCostCents: ESTIMATED_TURN_COST_CENTS,
             planTier,
             isFlagship,
+            observedCostMicrousd: observedProviderUsageLedgerMicrousd(usage, { provider, model }),
           });
         },
         isCancelled: deadline.cancelled,
