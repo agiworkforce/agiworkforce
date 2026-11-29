@@ -126,6 +126,12 @@
             "no information",
             "not provided",
             "not stated",
+            "not given",
+            "not reported",
+            "not available",
+            "cannot be determined",
+            "can't be determined",
+            "cannot be found",
             "not include"
           ]
         },
