@@ -52,6 +52,35 @@ and rollback: `docs/runbooks/billing-catalog-migration.md`.
   payment-eligibility questions (RBI e-mandate ceiling, Razorpay, OIDAR GST) are
   not settled by this record and remain founder actions.
 
+## Proposal: wire keys that match the plan names
+
+Proposed, not decided; the founder decides. Premium and Ultra are stored and sent
+as `pro` and `max_15x`. Renaming them to `premium` and `ultra` is safe only in
+this order, because every reader now refuses a key it does not know
+(`billing_plan_unrecognized`, and "plan not recognised, contact support" in the
+CLI) rather than reading it as Free:
+
+1. **Readers accept both.** The shared contract (`parseBillingPlanTier`) and the
+   Rust readers (registry `routing_tier`, CLI `parse_tier_str`) map `premium` and
+   `ultra` to the same plans as `pro` and `max_15x`. One release of each client:
+   web (also the Electron desktop, which shows the hosted web), the iOS and
+   Android builds, the Chrome extension, the VS Code extension and the CLI. Then
+   the minimum supported version of each installed client is raised to that
+   release, so no client in use refuses the new keys.
+2. **Server switch.** The server writes and sends the new keys (`/api/me`, the
+   gateway's `user_tier`, entitlements, webhook writes, Stripe `agi_plan`
+   metadata through the sync script) and still reads both. A web deploy only.
+3. **Data migration.** A new numbered migration rewrites `pro` and `max_15x` in
+   the five columns 0446 touches, with a backup table and a down file like
+   0446's, and widens `subscriptions_plan_tier_check`. The pre-deploy query in
+   the runbook (section 5) is rerun first.
+4. **Old keys retired.** Readers drop `pro` and `max_15x`, and
+   `check:retired-plan-keys` adds them. One more release of each client, once
+   step 3 has run and the minimum versions exclude step 1's predecessors.
+
+Release count: two releases of each client (steps 1 and 4) and four web deploys
+(steps 1 to 4). `team_premium` is unaffected.
+
 ## Not decided here
 
 - The Basic allowance under the new economics (400/100/10 today; 800/200/20 is

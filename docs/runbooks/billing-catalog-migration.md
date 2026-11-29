@@ -128,3 +128,61 @@ subscription, payment or credit.
 - **Archived prices.** Unarchive with `active=true`.
 - **Ledger and credits.** Untouched by this migration; the catalog version 4
   allowance table stays for subscriptions sold under it.
+
+## 5. Before migration 0446: stored plan keys
+
+Run this read-only query against production before 0446
+(`apps/web/db/neon/0446_canonical_plan_keys.sql`) ships. It changes nothing: it
+runs in a read-only transaction and rolls back. It lists every stored plan key
+that is not exactly a catalog key, in each column 0446 rewrites.
+
+```sql
+begin transaction read only;
+with stored (table_name, column_name, value) as (
+  select 'subscriptions', 'plan_tier', plan_tier::text from public.subscriptions
+  union all
+  select 'organizations', 'billing_plan_tier', billing_plan_tier::text from public.organizations
+  union all
+  select 'waitlist', 'plan', plan::text from public.waitlist
+  union all
+  select 'beta_invites', 'plan_tier', plan_tier::text from public.beta_invites
+  union all
+  select 'mobile_iap_transactions', 'plan_tier', plan_tier::text
+    from public.mobile_iap_transactions
+),
+classified as (
+  select table_name, column_name, value,
+         case
+           when value is null then 'null'
+           when value in ('free', 'basic', 'pro', 'max', 'max_15x', 'team', 'team_premium',
+                          'enterprise', 'local-only', 'byok') then 'catalog'
+           when lower(btrim(value)) in ('hobby', 'pro_plus', 'pro+', 'max-15x', 'max15x',
+                                        'max_20x', 'max-20x') then 'rewritten by 0446'
+           when lower(btrim(value)) in ('free', 'basic', 'pro', 'max', 'max_15x', 'team',
+                                        'team_premium', 'enterprise', 'local-only', 'byok')
+             then 'catalog, case or space differs'
+           else 'unmapped'
+         end as status
+    from stored
+)
+select table_name, column_name, status, value, count(*) as rows
+  from classified
+ where status <> 'catalog'
+ group by table_name, column_name, status, value
+ order by table_name, column_name, status, value;
+rollback;
+```
+
+Reading the result:
+
+- **rewritten by 0446**: expected; 0446 records each in
+  `plan_key_migration_0446_backup` and rewrites it.
+- **catalog, case or space differs**: the application reads it as that plan;
+  0446 leaves it. In `subscriptions.plan_tier` it would fail the re-added
+  `subscriptions_plan_tier_check`, so 0446 would abort; fix the row first.
+- **unmapped** (including `max_plus` and `max+`, which 0446 deliberately leaves):
+  after the deploy the application refuses these accounts with
+  `billing_plan_unrecognized` instead of serving them as Free. Any count here
+  blocks the deploy until the founder decides each row's plan from its billing
+  record.
+- **null**: no plan stored; read as Free, as before.
