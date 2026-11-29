@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import {
   MANAGED_MEDIA_MAX_IMAGES,
+  supportsManagedMediaImageEdit,
   type ManagedMediaImageAspectRatio,
   type ManagedMediaImageOperation,
   type ManagedMediaImageProvider,
@@ -13,6 +14,7 @@ import {
   getModelMetadataById,
   getModelsForProvider,
   getProviderDefaultModelId,
+  getRoutingSlotModel,
   isExecutableImageModel,
   buildOpenAIImageRequestFields,
   imageQualityForRequest,
@@ -250,6 +252,47 @@ function legacyAspectRatioForSize(size: string, imageApi: ImageApi): ManagedMedi
   return '4:5';
 }
 
+const ORIENTATION_NOUN =
+  '(?:orientation|oriented|format|mode|layout|aspect|ratio|composition|frame)';
+const LANDSCAPE_ORIENTATION = new RegExp(
+  `\\b(?:landscape[\\s-]+${ORIENTATION_NOUN}|in\\s+landscape\\b|horizontal[\\s-]+${ORIENTATION_NOUN}|wide\\s*screen|panoramic)`,
+  'i',
+);
+const PORTRAIT_ORIENTATION = new RegExp(
+  `\\b(?:portrait[\\s-]+${ORIENTATION_NOUN}|in\\s+portrait\\b|vertical[\\s-]+${ORIENTATION_NOUN}|phone\\s+wallpaper)`,
+  'i',
+);
+const SQUARE_ORIENTATION = new RegExp(`\\bsquare[\\s-]+${ORIENTATION_NOUN}`, 'i');
+const EXPLICIT_RATIO = /\b(\d{1,2})\s*:\s*(\d{1,2})\b/;
+
+const LANDSCAPE_PREFERENCE: readonly ManagedMediaImageAspectRatio[] = ['3:2', '4:3', '16:9'];
+const PORTRAIT_PREFERENCE: readonly ManagedMediaImageAspectRatio[] = ['2:3', '3:4', '9:16'];
+
+/**
+ * The shape the words of a prompt ask for when the request sets none. Only an
+ * orientation phrase counts ("landscape orientation", "in portrait"), never the
+ * noun alone, so "a mountain landscape" stays the model's default.
+ */
+export function aspectRatioFromPrompt(
+  model: ExecutableImageModel,
+  prompt: string,
+): ManagedMediaImageAspectRatio | undefined {
+  const supported = IMAGE_ASPECT_RATIOS_BY_API[model.imageApi];
+  const ratio = EXPLICIT_RATIO.exec(prompt);
+  if (ratio) {
+    const named = `${ratio[1]}:${ratio[2]}` as ManagedMediaImageAspectRatio;
+    if (supported.has(named)) return named;
+  }
+  const preference = LANDSCAPE_ORIENTATION.test(prompt)
+    ? LANDSCAPE_PREFERENCE
+    : PORTRAIT_ORIENTATION.test(prompt)
+      ? PORTRAIT_PREFERENCE
+      : SQUARE_ORIENTATION.test(prompt)
+        ? (['1:1'] as const)
+        : null;
+  return preference?.find((candidate) => supported.has(candidate));
+}
+
 export function resolveProviderImageAspectRatio(
   model: ExecutableImageModel,
   explicitAspectRatio: ManagedMediaImageAspectRatio | undefined,
@@ -392,23 +435,46 @@ export function estimateImageCostMicrousd(
 
 /** The catalog name of the image model a chat turn will call when the user did not pick one. */
 export function chatImageModelLabel(): string | null {
-  let provider: ImageProvider;
+  return automaticImageModel()?.name ?? null;
+}
+
+const IMAGE_PROVIDERS: readonly ImageProvider[] = ['google', 'openai'];
+
+/**
+ * The "Automatic" image model: the registry's `image_generation` routing slot
+ * when its provider is configured here, otherwise the declared default of the
+ * first configured image provider. Routing owns the slot, so this names no
+ * vendor preference of its own.
+ */
+export function automaticImageModel(
+  options: { needsEdit?: boolean } = {},
+): ExecutableImageModel | null {
+  const fits = (model: ExecutableImageModel | null): model is ExecutableImageModel =>
+    model !== null && (!options.needsEdit || supportsManagedMediaImageEdit(model.imageApi));
+  let slotModelId: string | undefined;
   try {
-    provider = getDefaultProvider();
+    slotModelId = getRoutingSlotModel('image_generation');
   } catch {
-    return null;
+    slotModelId = undefined;
   }
-  return resolveImageCatalogModel(provider)?.name ?? null;
+  const slotProvider = slotModelId ? resolveImageProviderFromCatalogModel(slotModelId) : null;
+  if (slotModelId && slotProvider && isProviderAvailable(slotProvider)) {
+    const slotModel = resolveImageCatalogModel(slotProvider, slotModelId);
+    if (fits(slotModel)) return slotModel;
+  }
+  for (const provider of IMAGE_PROVIDERS) {
+    if (!isProviderAvailable(provider)) continue;
+    const model = resolveImageCatalogModel(provider);
+    if (fits(model)) return model;
+  }
+  return null;
 }
 
 export function getDefaultProvider(): ImageProvider {
-  if (hasServerProviderKey('google')) {
-    return 'google';
-  }
-  if (getOptionalEnv('OPENAI_API_KEY')) {
-    return 'openai';
-  }
-  throw new Error('No image generation API keys configured');
+  const model = automaticImageModel();
+  const provider = model ? resolveImageProviderFromCatalogModel(model.id) : null;
+  if (!provider) throw new Error('No image generation API keys configured');
+  return provider;
 }
 
 function getApiKey(provider: ImageProvider): string {

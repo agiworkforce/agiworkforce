@@ -33,20 +33,51 @@ export const MeFeatureFlagsSchema = z
   .catchall(z.unknown());
 
 export const ME_ROUTING_PREFERENCES_PATH = '/api/me/routing-preferences';
+export const ME_IMAGE_MODEL_OPTIONS_PATH = '/api/me/routing-preferences/image-models';
 
 export const ROUTING_GEO_OVERLAYS = ['auto', 'us', 'in', 'cn'] as const;
 
 /** What the routing preferences route stores and returns; unknown keys are dropped. */
+/** A catalog model id; the server checks it is a runnable media model before saving. */
+const MediaModelPreferenceSchema = z.string().trim().min(1).max(128);
+
 export const RoutingPreferencesSchema = z.object({
   us_only: z.boolean().optional(),
   geo_overlay: z.enum(ROUTING_GEO_OVERLAYS).optional(),
+  /**
+   * The image model a chat on any text model uses when the request names none.
+   * Absent means Automatic, the registry's image slot; null in a write clears it.
+   */
+  image_model: MediaModelPreferenceSchema.nullable().optional(),
 });
 export type RoutingPreferences = z.infer<typeof RoutingPreferencesSchema>;
+
+/** One image model the account may save, and why it cannot be chosen when it cannot. */
+export const ImageModelPreferenceOptionSchema = z.object({
+  model_id: z.string(),
+  name: z.string(),
+  runnable: z.boolean(),
+  /** One line, present only when `runnable` is false. */
+  reason: z.string().optional(),
+});
+export type ImageModelPreferenceOption = z.infer<typeof ImageModelPreferenceOptionSchema>;
+
+export const ImageModelPreferenceOptionsReplySchema = z.object({
+  /** The model Automatic resolves to today, or null when no image model can run. */
+  automatic_image_model: z.object({ model_id: z.string(), name: z.string() }).nullable(),
+  image_model_options: z.array(ImageModelPreferenceOptionSchema),
+  /** Present when the saved image model can no longer run; generations use Automatic. */
+  image_model_notice: z.string().optional(),
+});
+export type ImageModelPreferenceOptionsReply = z.infer<
+  typeof ImageModelPreferenceOptionsReplySchema
+>;
 
 export const MeRoutingPreferencesSchema = z
   .object({
     us_only: z.boolean().optional(),
     geo_overlay: z.string().optional(),
+    image_model: z.string().optional(),
   })
   .catchall(z.unknown());
 

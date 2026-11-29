@@ -59,3 +59,39 @@ export async function resolveUserRoutingPreferences(
     return NO_USER_ROUTING_PREFERENCES;
   }
 }
+
+export interface UserMediaModelPreferences {
+  /** The saved image model id, or null for Automatic. */
+  imageModel: string | null;
+}
+
+/**
+ * The image model the account chose in Settings. A read failure
+ * means Automatic, like the routing overlay above: the preference picks among
+ * models the plan already allows, so missing it never runs a model the plan
+ * does not, and the generation is still billed as the model it runs on.
+ */
+export async function resolveUserMediaModelPreferences(
+  db: Pick<DatabaseAdapter, 'query'>,
+  userId: string,
+): Promise<UserMediaModelPreferences> {
+  const none: UserMediaModelPreferences = { imageModel: null };
+  if (!userId) return none;
+  try {
+    const [row] = await db.query<{ routing_preferences: unknown }>(
+      'select routing_preferences from profiles where id = $1 limit 1',
+      [userId],
+    );
+    const parsed = MeRoutingPreferencesSchema.safeParse(row?.routing_preferences ?? {});
+    if (!parsed.success) return none;
+    return {
+      imageModel: parsed.data.image_model?.trim() || null,
+    };
+  } catch (error) {
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error), userId },
+      '[routing-preferences] media model read failed; Automatic is used',
+    );
+    return none;
+  }
+}

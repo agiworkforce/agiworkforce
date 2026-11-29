@@ -11,6 +11,7 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
+import { imageModelOptionsForAccount } from './image-model-options';
 
 /** Each stored field is read on its own, so one invalid value never hides the rest. */
 function readStoredPreferences(value: unknown): RoutingPreferences {
@@ -61,7 +62,29 @@ async function handlePut(request: NextRequest): Promise<NextResponse> {
     throw createError.validation(`Invalid routing preferences: ${messages}`);
   }
 
-  const next: RoutingPreferences = parsed.data;
+  // A write replaces the stored object. A null image model means Automatic.
+  const next: RoutingPreferences = { ...parsed.data };
+  if (next.image_model === null) delete next.image_model;
+  if (typeof next.image_model === 'string') {
+    const chosen = next.image_model;
+    // Re-sending the saved model (another setting's write carries it) is not a new pick;
+    // a stale one is reported and falls back at generation time.
+    const [stored] = await db.query<ProfileRow>(
+      'select routing_preferences from profiles where id = $1 limit 1',
+      [userId],
+    );
+    const unchanged = readStoredPreferences(stored?.routing_preferences).image_model === chosen;
+    const option = unchanged
+      ? { runnable: true, reason: undefined }
+      : (await imageModelOptionsForAccount(db, userId)).find(
+          (candidate) => candidate.model_id === chosen,
+        );
+    if (!option?.runnable) {
+      throw createError.validation(
+        option?.reason ?? 'That image model is not one this account can use.',
+      );
+    }
+  }
 
   const count = await db.execute(
     'update profiles set routing_preferences = $1::jsonb, updated_at = now() where id = $2',

@@ -32,6 +32,10 @@ const VALID_JPEG_BASE64 =
 vi.mock('server-only', () => ({}));
 
 const imageRequestScreen = vi.hoisted(() => ({ screen: vi.fn() }));
+const savedImageModel = vi.hoisted(() => ({ id: null as string | null }));
+vi.mock('@/lib/services/user-routing-preferences', () => ({
+  resolveUserMediaModelPreferences: async () => ({ imageModel: savedImageModel.id }),
+}));
 vi.mock('@/lib/moderation/image-request-classifier', () => ({
   screenImageRequest: (...args: unknown[]) => imageRequestScreen.screen(...args),
 }));
@@ -399,6 +403,7 @@ type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
 
 beforeEach(() => {
   imageRequestScreen.screen.mockReset().mockResolvedValue({ allowed: true, classifierModel: 'c' });
+  savedImageModel.id = null;
 });
 
 const BASE_URL = 'http://localhost/api/media/image/generate';
@@ -2232,6 +2237,113 @@ describe('POST /api/media/image/generate', () => {
       });
       expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('image model resolution', () => {
+    const openAiSuccess = () =>
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [{ b64_json: VALID_JPEG_BASE64 }] }),
+      });
+
+    it('runs the saved image model when the request names none, so a GPT chat reaches GPT Image', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      savedImageModel.id = imageRouteFixtures.openAiModelId;
+      openAiSuccess();
+
+      await POST(makeAuthedRequest({ prompt: 'a red fox reading a book' }));
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'openai', model: imageRouteFixtures.openAiModelId }),
+      );
+    });
+
+    it('lets an explicit pick in the request win over the saved model', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      savedImageModel.id = imageRouteFixtures.openAiModelId;
+
+      await POST(
+        makeAuthedRequest({ prompt: 'a red fox', model: imageRouteFixtures.liveGeminiModelId }),
+      );
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'google',
+          model: imageRouteFixtures.liveGeminiModelId,
+        }),
+      );
+    });
+
+    it('uses the registry image slot as Automatic when nothing is saved', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      const { getRoutingSlotModel } = await import('@agiworkforce/types');
+
+      await POST(makeAuthedRequest({ prompt: 'a red fox' }));
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ model: getRoutingSlotModel('image_generation') }),
+      );
+    });
+
+    it('falls back to Automatic with a one-line notice when the saved model cannot run', async () => {
+      savedImageModel.id = imageRouteFixtures.liveGeminiModelId;
+      openAiSuccess();
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a red fox' }));
+      const data = await response.json();
+
+      expect(managedUsageMocks.reserve).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'openai', model: imageRouteFixtures.openAiModelId }),
+      );
+      expect(data.model_notice).toMatch(/isn't available for this image, so Automatic was used/);
+    });
+
+    it('skips a saved model that may train when the account opted out of training', async () => {
+      process.env['GOOGLE_API_KEY'] = 'test-google-key';
+      savedImageModel.id = imageRouteFixtures.openAiModelId;
+      trainingMocks.optedOut = true;
+      trainingMocks.mayTrain.add('openai');
+
+      await POST(makeAuthedRequest({ prompt: 'a red fox' }));
+
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'openai' }),
+      );
+      trainingMocks.mayTrain.delete('openai');
+    });
+  });
+
+  describe('orientation in the prompt', () => {
+    it.each([
+      ['a red fox reading a book, watercolor style, landscape orientation.', '3:2'],
+      ['a lighthouse poster in portrait format', '2:3'],
+      ['a mountain landscape at dawn', '1:1'],
+    ])('maps "%s" to %s when the request sets no shape', async (prompt, expected) => {
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: [{ b64_json: VALID_JPEG_BASE64 }] }),
+      });
+
+      await POST(makeAuthedRequest({ prompt, provider: 'openai' }));
+
+      expect(imageJobMocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ plan: expect.objectContaining({ aspectRatio: expected }) }),
+      );
+    });
+
+    it('keeps an explicit shape over the words of the prompt', async () => {
+      await POST(
+        makeAuthedRequest({
+          prompt: 'a fox, landscape orientation',
+          provider: 'openai',
+          aspect_ratio: '1:1',
+        }),
+      );
+
+      expect(imageJobMocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({ plan: expect.objectContaining({ aspectRatio: '1:1' }) }),
+      );
     });
   });
 
