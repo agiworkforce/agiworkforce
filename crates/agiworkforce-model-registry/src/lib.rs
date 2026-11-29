@@ -8,6 +8,7 @@
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -277,7 +278,47 @@ struct Registry {
     runtime_profiles: HashMap<String, RegistryRuntimeProfile>,
     capabilities: HashMap<String, HashMap<String, Option<bool>>>,
     limits: HashMap<String, RegistryLimits>,
+    #[serde(default)]
+    pricing: HashMap<String, RegistryPriceSheet>,
     policies: RegistryPolicies,
+}
+
+/// A price sheet as the registry records it, for a model (its canonical list
+/// price, which is what managed credits charge) or for one route.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RegistryPriceSheet {
+    #[serde(default)]
+    input_per_million: Option<f64>,
+    #[serde(default)]
+    output_per_million: Option<f64>,
+    #[serde(default)]
+    cache_read_per_million: Option<f64>,
+    #[serde(default)]
+    promo_expires_at: Option<String>,
+    #[serde(default)]
+    post_promo_prices: Option<RegistryPostPromoPrices>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct RegistryPostPromoPrices {
+    #[serde(default)]
+    input: Option<f64>,
+    #[serde(default)]
+    output: Option<f64>,
+    #[serde(default)]
+    cached_input: Option<f64>,
+}
+
+/// Mirrors `managedRouteCostGuard` in `routing-policies.json`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ManagedRouteCostGuard {
+    reference_input_tokens: u64,
+    reference_output_tokens: u64,
+    cached_share_of_input: f64,
+    #[serde(default)]
+    allow_above_credit_price_routes: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -333,6 +374,10 @@ struct RegistryRoutePricing {
     cache_write_per_million: Option<f64>,
     #[serde(default)]
     cache_write_1h_per_million: Option<f64>,
+    #[serde(default)]
+    promo_expires_at: Option<String>,
+    #[serde(default)]
+    post_promo_prices: Option<RegistryPostPromoPrices>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -422,6 +467,7 @@ struct AutoPolicy {
     slots: AutoSlots,
     #[serde(default)]
     slot_backups: HashMap<String, Vec<String>>,
+    managed_route_cost_guard: ManagedRouteCostGuard,
 }
 
 #[derive(Debug, Deserialize)]
@@ -634,6 +680,8 @@ struct RankedRoute<'a> {
 
 const DEFAULT_AFFORDABILITY_OUTPUT_TOKENS: u64 = 1_000;
 const TOKENS_PER_PRICED_MILLION: f64 = 1_000_000.0;
+/// Float slack only: a route priced exactly at list is never refused by rounding.
+const ROUTE_COST_COMPARISON_EPSILON: f64 = 1e-9;
 const CENTS_PER_USD: f64 = 100.0;
 
 pub fn route_pricing(route_id: &str) -> Result<Option<RoutePricing>, RegistryError> {
@@ -770,6 +818,114 @@ fn route_expected_cents(route: &RegistryRoute, request: &AutoRoutingRequest<'_>)
     usd * CENTS_PER_USD
 }
 
+/// Days since 1970-01-01 to a civil date, per Howard Hinnant's algorithm, so the
+/// promo cut-off can be compared without a date dependency.
+fn utc_date_prefix(now: SystemTime) -> String {
+    let secs = now
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0);
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        rem / 3_600,
+        (rem % 3_600) / 60,
+        rem % 60
+    )
+}
+
+struct SheetPrices {
+    input: f64,
+    output: f64,
+    cache_read: Option<f64>,
+}
+
+fn sheet_prices(
+    input: Option<f64>,
+    output: Option<f64>,
+    cache_read: Option<f64>,
+    promo_expires_at: Option<&str>,
+    post_promo: Option<&RegistryPostPromoPrices>,
+    now: &str,
+) -> SheetPrices {
+    // RFC 3339 instants in UTC order lexically, which is all this needs.
+    let post = match (promo_expires_at, post_promo) {
+        (Some(expires), Some(post)) if expires <= now => Some(post),
+        _ => None,
+    };
+    SheetPrices {
+        input: post.and_then(|p| p.input).or(input).unwrap_or(0.0),
+        output: post.and_then(|p| p.output).or(output).unwrap_or(0.0),
+        cache_read: post.and_then(|p| p.cached_input).or(cache_read),
+    }
+}
+
+fn reference_turn_usd(prices: &SheetPrices, guard: &ManagedRouteCostGuard) -> f64 {
+    let input = guard.reference_input_tokens as f64;
+    let cached = input * guard.cached_share_of_input;
+    let cache_read = prices.cache_read.unwrap_or(prices.input);
+    ((input - cached) * prices.input
+        + cached * cache_read
+        + guard.reference_output_tokens as f64 * prices.output)
+        / TOKENS_PER_PRICED_MILLION
+}
+
+/// Mirrors `routeCostsAboveCreditPrice` in `packages/ai/routing/src/auto.ts`:
+/// a managed route that costs more than the credits its model is charged is
+/// not admitted unless the policy names it. The TypeScript side also applies a
+/// model's time-of-day pricing schedule, which the registry does not carry.
+fn route_costs_above_credit_price(
+    registry: &Registry,
+    route_id: &str,
+    route: &RegistryRoute,
+) -> bool {
+    let guard = &registry.policies.auto.managed_route_cost_guard;
+    if guard
+        .allow_above_credit_price_routes
+        .iter()
+        .any(|allowed| allowed == route_id)
+    {
+        return false;
+    }
+    let Some(canonical) = registry.pricing.get(&route.model_key) else {
+        return true;
+    };
+    let now = utc_date_prefix(SystemTime::now());
+    let credit = reference_turn_usd(
+        &sheet_prices(
+            canonical.input_per_million,
+            canonical.output_per_million,
+            canonical.cache_read_per_million,
+            canonical.promo_expires_at.as_deref(),
+            canonical.post_promo_prices.as_ref(),
+            &now,
+        ),
+        guard,
+    );
+    let served = reference_turn_usd(
+        &sheet_prices(
+            route.pricing.input_per_million,
+            route.pricing.output_per_million,
+            route.pricing.cache_read_per_million,
+            route.pricing.promo_expires_at.as_deref(),
+            route.pricing.post_promo_prices.as_ref(),
+            &now,
+        ),
+        guard,
+    );
+    served > credit * (1.0 + ROUTE_COST_COMPARISON_EPSILON)
+}
+
 fn route_admission_rejections(
     registry: &Registry,
     route_id: &str,
@@ -792,6 +948,13 @@ fn route_admission_rejections(
     }
     if !route.selectable || route.availability != "live" {
         reasons.push(format!("route {route_id} is not selectable"));
+    }
+    if request.trust_mode == TrustMode::ManagedCloud
+        && route_costs_above_credit_price(registry, route_id, route)
+    {
+        reasons.push(format!(
+            "route {route_id} costs more than the credits a managed turn is charged"
+        ));
     }
     if let Some(allowed_harnesses) = request.allowed_harnesses
         && !allowed_harnesses.contains(&route.harness_id.as_str())
@@ -1641,6 +1804,12 @@ mod tests {
                     "preferCurrentModelWhenEligible": true,
                     "preferCurrentRouteForCache": true,
                     "reevaluateOnTaskChange": true
+                  },
+                  "managedRouteCostGuard": {
+                    "referenceInputTokens": 3000,
+                    "referenceOutputTokens": 700,
+                    "cachedShareOfInput": 0.8,
+                    "allowAboveCreditPriceRoutes": []
                   },
                   "tasks": {
                     "general": {

@@ -69,7 +69,7 @@ export type RouteCommercialStatus =
 
 export type RouteDataRetention = 'zero_retention' | 'provider_default' | 'conditional' | 'unknown';
 
-interface RegistryRoutePricing {
+export interface RegistryRoutePricing {
   currency: string;
   unit: string;
   inputPerMillion?: number;
@@ -77,6 +77,22 @@ interface RegistryRoutePricing {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  promoExpiresAt?: string;
+  postPromoPrices?: { input?: number; output?: number; cached_input?: number };
+}
+
+/**
+ * Managed traffic never lands on a route that costs AGI more than the credits
+ * the turn is charged, which are the model's canonical list price. Compared at
+ * a configured reference turn with a realistic cached share, because a route
+ * that bills cached input at the full rate looks harmless on list input alone.
+ * A route may serve above the credit price only when named here on purpose.
+ */
+export interface ManagedRouteCostGuardPolicy {
+  referenceInputTokens: number;
+  referenceOutputTokens: number;
+  cachedShareOfInput: number;
+  allowAboveCreditPriceRoutes: readonly string[];
 }
 
 interface RegistryRoute {
@@ -140,6 +156,7 @@ interface AutoPolicy {
   slotBackups?: Record<string, readonly string[]>;
   jurisdictionFallbackSlots?: Record<string, readonly string[]>;
   taskFamilies?: Record<string, TaskFamilyPolicyEntry>;
+  managedRouteCostGuard: ManagedRouteCostGuardPolicy;
 }
 
 interface AutoSlotPolicy {
@@ -157,6 +174,8 @@ export interface RoutingRegistryView {
   limits: Record<string, { contextTokens?: number }>;
   governance?: Record<string, { residencyRegions?: readonly string[] | null }>;
   developers?: Record<string, { jurisdiction?: string | null }>;
+  /** Each model's canonical list price, which is what managed credits charge. */
+  pricing?: Record<string, RegistryRoutePricing>;
   policies: { auto: AutoPolicy };
 }
 
@@ -714,6 +733,8 @@ const CONDITIONAL_DATA_RETENTION: RouteDataRetention = 'conditional';
 const ZERO_DATA_RETENTION_ON_REQUEST_FEATURE = 'zeroDataRetentionOnRequest';
 const IMPLEMENTED_FEATURE = 'implemented';
 const TOKENS_PER_PRICED_MILLION = 1_000_000;
+/** Float slack only: a route priced exactly at list must never be refused by rounding. */
+const ROUTE_COST_COMPARISON_EPSILON = 1e-9;
 const CENTS_PER_USD = 100;
 
 /**
@@ -1039,6 +1060,70 @@ function routeHasCredential(route: RegistryRoute, request: AutoRoutingRequest): 
   return availableProviderIds.has(route.provider);
 }
 
+function routePricesAt(pricing: RegistryRoutePricing, nowMs: number) {
+  const promoEnded =
+    pricing.promoExpiresAt !== undefined &&
+    pricing.postPromoPrices !== undefined &&
+    Date.parse(pricing.promoExpiresAt) <= nowMs;
+  const post = promoEnded ? pricing.postPromoPrices : undefined;
+  return {
+    input: post?.input ?? pricing.inputPerMillion ?? 0,
+    output: post?.output ?? pricing.outputPerMillion ?? 0,
+    cacheRead: post?.cached_input ?? pricing.cacheReadPerMillion,
+  };
+}
+
+function referenceTurnUsd(
+  prices: { input: number; output: number; cacheRead: number | undefined },
+  guard: ManagedRouteCostGuardPolicy,
+): number {
+  const cached = guard.referenceInputTokens * guard.cachedShareOfInput;
+  const uncached = guard.referenceInputTokens - cached;
+  // A price sheet with no cache-read rate bills cached input at the full rate.
+  const cacheRead = prices.cacheRead ?? prices.input;
+  return (
+    (uncached * prices.input + cached * cacheRead + guard.referenceOutputTokens * prices.output) /
+    TOKENS_PER_PRICED_MILLION
+  );
+}
+
+/**
+ * The comparison itself, over price sheets only, so it can be checked against
+ * prices nobody is editing. `canonical` null means the model has no list price,
+ * so a route cannot be shown to be covered and is refused.
+ */
+export function routePriceExceedsCreditPrice(input: {
+  routePricing: RegistryRoutePricing;
+  canonicalPricing: RegistryRoutePricing | null;
+  guard: ManagedRouteCostGuardPolicy;
+  nowMs: number;
+}): boolean {
+  if (!input.canonicalPricing) return true;
+  const creditUsd = referenceTurnUsd(
+    routePricesAt(input.canonicalPricing, input.nowMs),
+    input.guard,
+  );
+  const routeUsd = referenceTurnUsd(routePricesAt(input.routePricing, input.nowMs), input.guard);
+  return routeUsd > creditUsd * (1 + ROUTE_COST_COMPARISON_EPSILON);
+}
+
+/**
+ * True when serving `routeId` costs more than the credits a managed turn on its
+ * model is charged, unless the policy names the route as allowed to.
+ */
+export function routeCostsAboveCreditPrice(routeId: string, now: Date = new Date()): boolean {
+  const route = registry.routes[routeId];
+  if (!route) return false;
+  const guard = registry.policies.auto.managedRouteCostGuard;
+  if (guard.allowAboveCreditPriceRoutes.includes(routeId)) return false;
+  return routePriceExceedsCreditPrice({
+    routePricing: route.pricing,
+    canonicalPricing: registry.pricing?.[route.modelKey] ?? null,
+    guard,
+    nowMs: now.getTime(),
+  });
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1092,6 +1177,9 @@ function routeAdmissionRejections(
   }
   if (!route.selectable || route.availability !== 'live') {
     reasons.push(`route ${routeId} is not selectable`);
+  }
+  if (request.trustMode === MANAGED_TRUST_MODE && routeCostsAboveCreditPrice(routeId)) {
+    reasons.push(`route ${routeId} costs more than the credits a managed turn is charged`);
   }
   if (request.allowedHarnessIds && !request.allowedHarnessIds.includes(route.harnessId)) {
     reasons.push(`harness ${route.harnessId} is not executable on the calling runtime`);
