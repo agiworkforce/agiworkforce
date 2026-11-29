@@ -1124,6 +1124,14 @@ export function routeCostsAboveCreditPrice(routeId: string, now: Date = new Date
   });
 }
 
+const EXCLUDED_TRANSPORT_REASON = 'dispatches through an excluded transport';
+
+function refusedOnlyForRegion(reasons: readonly string[]): boolean {
+  return (
+    reasons.length > 0 && reasons.every((reason) => reason.endsWith(EXCLUDED_TRANSPORT_REASON))
+  );
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1133,7 +1141,7 @@ function routeAdmissionRejections(
 ): string[] {
   const reasons: string[] = [];
   if (request.excludedRouteHosts?.has(route.provider)) {
-    reasons.push(`route ${routeId} dispatches through an excluded transport`);
+    reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
   }
   const transportRegions = registry.governance?.[route.provider]?.residencyRegions;
   const modelRegions = registry.models[route.modelKey]?.residencyRegions;
@@ -1935,9 +1943,14 @@ export function resolveAutoRoute(request: AutoRoutingRequest): AutoRouteDecision
 
     return {
       status: 'unavailable',
-      code: developerJurisdictionAllowed(requestedSelection, request.allowedDeveloperJurisdictions)
-        ? 'explicit_model_ineligible'
-        : 'model_not_available_in_region',
+      // A model whose every route is refused only because its transport sits
+      // outside the request's data region is a region answer, not a model the
+      // plan lacks: saying the latter sent people to change plan or model.
+      code:
+        developerJurisdictionAllowed(requestedSelection, request.allowedDeveloperJurisdictions) &&
+        !refusedOnlyForRegion(eligibility.reasons)
+          ? 'explicit_model_ineligible'
+          : 'model_not_available_in_region',
       requestedSelection,
       requestedProfile: null,
       effectiveProfile: null,
