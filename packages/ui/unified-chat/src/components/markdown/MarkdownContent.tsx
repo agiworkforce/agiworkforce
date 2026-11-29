@@ -693,6 +693,22 @@ function markdownTableWrapClass(children: React.ReactNode): string {
     : TABLE_WORD_CELL_CLASS;
 }
 
+const TABLE_NUMBER_PATTERN =
+  /^[(+\-\u2212\u2013]?\p{Sc}?[+\-\u2212\u2013]?\d[\d,.\u00a0\u202f]*(?:\s?[%A-Za-z]{1,3})?\)?$/u;
+const TABLE_NUMBER_CELL_CLASS = 'whitespace-nowrap';
+
+/**
+ * A figure is one unit: a sign, a currency symbol or a percent sign that
+ * wrapped away from its digits (a minus alone at the end of a line) would
+ * read as a different number. The column keeps the figure whole, and a table
+ * too wide for the pane scrolls inside its region instead.
+ */
+function markdownTableNumberClass(children: React.ReactNode): string | undefined {
+  return TABLE_NUMBER_PATTERN.test(reactNodeText(children).trim())
+    ? TABLE_NUMBER_CELL_CLASS
+    : undefined;
+}
+
 function markdownTableAlignmentClass(
   align: MarkdownTableAlignment,
   textAlign: MarkdownTableTextAlign,
@@ -721,6 +737,7 @@ const MarkdownTableCell = ({
       className={cn(
         TABLE_CELL_FRAME_CLASS,
         markdownTableWrapClass(children),
+        markdownTableNumberClass(children),
         TABLE_INLINE_WRAP_CLASS,
         markdownTableAlignmentClass(align, style?.textAlign),
       )}
@@ -744,6 +761,7 @@ const MarkdownTableHeader = ({
       TABLE_CELL_FRAME_CLASS,
       'font-semibold',
       markdownTableWrapClass(children),
+      markdownTableNumberClass(children),
       TABLE_INLINE_WRAP_CLASS,
       markdownTableAlignmentClass(align, style?.textAlign),
     )}
