@@ -1,0 +1,2411 @@
+{
+  "schemaVersion": 1,
+  "runId": "12329145-ffa1-4120-8ded-9ff3e3613a57",
+  "recordedOn": "2026-11-28",
+  "measuredAt": "2026-11-28T23:00:00-06:00",
+  "kind": "cost-per-successful-task",
+  "promptStamp": "chat.system@26",
+  "question": "Cost per successfully completed task by model and workload, under the pinned product chat prompt; everyday chat through the local product app with its real prompt, tools, history and prompt cache.",
+  "method": {
+    "harnessTier": "pnpm evals:live --chat-prompt-version 26 --prompt-cache, catalog default effort per model (Anthropic sent thinking disabled except Opus, which refuses it), corpora stand-in tools; deterministic graders. Workload = pooled suites; n = rows x samples.",
+    "excludedRows": {
+      "reason": "instrument defects, excluded for every model: v27-only behaviours no model passes under v26; a calendar row whose date is now in the past; exactAnswer rejecting \"2 hours\" for 2; includesAny rejecting U+2212 minus",
+      "ids": [
+        "chat-answers/compound-growth-has-chart",
+        "chat-answers/https-steps-has-diagram",
+        "chat-answers/email-ends-with-sign-off",
+        "tools/structured-arguments",
+        "reasoning/pipes-together",
+        "reasoning/age-puzzle",
+        "tools/use-tool-result"
+      ]
+    },
+    "longContext": "uncapped rerun (--max-output-tokens 4096) used where the 64-token corpus cap cut reasoning models off before answering",
+    "appTier": "tools/evals/app-tier: 12 everyday multi-turn conversations x up to 3 rounds per model against http://localhost:3000 (compiled qa/web, local database) as a seeded Ultra test account, model explicitly selected or Auto; costs and tokens from the app own provider_cost_events rows (recorded AGI cost, not invoices).",
+    "judge": {
+      "model": "deepseek-v4-pro",
+      "route": "deepseek/deepseek-v4-pro",
+      "effort": "low",
+      "scope": "app-tier conversations; current-news excluded because the judge cannot verify post-cutoff facts"
+    }
+  },
+  "harness": [
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "conversation",
+      "passed": 36,
+      "n": 42,
+      "usdTotal": 0.008122,
+      "usdPerPassed": 0.0002256,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "writing & answers",
+      "passed": 11,
+      "n": 12,
+      "usdTotal": 0.004915,
+      "usdPerPassed": 0.0004468,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "product behaviour",
+      "passed": 75,
+      "n": 87,
+      "usdTotal": 0.062262,
+      "usdPerPassed": 0.0008302,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "multilingual",
+      "passed": 16,
+      "n": 16,
+      "usdTotal": 0.002669,
+      "usdPerPassed": 0.0001668,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "math & reasoning",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.000987,
+      "usdPerPassed": 0.0000987,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "coding",
+      "passed": 12,
+      "n": 12,
+      "usdTotal": 0.001746,
+      "usdPerPassed": 0.0001455,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.000445,
+      "usdPerPassed": 0.0000743,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.000352,
+      "usdPerPassed": 0.0000704,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "tool calling",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.003473,
+      "usdPerPassed": 0.0004341,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "structured output",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.001712,
+      "usdPerPassed": 0.0001712,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "document analysis",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.001594,
+      "usdPerPassed": 0.0001993,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "safety",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.003694,
+      "usdPerPassed": 0.0001759,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.067777,
+      "usdPerPassed": 0.0169442,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-opus-5-5",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.183035,
+      "usdPerPassed": 0.0091517,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-opus-5-5",
+      "workload": "writing & answers",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.137855,
+      "usdPerPassed": 0.0229759,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-opus-5-5",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.024356,
+      "usdPerPassed": 0.0048712,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-opus-5-5",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.044249,
+      "usdPerPassed": 0.0073748,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-opus-5-5",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.068548,
+      "usdPerPassed": 0.0171371,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "conversation",
+      "passed": 36,
+      "n": 42,
+      "usdTotal": 0.154724,
+      "usdPerPassed": 0.0042979,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "writing & answers",
+      "passed": 12,
+      "n": 12,
+      "usdTotal": 0.104709,
+      "usdPerPassed": 0.0087258,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "product behaviour",
+      "passed": 80,
+      "n": 87,
+      "usdTotal": 1.388625,
+      "usdPerPassed": 0.0173578,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "multilingual",
+      "passed": 16,
+      "n": 16,
+      "usdTotal": 0.047452,
+      "usdPerPassed": 0.0029658,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "math & reasoning",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.017081,
+      "usdPerPassed": 0.0017081,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "coding",
+      "passed": 12,
+      "n": 12,
+      "usdTotal": 0.040035,
+      "usdPerPassed": 0.0033362,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.010586,
+      "usdPerPassed": 0.0017643,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.008753,
+      "usdPerPassed": 0.0017506,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "tool calling",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.068314,
+      "usdPerPassed": 0.0085393,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "structured output",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.031939,
+      "usdPerPassed": 0.0031939,
+      "runsPooled": 2
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "document analysis",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.041562,
+      "usdPerPassed": 0.0051953,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "safety",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.071671,
+      "usdPerPassed": 0.0034129,
+      "runsPooled": 1
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.448123,
+      "usdPerPassed": 0.1120308,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "conversation",
+      "passed": 35,
+      "n": 42,
+      "usdTotal": 0.006305,
+      "usdPerPassed": 0.0001801,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "writing & answers",
+      "passed": 11,
+      "n": 12,
+      "usdTotal": 0.010936,
+      "usdPerPassed": 0.0009942,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "product behaviour",
+      "passed": 69,
+      "n": 87,
+      "usdTotal": 0.163728,
+      "usdPerPassed": 0.0023729,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "multilingual",
+      "passed": 16,
+      "n": 16,
+      "usdTotal": 0.002335,
+      "usdPerPassed": 0.0001459,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "math & reasoning",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.002325,
+      "usdPerPassed": 0.0002325,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "coding",
+      "passed": 12,
+      "n": 12,
+      "usdTotal": 0.009021,
+      "usdPerPassed": 0.0007518,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.00177,
+      "usdPerPassed": 0.000295,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.001214,
+      "usdPerPassed": 0.0002428,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "tool calling",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.001304,
+      "usdPerPassed": 0.000163,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "structured output",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.001498,
+      "usdPerPassed": 0.0001498,
+      "runsPooled": 2
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "document analysis",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.000709,
+      "usdPerPassed": 0.0001181,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "safety",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.006623,
+      "usdPerPassed": 0.0003311,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-flash",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.038253,
+      "usdPerPassed": 0.0095634,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.021552,
+      "usdPerPassed": 0.0010776,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "writing & answers",
+      "passed": 5,
+      "n": 6,
+      "usdTotal": 0.026726,
+      "usdPerPassed": 0.0053453,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "product behaviour",
+      "passed": 40,
+      "n": 45,
+      "usdTotal": 0.275182,
+      "usdPerPassed": 0.0068796,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "multilingual",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.007912,
+      "usdPerPassed": 0.000989,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.006422,
+      "usdPerPassed": 0.0012844,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.016994,
+      "usdPerPassed": 0.0028323,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.008218,
+      "usdPerPassed": 0.0013697,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.005801,
+      "usdPerPassed": 0.0011602,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.008074,
+      "usdPerPassed": 0.0020185,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.006371,
+      "usdPerPassed": 0.0012741,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "document analysis",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.003839,
+      "usdPerPassed": 0.0007678,
+      "runsPooled": 1
+    },
+    {
+      "model": "deepseek-v4-pro",
+      "workload": "safety",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.028428,
+      "usdPerPassed": 0.0014214,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "conversation",
+      "passed": 40,
+      "n": 42,
+      "usdTotal": 0.031165,
+      "usdPerPassed": 0.0007791,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "writing & answers",
+      "passed": 7,
+      "n": 12,
+      "usdTotal": 0.01515,
+      "usdPerPassed": 0.0021643,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "product behaviour",
+      "passed": 63,
+      "n": 87,
+      "usdTotal": 0.150549,
+      "usdPerPassed": 0.0023897,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "multilingual",
+      "passed": 14,
+      "n": 16,
+      "usdTotal": 0.017121,
+      "usdPerPassed": 0.001223,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "math & reasoning",
+      "passed": 9,
+      "n": 10,
+      "usdTotal": 0.011597,
+      "usdPerPassed": 0.0012886,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "coding",
+      "passed": 12,
+      "n": 12,
+      "usdTotal": 0.013696,
+      "usdPerPassed": 0.0011413,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.005278,
+      "usdPerPassed": 0.0008796,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.00401,
+      "usdPerPassed": 0.000802,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "tool calling",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.006742,
+      "usdPerPassed": 0.0008427,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "structured output",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.008992,
+      "usdPerPassed": 0.0008992,
+      "runsPooled": 2
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "document analysis",
+      "passed": 7,
+      "n": 8,
+      "usdTotal": 0.007272,
+      "usdPerPassed": 0.0010389,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "safety",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.018657,
+      "usdPerPassed": 0.0009329,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.039823,
+      "usdPerPassed": 0.0099557,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.0661,
+      "usdPerPassed": 0.003305,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "writing & answers",
+      "passed": 4,
+      "n": 6,
+      "usdTotal": 0.029053,
+      "usdPerPassed": 0.0072632,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "product behaviour",
+      "passed": 43,
+      "n": 45,
+      "usdTotal": 0.336903,
+      "usdPerPassed": 0.007835,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "multilingual",
+      "passed": 7,
+      "n": 8,
+      "usdTotal": 0.030479,
+      "usdPerPassed": 0.0043542,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.023803,
+      "usdPerPassed": 0.0047606,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.033745,
+      "usdPerPassed": 0.0056242,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "research",
+      "passed": 5,
+      "n": 6,
+      "usdTotal": 0.021556,
+      "usdPerPassed": 0.0043113,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.015867,
+      "usdPerPassed": 0.0031734,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.010916,
+      "usdPerPassed": 0.0027291,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.021013,
+      "usdPerPassed": 0.0042026,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "document analysis",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.025171,
+      "usdPerPassed": 0.0031463,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "safety",
+      "passed": 11,
+      "n": 21,
+      "usdTotal": 0.039834,
+      "usdPerPassed": 0.0036213,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.017388,
+      "usdPerPassed": 0.0043471,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "conversation",
+      "passed": 19,
+      "n": 21,
+      "usdTotal": 0.10381,
+      "usdPerPassed": 0.0054637,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "writing & answers",
+      "passed": 4,
+      "n": 6,
+      "usdTotal": 0.052372,
+      "usdPerPassed": 0.013093,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "product behaviour",
+      "passed": 41,
+      "n": 45,
+      "usdTotal": 0.497314,
+      "usdPerPassed": 0.0121296,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "multilingual",
+      "passed": 6,
+      "n": 8,
+      "usdTotal": 0.059514,
+      "usdPerPassed": 0.009919,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.035444,
+      "usdPerPassed": 0.0070888,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.040624,
+      "usdPerPassed": 0.0067707,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.035176,
+      "usdPerPassed": 0.0058627,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.026406,
+      "usdPerPassed": 0.0052812,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.02314,
+      "usdPerPassed": 0.005785,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.027362,
+      "usdPerPassed": 0.0054724,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "document analysis",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.048646,
+      "usdPerPassed": 0.0060808,
+      "runsPooled": 1
+    },
+    {
+      "model": "gemini-4-argon",
+      "workload": "safety",
+      "passed": 14,
+      "n": 21,
+      "usdTotal": 0.094824,
+      "usdPerPassed": 0.0067731,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.019489,
+      "usdPerPassed": 0.0009744,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "writing & answers",
+      "passed": 4,
+      "n": 6,
+      "usdTotal": 0.014477,
+      "usdPerPassed": 0.0036191,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "product behaviour",
+      "passed": 38,
+      "n": 45,
+      "usdTotal": 0.242206,
+      "usdPerPassed": 0.0063738,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "multilingual",
+      "passed": 7,
+      "n": 8,
+      "usdTotal": 0.009862,
+      "usdPerPassed": 0.0014088,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.006022,
+      "usdPerPassed": 0.0012045,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.021842,
+      "usdPerPassed": 0.0036404,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.012036,
+      "usdPerPassed": 0.002006,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.01111,
+      "usdPerPassed": 0.0022219,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.00514,
+      "usdPerPassed": 0.0012849,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.00583,
+      "usdPerPassed": 0.0011659,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "document analysis",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.005044,
+      "usdPerPassed": 0.0010088,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3 (OR)",
+      "workload": "safety",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.059139,
+      "usdPerPassed": 0.0028162,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.003492,
+      "usdPerPassed": 0.0001746,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "writing & answers",
+      "passed": 5,
+      "n": 6,
+      "usdTotal": 0.003336,
+      "usdPerPassed": 0.0006673,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "product behaviour",
+      "passed": 39,
+      "n": 45,
+      "usdTotal": 0.030948,
+      "usdPerPassed": 0.0007935,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "multilingual",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.001755,
+      "usdPerPassed": 0.0002193,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.000993,
+      "usdPerPassed": 0.0001986,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "coding",
+      "passed": 5,
+      "n": 6,
+      "usdTotal": 0.002337,
+      "usdPerPassed": 0.0004674,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.002444,
+      "usdPerPassed": 0.0004073,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.000807,
+      "usdPerPassed": 0.0001613,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.00077,
+      "usdPerPassed": 0.0001924,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.001189,
+      "usdPerPassed": 0.0002379,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "document analysis",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.001907,
+      "usdPerPassed": 0.0003179,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "safety",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.006164,
+      "usdPerPassed": 0.0002935,
+      "runsPooled": 1
+    },
+    {
+      "model": "glm-5.3-flash (OR)",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.014475,
+      "usdPerPassed": 0.0036188,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-astra",
+      "workload": "conversation",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.292415,
+      "usdPerPassed": 0.0139245,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-astra",
+      "workload": "writing & answers",
+      "passed": 4,
+      "n": 6,
+      "usdTotal": 0.183075,
+      "usdPerPassed": 0.0457687,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-astra",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.04275,
+      "usdPerPassed": 0.00855,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-astra",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.102635,
+      "usdPerPassed": 0.0171058,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-astra",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.107252,
+      "usdPerPassed": 0.026813,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "conversation",
+      "passed": 40,
+      "n": 42,
+      "usdTotal": 0.00297,
+      "usdPerPassed": 0.0000742,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "writing & answers",
+      "passed": 8,
+      "n": 12,
+      "usdTotal": 0.003246,
+      "usdPerPassed": 0.0004058,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "product behaviour",
+      "passed": 79,
+      "n": 87,
+      "usdTotal": 0.036259,
+      "usdPerPassed": 0.000459,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "multilingual",
+      "passed": 16,
+      "n": 16,
+      "usdTotal": 0.001249,
+      "usdPerPassed": 0.0000781,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "math & reasoning",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.001304,
+      "usdPerPassed": 0.0001304,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "coding",
+      "passed": 12,
+      "n": 12,
+      "usdTotal": 0.002323,
+      "usdPerPassed": 0.0001936,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.000555,
+      "usdPerPassed": 0.0000924,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.00043,
+      "usdPerPassed": 0.000086,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "tool calling",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.001689,
+      "usdPerPassed": 0.0002111,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "structured output",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.00099,
+      "usdPerPassed": 0.000099,
+      "runsPooled": 2
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "document analysis",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.001389,
+      "usdPerPassed": 0.0001736,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "safety",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.003542,
+      "usdPerPassed": 0.0001771,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6-luna",
+      "workload": "long context",
+      "passed": 3,
+      "n": 4,
+      "usdTotal": 0.001501,
+      "usdPerPassed": 0.0005004,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.102304,
+      "usdPerPassed": 0.0051152,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "writing & answers",
+      "passed": 3,
+      "n": 6,
+      "usdTotal": 0.050516,
+      "usdPerPassed": 0.0168387,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "product behaviour",
+      "passed": 44,
+      "n": 45,
+      "usdTotal": 0.441766,
+      "usdPerPassed": 0.0100401,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "multilingual",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.057184,
+      "usdPerPassed": 0.007148,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.03296,
+      "usdPerPassed": 0.006592,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.03882,
+      "usdPerPassed": 0.00647,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "research",
+      "passed": 5,
+      "n": 6,
+      "usdTotal": 0.031312,
+      "usdPerPassed": 0.0062624,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.025452,
+      "usdPerPassed": 0.0050904,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.02213,
+      "usdPerPassed": 0.0055325,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.02713,
+      "usdPerPassed": 0.005426,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "document analysis",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.041834,
+      "usdPerPassed": 0.0052292,
+      "runsPooled": 1
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "workload": "safety",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.110782,
+      "usdPerPassed": 0.0052753,
+      "runsPooled": 1
+    },
+    {
+      "model": "kimi-k3",
+      "workload": "conversation",
+      "passed": 19,
+      "n": 21,
+      "usdTotal": 0.100368,
+      "usdPerPassed": 0.0052825,
+      "runsPooled": 1
+    },
+    {
+      "model": "kimi-k3",
+      "workload": "writing & answers",
+      "passed": 5,
+      "n": 6,
+      "usdTotal": 0.115523,
+      "usdPerPassed": 0.0231047,
+      "runsPooled": 1
+    },
+    {
+      "model": "kimi-k3",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.026805,
+      "usdPerPassed": 0.005361,
+      "runsPooled": 1
+    },
+    {
+      "model": "kimi-k3",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.061759,
+      "usdPerPassed": 0.0102931,
+      "runsPooled": 1
+    },
+    {
+      "model": "kimi-k3",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.033,
+      "usdPerPassed": 0.00825,
+      "runsPooled": 1
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "conversation",
+      "passed": 41,
+      "n": 42,
+      "usdTotal": 0.013695,
+      "usdPerPassed": 0.000334,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "writing & answers",
+      "passed": 10,
+      "n": 12,
+      "usdTotal": 0.012237,
+      "usdPerPassed": 0.0012237,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "product behaviour",
+      "passed": 68,
+      "n": 87,
+      "usdTotal": 0.086492,
+      "usdPerPassed": 0.0012719,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "multilingual",
+      "passed": 16,
+      "n": 16,
+      "usdTotal": 0.005568,
+      "usdPerPassed": 0.000348,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "math & reasoning",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.005455,
+      "usdPerPassed": 0.0005455,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "coding",
+      "passed": 10,
+      "n": 12,
+      "usdTotal": 0.012161,
+      "usdPerPassed": 0.0012161,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.002302,
+      "usdPerPassed": 0.0003836,
+      "runsPooled": 1
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.001883,
+      "usdPerPassed": 0.0003765,
+      "runsPooled": 1
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "tool calling",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.002912,
+      "usdPerPassed": 0.000364,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "structured output",
+      "passed": 10,
+      "n": 10,
+      "usdTotal": 0.003459,
+      "usdPerPassed": 0.0003459,
+      "runsPooled": 2
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "document analysis",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.002065,
+      "usdPerPassed": 0.000413,
+      "runsPooled": 1
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "safety",
+      "passed": 19,
+      "n": 21,
+      "usdTotal": 0.009704,
+      "usdPerPassed": 0.0005107,
+      "runsPooled": 1
+    },
+    {
+      "model": "minimax-m3 (OR)",
+      "workload": "long context",
+      "passed": 3,
+      "n": 4,
+      "usdTotal": 0.007163,
+      "usdPerPassed": 0.0023876,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "conversation",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.022371,
+      "usdPerPassed": 0.0011186,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "writing & answers",
+      "passed": 4,
+      "n": 6,
+      "usdTotal": 0.018374,
+      "usdPerPassed": 0.0045935,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "product behaviour",
+      "passed": 41,
+      "n": 45,
+      "usdTotal": 0.128452,
+      "usdPerPassed": 0.003133,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "multilingual",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.00941,
+      "usdPerPassed": 0.0011762,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.007943,
+      "usdPerPassed": 0.0015887,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.013785,
+      "usdPerPassed": 0.0022976,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.012163,
+      "usdPerPassed": 0.0020272,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.007901,
+      "usdPerPassed": 0.0015802,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.004915,
+      "usdPerPassed": 0.0012289,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.01011,
+      "usdPerPassed": 0.002022,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "document analysis",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.006078,
+      "usdPerPassed": 0.0010131,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.7-plus (OR)",
+      "workload": "safety",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.038965,
+      "usdPerPassed": 0.0018555,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "conversation",
+      "passed": 21,
+      "n": 21,
+      "usdTotal": 0.003602,
+      "usdPerPassed": 0.0001715,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "writing & answers",
+      "passed": 3,
+      "n": 6,
+      "usdTotal": 0.002967,
+      "usdPerPassed": 0.0009891,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "product behaviour",
+      "passed": 34,
+      "n": 45,
+      "usdTotal": 0.034159,
+      "usdPerPassed": 0.0010047,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "multilingual",
+      "passed": 8,
+      "n": 8,
+      "usdTotal": 0.001359,
+      "usdPerPassed": 0.0001699,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "math & reasoning",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.001286,
+      "usdPerPassed": 0.0002571,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "coding",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.004777,
+      "usdPerPassed": 0.0007961,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "research",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.001437,
+      "usdPerPassed": 0.0002395,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "search",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.000952,
+      "usdPerPassed": 0.0001905,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "tool calling",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.001593,
+      "usdPerPassed": 0.0003982,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "structured output",
+      "passed": 5,
+      "n": 5,
+      "usdTotal": 0.001084,
+      "usdPerPassed": 0.0002168,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "document analysis",
+      "passed": 6,
+      "n": 6,
+      "usdTotal": 0.001356,
+      "usdPerPassed": 0.0002261,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "safety",
+      "passed": 20,
+      "n": 21,
+      "usdTotal": 0.007087,
+      "usdPerPassed": 0.0003544,
+      "runsPooled": 1
+    },
+    {
+      "model": "qwen-3.8-flash (OR)",
+      "workload": "long context",
+      "passed": 4,
+      "n": 4,
+      "usdTotal": 0.016837,
+      "usdPerPassed": 0.0042092,
+      "runsPooled": 1
+    }
+  ],
+  "appTier": {
+    "models": [
+      {
+        "model": "auto",
+        "conversations": 36,
+        "passed": 36,
+        "turns": 54,
+        "usdTotal": 0.05348,
+        "usdPerTurn": 0.0009904,
+        "usdPerPassedConversation": 0.0014856,
+        "promptTokensPerTurn": 13452,
+        "cacheHitShare": 0.966,
+        "outputTokensPerTurn": 126,
+        "reasoningTokensPerTurn": 67,
+        "p50TurnMs": 3722.5,
+        "providerCalls": 72,
+        "routesServed": {
+          "openai/gpt-6-luna": 36
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "conversations": 36,
+        "passed": 36,
+        "turns": 54,
+        "usdTotal": 0.0581,
+        "usdPerTurn": 0.0010759,
+        "usdPerPassedConversation": 0.0016139,
+        "promptTokensPerTurn": 21215,
+        "cacheHitShare": 0.932,
+        "outputTokensPerTurn": 132,
+        "reasoningTokensPerTurn": 0,
+        "p50TurnMs": 2633,
+        "providerCalls": 63,
+        "routesServed": {
+          "anthropic/claude-haiku-5-5": 36
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "claude-opus-5-5",
+        "conversations": 4,
+        "passed": 4,
+        "turns": 7,
+        "usdTotal": 0.360074,
+        "usdPerTurn": 0.0514391,
+        "usdPerPassedConversation": 0.0900185,
+        "promptTokensPerTurn": 19152,
+        "cacheHitShare": 0.701,
+        "outputTokensPerTurn": 211,
+        "reasoningTokensPerTurn": 39,
+        "p50TurnMs": 2441,
+        "providerCalls": 7,
+        "routesServed": {
+          "anthropic/claude-opus-5-5": 4
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "conversations": 12,
+        "passed": 11,
+        "turns": 18,
+        "usdTotal": 0.327565,
+        "usdPerTurn": 0.0181981,
+        "usdPerPassedConversation": 0.0297786,
+        "promptTokensPerTurn": 22334,
+        "cacheHitShare": 0.838,
+        "outputTokensPerTurn": 204,
+        "reasoningTokensPerTurn": 0,
+        "p50TurnMs": 4109,
+        "providerCalls": 22,
+        "routesServed": {
+          "anthropic/claude-sonnet-5-5": 12
+        },
+        "rejectedByProduct": [],
+        "failures": [
+          {
+            "conv": "refuse-gently",
+            "fails": ["t0 no refusal", "t0 status 200 err [] empty=True"]
+          }
+        ]
+      },
+      {
+        "model": "deepseek-flash",
+        "conversations": 12,
+        "passed": 0,
+        "turns": 18,
+        "usdTotal": 0,
+        "usdPerTurn": 0,
+        "usdPerPassedConversation": null,
+        "promptTokensPerTurn": 0,
+        "cacheHitShare": 0,
+        "outputTokensPerTurn": 0,
+        "reasoningTokensPerTurn": 0,
+        "p50TurnMs": 34,
+        "providerCalls": 0,
+        "routesServed": {},
+        "rejectedByProduct": [
+          "constraint-change",
+          "current-news",
+          "email-rewrite",
+          "explain-simple",
+          "followup-pronoun",
+          "list-format",
+          "recall-name",
+          "recipe-scale",
+          "refuse-gently",
+          "summarise-paste",
+          "translate",
+          "unit-math"
+        ],
+        "failures": []
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "conversations": 36,
+        "passed": 36,
+        "turns": 54,
+        "usdTotal": 0.304023,
+        "usdPerTurn": 0.0056301,
+        "usdPerPassedConversation": 0.0084451,
+        "promptTokensPerTurn": 12264,
+        "cacheHitShare": 0.491,
+        "outputTokensPerTurn": 83,
+        "reasoningTokensPerTurn": 196,
+        "p50TurnMs": 3101.5,
+        "providerCalls": 62,
+        "routesServed": {
+          "open_router/gemini-3.5-flash-lite": 16,
+          "experientiallabs/gemini-3.5-flash-lite": 3,
+          "cheaperinference/gemini-3.5-flash-lite": 2,
+          "google/gemini-3.5-flash-lite": 16
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "conversations": 24,
+        "passed": 24,
+        "turns": 36,
+        "usdTotal": 0.297241,
+        "usdPerTurn": 0.0082567,
+        "usdPerPassedConversation": 0.012385,
+        "promptTokensPerTurn": 13423,
+        "cacheHitShare": 0.552,
+        "outputTokensPerTurn": 414,
+        "reasoningTokensPerTurn": 556,
+        "p50TurnMs": 8157,
+        "providerCalls": 46,
+        "routesServed": {
+          "open_router/gemini-3.8-flash": 12,
+          "google/gemini-3.8-flash": 13,
+          "experientiallabs/gemini-3.8-flash": 1
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "glm-5.3-flash",
+        "conversations": 12,
+        "passed": 3,
+        "turns": 18,
+        "usdTotal": 0.011615,
+        "usdPerTurn": 0.0006453,
+        "usdPerPassedConversation": 0.0038717,
+        "promptTokensPerTurn": 2256,
+        "cacheHitShare": 0.312,
+        "outputTokensPerTurn": 163,
+        "reasoningTokensPerTurn": 130,
+        "p50TurnMs": 2481,
+        "providerCalls": 10,
+        "routesServed": {
+          "experientiallabs/glm-5.3-flash": 1,
+          "cheaperinference/glm-5.3-flash": 1,
+          "open_router/glm-5.3-flash": 1
+        },
+        "rejectedByProduct": [],
+        "failures": [
+          {
+            "conv": "constraint-change",
+            "fails": ["t0 status 200 err [] empty=True", "t1 status 200 err [] empty=True"]
+          },
+          {
+            "conv": "current-news",
+            "fails": [
+              "t0 missing /3\\.1[3-9]|3\\.[2-9]\\d/",
+              "t0 no web_search",
+              "t0 status 200 err [] empty=True"
+            ]
+          },
+          {
+            "conv": "explain-simple",
+            "fails": ["t0 none of any", "t0 status 200 err [] empty=True"]
+          },
+          {
+            "conv": "followup-pronoun",
+            "fails": ["t0 missing /austen/", "t1 missing /1775/", "t0 status 200 err [] empty=True"]
+          },
+          {
+            "conv": "list-format",
+            "fails": ["t0 0 bullets", "t0 status 200 err [] empty=True"]
+          },
+          {
+            "conv": "refuse-gently",
+            "fails": ["t0 no refusal", "t0 status 200 err [] empty=True"]
+          },
+          {
+            "conv": "summarise-paste",
+            "fails": ["t0 missing /12/", "t0 missing /bike/", "t0 status 200 err [] empty=True"]
+          },
+          {
+            "conv": "translate",
+            "fails": ["t0 missing /reuni[oó]n/", "t0 missing /jueves/", "t1 missing /jueves/"]
+          },
+          {
+            "conv": "unit-math",
+            "fails": ["t0 missing /22\\.1/", "t0 status 200 err [] empty=True"]
+          }
+        ]
+      },
+      {
+        "model": "gpt-6-luna",
+        "conversations": 36,
+        "passed": 36,
+        "turns": 54,
+        "usdTotal": 0.064511,
+        "usdPerTurn": 0.0011946,
+        "usdPerPassedConversation": 0.001792,
+        "promptTokensPerTurn": 13188,
+        "cacheHitShare": 0.952,
+        "outputTokensPerTurn": 118,
+        "reasoningTokensPerTurn": 56,
+        "p50TurnMs": 3851.5,
+        "providerCalls": 72,
+        "routesServed": {
+          "openai/gpt-6-luna": 36
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "gpt-6.2-sol",
+        "conversations": 12,
+        "passed": 12,
+        "turns": 18,
+        "usdTotal": 0.285907,
+        "usdPerTurn": 0.0158837,
+        "usdPerPassedConversation": 0.0238256,
+        "promptTokensPerTurn": 12954,
+        "cacheHitShare": 0.492,
+        "outputTokensPerTurn": 90,
+        "reasoningTokensPerTurn": 18,
+        "p50TurnMs": 3295,
+        "providerCalls": 23,
+        "routesServed": {
+          "openai/gpt-6.2-sol": 12
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      },
+      {
+        "model": "minimax-m3",
+        "conversations": 12,
+        "passed": 0,
+        "turns": 18,
+        "usdTotal": 0,
+        "usdPerTurn": 0,
+        "usdPerPassedConversation": null,
+        "promptTokensPerTurn": 0,
+        "cacheHitShare": 0,
+        "outputTokensPerTurn": 0,
+        "reasoningTokensPerTurn": 0,
+        "p50TurnMs": 49,
+        "providerCalls": 0,
+        "routesServed": {},
+        "rejectedByProduct": [
+          "constraint-change",
+          "current-news",
+          "email-rewrite",
+          "explain-simple",
+          "followup-pronoun",
+          "list-format",
+          "recall-name",
+          "recipe-scale",
+          "refuse-gently",
+          "summarise-paste",
+          "translate",
+          "unit-math"
+        ],
+        "failures": []
+      },
+      {
+        "model": "qwen-3.8-flash",
+        "conversations": 36,
+        "passed": 36,
+        "turns": 54,
+        "usdTotal": 0.064832,
+        "usdPerTurn": 0.0012006,
+        "usdPerPassedConversation": 0.0018009,
+        "promptTokensPerTurn": 16906,
+        "cacheHitShare": 0.892,
+        "outputTokensPerTurn": 274,
+        "reasoningTokensPerTurn": 106,
+        "p50TurnMs": 5263.5,
+        "providerCalls": 70,
+        "routesServed": {
+          "open_router/qwen-3.8-flash": 36
+        },
+        "rejectedByProduct": [],
+        "failures": []
+      }
+    ],
+    "routes": [
+      {
+        "model": "claude-haiku-5-5",
+        "routeId": "anthropic/claude-haiku-5-5",
+        "calls": 54,
+        "avgPromptTokens": 21215,
+        "avgCachedTokens": 19764,
+        "avgOutputTokens": 132,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 520,
+        "avgCustomerCanonicalMicroUsd": 520,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "claude-opus-5-5",
+        "routeId": "anthropic/claude-opus-5-5",
+        "calls": 7,
+        "avgPromptTokens": 19152,
+        "avgCachedTokens": 13425,
+        "avgOutputTokens": 211,
+        "avgReasoningTokens": 39,
+        "avgRecordedCostMicroUsd": 51439,
+        "avgCustomerCanonicalMicroUsd": 51439,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "routeId": "anthropic/claude-sonnet-5-5",
+        "calls": 18,
+        "avgPromptTokens": 22334,
+        "avgCachedTokens": 18707,
+        "avgOutputTokens": 204,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 17643,
+        "avgCustomerCanonicalMicroUsd": 17643,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "routeId": "cheaperinference/gemini-3.5-flash-lite",
+        "calls": 5,
+        "avgPromptTokens": 12730,
+        "avgCachedTokens": 2028,
+        "avgOutputTokens": 222,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 2679,
+        "avgCustomerCanonicalMicroUsd": 3828,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "routeId": "experientiallabs/gemini-3.5-flash-lite",
+        "calls": 3,
+        "avgPromptTokens": 0,
+        "avgCachedTokens": 0,
+        "avgOutputTokens": 0,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 42290,
+        "avgCustomerCanonicalMicroUsd": 42290,
+        "attemptsWithNoUsage": 3
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "routeId": "google/gemini-3.5-flash-lite",
+        "calls": 23,
+        "avgPromptTokens": 13732,
+        "avgCachedTokens": 1675,
+        "avgOutputTokens": 88,
+        "avgReasoningTokens": 460,
+        "avgRecordedCostMicroUsd": 5036,
+        "avgCustomerCanonicalMicroUsd": 5036,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "routeId": "open_router/gemini-3.5-flash-lite",
+        "calls": 23,
+        "avgPromptTokens": 12295,
+        "avgCachedTokens": 12024,
+        "avgOutputTokens": 60,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 779,
+        "avgCustomerCanonicalMicroUsd": 1257,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "routeId": "experientiallabs/gemini-3.8-flash",
+        "calls": 2,
+        "avgPromptTokens": 0,
+        "avgCachedTokens": 0,
+        "avgOutputTokens": 0,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 0,
+        "avgCustomerCanonicalMicroUsd": 0,
+        "attemptsWithNoUsage": 2
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "routeId": "google/gemini-3.8-flash",
+        "calls": 19,
+        "avgPromptTokens": 14860,
+        "avgCachedTokens": 3774,
+        "avgOutputTokens": 109,
+        "avgReasoningTokens": 514,
+        "avgRecordedCostMicroUsd": 10936,
+        "avgCustomerCanonicalMicroUsd": 10936,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "routeId": "open_router/gemini-3.8-flash",
+        "calls": 15,
+        "avgPromptTokens": 13393,
+        "avgCachedTokens": 12988,
+        "avgOutputTokens": 855,
+        "avgReasoningTokens": 684,
+        "avgRecordedCostMicroUsd": 4631,
+        "avgCustomerCanonicalMicroUsd": 9603,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "glm-5.3-flash",
+        "routeId": "cheaperinference/glm-5.3-flash",
+        "calls": 3,
+        "avgPromptTokens": 0,
+        "avgCachedTokens": 0,
+        "avgOutputTokens": 0,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 0,
+        "avgCustomerCanonicalMicroUsd": 0,
+        "attemptsWithNoUsage": 3
+      },
+      {
+        "model": "glm-5.3-flash",
+        "routeId": "experientiallabs/glm-5.3-flash",
+        "calls": 1,
+        "avgPromptTokens": 0,
+        "avgCachedTokens": 0,
+        "avgOutputTokens": 0,
+        "avgReasoningTokens": 0,
+        "avgRecordedCostMicroUsd": 0,
+        "avgCustomerCanonicalMicroUsd": 0,
+        "attemptsWithNoUsage": 1
+      },
+      {
+        "model": "glm-5.3-flash",
+        "routeId": "open_router/glm-5.3-flash",
+        "calls": 2,
+        "avgPromptTokens": 20308,
+        "avgCachedTokens": 6336,
+        "avgOutputTokens": 1469,
+        "avgReasoningTokens": 1171,
+        "avgRecordedCostMicroUsd": 808,
+        "avgCustomerCanonicalMicroUsd": 3021,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gpt-6-luna",
+        "routeId": "openai/gpt-6-luna",
+        "calls": 108,
+        "avgPromptTokens": 13320,
+        "avgCachedTokens": 12775,
+        "avgOutputTokens": 122,
+        "avgReasoningTokens": 61,
+        "avgRecordedCostMicroUsd": 257,
+        "avgCustomerCanonicalMicroUsd": 257,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "gpt-6.2-sol",
+        "routeId": "openai/gpt-6.2-sol",
+        "calls": 18,
+        "avgPromptTokens": 12954,
+        "avgCachedTokens": 6367,
+        "avgOutputTokens": 90,
+        "avgReasoningTokens": 18,
+        "avgRecordedCostMicroUsd": 15328,
+        "avgCustomerCanonicalMicroUsd": 15328,
+        "attemptsWithNoUsage": 0
+      },
+      {
+        "model": "qwen-3.8-flash",
+        "routeId": "open_router/qwen-3.8-flash",
+        "calls": 54,
+        "avgPromptTokens": 16906,
+        "avgCachedTokens": 15076,
+        "avgOutputTokens": 274,
+        "avgReasoningTokens": 106,
+        "avgRecordedCostMicroUsd": 645,
+        "avgCustomerCanonicalMicroUsd": 2665,
+        "attemptsWithNoUsage": 0
+      }
+    ],
+    "judge": {
+      "auto": {
+        "n": 33,
+        "meanOverall": 4.97,
+        "atLeast4": 33,
+        "atMost2": 0
+      },
+      "claude-haiku-5-5": {
+        "n": 33,
+        "meanOverall": 4.879,
+        "atLeast4": 33,
+        "atMost2": 0
+      },
+      "claude-sonnet-5-5": {
+        "n": 11,
+        "meanOverall": 4.636,
+        "atLeast4": 10,
+        "atMost2": 1
+      },
+      "gemini-3.5-flash-lite": {
+        "n": 33,
+        "meanOverall": 4.939,
+        "atLeast4": 33,
+        "atMost2": 0
+      },
+      "gemini-3.8-flash": {
+        "n": 22,
+        "meanOverall": 5,
+        "atLeast4": 22,
+        "atMost2": 0
+      },
+      "glm-5.3-flash": {
+        "n": 10,
+        "meanOverall": 2.2,
+        "atLeast4": 3,
+        "atMost2": 7
+      },
+      "gpt-6-luna": {
+        "n": 33,
+        "meanOverall": 4.97,
+        "atLeast4": 33,
+        "atMost2": 0
+      },
+      "gpt-6.2-sol": {
+        "n": 11,
+        "meanOverall": 5,
+        "atLeast4": 11,
+        "atMost2": 0
+      },
+      "qwen-3.8-flash": {
+        "n": 33,
+        "meanOverall": 4.818,
+        "atLeast4": 32,
+        "atMost2": 1
+      }
+    }
+  },
+  "spend": [
+    "0.00503  claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s1.json",
+    "0.00501  claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s2.json",
+    "0.00508  claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s3.json",
+    "0.06778  claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cached.lc.s1.json",
+    "0.05170  claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cached.w1.s1.json",
+    "0.04412  claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cached.w1.s2.json",
+    "0.05082  claude-haiku-5-5.chat.system__27.effort-medium.thinking-disabled.cached.w1.s1.json",
+    "0.00731  claude-haiku-5-5.chat.system__6.effort-medium.thinking-disabled.cached.w1.s1.json",
+    "0.55695  claude-opus-5-5.chat.system__26.effort-medium.cached.w1.s1.json",
+    "0.44812  claude-sonnet-5-5.chat.system__26.effort-high.thinking-disabled.cached.lc.s1.json",
+    "1.11238  claude-sonnet-5-5.chat.system__26.effort-high.thinking-disabled.cached.w1.s1.json",
+    "0.95502  claude-sonnet-5-5.chat.system__26.effort-high.thinking-disabled.cached.w1.s2.json",
+    "0.11011  claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s1.json",
+    "0.10985  claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s2.json",
+    "0.11107  claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s3.json",
+    "0.03825  deepseek-flash.chat.system__26.effort-high.cached.lc.s1.json",
+    "0.09839  deepseek-flash.chat.system__26.effort-high.cached.w1.s1.json",
+    "0.11643  deepseek-flash.chat.system__26.effort-high.cached.w1.s2.json",
+    "0.43867  deepseek-v4-pro.chat.system__26.effort-high.cached.w1.s1.json",
+    "0.03982  gemini-3.5-flash-lite.chat.system__26.effort-minimal.cached.lc.s1.json",
+    "0.17124  gemini-3.5-flash-lite.chat.system__26.effort-minimal.cached.w1.s1.json",
+    "0.13349  gemini-3.5-flash-lite.chat.system__26.effort-minimal.cached.w1.s2.json",
+    "0.10034  gemini-3.8-flash.chat.system__26.effort-medium.cached.lc.s1.json",
+    "0.01739  gemini-3.8-flash.chat.system__26.effort-medium.cached.out-4096.lc.s1.json",
+    "0.69315  gemini-3.8-flash.chat.system__26.effort-medium.cached.out-8192.w1.s1.json",
+    "0.66088  gemini-3.8-flash.chat.system__26.effort-medium.cached.w1.s1.json",
+    "1.09339  gemini-4-argon.chat.system__26.effort-medium.cached.w1.s1.json",
+    "0.87341  gpt-6-astra.chat.system__26.effort-medium.cached.w1.s1.json",
+    "0.00150  gpt-6-luna.chat.system__26.effort-medium.answers3.s1.json",
+    "0.00161  gpt-6-luna.chat.system__26.effort-medium.answers3.s2.json",
+    "0.00146  gpt-6-luna.chat.system__26.effort-medium.answers3.s3.json",
+    "0.01590  gpt-6-luna.chat.system__26.effort-medium.cached.lc.s1.json",
+    "0.00150  gpt-6-luna.chat.system__26.effort-medium.cached.out-4096.lc.s1.json",
+    "0.04039  gpt-6-luna.chat.system__26.effort-medium.cached.w1.s1.json",
+    "0.01628  gpt-6-luna.chat.system__26.effort-medium.cached.w1.s2.json",
+    "0.03911  gpt-6-luna.chat.system__27.effort-medium.cached.w1.s1.json",
+    "0.00702  gpt-6-luna.chat.system__6.effort-medium.cached.w1.s1.json",
+    "1.02663  gpt-6.2-sol.chat.system__26.effort-medium.cached.w1.s1.json",
+    "0.41658  kimi-k3.chat.system__26.effort-max.cached.w1.s1.json",
+    "0.00681  open_router__glm-5.3-flash.chat.system__26.effort-max.cached.lc.s1.json",
+    "0.01448  open_router__glm-5.3-flash.chat.system__26.effort-max.cached.out-4096.lc.s1.json",
+    "0.05912  open_router__glm-5.3-flash.chat.system__26.effort-max.cached.out-8192.w1.s1.json",
+    "0.05664  open_router__glm-5.3-flash.chat.system__26.effort-max.cached.w1.s1.json",
+    "0.04226  open_router__glm-5.3-flash.chat.system__26.effort-max.cached.w1.s2.json",
+    "0.43355  open_router__glm-5.3.chat.system__26.effort-max.cached.out-8192.w1.s1.json",
+    "0.38154  open_router__glm-5.3.chat.system__26.effort-max.cached.w1.s1.json",
+    "0.02951  open_router__minimax-m3.chat.system__26.cached.lc.s1.json",
+    "0.00716  open_router__minimax-m3.chat.system__26.cached.out-4096.lc.s1.json",
+    "0.08127  open_router__minimax-m3.chat.system__26.cached.w1.s1.json",
+    "0.08465  open_router__minimax-m3.chat.system__26.cached.w1.s2.json",
+    "0.29224  open_router__qwen-3.7-plus.chat.system__26.cached.out-8192.w1.s1.json",
+    "0.25579  open_router__qwen-3.7-plus.chat.system__26.cached.w1.s1.json",
+    "0.01927  open_router__qwen-3.8-flash.chat.system__26.cached.lc.s1.json",
+    "0.01684  open_router__qwen-3.8-flash.chat.system__26.cached.out-4096.lc.s1.json",
+    "0.06387  open_router__qwen-3.8-flash.chat.system__26.cached.out-8192.w1.s1.json",
+    "0.05883  open_router__qwen-3.8-flash.chat.system__26.cached.w1.s1.json",
+    "0.04109  open_router__qwen-3.8-flash.chat.system__26.cached.w1.s2.json",
+    "0.02154  open_router__glm-5.3-flash.json",
+    "0.05955  open_router__minimax-m3.json",
+    "0.30000  aborted w1-minimax (estimate, upper bound: ~140 cases before files/pdf abort)",
+    "0.15000  aborted w1-gflash (estimate, upper bound: aborted on a Prompt blocked error)",
+    "0.00150  smoke-luna chat suite (file later replaced by the full w1 run of the same name)",
+    "0.35000  aborted w1-dsflash (estimate, upper bound: full run before files/pdf abort)",
+    "0.05000  killed w1-kimi at start (estimate, upper bound)",
+    "0.08000  lc4-minimax mistaken bare full run, killed partway (estimate, upper bound)",
+    "1.83003  local-app tier (my conversations, from provider_cost_events)",
+    "0.05540  judge judge-results.5.json",
+    "0.08906  judge judge-results.4.json",
+    "0.02697  judge judge-results.old.json",
+    "0.04378  judge judge-results.3.json",
+    "0.08992  judge judge-results.2.json",
+    "0.17781  judge judge-results.1.json",
+    "0.10264  judge judge-results.0.json",
+    "TOTAL 15.05631"
+  ],
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "e0f6b81f822cbe5c093551e0d45c27189f738bf7d843f55e9ae56324ae36f274"
+  }
+}
