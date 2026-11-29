@@ -10,7 +10,7 @@ import {
   canUseBillingPlanCapability,
   connectorsReleased,
   getBillingPlanPricing,
-  getEffectivePlanCreditAllowance,
+  getPlanCreditAllowance,
   type BillingPlanCapability,
   type BillingPlanTier,
 } from '@agiworkforce/types';
@@ -316,8 +316,8 @@ describe('static support answers follow the catalogue and the registry', () => {
       expect(canUseBillingPlanCapability('basic', capability), capability).toBe(false);
     }
     expect(answer).toContain('AGI Work, Deep Research, and Image generation');
-    expect(getEffectivePlanCreditAllowance('pro', null, null).monthly).toBeGreaterThan(
-      getEffectivePlanCreditAllowance('basic', null, null).monthly,
+    expect(getPlanCreditAllowance('pro').monthly).toBeGreaterThan(
+      getPlanCreditAllowance('basic').monthly,
     );
   });
 
