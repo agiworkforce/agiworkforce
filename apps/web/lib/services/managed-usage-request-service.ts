@@ -507,7 +507,7 @@ function reservationError(decision: string): ManagedUsageRequestError {
     case 'platform_daily_limit':
       return new ManagedUsageRequestError(
         'Managed Cloud has paused new work on your plan for the rest of the day (UTC) as a spending safeguard. Your own provider key and Local mode keep working.',
-        503,
+        429,
         'platform_daily_limit_reached',
       );
     default:

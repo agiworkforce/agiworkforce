@@ -28,12 +28,14 @@
 --          per-plan daily breaker. Each paid reservation, provider step and
 --          extra-usage reservation adds its estimate to its plan's counter for
 --          the UTC day under that row's lock, and is refused when the counter
---          would pass expected x trip_multiple. A trigger on
---          managed_usage_requests replaces the estimates with the billed
---          actual when a request completes or is released, and keeps them for
---          outcome_unknown. The counter is therefore an upper bound on the
---          day's billed list-price cost, never below it: it can trip early,
---          not late. Crossing expected x alert_multiple, and tripping, each
+--          would pass expected x trip_multiple. When a request completes, is
+--          released or declined, a trigger on managed_usage_requests removes
+--          its estimates (outcome_unknown keeps them), and a trigger on
+--          provider_cost_events adds what AGI paid: the provider cost of each
+--          'managed_usage:' row and of each 'absorbed_managed_usage:' row a
+--          failed-after-output turn writes. The counter is the day's AGI-paid
+--          provider cost plus the estimates in flight. A cost row that is
+--          never written (its writer logs the loss) is not counted. Crossing expected x alert_multiple, and tripping, each
 --          write one alert row. A plan without its own row uses the '*' row;
 --          with neither, the hook refuses (fail closed).
 --
@@ -80,6 +82,7 @@ as $$
   select coalesce(
            event.funding_class,
            case when event.source_ref like 'managed\_usage:%' escape '\'
+                  or event.source_ref like 'absorbed\_managed\_usage:%' escape '\'
                 then 'paid_subscription' else 'unclassified' end
          ) as funding_class,
          coalesce(sum(event.provider_cost_cents), 0)::bigint,
@@ -283,7 +286,6 @@ set search_path = public, pg_temp
 as $$
 declare
   v_hold public.managed_usage_plan_breaker_holds%rowtype;
-  v_actual bigint;
 begin
   if new.status is not distinct from old.status
     or new.status <> all (array['completed', 'released', 'declined']) then
@@ -295,10 +297,10 @@ begin
   if not found then
     return null;
   end if;
-  v_actual := case when new.status = 'declined' then 0
-                   else coalesce(new.actual_cost_microusd, v_hold.admitted_microusd) end;
+  -- The estimates leave the counter here; what AGI actually paid comes back
+  -- with the request's cost row (managed_usage_plan_breaker_cost).
   update public.managed_usage_plan_daily_spend
-     set committed_microusd = greatest(0, committed_microusd + v_actual - v_hold.admitted_microusd),
+     set committed_microusd = greatest(0, committed_microusd - v_hold.admitted_microusd),
          updated_at = now()
    where plan_tier = v_hold.plan_tier and day = v_hold.day;
   return null;
@@ -308,6 +310,49 @@ $$;
 create trigger trg_managed_usage_plan_breaker_settle
   after update of status on public.managed_usage_requests
   for each row execute function public.managed_usage_plan_breaker_settle();
+
+-- The breaker sums what AGI pays, not what the customer was charged: each
+-- paid managed cost row ('managed_usage:') and each absorbed row for a turn
+-- that failed after output ('absorbed_managed_usage:', customer charge 0)
+-- adds its provider cost to the plan's day. The plan is resolved as the hook
+-- resolves it.
+create function public.managed_usage_plan_breaker_cost()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_plan text;
+  v_day date := (new.occurred_at at time zone 'UTC')::date;
+  v_cost bigint := greatest(
+    coalesce(new.provider_estimated_cost_microusd, 0),
+    coalesce(new.provider_cost_cents, 0)::bigint * 10000
+  );
+begin
+  if new.user_id is null or v_cost <= 0
+    or (new.source_ref not like 'managed\_usage:%' escape '\'
+        and new.source_ref not like 'absorbed\_managed\_usage:%' escape '\') then
+    return null;
+  end if;
+  select subscription.plan_tier into v_plan
+    from public.subscriptions subscription
+   where subscription.user_id = new.user_id
+     and subscription.status = any (array['active', 'trialing'])
+   limit 1;
+  v_plan := coalesce(v_plan, 'free');
+  insert into public.managed_usage_plan_daily_spend (plan_tier, day, committed_microusd)
+  values (v_plan, v_day, v_cost)
+  on conflict (plan_tier, day) do update
+    set committed_microusd = managed_usage_plan_daily_spend.committed_microusd + excluded.committed_microusd,
+        updated_at = now();
+  return null;
+end;
+$$;
+
+create trigger trg_managed_usage_plan_breaker_cost
+  after insert on public.provider_cost_events
+  for each row execute function public.managed_usage_plan_breaker_cost();
 
 -- Breaker alerts not yet raised, marked raised. Unscoped sweep only.
 create function public.managed_usage_take_plan_breaker_alerts(p_limit integer)

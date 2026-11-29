@@ -308,6 +308,8 @@ export function fitFreeTrialOutputBudget(input: {
  * than overspends. The minimum is one step, so a nearly spent window still
  * serves a short answer.
  */
+const FREE_TOOL_STEP_GROWTH = 2;
+
 export function estimateFreeTurnHoldMicrousd(input: {
   provider: string;
   model: string;
@@ -326,7 +328,9 @@ export function estimateFreeTurnHoldMicrousd(input: {
     totalTokens: promptTokens + completionTokens,
   });
   const hasTools = Array.isArray(input.request.tools) && input.request.tools.length > 0;
-  const steps = hasTools ? DEFAULT_CHAT_TOOL_MAX_STEPS : 1;
+  // A tool turn's later steps resend its tool results and earlier output, so
+  // each is allowed twice the first step's size; one step with no tools.
+  const steps = hasTools ? DEFAULT_CHAT_TOOL_MAX_STEPS * FREE_TOOL_STEP_GROWTH : 1;
   const prior = nonNegativeMicrousd(input.priorCostMicrousd);
   return {
     estimatedMicrousd: Math.max(1, Math.ceil(prior + steps * stepMicrousd)),
@@ -850,12 +854,13 @@ export async function beginFreeTrialRequest(params: {
   if (
     userReservation.ok &&
     networkCapMicrousd !== null &&
+    params.networkId !== undefined &&
     userReservation.reservation.fundingClass === 'public_free' &&
     userReservation.reservation.reservedMicrousd > 0
   ) {
     const network = await reserveFreeNetworkSpend({
       store: getKeyValueStore(),
-      networkId: params.networkId ?? 'unknown',
+      networkId: params.networkId,
       amountMicrousd: userReservation.reservation.reservedMicrousd,
       capMicrousd: networkCapMicrousd,
     });

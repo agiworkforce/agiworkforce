@@ -9,6 +9,8 @@ import {
 import type { FreeFundingClass } from '@/lib/billing/funding-class';
 import { isFreeFundingClass } from '@/lib/billing/funding-class';
 import { logger } from '@/lib/logger';
+import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 
 /**
@@ -40,10 +42,19 @@ export async function assertFreeVoiceAdmitted(
  * account's class. Returns that class for the cost ledger, or null when it was
  * already counted or could not be.
  */
-export async function recordFreeVoiceSpend(
-  db: DatabaseAdapter,
-  input: { userId: string; provider: string; providerCostMicrousd: number; sourceRef: string },
-): Promise<FreeFundingClass | null> {
+export async function recordFreeVoiceSpend(input: {
+  userId: string;
+  provider: string;
+  providerCostMicrousd: number;
+  sourceRef: string;
+}): Promise<FreeFundingClass | null> {
+  // Its own connection claimed as the session owner: the recovery sweep
+  // settles abandoned sessions on the unscoped handle, which carries no claim,
+  // and the function refuses a call whose claim is not the account's.
+  const db = createClaimedUserScopedDb(getNeonDb(), {
+    userId: input.userId,
+    organizationId: null,
+  });
   try {
     const [row] = await db.query<{ funding_class: string | null }>(
       `select public.free_usage_record_external_spend($1, $2, 'voice', $3, $4) as funding_class`,

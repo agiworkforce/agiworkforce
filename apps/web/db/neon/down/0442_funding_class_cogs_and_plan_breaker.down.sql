@@ -10,6 +10,8 @@
 begin;
 
 drop trigger trg_managed_usage_plan_breaker_settle on public.managed_usage_requests;
+drop trigger trg_managed_usage_plan_breaker_cost on public.provider_cost_events;
+drop function public.managed_usage_plan_breaker_cost();
 drop function public.managed_usage_plan_breaker_settle();
 drop function public.managed_usage_take_plan_breaker_alerts(integer);
 
