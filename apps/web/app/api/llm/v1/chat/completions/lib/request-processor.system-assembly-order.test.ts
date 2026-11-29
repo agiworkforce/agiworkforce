@@ -100,7 +100,7 @@ import {
 } from '@/lib/prompts/chat-system-prompt';
 
 const PINNED_IDENTITY = (() => {
-  const identity = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION).identity;
+  const identity = chatSystemPromptSections(CHAT_SYSTEM_PROMPT_PINNED_VERSION)['identity'];
   if (!identity) throw new Error('The pinned chat prompt has no identity section');
   return identity;
 })();
