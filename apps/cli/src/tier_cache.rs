@@ -605,6 +605,9 @@ pub struct TierResolution {
     /// True when the network returned HTTP 401, signals the caller to print a
     /// re-auth hint.  Callers MUST NOT block Local/BYOK runs when this is true.
     pub needs_reauth: bool,
+    /// The server stated a plan key the catalog does not name. Managed paths
+    /// refuse with it; nothing reads the account as Free.
+    pub unrecognised_plan: Option<UnrecognisedPlan>,
 }
 
 /// The resolved tier (from cache or network).
@@ -718,17 +721,30 @@ pub fn reconcile_fetched_tier(fetched: &UserTier, cached: &UserTier) -> UserTier
 /// # Arguments
 /// * `jwt`, AGI Workforce JWT (Bearer token).  If `None`, we skip
 ///   the network call and return only what's in the cache.
-pub async fn managed_auto_routing_tier() -> &'static str {
+pub async fn managed_auto_routing_tier() -> Result<&'static str, UnrecognisedPlan> {
     let jwt = load_jwt();
-    tokio::time::timeout(
+    let resolution = tokio::time::timeout(
         std::time::Duration::from_secs(3),
         resolve_user_tier(jwt.as_deref()),
     )
     .await
-    .unwrap_or_default()
-    .cached
-    .map(|cached| cached.tier.managed_auto_routing_tier())
-    .unwrap_or("free")
+    .unwrap_or_default();
+    managed_routing_tier_of(resolution)
+}
+
+/// The managed Auto tier a resolution allows: a refusal for an unrecognised
+/// plan, otherwise the resolved tier, or Free when no account tier is proven
+/// (signed out, offline, timed out).
+pub fn managed_routing_tier_of(
+    resolution: TierResolution,
+) -> Result<&'static str, UnrecognisedPlan> {
+    if let Some(unrecognised) = resolution.unrecognised_plan {
+        return Err(unrecognised);
+    }
+    Ok(resolution
+        .cached
+        .map(|cached| cached.tier.managed_auto_routing_tier())
+        .unwrap_or("free"))
 }
 
 pub async fn resolve_user_tier(jwt: Option<&str>) -> TierResolution {
@@ -754,7 +770,7 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
         return context
             .with_current(|| TierResolution {
                 cached: Some(cached),
-                needs_reauth: false,
+                ..TierResolution::default()
             })
             .unwrap_or_default();
     }
@@ -772,18 +788,28 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
             else {
                 return TierResolution::default();
             };
-            let fetched = parse_tier_str(tier_str);
+            let fetched = match parse_plan(Some(tier_str)) {
+                Ok(fetched) => fetched,
+                Err(unrecognised) => {
+                    // Nothing is cached: a cached tier would outlive the
+                    // refusal, and Free would take from a payer.
+                    return context
+                        .with_current(|| {
+                            invalidate_tier_cache();
+                            TierResolution {
+                                unrecognised_plan: Some(unrecognised),
+                                ..TierResolution::default()
+                            }
+                        })
+                        .unwrap_or_default();
+                }
+            };
             let resolved = context.with_current(|| {
-                let existing = read_tier_for(context);
-                let tier = match (fetched.clone(), existing) {
-                    (Some(fetched), Some(existing)) => {
-                        reconcile_fetched_tier(&fetched, &existing.tier)
-                    }
-                    (Some(fetched), None) => fetched,
-                    (None, Some(existing)) => existing.tier,
-                    (None, None) => UserTier::Free,
+                let tier = match read_tier_for(context) {
+                    Some(existing) => reconcile_fetched_tier(&fetched, &existing.tier),
+                    None => fetched.clone(),
                 };
-                let capabilities = if fetched.as_ref() == Some(&tier) {
+                let capabilities = if fetched == tier {
                     resp.capability_handshake
                 } else {
                     capabilities_for(context)
@@ -798,7 +824,7 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
             context
                 .with_current(|| TierResolution {
                     cached: Some(CachedTier { tier }),
-                    needs_reauth: false,
+                    ..TierResolution::default()
                 })
                 .unwrap_or_default()
         }
@@ -806,8 +832,8 @@ pub(crate) async fn resolve_user_tier_for(context: &ManagedRequestContext) -> Ti
             .with_current_token(|| {
                 invalidate_tier_cache();
                 TierResolution {
-                    cached: None,
                     needs_reauth: true,
+                    ..TierResolution::default()
                 }
             })
             .unwrap_or_default(),
@@ -867,14 +893,53 @@ async fn fetch_tier_from_api(url: &str, jwt: &str) -> Result<MeApiResponse, Fetc
 // String ↔ UserTier helpers
 // ---------------------------------------------------------------------------
 
+/// What the CLI shows when the server states a plan key the billing catalog
+/// does not name, in place of any tier.
+pub const PLAN_NOT_RECOGNISED: &str = "plan not recognised, contact support";
+
+/// The code the TypeScript contract gives the same refusal.
+pub const BILLING_PLAN_UNRECOGNIZED_CODE: &str = "billing_plan_unrecognized";
+
+/// A plan key no billing catalog entry names. It is never read as Free, which
+/// would take from a payer what they pay for, nor as any paid plan, which
+/// could grant what they do not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnrecognisedPlan {
+    pub raw: String,
+}
+
+impl std::fmt::Display for UnrecognisedPlan {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{PLAN_NOT_RECOGNISED} ({BILLING_PLAN_UNRECOGNIZED_CODE}: {:?})",
+            self.raw
+        )
+    }
+}
+
+impl std::error::Error for UnrecognisedPlan {}
+
+/// Read a plan key the server stated, as `parseBillingPlanTier` does: an
+/// absent or blank key is Free, a catalog key is its tier, and anything else
+/// is refused.
+pub fn parse_plan(value: Option<&str>) -> Result<UserTier, UnrecognisedPlan> {
+    let Some(raw) = value.map(str::trim).filter(|raw| !raw.is_empty()) else {
+        return Ok(UserTier::Free);
+    };
+    parse_tier_str(raw).ok_or_else(|| UnrecognisedPlan {
+        raw: raw.to_string(),
+    })
+}
+
 /// Map a server-returned tier string to `UserTier`.
 ///
 /// Keeps every canonical billing tier distinct for customer-facing status.
 /// Model-routing call sites explicitly collapse Team→Pro and Max 20x→Max.
 ///
-/// FAIL-CLOSED: an unrecognized server string returns `None` so it is never
-/// silently promoted to a higher tier.  Callers default unresolved strings to
-/// `UserTier::Free`.
+/// FAIL-CLOSED: an unrecognized string returns `None` so it is never silently
+/// promoted to a higher tier; [`parse_plan`] turns that into a refusal rather
+/// than Free.
 pub fn parse_tier(s: &str) -> Option<UserTier> {
     parse_tier_str(s)
 }
@@ -889,7 +954,7 @@ fn parse_tier_str(s: &str) -> Option<UserTier> {
         "team" => Some(UserTier::Team),
         "team_premium" => Some(UserTier::TeamPremium),
         "enterprise" => Some(UserTier::Enterprise),
-        "byok" | "local" => Some(UserTier::Byok),
+        "byok" | "local" | "local-only" => Some(UserTier::Byok),
         _ => None,
     }
 }
@@ -1458,6 +1523,54 @@ mod tests {
         assert!(tier.owner.is_none());
         assert!(models.owner.is_none());
         assert!(!cache_is_fresh(101, 100));
+    }
+
+    // -- parse_plan tests ----------------------------------------------------
+
+    #[test]
+    fn parse_plan_refuses_a_key_outside_the_catalog_and_reads_absent_as_free() {
+        assert_eq!(parse_plan(None), Ok(UserTier::Free));
+        assert_eq!(parse_plan(Some("  ")), Ok(UserTier::Free));
+        assert_eq!(parse_plan(Some(" Max_15x ")), Ok(UserTier::Max15x));
+        assert_eq!(parse_plan(Some("local-only")), Ok(UserTier::Byok));
+        let refused = |raw: &str| parse_plan(Some(raw)).expect_err("refused, not Free");
+        assert_eq!(
+            refused(" unknown_tier ").to_string(),
+            "plan not recognised, contact support (billing_plan_unrecognized: \"unknown_tier\")"
+        );
+        // Retired spellings: each must refuse, none may fold into a plan.
+        assert_eq!(refused("hobby").raw, "hobby");
+        assert_eq!(refused("pro_plus").raw, "pro_plus");
+        assert_eq!(refused("max_20x").raw, "max_20x");
+        assert_eq!(refused("max+").raw, "max+");
+    }
+
+    #[test]
+    fn managed_auto_routing_refuses_an_unrecognised_plan_instead_of_routing_free() {
+        let refused = managed_routing_tier_of(TierResolution {
+            unrecognised_plan: Some(UnrecognisedPlan {
+                raw: "professional".to_string(),
+            }),
+            ..TierResolution::default()
+        })
+        .expect_err("an unrecognised plan must not route as Free");
+        assert_eq!(refused.raw, "professional");
+        assert!(refused.to_string().starts_with(PLAN_NOT_RECOGNISED));
+
+        assert_eq!(
+            managed_routing_tier_of(TierResolution::default()),
+            Ok("free"),
+            "signed out or offline stays on the Free policy"
+        );
+        assert_eq!(
+            managed_routing_tier_of(TierResolution {
+                cached: Some(CachedTier {
+                    tier: UserTier::Max15x,
+                }),
+                ..TierResolution::default()
+            }),
+            Ok("max")
+        );
     }
 
     // -- parse_tier_str tests -----------------------------------------------
