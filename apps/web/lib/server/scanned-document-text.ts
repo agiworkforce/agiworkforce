@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isFlagshipModel } from '@agiworkforce/types';
 import { estimateTokens } from '@agiworkforce/routing';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -165,7 +166,7 @@ export async function transcribeScannedPages(
     ),
     leaseSeconds: OCR_LEASE_SECONDS,
     planTier: input.planTier,
-    isFlagship: false,
+    isFlagship: isFlagshipModel(route.modelKey),
   });
 
   let providerCompleted = false;
