@@ -15,6 +15,8 @@ if (connectionString) {
 }
 
 const USER = 'plan-key-user';
+const OTHER_USER = 'plan-key-other-user';
+const OTHER_SUBSCRIPTION = '6f1c2d3e-4a5b-4c6d-8e7f-00112233445c';
 const SUBSCRIPTION = '6f1c2d3e-4a5b-4c6d-8e7f-001122334455';
 const ORG_PRO_PLUS = '6f1c2d3e-4a5b-4c6d-8e7f-001122334456';
 const ORG_MAX_PLUS = '6f1c2d3e-4a5b-4c6d-8e7f-001122334457';
@@ -212,6 +214,54 @@ describe.skipIf(!connectionString)('migration 0442 rewrites every stored plan ke
         `select to_regclass('public.plan_key_migration_0446_backup') is not null as present`,
       );
       expect(table?.present).toBe(false);
+    });
+  });
+
+  it("rewrites another tenant's row while a session is bound to a different user", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      await tx.execute(`insert into public.profiles (id) values ($1)`, [OTHER_USER]);
+      await tx.execute(
+        `insert into public.subscriptions (id, user_id, plan_tier, status)
+         values ($1, $2, 'hobby', 'canceled')`,
+        [OTHER_SUBSCRIPTION, OTHER_USER],
+      );
+      // The session speaks for USER, as an application connection would.
+      await tx.execute(`select set_config('request.jwt.claim.sub', $1, true)`, [USER]);
+
+      await tx.execute(upBody);
+
+      const [other] = await tx.query<{ plan_tier: string }>(
+        `select plan_tier from public.subscriptions where id = $1`,
+        [OTHER_SUBSCRIPTION],
+      );
+      expect(other?.plan_tier).toBe('basic');
+    });
+  });
+
+  it('fails instead of skipping rows when the runner is subject to row-level security', async () => {
+    await inRolledBackTransaction(async (tx) => {
+      await seed(tx);
+      // A runner with the table privileges it needs but no BYPASSRLS: without
+      // row_security off it would rewrite only the rows its policies show.
+      await tx.execute(`create role plan_key_rls_probe nologin nobypassrls`);
+      await tx.execute(`grant usage, create on schema public to plan_key_rls_probe`);
+      await tx.execute(
+        `grant select, update on public.subscriptions, public.organizations, public.waitlist,
+           public.beta_invites, public.mobile_iap_transactions to plan_key_rls_probe`,
+      );
+      await tx.execute(`set local role plan_key_rls_probe`);
+      await tx.execute(`select set_config('request.jwt.claim.sub', $1, true)`, [USER]);
+
+      await tx.execute('savepoint probe');
+      let message = '';
+      try {
+        await tx.execute(upBody);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      await tx.execute('rollback to savepoint probe');
+      expect(message).toMatch(/row-level security/);
     });
   });
 });

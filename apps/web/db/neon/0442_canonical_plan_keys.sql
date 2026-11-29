@@ -33,9 +33,15 @@
 --
 -- Ledgers: credit_transactions and token_credits are append-only for owners
 --          and store no plan key; they are not touched.
+-- Rows   : Every rewritten table enforces row-level security, so the
+--          migration turns it off for its own transaction. A runner without
+--          BYPASSRLS then fails with an error instead of rewriting only the
+--          rows its session can see.
 -- =============================================================================
 
 begin;
+
+set local row_security = off;
 
 create table if not exists public.plan_key_migration_0446_backup (
   table_name text not null,
@@ -51,6 +57,7 @@ comment on table public.plan_key_migration_0446_backup is
   'The plan key each row held before migration 0446 rewrote it; read by its reversal only.';
 
 alter table public.plan_key_migration_0446_backup enable row level security;
+revoke all on public.plan_key_migration_0446_backup from public, app_rls;
 
 insert into public.plan_key_migration_0446_backup
   (table_name, column_name, row_id, old_value, new_value)
