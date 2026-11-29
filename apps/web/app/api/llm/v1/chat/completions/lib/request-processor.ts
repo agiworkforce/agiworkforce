@@ -254,7 +254,6 @@ import {
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
-import { selectCheapestRequestFallback } from '@/lib/services/request-cost-fallback';
 import {
   listAvailableManagedProviderIds,
   resolveProviderFromModel,
@@ -285,7 +284,6 @@ import {
   ANTHROPIC_THINKING_BUDGET,
   CLOUD_WORK_MODE_REQUESTS,
   type CloudWorkMode,
-  getEconomyFallbackModels,
   getModelMetadataById,
   getModelRegistryFacts,
   getModelReasoning,
@@ -298,7 +296,6 @@ import {
   type ModelMetadata,
   getSlotForModel,
   isFlagshipModel,
-  normalizeModelId,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
   isFreeBillingPlanTier,
@@ -429,6 +426,7 @@ import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { compactContextWindow } from './context-compaction';
 import { citationsSentAfterFit } from './reference-citations';
 import { buildInterimRoutePlanId } from '@/lib/cpst-telemetry';
+import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
 import { resolveAuthenticatedSurface } from './request-surface';
 import { resolveChatWorkload } from '@/lib/billing/usage-attribution';
@@ -3658,35 +3656,58 @@ function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse 
   );
 }
 
-function findCheaperFallbackModel(
-  currentModel: string,
-  currentProvider: string,
-  promptTokensFor: (model: string) => number,
-  maxTokens: number,
-  isPolicyAllowed: (model: string) => boolean,
-): { model: string; provider: string } | null {
-  const currentCost = LLMCostCalculator.estimateCost(
-    currentProvider,
-    currentModel,
-    promptTokensFor(currentModel),
-    maxTokens,
-  );
+const ECONOMY_AUTO_ALIAS = Object.entries(modelRegistry.policies.auto.aliases).find(
+  ([, alias]) => alias.profile === 'economy',
+)?.[0];
 
-  const canonicalCurrentModel = normalizeModelId(currentModel) ?? currentModel.toLowerCase();
-  return selectCheapestRequestFallback({
-    currentModelIds: new Set([canonicalCurrentModel, currentModel.toLowerCase()]),
-    currentRequestCostCents: currentCost,
-    // Filtered BEFORE ranking, so a forbidden cheapest candidate yields the
-    // next allowed one rather than removing the downgrade altogether.
-    candidates: getEconomyFallbackModels().filter((candidate) => isPolicyAllowed(candidate.model)),
-    estimateRequestCostCents: (fallback) =>
-      LLMCostCalculator.estimateCost(
-        fallback.provider,
-        fallback.model,
-        promptTokensFor(fallback.model),
-        maxTokens,
-      ),
+/**
+ * The Auto credit downgrade: the cheapest route the economy profile ADMITS for
+ * this turn, re-resolved from the turn's own routing request, so the cheaper
+ * turn clears every rule the turn was admitted under (workspace policy on
+ * developer and transport, ZDR, legal exclusion, region, qualification, cost
+ * guard, training, kill switches) instead of a list price on a default route.
+ * Only a different model that costs this request less than `currentCostMicrousd`
+ * qualifies; its plan is the economy decision's remaining routes.
+ */
+function cheaperEconomyRoute(
+  request: AutoRoutingRequest,
+  currentModel: string,
+  currentCostMicrousd: number,
+  costMicrousdOf: (route: SelectedAutoRoute) => number,
+): SelectedAutoRoute | null {
+  if (!ECONOMY_AUTO_ALIAS) return null;
+  const decision = resolveAutoRoute({
+    ...request,
+    selection: ECONOMY_AUTO_ALIAS,
+    currentModelKey: null,
+    previousTaskType: null,
+    preferredRouteId: null,
+    requiredRouteId: null,
+    preferSlots: undefined,
   });
+  if (decision.status !== 'selected') return null;
+  const candidates: SelectedAutoRoute[] = [
+    decision,
+    ...decision.fallbacks.map((fallback) => ({
+      ...decision,
+      modelKey: fallback.modelKey,
+      provider: fallback.provider,
+      providerModelId: fallback.providerModelId,
+      routeId: fallback.routeId,
+      harnessId: fallback.harnessId,
+    })),
+  ];
+  const chosen = candidates.find(
+    (candidate) =>
+      candidate.modelKey !== currentModel && costMicrousdOf(candidate) < currentCostMicrousd,
+  );
+  if (!chosen) return null;
+  return {
+    ...chosen,
+    fallbacks: decision.fallbacks.filter(
+      (fallback) => fallback.routeId !== chosen.routeId && fallback.modelKey !== currentModel,
+    ),
+  };
 }
 
 function quotaRecoveryFor(
@@ -5880,6 +5901,9 @@ async function processAdmittedRequest(
   }
 
   chatRequest.model = routeDecision.modelKey;
+  // The route this turn dispatches on: the admitted decision, or the economy
+  // route the credit downgrade below admits in its place.
+  let servedRoute: SelectedAutoRoute = routeDecision;
 
   // The workspace administrator's model policy, checked AFTER auto-routing has
   // resolved. Checking the requested model instead would let a blocked model be
@@ -5918,21 +5942,6 @@ async function processAdmittedRequest(
   }
 
   const scopedForPolicy = await scopedDbPromise;
-  const fallbackAllowedByPolicy = (candidateModel: string): boolean => {
-    const decision = evaluateCandidateModelAccess(workspaceModelPolicy, candidateModel);
-    if (!decision.allowed) {
-      logger.warn(
-        {
-          requestId,
-          organizationId: scopedForPolicy.organizationId,
-          model: candidateModel,
-          code: decision.code,
-        },
-        'Fallback candidate dropped by workspace model policy',
-      );
-    }
-    return decision.allowed;
-  };
 
   if (requestedModel !== chatRequest.model) {
     logger.info(
@@ -6993,54 +7002,50 @@ async function processAdmittedRequest(
           }),
         ),
       });
-      const fallbackModel = ownership.selectedRouteId
+      const economyCostMicrousd = (route: SelectedAutoRoute): number =>
+        LLMCostCalculator.estimateCostMicrousd(
+          dispatchProviderForSelectedRoute(route),
+          route.modelKey,
+          promptTokensFor(route.modelKey),
+          Math.min(maxTokens, turnOutputTokensFor(route.modelKey)),
+        );
+      const fallbackRoute = ownership.selectedRouteId
         ? null
-        : findCheaperFallbackModel(
+        : cheaperEconomyRoute(
+            baseRoutingRequest,
             chatRequest.model,
-            provider,
-            promptTokensFor,
-            maxTokens,
-            (candidate) =>
-              fallbackAllowedByPolicy(candidate) &&
-              (!trainingOptOut || modelKeepsInputsOutOfTraining(candidate)),
+            estimatedCostMicrousd,
+            economyCostMicrousd,
           );
 
-      if (!fallbackModel && workspaceModelPolicy) {
+      if (!fallbackRoute && workspaceModelPolicy && !ownership.selectedRouteId) {
         // Name the control that actually closed the door. A cheaper model that
         // exists and is affordable, and was removed only by the workspace
         // policy, reported as a credit limit sends the member off to buy
         // credits that cannot help them.
-        const forbidden = findCheaperFallbackModel(
+        const forbidden = cheaperEconomyRoute(
+          { ...baseRoutingRequest, organizationPolicy: null },
           chatRequest.model,
-          provider,
-          promptTokensFor,
-          maxTokens,
-          () => true,
+          estimatedCostMicrousd,
+          economyCostMicrousd,
         );
         const decision = forbidden
-          ? evaluateCandidateModelAccess(workspaceModelPolicy, forbidden.model)
+          ? evaluateCandidateModelAccess(workspaceModelPolicy, forbidden.modelKey)
           : null;
         if (decision && !decision.allowed) {
           return { ok: false, response: modelPolicyDenialResponse(decision) };
         }
       }
 
-      if (fallbackModel) {
-        const fallbackRouteId = `${fallbackModel.provider}/${fallbackModel.model}`;
-        const fallbackProvider = resolveProviderFromModel(fallbackModel.model, fallbackRouteId, {
-          trustMode: MANAGED_CLOUD_TRUST_MODE,
-        });
+      if (fallbackRoute) {
+        const fallbackModel = { model: fallbackRoute.modelKey };
+        const fallbackProvider = dispatchProviderForSelectedRoute(fallbackRoute);
         if (trainingOptOut && !providerKeepsInputsOutOfTraining(fallbackProvider)) {
           return monthlyLimitRefusal();
         }
         const fallbackPromptTokens = promptTokensFor(fallbackModel.model);
         const fallbackMaxTokens = Math.min(maxTokens, turnOutputTokensFor(fallbackModel.model));
-        const fallbackCostMicrousd = LLMCostCalculator.estimateCostMicrousd(
-          fallbackProvider,
-          fallbackModel.model,
-          fallbackPromptTokens,
-          fallbackMaxTokens,
-        );
+        const fallbackCostMicrousd = economyCostMicrousd(fallbackRoute);
 
         const hasFallbackCredits = await CreditService.checkAvailableMicrousd(
           (await scopedDbPromise).db,
@@ -7066,6 +7071,7 @@ async function processAdmittedRequest(
           fallbackReason = 'insufficient_credits';
           chatRequest.model = fallbackModel.model;
           provider = fallbackProvider;
+          servedRoute = fallbackRoute;
           estimatedPromptTokens = fallbackPromptTokens;
           maxTokens = fallbackMaxTokens;
           estimatedCostMicrousd = fallbackCostMicrousd;
@@ -7450,7 +7456,7 @@ async function processAdmittedRequest(
     largeFileTurn = {
       assetIds: [...new Set(largeFiles.map((file) => file.assetId))],
       attachmentAssetIds,
-      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, routeDecision.routeId),
+      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, servedRoute.routeId),
       charged: 0,
       readingClosed: false,
       fileToolsOffered:
@@ -7895,7 +7901,7 @@ async function processAdmittedRequest(
   // stage's ranked tail, every member already verified zero-cost, so rotation
   // cannot leave the lane. The trial path is rotation-free.
   const failoverRoutes = (
-    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(routeDecision.fallbacks)
+    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(servedRoute.fallbacks)
   ).filter(
     (route) =>
       !trainingOptOut ||
@@ -7994,8 +8000,8 @@ async function processAdmittedRequest(
     fallbackModels: failoverRoutes.map((route) => route.modelKey),
     fallbackRoutes: failoverRoutes,
     ...(ownership.selectedRouteId ? { pinnedRouteId: ownership.selectedRouteId } : {}),
-    admittedRouteId: routeDecision.routeId,
-    servingHarnessId: routeDecision.harnessId,
+    admittedRouteId: servedRoute.routeId,
+    servingHarnessId: servedRoute.harnessId,
     ...(freeLanePlan ? { freeLane: freeLanePlan, routeLane: ROUTE_LANES.free } : {}),
     workModeResolution,
     // Carried, not re-read: every failover hop is re-admitted against this same
@@ -8005,7 +8011,7 @@ async function processAdmittedRequest(
     switchedOff,
     routingPolicy,
     subscriptionTier: subscription.plan_tier,
-    routePlanId: buildInterimRoutePlanId(routeDecision),
+    routePlanId: buildInterimRoutePlanId(servedRoute),
     resolvedTaskType,
     searchRequirement,
     searchEnforcement,
