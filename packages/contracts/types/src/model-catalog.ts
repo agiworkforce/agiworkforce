@@ -514,10 +514,7 @@ function toIsoDay(asOf: Date): string | null {
   return asOf.toISOString().slice(0, 10);
 }
 
-export function resolveEffectiveModelPricing(
-  model: PricedModel,
-  asOf: Date,
-): EffectiveModelPricing {
+function resolveScheduledModelPricing(model: PricedModel, asOf: Date): EffectiveModelPricing {
   const base: EffectiveModelPricing = {
     inputCost: model.inputCost,
     outputCost: model.outputCost,
@@ -548,27 +545,37 @@ export function resolveEffectiveModelPricing(
   };
 }
 
+/**
+ * The rates in force on `asOf`: the dated schedule window that covers it, then
+ * the post-promotion rates once the model's promotion has expired. Every
+ * consumer that prices or ranks a model by cost reads this, never the top-level
+ * fields, which hold the rates of the day the catalog was generated.
+ */
+export function resolveEffectiveModelPricing(
+  model: PricedModel,
+  asOf: Date,
+): EffectiveModelPricing {
+  const dated = resolveScheduledModelPricing(model, asOf);
+  const postPromo =
+    model.post_promo_prices && isModelPromoExpired(model, asOf)
+      ? model.post_promo_prices
+      : undefined;
+  if (!postPromo) return dated;
+  return {
+    inputCost: postPromo.input ?? dated.inputCost,
+    outputCost: postPromo.output ?? dated.outputCost,
+    cached_input: postPromo.cached_input ?? dated.cached_input,
+    cached_write: postPromo.cached_write ?? dated.cached_write,
+    cached_write_1h: postPromo.cached_write_1h ?? dated.cached_write_1h,
+  };
+}
+
 export function resolveEffectiveModelPricingForInputTokens(
   model: PricedModel,
   asOf: Date,
   inputTokens: number,
 ): EffectiveModelPricing {
-  const dated = resolveEffectiveModelPricing(model, asOf);
-  const postPromo =
-    model.post_promo_prices && isModelPromoExpired(model, asOf)
-      ? model.post_promo_prices
-      : undefined;
-  return applyInputTokenPricingTiers(
-    model,
-    {
-      inputCost: postPromo?.input ?? dated.inputCost,
-      outputCost: postPromo?.output ?? dated.outputCost,
-      cached_input: postPromo?.cached_input ?? dated.cached_input,
-      cached_write: postPromo?.cached_write ?? dated.cached_write,
-      cached_write_1h: postPromo?.cached_write_1h ?? dated.cached_write_1h,
-    },
-    inputTokens,
-  );
+  return applyInputTokenPricingTiers(model, resolveEffectiveModelPricing(model, asOf), inputTokens);
 }
 
 export function isModelPromoExpired(
@@ -2116,9 +2123,29 @@ export interface ModelPriceBand {
   scale: number;
 }
 
-function blendedModelPrice(model: ModelMetadata): number | null {
-  if (!Number.isFinite(model.inputCost) || !Number.isFinite(model.outputCost)) return null;
-  return model.inputCost + model.outputCost;
+function blendedModelPrice(model: ModelMetadata, asOf: Date): number | null {
+  const { inputCost, outputCost } = resolveEffectiveModelPricing(model, asOf);
+  if (!Number.isFinite(inputCost) || !Number.isFinite(outputCost)) return null;
+  return inputCost + outputCost;
+}
+
+/**
+ * Plan ceilings and price bands are derived from prices that change on a date
+ * (a promotion ending, a scheduled window), so their cache is valid for one UTC
+ * day and for one count of expired promotions, whichever moves first. A process
+ * that runs across a price change recomputes instead of serving yesterday's.
+ */
+let promotionPricedModels: readonly ModelMetadata[] | null = null;
+
+function pricingEpoch(now: Date): string {
+  promotionPricedModels ??= Object.values(modelsCatalog.models).filter(
+    (model) => model.post_promo_prices,
+  );
+  let expired = 0;
+  for (const model of promotionPricedModels) {
+    if (isModelPromoExpired(model, now)) expired += 1;
+  }
+  return `${toIsoDay(now)}:${expired}`;
 }
 
 /**
@@ -2126,13 +2153,13 @@ function blendedModelPrice(model: ModelMetadata): number | null {
  * which is plan independent, so a band never moves when a plan changes. Lazy
  * because the servable population is itself an admission answer.
  */
-let servablePriceBands: ReadonlyMap<string, ModelPriceBand> | null = null;
+let servablePriceBands: { epoch: string; bands: ReadonlyMap<string, ModelPriceBand> } | null = null;
 
-function computeServablePriceBands(): ReadonlyMap<string, ModelPriceBand> {
+function computeServablePriceBands(now: Date): ReadonlyMap<string, ModelPriceBand> {
   const prices = new Map<string, number>();
   for (const model of listChatModels()) {
     if (getMinimumRequiredTier(model.id) === null) continue;
-    const price = blendedModelPrice(model);
+    const price = blendedModelPrice(model, now);
     if (price !== null) prices.set(model.id, price);
   }
   const ladder = [...new Set(prices.values())].sort((left, right) => left - right);
@@ -2153,8 +2180,12 @@ function computeServablePriceBands(): ReadonlyMap<string, ModelPriceBand> {
 export function getModelPriceBand(modelId: string): ModelPriceBand | null {
   const canonicalModelId = normalizeModelId(modelId);
   if (!canonicalModelId) return null;
-  servablePriceBands ??= computeServablePriceBands();
-  return servablePriceBands.get(canonicalModelId) ?? null;
+  const now = new Date();
+  const epoch = pricingEpoch(now);
+  if (servablePriceBands?.epoch !== epoch) {
+    servablePriceBands = { epoch, bands: computeServablePriceBands(now) };
+  }
+  return servablePriceBands.bands.get(canonicalModelId) ?? null;
 }
 
 const MANAGED_TRAFFIC_COMMERCIAL_STATUSES: ReadonlySet<string> = Object.freeze(
@@ -2258,14 +2289,19 @@ const NAMED_TIER_PLAN_FLOOR = [
  * allow list names at that plan. Cumulative so the ladder cannot invert when a
  * dearer model is named at a lower plan than a cheaper one.
  */
-let namedPlanCeilings: readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] | null = null;
+let namedPlanCeilings: {
+  epoch: string;
+  ceilings: readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[];
+} | null = null;
 
-function computeNamedPlanCeilings(): readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] {
+function computeNamedPlanCeilings(
+  now: Date,
+): readonly { plan: 'basic' | 'pro' | 'max'; ceiling: number }[] {
   let running = 0;
   return NAMED_TIER_PLAN_FLOOR.map(({ tier, plan }) => {
     for (const modelId of getAllowedModelsForTier(tier)) {
       const metadata = getModelMetadataById(modelId);
-      const price = metadata ? blendedModelPrice(metadata) : null;
+      const price = metadata ? blendedModelPrice(metadata, now) : null;
       if (price !== null && price > running) running = price;
     }
     return { plan, ceiling: running };
@@ -2283,11 +2319,16 @@ function deriveMinimumRequiredTier(canonicalModelId: string): 'basic' | 'pro' | 
   if (!metadata) return null;
   const types = new Set<string>(CHAT_MODEL_TYPES);
   if (!types.has(metadata.modelType)) return null;
-  const price = blendedModelPrice(metadata);
+  const now = new Date();
+  const price = blendedModelPrice(metadata, now);
   if (price === null) return null;
-  namedPlanCeilings ??= computeNamedPlanCeilings();
-  const covering = namedPlanCeilings.find((entry) => price <= entry.ceiling);
-  return covering?.plan ?? namedPlanCeilings[namedPlanCeilings.length - 1]!.plan;
+  const epoch = pricingEpoch(now);
+  if (namedPlanCeilings?.epoch !== epoch) {
+    namedPlanCeilings = { epoch, ceilings: computeNamedPlanCeilings(now) };
+  }
+  const { ceilings } = namedPlanCeilings;
+  const covering = ceilings.find((entry) => price <= entry.ceiling);
+  return covering?.plan ?? ceilings[ceilings.length - 1]!.plan;
 }
 
 export function getMinimumRequiredTier(modelId: string): 'free' | 'basic' | 'pro' | 'max' | null {
