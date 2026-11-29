@@ -8450,14 +8450,17 @@ export async function* runToolLoop(
           isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
             ? null
             : checkArtifactPages(publicTextOf(providerStep));
-        if (pageCheck && (pageCheck.failures.length > 0 || stepWasArtifactRepair(messages))) {
+        const pageRepairStep = stepWasArtifactRepair(messages);
+        if (pageCheck && (pageCheck.checked > 0 || pageRepairStep)) {
           const pageCheckRow = artifactCheckProgressId(turnId);
           if (pageCheck.failures.length === 0 && pageCheck.checked > 0) {
             yield encoder.encode(
               eventStream.emit({
                 type: 'progress-update',
                 progressId: pageCheckRow,
-                summary: 'Fixed the script error in the page',
+                summary: pageRepairStep
+                  ? 'Fixed the script error in the page'
+                  : "Checked that the page's scripts parse",
                 status: 'completed',
               }),
             );

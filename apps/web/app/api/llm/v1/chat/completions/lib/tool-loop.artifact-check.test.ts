@@ -211,12 +211,23 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
     expect(answerContent(output)).toContain('the corrected version was not written');
   });
 
-  it('leaves the working W10 calculator untouched: one step, no check row, no notice', async () => {
+  it('passes the working W10 calculator: one step, a passed check row, no notice', async () => {
     const output = await run(makeProcessed(), [pageStep(W10_CALCULATOR)]);
 
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(1);
-    expect(pageCheckRows(output)).toEqual([]);
+    expect(pageCheckRows(output)).toEqual([
+      expect.objectContaining({
+        status: 'completed',
+        summary: "Checked that the page's scripts parse",
+      }),
+    ]);
     expect(answerContent(output)).not.toContain('will not run');
+  });
+
+  it('adds no check row to an answer without a page', async () => {
+    const output = await run(makeProcessed(), [[chunk({ content: 'Paris.' }), chunk({}, 'stop')]]);
+
+    expect(pageCheckRows(output)).toEqual([]);
   });
 
   it('reserves the repair step against the plan like every other provider step', async () => {
