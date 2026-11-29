@@ -1399,8 +1399,8 @@ export function toolStatusEvent(
   const statusPayload: Record<string, unknown> = {
     type: 'mcp_tool_use',
     name: toolName,
-    tool_call_id: call.id,
     status,
+    tool_call_id: call.id,
     ...(parallelGroup ? { parallel_group: parallelGroup } : {}),
   };
   if (status === 'running') {

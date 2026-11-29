@@ -968,8 +968,8 @@ function toolStatusEvent(
   const payload: Record<string, unknown> = {
     type: 'mcp_tool_use',
     name: 'web_search',
-    tool_call_id: `research-round:${round}`,
     status,
+    tool_call_id: `research-round:${round}`,
   };
   if (status === 'running') {
     payload['status_phrase'] = 'Searching the web';
