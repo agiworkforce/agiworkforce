@@ -13,7 +13,7 @@ type ScanModule0 = typeof import('@/lib/services/cogs-ledger-service');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  ...(await importOriginal<FreeUsageProgramModule>()),
   // The program's own decisions run against Postgres in
   // free-usage-program.live.test.ts; here every account is in the cohort.
   admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
@@ -84,6 +84,7 @@ import {
   type FreeTrialReservation,
 } from './free-trial-service';
 import { LLMCostCalculator } from './llm-cost-calculator';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const FIVE_HOUR_OLDEST = '2026-07-22T12:00:00.000Z';
 const WEEKLY_OLDEST = '2026-07-20T08:00:00.000Z';

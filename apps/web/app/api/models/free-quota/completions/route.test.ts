@@ -43,6 +43,7 @@ type ScanModule5 = typeof import('@/lib/services/entitlement-resolution');
 type ScanModule6 = typeof import('@/lib/managed-compute-gate');
 type ScanModule7 = typeof import('@/lib/services/organization-policy-gate');
 import { getUserScopedDb, type UserScopedDb } from '@/lib/server/rls-db';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 type ScanModule8 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule9 = typeof import('@/lib/moderation');
 type ScanModule10 = typeof import('@/lib/server/media-storage');
@@ -90,7 +91,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  ...(await importOriginal<FreeUsageProgramModule>()),
   // The Free program's decisions run against Postgres in
   // free-usage-program.live.test.ts; here the account is in the cohort.
   freeFeatureAdmission: vi.fn(async () => ({

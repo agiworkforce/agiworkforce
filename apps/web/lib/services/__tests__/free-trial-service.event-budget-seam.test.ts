@@ -7,7 +7,7 @@ import {
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  ...(await importOriginal<FreeUsageProgramModule>()),
   // The program's own decisions run against Postgres in
   // free-usage-program.live.test.ts; here every account is in the cohort.
   admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
@@ -41,6 +41,7 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/server/event-budget', () => budget);
 
 import { beginFreeTrialRequest, settleFreeTrialRequest } from '@/lib/services/free-trial-service';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const EMPTY_WINDOWS = {
   five_hour_used_microusd: '0',

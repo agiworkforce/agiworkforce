@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+type CogsLedgerServiceModule = typeof import('@/lib/services/cogs-ledger-service');
 
 /**
  * The Free funding path against PostgreSQL, through the real service code.
@@ -25,7 +26,7 @@ vi.mock('@/lib/server/neon-db', () => ({
   getNeonChatDb: () => serviceDb,
 }));
 vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/services/cogs-ledger-service')>();
+  const actual = await importOriginal<CogsLedgerServiceModule>();
   return {
     ...actual,
     recordSettledProviderCost: (input: Parameters<typeof actual.recordSettledProviderCost>[0]) =>

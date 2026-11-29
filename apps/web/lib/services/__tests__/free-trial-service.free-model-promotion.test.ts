@@ -11,7 +11,7 @@ type PromotionTestModule1 = typeof import('@/lib/logger');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/early-access/free-usage-program', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/early-access/free-usage-program')>()),
+  ...(await importOriginal<FreeUsageProgramModule>()),
   // The program's own decisions run against Postgres in
   // free-usage-program.live.test.ts; here every account is in the cohort.
   admitFreeUsage: vi.fn(async (_tx: unknown, input: { routeClass: string }) => ({
@@ -54,6 +54,7 @@ import {
   type FreeTrialReservation,
 } from '@/lib/services/free-trial-service';
 import { FREE_MODEL_PROMOTION_LIMIT_CODE } from '@/lib/server/free-model-promotion';
+type FreeUsageProgramModule = typeof import('@/lib/early-access/free-usage-program');
 
 const PROMOTED = Object.values(modelsById).find(
   (model: ModelMetadata) => model.provider === 'anthropic' && model.qualityTier === 'fast',
