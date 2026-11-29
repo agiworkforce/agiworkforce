@@ -10,6 +10,7 @@ import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { repairContinuationSeam } from '@agiworkforce/unified-chat/continuation-seam';
 import {
   INTERACTIVE_CARDS_METADATA_KEY,
+  isEffort,
   PROJECT_FILE_CITATIONS_METADATA_KEY,
   type AssistantTurnAttribution,
   type InteractiveCard,
@@ -192,6 +193,7 @@ export type AssistantTurnOrigin = Pick<
       | 'retries'
       | 'toolExecutionObserved'
       | 'llmRequest'
+      | 'requestedEffort'
       | 'chatRequest'
       | 'assistantContinuationSeed'
       | 'assistantContentEditRevision'
@@ -207,6 +209,12 @@ export interface AssistantTurnSnapshot {
   truncated: boolean;
   finishReason?: string | null;
   fallbackReason?: string;
+  /**
+   * Why a turn that ended without an answer ended, under the `streamError` key
+   * the client renders as an error with Retry. A failed turn with no text is
+   * never stored as a reply that merely ran short.
+   */
+  streamError?: { message: string; code?: string };
   /**
    * The pages this turn cited. Written under the same `searchResults` key the
    * client uses, so a reload after a failed client save renders the source
@@ -291,6 +299,15 @@ function evidencedToolKeys(snapshot: AssistantTurnSnapshot): string[] {
  * Written whole on every turn. The on-conflict set-list merges metadata with
  * `||`, so a field a later write leaves out keeps the earlier attempt's value.
  */
+/**
+ * The effort the person picked, before the plan, workspace, model or turn rule
+ * lowered it, so the record never says a deeper setting ran than the one sent.
+ */
+function pickedEffort(processed: AssistantTurnOrigin): string | null {
+  const raw = processed.chatRequest?.effort;
+  return (isEffort(raw) ? raw : null) ?? processed.requestedEffort ?? null;
+}
+
 export function buildAssistantTurnAttribution(
   processed: AssistantTurnOrigin,
   snapshot: AssistantTurnSnapshot,
@@ -316,6 +333,7 @@ export function buildAssistantTurnAttribution(
     reasoningProfile: {
       thinking: processed.llmRequest?.thinking_mode === true,
       effort: processed.llmRequest?.effort ?? null,
+      requestedEffort: pickedEffort(processed) ?? processed.llmRequest?.effort ?? null,
       budgetTokens: processed.llmRequest?.thinking?.budget_tokens ?? null,
     },
     toolInvocations: {
@@ -404,8 +422,16 @@ export async function persistAssistantTurn(params: {
     // inherit the first attempt's disclosure.
     movedFromModel: processed.movedFromModel ?? null,
     movedReason: processed.movedFromModel ? (processed.movedReason ?? null) : null,
+    // Asserted like the move: the reply's effort receipt reads these keys, and
+    // the picked effort is kept only when the turn ran below it.
+    appliedEffort: processed.llmRequest?.effort ?? null,
+    requestedEffort:
+      pickedEffort(processed) && pickedEffort(processed) !== processed.llmRequest?.effort
+        ? pickedEffort(processed)
+        : null,
     ...buildAssistantTurnAttribution(processed, snapshot),
     ...(snapshot.fallbackReason ? { fallbackReason: snapshot.fallbackReason } : {}),
+    ...(snapshot.streamError ? { streamError: snapshot.streamError } : {}),
     ...(snapshot.runReference ? { cloudAgentRun: snapshot.runReference } : {}),
     // The on-conflict set-list merges with `||`, so a client save that lands
     // later overwrites this key with its own richer copy. This is the floor,

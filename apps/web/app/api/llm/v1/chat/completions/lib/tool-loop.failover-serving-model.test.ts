@@ -5,6 +5,7 @@ import {
   getModelMetadataById,
   getModelRegistryFacts,
   listCanonicalModels,
+  SERVED_MODEL_DELTA_KEY,
 } from '@agiworkforce/types';
 
 type ScanModule0 = typeof import('./tool-loop-anthropic');
@@ -118,6 +119,19 @@ async function drain(generator: AsyncGenerator<Uint8Array>): Promise<string> {
   return out;
 }
 
+function servedModelFrames(output: string): unknown[] {
+  return output
+    .split('\n')
+    .filter((line) => line.startsWith('data: {'))
+    .flatMap((line) => {
+      const payload = JSON.parse(line.slice('data: '.length)) as {
+        choices?: Array<{ delta?: Record<string, unknown> }>;
+      };
+      const frame = payload.choices?.[0]?.delta?.[SERVED_MODEL_DELTA_KEY];
+      return frame ? [frame] : [];
+    });
+}
+
 describe('runToolLoop after a managed failover to another model', () => {
   beforeEach(() => {
     mockBuildToolLoopStream.mockReset();
@@ -159,7 +173,7 @@ describe('runToolLoop after a managed failover to another model', () => {
       isError: false,
     }));
 
-    await drain(
+    const output = await drain(
       runToolLoop(processed, {
         approvalMode: 'auto',
         userId: 'user-1',
@@ -192,6 +206,9 @@ describe('runToolLoop after a managed failover to another model', () => {
     expect(String(processed.llmRequest.messages[0]?.content)).toContain(
       `This turn runs on ${FAILED_NAME}`,
     );
+    // The header named the failed model; the stream renames the reply once.
+    const announced = servedModelFrames(output);
+    expect(announced).toEqual([{ model: RESCUER_MODEL, reason: 'managed_failover' }]);
   });
 
   it('leaves the serving model text alone when the failover keeps the same model', async () => {
@@ -206,8 +223,11 @@ describe('runToolLoop after a managed failover to another model', () => {
       processed: buildFailoverAttemptView(processed, FAILED_MODEL, 'openrouter'),
     }));
 
-    await drain(runToolLoop(processed, { approvalMode: 'auto', failover: { next } }));
+    const output = await drain(
+      runToolLoop(processed, { approvalMode: 'auto', failover: { next } }),
+    );
 
+    expect(servedModelFrames(output)).toEqual([]);
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
     expect(sentSystem(1)).toBe(sentSystem(0));
     expect(sentSystem(1)).toContain(`This turn runs on ${FAILED_NAME}`);

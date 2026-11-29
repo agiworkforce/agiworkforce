@@ -8,6 +8,7 @@ import { getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 import { toOtelAttributes } from '@/lib/cost-tracker';
 import { buildCpstUsageFields } from '@/lib/cpst-telemetry';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
+import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
@@ -32,8 +33,12 @@ import {
   isErrorCategory,
   type ClassifiedError,
 } from '@agiworkforce/provider-runtime';
-import { mapClassifiedUpstreamError, streamErrorFrame } from './upstream-error-copy';
-import { isEmptyTurnOutput, isTurnTruncated } from './turn-completeness';
+import {
+  mapClassifiedUpstreamError,
+  streamErrorFrame,
+  type StreamErrorFrame,
+} from './upstream-error-copy';
+import { classifyEmptyTurn, isEmptyTurnOutput, isTurnTruncated } from './turn-completeness';
 import type { ProcessedRequest } from './request-processor';
 import {
   canPersistAssistantTurn,
@@ -571,6 +576,31 @@ export async function buildAdapterStreamResponse(
       ),
     });
 
+  /**
+   * Why a turn with nothing to show ended, in the copy every other path uses:
+   * a refusal says the model declined, an output-limit stop says so, and only
+   * a truly silent stream is an empty response.
+   */
+  const emptyTurnFailure = (): StreamErrorFrame => {
+    const classified = classifyEmptyTurn({
+      finishReason: lastStopReason,
+      ...(assembler.lastError !== null
+        ? {
+            providerError: {
+              message: assembler.lastError,
+              ...(lastErrorCode ? { code: lastErrorCode } : {}),
+            },
+          }
+        : {}),
+    });
+    return streamErrorFrame(
+      mapClassifiedUpstreamError(classified, providerUsed, {
+        requestedModel: processed.requestedModel,
+      }),
+      classified.retryable,
+    );
+  };
+
   const stoppedUsage = (): UsageAccumulator =>
     stoppedTurnUsage({
       usage,
@@ -605,6 +635,11 @@ export async function buildAdapterStreamResponse(
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         truncated,
+        // A turn that ended with nothing the reader can keep is stored as the
+        // failure it was, never as an empty reply that merely ran short.
+        ...(truncated && !stoppedByReader && turnDeliveredNothing()
+          ? { streamError: emptyTurnFailure() }
+          : {}),
         ...(lastWireFinishReason !== null || !stoppedByReader
           ? { finishReason: lastWireFinishReason }
           : {}),
@@ -932,6 +967,21 @@ export async function buildAdapterStreamResponse(
             },
             'Provider stream ended without an answer the reader could keep',
           );
+          if (turnDeliveredNothing()) {
+            // The provider ended cleanly and sent nothing, a refusal among
+            // them: say why on the wire, rather than ending a 200 with an
+            // empty answer. A stream that reported its own error already did.
+            controller.enqueue(
+              encoder.encode(
+                sseDataFrames([
+                  {
+                    choices: [{ index: 0, delta: { x_stream_error: emptyTurnFailure() } }],
+                    model: responseModelName,
+                  },
+                ]),
+              ),
+            );
+          }
         }
         await persistAssistantTurnSnapshot(true);
       }
@@ -1011,6 +1061,10 @@ export async function buildAdapterStreamResponse(
   }
   addFallbackReasonHeader(streamHeaders, processed);
   addModelEscalationHeaders(streamHeaders, processed);
+  addAppliedEffortHeaders(streamHeaders, {
+    appliedEffort: processed.llmRequest.effort ?? null,
+    requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
+  });
   addSecretRedactionNoticeHeader(streamHeaders, processed);
   addAttachmentTruncationHeader(streamHeaders, processed);
   addProjectSourcesHeader(streamHeaders, processed);

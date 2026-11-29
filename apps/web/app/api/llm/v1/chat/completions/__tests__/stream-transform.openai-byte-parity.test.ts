@@ -49,6 +49,7 @@ function makeProcessed(overrides: Partial<ProcessedRequest> = {}): ProcessedRequ
   return {
     requestId: 'req-parity-001',
     chatRequest: { model: 'fixture-model', messages: [], stream: true } as any,
+    llmRequest: { model: 'fixture-model', messages: [], max_tokens: 1024, stream: true },
     requestedModel: 'fixture-model',
     provider: 'openai',
     estimatedCostCents: 0,

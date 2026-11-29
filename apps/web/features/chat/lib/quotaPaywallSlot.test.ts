@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
+  MODEL_EXCEEDS_REMAINING_USAGE_CODE,
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getDefaultModelFor,
   getModelMetadataById,
@@ -19,6 +20,29 @@ const base = {
 };
 
 describe('resolveQuotaPaywallSlot', () => {
+  it('keeps an unaffordable pick on its own turn, with the server alternative, a reset and credits', () => {
+    const alternative = getDefaultModelFor('pro', 'chat');
+    const slot = resolveQuotaPaywallSlot({
+      ...base,
+      code: MODEL_EXCEEDS_REMAINING_USAGE_CODE,
+      planTier: 'pro',
+      alternativeModel: alternative,
+      resetAt: '2026-12-01T00:00:00.000Z',
+      recovery: [{ action: 'top_up', href: '/settings/billing' }],
+    });
+
+    expect(slot?.alternativeModelId).toBe(alternative);
+    expect(slot?.suggestStandardModel).toBe(true);
+    expect(slot?.showResetTime).toBe(true);
+    expect(slot?.recoveryAction).toBe('top_up');
+    expect(isAccountWideUsageBlock(slot!)).toBe(false);
+  });
+
+  it('drops a server alternative on a block that suggests no other model', () => {
+    const slot = resolveQuotaPaywallSlot({ ...base, alternativeModel: 'any-model' });
+    expect(slot?.alternativeModelId).toBeUndefined();
+  });
+
   it('returns nothing for a code that is not a quota block', () => {
     expect(resolveQuotaPaywallSlot({ ...base, code: 'idempotency_conflict' })).toBeNull();
   });

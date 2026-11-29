@@ -15,6 +15,7 @@ import {
   withCorsRoute,
 } from '@/lib/cors';
 import { addFallbackReasonHeader, addModelEscalationHeaders } from '@/lib/chat-fallback-reason';
+import { addAppliedEffortHeaders } from '@agiworkforce/types';
 import { addSecretRedactionNoticeHeader } from '@agiworkforce/cloud-contracts';
 import { addAttachmentTruncationHeader } from '@agiworkforce/cloud-contracts';
 import { addProjectSourcesHeader } from '@/lib/chat-project-sources';
@@ -789,6 +790,10 @@ async function dispatchChatCompletions(
       }
       addFallbackReasonHeader(researchHeaders, processed);
       addModelEscalationHeaders(researchHeaders, processed);
+      addAppliedEffortHeaders(researchHeaders, {
+        appliedEffort: processed.llmRequest.effort ?? null,
+        requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
+      });
       addSecretRedactionNoticeHeader(researchHeaders, processed);
       addAttachmentTruncationHeader(researchHeaders, processed);
       addProjectSourcesHeader(researchHeaders, processed);
@@ -935,6 +940,10 @@ async function dispatchChatCompletions(
         }
         addFallbackReasonHeader(headers, processed);
         addModelEscalationHeaders(headers, processed);
+        addAppliedEffortHeaders(headers, {
+          appliedEffort: processed.llmRequest.effort ?? null,
+          requestedEffort: processed.chatRequest?.effort ?? processed.requestedEffort ?? null,
+        });
         addSecretRedactionNoticeHeader(headers, processed);
         addAttachmentTruncationHeader(headers, processed);
         addProjectSourcesHeader(headers, processed);

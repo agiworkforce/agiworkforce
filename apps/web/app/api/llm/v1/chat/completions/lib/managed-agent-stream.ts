@@ -58,6 +58,10 @@ export function isManagedAgentTerminalEvent(value: Uint8Array): boolean {
   return new TextDecoder().decode(value).trim() === 'data: [DONE]';
 }
 
+const EMPTY_TURN_FAILURE_CODE = 'empty_response';
+const EMPTY_TURN_FAILURE_MESSAGE =
+  'The model returned no answer for this message. Try again, or choose another model.';
+
 export function containsManagedAgentReportedFailure(value: Uint8Array): boolean {
   const text = new TextDecoder().decode(value);
   for (const rawLine of text.split('\n')) {
@@ -161,6 +165,7 @@ export function buildManagedAgentStream(
   let settled = false;
   let reportedFailure = false;
   let reportedFailureCode: string | undefined;
+  let lastErrorEvent: { message: string; code?: string } | undefined;
   let lastStopReason: AgentEventStopReason | undefined;
   let lastCanonicalTaskState: AgentTaskState | undefined;
   let lastTaskState: AgentTaskState | undefined;
@@ -224,15 +229,27 @@ export function buildManagedAgentStream(
     // A run that streamed no answer, no card and no artifact is recorded as
     // truncated, so a reload does not show a header and an action bar with
     // nothing between them.
-    const truncated =
-      outcome !== 'completed' ||
-      isEmptyTurnOutput({
-        text: content,
-        interactiveCards: interactiveCards.size,
-        otherVisibleOutput: Boolean(
-          sources || citations || codeExecutionResult || generatedFiles || researchReport,
-        ),
-      });
+    const producedNothing = isEmptyTurnOutput({
+      text: content,
+      interactiveCards: interactiveCards.size,
+      otherVisibleOutput: Boolean(
+        sources || citations || codeExecutionResult || generatedFiles || researchReport,
+      ),
+    });
+    const truncated = outcome !== 'completed' || producedNothing;
+    // A turn that ended with nothing to show is stored as the failure it was,
+    // with its reason, never as a reply that only ran short: the reader gets an
+    // error and Retry instead of an empty answer.
+    const emptyTurnError =
+      producedNothing && outcome !== 'cancelled'
+        ? (lastErrorEvent ??
+          (reportedFailureCode
+            ? { message: EMPTY_TURN_FAILURE_MESSAGE, code: reportedFailureCode }
+            : null) ?? {
+            message: EMPTY_TURN_FAILURE_MESSAGE,
+            code: EMPTY_TURN_FAILURE_CODE,
+          })
+        : null;
     const research: PersistedTurnResearch | null = researchReport
       ? buildPersistedTurnResearch(
           researchReport,
@@ -252,6 +269,7 @@ export function buildManagedAgentStream(
         ...(outcome === 'cancelled'
           ? {}
           : { finishReason: outcome === 'failed' ? null : lastWireFinishReason }),
+        ...(emptyTurnError ? { streamError: emptyTurnError } : {}),
         interactiveCards: [...interactiveCards.values()],
         ...(sources ? { sources } : {}),
         ...(citations ? { citations } : {}),
@@ -526,6 +544,12 @@ export function buildManagedAgentStream(
         }
         for (const envelope of extractManagedAgentEventEnvelopes(next.value)) {
           if (envelope.event.type === 'stop') lastStopReason = envelope.event.reason;
+          if (envelope.event.type === 'error' && envelope.event.message) {
+            lastErrorEvent = {
+              message: envelope.event.message,
+              ...(envelope.event.code ? { code: envelope.event.code } : {}),
+            };
+          }
           if (envelope.event.type === 'task-state-changed') {
             lastCanonicalTaskState = envelope.event.state;
           }
