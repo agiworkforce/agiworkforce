@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { isProductionRuntime, type EnvironmentSource } from '@/lib/config/runtime-environment';
+import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 
 export const MAP_TILE_URL_TEMPLATE_ENV = 'AGI_MAP_TILE_URL_TEMPLATE';
@@ -9,9 +11,10 @@ export const MAP_TILE_DARK_URL_TEMPLATE_ENV = 'AGI_MAP_TILE_DARK_URL_TEMPLATE';
 export const MAP_TILE_DARK_ATTRIBUTION_ENV = 'AGI_MAP_TILE_DARK_ATTRIBUTION';
 
 /**
- * The public OpenStreetMap tiles are the documented development default. A
- * deployment that serves real traffic points these at a paid tile endpoint;
- * nothing in the client knows which one it got.
+ * The public OpenStreetMap tiles are the development default only: their usage
+ * policy forbids a production app, so a production deployment points these at a
+ * tile endpoint it may use, and with none configured draws no map at all.
+ * Nothing in the client knows which endpoint it got.
  */
 const DEVELOPMENT_TILE_URL_TEMPLATE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const DEVELOPMENT_TILE_ATTRIBUTION = 'Map data from OpenStreetMap contributors';
@@ -46,8 +49,23 @@ export interface MapTileProvider {
   dimLightTiles: boolean;
 }
 
-function configuredString(name: string): string | undefined {
-  const raw = process.env[name];
+/** Raised when a production deployment has no tile endpoint it may use. */
+export function mapTilesUnavailableError() {
+  return createError.capabilityUnavailable('Maps are not available on this deployment.');
+}
+
+const PUBLIC_OSM_TILE_HOST = /(^|\.)tile\.openstreetmap\.org$/iu;
+
+function isPublicOsmTileServer(template: string): boolean {
+  try {
+    return PUBLIC_OSM_TILE_HOST.test(new URL(template.replace(/\{[zxy]\}/gu, '0')).hostname);
+  } catch {
+    return false;
+  }
+}
+
+function configuredString(env: EnvironmentSource, name: string): string | undefined {
+  const raw = env[name];
   return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
 }
 
@@ -60,19 +78,37 @@ function isUsableTemplate(template: string): boolean {
   }
 }
 
-function resolveTemplate(env: string, fallback: string): string {
-  const configured = configuredString(env);
+/**
+ * The endpoint named by `name`, or `fallback` when it is unset or unusable. A
+ * production deployment gets no fallback and no public OSM server: null.
+ */
+function resolveTemplate(
+  env: EnvironmentSource,
+  name: string,
+  fallback: string | null,
+  production: boolean,
+): string | null {
+  const configured = configuredString(env, name);
   if (configured === undefined) return fallback;
-  if (isUsableTemplate(configured)) return configured;
-  logger.error(
-    { env },
-    '[maps] tile template must be an https url containing {z}, {x} and {y}; using the default',
-  );
-  return fallback;
+  if (!isUsableTemplate(configured)) {
+    logger.error(
+      { env: name },
+      '[maps] tile template must be an https url containing {z}, {x} and {y}',
+    );
+    return fallback;
+  }
+  if (production && isPublicOsmTileServer(configured)) {
+    logger.error(
+      { env: name },
+      '[maps] the public OpenStreetMap tile server may not serve a production app',
+    );
+    return null;
+  }
+  return configured;
 }
 
-function resolveMaxZoom(): number {
-  const configured = configuredString(MAP_TILE_MAX_ZOOM_ENV);
+function resolveMaxZoom(env: EnvironmentSource): number {
+  const configured = configuredString(env, MAP_TILE_MAX_ZOOM_ENV);
   if (configured === undefined) return DEVELOPMENT_TILE_MAX_ZOOM;
   const parsed = Number.parseInt(configured, 10);
   if (!Number.isInteger(parsed) || parsed < MAP_TILE_MIN_ZOOM || parsed > MAP_TILE_ZOOM_CEILING) {
@@ -85,26 +121,55 @@ function resolveMaxZoom(): number {
   return parsed;
 }
 
-function resolveAttribution(env: string, fallback: string): string {
-  return (configuredString(env) ?? fallback).slice(0, MAP_TILE_ATTRIBUTION_MAX_LENGTH);
+function resolveAttribution(env: EnvironmentSource, name: string, fallback: string): string {
+  return (configuredString(env, name) ?? fallback).slice(0, MAP_TILE_ATTRIBUTION_MAX_LENGTH);
 }
 
-export function mapTileProvider(): MapTileProvider {
-  const lightTemplate = resolveTemplate(MAP_TILE_URL_TEMPLATE_ENV, DEVELOPMENT_TILE_URL_TEMPLATE);
+/**
+ * The tile endpoint this deployment may draw maps from, or null when it has none:
+ * a production deployment without a usable AGI_MAP_TILE_URL_TEMPLATE. Callers
+ * show the places as a list then. Outside production, unset means the public
+ * OpenStreetMap tiles, for development and tests.
+ */
+export function resolveMapTileProvider(
+  env: EnvironmentSource = process.env,
+): MapTileProvider | null {
+  const production = isProductionRuntime(env);
+  const lightTemplate = resolveTemplate(
+    env,
+    MAP_TILE_URL_TEMPLATE_ENV,
+    production ? null : DEVELOPMENT_TILE_URL_TEMPLATE,
+    production,
+  );
+  if (lightTemplate === null) return null;
   const lightAttribution = resolveAttribution(
+    env,
     MAP_TILE_ATTRIBUTION_ENV,
     DEVELOPMENT_TILE_ATTRIBUTION,
   );
-  const darkTemplate = resolveTemplate(MAP_TILE_DARK_URL_TEMPLATE_ENV, lightTemplate);
+  const darkTemplate =
+    resolveTemplate(env, MAP_TILE_DARK_URL_TEMPLATE_ENV, lightTemplate, production) ??
+    lightTemplate;
 
   return {
     urlTemplate: lightTemplate,
     attribution: lightAttribution,
     darkUrlTemplate: darkTemplate,
-    darkAttribution: resolveAttribution(MAP_TILE_DARK_ATTRIBUTION_ENV, lightAttribution),
+    darkAttribution: resolveAttribution(env, MAP_TILE_DARK_ATTRIBUTION_ENV, lightAttribution),
     dimLightTiles: darkTemplate === lightTemplate,
-    maxZoom: resolveMaxZoom(),
+    maxZoom: resolveMaxZoom(env),
   };
+}
+
+/**
+ * For the tile and config routes, which run inside the API error boundary: a
+ * deployment with no usable endpoint answers 503 with a plain message, and the
+ * client then lists the places instead of drawing a map.
+ */
+export function mapTileProvider(env: EnvironmentSource = process.env): MapTileProvider {
+  const provider = resolveMapTileProvider(env);
+  if (!provider) throw mapTilesUnavailableError();
+  return provider;
 }
 
 export function upstreamTileUrl(

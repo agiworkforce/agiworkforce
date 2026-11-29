@@ -134,9 +134,14 @@ export function MapSearchCard({ body, ctx }: MapSearchCardProps) {
             ))}
           </ol>
 
-          <span className="pointer-events-none absolute bottom-1 end-1 z-[var(--z-panel-backdrop)] rounded-compact bg-[var(--chat-surface-overlay)] px-1.5 py-0.5 text-xs text-[color:var(--chat-text-secondary)]">
+          {/* In flow under the map and the stop list, never over either: the credit is
+              required, so it wraps to as many lines as it needs. */}
+          <p
+            data-testid="map-search-attribution"
+            className="min-w-0 wrap-anywhere px-3 pb-1 pt-2 text-sm text-[color:var(--chat-text-secondary)]"
+          >
             {mapTileStyle(tileState.config, dark).attribution}
-          </span>
+          </p>
         </div>
       ) : (
         <div className="flex items-center gap-3 p-4">
@@ -172,11 +177,11 @@ export function MapSearchCard({ body, ctx }: MapSearchCardProps) {
         ))}
       </div>
       {unresolvedStops.length > 0 ? (
-        <p role="status" className="px-4 pb-1 text-xs text-warning-text">
+        <p role="status" className="px-4 pb-1 text-sm text-warning-text">
           {`${places.length} of ${places.length + unresolvedStops.length} stops located. Not found: ${unresolvedStops.join(', ')}.`}
         </p>
       ) : null}
-      <p className="px-4 pb-3 text-xs text-[color:var(--chat-text-muted)]">
+      <p className="px-4 pb-3 text-sm text-[color:var(--chat-text-muted)]">
         {hasUnconfirmedPlace
           ? 'One of these places could not be matched to the area the others are in, so no route is offered. Open each place to check it first.'
           : 'Opens a provider search. Confirm the place before navigating.'}

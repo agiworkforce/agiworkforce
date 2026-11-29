@@ -8,13 +8,41 @@ import {
   type MapSearchPlace,
   type MapSearchView,
 } from '@agiworkforce/types';
+import { isProductionRuntime, type EnvironmentSource } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
 import { SITE_URL } from '@/lib/seo/site';
 
-const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+export const MAP_GEOCODER_URL_ENV = 'AGI_MAP_GEOCODER_URL';
+
+/**
+ * The public Nominatim server is the development default only: its usage policy
+ * caps the whole app at one request a second and forbids relying on it, so a
+ * production deployment names its own Nominatim-compatible /search endpoint and,
+ * with none, resolves no places.
+ */
+const DEVELOPMENT_GEOCODER_URL = 'https://nominatim.openstreetmap.org/search';
 const GEOCODE_TIMEOUT_MS = 4_000;
 
 export const OSM_ATTRIBUTION = '© OpenStreetMap contributors';
+
+/**
+ * The search endpoint to geocode with, or null when this deployment has none it
+ * may use: a production deployment without a valid AGI_MAP_GEOCODER_URL.
+ */
+export function geocoderEndpoint(env: EnvironmentSource = process.env): string | null {
+  const production = isProductionRuntime(env);
+  const fallback = production ? null : DEVELOPMENT_GEOCODER_URL;
+  const configured = env[MAP_GEOCODER_URL_ENV]?.trim();
+  if (!configured) return fallback;
+  try {
+    const url = new URL(configured);
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.toString();
+  } catch {
+    // Reported below with the other unusable values.
+  }
+  logger.error({ env: MAP_GEOCODER_URL_ENV }, '[maps] the geocoder must be an https url');
+  return fallback;
+}
 
 function userAgent(): string {
   const contact = process.env['AGI_MAP_GEOCODER_CONTACT']?.trim();
@@ -94,11 +122,12 @@ const SAME_CONTEXT_RADIUS_KM = 400;
 const ROUTE_RADIUS_KM = 1_600;
 
 async function geocodeOne(
+  endpoint: string,
   query: string,
   signal: AbortSignal,
   near?: MapSearchPlace,
 ): Promise<MapSearchPlace | null> {
-  const url = new URL(NOMINATIM_SEARCH_URL);
+  const url = new URL(endpoint);
   url.searchParams.set('q', query);
   url.searchParams.set('format', 'jsonv2');
   url.searchParams.set('limit', '5');
@@ -204,10 +233,22 @@ export interface ResolvedMapView {
   unresolvedStops: string[];
 }
 
+/**
+ * Null when the places cannot be resolved, whether the geocoder is missing, down
+ * or found nothing; the caller then ships a link-only card.
+ */
 export async function resolveMapView(
   query: string,
   grid: { tilesAcross: number; tilesDown: number },
 ): Promise<ResolvedMapView | null> {
+  const endpoint = geocoderEndpoint();
+  if (!endpoint) {
+    logger.warn(
+      { env: MAP_GEOCODER_URL_ENV },
+      'No geocoder is configured for this deployment; shipping link-only card',
+    );
+    return null;
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), GEOCODE_TIMEOUT_MS);
   try {
@@ -222,7 +263,7 @@ export async function resolveMapView(
     // is marked unconfirmed rather than silently accepted.
     let anchor: MapSearchPlace | undefined;
     for (const target of targets.slice(0, MAP_SEARCH_MAX_PLACES)) {
-      const place = await geocodeOne(target, controller.signal, anchor);
+      const place = await geocodeOne(endpoint, target, controller.signal, anchor);
       if (!place) {
         unresolvedStops.push(target.slice(0, MAP_SEARCH_UNRESOLVED_STOP_MAX_LENGTH));
         continue;
