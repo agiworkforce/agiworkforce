@@ -78,7 +78,7 @@ describe('composer mobile density', () => {
 
   it('defines the card side padding once: 6px, then the empty state steps to space-3 and 20px', () => {
     const css = readFileSync(path.resolve(process.cwd(), 'app/globals.css'), 'utf8');
-    expect(css).toMatch(/\.chat-composer-container \{[^}]*--chat-composer-pad-x: 0\.375rem;/s);
+    expect(css).toMatch(/\.chat-composer-container \{[^}]*--chat-composer-pad-x: 0\.375rem;/);
     expect(css).toMatch(
       /\.chat-composer-container\[data-composer-empty='true'\] \{\s*--chat-composer-pad-x: var\(--space-3\);/,
     );
