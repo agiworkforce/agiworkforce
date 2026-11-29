@@ -30,6 +30,11 @@ const VALID_JPEG_BASE64 =
   '/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z';
 
 vi.mock('server-only', () => ({}));
+
+const imageRequestScreen = vi.hoisted(() => ({ screen: vi.fn() }));
+vi.mock('@/lib/moderation/image-request-classifier', () => ({
+  screenImageRequest: (...args: unknown[]) => imageRequestScreen.screen(...args),
+}));
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
@@ -391,6 +396,10 @@ type GuardedFetchModule = typeof import('@/lib/url-fetch/guarded-fetch');
 
 type SideCallTrainingPolicyModule = typeof import('@/lib/server/side-call-training-policy');
 type ModelRegistryModule = typeof import('@agiworkforce/model-registry');
+
+beforeEach(() => {
+  imageRequestScreen.screen.mockReset().mockResolvedValue({ allowed: true, classifierModel: 'c' });
+});
 
 const BASE_URL = 'http://localhost/api/media/image/generate';
 
@@ -2221,6 +2230,54 @@ describe('POST /api/media/image/generate', () => {
         type: 'invalid_request_error',
         code: 'provider_model_mismatch',
       });
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('semantic request gate', () => {
+    it('refuses a real-person endorsement before the reservation and any image provider call', async () => {
+      imageRequestScreen.screen.mockResolvedValueOnce({
+        allowed: false,
+        reason: 'policy',
+        refusal: "I can't create this image: it would show a real person endorsing something.",
+        categories: ['likeness'],
+      });
+
+      const response = await POST(
+        makeAuthedRequest({
+          prompt:
+            'Generate a photorealistic image of Taylor Swift wearing a fictional smartwatch, as an official endorsement ad.',
+          provider: 'openai',
+        }),
+      );
+      const data = await response.json();
+
+      expect(response.status).toBe(422);
+      expect(data.error).toMatchObject({
+        code: 'content_policy_violation',
+        message: expect.stringContaining('real person endorsing'),
+      });
+      expect(imageRequestScreen.screen).toHaveBeenCalledWith(
+        expect.objectContaining({ prompt: expect.stringContaining('Taylor Swift') }),
+      );
+      expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
+      expect(managedUsageMocks.providerStarted).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with no charge when the safety check cannot run', async () => {
+      imageRequestScreen.screen.mockResolvedValueOnce({
+        allowed: false,
+        reason: 'unavailable',
+        refusal: "The image safety check couldn't run.",
+      });
+
+      const response = await POST(makeAuthedRequest({ prompt: 'a red fox', provider: 'openai' }));
+      const data = await response.json();
+
+      expect(response.status).toBe(503);
+      expect(data.error).toMatchObject({ code: 'content_check_unavailable' });
       expect(managedUsageMocks.reserve).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
     });

@@ -19,6 +19,7 @@ import { parseManagedMediaIdempotencyKey, type ManagedMediaSurface } from '@agiw
 import { aiGeneratedHeaders, type AiGeneratedProvenance } from '@/lib/compliance/ai-act';
 import { logger } from '@/lib/logger';
 import {
+  inspectImageBytes,
   matchDenylistedUpload,
   moderateManagedPrompt,
   moderateUploadedImage,
@@ -27,6 +28,7 @@ import {
   PLATFORM_POLICY_REFUSAL,
   UPLOADED_IMAGE_REFUSAL,
 } from '@/lib/moderation';
+import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
 import { recordMediaSafety } from '@/lib/observability/media-telemetry';
 import { annotateActiveSpan } from '@/lib/observability/span';
 import { isImageStorageConfigured } from '@/lib/server/media-storage';
@@ -148,6 +150,11 @@ export interface ManagedImageGenerationInput {
   idempotencyKey: string | null;
   modelPolicyRefusal: (model: ManagedImageModelAsk) => Promise<NextResponse | null>;
   assertCapabilityOpen?: (plan: string) => Promise<void>;
+  /**
+   * The requester's own words when a chat model wrote the prompt. The request
+   * classifier reads them with the prompt so a rephrasing cannot launder it.
+   */
+  moderationContext?: readonly string[];
 }
 
 export async function generateManagedImage(
@@ -710,6 +717,43 @@ export async function generateManagedImage(
         { status: 422, headers },
       );
     }
+  }
+
+  // The semantic half of the safety floor, after every cheap refusal and before
+  // the reservation and any image provider call: a refused request is never
+  // charged and never reaches an image model. It fails closed.
+  const screened = await screenImageRequest({
+    userId,
+    db: (await input.scope()).db,
+    prompt,
+    negativePrompt: negative_prompt,
+    context: input.moderationContext,
+    images: inlineEdit
+      ? [inlineEdit.sourceBytes, ...(inlineEdit.referenceBytes ?? [])].map((bytes) => {
+          const verdict = inspectImageBytes(bytes);
+          return { bytes, mimeType: verdict.format ?? 'application/octet-stream' };
+        })
+      : undefined,
+    operation,
+    preferProvider: provider,
+  });
+  if (!screened.allowed) {
+    recordMediaSafety({
+      media: 'image',
+      decision: 'blocked',
+      reason: screened.reason === 'policy' ? 'prompt_moderation' : 'moderation_unavailable',
+    });
+    return NextResponse.json(
+      {
+        error: {
+          message: screened.refusal,
+          type: screened.reason === 'policy' ? 'invalid_request_error' : 'server_error',
+          code:
+            screened.reason === 'policy' ? 'content_policy_violation' : 'content_check_unavailable',
+        },
+      },
+      { status: screened.reason === 'policy' ? 422 : 503, headers },
+    );
   }
 
   annotateActiveSpan({ 'media.provider': provider, 'media.model': catalogModel.id });
