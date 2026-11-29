@@ -3,8 +3,10 @@ import 'server-only';
 import {
   summarizeCogs,
   summarizeCogsAccountAttribution,
+  summarizeOrganizationSpend,
   summarizeTaskEconomics,
   type CogsSummary,
+  type OrganizationSpendSummary,
   type TaskEconomics,
 } from '@/lib/services/cogs-ledger-service';
 
@@ -27,6 +29,8 @@ export interface OperatorCostWindow {
 
 export interface OperatorCosts {
   windows: OperatorCostWindow[];
+  /** This calendar month's spend per organization against its ceiling, with its largest members. */
+  organizations: OrganizationSpendSummary[];
 }
 
 /**
@@ -58,7 +62,9 @@ async function readCostWindow(days: number, now: Date): Promise<OperatorCostWind
 }
 
 export async function readOperatorCosts(now: Date = new Date()): Promise<OperatorCosts> {
-  return {
-    windows: await Promise.all(OPERATOR_COST_WINDOW_DAYS.map((days) => readCostWindow(days, now))),
-  };
+  const [windows, organizations] = await Promise.all([
+    Promise.all(OPERATOR_COST_WINDOW_DAYS.map((days) => readCostWindow(days, now))),
+    summarizeOrganizationSpend(),
+  ]);
+  return { windows, organizations };
 }

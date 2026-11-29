@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   centsFromCredits,
+  creditsFromMicrousd,
   formatCredits,
   isOrganizationAdminRole,
   type OrganizationRole,
@@ -228,4 +229,103 @@ async function deliverSpendAlert(
   );
 
   return { recipients: recipients.length, recipientsNotified, retryable };
+}
+
+interface CeilingCrossingRow {
+  threshold_pct: number;
+  period_start: string;
+  billing_state: string;
+  ceiling_source: string | null;
+  ceiling_microusd: string | number;
+  used_microusd: string | number;
+}
+
+function toMicrousd(value: string | number): number {
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Announces each 80% and 100% crossing of an organization's spend ceiling that
+ * the reservation hook (0437) recorded and nobody has announced yet: a billing
+ * notification to the organization's owners and admins, an audit event, and a
+ * structured log line the operator's alerting reads. A row is claimed before it
+ * is announced, so concurrent turns announce it once.
+ */
+export async function announceSpendCeilingCrossings(
+  organizationId: string,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<number> {
+  const crossings = await db.query<CeilingCrossingRow>(
+    `update public.organization_spend_ceiling_alerts
+        set notified_at = now()
+      where organization_id = $1::uuid
+        and notified_at is null
+      returning threshold_pct, to_char(period_start, 'YYYY-MM-DD') as period_start,
+                billing_state, ceiling_source, ceiling_microusd, used_microusd`,
+    [organizationId],
+  );
+  if (crossings.length === 0) return 0;
+
+  const members = await db.query<AdminRecipientRow>(
+    `select m.user_id, m.role, p.email, o.name as workspace_name
+       from public.organization_members m
+       join public.organizations o on o.id = m.organization_id
+       left join public.profiles p on p.id = m.user_id
+      where m.organization_id = $1::uuid
+        and m.status = 'active'`,
+    [organizationId],
+  );
+  const admins = members.filter((member) => isOrganizationAdminRole(member.role));
+
+  for (const crossing of crossings) {
+    const reached = crossing.threshold_pct >= 100;
+    const used = creditsFromMicrousd(toMicrousd(crossing.used_microusd));
+    const ceiling = creditsFromMicrousd(toMicrousd(crossing.ceiling_microusd));
+    logger.warn(
+      {
+        organizationId,
+        thresholdPct: crossing.threshold_pct,
+        periodStart: crossing.period_start,
+        billingState: crossing.billing_state,
+        ceilingSource: crossing.ceiling_source,
+        usedCredits: used,
+        ceilingCredits: ceiling,
+      },
+      '[spend-ceiling] organization crossed a spend ceiling threshold',
+    );
+    await recordAuditEvent({
+      organizationId,
+      eventType: 'spend_cap_exceeded',
+      outcome: 'success',
+      severity: reached ? 'critical' : 'warning',
+      surface: 'spend_limit',
+      detail: {
+        resourceType: 'organization_spend_ceiling',
+        resourceId: organizationId,
+        status: reached ? 'cap_reached' : 'threshold_reached',
+        scope: crossing.billing_state,
+        count: Math.round(used),
+      },
+    }).catch((error) => {
+      logger.error({ error, organizationId }, '[spend-ceiling] audit event could not be recorded');
+    });
+    await Promise.all(
+      admins.map((member) =>
+        recordNotification(db, {
+          userId: member.user_id,
+          category: 'billing',
+          severity: reached ? 'error' : 'warning',
+          title: reached
+            ? `${member.workspace_name ?? 'Your workspace'} reached its spending limit for the month`
+            : `${member.workspace_name ?? 'Your workspace'} used ${crossing.threshold_pct}% of its spending limit for the month`,
+          message: reached
+            ? `Members' Managed Cloud requests are refused until the month resets or the limit is raised. ${formatCredits(used)} of ${formatCredits(ceiling)} used.`
+            : `${formatCredits(used)} of ${formatCredits(ceiling)} used. Requests are refused once the limit is reached.`,
+          dedupeKey: `spend-ceiling:${organizationId}:${crossing.period_start}:${crossing.threshold_pct}`,
+        }),
+      ),
+    );
+  }
+  return crossings.length;
 }

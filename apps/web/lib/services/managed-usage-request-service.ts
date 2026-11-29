@@ -503,6 +503,24 @@ function reservationError(decision: string): ManagedUsageRequestError {
         429,
         'flagship_weekly_limit_reached',
       );
+    case 'organization_spend_cap':
+      return new ManagedUsageRequestError(
+        'Your workspace has reached its spending limit for this month. A workspace owner or admin can raise it, or it resets at the start of next month.',
+        402,
+        'organization_spend_cap_reached',
+      );
+    case 'organization_activation_limit':
+      return new ManagedUsageRequestError(
+        "Your workspace has used the usage available before its first invoice is paid. Usage opens up to the contract's allowance once that invoice is paid.",
+        402,
+        'organization_activation_limit_reached',
+      );
+    case 'organization_billing_restricted':
+      return new ManagedUsageRequestError(
+        "Your workspace's managed usage is paused because of its billing status. Chats, files and settings stay available; a workspace owner can contact support to restore it.",
+        402,
+        'organization_billing_restricted',
+      );
     default:
       return new ManagedUsageRequestError(
         'Managed usage billing is temporarily unavailable.',
