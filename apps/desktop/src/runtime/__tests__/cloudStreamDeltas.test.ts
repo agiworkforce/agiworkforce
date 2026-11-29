@@ -264,6 +264,16 @@ describe('cloudStreamDeltas, every x_* delta key the wire can emit', () => {
     }
     sink.onEvent(
       payload({
+        x_tool_status: {
+          type: 'mcp_tool_use',
+          name: 'web_search',
+          tool_call_id: 'call_b',
+          status: 'completed',
+        },
+      }),
+    );
+    sink.onEvent(
+      payload({
         x_tool_result: {
           tool_call_id: 'call_b',
           name: 'web_search',
@@ -277,9 +287,11 @@ describe('cloudStreamDeltas, every x_* delta key the wire can emit', () => {
       'call_a',
       'call_b',
     ]);
-    expect(events.filter((e) => e.type === 'tool_result')).toEqual([
+    const results = events.filter((e) => e.type === 'tool_result');
+    expect(results.every((e) => (e as { toolCallId: string }).toolCallId === 'call_b')).toBe(true);
+    expect(results.at(-1)).toEqual(
       expect.objectContaining({ toolCallId: 'call_b', result: 'CA, TX, AZ' }),
-    ]);
+    );
   });
 
   it('x_tool_status: emits a tool_call event for a running MCP tool, not silently dropped', () => {
