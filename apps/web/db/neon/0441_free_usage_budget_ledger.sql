@@ -46,7 +46,11 @@
 --          line only by tool spend that settles onto a different line than its
 --          hold (bounded by the per-turn tool caps of each turn in flight), and
 --          by voice spend recorded after the session, bounded by the voice
---          sessions admitted while the line still had room.
+--          sessions admitted while the line still had room. A turn that fails
+--          after output records what AGI absorbed on top of its zero charge;
+--          its output was fitted to its hold, so that stays within the hold.
+--          A lease the recovery sweep expires counts zero, as the account is
+--          refunded; what AGI may have paid for it reaches the cost ledger.
 --
 -- Reverse: down/0441_free_usage_budget_ledger.down.sql
 -- =============================================================================
@@ -56,7 +60,8 @@ begin;
 alter table public.free_daily_usage_reservations
   add column funding_class text,
   add column feature text,
-  add column tool_cost_microusd bigint;
+  add column tool_cost_microusd bigint,
+  add column absorbed_cost_microusd bigint;
 
 alter table public.free_daily_usage_reservations
   add constraint free_daily_usage_reservations_funding_class_known
@@ -67,12 +72,16 @@ alter table public.free_daily_usage_reservations
     check (feature is null or feature = any (array[
       'chat', 'background', 'search', 'image', 'voice', 'sandbox', 'places'
     ])),
+  add constraint free_daily_usage_reservations_absorbed_cost_non_negative
+    check (absorbed_cost_microusd is null or absorbed_cost_microusd >= 0),
   add constraint free_daily_usage_reservations_tool_cost_bounded
     check (tool_cost_microusd is null
       or (tool_cost_microusd >= 0 and tool_cost_microusd <= coalesce(actual_cost_microusd, 0)));
 
 comment on column public.free_daily_usage_reservations.funding_class is
   'Who funds this reservation, decided at reserve time: early_access, founder_promotion, provider_promotion or public_free. Null on rows written before 0441.';
+comment on column public.free_daily_usage_reservations.absorbed_cost_microusd is
+  'Provider spend of a turn that failed after the provider produced tokens: never charged to the account''s windows, paid by AGI, so counted against the budget lines.';
 comment on column public.free_daily_usage_reservations.tool_cost_microusd is
   'The part of actual_cost_microusd spent on tools (search, grounding) rather than the model provider, so budgets can attribute it.';
 
@@ -289,7 +298,8 @@ $$;
 revoke all on function public.free_usage_apply_to_lines(text, text, timestamptz, bigint, bigint) from public;
 
 -- What one reservation row contributes: its hold while open, its spend once
--- settled, with tool spend under 'web_tools'.
+-- settled (what the account was charged plus what AGI absorbed for a failed
+-- turn), with tool spend under 'web_tools'.
 create function public.free_usage_apply_reservation(
   p_row public.free_daily_usage_reservations,
   p_sign integer
@@ -313,7 +323,8 @@ begin
   else
     perform public.free_usage_apply_to_lines(
       p_row.funding_class, v_provider, p_row.created_at,
-      0, p_sign * (coalesce(p_row.actual_cost_microusd, 0) - v_tool));
+      0, p_sign * (coalesce(p_row.actual_cost_microusd, 0) - v_tool
+                   + coalesce(p_row.absorbed_cost_microusd, 0)));
     perform public.free_usage_apply_to_lines(
       p_row.funding_class, 'web_tools', p_row.created_at, 0, p_sign * v_tool);
   end if;
@@ -637,7 +648,8 @@ as $$
   with per_account as (
     select reservation.user_id,
            reservation.funding_class,
-           sum(coalesce(reservation.actual_cost_microusd, reservation.reserved_microusd))::bigint as spent
+           sum(coalesce(reservation.actual_cost_microusd, reservation.reserved_microusd)
+              + coalesce(reservation.absorbed_cost_microusd, 0))::bigint as spent
       from public.free_daily_usage_reservations reservation
      where reservation.created_at >= p_since
        and reservation.funding_class = any (array['early_access', 'public_free'])

@@ -482,4 +482,32 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     );
     expect(after?.committed).toBe('45500');
   });
+  it('counts what AGI absorbs for a failed Free turn against the budget and the cost ledger', async () => {
+    const turn = await begin(OLD_ACCOUNT, 'absorbed-0001', 5_000);
+    if (!turn.ok) throw new Error('turn refused');
+    await settleFreeTrialRequest({
+      reservation: turn.reservation,
+      outcome: 'failed',
+      attempt: { outcome: 'failed', errorClass: 'upstream_error' },
+      provider: PROVIDER,
+      model: MODEL,
+      usage: { promptTokens: 1_000, completionTokens: 100, totalTokens: 1_100 },
+      cost: { tokenMicrousd: 0, toolMicrousd: 0, absorbedMicrousd: 400 },
+    });
+    const [row] = await serviceDb.query<{ actual: string; absorbed: string }>(
+      `select actual_cost_microusd::text as actual, absorbed_cost_microusd::text as absorbed
+         from public.free_daily_usage_reservations where request_id = 'absorbed-0001'`,
+    );
+    expect(row).toEqual({ actual: '0', absorbed: '400' });
+    expect((await counters())['early_access_all_day']).toEqual({ held: 0, spent: 400 });
+    const lines = await summarizeCogsByFundingClass(
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 60_000),
+      serviceDb,
+    );
+    expect(lines.find((line) => line.fundingClass === 'early_access')).toMatchObject({
+      absorbedProviderEstimatedCostMicrousd: 400,
+      billedCents: 0,
+    });
+  });
 });

@@ -37,11 +37,16 @@ drop table public.free_usage_budget_lines;
 
 alter table public.free_daily_usage_reservations
   drop constraint free_daily_usage_reservations_tool_cost_bounded,
+  drop constraint free_daily_usage_reservations_absorbed_cost_non_negative,
   drop constraint free_daily_usage_reservations_feature_known,
   drop constraint free_daily_usage_reservations_funding_class_known;
 alter table public.free_daily_usage_reservations
+  drop column absorbed_cost_microusd,
   drop column tool_cost_microusd,
   drop column feature,
   drop column funding_class;
+
+delete from public.schema_migrations
+where filename = '0441_free_usage_budget_ledger.sql';
 
 commit;

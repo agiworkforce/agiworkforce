@@ -1,3 +1,4 @@
+-- destructive: the breaker trigger deletes a finished request's own row in managed_usage_plan_breaker_holds, bookkeeping this migration creates; no existing row is touched.
 -- =============================================================================
 -- Migration 0442: funding class in the cost ledger, and a per-plan daily
 --                 spend breaker on the paid path
@@ -14,8 +15,11 @@
 --
 -- What   : provider_cost_events gains funding_class, written by the Free
 --          settlement and lease-expiry paths. cogs_funding_class_breakdown
---          sums a period by class beside cogs_summary, without changing that
---          function's shape. A row without a class whose source is the paid
+--          is cogs_summary's event-level spend (provider cost, billed, and the
+--          0430 absorbed and uncollected measures, defined the same way) split
+--          by class. It sits beside cogs_summary rather than changing its
+--          one-row shape, because the payment adjustments cogs_summary adds
+--          (fees, refunds, tax) belong to no funding class. A row without a class whose source is the paid
 --          managed ledger ('managed_usage:') is reported as paid_subscription;
 --          any other unclassified row (infrastructure, support, shadow traffic)
 --          as unclassified, never folded into a class.
@@ -39,7 +43,8 @@
 -- Plan   : resolved from subscriptions (active or trialing), else 'free'.
 --          A Team seat without its own subscription row is counted as 'free'.
 --
--- Depends: 0429 (the hook signature), 0182 (managed_usage_requests microUSD)
+-- Depends: 0429 (the hook signature), 0430 (the absorbed and uncollected
+--          measures), 0182 (managed_usage_requests microUSD)
 -- Reverse: down/0442_funding_class_cogs_and_plan_breaker.down.sql
 -- =============================================================================
 
@@ -64,6 +69,9 @@ returns table(
   provider_estimated_cost_microusd bigint,
   billed_cents bigint,
   customer_canonical_microusd bigint,
+  absorbed_provider_cost_cents bigint,
+  absorbed_provider_estimated_cost_microusd bigint,
+  uncollected_cents bigint,
   events bigint
 )
 language sql
@@ -78,6 +86,19 @@ as $$
          coalesce(sum(event.provider_estimated_cost_microusd), 0)::bigint,
          coalesce(sum(event.billed_cents), 0)::bigint,
          coalesce(sum(event.customer_canonical_microusd), 0)::bigint,
+         coalesce(sum(event.provider_cost_cents) filter (
+           where event.task_outcome = 'undelivered'
+         ), 0)::bigint,
+         coalesce(sum(event.provider_estimated_cost_microusd) filter (
+           where event.task_outcome = 'undelivered'
+         ), 0)::bigint,
+         round(coalesce(sum(
+           case
+             when jsonb_typeof(event.metadata->'uncollectedMicrousd') = 'number'
+               then greatest((event.metadata->>'uncollectedMicrousd')::numeric, 0)
+             else 0
+           end
+         ), 0) / 10000)::bigint,
          count(*)::bigint
     from public.provider_cost_events event
    where event.occurred_at >= p_start

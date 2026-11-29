@@ -20,4 +20,7 @@ drop table public.early_access_codes;
 alter table public.free_usage_controls disable row level security;
 drop table public.free_usage_controls;
 
+delete from public.schema_migrations
+where filename = '0440_early_access_cohort.sql';
+
 commit;
