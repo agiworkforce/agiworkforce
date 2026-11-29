@@ -16,7 +16,29 @@ const getUserScopedDb = vi.hoisted(() =>
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: ownerDb }));
 
+const IMAGE_OPTIONS = [
+  { model_id: 'image-runnable', name: 'Runnable Image', runnable: true },
+  {
+    model_id: 'image-blocked',
+    name: 'Blocked Image',
+    runnable: false,
+    reason: "This model isn't available right now.",
+  },
+];
+vi.mock('../image-model-options', () => ({
+  imageModelOptionsForAccount: vi.fn(async () => IMAGE_OPTIONS),
+}));
+vi.mock('@/app/api/media/image/lib/image-model-choice', () => ({
+  resolveImageModelChoice: vi.fn(() => ({
+    ok: true,
+    provider: 'google',
+    model: { id: 'image-runnable', name: 'Runnable Image' },
+    source: 'automatic',
+  })),
+}));
+
 import { GET, PUT } from '../route';
+import { GET as GET_IMAGE_MODELS } from '../image-models/route';
 
 function jsonRequest(body: unknown): NextRequest {
   return new NextRequest('https://agiworkforce.com/api/me/routing-preferences', {
@@ -93,5 +115,74 @@ describe('routing-preferences route reads and writes under row-level security', 
       [JSON.stringify({ us_only: true }), 'user_123'],
     );
     expect(ownerDb).not.toHaveBeenCalled();
+  });
+
+  it('PUT saves a runnable image model', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
+    const response = await PUT(jsonRequest({ us_only: true, image_model: 'image-runnable' }));
+
+    expect(response.status).toBe(200);
+    expect(scopedDb.execute).toHaveBeenCalledWith(expect.any(String), [
+      JSON.stringify({ us_only: true, image_model: 'image-runnable' }),
+      'user_123',
+    ]);
+  });
+
+  it('PUT refuses an image model the account cannot run, with its reason', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
+    const response = await PUT(jsonRequest({ image_model: 'image-blocked' }));
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain("isn't available right now");
+    expect(scopedDb.execute).not.toHaveBeenCalled();
+  });
+
+  it('PUT refuses a model id that is not an image model at all', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
+    const response = await PUT(jsonRequest({ image_model: 'some-chat-model' }));
+
+    expect(response.status).toBe(400);
+    expect(scopedDb.execute).not.toHaveBeenCalled();
+  });
+
+  it('PUT keeps a saved model that went stale when another setting is written', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: { image_model: 'image-blocked' } }]);
+    const response = await PUT(jsonRequest({ us_only: true, image_model: 'image-blocked' }));
+
+    expect(response.status).toBe(200);
+  });
+
+  it('PUT with a null image model goes back to Automatic', async () => {
+    await PUT(jsonRequest({ us_only: false, image_model: null }));
+
+    expect(scopedDb.execute).toHaveBeenCalledWith(expect.any(String), [
+      JSON.stringify({ us_only: false }),
+      'user_123',
+    ]);
+  });
+
+  it('lists image models with the reason for each that cannot run, and what Automatic is', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: {} }]);
+    const body = await (
+      await GET_IMAGE_MODELS(
+        new NextRequest('https://agiworkforce.com/api/me/routing-preferences/image-models'),
+      )
+    ).json();
+
+    expect(body).toEqual({
+      automatic_image_model: { model_id: 'image-runnable', name: 'Runnable Image' },
+      image_model_options: IMAGE_OPTIONS,
+    });
+  });
+
+  it('says in one line when the saved image model can no longer run', async () => {
+    scopedDb.query.mockResolvedValue([{ routing_preferences: { image_model: 'image-blocked' } }]);
+    const body = await (
+      await GET_IMAGE_MODELS(
+        new NextRequest('https://agiworkforce.com/api/me/routing-preferences/image-models'),
+      )
+    ).json();
+
+    expect(body.image_model_notice).toBe("Blocked Image isn't available, so Automatic is used.");
   });
 });

@@ -62,7 +62,6 @@ import {
 import { editMaskProblem } from './edit-mask';
 import {
   estimateImageCostMicrousd,
-  getDefaultProvider,
   IMAGE_ASPECT_RATIOS_BY_API,
   isProviderAvailable,
   maxImagesPerRequest,
@@ -70,6 +69,7 @@ import {
   resolveImageProviderFromCatalogModel,
   editImagesSha256,
   resolveImageRefBytes,
+  aspectRatioFromPrompt,
   resolveProviderImageAspectRatio,
   sha256HexFromBytes,
   type ImageProvider,
@@ -82,6 +82,8 @@ import {
   type ImageJobInlineEdit,
 } from './image-job-executor';
 import { scheduleImageGenerationJobDrive } from './image-job-drive-queue';
+import { resolveImageModelChoice } from './image-model-choice';
+import { resolveUserMediaModelPreferences } from '@/lib/services/user-routing-preferences';
 
 export interface ImageGenerationResponse {
   success: boolean;
@@ -96,6 +98,8 @@ export interface ImageGenerationResponse {
   provenance?: AiGeneratedProvenance[];
   job_id?: string;
   retryable?: boolean;
+  /** One line when the saved image model could not run and Automatic was used. */
+  model_notice?: string;
 }
 
 const MINOR_SEXUALIZED_RULE_ID = 'managed-image.minor-sexualized';
@@ -223,6 +227,9 @@ export async function generateManagedImage(
   }
 
   const validationResult = ManagedMediaImageGenerationRequestSchema.safeParse(body);
+  // The schema defaults `size`, so whether the caller chose one is read from the raw body.
+  const sizeWasSent =
+    typeof body === 'object' && body !== null && 'size' in (body as Record<string, unknown>);
   if (!validationResult.success) {
     return NextResponse.json(
       {
@@ -342,6 +349,8 @@ export async function generateManagedImage(
   }
 
   let provider: ImageProvider;
+  let chosenModelId: string | undefined = requestedModel;
+  let modelNotice: string | undefined;
   try {
     const selectedProvider = requestedProvider ?? catalogProvider;
     if (selectedProvider) {
@@ -362,7 +371,18 @@ export async function generateManagedImage(
       }
       provider = selectedProvider;
     } else {
-      provider = getDefaultProvider();
+      const preferenceDb = (await input.scope()).db;
+      const savedModelId = (await resolveUserMediaModelPreferences(preferenceDb, userId))
+        .imageModel;
+      const choice = resolveImageModelChoice({
+        savedModelId,
+        needsEdit: operation !== 'generate',
+        trainingOptOut: savedModelId ? await sideCallTrainingOptOut(preferenceDb, userId) : false,
+      });
+      if (!choice.ok) throw new Error('No image generation provider is configured');
+      provider = choice.provider;
+      chosenModelId = choice.model.id;
+      modelNotice = choice.notice;
     }
   } catch {
     return NextResponse.json(
@@ -380,7 +400,7 @@ export async function generateManagedImage(
     );
   }
 
-  const catalogModel = resolveImageCatalogModel(provider, requestedModel);
+  const catalogModel = resolveImageCatalogModel(provider, chosenModelId);
 
   // The workspace model policy, checked on the RESOLVED catalog model rather
   // than on what was requested, a provider default must not be a way past a
@@ -475,7 +495,7 @@ export async function generateManagedImage(
 
   const providerAspectRatio = resolveProviderImageAspectRatio(
     catalogModel,
-    requestedAspectRatio,
+    requestedAspectRatio ?? (sizeWasSent ? undefined : aspectRatioFromPrompt(catalogModel, prompt)),
     size,
   );
   if (!providerAspectRatio) {
@@ -939,6 +959,7 @@ export async function generateManagedImage(
     return NextResponse.json(
       {
         ...publicImageJobSnapshot(job, []),
+        ...(modelNotice ? { model_notice: modelNotice } : {}),
         status: 'queued' as const,
         latency_ms: Date.now() - startTime,
       },
@@ -1026,6 +1047,7 @@ export async function generateManagedImage(
       persisted: storageConfigured,
       provenance: outcome.provenance,
       job_id: outcome.job.id,
+      ...(modelNotice ? { model_notice: modelNotice } : {}),
     },
     {
       headers: {
