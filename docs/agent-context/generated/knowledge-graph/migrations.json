@@ -2628,6 +2628,24 @@
       "follows": "apps/web/db/neon/0434_live_voice_admissions.sql"
     },
     {
+      "path": "apps/web/db/neon/0436_organization_spend_ceiling_admission.sql",
+      "tables": [
+        "public.organization_spend_ceiling_alerts",
+        "public.organization_spend_policy"
+      ],
+      "follows": "apps/web/db/neon/0435_voice_sessions_outlive_their_conversation.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0437_organization_spend_overview.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0436_organization_spend_ceiling_admission.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0438_organization_spend_counts_direct_settlements.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0437_organization_spend_overview.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4321,6 +4339,21 @@
       "path": "apps/web/db/neon/down/0435_voice_sessions_outlive_their_conversation.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0434_live_voice_admissions.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0436_organization_spend_ceiling_admission.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0435_voice_sessions_outlive_their_conversation.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0437_organization_spend_overview.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0436_organization_spend_ceiling_admission.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0438_organization_spend_counts_direct_settlements.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0437_organization_spend_overview.down.sql"
     }
   ]
 }
