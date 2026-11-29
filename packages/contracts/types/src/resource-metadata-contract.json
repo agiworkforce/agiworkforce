@@ -245,6 +245,9 @@
     "organization_spend_ceiling_alerts": {
       "updatedAt": "notified_at"
     },
+    "plan_key_migration_0446_backup": {
+      "createdAt": "migrated_at"
+    },
     "plugin_installations": {
       "createdAt": "installed_at"
     },
