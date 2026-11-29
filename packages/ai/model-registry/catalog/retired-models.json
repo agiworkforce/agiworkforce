@@ -70,7 +70,8 @@
     "sonar",
     "sonar-pro",
     "sonar-reasoning-pro",
-    "sonar-deep-research"
+    "sonar-deep-research",
+    "gpt-6-astra"
   ],
   "retiredModels": [
     {
@@ -1476,6 +1477,38 @@
       "released": null,
       "retiredOn": "2026-11-29",
       "metadataSource": "catalog/models.curation.json#sonar-deep-research"
+    },
+    {
+      "id": "gpt-6-astra",
+      "displayName": "GPT-6 Astra",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "contextWindow": 1050000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 3, 2026",
+      "retiredOn": "2026-11-29",
+      "replacedBy": "gpt-6.2-astra",
+      "metadataSource": "catalog/models.curation.json#gpt-6-astra"
     }
   ],
   "grandfatheredWithoutMetadata": [

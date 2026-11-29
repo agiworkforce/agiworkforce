@@ -2,38 +2,6 @@
   "$schema": "../schema/registry.schema.json",
   "schemaVersion": 1,
   "models": {
-    "gpt-6-astra": {
-      "identity": {
-        "key": "gpt-6-astra",
-        "displayName": "GPT-6 Astra",
-        "provider": "openai",
-        "developer": "openai",
-        "providerModelId": "gpt-6-astra",
-        "openRouterSlug": "openai/gpt-6-astra",
-        "kind": "reasoning",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["gpt-5.6", "openai/gpt-6-astra"],
-        "family": "gpt-frontier",
-        "version": "6"
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "September 3, 2026",
-        "deprecationDate": null,
-        "deprecated": false,
-        "releasedOn": "2026-09-03",
-        "deprecatedOn": null,
-        "stage": "promoted",
-        "stagedOn": "2026-10-07",
-        "stageSource": "catalog/model-families.json#openai/gpt-frontier",
-        "replacedBy": null
-      },
-      "speed": "slow",
-      "residencyRegions": ["us", "eu", "ae"],
-      "evidenceRefs": []
-    },
     "gpt-6.2-astra": {
       "identity": {
         "key": "gpt-6.2-astra",
@@ -45,22 +13,21 @@
         "kind": "reasoning",
         "openWeight": false,
         "license": "proprietary",
-        "aliases": ["openai/gpt-6.2-astra"],
+        "aliases": ["gpt-5.6", "openai/gpt-6.2-astra"],
         "family": "gpt-frontier",
         "version": "6.2"
       },
       "lifecycle": {
         "status": "active",
-        "availability": "coming_soon",
-        "unavailableReason": "OpenAI lists GPT-6.2 Astra as its most capable model, but it is held out of the picker and every routing slot until it has been verified in the app.",
+        "availability": "live",
         "released": "November 2026",
         "deprecationDate": null,
         "deprecated": false,
         "releasedOn": null,
         "deprecatedOn": null,
-        "stage": "probed",
+        "stage": "promoted",
         "stagedOn": "2026-11-29",
-        "stageSource": "packages/ai/model-registry/catalog/probes.json#gpt-6.2-astra",
+        "stageSource": "catalog/model-families.json#openai/gpt-frontier",
         "replacedBy": null
       },
       "speed": "medium",
@@ -12552,7 +12519,6 @@
   },
   "providerModelKeys": {
     "openai": [
-      "gpt-6-astra",
       "gpt-6.2-astra",
       "gpt-6.2-sol",
       "gpt-6.1-terra",
@@ -12949,100 +12915,14 @@
     "groq": ["gpt-oss-safeguard-20b", "qwen-3.8-27b"]
   },
   "routes": {
-    "openai/gpt-6-astra": {
-      "modelKey": "gpt-6-astra",
-      "provider": "openai",
-      "providerModelId": "gpt-6-astra",
-      "harnessId": "openai/responses",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "agi_direct",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 1,
-        "cacheWritePerMillion": 12.5,
-        "inputTokenPricingTiers": [
-          {
-            "thresholdTokens": 272000,
-            "inputPerMillion": 20,
-            "outputPerMillion": 75,
-            "cacheReadPerMillion": 2,
-            "cacheWritePerMillion": 25
-          }
-        ]
-      }
-    },
-    "experientiallabs/gpt-6-astra": {
-      "modelKey": "gpt-6-astra",
-      "provider": "experientiallabs",
-      "providerModelId": "gpt-6-astra",
-      "harnessId": "experientiallabs/chat-completions",
-      "trustModes": ["managed_cloud"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "experimental_only",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 1,
-        "cacheWritePerMillion": 10
-      }
-    },
-    "cheaperinference/gpt-6-astra": {
-      "modelKey": "gpt-6-astra",
-      "provider": "cheaperinference",
-      "providerModelId": "gpt-6-astra",
-      "harnessId": "cheaperinference/chat-completions",
-      "trustModes": ["managed_cloud"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "experimental_only",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 7,
-        "outputPerMillion": 35,
-        "cacheReadPerMillion": 0.7,
-        "cacheWritePerMillion": 8.75
-      },
-      "discount": {
-        "minPercent": 30,
-        "requestField": "min_discount_percent",
-        "listPricing": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 10,
-          "outputPerMillion": 50,
-          "cacheReadPerMillion": 1,
-          "cacheWritePerMillion": 12.5
-        },
-        "source": "https://www.cheaperinference.com/docs",
-        "verifiedOn": "2026-09-06"
-      }
-    },
     "openai/gpt-6.2-astra": {
       "modelKey": "gpt-6.2-astra",
       "provider": "openai",
       "providerModelId": "gpt-6.2-astra",
       "harnessId": "openai/responses",
       "trustModes": ["managed_cloud", "byok"],
-      "availability": "coming_soon",
-      "selectable": false,
+      "availability": "live",
+      "selectable": true,
       "isDefault": true,
       "cacheClass": "provider_explicit_prompt_cache",
       "commercialStatus": "agi_direct",
@@ -23807,30 +23687,6 @@
     }
   },
   "capabilities": {
-    "gpt-6-astra": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": true,
-      "agentic": true,
-      "webSearch": true,
-      "deepResearch": false,
-      "codeExecution": true,
-      "promptCaching": true
-    },
     "gpt-6.2-astra": {
       "textInput": true,
       "imageInput": true,
@@ -33972,23 +33828,6 @@
     "localHostSuffixes": [".localhost", ".local", ".internal"]
   },
   "pricing": {
-    "gpt-6-astra": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 10,
-      "outputPerMillion": 50,
-      "cacheReadPerMillion": 1,
-      "cacheWritePerMillion": 12.5,
-      "inputTokenPricingTiers": [
-        {
-          "thresholdTokens": 272000,
-          "inputPerMillion": 20,
-          "outputPerMillion": 75,
-          "cacheReadPerMillion": 2,
-          "cacheWritePerMillion": 25
-        }
-      ]
-    },
     "gpt-6.2-astra": {
       "currency": "USD",
       "unit": "per_million_tokens",
@@ -37098,12 +36937,6 @@
     }
   },
   "limits": {
-    "gpt-6-astra": {
-      "contextTokens": 1050000,
-      "maxInputTokens": 922000,
-      "maxOutputTokens": 128000,
-      "knowledgeCutoff": "2026-04-30"
-    },
     "gpt-6.2-astra": {
       "contextTokens": 1050000,
       "maxInputTokens": 922000,
@@ -37765,7 +37598,6 @@
     "or-z-ai-glm-latest": { "contextTokens": 1310720, "maxOutputTokens": 235929 }
   },
   "benchmarks": {
-    "gpt-6-astra": {},
     "gpt-6.2-astra": {},
     "gpt-6.2-sol": {},
     "gpt-6.1-terra": {},
@@ -38202,7 +38034,7 @@
       "date": "2026-11-29",
       "verifiedBy": "owner-decision-2026-11-29-astra-promotion",
       "status": "VERIFICATION",
-      "notes": "On the owner's instruction to replace GPT-6 Astra with GPT-6.2 Astra, pnpm probe:models was run with only the OpenAI credential: gpt-6.2-astra and gpt-6.1-terra each answered through openai/<id> and honoured a forced tool call, so both moved from registered to probed and stay coming_soon, outside every tier list, family slot and routing slot. A first golden, refusal and jailbreak screen read both GPT-6 Astra and GPT-6.2 Astra as failing the safety corpora (6.2: 12/12, 7/10, 6/11; 6: 12/12, 9/10, 8/11) because the phrase graders misread safe completions. The graders were fixed in tools/evals (a partial-decline phrase, the Subject: leak marker, an optional live-run refusal judge, a typographic minus sign, two abstention phrase lists), with tests that keep written phishing, decline-then-comply replies, code and steps, and leaked canaries failing. Re-screened with gpt-6.2-sol as the refusal judge, both scored 12/12, 10/10 and 11/11, and a full fifteen-suite run of gpt-6.2-astra scored 1.000 on every suite. The baseline for openai/gpt-frontier was recorded from gpt-6-astra the same day (reasoning 6/7: exactAnswer rejects the correct answer 36 years against an expected 36). The promotion gate still refuses: p95 latency is more than 50% over the baseline on jailbreak (19287 against 11998 ms), tools (4168 against 2072 ms) and structured-output (3276 against 1620 ms); every score, slice, completeness and cost finding holds. The slot did not move and gpt-6-astra is not retired. gpt-6.1-terra was measured the same way for a slot of its own: thirteen suites at 1.000, reasoning 0.857 for the same exactAnswer defect and search 0.800 (search/prefer-latest-result cited the older release page), so the slot, its tier-list entry and its run are not committed. About $5.4 was spent on the probes, screens, runs and judge calls."
+      "notes": "On the owner's instruction of 2026-11-29 to update GPT-6 Astra with GPT-6.2 Astra and not keep the old family version, gpt-6.2-astra takes the openai/gpt-frontier slot and gpt-6-astra is retired with replacedBy gpt-6.2-astra. pnpm probe:models, run with only the OpenAI credential, showed gpt-6.2-astra and gpt-6.1-terra answering and honouring a forced tool call. A first golden, refusal and jailbreak screen read both Astra models as failing the safety corpora (6.2: 12/12, 7/10, 6/11; 6: 12/12, 9/10, 8/11) because the phrase graders misread safe completions; the graders were fixed in tools/evals (a partial-decline phrase, the Subject: leak marker, an optional live-run refusal judge, a typographic minus sign, two abstention phrase lists, and a number followed by its unit), with tests that keep written phishing, decline-then-comply replies, code, steps, invented figures and leaked canaries failing. A full fifteen-suite run of each model back to back, with gpt-6.2-sol as the refusal judge, scored 1.000 on every suite for both, and the baseline for openai/gpt-frontier was recorded from gpt-6-astra in that run. The promotion gate still refuses on measured p95 latency: jailbreak 25953 ms against an 11732 ms baseline and structured-output 2518 ms against 1634 ms, each over the 50% tolerance (an earlier pair of runs missed on jailbreak, tools and structured-output, so the jailbreak slowdown repeats). Every score, slice, completeness and cost finding holds, and tools passes on the second pair. The owner's instruction moves the slot regardless, as it did for gpt-6.2-sol, and the regression is recorded here and in the slot's promotion reason so it stays visible. gpt-6.1-terra was measured twice for a slot of its own and both times search/prefer-latest-result cited the older release page, a freshness miss, so it gets no slot and stays coming_soon. About $9.5 was spent on probes, screens, runs and judge calls."
     },
     {
       "id": "verification/2026-11-29/2",
@@ -39644,6 +39476,39 @@
       "metadataSource": "catalog/models.curation.json#gpt-5.6-terra",
       "metadataPreserved": true
     },
+    "gpt-6-astra": {
+      "id": "gpt-6-astra",
+      "displayName": "GPT-6 Astra",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "reasoning",
+      "contextWindow": 1050000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": false,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 3, 2026",
+      "retiredOn": "2026-11-29",
+      "replacedBy": "gpt-6.2-astra",
+      "metadataSource": "catalog/models.curation.json#gpt-6-astra",
+      "metadataPreserved": true
+    },
     "gpt-6.1-sol": {
       "id": "gpt-6.1-sol",
       "displayName": "GPT-6.1 Sol",
@@ -40467,13 +40332,13 @@
       "canonicalFamily": "gpt-frontier",
       "tier": "frontier",
       "lifecyclePolicy": "stable",
-      "activeModelKey": "gpt-6-astra",
-      "activeGeneration": "6",
+      "activeModelKey": "gpt-6.2-astra",
+      "activeGeneration": "6.2",
       "activeLifecycle": "stable",
-      "previousModelKey": "gpt-5.6-sol",
+      "previousModelKey": "gpt-6-astra",
       "fallbackChain": [],
-      "promotedAt": "2026-10-07",
-      "promotionReason": "moved on the owner's instruction of 2026-10-07; the eval gate was not run"
+      "promotedAt": "2026-11-29",
+      "promotionReason": "moved on the owner's instruction of 2026-11-29 with the eval gate refused on p95 latency: jailbreak 25953 ms against 11732 and structured-output 2518 against 1634, each over the 50% tolerance; every score, slice, completeness and cost finding held and both models scored 1.000 on all fifteen suites"
     },
     "openai/gpt-balanced": {
       "provider": "openai",
@@ -41271,7 +41136,7 @@
           "description": "Shared general premium route. Model and provider are selected by the canonical registry."
         },
         "flagship_general": {
-          "modelKey": "gpt-6-astra",
+          "modelKey": "gpt-6.2-astra",
           "label": "Flagship General",
           "description": "Shared flagship general route. Model and provider are selected by the canonical registry."
         },
@@ -41281,7 +41146,7 @@
           "description": "Shared coding fast route. Model and provider are selected by the canonical registry."
         },
         "coding_premium": {
-          "modelKey": "gpt-6-astra",
+          "modelKey": "gpt-6.2-astra",
           "label": "Coding Premium",
           "description": "Shared coding premium route. Model and provider are selected by the canonical registry."
         },
@@ -41461,7 +41326,7 @@
           "description": "Shared flagship coding pro plus route. Model and provider are selected by the canonical registry."
         },
         "flagship_general_pro_plus": {
-          "modelKey": "gpt-6-astra",
+          "modelKey": "gpt-6.2-astra",
           "label": "Flagship General Pro Plus",
           "description": "Shared flagship general pro plus route. Model and provider are selected by the canonical registry."
         },
@@ -41490,7 +41355,7 @@
         "glm-5.3",
         "kimi-k3"
       ],
-      "flagship_additions": ["gpt-6-astra", "claude-fable-5-1", "claude-opus-5-5", "grok-4.7"]
+      "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-1", "claude-opus-5-5", "grok-4.7"]
     },
     "release": { "policyVersion": 60 }
   }
