@@ -36,6 +36,7 @@ its date; a later record or the code can supersede it):
 - `2026-11-10-founder-decisions.md`
 - `2026-11-27-founder-decisions.md`
 - `2026-11-28-founder-decisions.md`
+- `2026-11-28-basic-price-8-usd.md`
 - `2026-11-28-recorded-founder-instructions.md`
 - `wire-or-cut.md`
 
