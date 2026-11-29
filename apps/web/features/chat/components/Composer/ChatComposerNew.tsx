@@ -147,6 +147,7 @@ import {
   selectDeferredUnsentDraft,
   selectParkedSends,
   firstParkedSend,
+  type ComposerImageSettings,
   type ComposerToggleState,
 } from '@shared/stores/web-chat-store';
 import { useModelStore } from '@shared/stores/model-store';
@@ -259,7 +260,8 @@ import {
 } from '@/features/chat/utils/agiwork-plan';
 import {
   getImageAspectOptionsForModel,
-  IMAGE_MODEL_DEFAULT,
+  IMAGE_MODEL_AUTOMATIC,
+  IMAGE_MODEL_AUTOMATIC_LABEL,
   IMAGE_MODELS,
   IMAGE_STYLE_PRESETS,
   isImageAspectRatioSupported,
@@ -360,6 +362,12 @@ const WORK_BAR_ITEM_ACTIVE_CLASS = 'text-foreground';
 const WORK_BAR_GLYPH_CLASS = 'h-4 w-4 shrink-0';
 const MISTAKES_REMINDER = 'AGI can make mistakes';
 const MEDIA_MODEL_MENU_CLASS = `${MODEL_MENU_WIDTH_CLASS} p-1`;
+const DEFAULT_IMAGE_COMPOSER_SETTINGS: ComposerImageSettings = Object.freeze({
+  modelId: IMAGE_MODEL_AUTOMATIC,
+  explicitModelId: IMAGE_MODEL_AUTOMATIC,
+  aspectRatio: 'auto',
+  transparent: false,
+});
 const MEDIA_MODEL_NAME_CLASS = 'block break-words';
 
 // One shared empty array for "this conversation has no disabled connectors",
@@ -1219,8 +1227,30 @@ const ChatComposerNewComponent = ({
   const canUseWorkingDirectory = useCapability('canUseWorkingDirectory');
 
   // Image generation mode state (imageMode itself is per-conversation, above)
-  const [imageAspectRatio, setImageAspectRatio] = useState<ImageAspectRatio>('auto');
-  const [imageModelId, setImageModelId] = useState<string>(IMAGE_MODEL_DEFAULT);
+  const imageSettings = composerToggles.imageSettings ?? DEFAULT_IMAGE_COMPOSER_SETTINGS;
+  const updateImageSettings = useCallback(
+    (patch: (current: ComposerImageSettings) => Partial<ComposerImageSettings>) => {
+      const current =
+        useChatStore.getState().composerTogglesByConversation[toggleBucketKey]?.imageSettings ??
+        DEFAULT_IMAGE_COMPOSER_SETTINGS;
+      setComposerToggles({ imageSettings: { ...current, ...patch(current) } });
+    },
+    [setComposerToggles, toggleBucketKey],
+  );
+  const imageAspectRatio: ImageAspectRatio = imageSettings.aspectRatio;
+  const setImageAspectRatio = useCallback(
+    (aspectRatio: ImageAspectRatio) => updateImageSettings(() => ({ aspectRatio })),
+    [updateImageSettings],
+  );
+  const imageModelId = imageSettings.modelId;
+  const setImageModelId = useCallback(
+    (modelId: string) => updateImageSettings(() => ({ modelId })),
+    [updateImageSettings],
+  );
+  const setExplicitImageModel = useCallback(
+    (explicitModelId: string) => updateImageSettings(() => ({ explicitModelId })),
+    [updateImageSettings],
+  );
   const [videoModelId, setVideoModelId] = useState<string>(VIDEO_MODEL_DEFAULT);
   const [videoInputKind, setVideoInputKind] = useState<VideoInputKind>('first_frame');
   const [showVideoInputMenu, setShowVideoInputMenu] = useState(false);
@@ -1235,7 +1265,14 @@ const ChatComposerNewComponent = ({
   const [imageOperation, setImageOperation] = useState<ImageEditOperation>('edit');
   const [showImageOperationMenu, setShowImageOperationMenu] = useState(false);
   const [maskDialogFile, setMaskDialogFile] = useState<File | null>(null);
-  const [imageTransparentBackground, setImageTransparentBackground] = useState(false);
+  const imageTransparentBackground = imageSettings.transparent;
+  const setImageTransparentBackground = useCallback(
+    (next: boolean | ((current: boolean) => boolean)) =>
+      updateImageSettings((current) => ({
+        transparent: typeof next === 'function' ? next(current.transparent) : next,
+      })),
+    [updateImageSettings],
+  );
   const [showCompatibleModels, setShowCompatibleModels] = useState(false);
   const {
     status: mediaAvailabilityStatus,
@@ -1347,12 +1384,17 @@ const ChatComposerNewComponent = ({
    * availability endpoint, so a second model on the same image API lights these
    * controls up without a line changing here.
    */
-  const imageModelSupportsEdit =
-    !selectedImageIsPromotional && mediaAdmissionFor(imageModelId)?.supports_edit === true;
   const editCapableImageModel = selectEditCapableImageModel(
     availableImageModels,
     mediaAdmissionFor,
   );
+  const paidImageModelAvailable = availableImageModels.some(
+    (model) => model.source !== 'promotional',
+  );
+  const imageModelSupportsEdit =
+    imageModelId === IMAGE_MODEL_AUTOMATIC
+      ? editCapableImageModel !== undefined
+      : !selectedImageIsPromotional && mediaAdmissionFor(imageModelId)?.supports_edit === true;
   const imageSourceFile = imageMode ? attachments[0] : undefined;
   const imageMaskFile = imageMode ? attachments[1] : undefined;
   const imageOperationOptions = useMemo(
@@ -1425,13 +1467,42 @@ const ChatComposerNewComponent = ({
   // Catalog entries are candidates, not proof of this deployment's keys and
   // durable storage. Once the server handshake resolves, keep each selection
   // on an admitted model or an honest empty state.
+  // A pick that is briefly missing from the list (availability refetching
+  // around a send) comes back when it reappears; only a pick the account can no
+  // longer run falls back, and it falls back to Automatic, not the first model.
   useEffect(() => {
     if (!mediaModelsSettled) return;
-    if (!availableImageModels.some((model) => model.id === imageModelId)) {
-      setImageModelId(availableImageModels[0]?.id ?? '');
+    const wanted = imageSettings.explicitModelId;
+    const wantedAvailable =
+      wanted === IMAGE_MODEL_AUTOMATIC
+        ? paidImageModelAvailable
+        : availableImageModels.some((model) => model.id === wanted);
+    if (wantedAvailable && imageModelId !== wanted) {
+      setImageModelId(wanted);
+      return;
+    }
+    // Automatic is the server's choice among paid models; with only a free
+    // promotional model on offer, that model is the one to show.
+    const fallback = paidImageModelAvailable
+      ? IMAGE_MODEL_AUTOMATIC
+      : (availableImageModels[0]?.id ?? IMAGE_MODEL_AUTOMATIC);
+    const currentAvailable =
+      imageModelId === IMAGE_MODEL_AUTOMATIC
+        ? paidImageModelAvailable
+        : availableImageModels.some((model) => model.id === imageModelId);
+    if (!currentAvailable && imageModelId !== fallback) {
+      setImageModelId(fallback);
       setImageAspectRatio('auto');
     }
-  }, [availableImageModels, imageModelId, mediaModelsSettled]);
+  }, [
+    availableImageModels,
+    imageModelId,
+    imageSettings.explicitModelId,
+    mediaModelsSettled,
+    paidImageModelAvailable,
+    setImageAspectRatio,
+    setImageModelId,
+  ]);
 
   useEffect(() => {
     if (!mediaModelsSettled || !pendingImageSettings) return;
@@ -1445,6 +1516,7 @@ const ChatComposerNewComponent = ({
         (candidate) => candidate.id === requested && candidate.source !== 'promotional',
       ) && mediaAdmissionFor(requested)?.supports_edit === true;
     const model = requestedCanEdit || !editCapableImageModel ? requested : editCapableImageModel.id;
+    if (model !== imageModelId) setExplicitImageModel(model);
     setImageModelId(model);
     setImageAspectRatio(
       aspectRatio &&
@@ -3716,8 +3788,9 @@ const ChatComposerNewComponent = ({
         }
         if (
           !mediaModelsReady ||
-          !imageModelId ||
-          mediaAdmissionFor(imageModelId)?.state !== 'enabled'
+          (imageModelId === IMAGE_MODEL_AUTOMATIC
+            ? !paidImageModelAvailable
+            : mediaAdmissionFor(imageModelId)?.state !== 'enabled')
         ) {
           setLocalNotice(
             mediaAvailabilityStatus === 'error'
@@ -4737,7 +4810,9 @@ const ChatComposerNewComponent = ({
   const selectedMediaModelUnavailable =
     (imageMode &&
       !selectedImageIsPromotional &&
-      mediaAdmissionFor(imageModelId)?.state !== 'enabled') ||
+      (imageModelId === IMAGE_MODEL_AUTOMATIC
+        ? !paidImageModelAvailable
+        : mediaAdmissionFor(imageModelId)?.state !== 'enabled')) ||
     (videoMode &&
       !selectedVideoIsPromotional &&
       mediaAdmissionFor(videoModelId)?.state !== 'enabled');
@@ -5209,7 +5284,10 @@ const ChatComposerNewComponent = ({
             {editCapableImageModel ? (
               <button
                 type="button"
-                onClick={() => setImageModelId(editCapableImageModel.id)}
+                onClick={() => {
+                  setExplicitImageModel(editCapableImageModel.id);
+                  setImageModelId(editCapableImageModel.id);
+                }}
                 className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
               >
                 {`Use ${editCapableImageModel.label}`}
@@ -6175,8 +6253,12 @@ const ChatComposerNewComponent = ({
                     aria-hidden="true"
                   />
                   <span className="max-w-[120px] truncate @max-[26rem]:max-w-[6.5rem]">
-                    {availableImageModels.find((m) => m.id === imageModelId)?.label ??
-                      (!mediaModelsSettled ? 'Checking image models…' : 'No image model available')}
+                    {imageModelId === IMAGE_MODEL_AUTOMATIC && paidImageModelAvailable
+                      ? IMAGE_MODEL_AUTOMATIC_LABEL
+                      : (availableImageModels.find((m) => m.id === imageModelId)?.label ??
+                        (!mediaModelsSettled
+                          ? 'Checking image models…'
+                          : 'No image model available'))}
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 @max-[26rem]:hidden" />
                 </button>
@@ -6188,6 +6270,42 @@ const ChatComposerNewComponent = ({
                   align="end"
                   className={MEDIA_MODEL_MENU_CLASS}
                 >
+                  {availableImageModels.some((m) => m.source !== 'promotional') && (
+                    <button
+                      type="button"
+                      aria-label={IMAGE_MODEL_AUTOMATIC_LABEL}
+                      aria-describedby="image-model-route-automatic"
+                      onClick={() => {
+                        setExplicitImageModel(IMAGE_MODEL_AUTOMATIC);
+                        setImageModelId(IMAGE_MODEL_AUTOMATIC);
+                        if (!isImageAspectRatioSupported(IMAGE_MODEL_AUTOMATIC, imageAspectRatio)) {
+                          setImageAspectRatio('auto');
+                        }
+                        setShowImageModelMenu(false);
+                      }}
+                      className={cn(
+                        'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs transition-colors',
+                        imageModelId === IMAGE_MODEL_AUTOMATIC
+                          ? 'bg-primary/10 text-primary'
+                          : 'hover:bg-muted/60',
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 text-start">
+                        <span className={MEDIA_MODEL_NAME_CLASS}>
+                          {IMAGE_MODEL_AUTOMATIC_LABEL}
+                        </span>
+                        <span
+                          id="image-model-route-automatic"
+                          className="block text-caption text-muted-foreground"
+                        >
+                          Your Settings choice
+                        </span>
+                      </span>
+                      {imageModelId === IMAGE_MODEL_AUTOMATIC && (
+                        <Check className="h-4 w-4 shrink-0 text-primary" />
+                      )}
+                    </button>
+                  )}
                   {availableImageModels.map((m, index) => (
                     <button
                       key={m.id}
@@ -6195,6 +6313,7 @@ const ChatComposerNewComponent = ({
                       aria-label={m.label}
                       aria-describedby={`image-model-route-${index}`}
                       onClick={() => {
+                        setExplicitImageModel(m.id);
                         setImageModelId(m.id);
                         if (!isImageAspectRatioSupported(m.id, imageAspectRatio)) {
                           setImageAspectRatio('auto');
@@ -6538,7 +6657,8 @@ const ChatComposerNewComponent = ({
                   onClick={() => {
                     setImageMode(false);
                     setImageAspectRatio('auto');
-                    setImageModelId(availableImageModels[0]?.id ?? '');
+                    setExplicitImageModel(IMAGE_MODEL_AUTOMATIC);
+                    setImageModelId(IMAGE_MODEL_AUTOMATIC);
                   }}
                   className="flex h-8 items-center gap-1.5 rounded-full bg-primary/15 px-2.5 text-xs font-medium text-primary ring-1 ring-primary/30 transition-all hover:bg-primary/25"
                   aria-label="Exit image generation mode"

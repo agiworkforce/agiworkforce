@@ -23,6 +23,7 @@ export type ImageJobSourceSurface = 'web' | 'mobile' | 'desktop' | 'cli' | 'chro
 export interface ImageGenerationPlan {
   aspectRatio: ManagedMediaImageAspectRatio;
   quality: string;
+  complexity?: string;
   legacySize: string;
   style?: string;
   negativePrompt?: string;
@@ -148,6 +149,7 @@ function parsePlan(value: unknown): ImageGenerationPlan {
     aspectRatio: (plan?.aspectRatio ?? '1:1') as ManagedMediaImageAspectRatio,
     quality: plan?.quality ?? 'standard',
     legacySize: plan?.legacySize ?? '1024x1024',
+    ...(plan?.complexity ? { complexity: plan.complexity } : {}),
     transparentBackground: plan?.transparentBackground === true,
     ...(plan?.style ? { style: plan.style } : {}),
     ...(plan?.negativePrompt ? { negativePrompt: plan.negativePrompt } : {}),

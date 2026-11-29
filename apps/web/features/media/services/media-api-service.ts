@@ -21,7 +21,8 @@ export interface ImageGenerationRequest {
   aspect_ratio?: ManagedMediaImageAspectRatio;
   size?: string;
   style?: string;
-  quality?: 'standard' | 'hd';
+  quality?: 'standard' | 'hd' | 'xhigh' | 'max';
+  complexity?: 'low' | 'medium' | 'high';
   n?: number;
   negative_prompt?: string;
 }
@@ -60,6 +61,8 @@ export interface VideoGenerationResponse {
   estimated_duration_secs: number;
   video_url?: string;
   error?: string;
+  /** One line when the saved video model could not run and Automatic was used. */
+  model_notice?: string;
 }
 
 export interface VideoStatusResponse {

@@ -1279,6 +1279,8 @@ export async function finalizeManagedUsageRequest(
     /** What the served route cost the company; defaults to the billed amount. */
     providerCostMicrousd?: number;
     providerCostCents?: number;
+    /** The cost the provider itself reported for this call, when its response carried one. */
+    providerReportedCostMicrousd?: number;
     usage?: Record<string, unknown>;
     attempt?: GenerationAttempt | null;
     /**
@@ -1445,6 +1447,9 @@ export async function finalizeManagedUsageRequest(
       routeId: servedRoute?.routeId ?? input.routeId ?? buildRouteId(input.provider, input.model),
       actualCostCents: ledgerCentsFromMicrousd(providerEstimatedMicrousd),
       providerEstimatedCostMicrousd: providerEstimatedMicrousd,
+      ...(input.providerReportedCostMicrousd !== undefined
+        ? { providerReportedCostMicrousd: Math.round(input.providerReportedCostMicrousd) }
+        : {}),
       customerCanonicalMicrousd: collection.collectedMicrousd,
       sourceRef: `managed_usage:${input.userId}:${input.idempotencyKey}:${input.requestHash}`,
       taskOutcome: settledTaskOutcome,

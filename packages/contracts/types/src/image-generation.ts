@@ -71,6 +71,7 @@ export interface ImageGenerationMetadata {
     sizes: readonly string[];
     quality: readonly string[];
     qualityByRequest: Readonly<Record<string, string>>;
+    complexity: readonly string[];
     background: readonly string[];
     outputFormats: readonly string[];
     maxN: number;
@@ -258,7 +259,8 @@ export function buildOpenAIImageRequestFields(
       refuse(model, path, 'frame_duration_ms is outside the documented range');
     }
     if (options.frameCount !== undefined) fields['frame_count'] = options.frameCount;
-    if (options.frameDurationMs !== undefined) fields['frame_duration_ms'] = options.frameDurationMs;
+    if (options.frameDurationMs !== undefined)
+      fields['frame_duration_ms'] = options.frameDurationMs;
   }
   if (options.partialImages !== undefined) {
     const partial = pathDeclaration.partialImages;
@@ -288,6 +290,7 @@ export function isImageRequestOffered(
     background?: string;
     outputFormat?: string;
     n?: number;
+    complexity?: string;
   },
 ): boolean {
   const offers = declaration(model).agiOffers;
@@ -296,18 +299,21 @@ export function isImageRequestOffered(
     (options.quality === undefined || offers.quality.includes(options.quality)) &&
     (options.background === undefined || offers.background.includes(options.background)) &&
     (options.outputFormat === undefined || offers.outputFormats.includes(options.outputFormat)) &&
-    (options.n === undefined || options.n <= offers.maxN)
+    (options.n === undefined || options.n <= offers.maxN) &&
+    (options.complexity === undefined || offers.complexity.includes(options.complexity))
   );
 }
 
-/** Maps a request's `standard` or `hd` to the provider's quality value. */
+/** Maps a request's quality (`standard`, `hd`, `xhigh` or `max`) to the provider's quality value. */
 export function imageQualityForRequest(
   model: ImageModelLike,
   requested: string | undefined,
 ): string {
   const offers = declaration(model).agiOffers;
   return (
-    offers.qualityByRequest[requested ?? 'standard'] ?? offers.qualityByRequest['standard'] ?? 'medium'
+    offers.qualityByRequest[requested ?? 'standard'] ??
+    offers.qualityByRequest['standard'] ??
+    'medium'
   );
 }
 
@@ -318,6 +324,31 @@ export function imageQualityForRequest(
  * null, and the caller must not send the request. `auto` or an omitted size is priced at the
  * dearest published size for that quality.
  */
+/** Token counts an Image API response reports in `usage`. */
+export interface OpenAIImageUsage {
+  inputTextTokens: number;
+  inputImageTokens: number;
+  outputTokens: number;
+}
+
+/**
+ * What one Image API call cost, from the token counts its response reported
+ * and the model's published per-token prices. Output is priced at the image
+ * output rate, the dearer of the two the declaration publishes.
+ */
+export function openAIImageUsageCostMicrousd(
+  model: ImageModelLike,
+  usage: OpenAIImageUsage,
+): number {
+  const { pricing } = declaration(model);
+  const usd =
+    (usage.outputTokens * pricing.imageOutputPerMillion +
+      usage.inputTextTokens * pricing.textInputPerMillion +
+      usage.inputImageTokens * pricing.imageInputPerMillion) /
+    TOKENS_PER_MILLION;
+  return usd > 0 ? Math.ceil(usd * MICROUSD_PER_USD) : 0;
+}
+
 export function openAIImageProviderCostMicrousd(
   model: ImageModelLike,
   request: { quality: string; size?: string; n?: number; inputImages?: number },

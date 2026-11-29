@@ -123,7 +123,10 @@ export function catalogWithSyntheticModels<C extends JsonRecord>(
     delete copy['openRouterSlug'];
     delete copy['variantPartner'];
     delete copy['pickerRecommended'];
-    copy['capabilities'] = { ...asRecord(copy['capabilities'], 'capabilities'), tools: spec.toolCalling };
+    copy['capabilities'] = {
+      ...asRecord(copy['capabilities'], 'capabilities'),
+      tools: spec.toolCalling,
+    };
     models[spec.id] = copy;
   }
   return next;

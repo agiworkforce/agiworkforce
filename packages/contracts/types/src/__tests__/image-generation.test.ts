@@ -220,9 +220,17 @@ describe('the Image API request for each path', () => {
 
   it('offers only what its cost is bounded for, a subset of what the provider documents', () => {
     expect(isImageRequestOffered(model, { size: '1024x1024', quality: 'high', n: 4 })).toBe(true);
-    for (const outside of [
+    for (const inside of [
       { quality: 'xhigh' },
-      { quality: 'max' },
+      { quality: 'max', size: '1536x1024' },
+      { complexity: 'low' },
+      { complexity: 'high' },
+    ]) {
+      expect(isImageRequestOffered(model, inside)).toBe(true);
+    }
+    for (const outside of [
+      { quality: 'auto' },
+      { complexity: 'extreme' },
       { size: '1536x864' },
       { outputFormat: 'svg' },
       { outputFormat: 'gif' },
@@ -231,6 +239,8 @@ describe('the Image API request for each path', () => {
       expect(isImageRequestOffered(model, outside)).toBe(false);
     }
     expect(imageQualityForRequest(model, 'hd')).toBe('high');
+    expect(imageQualityForRequest(model, 'xhigh')).toBe('xhigh');
+    expect(imageQualityForRequest(model, 'max')).toBe('max');
     expect(imageQualityForRequest(model, 'standard')).toBe('medium');
     expect(imageQualityForRequest(model, undefined)).toBe('medium');
   });
@@ -242,6 +252,8 @@ describe('the provider cost of one request', () => {
     low: { '1024x1024': 823, '1536x1024': 664, '1024x1536': 664 },
     medium: { '1024x1024': 1449, '1536x1024': 1132, '1024x1536': 1132 },
     high: { '1024x1024': 1756, '1536x1024': 1372, '1024x1536': 1372 },
+    xhigh: { '1024x1024': 3122, '1536x1024': 2459, '1024x1536': 2459 },
+    max: { '1024x1024': 7024, '1536x1024': 5488, '1024x1536': 5488 },
   };
 
   it('carries the output-token counts the cost calculator page shows', () => {
@@ -279,16 +291,16 @@ describe('the provider cost of one request', () => {
   });
 
   it('has no price for a combination OpenAI publishes no token count for, so it must not be sent', () => {
-    expect(openAIImageProviderCostMicrousd(model, { quality: 'xhigh' })).toBeNull();
+    expect(openAIImageProviderCostMicrousd(model, { quality: 'auto' })).toBeNull();
     expect(
-      openAIImageProviderCostMicrousd(model, { quality: 'max', size: '1024x1024' }),
+      openAIImageProviderCostMicrousd(model, { quality: 'max', size: '2048x2048' }),
     ).toBeNull();
     expect(openAIImageProviderCostMicrousd(model, { quality: 'low', size: '1536x864' })).toBeNull();
   });
 
   it('never charges a customer less than the provider cost of any offered combination', () => {
     for (const image of imageModels) {
-      for (const requested of ['standard', 'hd']) {
+      for (const requested of ['standard', 'hd', 'xhigh', 'max']) {
         for (const inputImages of [0, 1, 4]) {
           const cost = openAIImageProviderCostMicrousd(image, {
             quality: imageQualityForRequest(image, requested),
@@ -300,6 +312,17 @@ describe('the provider cost of one request', () => {
         }
       }
     }
+  });
+
+  it('holds the worst case of the dearest offered request, quality max at four images with four inputs', () => {
+    const { pricing } = model.imageGeneration;
+    const worst = openAIImageProviderCostMicrousd(model, { quality: 'max', n: 4, inputImages: 4 })!;
+    const perImage =
+      7024 * 30 +
+      pricing.inputAllowance.textTokens * 5 +
+      4 * pricing.inputAllowance.tokensPerInputImage * 8;
+    expect(worst).toBe(4 * Math.ceil(perImage));
+    expect(chargeMicrousdForProviderCost(worst)).toBeGreaterThanOrEqual(worst);
   });
 
   it('covers the published medium output of a square image, which the old flat estimate did not', () => {

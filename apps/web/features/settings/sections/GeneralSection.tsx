@@ -31,6 +31,7 @@ import {
 } from '@shared/config/llm';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
+import { MediaModelPreferenceRow } from '@/features/settings/components/MediaModelPreferenceRow';
 import {
   PreferenceSyncNotice,
   SETTINGS_SELECT_CLASS,
@@ -299,6 +300,9 @@ export function GeneralSection() {
 
           {/* Default model */}
           <DefaultModelRow />
+
+          <MediaModelPreferenceRow media="image" />
+          <MediaModelPreferenceRow media="video" />
 
           {/* Reasoning effort */}
           <ReasoningEffortRow />

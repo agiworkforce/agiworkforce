@@ -92,6 +92,54 @@ describe('the OpenAI image request, per model and per path', () => {
     },
   );
 
+  it.each(imageModels.map((model) => [model.name, model] as const))(
+    '%s: xhigh quality and complexity reach the Image API on both paths',
+    async (_name, model) => {
+      await generateImages({
+        provider: 'openai',
+        prompt: 'a lighthouse',
+        aspectRatio: '1:1',
+        quality: 'xhigh',
+        complexity: 'low',
+        n: 1,
+        catalogModel: model,
+      });
+      expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toMatchObject({
+        quality: 'xhigh',
+        complexity: 'low',
+      });
+      fetchMock
+        .mockClear()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ data: [{ b64_json: 'aW1hZ2U=' }] }), { status: 200 }),
+        );
+      await generateImages({
+        provider: 'openai',
+        prompt: 'edit it',
+        aspectRatio: '1:1',
+        quality: 'max',
+        complexity: 'medium',
+        n: 1,
+        catalogModel: model,
+        edit: {
+          operation: 'edit',
+          sourceBytes: Uint8Array.from([1]),
+          transparentBackground: false,
+        },
+      });
+      const form = fetchMock.mock.calls[0]![1].body as FormData;
+      expect(form.get('quality')).toBe('max');
+      expect(form.get('complexity')).toBe('medium');
+    },
+  );
+
+  it('prices xhigh and max above high', () => {
+    const id = imageModels[0]!.id;
+    const cost = (quality: string) => imageProviderCostMicrousd('openai', 1, quality, id, 0);
+    expect(cost('xhigh')).toBeGreaterThan(cost('hd'));
+    expect(cost('max')).toBeGreaterThan(cost('xhigh'));
+  });
+
   it('respects an explicit image model pick and uses its own id and declaration', () => {
     for (const model of imageModels) {
       expect(resolveImageCatalogModel('openai', model.id)?.id).toBe(model.id);

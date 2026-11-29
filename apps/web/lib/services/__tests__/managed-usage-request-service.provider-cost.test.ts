@@ -86,4 +86,20 @@ describe('finalizeManagedUsageRequest hands the cost ledger the exact provider c
     expect(event['providerReportedCostMicrousd']).toBeUndefined();
     expect(event['providerReportedCostCents']).toBeUndefined();
   });
+
+  it('records the cost the provider reported when the caller has one', async () => {
+    await finalizeManagedUsageRequest(
+      finalization(dbSettling(31_000), {
+        actualCostMicrousd: 31_000,
+        providerCostMicrousd: 24_890,
+        providerReportedCostMicrousd: 24_890,
+      }),
+    );
+
+    expect(recordedCostEvent()).toMatchObject({
+      providerEstimatedCostMicrousd: 24_890,
+      providerReportedCostMicrousd: 24_890,
+      customerCanonicalMicrousd: 31_000,
+    });
+  });
 });
