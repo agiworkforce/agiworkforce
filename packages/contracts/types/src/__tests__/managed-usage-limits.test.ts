@@ -84,9 +84,22 @@ describe('plan economics', () => {
     expect(free.fiveHourCredits).toBeLessThanOrEqual(free.weeklyCredits);
   });
 
+  it('leaves no plan in any catalog version financially unlimited', () => {
+    for (const version of [1, 2, 3, BILLING_PLAN_CATALOG_VERSION]) {
+      for (const limit of Object.values(managedUsageLimitsForCatalogVersion(version))) {
+        expect(limit.unlimited).toBe(false);
+        expect(Number.isFinite(limit.monthlyCredits)).toBe(true);
+      }
+    }
+  });
+
+  it('gives an Enterprise member the Team Premium seat allowance until a contract default is approved', () => {
+    expect(MANAGED_USAGE_LIMITS.enterprise).toEqual(MANAGED_USAGE_LIMITS.team_premium);
+    expect(MANAGED_USAGE_LIMITS.enterprise.monthlyCredits).toBeGreaterThan(0);
+  });
+
   it('keeps each plan window no larger than the one that contains it', () => {
     for (const limit of Object.values(MANAGED_USAGE_LIMITS)) {
-      if (limit.unlimited) continue;
       if (limit.fiveHourCredits !== null)
         expect(limit.fiveHourCredits).toBeLessThanOrEqual(limit.weeklyCredits);
       expect(limit.weeklyCredits).toBeLessThanOrEqual(limit.monthlyCredits);
