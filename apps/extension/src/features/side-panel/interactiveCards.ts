@@ -126,6 +126,19 @@ export function buildItineraryCard(
   if (body.summary) {
     section.appendChild(el('div', { class: 'sp-interactive-card__text' }, body.summary));
   }
+  // A plan drawn without a places provider: every stop is a name the model gave, none was looked up.
+  if (
+    body.places.length > 0 &&
+    body.places.every((place) => place.status === 'unresolved' && place.reason === 'not_looked_up')
+  ) {
+    section.appendChild(
+      el(
+        'div',
+        { class: 'sp-interactive-card__meta', 'data-itinerary-not-checked': '' },
+        t('spItineraryNotChecked'),
+      ),
+    );
+  }
 
   const pinsByPlace = new Map<number, number[]>();
   for (const stop of body.stops) {

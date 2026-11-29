@@ -71,6 +71,32 @@ describe('ItineraryCard', () => {
     expect(screen.queryByTestId('itinerary-route')).not.toBeInTheDocument();
   });
 
+  it('says once, in one line, that the stops were not checked against live place data', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+    render(<ItineraryCard body={PLAN} />);
+
+    const notice = screen.getByTestId('itinerary-not-checked');
+    expect(notice).toHaveTextContent('Stops not checked against live place data.');
+    expect(notice.textContent).not.toContain('\n');
+    expect(screen.getAllByText(/not checked/i)).toHaveLength(1);
+  });
+
+  it('says nothing about checking when a provider was asked, even if it found nothing', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
+    render(
+      <ItineraryCard
+        body={{
+          ...PLAN,
+          places: PLAN.places.map((place) =>
+            place.status === 'unresolved' ? { ...place, reason: 'no_match' as const } : place,
+          ),
+        }}
+      />,
+    );
+
+    expect(screen.queryByTestId('itinerary-not-checked')).not.toBeInTheDocument();
+  });
+
   it('still flags a stop the provider could not find', () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => undefined)));
     render(

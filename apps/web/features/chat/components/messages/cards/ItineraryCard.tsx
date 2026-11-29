@@ -23,6 +23,7 @@ import { mapTileStyle, useMapTileConfig } from './map/mapTileConfig';
 const ITINERARY_MAP_HEIGHT_PX = 280;
 const ITINERARY_MAP_UNAVAILABLE_MESSAGE =
   'The map could not be loaded. The stops are listed below.';
+const STOPS_NOT_CHECKED = 'Stops not checked against live place data.';
 const PLACE_NOT_FOUND = 'Not found on the map';
 const PLACE_LOOKUP_FAILED = 'Could not be looked up';
 const NEW_TAB_HINT = '(opens in a new tab)';
@@ -47,6 +48,14 @@ function unresolvedLabel(place: PlaceIdentity | undefined): string | null {
     : notice === 'not_found'
       ? PLACE_NOT_FOUND
       : null;
+}
+
+/** A plan drawn without a places provider: every stop is a name the model gave, none was looked up. */
+function noStopWasLookedUp(places: readonly PlaceIdentity[]): boolean {
+  return (
+    places.length > 0 &&
+    places.every((place) => place.status === 'unresolved' && place.reason === 'not_looked_up')
+  );
 }
 
 function routeUnavailableMessage(route: ItineraryRoute): string | null {
@@ -173,6 +182,14 @@ export function ItineraryCard({ body }: ItineraryCardProps) {
         <p className="mt-0.5 text-xs text-[color:var(--chat-text-muted)]">{body.region.label}</p>
         {body.summary ? (
           <p className="mt-2 text-sm text-[color:var(--chat-text-secondary)]">{body.summary}</p>
+        ) : null}
+        {noStopWasLookedUp(body.places) ? (
+          <p
+            data-testid="itinerary-not-checked"
+            className="mt-2 text-sm text-[color:var(--chat-text-secondary)]"
+          >
+            {STOPS_NOT_CHECKED}
+          </p>
         ) : null}
       </div>
 
