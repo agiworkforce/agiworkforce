@@ -44,10 +44,16 @@ export function isAnswerUiTool(name: string): boolean {
 
 const TOOL_DESCRIPTION = [
   'Show part of your answer as interactive UI inside the chat, built from blocks: cards, columns, tables, charts, checklists, choices, sliders, inputs, live readouts, expandable sections, image galleries, maps, callouts, buttons, status lists, numbered steps, key-value panels, copy-ready text, follow-up suggestions, file items and transcripts.',
-  'Use it only when the answer is easier to use than to read: options compared side by side (columns of cards, or a table), numbers the user will want to explore (sliders with a readout or chart), steps to tick off (checklist), places (map), or when the user asks to see UI, a dashboard, a calculator or a tool.',
-  'Do not use it for short factual answers, definitions, explanations, advice, code, or writing; plain text is better there and most answers need no UI.',
-  'Call it once per reply with everything in one call. Write at most one short sentence before it. It renders below your text, so do not repeat what it shows.',
-  'Every control needs a short id (letters, digits, underscores). Readouts, button messages and copy text are templates: {id} inserts that control\'s current value, and {= expression} computes with + - * / ( ) over slider and number ids, such as "Left each month: ${= income - rent - food}". A chart value may be a formula string such as "=rent" so the chart follows a slider.',
+  'Use it whenever one of these fits, without being asked:',
+  'a rate, growth, loan, savings or projection calculation gets a keyvalue card of the key figures plus a chart of the value over time, and sliders with a readout when the user is likely to vary the inputs (a "what if" or a follow-up that changes a number): one slider for every input they could vary (amount, rate, term, regular deposit), not only the one just mentioned, each starting at the value your text uses;',
+  'a multi-day plan or trip gets a checklist and a budget readout;',
+  'choosing between options gets cards in columns;',
+  'a process the user will carry out gets numbered steps;',
+  'places get a map; a request for UI, a dashboard, a calculator or a tool gets one.',
+  'A single fact, a definition, a short explanation, code or writing gets no UI.',
+  'Write your full answer in text as usual: it must read complete on its own, because some apps show only the text. The UI renders below your text and adds what text cannot (the chart, the controls, the boxes to tick), so do not paste its rows again as a table or list, or draw the same chart in the text. Call it once per reply with everything in one call.',
+  'Every control needs a short id (letters, digits, underscores). Readouts, button messages and copy text are templates: {id} inserts that control\'s current value, and {= expression} computes with + - * / ^ ( ) over slider and number ids, such as "Left each month: ${= income - rent - food}". A chart value may be a formula string such as "=rent" so the chart follows a slider. A figure that follows a slider belongs in a readout, not a keyvalue row.',
+  'For compound growth with sliders principal, rate (percent), years and monthly (deposit at each month end), the balance is "${= principal * (1 + rate / 100 / 12) ^ (12 * years) + monthly * ((1 + rate / 100 / 12) ^ (12 * years) - 1) / (rate / 100 / 12)}"; give rate a minimum above 0. Money after a currency sign shows cents, rounded half up; round the figures in your text the same way so both agree.',
   "A send button posts its message template, with the current values, as the user's next message, so word it as the user would; a suggestions block sends the chosen item the same way.",
   'A text block is chat markdown: fenced code (bash, diff, json, sql and others), math, and ```email or ```writing drafts render as their own components inside it. A card with text and buttons is an action panel. A files block lists only files that have an https url; a file you write is attached by the file tool, never listed here.',
 ].join(' ');
@@ -1532,10 +1538,12 @@ function escapeRegExp(value: string): string {
 }
 
 function rewriteNames(
-  source: string,
+  written: string,
   builder: Builder,
   controls: ReadonlyMap<string, AnswerUiControlBlock>,
 ): string {
+  // Models trained on code write powers as **; the formula language spells it ^.
+  const source = written.replace(/\*\*/g, '^');
   const resolveId = controlResolver(builder, controls);
   const whole = resolveId(source.trim());
   if (whole) return whole;
@@ -1560,25 +1568,33 @@ function repairTemplate(
 ): string | undefined {
   const resolveId = controlResolver(builder, controls);
   let broken = false;
+  let unparsedFormula = false;
+  let keptSlots = 0;
   const repaired = template.replace(TEMPLATE_SLOT, (whole, computed: string, inner: string) => {
     if (computed === '=') {
       const rewritten = rewriteNames(inner, builder, controls);
       const expression = parseAnswerUiExpression(rewritten);
       if (!expression || !collectRefs(rewritten).every((id) => controls.has(id))) {
         broken = true;
+        if (!expression) unparsedFormula = true;
         return '';
       }
+      keptSlots += 1;
       return `{= ${rewritten}}`;
     }
     const id = resolveId(inner);
-    if (id) return `{${id}}`;
+    if (id) {
+      keptSlots += 1;
+      return `{${id}}`;
+    }
     if (/^[\w\s-]+$/.test(inner) && /[a-z]/i.test(inner)) {
       const rewritten = rewriteNames(inner, builder, controls);
       if (
-        /[-+*/]/.test(rewritten) &&
+        /[-+*/^]/.test(rewritten) &&
         parseAnswerUiExpression(rewritten) &&
         collectRefs(rewritten).every((ref) => controls.has(ref))
       ) {
+        keptSlots += 1;
         return `{= ${rewritten}}`;
       }
       broken = true;
@@ -1586,7 +1602,16 @@ function repairTemplate(
     }
     return whole;
   });
-  if (broken) builder.notes.push('Removed template slots that named no control.');
+  if (unparsedFormula) {
+    builder.notes.push(
+      'Removed a formula that used something other than numbers, control ids and + - * / ^ ( ); give that figure in text.',
+    );
+  } else if (broken) {
+    builder.notes.push('Removed template slots that named no control.');
+  }
+  // A template whose every slot was removed has lost the figure it existed to show; a lone "$" or
+  // "Total:" must not render as if it were the answer.
+  if (broken && keptSlots === 0) return undefined;
   const withoutDoubledUnits = [...controls.values()].reduce((current, control) => {
     if (control.type !== 'slider' || control.unitPosition !== 'prefix' || !control.unit)
       return current;
@@ -1953,7 +1978,7 @@ export function executeAnswerUiTool(
           `The last ${droppedForSize} block(s) did not fit and were left out; cover them in text if they matter.`,
         ]
       : []),
-    'Do not call this tool again in this reply and do not repeat what the UI shows. Add at most a sentence or two that the UI does not already say.',
+    'Do not call this tool again in this reply. If your text does not yet answer the question on its own, finish it, using the same figures the UI shows; do not paste the UI rows again as a table or list, or draw the same chart in the text.',
   ].join('\n');
   return { ok: true, content, card };
 }

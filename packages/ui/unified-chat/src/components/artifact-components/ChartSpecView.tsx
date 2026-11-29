@@ -40,6 +40,7 @@ export interface ChartSpecViewProps {
   fallback: React.ReactNode;
   loadingLabel: string;
   resetKey: string;
+  formatValue?: (value: number) => string;
 }
 
 export function ChartSpecView({
@@ -48,6 +49,7 @@ export function ChartSpecView({
   fallback,
   loadingLabel,
   resetKey,
+  formatValue,
 }: ChartSpecViewProps) {
   const mode = useDocumentTheme();
   const reducedMotion = useReducedMotion();
@@ -76,7 +78,13 @@ export function ChartSpecView({
               </div>
             }
           >
-            <ChartCanvas spec={spec} palette={palette} chrome={chrome} animate={!reducedMotion} />
+            <ChartCanvas
+              spec={spec}
+              palette={palette}
+              chrome={chrome}
+              animate={!reducedMotion}
+              formatValue={formatValue}
+            />
           </Suspense>
         </ChartErrorBoundary>
       </div>

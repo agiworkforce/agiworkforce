@@ -533,3 +533,58 @@ describe('AnswerUiCard actions', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 });
+
+describe('answer UI layout in a narrow chat column', () => {
+  const card = (id: string, price: string): AnswerUiBlock => ({
+    type: 'card',
+    id,
+    title: id,
+    blocks: [{ type: 'keyvalue', id: `${id}_kv`, items: [{ label: 'Price', value: price }] }],
+  });
+
+  it('sizes columns of cards to the card width, not the window', () => {
+    renderCard([
+      {
+        type: 'columns',
+        id: 'pick',
+        blocks: [card('iPad', '$599'), card('MacBook', '$999'), card('Laptop', '$1,099')],
+      },
+    ]);
+    expect(screen.getByTestId('interactive-card-answer-ui')).toHaveClass('@container');
+    const columns = screen.getByTestId('answer-ui-columns');
+    expect(columns).toHaveClass('@xl:grid-cols-3');
+    expect(columns.className).not.toMatch(/(^|\s)(sm|md|lg):grid-cols/);
+    for (const cell of Array.from(columns.children)) expect(cell).toHaveClass('@container');
+  });
+
+  it('lays key figures out by the width of their own card and aligns their digits', () => {
+    renderCard([card('Summary', '$9,096.98')]);
+    const list = within(screen.getByTestId('answer-ui-keyvalue')).getByRole('term').parentElement!
+      .parentElement!;
+    expect(list.tagName).toBe('DL');
+    expect(list.className).toMatch(/@sm:grid-cols-/);
+    expect(list.className).not.toMatch(/(^|\s)sm:grid-cols-/);
+    expect(screen.getByText('$9,096.98')).toHaveClass('tabular-nums');
+  });
+});
+
+describe('answer UI money', () => {
+  it('shows cents on a money slider and on a computed amount after a currency sign', () => {
+    renderCard([
+      {
+        type: 'slider',
+        id: 'deposit',
+        label: 'Deposit',
+        min: 0,
+        max: 10000,
+        step: 0.5,
+        value: 5000.5,
+        unit: '$',
+        unitPosition: 'prefix',
+      },
+      { type: 'readout', id: 'twice', label: 'Twice', value: '${= deposit * 2 + 0.25}' },
+    ]);
+    expect(screen.getByTestId('answer-ui-slider-value')).toHaveTextContent('$5,000.50');
+    expect(screen.getByTestId('answer-ui-stat')).toHaveTextContent('$10,001.25');
+  });
+});

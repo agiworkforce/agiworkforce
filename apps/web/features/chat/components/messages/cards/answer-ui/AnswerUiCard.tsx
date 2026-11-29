@@ -593,7 +593,7 @@ function KeyValue({ block, scope }: { block: AnswerUiKeyValueBlock; scope: Block
       <ListTitle id={titleId} title={block.title} />
       <dl
         className={cn(
-          'grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+          'grid min-w-0 grid-cols-1 gap-x-6 gap-y-2 @sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
           block.title && 'mt-2',
         )}
       >
@@ -602,7 +602,7 @@ function KeyValue({ block, scope }: { block: AnswerUiKeyValueBlock; scope: Block
             <dt className="break-words text-sm text-[color:var(--chat-text-secondary)]">
               {item.label}
             </dt>
-            <dd className="break-words text-sm font-medium text-[color:var(--chat-text-primary)]">
+            <dd className="break-words text-sm font-medium tabular-nums text-[color:var(--chat-text-primary)]">
               {item.value || '-'}
             </dd>
           </div>
@@ -793,10 +793,13 @@ function Transcript({ block, scope }: { block: AnswerUiTranscriptBlock; scope: B
   );
 }
 
+// Container breakpoints, not viewport ones: the chat column narrows when the sidebar or the
+// artifact panel is open, and a card nested in a column is narrower still. The widest column is
+// max-w-3xl less its gutters, so four across must fit under 48rem.
 function columnsClass(count: number): string {
-  if (count >= 4) return 'sm:grid-cols-2 lg:grid-cols-4';
-  if (count === 3) return 'sm:grid-cols-3';
-  return 'sm:grid-cols-2';
+  if (count >= 4) return '@md:grid-cols-2 @2xl:grid-cols-4';
+  if (count === 3) return '@xl:grid-cols-3';
+  return '@md:grid-cols-2';
 }
 
 function GalleryImage({
@@ -982,7 +985,7 @@ function Block({ block, scope }: { block: AnswerUiBlock; scope: BlockScope }) {
           className={cn('grid min-w-0 gap-3', columnsClass(block.blocks.length))}
         >
           {block.blocks.map((child) => (
-            <div key={child.id} className="flex min-w-0 flex-col">
+            <div key={child.id} className="@container flex min-w-0 flex-col">
               <Block block={child} scope={scope} />
             </div>
           ))}
@@ -1215,7 +1218,7 @@ export function AnswerUiCard({ body, label, ctx, groupNumberInputs = false }: An
     <section
       aria-label={label}
       data-testid="interactive-card-answer-ui"
-      className="my-3 flex min-w-0 flex-col gap-4"
+      className="@container my-3 flex min-w-0 flex-col gap-4"
     >
       {body.title ? (
         <h3 className="break-words text-lg font-semibold text-[color:var(--chat-text-primary)]">
