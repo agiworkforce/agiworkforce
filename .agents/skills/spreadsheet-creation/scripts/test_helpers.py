@@ -397,6 +397,98 @@ class BuilderRuleTests(unittest.TestCase):
         self.assertTrue(load_workbook(path).calculation.fullCalcOnLoad)
 
 
+def coffee_shop_book(kind):
+    """The shape of a monthly budget: inputs typed in, a summary sheet of formulas, one chart."""
+    book = helpers.Book()
+    inputs, summary = book.sheet("Inputs"), book.sheet("Summary")
+    revenue = [21900, 21150, 25700, 26900, 28500, 30400, 31800, 30800, 27800, 29000, 31500, 36100]
+    expenses = [23500, 22980, 24100, 24800, 25200, 26100, 26900, 27300, 26400, 26800, 27900, 29400]
+    book.header(inputs, ["Month", "Revenue", "Expenses"])
+    book.header(summary, ["Month", "Revenue", "Expenses"])
+    for index, (earned, spent) in enumerate(zip(revenue, expenses)):
+        row = index + 2
+        book.put(inputs, f"A{row}", f"M{index + 1}")
+        book.put(inputs, f"B{row}", earned, role="input")
+        book.put(inputs, f"C{row}", spent, role="input")
+        book.put(summary, f"A{row}", f"M{index + 1}")
+        book.put(summary, f"B{row}", f"=Inputs!B{row}", fmt=helpers.FMT_INTEGER, expect=earned)
+        book.put(summary, f"C{row}", f"=Inputs!C{row}", fmt=helpers.FMT_INTEGER, expect=spent)
+    book.chart(summary, kind, "Revenue vs expenses", "B1:C13", "A2:A13", "F2")
+    return book
+
+
+def chart_xml(path):
+    with zipfile.ZipFile(path) as archive:
+        return archive.read("xl/charts/chart1.xml").decode("utf-8")
+
+
+def value_axis(xml):
+    return xml[xml.index("<valAx>") : xml.index("</valAx>")]
+
+
+class ChartAxisTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+
+    def fitted(self, kind):
+        book = coffee_shop_book(kind)
+        build, manifest = Path(self.directory.name) / "build.xlsx", Path(self.directory.name) / "manifest.json"
+        book.save(build, manifest)
+        values = recalc.manifest_values(manifest)
+        final = Path(self.directory.name) / "final.xlsx"
+        recalc.embed_values(build, values, final)
+        return final, values
+
+    def test_a_line_chart_of_formula_cells_starts_below_its_lowest_point(self):
+        final, values = self.fitted("line")
+        self.assertNotIn("<min ", chart_xml(final))
+        self.assertEqual(recalc.fit_trend_axes(final, values), 1)
+        axis = value_axis(chart_xml(final))
+        self.assertIn('<min val="18000"/>', axis)
+        self.assertEqual(chart_xml(final).count("<min "), 1)
+        self.assertEqual(recalc.fit_trend_axes(final, values), 0)
+        self.assertTrue(load_workbook(final)["Summary"]._charts)
+        self.assertTrue(inspect_xlsx.inspect(final, Path(self.directory.name) / "manifest.json")["ok"])
+
+    def test_a_bar_chart_keeps_its_zero_baseline(self):
+        final, values = self.fitted("bar")
+        self.assertEqual(recalc.fit_trend_axes(final, values), 0)
+        self.assertNotIn("<min ", chart_xml(final))
+
+    def test_the_recalc_command_fits_a_chart_over_typed_numbers_without_an_engine(self):
+        book = helpers.Book()
+        ws = book.sheet("Trend")
+        book.header(ws, ["Week", "Visits"])
+        book.put_rows(ws, 2, [["W1", 1180], ["W2", 1210], ["W3", 1195], ["W4", 1260]])
+        book.chart(ws, "line", "Visits", "B1:B5", "A2:A5", "D2")
+        build, final = Path(self.directory.name) / "t.xlsx", Path(self.directory.name) / "t-final.xlsx"
+        book.save(build)
+        code, report = run_main(recalc, ["--input", str(build), "--output", str(final), "--soffice", "/nonexistent/soffice"])
+        self.assertEqual((code, report), (0, {"errors": [], "formulas": 0}))
+        self.assertIn('<min val="1160"/>', value_axis(chart_xml(final)))
+
+    def test_axes_that_the_data_cross_or_touch_zero_are_left_automatic(self):
+        self.assertIsNone(recalc.trend_axis_floor([-40, 10, 30]))
+        self.assertIsNone(recalc.trend_axis_floor([0, 10, 30]))
+        self.assertIsNone(recalc.trend_axis_floor([5, 5, 5]))
+        self.assertIsNone(recalc.trend_axis_floor([40]))
+        self.assertIsNone(recalc.trend_axis_floor([5, 40]))
+        self.assertEqual(recalc.trend_axis_floor([0.89, 0.9, 0.91]), 0.885)
+
+    def test_an_explicit_minimum_is_kept(self):
+        final, values = self.fitted("line")
+        with zipfile.ZipFile(final) as archive:
+            parts = {name: archive.read(name) for name in archive.namelist()}
+        parts["xl/charts/chart1.xml"] = parts["xl/charts/chart1.xml"].replace(
+            b"<scaling><orientation", b'<scaling><min val="7"/><orientation', 1
+        )
+        with zipfile.ZipFile(final, "w") as out:
+            for name, data in parts.items():
+                out.writestr(name, data)
+        self.assertEqual(recalc.fit_trend_axes(final, values), 0)
+
+
 class CsvTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
