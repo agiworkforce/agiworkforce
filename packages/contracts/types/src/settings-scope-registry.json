@@ -55,6 +55,10 @@
     {
       "table": "organization_spend_policy",
       "why": "one platform-wide row (singleton) of operator defaults for organization spend ceilings: per-seat default and activation ceilings, overdue suspension days and alert thresholds. No account, organization, workspace or surface sets it; a contract ceiling on the organization overrides the default"
+    },
+    {
+      "table": "free_usage_controls",
+      "why": "one platform-wide row (singleton) of operator controls for the Free early-access program: cohort end, the existing-accounts cutoff and switches. No account, organization, workspace or surface sets it"
     }
   ]
 }

@@ -167,6 +167,9 @@
     "device_refresh_token_families": {
       "updatedAt": "revoked_at"
     },
+    "early_access_cohort_members": {
+      "createdAt": "enrolled_at"
+    },
     "ediscovery_exports": {
       "createdAt": "started_at"
     },
@@ -178,6 +181,9 @@
     },
     "free_daily_usage_reservations": {
       "updatedAt": "settled_at"
+    },
+    "free_usage_budget_alerts": {
+      "createdAt": "crossed_at"
     },
     "github_pr_review_attempts": {
       "createdAt": "attempted_at",
@@ -192,6 +198,9 @@
     "live_voice_admissions": {
       "createdAt": "admitted_at",
       "updatedAt": "released_at"
+    },
+    "managed_usage_plan_breaker_alerts": {
+      "createdAt": "crossed_at"
     },
     "mcp_discovery_cache": {
       "createdAt": "updated_at"
@@ -352,6 +361,55 @@
       "standIn": "updated_at",
       "why": "a single platform-wide operator policy row, seeded by its migration (0436); when it began is the migration that created it.",
       "fix": "add created_at if the policy ever gains more than the one seeded row."
+    },
+    {
+      "table": "free_usage_controls",
+      "role": "createdAt",
+      "standIn": "updated_at",
+      "why": "one platform-wide control row (singleton) seeded by 0439; it began with that migration.",
+      "fix": "add created_at if the controls ever gain more than the one seeded row."
+    },
+    {
+      "table": "free_usage_budget_lines",
+      "role": "createdAt",
+      "standIn": "updated_at",
+      "why": "operator budget lines seeded by 0440; each began with that migration or an operator insert that updated_at records.",
+      "fix": "add created_at when lines become operator-created at runtime."
+    },
+    {
+      "table": "free_usage_budget_counters",
+      "role": "createdAt",
+      "standIn": "period_start",
+      "why": "one counter per budget line and period, created on first spend in the period; period_start says which period it began in.",
+      "fix": "add created_at if a counter must say the instant it began rather than its period."
+    },
+    {
+      "table": "managed_usage_plan_breakers",
+      "role": "createdAt",
+      "standIn": "updated_at",
+      "why": "one multiples row per plan tier seeded by 0441; it began with that migration.",
+      "fix": "add created_at when breaker rows become operator-created at runtime."
+    },
+    {
+      "table": "managed_usage_plan_daily_accounts",
+      "role": "createdAt",
+      "standIn": "day",
+      "why": "one row per plan, UTC day and account that reserved that day; day is when it began.",
+      "fix": "add created_at if the first reservation instant is ever needed."
+    },
+    {
+      "table": "managed_usage_plan_daily_spend",
+      "role": "createdAt",
+      "standIn": "day",
+      "why": "one row per plan and UTC day; day is when it began.",
+      "fix": "add created_at if the first reservation instant is ever needed."
+    },
+    {
+      "table": "managed_usage_plan_breaker_holds",
+      "role": "createdAt",
+      "standIn": "day",
+      "why": "one row per running managed request, deleted when the request finishes; day is the UTC day it began.",
+      "fix": "add created_at if a hold must say the instant it began."
     }
   ],
   "shareTokenColumn": "token",
