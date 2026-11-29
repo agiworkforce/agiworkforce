@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Founder, recorded by Fable (architect)
-Last updated: 2026-10-24
+Last updated: 2026-11-29
 
 The founder's answers of 2026-09-15 to the open product, privacy, security,
 reliability, billing, connector, QA and policy questions, in the living
@@ -221,6 +221,9 @@ capabilities hidden or clearly unavailable, never presented as working.
 
 ## D-2026-09-15-18 India
 
+- Superseded as a pricing rule on 2026-11-28 by `2026-11-28-global-usd-catalog.md`:
+  India pays the global USD price, localized by Stripe. The payment-eligibility
+  questions below stay open as founder actions.
 - Decision: no fragile India-specific recurring billing to claim worldwide
   support; until Razorpay, accountant and legal questions are resolved, Max
   20x and Team are invoice or assisted-sales only or unavailable for
