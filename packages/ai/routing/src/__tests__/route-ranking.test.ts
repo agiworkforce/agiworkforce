@@ -68,6 +68,18 @@ function buildSyntheticRegistry(): RoutingRegistryView {
         lifecycle: { availability: 'live', deprecated: false },
       },
     },
+    // A managed route is admitted only at or below its model's list price,
+    // so the synthetic model carries one, equal to its default route.
+    pricing: {
+      ...base.pricing,
+      [SYNTHETIC_MODEL_KEY]: {
+        currency: 'USD',
+        unit: 'per_million_tokens',
+        inputPerMillion: BASE_INPUT_PER_MILLION,
+        outputPerMillion: BASE_OUTPUT_PER_MILLION,
+        cacheReadPerMillion: BASE_CACHE_READ_PER_MILLION,
+      },
+    },
     routes: {
       ...base.routes,
       [DEFAULT_ROUTE_ID]: {
