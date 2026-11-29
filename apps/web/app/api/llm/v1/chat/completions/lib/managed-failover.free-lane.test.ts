@@ -8,6 +8,17 @@ import {
 } from '@agiworkforce/routing';
 type ScanModule0 = typeof import('./request-processor');
 
+// These fixtures rotate synthetic candidates the registry cannot name. The hop
+// admission rules are covered on registry routes by
+// managed-failover.readmission.test.ts and on a real turn by
+// failover-policy-plumbing.test.ts.
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
@@ -25,11 +36,7 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   listAvailableManagedProviderIds: () => new Set<string>(),
 }));
 
-// Made to say yes on purpose: the point of these tests is that the free lane
-// refuses the same-model OpenRouter retry even when it is otherwise available.
-const mockCanFailoverToOpenRouter = vi.fn();
 vi.mock('@/lib/services/aggregator-routing', () => ({
-  canFailoverToOpenRouter: (...args: unknown[]) => mockCanFailoverToOpenRouter(...args),
   dispatchProviderForRoute: vi.fn(),
   isManagedOpenRouterRoute: vi.fn(() => false),
   openRouterSlugFor: vi.fn(),
@@ -163,7 +170,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockCanAccessModel.mockReturnValue(true);
   mockResolveProviderFromModel.mockReturnValue('paid-beta');
-  mockCanFailoverToOpenRouter.mockReturnValue(true);
 });
 
 describe('free-lane rotation re-enters the stage', () => {
@@ -213,10 +219,9 @@ describe('free-lane rotation re-enters the stage', () => {
 });
 
 describe('free-lane rotation never reaches paid capacity', () => {
-  it('refuses the same-model OpenRouter retry that a managed request would take', () => {
+  it('rotates inside the stage rather than onto another provider of the same model', () => {
     const attempt = makePlan(makeProcessed()).next(httpError(503));
     expect(attempt!.provider).toBe('free-alpha');
-    expect(mockCanFailoverToOpenRouter).not.toHaveBeenCalled();
   });
 
   it('ends the request rather than rotating onto the paid plan, in strict mode', () => {

@@ -2,7 +2,12 @@ import { describe, expect, it, vi, beforeEach, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NextRequest } from 'next/server';
-import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
+import {
+  getDefaultModelFor,
+  getModelMetadataById,
+  isModelLive,
+  listCanonicalModels,
+} from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule1 = typeof import('./chat-attachment-hydration');
 type ScanModule2 = typeof import('@/lib/services/managed-memory-context-service');
@@ -28,6 +33,13 @@ type ScanModule4 = typeof import('@/lib/services/managed-usage-request-service')
  */
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
+const SAME_ROUTE_MODEL = (() => {
+  const model = listCanonicalModels().find(
+    (candidate) => (candidate.transientSameRouteRetries ?? 0) > 0 && isModelLive(candidate),
+  );
+  if (!model) throw new Error('The catalog must hold a model with a same-route retry budget');
+  return model.id;
+})();
 
 const mocks = vi.hoisted(() => ({
   enforceSafety: vi.fn(),
@@ -74,7 +86,7 @@ vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) =
 
 import { CreditService } from '@/lib/services/credit-service';
 import { processRequest, type ProcessedRequest } from './request-processor';
-import { createFailoverPlan } from './managed-failover';
+import { createFailoverPlan, FIRST_PROVIDER_STEP } from './managed-failover';
 
 const POLICY_TABLE = 'organization_model_policies';
 
@@ -229,18 +241,42 @@ describe('the policy snapshot reaches managed failover from a real processed req
     expect(attempt?.processed.fallbackReason).not.toBe('openrouter_route_failover');
   });
 
-  it('still rotates onto the aggregator for an ungoverned workspace', async () => {
+  it('rotates Auto onto the next planned route its own snapshot admits', async () => {
     serveModelPolicy(null);
 
-    const processed = await run('failover-ungoverned', PRO_CHAT_MODEL);
+    const processed = await run('failover-ungoverned', 'auto');
     expect(processed.ok).toBe(true);
     if (!processed.ok) return;
+    const [next] = processed.fallbackRoutes ?? [];
+    expect(next, 'the fixture turn must carry a plan to rotate onto').toBeDefined();
 
     const controller = new AbortController();
     const attempt = planAsRouteDoes(processed, controller.signal).next(httpError(503));
 
-    expect(attempt?.provider).toBe('openrouter');
-    expect(attempt?.processed.fallbackReason).toBe('openrouter_route_failover');
+    expect(attempt).toMatchObject({ model: next?.modelKey, provider: next?.provider });
+    expect(attempt?.processed.fallbackReason).not.toBe('openrouter_route_failover');
+  });
+
+  it.each([
+    ['unpinned', false],
+    ['pinned', true],
+  ])('retries an overload on the %s route a real turn was admitted on', async (_, pinned) => {
+    serveModelPolicy(null);
+    const processed = await run(`failover-same-route-${String(pinned)}`, SAME_ROUTE_MODEL);
+    expect(processed.ok).toBe(true);
+    if (!processed.ok) return;
+    expect(processed.admittedRouteId).toBeDefined();
+    const turn = pinned ? { ...processed, pinnedRouteId: processed.admittedRouteId } : processed;
+
+    const attempt = planAsRouteDoes(turn, new AbortController().signal).next(
+      Object.assign(new Error('{"type":"overloaded_error"}'), { status: 529 }),
+      { step: FIRST_PROVIDER_STEP, sameRouteRetrySafe: true },
+    );
+
+    expect(attempt).toMatchObject({
+      model: processed.chatRequest.model,
+      provider: processed.provider,
+    });
   });
 });
 
