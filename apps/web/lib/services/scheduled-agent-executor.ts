@@ -27,7 +27,7 @@ import {
   getModelMetadataById,
   getSlotForModel,
   getTierPolicy,
-  isFlagshipRoutingSlot,
+  isFlagshipModel,
   type DomainErrorCodeValue,
 } from '@agiworkforce/types';
 import {
@@ -944,7 +944,7 @@ async function runScheduledAgent(
     }
   }
   const dispatchProvider = dispatchProviderForSelectedRoute(route);
-  const isFlagshipRoute = isFlagshipRoutingSlot(getSlotForModel(route.modelKey));
+  const isFlagshipRoute = isFlagshipModel(route.modelKey);
 
   const plan = await buildScheduledToolPlan({
     db: scope.db,
