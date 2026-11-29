@@ -89,6 +89,12 @@ const CHARGE_STEP_MICROUSD = chargeMicrousdForProviderCost(1);
 export type FreeTrialCost = {
   tokenMicrousd: number;
   toolMicrousd: number;
+  /**
+   * Provider spend of a turn that failed after the provider produced tokens:
+   * never charged to the windows, but AGI paid it, so the budget lines and the
+   * cost ledger count it.
+   */
+  absorbedMicrousd?: number;
   /** The part of `toolMicrousd` the model provider bills on the same account as the tokens. */
   serverToolMicrousd?: number;
 };
@@ -1026,6 +1032,9 @@ export async function settleFreeTrialRequest(params: {
   const toolChargedMicrousd = Math.ceil(
     freeTrialSpendMicrousd(params.reservation, { ...cost, tokenMicrousd: 0 }),
   );
+  const absorbedMicrousd = params.reservation.unmetered
+    ? 0
+    : Math.ceil(nonNegativeMicrousd(cost.absorbedMicrousd));
   // Settlement is reached from stream teardown and from a durable workflow
   // step, neither of which carries the request's connection, so the scope is
   // derived from the reservation's own owner rather than left unbound.
@@ -1076,6 +1085,7 @@ export async function settleFreeTrialRequest(params: {
            update public.free_daily_usage_reservations
            set actual_cost_microusd = $3,
                tool_cost_microusd = least($3::bigint, $8::bigint),
+               absorbed_cost_microusd = $9::bigint,
                outcome = $4,
                settled_at = now(),
                attempt_outcome = $6,
@@ -1096,6 +1106,7 @@ export async function settleFreeTrialRequest(params: {
           attemptOutcome,
           errorClass,
           toolChargedMicrousd,
+          absorbedMicrousd,
         ],
       );
       settledCostMicrousd = costMicrousd;
@@ -1126,14 +1137,17 @@ export async function settleFreeTrialRequest(params: {
     await settlePromotion(params.reservation, params);
   }
   if (settledCostMicrousd !== null && params.usage && params.provider) {
+    const delivered = params.outcome === 'completed';
     await recordFreeTurnProviderCost({
       reservation: params.reservation,
       fundingClass: settledFundingClass,
       provider: params.provider,
       model: params.model ?? null,
       usage: params.usage,
-      tokenMicrousd: params.reservation.unmetered ? 0 : nonNegativeMicrousd(cost.tokenMicrousd),
-      delivered: params.outcome === 'completed',
+      tokenMicrousd: params.reservation.unmetered
+        ? 0
+        : nonNegativeMicrousd(cost.tokenMicrousd) + absorbedMicrousd,
+      delivered: delivered && absorbedMicrousd === 0,
     });
   }
   return settledCostMicrousd;

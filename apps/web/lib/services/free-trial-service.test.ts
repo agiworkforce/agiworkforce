@@ -557,6 +557,7 @@ describe('settleFreeTrialRequest', () => {
       'completed',
       null,
       2_000,
+      0,
     ]);
     expect(JSON.parse(String(settle?.[1]?.[4]))).toEqual({
       requestId: 'request-1',
@@ -631,6 +632,7 @@ describe('settleFreeTrialRequest', () => {
       expect.any(String),
       'failed',
       null,
+      0,
       0,
     ]);
   });

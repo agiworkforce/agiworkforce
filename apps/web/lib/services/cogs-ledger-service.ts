@@ -1040,6 +1040,10 @@ export interface CogsFundingClassLine {
   providerEstimatedCostMicrousd: number;
   billedCents: number;
   customerCanonicalMicrousd: number;
+  /** As cogs_summary (0430): provider cost of undelivered rows. */
+  absorbedProviderCostCents: number;
+  absorbedProviderEstimatedCostMicrousd: number;
+  uncollectedCents: number;
   events: number;
 }
 
@@ -1059,6 +1063,9 @@ export async function summarizeCogsByFundingClass(
     provider_estimated_cost_microusd: number | string | null;
     billed_cents: number | string | null;
     customer_canonical_microusd: number | string | null;
+    absorbed_provider_cost_cents: number | string | null;
+    absorbed_provider_estimated_cost_microusd: number | string | null;
+    uncollected_cents: number | string | null;
     events: number | string | null;
   }>('select * from public.cogs_funding_class_breakdown($1, $2)', [
     periodStart.toISOString(),
@@ -1070,6 +1077,11 @@ export async function summarizeCogsByFundingClass(
     providerEstimatedCostMicrousd: numberFrom(row.provider_estimated_cost_microusd),
     billedCents: numberFrom(row.billed_cents),
     customerCanonicalMicrousd: numberFrom(row.customer_canonical_microusd),
+    absorbedProviderCostCents: numberFrom(row.absorbed_provider_cost_cents),
+    absorbedProviderEstimatedCostMicrousd: numberFrom(
+      row.absorbed_provider_estimated_cost_microusd,
+    ),
+    uncollectedCents: numberFrom(row.uncollected_cents),
     events: numberFrom(row.events),
   }));
 }

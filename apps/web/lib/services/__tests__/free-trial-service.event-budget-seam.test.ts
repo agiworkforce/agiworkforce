@@ -155,6 +155,7 @@ describe('the global event ceiling beside the metered Free windows', () => {
       'failed',
       'free_trial_token_budget_reached',
       0,
+      0,
     ]);
   });
 

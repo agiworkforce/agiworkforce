@@ -55,4 +55,7 @@ alter table public.provider_cost_events
 alter table public.provider_cost_events
   drop column funding_class;
 
+delete from public.schema_migrations
+where filename = '0442_funding_class_cogs_and_plan_breaker.sql';
+
 commit;
