@@ -20,7 +20,13 @@ import {
   normalizeModelId,
 } from '@agiworkforce/types';
 import type { ChatRequest, Effort, ThinkingConfig } from '@agiworkforce/types';
-import { getRoutePricing } from '@agiworkforce/model-registry';
+import {
+  UPSTREAM_ENDPOINT_PIN_FEATURE,
+  UPSTREAM_REGION_PIN_FEATURE,
+  getRoutePricing,
+  getRouteUpstreamPin,
+  harnessFeatureImplemented,
+} from '@agiworkforce/model-registry';
 import { normalizeProviderId } from '@/lib/services/llm-cost-calculator';
 import { openRouterFailoverSlugFor, openRouterSlugFor } from '@/lib/services/aggregator-routing';
 import type { ProcessedRequest } from './request-processor';
@@ -107,13 +113,18 @@ function splitTools(tools: unknown[] | undefined): {
   return { functionTools, rawVendorTools };
 }
 
-function dispatchRoute(modelId: string, provider: string | undefined) {
+function dispatchRouteId(modelId: string, provider: string | undefined): string | undefined {
   if (!provider) return undefined;
   const modelKey = normalizeModelId(modelId) ?? modelId;
-  return (
-    getRegistryRoute(`${provider}/${modelKey}`) ??
-    getRegistryRoute(`${normalizeProviderId(provider) ?? provider}/${modelKey}`)
-  );
+  const direct = `${provider}/${modelKey}`;
+  if (getRegistryRoute(direct)) return direct;
+  const normalized = `${normalizeProviderId(provider) ?? provider}/${modelKey}`;
+  return getRegistryRoute(normalized) ? normalized : undefined;
+}
+
+function dispatchRoute(modelId: string, provider: string | undefined) {
+  const routeId = dispatchRouteId(modelId, provider);
+  return routeId ? (getRegistryRoute(routeId) ?? undefined) : undefined;
 }
 
 function gatewayUpstreamModelId(modelId: string, provider: string | undefined): string | undefined {
@@ -170,6 +181,50 @@ function requiresZeroDataRetention(processed: ProcessedRequest, modelId: string)
   return getModelRegistryFacts(modelId)?.isRouter === true;
 }
 
+const VERCEL_GATEWAY_METADATA_OPTIONS_KEY = 'vercelGatewayProviderOptions';
+const VERCEL_GATEWAY_ROUTE_PROVIDER = 'vercel_gateway';
+
+function metadataObject(metadata: ChatRequest['metadata'], key: string): Record<string, unknown> {
+  const value = metadata?.[key];
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * A route pinned to a region is held there on the wire, with fallbacks off, so
+ * a request the gateway cannot serve in that region fails instead of running
+ * elsewhere. This is what makes the resolver's region admission true: it admits
+ * a pinned gateway route as in-region only when the harness declares the pin
+ * feature, and the pin is sent here for exactly that harness and feature.
+ */
+function applyUpstreamPin(chatRequest: ChatRequest, routeId: string, harnessId: string): void {
+  const pin = getRouteUpstreamPin(routeId);
+  if (!pin) return;
+  const feature = pin.endpoints ? UPSTREAM_ENDPOINT_PIN_FEATURE : UPSTREAM_REGION_PIN_FEATURE;
+  if (!harnessFeatureImplemented(harnessId, feature)) return;
+  const provider = routeId.slice(0, routeId.indexOf('/'));
+  if (provider === OPENROUTER_ROUTE_PROVIDER && pin.endpoints) {
+    chatRequest.metadata = {
+      ...chatRequest.metadata,
+      [OPENROUTER_METADATA_ROUTING_KEY]: {
+        ...metadataObject(chatRequest.metadata, OPENROUTER_METADATA_ROUTING_KEY),
+        order: [...pin.endpoints],
+        allowFallbacks: false,
+      },
+    };
+    return;
+  }
+  if (provider === VERCEL_GATEWAY_ROUTE_PROVIDER) {
+    chatRequest.metadata = {
+      ...chatRequest.metadata,
+      [VERCEL_GATEWAY_METADATA_OPTIONS_KEY]: {
+        ...metadataObject(chatRequest.metadata, VERCEL_GATEWAY_METADATA_OPTIONS_KEY),
+        inferenceRegion: { scope: 'zone', geoRegion: pin.region },
+        ...(pin.endpoints ? { only: [...pin.endpoints] } : {}),
+      },
+    };
+  }
+}
+
 export function toCanonicalChatRequest(processed: ProcessedRequest): ChatRequest {
   const { llmRequest } = processed;
   const { functionTools, rawVendorTools } = splitTools(llmRequest.tools);
@@ -212,6 +267,8 @@ export function toCanonicalChatRequest(processed: ProcessedRequest): ChatRequest
     const ceiling = openRouterPriceCeiling(llmRequest.model);
     if (ceiling) chatRequest.metadata = { ...chatRequest.metadata, ...ceiling };
   }
+  const routeId = dispatchRouteId(llmRequest.model, processed.provider);
+  if (routeId && harnessId) applyUpstreamPin(chatRequest, routeId, harnessId);
   return chatRequest;
 }
 

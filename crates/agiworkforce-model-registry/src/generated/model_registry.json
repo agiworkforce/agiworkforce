@@ -23097,7 +23097,8 @@
         "zeroDataRetentionOnRequest": {
           "providerSupport": "native",
           "implementation": "implemented"
-        }
+        },
+        "upstreamEndpointPin": { "providerSupport": "native", "implementation": "implemented" }
       },
       "protocol": "provider_native",
       "hostPolicy": "allowlist_only"
@@ -23122,7 +23123,9 @@
         "zeroDataRetentionOnRequest": {
           "providerSupport": "native",
           "implementation": "implemented"
-        }
+        },
+        "upstreamRegionPin": { "providerSupport": "native", "implementation": "implemented" },
+        "upstreamEndpointPin": { "providerSupport": "native", "implementation": "implemented" }
       },
       "protocol": "provider_native",
       "hostPolicy": "allowlist_only"
@@ -40650,6 +40653,11 @@
         "referenceOutputTokens": 700,
         "cachedShareOfInput": 0.8,
         "allowAboveCreditPriceRoutes": []
+      },
+      "residencyAdmission": {
+        "note": "Managed traffic for a request processed in an enforced region is served only by routes that are documented to run inference there: a route whose transport declares a fixed inferenceLocation naming the region, or a gateway route held there by its own upstreamPin. A transport that declares undocumented, a fixed location elsewhere, or a gateway route with no pin to the region is refused. A transport that declares no inferenceLocation keeps the existing residencyRegions check, because no source has been read for it yet. Implements Decision 1 of docs/decisions/2026-09-04-region-neutral-data-residency.md. Off until the route pins and transport locations are recorded.",
+        "enforcedRegions": [],
+        "exemptRoutes": []
       },
       "taskFamilies": {
         "deep_research": {

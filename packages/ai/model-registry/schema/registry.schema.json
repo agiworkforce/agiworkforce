@@ -408,6 +408,57 @@
         }
       }
     },
+    "routeUpstreamPin": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where a gateway route is held to run. The gateway is told the region (Vercel inferenceRegion) or the exact upstream endpoints (OpenRouter provider.order), always with fallbacks off, so a request it cannot serve there fails instead of running elsewhere. A gateway route is in a region only through this pin.",
+      "required": ["region", "source", "verifiedOn"],
+      "properties": {
+        "region": { "$ref": "#/definitions/nonEmptyString" },
+        "endpoints": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/nonEmptyString" }
+        },
+        "source": { "type": "string", "pattern": "^https://" },
+        "verifiedOn": { "$ref": "#/definitions/isoDate" }
+      }
+    },
+    "routeQuantization": {
+      "description": "Weight precision the upstream serves, from OpenRouter's published quantization levels (https://openrouter.ai/docs/guides/routing/provider-selection, read 2026-11-29). Absent means the precision is not declared.",
+      "enum": [
+        "int4",
+        "int8",
+        "fp4",
+        "mxfp4",
+        "nvfp4",
+        "fp6",
+        "fp8",
+        "mxfp8",
+        "fp16",
+        "bf16",
+        "fp32"
+      ]
+    },
+    "inferenceLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where this transport runs inference. fixed: every request runs in the listed regions. route_pin: a gateway whose location depends on the upstream it picks, so only a route's own upstreamPin places a request. undocumented: no published statement, which the residency check treats as outside every region.",
+      "required": ["scope", "source", "verifiedOn"],
+      "properties": {
+        "scope": { "enum": ["fixed", "route_pin", "undocumented"] },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/nonEmptyString" }
+        },
+        "source": { "type": "string", "pattern": "^https://" },
+        "verifiedOn": { "$ref": "#/definitions/isoDate" },
+        "note": { "$ref": "#/definitions/nonEmptyString" }
+      }
+    },
     "route": {
       "type": "object",
       "additionalProperties": false,
@@ -477,6 +528,12 @@
           "items": {
             "enum": ["json_object", "json_schema"]
           }
+        },
+        "upstreamPin": {
+          "$ref": "#/definitions/routeUpstreamPin"
+        },
+        "quantization": {
+          "$ref": "#/definitions/routeQuantization"
         }
       }
     },
@@ -881,6 +938,9 @@
           "items": {
             "$ref": "#/definitions/nonEmptyString"
           }
+        },
+        "inferenceLocation": {
+          "$ref": "#/definitions/inferenceLocation"
         },
         "source": {
           "$ref": "#/definitions/nonEmptyString"
@@ -1551,6 +1611,34 @@
             "type": "array",
             "items": { "type": "string", "minLength": 1 },
             "uniqueItems": true
+          }
+        },
+        "residencyAdmission": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Regions whose managed traffic may run only on routes documented to run inference there. A route is documented through its own upstreamPin, or through its transport's fixed inferenceLocation. exemptRoutes keeps named routes on today's behaviour until the owner decides them.",
+          "required": ["note", "enforcedRegions", "exemptRoutes"],
+          "properties": {
+            "note": { "$ref": "#/definitions/nonEmptyString" },
+            "enforcedRegions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/definitions/nonEmptyString" }
+            },
+            "exemptRoutes": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["routeId", "reason", "decidedOn"],
+                "properties": {
+                  "routeId": { "$ref": "#/definitions/nonEmptyString" },
+                  "reason": { "$ref": "#/definitions/nonEmptyString" },
+                  "decidedOn": { "$ref": "#/definitions/isoDate" }
+                }
+              }
+            }
           }
         },
         "managedRouteCostGuard": {
