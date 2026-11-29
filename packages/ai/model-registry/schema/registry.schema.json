@@ -412,9 +412,12 @@
       "type": "object",
       "additionalProperties": false,
       "description": "Where a gateway route is held to run. The gateway is told the region (Vercel inferenceRegion) or the exact upstream endpoints (OpenRouter provider.order), always with fallbacks off, so a request it cannot serve there fails instead of running elsewhere. A gateway route is in a region only through this pin.",
-      "required": ["region", "source", "verifiedOn"],
+      "required": ["source", "verifiedOn"],
       "properties": {
-        "region": { "$ref": "#/definitions/nonEmptyString" },
+        "region": {
+          "$ref": "#/definitions/nonEmptyString",
+          "description": "Where the pinned upstream runs. Absent only on a pin that names exact endpoints and their operatorJurisdiction (compile enforces this), such as a developer's own endpoint that publishes no region; that pin never satisfies a named region."
+        },
         "endpoints": {
           "type": "array",
           "minItems": 1,

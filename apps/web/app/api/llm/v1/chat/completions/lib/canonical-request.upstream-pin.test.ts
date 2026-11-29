@@ -13,7 +13,13 @@ type MutableRoute = {
   modelKey: string;
   provider: string;
   harnessId: string;
-  upstreamPin?: { region: string; endpoints?: string[]; source: string; verifiedOn: string };
+  upstreamPin?: {
+    region?: string;
+    endpoints?: string[];
+    operatorJurisdiction?: string;
+    source: string;
+    verifiedOn: string;
+  };
 };
 
 const routes = modelRegistry.routes as unknown as Record<string, MutableRoute>;
@@ -74,6 +80,21 @@ describe('a pinned gateway route is held to its region on the wire', () => {
     expect(withHosts.metadata?.['vercelGatewayProviderOptions']).toEqual({
       inferenceRegion: { scope: 'zone', geoRegion: 'us' },
       only: ['baseten'],
+    });
+  });
+
+  it('sends Vercel only the hosts, with no inference region, when the pin names no region', () => {
+    vercelRoute.upstreamPin = {
+      endpoints: ['deepinfra'],
+      operatorJurisdiction: 'US',
+      ...PIN_SOURCE,
+    };
+    const hostsOnly = toCanonicalChatRequest(processed(vercelRoute.modelKey, 'vercel_gateway'));
+    expect(hostsOnly.metadata?.['vercelGatewayProviderOptions']).toEqual({ only: ['deepinfra'] });
+    const wire = params(vercelRoute.modelKey);
+    applyVercelGatewayProviderOptions(wire, { sort: 'cost' }, hostsOnly.metadata, false);
+    expect((wire as unknown as { providerOptions: unknown }).providerOptions).toEqual({
+      gateway: { sort: 'cost', only: ['deepinfra'] },
     });
   });
 

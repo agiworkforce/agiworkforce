@@ -74,7 +74,12 @@ export interface TransportInferenceLocation {
 
 /** Where a gateway route is held to run, as the route declares it. */
 export interface RouteUpstreamPinView {
-  region: string;
+  /**
+   * Where the pinned upstream runs. Absent on a pin that names exact endpoints
+   * whose location is not published (a developer's own global endpoint); such a
+   * pin places a request nowhere, so it never satisfies a named region.
+   */
+  region?: string;
   endpoints?: readonly string[];
   /** Country of the company that operates the pinned endpoints, when the pin names them. */
   operatorJurisdiction?: string;
@@ -162,7 +167,7 @@ export function legalExclusionRejection(input: LegalExclusionAdmission): string 
       `is pinned to hosts operated from ${pinned.operatorJurisdiction}, a country of concern`,
     );
   }
-  const places = pinned ? [pinned.region] : (location?.regions ?? []);
+  const places = pinned ? (pinned.region ? [pinned.region] : []) : (location?.regions ?? []);
   const concern = places.find((place) => inExcluded(place));
   if (concern) return refusal(`runs inference in ${concern}, a country of concern`);
   return null;
@@ -192,6 +197,7 @@ export function inferenceRegionRejection(input: InferenceRegionAdmission): strin
   if (location.scope === 'route_pin') {
     const pin = input.pin;
     if (!pin) return refusal(`has no upstream pin on gateway ${input.transport}`);
+    if (!pin.region) return refusal('is pinned to endpoints that publish no region');
     if (pin.region !== region) return refusal(`is pinned to ${pin.region}`);
     const feature = pin.endpoints ? UPSTREAM_ENDPOINT_PIN_FEATURE : UPSTREAM_REGION_PIN_FEATURE;
     return input.harnessSendsPin(feature)

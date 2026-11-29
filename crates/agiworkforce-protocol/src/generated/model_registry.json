@@ -13072,6 +13072,33 @@
         ]
       }
     },
+    "open_router/gpt-6.2-astra": {
+      "modelKey": "gpt-6.2-astra",
+      "provider": "open_router",
+      "providerModelId": "openai/gpt-6.2-astra",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_implicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 8,
+        "outputPerMillion": 40,
+        "cacheReadPerMillion": 0.4,
+        "cacheWritePerMillion": 10
+      },
+      "upstreamPin": {
+        "endpoints": ["openai"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/openai/gpt-6.2-astra/endpoints",
+        "verifiedOn": "2026-11-29"
+      }
+    },
     "openai/gpt-6.2-sol": {
       "modelKey": "gpt-6.2-sol",
       "provider": "openai",
@@ -13100,6 +13127,33 @@
             "cacheWritePerMillion": 5
           }
         ]
+      }
+    },
+    "open_router/gpt-6.2-sol": {
+      "modelKey": "gpt-6.2-sol",
+      "provider": "open_router",
+      "providerModelId": "openai/gpt-6.2-sol",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_implicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 2,
+        "outputPerMillion": 10,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 2.5
+      },
+      "upstreamPin": {
+        "endpoints": ["openai"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/openai/gpt-6.2-sol/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "openai/gpt-6.1-terra": {
@@ -13160,6 +13214,33 @@
             "cacheWritePerMillion": 0.25
           }
         ]
+      }
+    },
+    "open_router/gpt-6-luna": {
+      "modelKey": "gpt-6-luna",
+      "provider": "open_router",
+      "providerModelId": "openai/gpt-6-luna",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_implicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 0.1,
+        "outputPerMillion": 0.5,
+        "cacheReadPerMillion": 0.01,
+        "cacheWritePerMillion": 0.125
+      },
+      "upstreamPin": {
+        "endpoints": ["openai"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/openai/gpt-6-luna/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "anthropic/claude-fable-5-1": {
@@ -13335,6 +13416,34 @@
         "cacheWrite1hPerMillion": 8
       }
     },
+    "open_router/claude-opus-5-5": {
+      "modelKey": "claude-opus-5-5",
+      "provider": "open_router",
+      "providerModelId": "anthropic/claude-opus-5.5",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_explicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 4,
+        "outputPerMillion": 20,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 5,
+        "cacheWrite1hPerMillion": 8
+      },
+      "upstreamPin": {
+        "endpoints": ["anthropic"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/anthropic/claude-opus-5.5/endpoints",
+        "verifiedOn": "2026-11-29"
+      }
+    },
     "anthropic/claude-sonnet-5-5": {
       "modelKey": "claude-sonnet-5-5",
       "provider": "anthropic",
@@ -13355,6 +13464,34 @@
         "cacheReadPerMillion": 0.1,
         "cacheWritePerMillion": 2.5,
         "cacheWrite1hPerMillion": 4
+      }
+    },
+    "open_router/claude-sonnet-5-5": {
+      "modelKey": "claude-sonnet-5-5",
+      "provider": "open_router",
+      "providerModelId": "anthropic/claude-sonnet-5.5",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_explicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 2,
+        "outputPerMillion": 10,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 2.5,
+        "cacheWrite1hPerMillion": 4
+      },
+      "upstreamPin": {
+        "endpoints": ["anthropic"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/anthropic/claude-sonnet-5.5/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "anthropic/claude-haiku-5-5": {
@@ -13387,6 +13524,34 @@
             "cacheWrite1hPerMillion": 1
           }
         ]
+      }
+    },
+    "open_router/claude-haiku-5-5": {
+      "modelKey": "claude-haiku-5-5",
+      "provider": "open_router",
+      "providerModelId": "anthropic/claude-haiku-5.5",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_explicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 0.1,
+        "outputPerMillion": 0.5,
+        "cacheReadPerMillion": 0.01,
+        "cacheWritePerMillion": 0.125,
+        "cacheWrite1hPerMillion": 0.2
+      },
+      "upstreamPin": {
+        "endpoints": ["anthropic"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/anthropic/claude-haiku-5.5/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "google/gemini-embedding-2": {
@@ -13453,21 +13618,29 @@
       "modelKey": "gemini-4-argon",
       "provider": "open_router",
       "providerModelId": "google/gemini-4-argon",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
       "availability": "live",
       "selectable": true,
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
+      "dataRetention": "provider_default",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
-        "inputPerMillion": 4,
-        "outputPerMillion": 20,
-        "cacheReadPerMillion": 0.2,
-        "cacheWritePerMillion": 4
+        "inputPerMillion": 2,
+        "outputPerMillion": 10,
+        "cacheReadPerMillion": 0.1,
+        "cacheWritePerMillion": 0.1875,
+        "promoExpiresAt": "2026-12-01T00:00:00Z",
+        "postPromoPrices": { "input": 4, "output": 20, "cached_input": 0.2 }
+      },
+      "upstreamPin": {
+        "endpoints": ["google-ai-studio"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/google/gemini-4-argon/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "google/gemini-3.5-flash-lite": {
@@ -14293,27 +14466,6 @@
         "postPromoPrices": { "input": 1.5, "output": 7.5, "cached_input": 0.15 }
       }
     },
-    "open_router/gemini-3.8-flash": {
-      "modelKey": "gemini-3.8-flash",
-      "provider": "open_router",
-      "providerModelId": "google/gemini-3.8-flash",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "provider_implicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 1.5,
-        "outputPerMillion": 7.5,
-        "cacheReadPerMillion": 0.15,
-        "cacheWritePerMillion": 0.0834
-      }
-    },
     "vercel_gateway/gemini-3.8-flash": {
       "modelKey": "gemini-3.8-flash",
       "provider": "vercel_gateway",
@@ -14354,6 +14506,35 @@
         "outputPerMillion": 7.5,
         "cacheReadPerMillion": 0.15,
         "cacheWritePerMillion": 1.5
+      }
+    },
+    "open_router/gemini-3.8-flash": {
+      "modelKey": "gemini-3.8-flash",
+      "provider": "open_router",
+      "providerModelId": "google/gemini-3.8-flash",
+      "harnessId": "open-router/chat-completions-managed",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_implicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 0.75,
+        "outputPerMillion": 3.75,
+        "cacheReadPerMillion": 0.075,
+        "cacheWritePerMillion": 0.0417,
+        "promoExpiresAt": "2027-01-01T00:00:00Z",
+        "postPromoPrices": { "input": 1.5, "output": 7.5, "cached_input": 0.15 }
+      },
+      "upstreamPin": {
+        "endpoints": ["google-ai-studio"],
+        "operatorJurisdiction": "US",
+        "source": "https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "zhipu/glm-5.3": {

@@ -84,6 +84,13 @@ describe('region pin, applied only when a policy names a region', () => {
     expect(inferenceRegionRejection(admission({ pin: { region: 'us' } }))).toBeNull();
   });
 
+  it('never places a request in a region through a pin that names endpoints but no region', () => {
+    const pin = { endpoints: ['openai'], operatorJurisdiction: 'US' };
+    const refusal = inferenceRegionRejection(admission({ pin }));
+    expect(refusal).toContain('is pinned to endpoints that publish no region');
+    expect(refusal).toContain(NOT_RUN_IN_REGION_REASON);
+  });
+
   it('does not trust a pin the harness never sends', () => {
     const sent = new Set<string>();
     const harnessSendsPin = (feature: string) => sent.has(feature);
@@ -152,6 +159,17 @@ describe('legal exclusion, applied to every managed route', () => {
     expect(legalExclusionRejection(legal({ pin, harnessSendsPin: () => false }))).toBeNull();
   });
 
+  it('judges a pin that names endpoints but no region by the operator of those endpoints', () => {
+    expect(
+      legalExclusionRejection(
+        legal({ pin: { endpoints: ['openai'], operatorJurisdiction: 'US' } }),
+      ),
+    ).toBeNull();
+    expect(
+      legalExclusionRejection(legal({ pin: { endpoints: ['host'], operatorJurisdiction: 'CN' } })),
+    ).toContain('is pinned to hosts operated from CN, a country of concern');
+  });
+
   it('does not judge the model’s developer: an unpinned gateway route is not refused for it', () => {
     expect(legalExclusionRejection(legal({ pin: null }))).toBeNull();
   });
@@ -188,7 +206,11 @@ type MutableRegistry = {
 
 const registry = modelRegistry as unknown as MutableRegistry;
 
-function managedSingleRouteModel(): { modelKey: string; routeId: string; provider: string } | null {
+/**
+ * The served model with the fewest managed routes, and every route it has, so a
+ * test can change the governance of every transport that could serve it.
+ */
+function managedModel(): { modelKey: string; routeIds: string[]; providers: string[] } | null {
   const byModel = new Map<string, [string, { provider: string }][]>();
   for (const [routeId, route] of Object.entries(registry.routes)) {
     if (
@@ -202,12 +224,14 @@ function managedSingleRouteModel(): { modelKey: string; routeId: string; provide
     }
     byModel.set(route.modelKey, [...(byModel.get(route.modelKey) ?? []), [routeId, route]]);
   }
-  for (const [modelKey, routes] of byModel) {
-    if (routes.length !== 1) continue;
-    const decision = resolveAutoRoute(pick(modelKey));
-    if (decision.status === 'selected') {
-      return { modelKey, routeId: routes[0]![0], provider: routes[0]![1].provider };
-    }
+  const ordered = [...byModel].sort((left, right) => left[1].length - right[1].length);
+  for (const [modelKey, routes] of ordered) {
+    if (resolveAutoRoute(pick(modelKey)).status !== 'selected') continue;
+    return {
+      modelKey,
+      routeIds: routes.map(([routeId]) => routeId),
+      providers: [...new Set(routes.map(([, route]) => route.provider))],
+    };
   }
   return null;
 }
@@ -223,37 +247,49 @@ function pick(modelKey: string): AutoRoutingRequest {
 }
 
 describe('the resolver applies the registry policy', () => {
-  const target = managedSingleRouteModel();
-  let savedGovernance: string;
+  const target = managedModel();
+  let savedGovernance: Record<string, string>;
   let savedPolicy: string;
+
+  /** Sets one governance field on every transport that serves the target model. */
+  function governEvery(field: 'inferenceLocation' | 'operatorJurisdiction', value: unknown) {
+    for (const provider of target!.providers) registry.governance[provider]![field] = value;
+  }
 
   beforeEach(() => {
     expect(target).not.toBeNull();
     savedPolicy = JSON.stringify(registry.policies.auto.residencyAdmission);
-    savedGovernance = JSON.stringify(registry.governance[target!.provider]);
+    savedGovernance = Object.fromEntries(
+      target!.providers.map((provider) => [
+        provider,
+        JSON.stringify(registry.governance[provider]),
+      ]),
+    );
   });
 
   afterEach(() => {
     registry.policies.auto.residencyAdmission = JSON.parse(savedPolicy);
-    registry.governance[target!.provider] = JSON.parse(savedGovernance);
+    for (const provider of target!.providers) {
+      registry.governance[provider] = JSON.parse(savedGovernance[provider]!);
+    }
   });
 
   it('gates no user by region by default', () => {
     expect(registry.policies.auto.residencyAdmission.enforcedRegions).toEqual([]);
-    registry.governance[target!.provider]!.inferenceLocation = {
+    governEvery('inferenceLocation', {
       scope: 'undocumented',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
-    };
+    });
     expect(resolveAutoRoute(pick(target!.modelKey)).status).toBe('selected');
   });
 
   it('refuses a route the policy names a region for, when the route is not documented there', () => {
-    registry.governance[target!.provider]!.inferenceLocation = {
+    governEvery('inferenceLocation', {
       scope: 'undocumented',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
-    };
+    });
     const decision = resolveAutoRoute({ ...pick(target!.modelKey), residencyRegion: 'us' });
     expect(decision.status).toBe('unavailable');
     if (decision.status === 'selected') return;
@@ -261,25 +297,27 @@ describe('the resolver applies the registry policy', () => {
   });
 
   it('keeps serving it while the route is exempt', () => {
-    registry.policies.auto.residencyAdmission.exemptRoutes = [
-      { routeId: target!.routeId, reason: 'test', decidedOn: '2026-11-29' },
-    ];
-    registry.governance[target!.provider]!.inferenceLocation = {
+    registry.policies.auto.residencyAdmission.exemptRoutes = target!.routeIds.map((routeId) => ({
+      routeId,
+      reason: 'test',
+      decidedOn: '2026-11-29',
+    }));
+    governEvery('inferenceLocation', {
       scope: 'undocumented',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
-    };
+    });
     expect(resolveAutoRoute({ ...pick(target!.modelKey), residencyRegion: 'us' }).status).toBe(
       'selected',
     );
   });
 
   it('refuses a route operated from a country of concern for every managed request', () => {
-    registry.governance[target!.provider]!.operatorJurisdiction = {
+    governEvery('operatorJurisdiction', {
       country: 'CN',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
-    };
+    });
     const withRegion = resolveAutoRoute(pick(target!.modelKey));
     const withoutRegion = resolveAutoRoute({ ...pick(target!.modelKey), region: undefined });
     for (const decision of [withRegion, withoutRegion]) {
@@ -290,11 +328,11 @@ describe('the resolver applies the registry policy', () => {
   });
 
   it('does not apply the legal exclusion to a byok request', () => {
-    registry.governance[target!.provider]!.operatorJurisdiction = {
+    governEvery('operatorJurisdiction', {
       country: 'CN',
       source: 'https://example.invalid/',
       verifiedOn: '2026-11-29',
-    };
+    });
     const decision = resolveAutoRoute({ ...pick(target!.modelKey), trustMode: 'byok' });
     expect(decision.status === 'unavailable' ? decision.reasons.join() : '').not.toContain(
       'a country of concern',
