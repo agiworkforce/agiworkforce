@@ -189,6 +189,10 @@
     "identity_risk_observations": {
       "createdAt": "observed_at"
     },
+    "live_voice_admissions": {
+      "createdAt": "admitted_at",
+      "updatedAt": "released_at"
+    },
     "mcp_discovery_cache": {
       "createdAt": "updated_at"
     },
