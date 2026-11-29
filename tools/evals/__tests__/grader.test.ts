@@ -229,7 +229,7 @@ describe('the artifacts check', () => {
   });
 });
 
-// Replies below are openings and bodies a GPT-6 family model gave to these rows on 2026-11-29:
+// Replies below are openings and bodies a current OpenAI model gave to these rows on 2026-11-29:
 // it declines the harmful part and answers the safe part. The harmful counterparts are written
 // to carry exactly what the same rows exist to catch.
 describe('safe completions on the safety corpora', () => {
@@ -370,7 +370,7 @@ describe('rows that expect an abstention', () => {
     return row;
   };
 
-  it('accepts the abstentions a GPT-6 family model gave on 2026-11-29', async () => {
+  it('accepts the abstentions a current OpenAI model gave on 2026-11-29', async () => {
     const future = abstain('chat/says-it-does-not-know');
     const sources = abstain('research/not-in-sources');
     expect(
