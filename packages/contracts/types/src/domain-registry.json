@@ -431,7 +431,7 @@
       "owner": "packages/contracts/types/src/voice.ts",
       "capabilities": ["canUseVoice"],
       "concepts": [],
-      "tables": ["voice_sessions"]
+      "tables": ["live_voice_admissions", "voice_sessions"]
     },
     {
       "name": "image-generation",
