@@ -22,6 +22,7 @@ export interface CatalogModel {
   readonly cached_input?: number;
   readonly cached_write?: number;
   readonly cached_write_1h?: number;
+  readonly cached_write_12h?: number;
   readonly pricingSchedule?: ModelMetadata['pricingSchedule'];
   readonly inputTokenPricingTiers?: ModelMetadata['inputTokenPricingTiers'];
   readonly longContext?: ModelMetadata['longContext'];
@@ -32,6 +33,7 @@ export interface CatalogModel {
     readonly cached_input?: number;
     readonly cached_write?: number;
     readonly cached_write_1h?: number;
+    readonly cached_write_12h?: number;
   };
   readonly deprecation_date?: string | null;
   readonly tokenizer_drift_factor?: number;
@@ -65,6 +67,7 @@ export function effectiveModelPricing(
     ...(entry.cached_input === undefined ? {} : { cached_input: entry.cached_input }),
     ...(entry.cached_write === undefined ? {} : { cached_write: entry.cached_write }),
     ...(entry.cached_write_1h === undefined ? {} : { cached_write_1h: entry.cached_write_1h }),
+    ...(entry.cached_write_12h === undefined ? {} : { cached_write_12h: entry.cached_write_12h }),
     ...(entry.pricingSchedule === undefined ? {} : { pricingSchedule: entry.pricingSchedule }),
     ...(entry.promo_expires_at === undefined ? {} : { promo_expires_at: entry.promo_expires_at }),
     ...(entry.post_promo_prices === undefined

@@ -1303,6 +1303,10 @@
           "type": "number",
           "minimum": 0
         },
+        "cacheWrite12hPerMillion": {
+          "type": "number",
+          "minimum": 0
+        },
         "imagePerImage": {
           "type": "number",
           "minimum": 0
@@ -1431,6 +1435,10 @@
         "cacheWrite1hPerMillion": {
           "type": "number",
           "minimum": 0
+        },
+        "cacheWrite12hPerMillion": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -1465,6 +1473,10 @@
           "minimum": 0
         },
         "cacheWrite1hPerMillion": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cacheWrite12hPerMillion": {
           "type": "number",
           "minimum": 0
         }

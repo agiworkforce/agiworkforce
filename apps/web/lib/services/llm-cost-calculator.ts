@@ -8,7 +8,6 @@ import {
   isModelPromoExpired,
   normalizeModelId,
   resolveEffectiveModelPricingForInputTokens,
-  type ModelMetadata,
 } from '@agiworkforce/types';
 import * as modelCatalogRegistry from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
@@ -34,6 +33,7 @@ export interface RoutePriceSheet {
   cacheReadPerMillion: number | null;
   cacheWritePerMillion: number | null;
   cacheWrite1hPerMillion: number | null;
+  cacheWrite12hPerMillion?: number | null;
   promoExpiresAt?: string | null;
   postPromoPrices?: RoutePostPromoPrices | null;
   inputTokenPricingTiers?: readonly RouteInputTokenPricingTier[];
@@ -45,6 +45,7 @@ interface RoutePostPromoPrices {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  cached_write_12h?: number;
 }
 
 interface RouteInputTokenPricingTier {
@@ -55,6 +56,7 @@ interface RouteInputTokenPricingTier {
   cacheReadPerMillion?: number;
   cacheWritePerMillion?: number;
   cacheWrite1hPerMillion?: number;
+  cacheWrite12hPerMillion?: number;
 }
 
 export interface RouteRegistryPricingLookup {
@@ -140,32 +142,6 @@ export function resolveCacheRates(pricing: CacheRateInputs): {
     // write rate, the rate they were billed at before the count existed.
     write12h: pricing.cachedWrite12hCostPer1MTokens ?? write5m,
   };
-}
-
-/**
- * A model's 12-hour write rate, scaled to the rate card in force.
- *
- * The catalog declares the 12-hour write price beside the standard write price,
- * and the provider prices both off the same input rate, so the ratio between
- * them holds across the dated windows, post-promotion rates, long-prompt tiers
- * and route sheets that move the standard write price. Scaling the rate in force
- * by that ratio follows all of them without a second copy of each. A model with
- * no declared 12-hour price, or no standard write price to scale, gets none, and
- * its 12-hour tokens bill at the standard write rate.
- */
-function withTwelveHourWriteRate(pricing: ModelPricing, metadata: ModelMetadata): ModelPricing {
-  const declared = metadata.cached_write_12h;
-  const declaredWrite = metadata.cached_write;
-  const writeInForce = pricing.cachedWriteCostPer1MTokens;
-  if (
-    declared === undefined ||
-    declaredWrite === undefined ||
-    declaredWrite <= 0 ||
-    writeInForce === undefined
-  ) {
-    return pricing;
-  }
-  return { ...pricing, cachedWrite12hCostPer1MTokens: (writeInForce * declared) / declaredWrite };
 }
 
 const FALLBACK_PRICING: ModelPricing = {
@@ -605,6 +581,9 @@ export class LLMCostCalculator {
           ...(tier.cacheWrite1hPerMillion === undefined
             ? {}
             : { cached_write_1h: tier.cacheWrite1hPerMillion }),
+          ...(tier.cacheWrite12hPerMillion === undefined
+            ? {}
+            : { cached_write_12h: tier.cacheWrite12hPerMillion }),
         })),
       },
       {
@@ -613,6 +592,7 @@ export class LLMCostCalculator {
         cached_input: postPromo?.cached_input ?? sheet.cacheReadPerMillion ?? undefined,
         cached_write: postPromo?.cached_write ?? sheet.cacheWritePerMillion ?? undefined,
         cached_write_1h: postPromo?.cached_write_1h ?? sheet.cacheWrite1hPerMillion ?? undefined,
+        cached_write_12h: postPromo?.cached_write_12h ?? sheet.cacheWrite12hPerMillion ?? undefined,
       },
       inputTokens,
     );
@@ -622,6 +602,7 @@ export class LLMCostCalculator {
       cachedInputCostPer1MTokens: effective.cached_input,
       cachedWriteCostPer1MTokens: effective.cached_write,
       cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
+      cachedWrite12hCostPer1MTokens: effective.cached_write_12h,
       cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(
         sheet.provider ?? fallbackProviderId,
       ),
@@ -678,28 +659,20 @@ export class LLMCostCalculator {
         inputTokens,
       );
       const metadata = getModelMetadataById(resolvedModelId);
-      if (registryRoutePricing) {
-        return metadata && providerId === normalizeProviderId(metadata.provider)
-          ? withTwelveHourWriteRate(registryRoutePricing, metadata)
-          : registryRoutePricing;
-      }
+      if (registryRoutePricing) return registryRoutePricing;
 
       if (metadata) {
         const effective = resolveEffectiveModelPricingForInputTokens(metadata, now, inputTokens);
-        return withTwelveHourWriteRate(
-          {
-            inputCostPer1MTokens: effective.inputCost,
-            outputCostPer1MTokens: effective.outputCost,
-            cachedInputCostPer1MTokens: effective.cached_input,
-            cachedWriteCostPer1MTokens: effective.cached_write,
-            cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
-            cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(metadata.provider),
-            reasoningTokensDisjointFromOutput: isReasoningTokensDisjointFromOutput(
-              metadata.provider,
-            ),
-          },
-          metadata,
-        );
+        return {
+          inputCostPer1MTokens: effective.inputCost,
+          outputCostPer1MTokens: effective.outputCost,
+          cachedInputCostPer1MTokens: effective.cached_input,
+          cachedWriteCostPer1MTokens: effective.cached_write,
+          cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
+          cachedWrite12hCostPer1MTokens: effective.cached_write_12h,
+          cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(metadata.provider),
+          reasoningTokensDisjointFromOutput: isReasoningTokensDisjointFromOutput(metadata.provider),
+        };
       }
 
       if (providerId) {

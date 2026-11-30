@@ -733,6 +733,12 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "Roster sweep on the owner's rule of 2026-11-30, read the same day. 104 discovered OpenRouter rows retire with replacedBy their family's curated successor: Anthropic Fable 5 and 5.1, Opus 4 to 5, Sonnet 4 to 5 and Haiku 4.5 and 3 (successors from https://platform.claude.com/docs/en/about-claude/models/overview, which lists Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 as the current models); Gemini 2.5 to 3.7 Flash, 2.5 and 3.1 Flash-Lite, 2.5 and 3.1 Pro and the older image models (https://ai.google.dev/gemini-api/docs/models); Qwen 3.5 to 3.7 Flash and Plus snapshots, DeepSeek chat, V3.x, R1 and V4 Flash rows, GLM 4.x to 5.2, MiniMax M1 to M2.7, Kimi K2.x and Grok 4.20 to 4.6, each to the curated row the slot serves. They leave the synced snapshot file, which the sync tool skips once an id is retired. Held, not retired: the newer versions below are not in the catalog, so adding them (price, routes, eval gate) is a separate step and no retirement waits on them. Kimi K3.1 Pro and its high-speed variant (https://platform.kimi.ai/docs/models) over kimi-k3; GLM-5.4 (https://docs.z.ai/guides/overview/pricing) over glm-5.3; Gemini 4 Hydrogen, Neon and Carbon beside gemini-4-argon, with Hydrogen named for new Flash work (https://ai.google.dev/gemini-api/docs/models), over gemini-3.8-flash; Nano Banana 2 Lite and Pro have no newer version. No newer luna, terra, MiniMax M3 tier, Runway row or live-translate model was found (as catalog-c recorded). Not swept: discovered rows from vendors with no curated successor (Mistral, Llama, Gemma, Cohere, Nova, Tencent and others), the OpenAI o-series, and the gpt-oss rows. No live call was made."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "cached_write_12h is carried through the compiler and the schema. It is read from costOverride (and the synced fields), kept in canonical order, normalized in dated windows, input-length tiers and post-promotion prices, published as cacheWrite12hPerMillion in registry pricing and route price sheets, and listed in the three schema blocks. The four OpenAI rows that held it at the top of the row (gpt-6.2-astra $20, gpt-6.2-sol $5, gpt-6.1-terra $2.50, gpt-6-luna $0.25, each 2.5x input per https://developers.openai.com/api/docs/guides/prompt-caching, read 2026-11-29) now declare it in costOverride, and each long-prompt tier declares 2.5x its own input rate. The web cost calculator reads the sheet or catalog value and the temporary ratio helper is deleted; its public function signatures are unchanged. No live call was made."
     }
   ],
   "providers": {
@@ -1222,7 +1228,8 @@
           "inputCost": 16,
           "cached_input": 0.8,
           "cached_write": 20,
-          "outputCost": 60
+          "outputCost": 60,
+          "cached_write_12h": 40.0
         }
       ],
       "quality": "excellent",
@@ -1263,7 +1270,6 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
-      "cached_write_12h": 20,
       "tierPolicy": {
         "minTier": "max"
       },
@@ -1271,7 +1277,8 @@
         "inputCost": 8,
         "outputCost": 40,
         "cached_input": 0.4,
-        "cached_write": 10
+        "cached_write": 10,
+        "cached_write_12h": 20
       },
       "contextOverride": 1050000,
       "capabilitiesOverride": {
@@ -1318,7 +1325,8 @@
           "inputCost": 4,
           "cached_input": 0.2,
           "cached_write": 5,
-          "outputCost": 15
+          "outputCost": 15,
+          "cached_write_12h": 10.0
         }
       ],
       "quality": "excellent",
@@ -1354,7 +1362,6 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
-      "cached_write_12h": 5,
       "tierPolicy": {
         "minTier": "pro"
       },
@@ -1362,7 +1369,8 @@
         "inputCost": 2,
         "outputCost": 10,
         "cached_input": 0.1,
-        "cached_write": 2.5
+        "cached_write": 2.5,
+        "cached_write_12h": 5
       },
       "contextOverride": 1050000,
       "capabilitiesOverride": {
@@ -1406,7 +1414,8 @@
           "inputCost": 2,
           "cached_input": 0.1,
           "cached_write": 2.5,
-          "outputCost": 7.5
+          "outputCost": 7.5,
+          "cached_write_12h": 5.0
         }
       ],
       "quality": "excellent",
@@ -1446,7 +1455,6 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
-      "cached_write_12h": 2.5,
       "tierPolicy": {
         "minTier": "pro"
       },
@@ -1454,7 +1462,8 @@
         "inputCost": 1,
         "outputCost": 5,
         "cached_input": 0.05,
-        "cached_write": 1.25
+        "cached_write": 1.25,
+        "cached_write_12h": 2.5
       },
       "contextOverride": 1050000,
       "capabilitiesOverride": {
@@ -1502,7 +1511,8 @@
           "inputCost": 0.2,
           "cached_input": 0.02,
           "cached_write": 0.25,
-          "outputCost": 0.75
+          "outputCost": 0.75,
+          "cached_write_12h": 0.5
         }
       ],
       "quality": "excellent",
@@ -1542,7 +1552,6 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
-      "cached_write_12h": 0.25,
       "tierPolicy": {
         "minTier": "free"
       },
@@ -1550,7 +1559,8 @@
         "inputCost": 0.1,
         "outputCost": 0.5,
         "cached_input": 0.01,
-        "cached_write": 0.125
+        "cached_write": 0.125,
+        "cached_write_12h": 0.25
       },
       "contextOverride": 1050000,
       "capabilitiesOverride": {
