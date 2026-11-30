@@ -464,15 +464,15 @@ not retired. Rejected: a new `agents` table beside `user_agents`, which would sp
 
 ### 5.3 Binding
 
-| Object        | Binding                                                                                                                                                                                                                                       | Change                                      |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Thread        | New table `user_agent_threads` (`agent_id`, `user_id`, `conversation_id` unique, `notify_level`, `memory_enabled`, `uses_account_memory`, `last_seen_at`), primary key (`agent_id`, `user_id`); the conversation's `agent_id` is set as today | 0454                                        |
-| Runs          | `cloud_agent_runs.agent_id`, set at creation from the conversation or the delegation, never changed; indexed by agent and recency. `cloud_agent_runs.paused_by_agent_at` marks a run that an agent Pause paused, so Resume resumes only those | 0454                                        |
-| Schedules     | `scheduled_tasks.agent_id` (0370); results post a card to the agent thread                                                                                                                                                                    | none                                        |
-| Triggers      | Event triggers start a schedule, so they inherit the schedule's agent                                                                                                                                                                         | none                                        |
-| Memory        | `user_memories.agent_id`, null for account memory                                                                                                                                                                                             | 0454                                        |
-| Approvals     | Checkpoints belong to runs, so to the run's agent; per-agent saved rules are keyed by agent and tool                                                                                                                                          | Phase 2 migration for per-agent saved rules |
-| Notifications | `notifications.agent_id`, and target kind `agent`                                                                                                                                                                                             | 0454                                        |
+| Object        | Binding                                                                                                                                                                                                                                       | Change                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Thread        | New table `user_agent_threads` (`agent_id`, `user_id`, `conversation_id` unique, `notify_level`, `memory_enabled`, `uses_account_memory`, `last_seen_at`), primary key (`agent_id`, `user_id`); the conversation's `agent_id` is set as today | 0454                                                             |
+| Runs          | `cloud_agent_runs.agent_id`, set at creation from the conversation or the delegation, never changed; indexed by agent and recency. `cloud_agent_runs.paused_by_agent_at` marks a run that an agent Pause paused, so Resume resumes only those | 0454 (`agent_id`); the Phase 2 pause task (`paused_by_agent_at`) |
+| Schedules     | `scheduled_tasks.agent_id` (0370); results post a card to the agent thread                                                                                                                                                                    | none                                                             |
+| Triggers      | Event triggers start a schedule, so they inherit the schedule's agent                                                                                                                                                                         | none                                                             |
+| Memory        | `user_memories.agent_id`, null for account memory                                                                                                                                                                                             | 0454                                                             |
+| Approvals     | Checkpoints belong to runs, so to the run's agent; per-agent saved rules are keyed by agent and tool                                                                                                                                          | Phase 2 migration for per-agent saved rules                      |
+| Notifications | `notifications.agent_id`, and target kind `agent`                                                                                                                                                                                             | 0454                                                             |
 
 The thread is keyed by agent and person because a shared agent has many people; memory follows the
 same key. Rejected: a single `thread_conversation_id` on `user_agents`, which breaks for shared
@@ -608,15 +608,18 @@ components take callbacks and data, not routes.
 ## 6. Shared types to add or change
 
 - `AgentConfigSchema`, `AgentCreateRequestSchema`, `ManagedCloudAgentSchema` and `NEW_AGENT_DRAFT`
-  gain the fields in 5.2; `ManagedCloudAgent` gains `kind`, `templateId`, `threadConversationId` and
-  `presence`.
+  gain the fields in 5.2; `ManagedCloudAgent` gains `kind`, `templateId`, `environment`,
+  `threadConversationId` and `presence`, all optional on the wire so an older server still parses.
+  `approvalPolicy` is optional and nullable: absent and null both mean the agent sets no level.
 - New: `AgentPresenceSchema` (the five labels), `agentPresenceFor(runStates, agentStatus)`,
   `AgentInboxItemSchema` (group, agent, run or notification, ask, actions, waited since),
   `AgentThreadCardSchema` (section 4.7), and the per-person thread settings
   (`notifyLevel`, `memoryEnabled`, `usesAccountMemory`).
 - `CloudAgentRun` gains `agentId`; `managed-cloud-agent-runs-client.ts` gains list by agent.
-- `AGENT_CATALOG` gains the Personal assistant (Phase 1) and the four specialists (Phase 3), each
-  with role and responsibilities.
+- Each catalog entry carries its `kind`. `PERSONAL_ASSISTANT_ENTRY` (Phase 1) and `AGENT_TEMPLATES`
+  (the assistant first, then `AGENT_CATALOG`) are new; `AGENT_CATALOG` stays the By AGI gallery of
+  specialists a person copies, which the mobile list renders whole, and gains the four specialists
+  in Phase 3, each with role and responsibilities.
 - Notification target kinds gain `agent`.
 - Phase 3: `CollabAgentSpawn` events already in `crates/agiworkforce-protocol/src/protocol.rs` carry
   the agent id for local delegation; no new Rust type for cloud delegation.
