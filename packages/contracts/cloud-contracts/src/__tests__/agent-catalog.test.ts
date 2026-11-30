@@ -34,7 +34,7 @@ describe('agent catalog', () => {
     expect(PERSONAL_ASSISTANT_ENTRY).toMatchObject({
       id: PERSONAL_ASSISTANT_TEMPLATE_ID,
       kind: 'assistant',
-      name: 'Personal assistant',
+      name: 'Assistant',
     });
     expect(AGENT_TEMPLATES[0]).toBe(PERSONAL_ASSISTANT_ENTRY);
     expect(AGENT_TEMPLATES.filter((entry) => entry.kind === 'assistant')).toEqual([

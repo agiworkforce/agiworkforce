@@ -40,8 +40,8 @@ drop index if exists public.notifications_agent_idx;
 alter table public.notifications
   drop column if exists agent_id;
 
-drop trigger if exists user_agents_tombstone_memories on public.user_agents;
-drop function if exists public.tombstone_deleted_agent_memories();
+drop trigger if exists user_agents_clean_up on public.user_agents;
+drop function if exists public.clean_up_deleted_agent();
 
 update public.user_memories
    set is_deleted = true,

@@ -76,6 +76,12 @@ describe('agent approval policy', () => {
 
   it('lets a create request leave the policy out', () => {
     expect(AgentCreateRequestSchema.safeParse({ name: 'A' }).success).toBe(true);
+    expect(AgentCreateRequestSchema.safeParse({ name: 'A', environment: 'computer' }).success).toBe(
+      true,
+    );
+    expect(AgentCreateRequestSchema.safeParse({ name: 'A', environment: 'desktop' }).success).toBe(
+      false,
+    );
   });
 });
 

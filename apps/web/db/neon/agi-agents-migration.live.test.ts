@@ -546,6 +546,85 @@ describe.skipIf(!connectionString)('AGI Agents schema (0454)', () => {
       });
     });
 
+    it('removes an agent’s schedules and moves every person’s thread to Recently deleted, as the owner', async () => {
+      await rolledBack(async (tx) => {
+        const org = await insertOrganization(tx, `agents-cleanup-${Date.now()}`);
+        const agent = await insertAgent(tx, {
+          userId: ALICE,
+          organizationId: org,
+          visibility: 'workspace',
+        });
+        const aliceThread = await insertConversation(tx, ALICE, org);
+        const bobThread = await insertConversation(tx, BOB, org);
+        const sideChat = await insertConversation(tx, BOB, org);
+        await tx.execute(
+          `update public.web_conversations
+              set agent_id = $1, compaction_summary = 'a summary'
+            where id = any($2::uuid[])`,
+          [agent, [aliceThread, bobThread, sideChat]],
+        );
+        await tx.execute(
+          `insert into public.user_agent_threads (agent_id, user_id, conversation_id)
+           values ($1, $2, $3), ($1, $4, $5)`,
+          [agent, ALICE, aliceThread, BOB, bobThread],
+        );
+        await tx.execute(
+          `insert into public.shared_sessions (token, owner_id, conversation_id, expires_at)
+           values ('agents-cleanup-token', $1, $2, now() + interval '1 day')`,
+          [BOB, bobThread],
+        );
+        const [bobTask] = await tx.query<{ id: string }>(
+          `insert into public.scheduled_tasks
+             (user_id, organization_id, name, schedule_type, interval_ms, action_type, prompt, agent_id)
+           values ($1, $2, 'Bob routine', 'interval', 900000, 'agent', 'Post the time', $3)
+           returning id`,
+          [BOB, org, agent],
+        );
+        const [plainTask] = await tx.query<{ id: string }>(
+          `insert into public.scheduled_tasks
+             (user_id, organization_id, name, schedule_type, interval_ms, action_type, prompt)
+           values ($1, $2, 'Plain routine', 'interval', 900000, 'agent', 'Post the time')
+           returning id`,
+          [BOB, org],
+        );
+
+        await asPerson(tx, ALICE, org);
+        await tx.execute(`delete from public.user_agents where id = $1`, [agent]);
+        await asOwner(tx);
+
+        const conversations = await tx.query<{
+          id: string;
+          deleted: boolean;
+          summary: string | null;
+          agent_id: string | null;
+        }>(
+          `select id, deleted_at is not null as deleted, compaction_summary as summary, agent_id
+             from public.web_conversations where id = any($1::uuid[])`,
+          [[aliceThread, bobThread, sideChat]],
+        );
+        const byId = new Map(conversations.map((row) => [row.id, row]));
+        expect(byId.get(aliceThread)).toMatchObject({
+          deleted: true,
+          summary: null,
+          agent_id: null,
+        });
+        expect(byId.get(bobThread)).toMatchObject({ deleted: true, summary: null, agent_id: null });
+        expect(byId.get(sideChat)).toMatchObject({
+          deleted: false,
+          summary: 'a summary',
+          agent_id: null,
+        });
+        const [left] = await tx.query<{ tasks: number; plain: number; shares: number }>(
+          `select (select count(*)::int from public.scheduled_tasks where id = $1) as tasks,
+                  (select count(*)::int from public.scheduled_tasks where id = $2) as plain,
+                  (select count(*)::int from public.shared_sessions
+                    where token = 'agents-cleanup-token') as shares`,
+          [bobTask?.id, plainTask?.id],
+        );
+        expect(left).toEqual({ tasks: 0, plain: 1, shares: 0 });
+      });
+    });
+
     it('tombstones agent memory when the person is erased, not only when the agent is deleted', async () => {
       await rolledBack(async (tx) => {
         const agent = await insertAgent(tx, { userId: ALICE });

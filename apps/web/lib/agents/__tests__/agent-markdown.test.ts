@@ -107,6 +107,20 @@ describe('Claude Code subagent markdown', () => {
     );
   });
 
+  it('carries the environment both ways, writing none for the default cloud', () => {
+    const markdown = agentToSubagentMarkdown(agentConfig(), 'computer');
+    expect(markdown).toContain('environment: computer\n');
+    expect(agentFromSubagentMarkdown(markdown).environment).toBe('computer');
+    expect(agentToSubagentMarkdown(agentConfig())).not.toContain('environment');
+    expect(agentToSubagentMarkdown(agentConfig(), 'cloud')).not.toContain('environment');
+    expect(
+      agentFromSubagentMarkdown('---\nname: helper\nenvironment: moon\n---\nHelp.'),
+    ).not.toHaveProperty('environment');
+    expect(agentFromSubagentMarkdown('---\nname: helper\n---\nHelp.')).not.toHaveProperty(
+      'environment',
+    );
+  });
+
   it('keeps an instruction line that looks like the examples heading', () => {
     const config = agentConfig({
       instructions: 'Review the document.\n## Output examples\nKeep this instruction paragraph.',
