@@ -1,0 +1,205 @@
+import 'server-only';
+
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+
+import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
+
+import {
+  FLAG_OFF_VARIANT,
+  FLAG_ON_VARIANT,
+  type FlagDefinition,
+  type FlagDefinitionInput,
+} from './flag-definition';
+import { getFlagDefinition } from './flag-store';
+
+export const PLATFORM_LEVER_PREFIX = 'platform.';
+
+export const SOFT_DELETED_PURGE_LEVER = 'platform.soft_deleted_purge';
+export const CHECKOUT_LEVER = 'platform.checkout';
+export const SUPPORT_AGENT_LEVER = 'platform.support_agent';
+
+export type PlatformLeverKey =
+  typeof SOFT_DELETED_PURGE_LEVER | typeof CHECKOUT_LEVER | typeof SUPPORT_AGENT_LEVER;
+
+export type LeverSetting = 'on' | 'off';
+
+/**
+ * A switch that used to live only in a deployment variable. The variable keeps
+ * two jobs: an explicit "off" is the break-glass that the runtime value cannot
+ * override, and otherwise it is the value used until an operator stores one.
+ */
+export interface PlatformLever {
+  key: PlatformLeverKey;
+  label: string;
+  envVar: string;
+  /** The deployment variable's raw value, read by name so the config-key guard sees the read. */
+  envValue: () => string | undefined;
+  /** What the deployment variable says: on, off, or nothing (unset or unrecognised). */
+  readEnv: (raw: string | undefined) => LeverSetting | null;
+  /** The value when neither the store nor the variable says anything. */
+  unsetDefault: LeverSetting;
+  /** The side a lever takes when its stored value cannot be read. */
+  storeUnavailable: 'off' | 'bootstrap';
+  onEffect: string;
+  offEffect: string;
+  /** A phrase the operator types, checked by the server, for the direction that does harm. */
+  typedPhrase: Partial<Record<LeverSetting, string>>;
+}
+
+const OFF_WORDS = new Set(['0', 'false', 'off', 'no']);
+const ON_WORDS = new Set(['1', 'true', 'on', 'yes']);
+
+function readBooleanish(raw: string | undefined): LeverSetting | null {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return null;
+  if (OFF_WORDS.has(value)) return 'off';
+  if (ON_WORDS.has(value)) return 'on';
+  return null;
+}
+
+// Only the exact word the purge has always required turns it on; anything else
+// that is not an explicit off leaves it to the runtime value.
+function readPurgeEnv(raw: string | undefined): LeverSetting | null {
+  const value = raw?.trim().toLowerCase();
+  if (value === 'true') return 'on';
+  return value && OFF_WORDS.has(value) ? 'off' : null;
+}
+
+export const SOFT_DELETED_PURGE_PHRASE = 'purge soft-deleted data';
+
+export const PLATFORM_LEVERS: readonly PlatformLever[] = [
+  {
+    key: SOFT_DELETED_PURGE_LEVER,
+    label: 'Purge of soft-deleted data',
+    envVar: 'SOFT_DELETED_RESOURCE_PURGE_ENABLED',
+    envValue: () => process.env['SOFT_DELETED_RESOURCE_PURGE_ENABLED'],
+    readEnv: readPurgeEnv,
+    unsetDefault: 'off',
+    storeUnavailable: 'off',
+    onEffect:
+      'The nightly sweep permanently deletes every soft-deleted resource past its recovery window, for every account. Rows under a legal hold are kept. Deleted rows cannot be restored.',
+    offEffect:
+      'The nightly sweep only reports what it would delete. Soft-deleted resources stay recoverable.',
+    typedPhrase: { on: SOFT_DELETED_PURGE_PHRASE },
+  },
+  {
+    key: CHECKOUT_LEVER,
+    label: 'Checkout and top-ups',
+    envVar: 'STRIPE_CHECKOUT_ENABLED',
+    envValue: () => process.env['STRIPE_CHECKOUT_ENABLED'],
+    readEnv: readBooleanish,
+    unsetDefault: 'on',
+    storeUnavailable: 'bootstrap',
+    onEffect: 'Accounts can start a paid checkout, buy a top-up and be auto-reloaded.',
+    offEffect:
+      'Every new checkout, top-up and auto-reload is refused for every account. Existing subscriptions keep renewing.',
+    typedPhrase: {},
+  },
+  {
+    key: SUPPORT_AGENT_LEVER,
+    label: 'Automated support answers',
+    envVar: 'SUPPORT_AGENT_ENABLED',
+    envValue: () => process.env['SUPPORT_AGENT_ENABLED'],
+    readEnv: readBooleanish,
+    unsetDefault: 'on',
+    storeUnavailable: 'bootstrap',
+    onEffect: 'Help and Support answers questions with the support agent before a person.',
+    offEffect:
+      'Help and Support stops answering automatically; every question waits for a ticket or live chat.',
+    typedPhrase: {},
+  },
+];
+
+const LEVERS_BY_KEY: ReadonlyMap<string, PlatformLever> = new Map(
+  PLATFORM_LEVERS.map((lever) => [lever.key, lever]),
+);
+
+export function platformLever(key: string): PlatformLever | null {
+  return LEVERS_BY_KEY.get(key) ?? null;
+}
+
+export type StoredLever = LeverSetting | 'absent' | 'unavailable';
+
+export interface LeverResolution {
+  effective: LeverSetting;
+  /** The deployment variable says off, so no stored value can turn the lever on. */
+  pinnedByEnv: boolean;
+  source: 'env_pin' | 'runtime' | 'env_default' | 'default' | 'store_unavailable';
+}
+
+/**
+ * The single precedence rule for every lever. An explicit "off" in the
+ * deployment variable wins over everything; then the stored value; then the
+ * variable as a bootstrap; then the lever's own default. An unreadable store
+ * takes the lever's declared safe side.
+ */
+export function resolveLever(
+  lever: Pick<PlatformLever, 'readEnv' | 'unsetDefault' | 'storeUnavailable'>,
+  envRaw: string | undefined,
+  stored: StoredLever,
+): LeverResolution {
+  const env = lever.readEnv(envRaw);
+  if (env === 'off') return { effective: 'off', pinnedByEnv: true, source: 'env_pin' };
+  const bootstrap = env ?? lever.unsetDefault;
+  if (stored === 'unavailable') {
+    return {
+      effective: lever.storeUnavailable === 'off' ? 'off' : bootstrap,
+      pinnedByEnv: false,
+      source: 'store_unavailable',
+    };
+  }
+  if (stored === 'absent') {
+    return { effective: bootstrap, pinnedByEnv: false, source: env ? 'env_default' : 'default' };
+  }
+  return { effective: stored, pinnedByEnv: false, source: 'runtime' };
+}
+
+export function storedLeverSetting(definition: FlagDefinition | null): StoredLever {
+  if (!definition || definition.archivedAt !== null) return 'absent';
+  if (definition.killSwitch) return 'off';
+  return definition.defaultVariant === FLAG_ON_VARIANT ? 'on' : 'off';
+}
+
+export function platformLeverDefinition(
+  lever: PlatformLever,
+  setting: LeverSetting,
+): FlagDefinitionInput {
+  return {
+    key: lever.key,
+    description: `${lever.label}. Runtime value under ${lever.envVar}, which pins it off when set to off.`,
+    killSwitch: false,
+    variants: [FLAG_ON_VARIANT, FLAG_OFF_VARIANT],
+    defaultVariant: setting === 'on' ? FLAG_ON_VARIANT : FLAG_OFF_VARIANT,
+    rules: [],
+    expiresAt: null,
+    maturity: 'general_availability',
+    owner: 'platform',
+  };
+}
+
+export async function readStoredLever(
+  key: PlatformLeverKey,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<StoredLever> {
+  try {
+    return storedLeverSetting(await getFlagDefinition(key, db));
+  } catch (error) {
+    logger.error({ error, lever: key }, '[platform-levers] stored value unreadable');
+    return 'unavailable';
+  }
+}
+
+/** Reads the store on every call: a lever change applies to the next request on every instance. */
+export async function readPlatformLever(
+  key: PlatformLeverKey,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<LeverResolution> {
+  const lever = LEVERS_BY_KEY.get(key);
+  if (!lever) throw new Error(`Unknown platform lever ${key}`);
+  return resolveLever(lever, lever.envValue(), await readStoredLever(key, db));
+}
+
+export async function platformLeverOn(key: PlatformLeverKey): Promise<boolean> {
+  return (await readPlatformLever(key)).effective === 'on';
+}

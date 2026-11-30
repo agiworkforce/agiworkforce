@@ -3,6 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { restrictionLiftConfirmation } from '@/features/admin/lib/operator-actions';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -25,6 +26,8 @@ const ChangeSchema = z
     reason: z.string().trim().min(1).max(500),
   })
   .strict();
+
+const LiftSchema = ChangeSchema.extend({ confirm: z.string().max(300).optional() }).strict();
 
 async function parseChange(request: NextRequest) {
   const parsed = ChangeSchema.safeParse(await request.json().catch(() => null));
@@ -74,7 +77,15 @@ async function handleLift(request: NextRequest): Promise<NextResponse> {
   if (rateLimitResponse) return rateLimitResponse;
   const { userId } = await requirePlatformAdmin(request);
 
-  const change = await parseChange(request);
+  const parsed = LiftSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    throw createError.badRequest('Invalid mandatory restriction request', parsed.error.flatten());
+  }
+  // Lifting reopens a subject held for a legal, privacy or security reason, so
+  // the operator types a phrase naming it and the server checks it.
+  const { confirm, ...change } = parsed.data;
+  const phrase = restrictionLiftConfirmation(change.kind, change.id);
+  if (confirm?.trim() !== phrase) throw createError.validation(`Type "${phrase}" to confirm.`);
   const result = await liftMandatoryRestriction({ ...change, actorUserId: userId });
   if (!result.lifted) throw createError.notFound('No active restriction for that subject');
   return NextResponse.json(result, { headers: NO_STORE });

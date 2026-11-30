@@ -1,0 +1,160 @@
+import 'server-only';
+
+import { createError } from '@/lib/errors';
+import { readLastAuditedChanges, type LastAuditedChange } from '@/lib/server/audit-last-change';
+import { recordAuditEvent } from '@/lib/security-audit';
+
+import { FLAG_OFF_VARIANT, FLAG_ON_VARIANT } from './flag-definition';
+import { ensureFlagDefinition, updateFlagDefinition } from './flag-store';
+import {
+  PLATFORM_LEVERS,
+  platformLever,
+  platformLeverDefinition,
+  readStoredLever,
+  resolveLever,
+  type LeverResolution,
+  type LeverSetting,
+  type PlatformLever,
+  type StoredLever,
+} from './platform-levers';
+
+const FLAG_CHANGED_EVENT = 'feature_flag_changed';
+
+export interface LeverActor {
+  userId: string;
+  request: Request;
+}
+
+export interface PlatformLeverView extends LeverResolution {
+  key: string;
+  label: string;
+  envVar: string;
+  envValue: string | null;
+  stored: StoredLever;
+  onEffect: string;
+  offEffect: string;
+  typedPhrase: Partial<Record<LeverSetting, string>>;
+  lastChange: LastAuditedChange | null;
+  /** The value a rollback would restore, when the last change recorded one. */
+  rollbackTo: LeverSetting | null;
+}
+
+function asSetting(value: string | undefined): LeverSetting | null {
+  return value === 'on' || value === 'off' ? value : null;
+}
+
+function present(
+  lever: PlatformLever,
+  stored: StoredLever,
+  lastChange: LastAuditedChange | null,
+): PlatformLeverView {
+  const envRaw = lever.envValue();
+  return {
+    ...resolveLever(lever, envRaw, stored),
+    key: lever.key,
+    label: lever.label,
+    envVar: lever.envVar,
+    envValue: envRaw?.trim() ? envRaw.trim() : null,
+    stored,
+    onEffect: lever.onEffect,
+    offEffect: lever.offEffect,
+    typedPhrase: lever.typedPhrase,
+    lastChange,
+    rollbackTo: asSetting(lastChange?.before[0]),
+  };
+}
+
+export async function listPlatformLevers(): Promise<PlatformLeverView[]> {
+  const keys = PLATFORM_LEVERS.map((lever) => lever.key);
+  const [stored, lastChanges] = await Promise.all([
+    Promise.all(keys.map((key) => readStoredLever(key))),
+    readLastAuditedChanges(FLAG_CHANGED_EVENT, keys),
+  ]);
+  return PLATFORM_LEVERS.map((lever, index) =>
+    present(lever, stored[index] ?? 'unavailable', lastChanges.get(lever.key) ?? null),
+  );
+}
+
+/**
+ * Store a lever's runtime value. The direction a lever marks as harmful needs
+ * its typed phrase here, not only in the page, and an explicit "off" in the
+ * deployment variable refuses any attempt to turn the lever on.
+ */
+export async function setPlatformLever(
+  actor: LeverActor,
+  key: string,
+  setting: LeverSetting,
+  confirm: string | undefined,
+  status: 'set' | 'rolled_back' = 'set',
+): Promise<PlatformLeverView> {
+  const lever = platformLever(key);
+  if (!lever) throw createError.notFound('No lever by that name');
+
+  const phrase = lever.typedPhrase[setting];
+  if (phrase !== undefined && confirm?.trim() !== phrase) {
+    throw createError.validation(`Type "${phrase}" to confirm.`);
+  }
+  if (setting === 'on' && lever.readEnv(lever.envValue()) === 'off') {
+    throw createError.conflict(
+      `${lever.envVar} is set to off in this deployment, which pins the lever off. Remove it or set it to true and redeploy first.`,
+    );
+  }
+
+  const before = await readStoredLever(lever.key);
+  if (before === 'unavailable') {
+    throw createError.serviceUnavailable('The lever store cannot be read. Nothing changed.');
+  }
+  const previous = resolveLever(lever, lever.envValue(), before).effective;
+  const prepared = await ensureFlagDefinition(platformLeverDefinition(lever, setting));
+  if (!prepared) throw createError.internal('The lever could not be prepared. Nothing changed.');
+  const defaultVariant = setting === 'on' ? FLAG_ON_VARIANT : FLAG_OFF_VARIANT;
+  const {
+    version,
+    archivedAt: _archivedAt,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...stored
+  } = prepared;
+  const unchanged = prepared.defaultVariant === defaultVariant && !prepared.killSwitch;
+  const updated = unchanged
+    ? prepared
+    : await updateFlagDefinition({ ...stored, defaultVariant, killSwitch: false }, version);
+  if (!updated) throw createError.conflict('The lever changed while it was being written.');
+
+  await recordAuditEvent({
+    userId: actor.userId,
+    eventType: FLAG_CHANGED_EVENT,
+    severity: phrase !== undefined ? 'critical' : 'warning',
+    request: actor.request,
+    surface: 'operator',
+    detail: {
+      resourceType: 'platform_lever',
+      resourceId: lever.key,
+      status,
+      changedKeys: ['defaultVariant'],
+      changesBefore: [previous],
+      changesAfter: [setting],
+      enabled: setting === 'on',
+      version: String(updated.version),
+    },
+  });
+
+  const lastChanges = await readLastAuditedChanges(FLAG_CHANGED_EVENT, [lever.key]);
+  return present(lever, setting, lastChanges.get(lever.key) ?? null);
+}
+
+/** Put a lever back to the value its last audited change replaced. */
+export async function rollBackPlatformLever(
+  actor: LeverActor,
+  key: string,
+  confirm: string | undefined,
+): Promise<PlatformLeverView> {
+  const lever = platformLever(key);
+  if (!lever) throw createError.notFound('No lever by that name');
+  const lastChanges = await readLastAuditedChanges(FLAG_CHANGED_EVENT, [lever.key]);
+  const restore = asSetting(lastChanges.get(lever.key)?.before[0]);
+  if (!restore) {
+    throw createError.validation('This lever has no recorded earlier value to roll back to.');
+  }
+  return setPlatformLever(actor, key, restore, confirm, 'rolled_back');
+}
