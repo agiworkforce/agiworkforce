@@ -390,6 +390,8 @@ import {
   formatWebSearchResultForModel,
   nativeSearchBudgetExhaustedMessage,
   searchPlanBoundExhaustedMessage,
+  searchRefusalMessage,
+  searchTemporarilyUnavailableMessage,
   searchUnaffordableMessage,
   webSearchBudgetExhaustedMessage,
   WEB_SEARCH_FREE_MAX_RESULTS,
@@ -5778,11 +5780,18 @@ export async function* runToolLoop(
    * ordinary unavailable-tool result so the turn still answers.
    */
   async function admitSearchCall(
-    callOrdinal: number,
+    callRef: string,
     freeSpend: FreeTrialToolSpend | undefined,
   ): Promise<{ refusal: ToolLoopToolResult } | { admission: SearchAdmission }> {
     const userId = options.userId;
     if (!userId) return { admission: INCLUDED_SEARCH_ADMISSION };
+    // A charge is bought for this run only while the run still wants it: a
+    // stopped run, or a durable twin the request-scoped turn replaced, buys none.
+    if (await shouldStopForCancellation()) {
+      return {
+        refusal: { content: stoppedBeforeCallMessage(WEB_SEARCH_TOOL), isError: true },
+      };
+    }
 
     let decision: SearchBudgetDecision;
     let reserved: Awaited<ReturnType<typeof reserveSearchCharge>>;
@@ -5820,7 +5829,7 @@ export async function* runToolLoop(
         organizationId: processed.organizationId ?? null,
         planTier: processed.subscriptionTier ?? null,
         requestId: processed.requestId,
-        callRef: callOrdinal,
+        callRef,
         feature: PERPLEXITY_SEARCH_FEATURE,
         provider: PERPLEXITY_SEARCH_PROVIDER_ID,
         chargeMicrousd: perplexitySearchChargeMicrousd(),
@@ -5830,13 +5839,21 @@ export async function* runToolLoop(
     } catch (error) {
       logger.warn({ error }, '[tool-loop] search budget not resolved; refusing the call');
       return {
-        refusal: { content: searchUnaffordableMessage(), isError: true, unavailable: true },
+        refusal: {
+          content: searchTemporarilyUnavailableMessage(),
+          isError: true,
+          unavailable: true,
+        },
       };
     }
 
     if (reserved.outcome === 'refused') {
       return {
-        refusal: { content: searchUnaffordableMessage(), isError: true, unavailable: true },
+        refusal: {
+          content: searchRefusalMessage(reserved.error),
+          isError: true,
+          unavailable: true,
+        },
       };
     }
     return { admission: reserved.admission };
@@ -5851,7 +5868,7 @@ export async function* runToolLoop(
   }
 
   async function settleSearchCall(
-    callOrdinal: number,
+    callRef: string,
     admission: SearchAdmission,
     spend: WebSearchSpend,
     freeSpend: FreeTrialToolSpend | undefined,
@@ -5867,7 +5884,7 @@ export async function* runToolLoop(
       billableCalls: spend.billableCalls,
       answered: spend.answered,
       turnRef: turnId,
-      callOrdinal,
+      callRef,
       surface: processed.chatSurface,
       attribution: processed.managedUsage?.attribution,
       db: callerScopedDb({ organizationId: processed.organizationId ?? null }, userId),
@@ -6344,7 +6361,6 @@ export async function* runToolLoop(
           });
         }
       }
-      const searchCallOrdinal = webSearchCallsUsed;
       const callAbort = new AbortController();
       const callSignal = options.signal
         ? AbortSignal.any([options.signal, callAbort.signal])
@@ -6370,7 +6386,7 @@ export async function* runToolLoop(
         const callSpend = freeTrialSpend ? scopeFreeTrialToolSpend(freeTrialSpend) : undefined;
         let searchAdmission: SearchAdmission | null = null;
         if (isWebSearchTool(tc.qualifiedName)) {
-          const admission = await admitSearchCall(searchCallOrdinal, callSpend);
+          const admission = await admitSearchCall(tc.id, callSpend);
           if ('refusal' in admission) {
             toolGovernor.withdraw(tc.qualifiedName, 'budget');
             return admission.refusal;
@@ -6382,7 +6398,7 @@ export async function* runToolLoop(
           const admitted = searchAdmission;
           if (!admitted) return;
           searchAdmission = null;
-          await settleSearchCall(searchCallOrdinal, admitted, searchSpend, callSpend);
+          await settleSearchCall(tc.id, admitted, searchSpend, callSpend);
         };
         try {
           const ran = await runMcpTool(

@@ -35,7 +35,8 @@ export interface PerplexitySearchSettlement {
   billableCalls: number;
   answered: boolean;
   turnRef: string;
-  callOrdinal: number;
+  /** The tool call's id: unique within the turn and the same on every retry of that call. */
+  callRef: string;
   surface?: string | null;
   attribution?: UsageAttribution;
   db: DatabaseAdapter;
@@ -55,7 +56,7 @@ export function settlePerplexitySearchCall(input: PerplexitySearchSettlement): P
     providerCostMicrousd: calls * perplexitySearchMicrousdPerCall(),
     charged: input.answered,
     delivered: input.answered,
-    costRef: `${PERPLEXITY_COST_SOURCE_PREFIX}:${input.turnRef}:${input.callOrdinal}`,
+    costRef: `${PERPLEXITY_COST_SOURCE_PREFIX}:${input.turnRef}:${input.callRef}`,
     taskRef: input.turnRef,
     surface: input.surface ?? null,
     ...(input.attribution ? { attribution: input.attribution } : {}),

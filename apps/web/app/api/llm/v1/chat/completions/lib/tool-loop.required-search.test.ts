@@ -53,6 +53,7 @@ import { logger } from '@/lib/logger';
 import { REQUIRED_SEARCH_RETRY_DIRECTIVE } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchToolDef } from '@/lib/web-search/web-search-tool';
 import type { ProcessedRequest } from './request-processor';
+import { ManagedUsageRequestError } from '@/lib/services/managed-usage-request-service';
 import { getDefaultModelFor, getModelMetadataById } from '@agiworkforce/types';
 import {
   DECLINED_WEB_SEARCH_ANSWER,
@@ -754,7 +755,10 @@ describe('runToolLoop, required web search', () => {
       chargeMicrousd: 10_000,
       chargeCents: 1,
     });
-    mockReserveSearchCharge.mockResolvedValue({ outcome: 'refused' });
+    mockReserveSearchCharge.mockResolvedValue({
+      outcome: 'refused',
+      error: new ManagedUsageRequestError('No credits.', 402, 'insufficient_credits'),
+    });
     mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
     mockBuildToolLoopStream.mockResolvedValueOnce(
       memoryAnswerStep('I could not search because the account has no credits for this call.'),
@@ -773,6 +777,107 @@ describe('runToolLoop, required web search', () => {
     expect(output).toContain('"name":"web_search","status":"failed"');
     expect(output).toContain('"isError":true');
     expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
+  });
+
+  it('keys each parallel search on its own tool call id', async () => {
+    mockResolveSearchBudget.mockResolvedValue({ outcome: 'charge' });
+    mockReserveSearchCharge.mockResolvedValue({
+      outcome: 'admitted',
+      admission: { kind: 'included' },
+    });
+    mockBuildToolLoopStream.mockResolvedValueOnce(
+      sseStreamFrom([
+        chunk({
+          tool_calls: ['call_a', 'call_b', 'call_c'].map((id, index) => ({
+            index,
+            id,
+            function: { name: WEB_SEARCH_TOOL, arguments: JSON.stringify({ query: `q ${id}` }) },
+          })),
+        }),
+        chunk({}, 'tool_calls'),
+      ]),
+    );
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Done.'));
+
+    await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    const refs = mockReserveSearchCharge.mock.calls.map(
+      (call) => (call[0] as { callRef: unknown }).callRef,
+    );
+    expect(refs).toHaveLength(3);
+    expect(new Set(refs)).toEqual(new Set(['call_a', 'call_b', 'call_c']));
+  });
+
+  it.each([
+    [
+      'a replayed billing key',
+      new ManagedUsageRequestError('terminal', 409, 'idempotency_replay'),
+      'temporarily unavailable',
+    ],
+    [
+      'billing that cannot be reached',
+      new ManagedUsageRequestError('down', 503, 'search_billing_unavailable'),
+      'temporarily unavailable',
+    ],
+    [
+      'a rolling usage window',
+      new ManagedUsageRequestError(
+        'Your rolling 5-hour usage limit is reached.',
+        429,
+        'rolling_five_hour_limit_reached',
+      ),
+      'Your rolling 5-hour usage limit is reached.',
+    ],
+  ])('never tells the model credits ran out for %s', async (_label, error, expected) => {
+    mockResolveSearchBudget.mockResolvedValue({ outcome: 'charge' });
+    mockReserveSearchCharge.mockResolvedValue({ outcome: 'refused', error });
+    mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Answered without search.'));
+
+    const output = await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    expect(mockExecuteWebSearch).not.toHaveBeenCalled();
+    expect(output).toContain(expected);
+    expect(output).not.toContain('no credits left');
+    expect(output).not.toContain('credit balance');
+  });
+
+  it('buys no search for a run that was stopped or handed to another transport', async () => {
+    mockResolveSearchBudget.mockResolvedValue({ outcome: 'charge' });
+    mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Stopped.'));
+    let checks = 0;
+
+    await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        {
+          approvalMode: 'auto',
+          userId: 'user-1',
+          // The run is replaced between the step and its search: only the
+          // admission itself sees the stop, which is the window this guards.
+          isCancellationRequested: async () => {
+            const atAdmission = new Error().stack?.includes('admitSearchCall') === true;
+            if (atAdmission) checks += 1;
+            return atAdmission;
+          },
+        },
+      ),
+    );
+
+    expect(checks).toBe(1);
+    expect(mockReserveSearchCharge).not.toHaveBeenCalled();
+    expect(mockExecuteWebSearch).not.toHaveBeenCalled();
   });
 
   it('fails closed when a server-owned search fails before producing sources', async () => {

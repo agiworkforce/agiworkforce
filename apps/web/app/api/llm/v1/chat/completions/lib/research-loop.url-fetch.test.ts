@@ -508,7 +508,7 @@ describe('research loop runtime web_search', () => {
           userId: 'user-1',
           billableCalls: 1,
           answered: true,
-          callOrdinal: 1,
+          callRef: expect.any(String),
         }),
       );
     } finally {
@@ -704,11 +704,10 @@ describe('research loop parallel tool calls', () => {
       expect(new Set(groups).size).toBe(1);
 
       expect(searchCostMocks.settle).toHaveBeenCalledTimes(QUERIES.length);
-      expect(
-        searchCostMocks.settle.mock.calls
-          .map((call) => (call as unknown as [{ callOrdinal: number }])[0].callOrdinal)
-          .sort(),
-      ).toEqual([1, 2, 3]);
+      const refs = searchCostMocks.settle.mock.calls.map(
+        (call) => (call as unknown as [{ callRef: string }])[0].callRef,
+      );
+      expect(new Set(refs).size).toBe(QUERIES.length);
       expect(researchStatuses(raw).at(-1)?.['searches']).toBe(QUERIES.length);
     } finally {
       vi.unstubAllGlobals();
