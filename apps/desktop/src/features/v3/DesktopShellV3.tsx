@@ -86,6 +86,7 @@ import { revokeCloudHandoffGrant } from '../context-handoff/cloudHandoffGrant';
 import { canUseDesktopCloudAgiWork } from '../../services/desktopCloudEntitlements';
 import { CloudVoiceActionDialog } from '../voice/CloudVoiceActionDialog';
 import { useCloudVoiceController } from '../voice/useCloudVoiceController';
+import { useShowModelName } from './useShowModelName';
 import { ComputerUseConsentDialog } from '../settings/ComputerUseConsentDialog';
 import { createDesktopCloudShare } from '../../services/desktopCloudShares';
 import { deriveDesktopMessageArtifacts } from '../../runtime/desktopArtifactProjection';
@@ -248,6 +249,11 @@ export function DesktopShellV3({
   const hasConnectedTools = useConnectorsStore((state) => state.connectedIds.length > 0);
   const [managedSkills, setManagedSkills] = useState<ChatInterfaceProps['skills']>([]);
   const cloudVoice = useCloudVoiceController(isManagedCloud);
+  const showModelName = useShowModelName(
+    isManagedCloud && hasCloudAccountSession,
+    cloudAccountId,
+    cloudSessionEpoch,
+  );
   const selectedModel = useChatModelStore((state) => state.getSelectedModel());
   const localAgiTaskEligibility = getAgiTaskModelEligibility(selectedModel);
   const canUseAgiWork = isManagedCloud
@@ -713,6 +719,7 @@ export function DesktopShellV3({
                 className="h-full w-full"
                 externalSendRequest={externalSendRequest}
                 manageTheme={false}
+                showModelName={showModelName}
                 enableShortcuts={true}
                 hostBridge={chatHostBridge}
                 onModelSelectorClick={isManagedCloud ? undefined : onModelSelectorClick}
