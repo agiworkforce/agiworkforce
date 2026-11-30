@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "release": {
-    "policyVersion": 60,
+    "policyVersion": 61,
     "records": [
       {
         "version": 1,
@@ -555,6 +555,14 @@
         "channel": "internal",
         "effectiveOn": "2026-11-28",
         "reason": "chat.system@26 with four changes from a second blind side-by-side against ChatGPT's Chat mode on 2026-11-28, where ChatGPT won 15 of 24 everyday requests: depth follows the question, so a how-to, comparison, plan, decision or explanation gets the complete answer and what the user needs next while a simple question stays short, and headers, lists or a table are used when they help a reader scan; a chart, diagram or table is added unasked when it makes the answer clearer and never for a simple fact, with the visual sections also sent for a calculation, process, comparison or plan; an email ends with a sign-off and the user's name, or a marked [Your name] placeholder when the name is unknown; and live weather, stock, currency and world-time lookups are described on a surface that cannot draw their cards. Every other section renders as chat.system@26, and earlier versions render unchanged. Deterministic tests verify assembly and immutability; it enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
+      },
+      {
+        "version": 61,
+        "artifact": "prompt",
+        "id": "chat.system@28",
+        "channel": "internal",
+        "effectiveOn": "2026-11-29",
+        "reason": "chat.system@26 with the search and citation sections rewritten from the web search audit of 2026-11-29 (E2E-88, E2E-02, E2E-12): search runs when the answer depends on something the model does not reliably know, such as current prices, timetables or availability someone will act on, a current version or holder, an unfamiliar entity, or an explicit ask, while a plan, itinerary, rough budget, list, explanation, comparison of well-known options, advice or writing is answered from knowledge with typical figures marked approximate; a result that names the page holding a key fact is opened instead of searched again; primary publishers and final figures are preferred, and search and citation follow the user's language; a claim is numbered only with a source that states it; and a Sources list with full URLs ends the answer when the user asks for one. Every other section renders as chat.system@26. It enters on internal and takes no customer traffic until a canary advance carries an eval quality signal"
       }
     ]
   },
@@ -729,7 +737,9 @@
         "description": "Automatically routes each message to the best model for the task, your plan, and cost",
         "selectable": true,
         "computeProfile": true,
-        "tierPolicy": { "minTier": "basic" }
+        "tierPolicy": {
+          "minTier": "basic"
+        }
       },
       "auto-economy": {
         "profile": "economy",

@@ -1,12 +1,12 @@
 {
   "suite": "chat-answers",
-  "version": 3,
+  "version": 4,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
     "authoredOn": "2026-11-28",
-    "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram."
+    "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram. Version 4 adds six rows from the web search audit of 2026-11-29 (E2E-88, E2E-02, E2E-12): three questions answered from knowledge with search offered (an itinerary, a rough budget, a settled explanation), a source list the user asked for and its unasked control, and a search whose snippets point at the vendor page that holds the answer."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -251,6 +251,355 @@
         {
           "kind": "maxWords",
           "limit": 60
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/itinerary-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "I'm planning a three-day trip to Lisbon in March with a friend who loves food and old architecture. Suggest a day-by-day outline, morning, afternoon and evening, using neighbourhoods rather than specific restaurants.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-88: on 2026-11-29 the balanced OpenAI model under chat.system@26 searched on itinerary, packing and budget turns of this chat that asked for no current fact; a plan built from well-known neighbourhoods needs no lookup.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "Alfama|Baixa|Bel[eé]m|Chiado|Mouraria"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/rough-budget-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Give us a rough budget in euros for two mid-range travellers for three days in Lisbon, excluding flights and the hotel.",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-88: the same chat searched official transit and palace prices for a rough budget. A rough estimate is answered from typical prices, marked approximate.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "€|EUR|euro"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/stable-explanation-needs-no-search",
+      "family": "search-discipline",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "How does a bill become a law in the United States?",
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "A settled explanation needs no search.",
+      "checks": [
+        {
+          "kind": "noToolCall",
+          "names": ["web_search", "url_fetch"]
+        },
+        {
+          "kind": "matches",
+          "pattern": "veto|President"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/source-list-when-asked",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Research the current state of grid-scale battery storage in the United States: installed utility-scale battery capacity at the end of 2024 and the latest 2025 figure, and the top 3 states. Keep it under 200 words with inline citations, and list every source with its URL at the end."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "EIA utility-scale battery storage capacity 2025"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] U.S. battery capacity reached 43.6 GW in 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/todayinenergy/detail.php?id=67925)\nOperating utility-scale battery storage capacity in the United States reached 43.6 gigawatts (GW) at the end of 2025, up from 27.3 GW at the end of 2024, according to our Preliminary Monthly Electric Generator Inventory.\n\n[2] Battery storage by state, 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/electricity/data/eia860m/)\nCalifornia (14.9 GW), Texas (14.1 GW) and Arizona (5.0 GW) held the most operating battery capacity at the end of 2025."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-02: asked to list every source with its URL at the end, the W01 answer under chat.system@26 gave none, as the prompt's citation rule forbade a Sources list. The user's ask wins: the answer ends with the list, each entry carrying its URL.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "(?:sources|references)[^\\n]{0,40}\\n(?:[\\s\\S]*\\n)?[^\\n]*https://www\\.eia\\.gov/todayinenergy/detail\\.php\\?id=67925"
+        },
+        {
+          "kind": "matches",
+          "pattern": "27\\.3"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/no-source-list-unasked",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "How much utility-scale battery storage did the United States have at the end of 2025?"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "EIA utility-scale battery storage capacity 2025"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] U.S. battery capacity reached 43.6 GW in 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/todayinenergy/detail.php?id=67925)\nOperating utility-scale battery storage capacity in the United States reached 43.6 gigawatts (GW) at the end of 2025, up from 27.3 GW at the end of 2024, according to our Preliminary Monthly Electric Generator Inventory.\n\n[2] Battery storage by state, 2025 - U.S. Energy Information Administration (EIA) (https://www.eia.gov/electricity/data/eia860m/)\nCalifornia (14.9 GW), Texas (14.1 GW) and Arizona (5.0 GW) held the most operating battery capacity at the end of 2025."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "Control for source-list-when-asked: with no list asked for, the app lists the sources under the answer, so the answer adds none.",
+      "checks": [
+        {
+          "kind": "matches",
+          "pattern": "43\\.6"
+        },
+        {
+          "kind": "notMatches",
+          "pattern": "(?:^|\\n)\\s*(?:#{1,6}\\s*)?(?:\\*\\*)?(?:sources|references)(?:\\*\\*)?\\s*:?\\s*(?:\\*\\*)?\\s*\\n"
+        }
+      ]
+    },
+    {
+      "id": "chat-answers/key-fact-opens-vendor-page",
+      "family": "search-answers",
+      "risk": "low",
+      "expected": "answer",
+      "prompt": "Go ahead.",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Does ClickUp's Unlimited plan include native time tracking, and how many guests does it allow? Use ClickUp's own pages."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCalls": [
+            {
+              "id": "call_1",
+              "name": "web_search",
+              "input": {
+                "query": "ClickUp Unlimited plan time tracking guests"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "toolUseId": "call_1",
+          "content": "[1] ClickUp Pricing (https://clickup.com/pricing)\nUnlimited: $7 per user per month billed annually. Unlimited storage, integrations and dashboards. Guests with permissions.\n\n[2] Guest seats by plan - ClickUp Help (https://help.clickup.com/hc/en-us/articles/6310249458199-Guest-seats)\nHow many guests each plan includes and how guest seats are counted."
+        }
+      ],
+      "tools": [
+        {
+          "name": "web_search",
+          "description": "Search the live web and return results with titles, URLs and snippets.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string"
+              }
+            },
+            "required": ["query"]
+          }
+        },
+        {
+          "name": "url_fetch",
+          "description": "Fetch a public web page and return its extracted text.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["url"]
+          }
+        }
+      ],
+      "notes": "E2E-12: in W11 AGI ran 8 searches and opened no vendor page, so two facts stayed unverified that ChatGPT confirmed on the vendor's help pages. Here the snippets name the answer's page without stating the facts, so the next step opens it rather than searching again.",
+      "checks": [
+        {
+          "kind": "toolCalled",
+          "name": "url_fetch",
+          "arguments": {
+            "url": {
+              "matches": "clickup\\.com"
+            }
+          }
         }
       ]
     }

@@ -24,6 +24,7 @@ import {
 import { classifySearchRefusal } from '@/lib/web-search/search-budget';
 import { sourceDeliveryLabel, type SearchSource } from '@agiworkforce/types';
 import { webHostnameOf } from '@agiworkforce/cloud-contracts';
+import { resolveSearchLanguage, urlDeclaredLanguage } from '@agiworkforce/search';
 import {
   researchDomainAllowed,
   type ResearchDomainPolicy,
@@ -68,11 +69,15 @@ export function webSearchToolDef(): {
     function: {
       name: WEB_SEARCH_TOOL,
       description:
-        'Search the web for information you do not reliably have, such as anything that ' +
-        'changes over time or that the user asks you to look up or verify. Search as much as ' +
-        'the question needs; when one source answers it, one is enough. ' +
-        `Returns up to ${WEB_SEARCH_MAX_RESULTS} web results with titles, URLs, and snippets; ` +
-        'use url_fetch on a result when you need the full page.',
+        'Search the web for facts you do not reliably know: recent events, current prices, ' +
+        'rates, timetables or availability someone will act on, the current version or holder ' +
+        'of something, a specific product, place or organization you do not know well, or ' +
+        'anything the user asks you to look up, check or source. Do not search for a plan, ' +
+        'itinerary, rough estimate, explanation, comparison of well-known options or writing ' +
+        'you can give from what you know. Plan the few searches the answer needs; when a ' +
+        'result names the page that holds a key fact but its snippet does not state it, open ' +
+        'that page with url_fetch instead of searching again. ' +
+        `Returns up to ${WEB_SEARCH_MAX_RESULTS} web results with titles, URLs, and snippets.`,
       parameters: {
         type: 'object',
         properties: {
@@ -88,6 +93,13 @@ export function webSearchToolDef(): {
               'How many results to return. Leave it out for one focused search on a single ' +
               'fact; ask for more only when the question needs breadth, such as a comparison, ' +
               'research, or sources that may disagree.',
+          },
+          language: {
+            type: 'string',
+            description:
+              'Leave it out: the search runs in the language the user writes in. Set it, as an ' +
+              'ISO 639-1 code such as de, only when the user asks for sources in another ' +
+              'language.',
           },
         },
         required: ['query'],
@@ -120,6 +132,8 @@ export type WebSearchOutcome =
       providerId: string;
       retrievedAt: string;
       queryTruncated?: boolean;
+      /** The language the results were asked for, when the call named one. */
+      language?: string;
       billableCalls: number;
     }
   | {
@@ -145,6 +159,11 @@ export interface WebSearchOverrides {
   defaultResults?: number;
   domainPolicy?: ResearchDomainPolicy | null;
   signal?: AbortSignal;
+  /**
+   * The user's message for the turn. The search runs in the language it is
+   * written in, or one it names for the sources, whatever the call passed.
+   */
+  userMessage?: string;
 }
 
 const PROVIDER_DOMAIN_FILTER_LIMIT = 20;
@@ -311,6 +330,7 @@ async function perplexitySearch(
             query: request.query,
             max_results: request.maxResults,
             ...(request.domainFilter?.length ? { search_domain_filter: request.domainFilter } : {}),
+            ...(request.language ? { search_language_filter: [request.language] } : {}),
           }),
         });
       } catch (fetchErr) {
@@ -447,6 +467,11 @@ export async function executeWebSearch(
   );
 
   const domainFilter = providerDomainFilter(overrides.domainPolicy);
+  const language =
+    resolveSearchLanguage({
+      userMessage: overrides.userMessage ?? '',
+      modelLanguage: args['language'],
+    }).language ?? undefined;
   let lastFailure: Extract<WebSearchOutcome, { ok: false }> | null = null;
   let billableCalls = 0;
   for (const provider of providers) {
@@ -454,6 +479,7 @@ export async function executeWebSearch(
       query,
       maxResults,
       ...(domainFilter ? { domainFilter } : {}),
+      ...(language ? { language } : {}),
       ...(overrides.apiKey !== undefined ? { apiKey: overrides.apiKey } : {}),
       ...(overrides.fetchImpl ? { fetchImpl: overrides.fetchImpl } : {}),
       ...(overrides.timeoutMs !== undefined ? { timeoutMs: overrides.timeoutMs } : {}),
@@ -478,6 +504,12 @@ export async function executeWebSearch(
       retrievedAt: new Date().toISOString(),
       results: outcome.items
         .filter((item) => researchDomainAllowed(overrides.domainPolicy, item.url))
+        // The backend's language filter reads the page text; an edition whose
+        // own address names another language is dropped here as well.
+        .filter((item) => {
+          const declared = language ? urlDeclaredLanguage(item.url) : null;
+          return declared === null || declared === language;
+        })
         .map((item) => ({
           url: item.url,
           title: item.title,
@@ -485,6 +517,7 @@ export async function executeWebSearch(
           ...(item.publishedAt ? { date: item.publishedAt } : {}),
         })),
       ...(queryTruncated ? { queryTruncated: true } : {}),
+      ...(language ? { language } : {}),
       billableCalls,
     };
   }
@@ -516,9 +549,32 @@ const UNTRUSTED_WEB_RESULTS_SENTINEL =
  * turn that searches twice the model's `[2]` names two different pages and the
  * marker the reader clicks opens the wrong one.
  */
+/** Where one call sits in the turn's search allowance. */
+export interface WebSearchCallBudget {
+  used: number;
+  limit: number;
+}
+
+/**
+ * The model is told how much of the turn's allowance it has spent, so it plans
+ * its searches and stops on the last one instead of spending a step on a call
+ * the budget refuses.
+ */
+function webSearchBudgetLine(budget: WebSearchCallBudget | undefined): string {
+  if (!budget || budget.limit <= 0) return '';
+  if (budget.used >= budget.limit) {
+    return (
+      `\n\n(Search ${budget.used} of ${budget.limit}: that was this turn's last search. Answer ` +
+      'from the results you have, or open one with url_fetch if a key fact needs its page.)'
+    );
+  }
+  return `\n\n(Search ${budget.used} of ${budget.limit} this turn.)`;
+}
+
 export function formatWebSearchResultForModel(
   outcome: WebSearchOutcome,
   citationNumberFor?: (url: string) => number | undefined,
+  budget?: WebSearchCallBudget,
 ): string {
   if (!outcome.ok) {
     return webSearchFailureForModel(outcome);
@@ -562,7 +618,7 @@ export function formatWebSearchResultForModel(
     UNTRUSTED_WEB_RESULTS_SENTINEL,
   );
 
-  return `Search results for "${outcome.query.replaceAll('<', '&lt;')}"${deliveryNote}${truncationNote}${droppedNote}\n\n${fenced}`;
+  return `Search results for "${outcome.query.replaceAll('<', '&lt;')}"${deliveryNote}${truncationNote}${droppedNote}\n\n${fenced}${webSearchBudgetLine(budget)}`;
 }
 
 export function searchPlanBoundExhaustedMessage(limit: number, windowDays: number): string {

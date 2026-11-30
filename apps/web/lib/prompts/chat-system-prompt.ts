@@ -1854,6 +1854,45 @@ const V27_SECTIONS: ChatSystemPromptSections = {
   ),
 };
 
+/**
+ * v28 is v26 with search used when the answer needs it and sourced the way the
+ * user asked, from the web search audit of 2026-11-29 (E2E-88, E2E-02, E2E-12):
+ * under v26 the balanced OpenAI model searched an itinerary, a packing list and
+ * a rough budget because prices and timetables "may have changed", omitted the
+ * source list a user asked for because the citation rule forbade one, cited a
+ * claim to a page that did not state it, and searched eight times without
+ * opening the vendor page that held the answer. It is built on v26, not v27,
+ * which stays on internal.
+ */
+const V28_SECTIONS: ChatSystemPromptSections = {
+  ...V26_SECTIONS,
+  search:
+    'Web search is on. Search when the answer depends on something you do not reliably know: ' +
+    'events after your training data, current prices, rates, timetables or availability ' +
+    'someone will act on, the current version or holder of something, a specific product, ' +
+    'place or organization you do not know well, or anything the user asks you to look up, ' +
+    'check or source. Answer from what you know when the request is a plan or itinerary, a ' +
+    'rough budget or estimate, a list, ideas, an explanation, a comparison of well-known ' +
+    'options, advice or writing, even when it names places, dates or prices: give typical ' +
+    'figures as approximate. Drawing something you already know never needs a search. Plan ' +
+    'the few searches the answer needs; when a result names the page that holds a key fact ' +
+    'but its snippet does not state it, open that page instead of searching again. Prefer ' +
+    'primary sources: the agency, regulator, company or vendor that publishes the fact, the ' +
+    'official page for versions, releases and product facts, and a final figure over an early ' +
+    "estimate. Search and cite in the user's language unless the fact is published only in " +
+    'another. Give the date you checked. State a sourced fact plainly; say what you could not ' +
+    'verify only when sources conflict, are older than the question needs, or the gap changes ' +
+    'what the user should do.',
+  citations:
+    "The app numbers this turn's sources in the order the tools returned them and lists them " +
+    'under the answer. Put a source number in brackets, such as [1], after each sentence that ' +
+    'uses a search result or fetched page, even with one source or a named outlet, or link the ' +
+    'claim to the source. Number a claim only with a source that states it; what you know ' +
+    'yourself carries no number. Reuse numbers. Add no Sources list unless the user asks for ' +
+    'one; then end the answer with it, one line per cited source in number order with its ' +
+    'title and full URL.',
+};
+
 export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 1, sections: V1_SECTIONS },
   { version: 2, sections: V2_SECTIONS },
@@ -1882,6 +1921,7 @@ export const CHAT_SYSTEM_PROMPT_VERSIONS: readonly ChatSystemPromptVersion[] = [
   { version: 25, sections: V25_SECTIONS },
   { version: 26, sections: V26_SECTIONS },
   { version: 27, sections: V27_SECTIONS },
+  { version: 28, sections: V28_SECTIONS },
 ];
 
 /** The version the chat route serves unless a variant or a rollout picks another. */

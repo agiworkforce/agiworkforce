@@ -77,6 +77,7 @@ const ESSENTIAL_KEYS: ReadonlySet<string> = new Set([
   'isPinned',
   'webSearchRequested',
   'webSearchAskedInText',
+  'sourceListAskedInText',
   'serverPersisted',
   'agiWorkPlanDeclined',
   'requestId',

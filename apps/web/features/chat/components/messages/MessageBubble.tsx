@@ -277,8 +277,8 @@ import { NewsStoriesCard } from './cards/NewsStoriesCard';
 import { ConnectorSuggestionCard } from './cards/ConnectorSuggestionCard';
 import {
   reconcileCitationMarkersFromSourceList,
-  stripTrailingSourceList,
   stripTrailingCitationOnlyBlock,
+  withoutDuplicateSourceList,
 } from '@agiworkforce/unified-chat/report-sources';
 import type { MessageResearchState } from '@shared/stores/web-chat-store';
 import type {
@@ -643,6 +643,8 @@ interface Message {
     webSearchRequested?: boolean;
     /** True when the user's own words asked for a search (see useChatStream). */
     webSearchAskedInText?: boolean;
+    /** True when the user asked for the sources listed in the answer (see useChatStream). */
+    sourceListAskedInText?: boolean;
     tools?: ToolEntry[];
     /** Canonical Cloud activity spine; preferred over legacy `tools`. */
     agentActivity?: AgentActivityState;
@@ -2242,10 +2244,10 @@ const MessageBubbleComponent = function MessageBubble({
     const reconciled = isUser
       ? { markdown: stripped, canLinkNumericCitations: true }
       : reconcileCitationMarkersFromSourceList(stripped, citationsByMarker);
-    const withoutDuplicateSources =
-      message.metadata?.research || searchSources.length > 0
-        ? stripTrailingSourceList(reconciled.markdown)
-        : reconciled.markdown;
+    const withoutDuplicateSources = withoutDuplicateSourceList(reconciled.markdown, {
+      hasSources: Boolean(message.metadata?.research) || searchSources.length > 0,
+      sourceListAsked: message.metadata?.sourceListAskedInText === true,
+    });
     const withoutCitationTail = isUser
       ? withoutDuplicateSources
       : stripTrailingCitationOnlyBlock(withoutDuplicateSources);
