@@ -14,6 +14,7 @@ import { getUserScopedDb } from '@/lib/server/rls-db';
 import { voiceJsonError } from '../../lib/voice-session-budget';
 import { settleVoiceSession } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
 import { scheduleVoiceSessionFinish } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
+import { LiveVoiceCloseRequestSchema } from '@agiworkforce/cloud-contracts';
 import { voiceSessionSettlementBackend } from '@/app/api/voice/live/sessions/lib/voice-session-backend';
 import {
   closeVoiceSession,
@@ -21,29 +22,6 @@ import {
   meteredVoiceSessionSeconds,
   type VoiceSessionRecord,
 } from '../../lib/voice-session-store';
-
-const CloseLiveSessionSchema = z.object({
-  seconds: z
-    .number()
-    .min(0)
-    .max(24 * 60 * 60),
-  reason: z.string().max(64).optional(),
-  lastTurnId: z.string().min(1).max(128).optional(),
-  /**
-   * What the delegated backend responses model spent during the session, which
-   * the provider bills separately from the per-minute session rate. Optional,
-   * because a session that never delegated has none, and a client that does not
-   * send it still settles the session itself correctly.
-   */
-  backend: z
-    .object({
-      inputTokens: z.number().int().min(0).optional(),
-      outputTokens: z.number().int().min(0).optional(),
-      cachedTokens: z.number().int().min(0).optional(),
-      webSearchCalls: z.number().int().min(0).optional(),
-    })
-    .optional(),
-});
 
 async function handleCloseLiveSession(
   request: NextRequest,
@@ -57,9 +35,9 @@ async function handleCloseLiveSession(
   const { sessionId } = await context.params;
   const headers = { ...getCorsHeaders(request), ...getSecurityHeaders() };
 
-  let body: z.infer<typeof CloseLiveSessionSchema>;
+  let body: z.infer<typeof LiveVoiceCloseRequestSchema>;
   try {
-    body = CloseLiveSessionSchema.parse(await request.json());
+    body = LiveVoiceCloseRequestSchema.parse(await request.json());
   } catch {
     return NextResponse.json(
       { error: { message: 'A usage report is required.', type: 'invalid_request_error' } },
