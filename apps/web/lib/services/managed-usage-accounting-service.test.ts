@@ -20,6 +20,7 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/services/managed-usage-request-service', () => ({
+  recordAbsorbedManagedUsage: vi.fn(async () => null),
   estimateMicrousdOf: (source: { estimatedCostMicrousd?: number; estimatedCostCents: number }) =>
     source.estimatedCostMicrousd ?? Math.round(source.estimatedCostCents) * 10_000,
 
