@@ -726,6 +726,33 @@ describe('ImageGenerationCard load failure', () => {
 });
 
 describe('ImageGenerationCard lightbox', () => {
+  it('lets a mouse click on the image reach the viewer through the hover overlay', async () => {
+    // jsdom does no hit-testing, so assert what decides it: the overlay that
+    // covers the image passes pointer events through and only its own buttons take them.
+    render(
+      <ImageGenerationCard
+        imageUrl="/api/files/generated"
+        isGenerating={false}
+        prompt="A red fox reading a book"
+        modelId={OPENAI_IMAGE_MODEL_ID}
+        onRegenerate={vi.fn().mockResolvedValue('/api/files/generated')}
+      />,
+    );
+    fireEvent.load(screen.getByAltText('A red fox reading a book'));
+
+    const share = screen.getByRole('button', { name: 'Share image' });
+    const edit = screen.getByRole('button', { name: /New version/ });
+    const overlay = share.closest('.absolute.inset-0');
+    expect(overlay).not.toBeNull();
+    expect(overlay).toHaveClass('pointer-events-none');
+    expect(share).toHaveClass('pointer-events-auto');
+    expect(edit).toHaveClass('pointer-events-auto');
+    expect(overlay).not.toContainElement(screen.getByRole('button', { name: 'Open image' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open image' }));
+    expect(await screen.findByRole('dialog', { name: 'Image preview' })).toBeInTheDocument();
+  });
+
   it('opens the finished image full size with Edit and Download, as the leaders do', async () => {
     const onRegenerate = vi.fn().mockResolvedValue('/api/files/generated');
     render(
