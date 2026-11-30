@@ -71,6 +71,8 @@ const RESEARCH_MOBILE_ROUTE = '/(app)/reports';
 
 const RESEARCH_WORK_MODE = 'research';
 
+const CHAT_WORK_MODE = 'chat';
+
 async function loadAgentPushPreference(db: DatabaseAdapter, userId: string): Promise<boolean> {
   try {
     const [row] = await db.query<{ notifications: unknown }>(
@@ -190,6 +192,7 @@ interface AgentRunContext {
   agentId: string;
   state: string;
   title: string | null;
+  workMode: string;
 }
 
 async function loadAgentRunContext(
@@ -197,8 +200,13 @@ async function loadAgentRunContext(
   notice: AgentRunNotice,
 ): Promise<AgentRunContext | null> {
   try {
-    const [row] = await db.query<{ agent_id: string | null; state: string; title: string | null }>(
-      `select runs.agent_id::text as agent_id, runs.state, conversation.title
+    const [row] = await db.query<{
+      agent_id: string | null;
+      state: string;
+      title: string | null;
+      work_mode: string;
+    }>(
+      `select runs.agent_id::text as agent_id, runs.state, runs.work_mode, conversation.title
          from public.cloud_agent_runs as runs
          left join public.web_conversations as conversation
            on conversation.id = runs.conversation_id
@@ -208,7 +216,9 @@ async function loadAgentRunContext(
         limit 1`,
       [notice.runId, notice.userId],
     );
-    return row?.agent_id ? { agentId: row.agent_id, state: row.state, title: row.title } : null;
+    return row?.agent_id
+      ? { agentId: row.agent_id, state: row.state, title: row.title, workMode: row.work_mode }
+      : null;
   } catch (error) {
     logger.warn({ error, runId: notice.runId }, '[notifications] could not read the run’s agent');
     return null;
@@ -248,8 +258,13 @@ interface AgentThreadReport {
 /**
  * Reports the event to the thread of the agent the run belongs to, and decides
  * from that person's notify level whether it also earns a push. Null for a run
- * no agent owns, an agent with no thread to post to, or a card that could not
+ * no agent owns, an agent with no thread to report to, or a card that could not
  * be written: the caller then notifies the way it did before agents.
+ *
+ * A background run gets a card. A chat turn waiting on the person does not: it
+ * is in the thread already, showing its own approval, and a card posted behind
+ * it would take the end of the thread while the turn is still streaming. It
+ * still gets the thread's link and the person's notify level.
  *
  * Needs-you events push every time they arrive, as they always did. A result
  * pushes only when its card is new, so a replayed completion stays quiet.
@@ -265,25 +280,30 @@ async function reportToAgentThread(
   try {
     // Loaded on use: the thread service reaches the run service through the
     // agent-stop module, and this module is imported by the run service.
-    const { postAgentThreadCard } = await import('@/lib/agents/agent-thread-cards');
-    const posted = await postAgentThreadCard(db, {
-      agentId: run.agentId,
-      userId: notice.userId,
-      card: threadCardFor(notice, run, copy, outcome),
-    });
-    if (posted.status === 'no_thread') return null;
-
-    const { readAgentThreadSettings } = await import('./custom-agent-service');
-    const level = await readAgentThreadSettings(db, run.agentId, notice.userId)
-      .then((settings) => settings.notifyLevel)
-      .catch((error: unknown) => {
-        logger.warn({ error, runId: notice.runId }, '[notifications] could not read notify level');
-        return DEFAULT_AGENT_THREAD_SETTINGS.notifyLevel;
+    const { readAgentThread } = await import('./custom-agent-service');
+    let conversationId: string | undefined;
+    let fresh = true;
+    if (run.workMode !== CHAT_WORK_MODE) {
+      const { postAgentThreadCard } = await import('@/lib/agents/agent-thread-cards');
+      const posted = await postAgentThreadCard(db, {
+        agentId: run.agentId,
+        userId: notice.userId,
+        card: threadCardFor(notice, run, copy, outcome),
       });
-    const fresh = outcome === 'needs_you' || posted.status === 'posted';
+      if (posted.status === 'no_thread') return null;
+      conversationId = posted.conversationId;
+      fresh = outcome === 'needs_you' || posted.status === 'posted';
+    }
+    const thread = await readAgentThread(db, run.agentId, notice.userId).catch((error: unknown) => {
+      logger.warn({ error, runId: notice.runId }, '[notifications] could not read the thread');
+      return null;
+    });
+    conversationId ??= thread?.conversationId;
+    if (!conversationId) return null;
+    const level = thread?.settings.notifyLevel ?? DEFAULT_AGENT_THREAD_SETTINGS.notifyLevel;
     return {
       agentId: run.agentId,
-      conversationId: posted.conversationId,
+      conversationId,
       push: fresh && agentPushWanted(level, outcome),
     };
   } catch (error) {

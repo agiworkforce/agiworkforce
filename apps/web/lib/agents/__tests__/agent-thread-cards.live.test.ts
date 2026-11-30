@@ -253,6 +253,37 @@ run('the thread-card writer', () => {
     expect(row?.deleted).toBe(true);
   });
 
+  it('does not post a card again into the thread that replaced a deleted one', async () => {
+    const agentId = await freshAgent(BOB);
+    const db = scopeAs(BOB);
+    const runId = randomUUID();
+    const first = await cards.postAgentThreadCard(db, {
+      agentId,
+      userId: BOB,
+      card: resultCard(runId),
+    });
+    if (first.status !== 'posted') throw new Error('not posted');
+    await service.execute(`update public.web_conversations set deleted_at = now() where id = $1`, [
+      first.conversationId,
+    ]);
+
+    const retry = await cards.postAgentThreadCard(db, {
+      agentId,
+      userId: BOB,
+      card: resultCard(runId),
+    });
+    const other = await cards.postAgentThreadCard(db, {
+      agentId,
+      userId: BOB,
+      card: resultCard(randomUUID()),
+    });
+
+    expect(retry.status).toBe('duplicate');
+    if (other.status !== 'posted') throw new Error('not posted');
+    expect(other.conversationId).not.toBe(first.conversationId);
+    expect(await rowsFor(other.conversationId)).toHaveLength(1);
+  });
+
   it('posts nothing for a retired agent whose person never opened the thread', async () => {
     const db = scopeAs(BOB);
     const created = await agents.createAgent(db, BOB, null, { name: 'Retired helper' });

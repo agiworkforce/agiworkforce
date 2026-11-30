@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   sendPush: vi.fn(),
   record: vi.fn(),
   post: vi.fn(),
-  settings: vi.fn(),
+  thread: vi.fn(),
 }));
 
 type ProductAnalyticsModule = typeof import('@/lib/server/product-analytics');
@@ -24,7 +24,7 @@ vi.mock('@/lib/agents/agent-thread-cards', () => ({
   postAgentThreadCard: (...args: unknown[]) => mocks.post(...args),
 }));
 vi.mock('../custom-agent-service', () => ({
-  readAgentThreadSettings: (...args: unknown[]) => mocks.settings(...args),
+  readAgentThread: (...args: unknown[]) => mocks.thread(...args),
 }));
 vi.mock('@/lib/server/product-analytics', async (importOriginal) => ({
   ...(await importOriginal<ProductAnalyticsModule>()),
@@ -46,7 +46,13 @@ const notice = {
 };
 
 function runRow(patch: Record<string, unknown> = {}) {
-  return { agent_id: AGENT_ID, state: 'awaiting_approval', title: 'Weekly report', ...patch };
+  return {
+    agent_id: AGENT_ID,
+    state: 'awaiting_approval',
+    work_mode: 'agiwork',
+    title: 'Weekly report',
+    ...patch,
+  };
 }
 
 function database(run: Record<string, unknown> | null) {
@@ -56,10 +62,10 @@ function database(run: Record<string, unknown> | null) {
 }
 
 function threadLevel(notifyLevel: 'all' | 'needs_me' | 'off') {
-  mocks.settings.mockResolvedValue({
-    notifyLevel,
-    memoryEnabled: true,
-    usesAccountMemory: true,
+  mocks.thread.mockResolvedValue({
+    agentId: AGENT_ID,
+    conversationId: THREAD_ID,
+    settings: { notifyLevel, memoryEnabled: true, usesAccountMemory: true },
   });
 }
 
@@ -146,7 +152,44 @@ describe('an agent run that needs the person', () => {
   it('asks for the level of the person the run belongs to', async () => {
     await notifyAgentRunEvent(db, notice);
 
-    expect(mocks.settings).toHaveBeenCalledWith(db, AGENT_ID, 'user-1');
+    expect(mocks.thread).toHaveBeenCalledWith(db, AGENT_ID, 'user-1');
+  });
+});
+
+describe('a chat turn of an agent that needs the person', () => {
+  it('posts no card, and still sends a push that opens the thread at the person’s level', async () => {
+    database(runRow({ work_mode: 'chat' }));
+
+    await expect(notifyAgentRunEvent(db, notice)).resolves.toEqual({ pushed: true });
+
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(mocks.sendPush.mock.calls[0]?.[1].data).toMatchObject({
+      agentId: AGENT_ID,
+      conversationId: THREAD_ID,
+    });
+    expect(mocks.record).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ target: { kind: 'agent', id: AGENT_ID }, agentId: AGENT_ID }),
+    );
+  });
+
+  it('sends no push at Off', async () => {
+    database(runRow({ work_mode: 'chat' }));
+    threadLevel('off');
+
+    await expect(notifyAgentRunEvent(db, notice)).resolves.toEqual({ pushed: false });
+  });
+
+  it('keeps the notice it always had when the person has no thread', async () => {
+    database(runRow({ work_mode: 'chat' }));
+    mocks.thread.mockResolvedValue(null);
+
+    await notifyAgentRunEvent(db, notice);
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ target: { kind: 'work', id: RUN_ID } }),
+    );
   });
 });
 

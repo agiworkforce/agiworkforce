@@ -30,15 +30,16 @@ export type PostedAgentThreadCard =
   | { status: 'no_thread' };
 
 /**
- * The message id of a card: the same for the same thread, source and kind, so
- * the primary key of `web_messages` is the uniqueness. Two writers racing, or a
- * retry after a timeout, collide on it in the database rather than passing a
- * read-then-write check together.
+ * The message id of a card: the same for the same agent, person, source and
+ * kind, so the primary key of `web_messages` is the uniqueness. Two writers
+ * racing, or a retry after a timeout, collide on it in the database rather than
+ * passing a read-then-write check together. The thread is not part of it: a
+ * thread the person deleted and had opened again must not get the card twice.
  */
-function cardMessageId(conversationId: string, card: AgentThreadCard): string {
+function cardMessageId(agentId: string, userId: string, card: AgentThreadCard): string {
   const sourceId = card.source.type === 'run' ? card.source.runId : card.source.scheduleRunId;
   const bytes = createHash('sha256')
-    .update(`agent-thread-card:${conversationId}:${card.source.type}:${sourceId}:${card.kind}`)
+    .update(`agent-thread-card:${agentId}:${userId}:${card.source.type}:${sourceId}:${card.kind}`)
     .digest()
     .subarray(0, 16);
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x50;
@@ -78,9 +79,11 @@ async function threadOf(
  * schedules, updates, questions and delegated tasks all come through here.
  *
  * Idempotent per run (or schedule run) and kind, under concurrency too: a card
- * is a message whose id is derived from the thread, the source and the kind,
- * so a second call of the same triple writes nothing and reports `duplicate`
- * with the first call's message id. A card the person deleted stays deleted.
+ * is a message whose id is derived from the agent, the person, the source and
+ * the kind, so a second call of the same one writes nothing and reports
+ * `duplicate` with the first call's message id. A card the person deleted stays
+ * deleted, and a card posted into a thread they since deleted is not posted
+ * again into its replacement.
  *
  * Takes a database handle, never a transaction, because opening the thread
  * opens its own. A caller that settles its own transaction (a schedule run)
@@ -96,7 +99,7 @@ export async function postAgentThreadCard(
   const card = AgentThreadCardSchema.parse(input.card);
   const conversationId = await threadOf(db, input.agentId, input.userId);
   if (!conversationId) return { status: 'no_thread' };
-  const messageId = cardMessageId(conversationId, card);
+  const messageId = cardMessageId(input.agentId, input.userId, card);
 
   return db.transaction(async (tx) => {
     const [conversation] = await tx.query<{
@@ -113,8 +116,14 @@ export async function postAgentThreadCard(
     if (!conversation) return { status: 'no_thread' as const };
 
     const [written] = await tx.query<{ id: string }>(
-      `select id from web_messages where id = $1 and conversation_id = $2 limit 1`,
-      [messageId, conversationId],
+      `select message.id
+         from web_messages message
+         join web_conversations conversation on conversation.id = message.conversation_id
+        where message.id = $1
+          and conversation.user_id = $2
+          and conversation.organization_id is not distinct from $3::uuid
+        limit 1`,
+      [messageId, input.userId, conversation.organization_id],
     );
     if (written) return { status: 'duplicate' as const, conversationId, messageId };
 

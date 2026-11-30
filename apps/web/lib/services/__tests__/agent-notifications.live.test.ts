@@ -158,6 +158,49 @@ run('an agent run’s notice', () => {
     expect(await cardsOf(thread?.conversationId as string)).toHaveLength(1);
   });
 
+  it('leaves the thread alone while a turn of the thread waits on an approval, and still opens it', async () => {
+    const agent = await agents.createAgent(alice, ALICE, null, {
+      name: `Chatter ${randomUUID().slice(0, 6)}`,
+    });
+    const thread = await agents.getOrCreateAgentThread(alice, agent.id, ALICE);
+    const [asked] = await service.query<{ id: string }>(
+      `insert into public.web_messages (conversation_id, role, content)
+       values ($1, 'user', 'Send the report') returning id`,
+      [thread.conversationId],
+    );
+    await service.execute(
+      `update public.web_conversations set active_leaf_message_id = $2 where id = $1`,
+      [thread.conversationId, asked?.id],
+    );
+    const [turn] = await service.query<{ id: string }>(
+      `insert into public.cloud_agent_runs
+         (user_id, conversation_id, request_id, origin_surface, work_mode, provider, model,
+          agent_id, state)
+       values ($1, $2, $3, 'web', 'chat', 'openai', 'fixture-model', $4, 'awaiting_approval')
+       returning id`,
+      [ALICE, thread.conversationId, `notice-${randomUUID()}`, agent.id],
+    );
+
+    const sent = await notices.notifyAgentRunEvent(service, {
+      userId: ALICE,
+      runId: turn?.id as string,
+      event: 'approval_required',
+      toolName: 'send_email',
+    });
+
+    expect(sent).toEqual({ pushed: true });
+    expect(await cardsOf(thread.conversationId)).toHaveLength(0);
+    const [conversation] = await service.query<{ active_leaf_message_id: string | null }>(
+      `select active_leaf_message_id from public.web_conversations where id = $1`,
+      [thread.conversationId],
+    );
+    expect(conversation?.active_leaf_message_id).toBe(asked?.id);
+    expect(sendPush.mock.calls[0]?.[1].data).toMatchObject({
+      conversationId: thread.conversationId,
+      agentId: agent.id,
+    });
+  });
+
   it('leaves a link to nothing once the agent is deleted', async () => {
     const { agentId, runId } = await agentWithRun('awaiting_approval');
     await notices.notifyAgentRunEvent(service, {
