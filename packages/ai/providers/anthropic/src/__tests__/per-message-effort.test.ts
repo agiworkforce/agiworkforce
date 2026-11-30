@@ -63,7 +63,7 @@ describe('effort sent by message on a model whose registry row allows it', () =>
 
     expect(translated.output_config?.effort).toBeUndefined();
     expect(withoutMarkers(translated.messages)).toEqual([
-      { role: 'user', content: 'quick question' },
+      { role: 'user', content: [{ type: 'text', text: 'quick question' }] },
       EFFORT_LOW,
     ]);
   });
@@ -77,7 +77,7 @@ describe('effort sent by message on a model whose registry row allows it', () =>
         [
           { role: 'user', content: 'quick question' },
           { role: 'assistant', content: 'quick answer', effort: 'low' },
-          { role: 'user', content: 'now think hard' },
+          { role: 'user', content: [{ type: 'text', text: 'now think hard' }] },
         ],
         { effort: 'high' },
       ),
@@ -86,7 +86,7 @@ describe('effort sent by message on a model whose registry row allows it', () =>
     expect(withoutMarkers(second.messages)).toEqual([
       ...(withoutMarkers(first.messages) as unknown[]),
       { role: 'assistant', content: 'quick answer' },
-      { role: 'user', content: 'now think hard' },
+      { role: 'user', content: [{ type: 'text', text: 'now think hard' }] },
       EFFORT_HIGH,
     ]);
     expect(second.output_config?.effort).toBeUndefined();
