@@ -31,7 +31,8 @@ import {
   microusdFromLedgerCents,
   type CreditSettlementResult,
 } from '@/lib/services/credit-service';
-import { BLOCK_APPEAL_PATH } from '@/lib/security-audit';
+import { BLOCK_APPEAL_PATH, recordAuditEvent } from '@/lib/security-audit';
+import { resolveEnterpriseFundingOrganizationId } from '@/lib/services/enterprise-funding-organization';
 import { maybeTriggerAutoReload } from '@/lib/services/auto-reload-service';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
@@ -533,10 +534,54 @@ async function withUsageCreditsState(
   return refined;
 }
 
+/** The refusals the organization admission hook (0436) makes, each one audited. */
+const ORGANIZATION_REFUSALS: ReadonlySet<string> = new Set([
+  'organization_spend_cap',
+  'organization_activation_limit',
+  'organization_billing_restricted',
+]);
+
+/**
+ * Records a turn the organization's ceiling or billing state refused, against
+ * the organization that funds the member: the hook resolves that organization
+ * itself (managed_usage_funding_organization_id), never the workspace the
+ * request selected. Never throws: the refusal is answered either way.
+ */
+async function auditOrganizationRefusal(
+  db: DatabaseAdapter,
+  userId: string,
+  decision: string,
+): Promise<void> {
+  try {
+    const organizationId = await resolveEnterpriseFundingOrganizationId(db, userId);
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      eventType: 'spend_cap_exceeded',
+      outcome: 'denied',
+      severity: 'warning',
+      surface: 'spend_limit',
+      detail: {
+        resourceType: 'organization_spend_ceiling',
+        ...(organizationId ? { resourceId: organizationId, organizationId } : {}),
+        status: decision,
+      },
+    });
+  } catch (error) {
+    logger.error(
+      { error, userId, decision },
+      '[managed-usage] organization refusal audit event could not be recorded',
+    );
+  }
+}
+
 async function planLimitRefusal(
   decision: string,
   input: { db: DatabaseAdapter; userId: string; planTier: string; model: string | undefined },
 ): Promise<ManagedUsageRequestError> {
+  if (ORGANIZATION_REFUSALS.has(decision)) {
+    await auditOrganizationRefusal(input.db, input.userId, decision);
+  }
   const error = await withUsageCreditsState(
     reservationError(decision),
     decision,
