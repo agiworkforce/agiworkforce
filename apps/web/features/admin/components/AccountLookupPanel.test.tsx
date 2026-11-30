@@ -110,6 +110,9 @@ describe('account actions in the founder console', () => {
         body: { action: 'reset-usage', userId: 'user_1' },
       }),
     );
+    expect(
+      await screen.findByText('Cleared 400 credits of usage for ada@example.com.'),
+    ).toBeTruthy();
   });
 
   it('banks resets from the chosen promotion with the reason', async () => {

@@ -79,12 +79,13 @@ export default function AccountLookupPanel() {
   const account = data?.account ?? null;
   const label = account ? (account.email ?? account.id) : '';
 
-  const lookUp = useCallback(async (search: string) => {
+  // A refresh after an action keeps the action's notice; a new lookup clears it.
+  const lookUp = useCallback(async (search: string, refresh = false) => {
     const needle = search.trim();
     if (!needle) return;
     setBusy(true);
     setError(null);
-    setNotice(null);
+    if (!refresh) setNotice(null);
     try {
       const result = await operatorRead<LookupResponse>({ view: 'account', q: needle });
       setData(result);
@@ -128,8 +129,9 @@ export default function AccountLookupPanel() {
     setError(null);
     setNotice(null);
     try {
-      setNotice(await action());
-      if (account) await lookUp(account.id);
+      const message = await action();
+      if (account) await lookUp(account.id, true);
+      setNotice(message);
     } catch (e) {
       setError(toUserMessage(e, 'The action did not complete. Nothing was changed.'));
     } finally {
