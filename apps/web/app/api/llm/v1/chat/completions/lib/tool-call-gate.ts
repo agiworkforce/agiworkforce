@@ -2,6 +2,7 @@
 // The injection escalation below is a mitigation, not a proof.
 
 import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
+import { cloudHostStepRunsUnasked } from '@/lib/device-steps/cloud-host-steps';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ToolAnnotations } from './tool-metadata';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
@@ -24,6 +25,8 @@ export const TOOL_CALL_GATE_REASONS = [
   'auto_approval_mode',
   'account_default_read_only',
   'lethal_trifecta',
+  'cloud_computer_requires_approval',
+  'cloud_computer_screen_step',
 ] as const;
 
 export type ToolCallGateReason = (typeof TOOL_CALL_GATE_REASONS)[number];
@@ -44,6 +47,11 @@ export interface ToolCallGateContext {
   unattended: boolean;
   unattendedEscalationPauses?: boolean;
   deviceHostPresent: boolean;
+  /**
+   * The turn drives the user's cloud computer. Its device steps never reach the
+   * paired-device rank: a cloud computer holds no grant of its own.
+   */
+  cloudHostPresent: boolean;
   untrustedContentInContext: boolean;
   sensitiveSourceAvailable: boolean;
   /** Normalized URLs already shown in the conversation; see `collectContextUrls`. */
@@ -79,32 +87,50 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     outcome: 'deny',
     applies: (subject) => subject.savedLevel === 'deny',
   },
+  // A cloud-computer turn decides every device step here, before the paired
+  // device rank below can allow it: commands, file writes, review-flagged steps
+  // and anything unlisted ask; screen, navigation and read steps run.
   {
     rank: 2,
+    reason: 'cloud_computer_requires_approval',
+    outcome: 'ask',
+    applies: (subject) =>
+      subject.cloudHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      !cloudHostStepRunsUnasked(subject.qualifiedName, subject.args),
+  },
+  {
+    rank: 3,
+    reason: 'cloud_computer_screen_step',
+    outcome: 'allow',
+    applies: (subject) => subject.cloudHostPresent && isDeviceStepTool(subject.qualifiedName),
+  },
+  {
+    rank: 4,
     reason: 'auto_approval_mode',
     outcome: 'allow',
     applies: (subject) => subject.deviceHostPresent && isDeviceStepTool(subject.qualifiedName),
   },
   {
-    rank: 3,
+    rank: 5,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
     applies: (subject) => subject.savedLevel === 'allow' && subject.trifecta,
   },
   {
-    rank: 4,
+    rank: 6,
     reason: 'always_allow',
     outcome: 'allow',
     applies: (subject) => subject.savedLevel === 'allow',
   },
   {
-    rank: 5,
+    rank: 7,
     reason: 'user_requires_approval',
     outcome: 'ask',
     applies: (subject) => subject.savedLevel === 'ask',
   },
   {
-    rank: 6,
+    rank: 8,
     reason: 'account_default_read_only',
     outcome: 'allow',
     applies: (subject) =>
@@ -117,19 +143,19 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
       ),
   },
   {
-    rank: 7,
+    rank: 9,
     reason: 'manual_approval_mode',
     outcome: 'ask',
     applies: (subject) => subject.approvalMode === 'manual',
   },
   {
-    rank: 8,
+    rank: 10,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
     applies: (subject) => subject.trifecta,
   },
   {
-    rank: 9,
+    rank: 11,
     reason: 'auto_approval_mode',
     outcome: 'allow',
     applies: () => true,
