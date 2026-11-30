@@ -321,7 +321,7 @@ Answering in the thread or the Inbox is the same action.
 The existing channels (push, email, in-app) through `notifyAgentRunEvent`. Per agent and person, a
 setting: All, Only when it needs me (the default), Off. Needs you always appears in the Inbox.
 Defaults: Needs you sends push; Ready for review and failures send push; Updates are in-app only.
-No push while the person is viewing that agent's thread. An unanswered Needs you item sends one
+No push while the person is viewing that agent's thread: the browser's service worker shows no notification when a focused, visible window is on `/chat/<conversationId>` of the push, and the phone suppresses in the foreground from the same payload (`agentId`, `conversationId`; WP10). It is decided on the client, so `last_seen_at` stays unwritten and costs no database write. An unanswered Needs you item sends one
 reminder before its approval expires. Per-schedule rules (on success, failure, approval, condition)
 stay as they are.
 
