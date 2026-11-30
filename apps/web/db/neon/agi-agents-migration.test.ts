@@ -91,6 +91,33 @@ describe('0454 shape', () => {
   });
 });
 
+describe('0454 agent memory tombstone', () => {
+  const collapse = (sql: string) => sql.replace(/\s+/g, ' ').trim();
+  const assignments = (sql: string) =>
+    collapse(/update public\.user_memories\s+set ([\s\S]*?)\s+where agent_id/.exec(sql)?.[1] ?? '');
+
+  it('clears exactly what a deleted memory clears everywhere else', async () => {
+    const { DELETED_MEMORY_ASSIGNMENTS } =
+      await import('@/lib/services/managed-memory-context-service');
+    expect(assignments(migration)).toBe(collapse(DELETED_MEMORY_ASSIGNMENTS));
+    expect(assignments(down)).toBe(collapse(DELETED_MEMORY_ASSIGNMENTS));
+  });
+
+  it('runs before the delete, for every row of the agent, as the definer with a fixed search path', () => {
+    expect(migration).toMatch(
+      /create or replace function public\.tombstone_deleted_agent_memories\(\)\s+returns trigger[\s\S]*?security definer\s+set search_path = public, pg_temp/,
+    );
+    expect(migration).toMatch(
+      /create trigger user_agents_tombstone_memories\s+before delete on public\.user_agents\s+for each row execute function public\.tombstone_deleted_agent_memories\(\)/,
+    );
+    expect(migration).toMatch(
+      /revoke all on function public\.tombstone_deleted_agent_memories\(\) from public/,
+    );
+    expect(down).toContain('drop trigger if exists user_agents_tombstone_memories');
+    expect(down).toContain('drop function if exists public.tombstone_deleted_agent_memories()');
+  });
+});
+
 describe('0454 table registrations', () => {
   it('registers the thread table with account erasure ahead of the conversations it names', async () => {
     const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');

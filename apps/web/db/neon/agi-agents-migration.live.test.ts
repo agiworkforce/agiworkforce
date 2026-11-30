@@ -506,6 +506,62 @@ describe.skipIf(!connectionString)('AGI Agents schema (0454)', () => {
       });
     });
 
+    it('tombstones every person’s memory for an agent when the owner deletes it, as the owner', async () => {
+      await rolledBack(async (tx) => {
+        const org = await insertOrganization(tx, `agents-tombstone-${Date.now()}`);
+        const agent = await insertAgent(tx, {
+          userId: ALICE,
+          organizationId: org,
+          visibility: 'workspace',
+        });
+        await tx.execute(
+          `insert into public.user_memories (user_id, content, category, agent_id)
+           values ($1, 'owner agent memory', 'fact', $3), ($2, 'member agent memory', 'fact', $3)`,
+          [ALICE, BOB, agent],
+        );
+        await tx.execute(
+          `insert into public.user_memories (user_id, content) values ($1, 'member account memory')`,
+          [BOB],
+        );
+
+        await asPerson(tx, ALICE, org);
+        await tx.execute(`delete from public.user_agents where id = $1`, [agent]);
+        await asOwner(tx);
+
+        const active = await tx.query<{ content: string }>(
+          `select content from public.user_memories
+            where user_id in ($1, $2) and is_deleted = false order by content`,
+          [ALICE, BOB],
+        );
+        expect(active.map((row) => row.content)).toEqual(['member account memory']);
+        const tombstones = await tx.query<Record<string, unknown>>(
+          `select user_id, content, category, import_key, agent_id from public.user_memories
+            where user_id in ($1, $2) and is_deleted = true order by user_id`,
+          [ALICE, BOB],
+        );
+        expect(tombstones).toEqual([
+          { user_id: ALICE, content: '', category: null, import_key: null, agent_id: null },
+          { user_id: BOB, content: '', category: null, import_key: null, agent_id: null },
+        ]);
+      });
+    });
+
+    it('tombstones agent memory when the person is erased, not only when the agent is deleted', async () => {
+      await rolledBack(async (tx) => {
+        const agent = await insertAgent(tx, { userId: ALICE });
+        await tx.execute(
+          `insert into public.user_memories (user_id, content, agent_id) values ($1, 'kept apart', $2)`,
+          [ALICE, agent],
+        );
+        await tx.execute(`delete from public.user_agents where user_id = $1`, [ALICE]);
+        const [row] = await tx.query<{ content: string; is_deleted: boolean }>(
+          `select content, is_deleted from public.user_memories where user_id = $1`,
+          [ALICE],
+        );
+        expect(row).toEqual({ content: '', is_deleted: true });
+      });
+    });
+
     it('refuses a run, memory or notification for an agent that does not exist', async () => {
       await rolledBack(async (tx) => {
         const missing = '00000000-0000-4000-8000-000000000001';
