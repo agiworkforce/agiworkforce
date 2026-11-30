@@ -48,4 +48,17 @@ describe('createGatewayAdapter', () => {
       [REQUEST_FIELD]: MIN_PERCENT,
     });
   });
+
+  it('turns on cache markers for an Anthropic-dialect gateway when the turn asks', () => {
+    const env = { [BASE_URL_ENV]: BASE_URL, [API_KEY_ENV]: API_KEY };
+    const anthropic = definition({ protocol: 'anthropic_messages' });
+
+    const cached = createGatewayAdapter(anthropic, env, {
+      anthropicCache: { enableCacheControl: true, cacheRetention: 'short' },
+    });
+    const plain = createGatewayAdapter(anthropic, env);
+
+    expect(cached.config).toMatchObject({ enableCacheControl: true, cacheRetention: 'short' });
+    expect(plain.config).not.toHaveProperty('enableCacheControl');
+  });
 });

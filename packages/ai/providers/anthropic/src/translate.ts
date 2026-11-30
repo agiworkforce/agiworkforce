@@ -15,13 +15,15 @@ import {
   UnsupportedFileInputError,
   type PromptCachePlan,
 } from '@agiworkforce/types';
-import { joinSystemTextsAtCacheBoundary } from '@agiworkforce/provider-protocol';
+import { isTurnContextText, joinSystemTextsAtCacheBoundary } from '@agiworkforce/provider-protocol';
+
+import { finalizeAnthropicCacheBreakpoints } from './cache-breakpoints';
 
 type ThinkingDisplay = NonNullable<ModelReasoning['thinkingDisplay']>;
 
 interface AnthropicTranslatedRequest {
   model: string;
-  messages: AnthropicMessageParam[];
+  messages: Array<AnthropicMessageParam | AnthropicEffortMessageParam>;
   system?: AnthropicSystemBlock[];
   tools?: AnthropicToolParam[];
   tool_choice?: AnthropicToolChoiceParam;
@@ -46,6 +48,13 @@ interface AnthropicTranslatedRequest {
 interface AnthropicMessageParam {
   role: 'user' | 'assistant';
   content: string | AnthropicContentBlock[];
+}
+
+/** A system message with no content that sets effort from where it stands. */
+interface AnthropicEffortMessageParam {
+  role: 'system';
+  content: [];
+  output_config: { effort: string };
 }
 
 type AnthropicContentBlock =
@@ -97,6 +106,26 @@ function resolveMaxOutputTokens(
 ): number {
   const wanted = requested ?? DEFAULT_MAX_OUTPUT_TOKENS;
   return registryCeiling === undefined ? wanted : Math.min(wanted, registryCeiling);
+}
+
+/**
+ * A tool call is replayed on every later request of the conversation, so its
+ * input must serialize to the same bytes each time or the cached prefix ends
+ * there. The same call reaches this adapter parsed from the model's stream in
+ * one step and reloaded from storage in a later turn, where a JSON column may
+ * have reordered its keys; sorting them makes both one byte sequence.
+ */
+function canonicalToolInput(value: Record<string, unknown>): Record<string, unknown> {
+  return canonicalJson(value) as Record<string, unknown>;
+}
+
+function canonicalJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJson);
+  if (!value || typeof value !== 'object') return value;
+  const record = value as Record<string, unknown>;
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(record).sort()) sorted[key] = canonicalJson(record[key]);
+  return sorted;
 }
 
 function translateContentBlock(block: ContentBlock): AnthropicContentBlock {
@@ -154,7 +183,12 @@ function translateContentBlock(block: ContentBlock): AnthropicContentBlock {
         'Anthropic document input accepts PDF and text',
       );
     case 'tool_use':
-      return { type: 'tool_use', id: block.id, name: block.name, input: block.input };
+      return {
+        type: 'tool_use',
+        id: block.id,
+        name: block.name,
+        input: canonicalToolInput(block.input),
+      };
     case 'tool_result': {
       const content =
         typeof block.content === 'string'
@@ -183,12 +217,106 @@ function translateMessage(msg: ProviderMessage): AnthropicMessageParam | null {
     return null;
   }
   if (typeof msg.content === 'string') {
-    return { role: msg.role, content: msg.content };
+    // A person's message may carry a cache breakpoint on one request and not
+    // on the next, and a breakpoint needs the block form; always sending that
+    // form keeps the message the same bytes either way.
+    return msg.role === 'user'
+      ? { role: msg.role, content: [{ type: 'text', text: msg.content }] }
+      : { role: msg.role, content: msg.content };
   }
   return {
     role: msg.role,
     content: msg.content.map(translateContentBlock),
   };
+}
+
+function thinksOnThisTurn(
+  thinking: AnthropicTranslatedRequest['thinking'],
+  reasoning: ModelReasoning | undefined,
+): boolean {
+  if (thinking !== undefined) return thinking.type === 'adaptive' || thinking.type === 'enabled';
+  return reasoning?.thinkingDefault === 'adaptive' || reasoning?.canDisableThinking === false;
+}
+
+function isToolResultOnly(msg: ProviderMessage): boolean {
+  return (
+    Array.isArray(msg.content) &&
+    msg.content.length > 0 &&
+    msg.content.every((block) => block.type === 'tool_result')
+  );
+}
+
+function isTurnContextOnly(msg: ProviderMessage): boolean {
+  const blocks = typeof msg.content === 'string' ? [msg.content] : msg.content;
+  return (
+    blocks.length > 0 &&
+    blocks.every((block) =>
+      typeof block === 'string'
+        ? isTurnContextText(block)
+        : block.type === 'text' && isTurnContextText(block.text),
+    )
+  );
+}
+
+function lastTurnOpening(source: ProviderMessage[]): number {
+  for (let index = source.length - 1; index >= 0; index -= 1) {
+    if (opensTurn(source[index]!)) return index;
+  }
+  return -1;
+}
+
+/** A message a person wrote, which opens a turn, as against tool results or turn context. */
+function opensTurn(msg: ProviderMessage): boolean {
+  return msg.role === 'user' && !isToolResultOnly(msg) && !isTurnContextOnly(msg);
+}
+
+/**
+ * Translates the conversation and, where effort travels by message, puts an
+ * effort message after each person message whose turn ran at a different
+ * effort from the one before it. The earlier turns' efforts come from their
+ * stored replies, so the messages land at the same places on every request
+ * and only ever get appended to; the top-level effort, part of the cached
+ * prefix, stays at the model default.
+ */
+function translateMessages(
+  source: ProviderMessage[],
+  effort: { turnEffort: string | undefined; defaultEffort: string | undefined } | undefined,
+): Array<AnthropicMessageParam | AnthropicEffortMessageParam> {
+  const out: Array<AnthropicMessageParam | AnthropicEffortMessageParam> = [];
+  const lastOpening = lastTurnOpening(source);
+  let effective = effort?.defaultEffort;
+  source.forEach((msg, index) => {
+    const translated = translateMessage(msg);
+    if (translated) out.push(translated);
+    if (!effort || !opensTurn(msg)) return;
+    const turnEffort = index === lastOpening ? effort.turnEffort : replyEffort(source, index);
+    if (turnEffort === undefined || turnEffort === effective) return;
+    out.push({ role: 'system', content: [], output_config: { effort: turnEffort } });
+    effective = turnEffort;
+  });
+  return out;
+}
+
+/**
+ * Effort messages from earlier turns are rebuilt from their replies; a reply
+ * that does not say what it ran at would drop its message from the history and
+ * rewrite everything after it, so such a conversation keeps the top-level
+ * effort instead. The current turn's own steps ran at this turn's effort.
+ */
+function everyReplyRecordsEffort(source: ProviderMessage[]): boolean {
+  const currentTurn = lastTurnOpening(source);
+  return source.every(
+    (msg, index) => index > currentTurn || msg.role !== 'assistant' || msg.effort !== undefined,
+  );
+}
+
+function replyEffort(source: ProviderMessage[], opening: number): string | undefined {
+  for (let index = opening + 1; index < source.length; index += 1) {
+    const msg = source[index]!;
+    if (opensTurn(msg)) return undefined;
+    if (msg.role === 'assistant' && msg.effort !== undefined) return msg.effort;
+  }
+  return undefined;
 }
 
 function translateSystem(
@@ -256,46 +384,6 @@ function translateToolChoice(choice: ToolChoice | undefined): AnthropicToolChoic
   return { type: 'tool', name: choice.name };
 }
 
-type CacheableBlock = { cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' } };
-
-/**
- * Breakpoints are placed by whoever assembled the blocks; which of them survive
- * to the wire is the cache plan's answer, and this is the last hop before the
- * wire that can enforce it.
- *
- * Three enforcements, in the order they matter: a turn the plan will not cache
- * loses every breakpoint, including one a route-level zero-retention obligation
- * turned on after the blocks were built; a turn that would exceed Anthropic's
- * breakpoint ceiling keeps the earliest ones, since a later breakpoint caches a
- * prefix the earlier one already covers; and an hour-long write is downgraded
- * to the default when the plan asks for short retention, because a 1h write is
- * charged at twice a 5m one and nothing but a stable toolset earns it.
- */
-function applyPromptCachePlan(
-  system: AnthropicSystemBlock[] | undefined,
-  messages: AnthropicMessageParam[],
-  plan: PromptCachePlan,
-): void {
-  const blocks: CacheableBlock[] = [
-    ...(system ?? []),
-    ...messages.flatMap((message) =>
-      typeof message.content === 'string' ? [] : (message.content as CacheableBlock[]),
-    ),
-  ];
-  let kept = 0;
-  for (const block of blocks) {
-    if (block.cache_control === undefined) continue;
-    if (!plan.cacheable || kept >= plan.maxBreakpoints) {
-      delete block.cache_control;
-      continue;
-    }
-    if (plan.retention !== 'long' && block.cache_control.ttl !== undefined) {
-      block.cache_control = { type: block.cache_control.type };
-    }
-    kept += 1;
-  }
-}
-
 const UNSUPPORTED_SCHEMA_KEYWORDS: ReadonlySet<string> = new Set([
   'minimum',
   'maximum',
@@ -349,7 +437,25 @@ function withThinkingDisplay(
   return thinking;
 }
 
-export function translateChatRequest(req: ChatRequest): AnthropicTranslatedRequest {
+export interface TranslateChatRequestOptions {
+  /**
+   * The upstream documents its prompt cache as eligible under zero data
+   * retention for this model. Only the adapter knows which host it calls, so
+   * it decides; absent, a zero-retention turn is not cached.
+   */
+  zeroRetentionCaching?: boolean;
+  /**
+   * The request goes to Anthropic's own API. Per-message effort is a beta of
+   * the Claude API; a host that speaks the Messages dialect keeps the
+   * top-level effort.
+   */
+  firstPartyHost?: boolean;
+}
+
+export function translateChatRequest(
+  req: ChatRequest,
+  options: TranslateChatRequestOptions = {},
+): AnthropicTranslatedRequest {
   const metadata = getModelMetadataById(req.model);
   const reasoning = metadata?.reasoning;
   const effortOrder = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
@@ -369,13 +475,13 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
     throw new Error(`${req.model} has no fast output tier.`);
   }
 
-  const messages = req.messages
-    .map(translateMessage)
-    .filter((m): m is AnthropicMessageParam => m !== null);
   const system = translateSystem(req.messages, req.system);
-  applyPromptCachePlan(system, messages, buildPromptCachePlan(req));
   const translatedTools = req.tools?.map(translateTool) ?? [];
-  const tools = [...translatedTools, ...((req.rawVendorTools ?? []) as AnthropicToolParam[])];
+  // Copies, so a breakpoint placed on the wire never lands on the caller's object.
+  const tools = [
+    ...translatedTools,
+    ...((req.rawVendorTools ?? []) as AnthropicToolParam[]).map((tool) => ({ ...tool })),
+  ];
   const toolChoice = translateToolChoice(req.toolChoice);
 
   const requestedThinking =
@@ -395,6 +501,21 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
             ? { type: 'adaptive' as const }
             : undefined;
   const thinking = withThinkingDisplay(requestedThinking, reasoning);
+  const effortByMessage =
+    req.effort !== undefined &&
+    options.firstPartyHost === true &&
+    metadata?.cachePolicy?.effortUpdates === true &&
+    thinksOnThisTurn(thinking, reasoning) &&
+    req.promptCache?.repliesRecordEffort === true &&
+    everyReplyRecordsEffort(req.messages) &&
+    anthropicPromptCachePlan(req, options).cacheable &&
+    req.promptCache?.reuse !== 'single_use';
+  const messages = translateMessages(
+    req.messages,
+    effortByMessage
+      ? { turnEffort: req.effort, defaultEffort: reasoning?.defaultEffort }
+      : undefined,
+  );
 
   const rejectsSamplingParameters = reasoning?.rejectsSamplingParameters === true;
   const metadataUserId = req.metadata?.['user_id'];
@@ -402,7 +523,7 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
   const requestMetadata = userId ? { user_id: userId } : undefined;
   const outputFormat = outputFormatFor(req);
 
-  return {
+  const translated: AnthropicTranslatedRequest = {
     model: req.model,
     messages,
     ...(system !== undefined ? { system } : {}),
@@ -416,10 +537,10 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
     ...(!rejectsSamplingParameters && req.topK !== undefined ? { top_k: req.topK } : {}),
     ...(req.stopSequences ? { stop_sequences: req.stopSequences } : {}),
     ...(thinking ? { thinking } : {}),
-    ...(req.effort || outputFormat
+    ...((req.effort && !effortByMessage) || outputFormat
       ? {
           output_config: {
-            ...(req.effort ? { effort: req.effort } : {}),
+            ...(req.effort && !effortByMessage ? { effort: req.effort } : {}),
             ...(outputFormat ? { format: outputFormat } : {}),
           },
         }
@@ -427,6 +548,22 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
     ...(requestMetadata ? { metadata: requestMetadata } : {}),
     ...(req.speed === 'fast' ? { speed: 'fast' as const } : {}),
   };
+  finalizeAnthropicCacheBreakpoints(
+    translated as unknown as Record<string, unknown>,
+    anthropicPromptCachePlan(req, options),
+    req.promptCache?.reuse,
+    req.promptCache?.recentSessions !== undefined,
+  );
+  return translated;
+}
+
+export function anthropicPromptCachePlan(
+  req: ChatRequest,
+  options: TranslateChatRequestOptions = {},
+): PromptCachePlan {
+  return buildPromptCachePlan(req, {
+    ...(options.zeroRetentionCaching === true ? { zeroRetentionCaching: true } : {}),
+  });
 }
 
 export type { AnthropicTranslatedRequest };

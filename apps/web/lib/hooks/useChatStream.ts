@@ -100,6 +100,7 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
+  replayedReplyEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -984,7 +985,12 @@ type ApiMessage = {
   content: MessageContent;
   tool_calls?: unknown[];
   tool_call_id?: string;
+  effort?: Effort;
 };
+
+function replyEffort(message: Message): Pick<ApiMessage, 'effort'> {
+  return replayedReplyEffort(message.role, message.metadata?.appliedEffort);
+}
 
 interface PendingApprovalCall {
   toolCallId: string;
@@ -5004,6 +5010,7 @@ export function useChatStream(
                   researchTurnHistoryContent(m) ??
                   cardOnlyAssistantTurnContent(m) ??
                   buildApiMessageContent(m),
+                ...replyEffort(m),
               },
               ...turnsAfterReply(m),
             ]);
@@ -5168,6 +5175,7 @@ export function useChatStream(
                   : undefined,
               client_timezone: getBrowserTimeZone(),
               use_prompt_cache: true,
+              replays_reply_effort: true,
             }),
             signal: abortController.signal,
           });
@@ -5502,6 +5510,7 @@ export function useChatStream(
             {
               role: m.role,
               content: cardOnlyAssistantTurnContent(m) ?? (m.content as MessageContent),
+              ...replyEffort(m),
             },
             ...turnsAfterReply(m),
           ]);
@@ -5547,6 +5556,7 @@ export function useChatStream(
               thinking_mode: thinkingPolicy.thinkingEnabled,
               effort: thinkingPolicy.effort,
               use_prompt_cache: true,
+              replays_reply_effort: true,
               ...turnPrivacyRequestFields(
                 {
                   disabledConnectorIds: store.getDisabledConnectorIds(conversationId),

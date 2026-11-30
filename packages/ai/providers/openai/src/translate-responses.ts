@@ -8,7 +8,12 @@ import type {
   ToolDef,
   ToolChoice,
 } from '@agiworkforce/types';
-import { buildPromptCachePlan, getModelMetadataById, getModelReasoning } from '@agiworkforce/types';
+import {
+  buildPromptCachePlan,
+  chooseCacheLifetime,
+  getModelMetadataById,
+  getModelReasoning,
+} from '@agiworkforce/types';
 import type { OpenAICompletionsCompatDefaults } from '@agiworkforce/provider-protocol';
 import {
   isTurnContextText,
@@ -236,16 +241,40 @@ function placeSystemText(
  * breakpoint after it lets every conversation of the same cache key reuse the
  * tools and system text, not only later turns of one conversation.
  */
-function openingDeveloperMessage(text: string, breakpoint: boolean): ResponsesInputMessage {
+function openingDeveloperMessage(
+  text: string,
+  breakpoint: ResponsesPromptCacheBreakpoint | undefined,
+): ResponsesInputMessage {
   return {
     type: 'message',
     role: 'developer',
     content: [
       breakpoint
-        ? { type: 'input_text', text, prompt_cache_breakpoint: EXPLICIT_PROMPT_CACHE_BREAKPOINT }
+        ? { type: 'input_text', text, prompt_cache_breakpoint: breakpoint }
         : { type: 'input_text', text },
     ],
   };
+}
+
+/**
+ * The opening developer message holds the system text and the user's own
+ * instructions, and the cache key is per user, so it is written for twelve
+ * hours only when this user came back often enough to repay the 2.5x write
+ * (`chooseCacheLifetime`), on a model the catalog prices a 12-hour write for.
+ */
+function openingBreakpoint(req: ChatRequest): ResponsesPromptCacheBreakpoint {
+  const metadata: object | null = getModelMetadataById(req.model);
+  const read = metadata && 'cached_input' in metadata ? metadata.cached_input : undefined;
+  const shortWrite = metadata && 'cached_write' in metadata ? metadata.cached_write : undefined;
+  const longWrite =
+    metadata && 'cached_write_12h' in metadata ? metadata.cached_write_12h : undefined;
+  const prices =
+    typeof read === 'number' && typeof shortWrite === 'number' && typeof longWrite === 'number'
+      ? { read, shortWrite, longWrite }
+      : undefined;
+  return chooseCacheLifetime(req, 'personal', prices) === 'long'
+    ? { ...EXPLICIT_PROMPT_CACHE_BREAKPOINT, ttl: '12h' }
+    : EXPLICIT_PROMPT_CACHE_BREAKPOINT;
 }
 
 function translateTool(tool: ToolDef, supportsStrictMode: boolean): ResponsesFunctionTool {
@@ -431,7 +460,11 @@ export function translateChatRequestToResponses(
     compat.supportsDeveloperRole &&
     openingText !== undefined &&
     openingText !== '';
-  if (opensWithDeveloper) inputItems.unshift(openingDeveloperMessage(openingText, writesCache));
+  if (opensWithDeveloper) {
+    inputItems.unshift(
+      openingDeveloperMessage(openingText, writesCache ? openingBreakpoint(req) : undefined),
+    );
+  }
   const instructions = opensWithDeveloper ? undefined : openingText;
 
   const tools: ResponsesTool[] = [

@@ -32,7 +32,7 @@ const gatewayAdapter = {
   },
 } satisfies ProviderAdapter;
 
-const buildGatewayRouteAdapter = vi.fn((_providerId: string) => gatewayAdapter);
+const buildGatewayRouteAdapter = vi.fn((_providerId: string, _options?: unknown) => gatewayAdapter);
 
 vi.mock('@agiworkforce/types', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -41,7 +41,8 @@ vi.mock('@agiworkforce/types', async (importOriginal) => ({
 }));
 
 vi.mock('@/lib/services/gateway-routing', () => ({
-  buildGatewayRouteAdapter: (providerId: string) => buildGatewayRouteAdapter(providerId),
+  buildGatewayRouteAdapter: (providerId: string, options?: unknown) =>
+    buildGatewayRouteAdapter(providerId, options),
   gatewayRoutesEnabled: () => flagState.enabled,
   hasGatewayRouteCredentials: () => false,
   admittedHarnessIds: () => undefined,
@@ -115,7 +116,7 @@ describe('gateway-route dispatch', () => {
 
     expect(entry.wireMode).toBe('openai-passthrough');
     expect(entry.buildAdapter(processed)).toBe(gatewayAdapter);
-    expect(buildGatewayRouteAdapter).toHaveBeenCalledWith(FIXTURE_PROVIDER);
+    expect(buildGatewayRouteAdapter).toHaveBeenCalledWith(FIXTURE_PROVIDER, {});
   });
 
   it('registers an anthropic-dialect gateway route on the legacy wire', async () => {
@@ -134,6 +135,12 @@ describe('gateway-route dispatch', () => {
     if (!entry) throw new Error('the anthropic-dialect gateway fixture route was not dispatched');
 
     expect(entry.wireMode).toBe('legacy-web');
+    // Its upstream caches only behind cache_control markers, so the turn's
+    // cache config reaches the adapter as it does on the protocol routes.
+    entry.buildAdapter(processed);
+    expect(buildGatewayRouteAdapter).toHaveBeenCalledWith(FIXTURE_ANTHROPIC_PROVIDER, {
+      anthropicCache: { enableCacheControl: true, cacheRetention: 'long' },
+    });
   });
 
   it('registers nothing while the gateway flag is off', async () => {

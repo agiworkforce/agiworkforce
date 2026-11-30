@@ -80,3 +80,14 @@ export const ANTHROPIC_THINKING_BUDGET: Readonly<
   xhigh: 49152,
   max: 65536,
 });
+
+/**
+ * The effort field a client sends on a replayed message: an assistant reply's
+ * own applied effort, as its X-AGI-Effort-Applied response header reported
+ * it. A provider that changes effort by message rebuilds the earlier changes
+ * from these at the same places every turn, so every surface that resends
+ * history sends it the same way.
+ */
+export function replayedReplyEffort(role: string, applied: unknown): { effort?: Effort } {
+  return role === 'assistant' && isEffort(applied) ? { effort: applied } : {};
+}
