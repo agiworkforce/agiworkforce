@@ -167,10 +167,8 @@ describe('help articles follow the release registries', () => {
 
   it.each([
     ['chrome-extension', 'The Chrome extension, agiworkforce, is {{STATUS.chrome}}.'],
-    [
-      'troubleshooting',
-      'The Chrome extension is {{STATUS.chrome}} and the VS Code extension is {{STATUS.vscode}}.',
-    ],
+    ['troubleshooting', 'The Chrome extension is {{STATUS.chrome}}.'],
+    ['troubleshooting', 'The VS Code extension is {{STATUS.vscode}}.'],
     ['troubleshooting', 'The CLI is {{STATUS.cli}}, and these steps apply to an installed CLI.'],
     ['configuration', 'The CLI is {{STATUS.cli}}, and this page applies to an installed CLI.'],
     [
@@ -194,7 +192,7 @@ describe('help articles follow the release registries', () => {
 
   it('does not send a VS Code user to a CLI the registry holds unreleased', () => {
     const section = rendered('troubleshooting').split('An extension will not connect')[1] ?? '';
-    expect(section).toContain('so use the web app.');
+    expect(section).toContain('Until it is available, use the web app.');
     if (!isReleased('cli')) expect(section.split('Still stuck')[0]).not.toMatch(/use the CLI/i);
   });
 
@@ -324,7 +322,11 @@ describe('static support answers follow the catalogue and the registry', () => {
   it('does not sell Chrome chat or an unreleased surface as a Pro addition', () => {
     const answer = staticText('faq-003');
     expect(canUseBillingPlanCapability('free', 'managed_chat')).toBe(true);
-    expect(answer).not.toMatch(/Chrome/);
+    const basic = getBillingPlanPricing('basic').label;
+    const pro = getBillingPlanPricing('pro').label;
+    if (isReleased('chrome'))
+      expect(answer).toContain(`${basic} includes Cloud chat on the web and Chrome.`);
+    expect(answer.split(`${pro} adds `)[1]).not.toContain('Chrome');
     for (const surface of SURFACE_IDS) {
       if (surface === 'web' || isReleased(surface)) continue;
       expect(answer, surface).not.toMatch(new RegExp(`\\b${SURFACE_NAMES[surface]}\\b`));

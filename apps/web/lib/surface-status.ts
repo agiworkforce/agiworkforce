@@ -9,7 +9,7 @@ export const SURFACE_STATUS = {
   cli: COMING_SOON_LABEL,
   mobile: COMING_SOON_LABEL,
   vscode: COMING_SOON_LABEL,
-  chrome: COMING_SOON_LABEL,
+  chrome: AVAILABLE_NOW_LABEL,
 } as const;
 
 export type SurfaceId = keyof typeof SURFACE_STATUS;
@@ -67,8 +67,8 @@ const SURFACE_ACTIONS = {
     onNotifyList: true,
   },
   chrome: {
-    href: '/chrome-extension',
-    releasedLabel: `Get ${PRODUCT_NAMES.extension}`,
+    href: 'https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa',
+    releasedLabel: 'Add to Chrome',
     onNotifyList: true,
   },
 } as const satisfies Record<

@@ -5,7 +5,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 jest.mock('../global.css', () => ({}));
 jest.mock('../app/error', () => ({ default: () => null }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('expo', () => ({ reloadAppAsync: jest.fn() }));
+const mockReloadApp = jest.fn<Promise<void>, [string]>();
+jest.mock('expo', () => ({ reloadAppAsync: (reason: string) => mockReloadApp(reason) }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn() }));
 jest.mock('expo-linking', () => ({
@@ -25,8 +26,9 @@ jest.mock('lucide-react-native', () => {
   return new Proxy({}, { get: () => () => <View /> });
 });
 
+const mockRenderSlot = jest.fn(() => null);
 jest.mock('expo-router', () => ({
-  Slot: () => null,
+  Slot: () => mockRenderSlot(),
   useRouter: () => ({
     push: jest.fn(),
     replace: jest.fn(),
@@ -55,14 +57,14 @@ jest.mock('../lib/mmkv', () => ({
   storage: { getString: jest.fn() },
   initMmkvEncryption: () => mockInitMmkv(),
 }));
-jest.mock('../src/i18n', () => ({
-  restoreStoredLanguage: jest.fn().mockResolvedValue({ directionChanged: false }),
-}));
+const mockRestoreLanguage = jest.fn<Promise<{ directionChanged: boolean }>, []>();
+jest.mock('../src/i18n', () => ({ restoreStoredLanguage: () => mockRestoreLanguage() }));
 
 const mockClearBiometricFlag = jest.fn().mockResolvedValue(undefined);
+const mockHydrateBiometricFlag = jest.fn<Promise<void>, []>();
 jest.mock('../lib/biometricFlagStore', () => ({
   clearBiometricFlag: () => mockClearBiometricFlag(),
-  hydrateBiometricFlag: jest.fn().mockResolvedValue(undefined),
+  hydrateBiometricFlag: () => mockHydrateBiometricFlag(),
 }));
 
 const mockGate = {
@@ -243,6 +245,13 @@ async function renderRootLayout() {
   });
 }
 
+beforeEach(() => {
+  mockInitMmkv.mockReset().mockResolvedValue(undefined);
+  mockHydrateBiometricFlag.mockReset().mockResolvedValue(undefined);
+  mockRestoreLanguage.mockReset().mockResolvedValue({ directionChanged: false });
+  mockReloadApp.mockReset().mockResolvedValue(undefined);
+});
+
 describe('RootLayout app lock at cold launch', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -317,5 +326,120 @@ describe('RootLayout app lock at cold launch', () => {
 
     expect(screen.getByRole('progressbar')).toBeTruthy();
     expect(screen.queryByTestId('app-lock-overlay')).toBeNull();
+  });
+});
+
+describe('RootLayout cold startup recovery', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockRenderSlot.mockClear();
+    mockGate.isReady = true;
+    mockGate.isUnlocked = true;
+    mockGate.isCovered = false;
+    mockAuthState.isInitialized = true;
+    mockAuthState.isLoading = false;
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  async function waitForStartupDeadline() {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+  }
+
+  it.each([
+    {
+      stage: 'encrypted storage',
+      stall: () => mockInitMmkv.mockImplementation(() => new Promise(() => {})),
+    },
+    {
+      stage: 'stored language',
+      stall: () => mockRestoreLanguage.mockImplementation(() => new Promise(() => {})),
+    },
+    {
+      stage: 'the app lock setting',
+      stall: () => {
+        mockGate.isReady = false;
+        mockGate.isUnlocked = false;
+        mockHydrateBiometricFlag.mockImplementation(() => new Promise(() => {}));
+      },
+    },
+  ])('offers a restart when $stage never finishes loading', async ({ stall }) => {
+    stall();
+    await renderRootLayout();
+    expect(screen.getByRole('progressbar')).toBeOnTheScreen();
+
+    await waitForStartupDeadline();
+    expect(screen.getByText('The app is taking longer to open')).toBeOnTheScreen();
+    expect(mockRenderSlot).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockReloadApp).toHaveBeenCalledTimes(1);
+    expect(mockInitMmkv).toHaveBeenCalledTimes(1);
+    expect(mockHydrateBiometricFlag).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Restarting' })).toBeDisabled();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Restarting' }));
+    expect(mockReloadApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a late encrypted store open the app if a restart was not requested', async () => {
+    let finishStorage!: () => void;
+    mockInitMmkv.mockReturnValueOnce(new Promise<void>((resolve) => (finishStorage = resolve)));
+    await renderRootLayout();
+    await waitForStartupDeadline();
+    expect(screen.getByText('The app is taking longer to open')).toBeOnTheScreen();
+
+    await act(async () => finishStorage());
+
+    expect(mockRenderSlot).toHaveBeenCalled();
+    expect(screen.queryByText('The app is taking longer to open')).not.toBeOnTheScreen();
+    expect(mockReloadApp).not.toHaveBeenCalled();
+  });
+
+  it('keeps startup gated while restarting even if encrypted storage becomes ready', async () => {
+    let finishStorage!: () => void;
+    let failRestart!: (reason: Error) => void;
+    mockInitMmkv.mockReturnValueOnce(new Promise<void>((resolve) => (finishStorage = resolve)));
+    mockReloadApp.mockReturnValueOnce(new Promise<void>((_, reject) => (failRestart = reject)));
+    await renderRootLayout();
+    await waitForStartupDeadline();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await act(async () => finishStorage());
+
+    expect(mockRenderSlot).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Restarting' })).toBeDisabled();
+
+    await act(async () => failRestart(new Error('The native restart did not start')));
+    expect(mockRenderSlot).toHaveBeenCalled();
+  });
+
+  it('retries an actual encrypted storage failure without restarting the app', async () => {
+    mockInitMmkv.mockRejectedValueOnce(new Error('The keystore is unavailable'));
+    await renderRootLayout();
+
+    expect(screen.getByText('Secure storage unavailable')).toBeOnTheScreen();
+    expect(mockRenderSlot).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    });
+
+    expect(mockInitMmkv).toHaveBeenCalledTimes(2);
+    expect(mockReloadApp).not.toHaveBeenCalled();
+    expect(mockRenderSlot).toHaveBeenCalled();
+  });
+
+  it('keeps the original app lock when only a person can unlock it', async () => {
+    mockGate.isUnlocked = false;
+    mockAuthState.isInitialized = false;
+    await renderRootLayout();
+    await waitForStartupDeadline();
+
+    expect(screen.getByTestId('app-lock-overlay')).toBeOnTheScreen();
+    expect(screen.queryByText('The app is taking longer to open')).not.toBeOnTheScreen();
+    expect(mockRenderSlot).not.toHaveBeenCalled();
   });
 });

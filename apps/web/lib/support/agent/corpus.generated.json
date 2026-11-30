@@ -566,7 +566,7 @@
         "chrome"
       ],
       "description": "What the Chrome extension does, how it automates the browser and what to use without it.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-30",
       "source": "content/support/chrome-extension.md",
       "onPhone": true,
       "chunks": [
@@ -575,7 +575,7 @@
           "ordinal": 0,
           "heading": "Availability",
           "headingPath": "The Chrome extension › Availability",
-          "text": "The Chrome extension, agiworkforce, is {{STATUS.chrome}}. The\n[Chrome page](https://agiworkforce.com/chrome-extension) carries its status and\nthe [download page](https://agiworkforce.com/download) keeps a notify list.\nUntil it is released there is no Web Store listing to install from."
+          "text": "The Chrome extension, agiworkforce, is {{STATUS.chrome}}. Open the\n[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose\n**Add to Chrome**."
         },
         {
           "id": "chrome-extension#1",
@@ -2643,7 +2643,7 @@
         "extension"
       ],
       "description": "What to check when a page, chat, message, file, tool, model, voice, search, the CLI or an extension does not work.",
-      "updated": "2026-11-16",
+      "updated": "2026-11-30",
       "source": "content/support/troubleshooting.md",
       "onPhone": true,
       "chunks": [
@@ -2730,7 +2730,7 @@
           "ordinal": 11,
           "heading": "An extension will not connect",
           "headingPath": "Troubleshooting: when something does not work › An extension will not connect",
-          "text": "The Chrome extension is {{STATUS.chrome}} and the VS Code extension is {{STATUS.vscode}}.\nUntil one is released there is no public build to connect, so use the web app."
+          "text": "The Chrome extension is {{STATUS.chrome}}.\nIf you need to install the Chrome extension, open the\n[Chrome extension page](https://agiworkforce.com/chrome-extension) and choose\n**Add to Chrome**.\n\nThe VS Code extension is {{STATUS.vscode}}. Until it is available, use the web app."
         },
         {
           "id": "troubleshooting#12",

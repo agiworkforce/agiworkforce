@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const FINANCE_OVERVIEW_PATH = '/api/finance/overview';
+export const STOCK_QUOTE_CHART_PATH = '/api/finance/stock-chart';
 
 export const FINANCE_OVERVIEW_PERIODS = ['30d', '90d', '12m'] as const;
 export type FinanceOverviewPeriod = (typeof FINANCE_OVERVIEW_PERIODS)[number];
