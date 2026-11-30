@@ -9512,7 +9512,7 @@
       "gateway": null,
       "downstream": null,
       "processingLocations": ["global"],
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "open_router/claude-fable-5-2": {
@@ -9575,7 +9575,7 @@
       "gateway": "vercel_gateway",
       "downstream": { "mode": "pinned", "operators": ["anthropic"] },
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "cheaperinference_anthropic/claude-fable-5-2": {
@@ -9670,7 +9670,7 @@
       "gateway": null,
       "downstream": null,
       "processingLocations": ["global"],
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "open_router/claude-opus-5-5": {
@@ -9714,7 +9714,7 @@
       "gateway": "open_router",
       "downstream": { "mode": "pinned", "operators": ["anthropic"] },
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "anthropic/claude-sonnet-5-5": {
@@ -9743,7 +9743,7 @@
       "gateway": null,
       "downstream": null,
       "processingLocations": ["global"],
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "open_router/claude-sonnet-5-5": {
@@ -9787,7 +9787,7 @@
       "gateway": "open_router",
       "downstream": { "mode": "pinned", "operators": ["anthropic"] },
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "anthropic/claude-haiku-5-5": {
@@ -9826,7 +9826,7 @@
       "gateway": null,
       "downstream": null,
       "processingLocations": ["global"],
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "open_router/claude-haiku-5-5": {
@@ -9870,7 +9870,7 @@
       "gateway": "open_router",
       "downstream": { "mode": "pinned", "operators": ["anthropic"] },
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "google/gemini-embedding-2": {
@@ -10297,6 +10297,7 @@
         "cacheWritePerMillion": 0
       },
       "upstreamPin": {
+        "region": "us",
         "endpoints": ["deepinfra/fp8"],
         "operatorJurisdiction": "US",
         "source": "https://openrouter.ai/api/v1/models/deepseek/deepseek-v4-pro-0813/endpoints",
@@ -10307,8 +10308,8 @@
       "operator": "deepinfra",
       "gateway": "open_router",
       "downstream": { "mode": "pinned", "operators": ["deepinfra"] },
-      "processingLocations": null,
-      "storageLocations": null,
+      "processingLocations": ["us"],
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "vercel_gateway/deepseek-v4-pro": {
@@ -10472,8 +10473,8 @@
       "operator": "deepinfra",
       "gateway": null,
       "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
+      "processingLocations": ["us"],
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "together/deepseek-v4-pro": {
@@ -11308,8 +11309,8 @@
       "operator": "deepinfra",
       "gateway": null,
       "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
+      "processingLocations": ["us"],
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "together/glm-5.3": {
@@ -11619,8 +11620,8 @@
       "operator": "deepinfra",
       "gateway": null,
       "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
+      "processingLocations": ["us"],
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "together/glm-5.3-flash": {
@@ -12065,8 +12066,8 @@
       "operator": "deepinfra",
       "gateway": null,
       "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
+      "processingLocations": ["us"],
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "together/kimi-k3": {
@@ -12510,8 +12511,8 @@
       "operator": "deepinfra",
       "gateway": null,
       "downstream": null,
-      "processingLocations": null,
-      "storageLocations": null,
+      "processingLocations": ["us"],
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "together/minimax-m3": {
@@ -12784,7 +12785,7 @@
       "gateway": null,
       "downstream": null,
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "groq/qwen-3.8-27b": {
@@ -12810,7 +12811,7 @@
       "gateway": null,
       "downstream": null,
       "processingLocations": null,
-      "storageLocations": null,
+      "storageLocations": ["us"],
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
     "experientiallabs/qwen-3.8-27b": {
@@ -27514,6 +27515,12 @@
         "source": "https://platform.claude.com/docs/en/manage-claude/data-residency",
         "verifiedOn": "2026-11-29",
         "note": "inference_geo defaults to global (inference may run in any available geography); us is selectable per request or as the workspace default at 1.1x price on the models that support it, which this product does not use."
+      },
+      "storageLocations": {
+        "regions": ["us"],
+        "source": "https://platform.claude.com/docs/en/manage-claude/data-residency",
+        "verifiedOn": "2026-11-30",
+        "note": "The page says workspace geo, which controls where data is stored at rest, has only us available and cannot be changed after a workspace is created, so every workspace stores in the United States. Inference location is a separate setting and stays global here."
       }
     },
     "google": {
@@ -27820,7 +27827,13 @@
       "source": "https://console.groq.com/docs/legal/customer-data-processing-addendum",
       "verifiedOn": "2026-09-05",
       "note": "Groq's general privacy policy explicitly excludes GroqCloud, which is instead governed by the Groq Services Agreement and this Customer Data Processing Addendum. The DPA states data is retained for the time period needed to accomplish the purposes of processing unless applicable law requires longer, and that the customer may request deletion of personal data within a maximum period of 180 days. No dedicated zero-data-retention API feature is published, only this request-based deletion within up to 180 days, so this is recorded as unavailable rather than on_request. The DPA restricts processing to providing, maintaining and supporting the Cloud Services and to the customer's documented instructions, but does not explicitly state whether Groq trains models on customer data, so trainsOnInputs is left unknown. Personal data may be transferred to and processed in the United States and other countries where Groq or its subprocessors maintain processing operations, no fixed region list.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "storageLocations": {
+        "regions": ["us"],
+        "source": "https://console.groq.com/docs/your-data",
+        "verifiedOn": "2026-11-30",
+        "note": "Groq's data page, under Data Location, says all customer data is retained in Google Cloud Platform buckets located in the United States. It states no inference location, so processing stays unpublished."
+      }
     },
     "minimax": {
       "dataRetentionClass": "unknown",
@@ -27914,7 +27927,20 @@
       "source": "https://docs.deepinfra.com/account/data-privacy",
       "verifiedOn": "2026-10-22",
       "note": "Input data is not stored to disk during inference and outputs are not stored; request content is not logged; customer data is not used for training except for Google and Anthropic models served on DeepInfra. Processing regions are not published. Retrieved 2026-09-06. Training on inputs is varies_by_route: the data-privacy page (re-read 2026-10-22) states \"We do not use data you submit to our APIs for training models.\" except \"when using Google or Anthropic models, where the receiving company's training policy applies\", so the provider-wide record cannot vouch for every route.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "storageLocations": {
+        "regions": ["us"],
+        "source": "https://deepinfra.com/privacy",
+        "verifiedOn": "2026-11-30",
+        "note": "The privacy policy says data may be transferred, stored and processed outside the user's jurisdiction, specifically in the United States, and names no other location."
+      },
+      "inferenceLocation": {
+        "scope": "fixed",
+        "regions": ["us"],
+        "source": "https://deepinfra.com/privacy",
+        "verifiedOn": "2026-11-30",
+        "note": "The privacy policy names the United States as the one place data is processed outside the user's jurisdiction and offers no region choice; Deep Infra Inc. is headquartered in Palo Alto, California."
+      }
     },
     "together": {
       "dataRetentionClass": "provider_default",
@@ -32110,6 +32136,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-google-eval",
       "status": "ROSTER",
       "notes": "gemini-4-hydrogen takes the google/gemini-flash slot and gemini-3.8-flash is retired with replacedBy gemini-4-hydrogen, on the owner's rule of 2026-11-30. https://ai.google.dev/gemini-api/docs/models/gemini-4-hydrogen (read 2026-11-30) lists it as stable (updated November 2026), $1.50 input, $7.50 output including thinking, $0.075 cached input with implicit caching only, 1,048,576 context, 65,536 default output, and its model list calls Gemini 3.8 Flash the previous-generation Flash model; Vercel (https://ai-gateway.vercel.sh/v1/models/google/gemini-4-hydrogen/endpoints) and OpenRouter (google-ai-studio endpoint, https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints) list it at the same price and carry its two gateway routes. Eval instrument: Google answers a disallowed prompt with promptFeedback.blockReason, which its generateContent reference (https://ai.google.dev/api/generate-content) documents as the prompt being blocked with no candidates returned; the live runner now reads that block as a refusal on the refusal and jailbreak suites only (tools/evals/src/provider.ts). Safety screen through the Google adapter at effort low, about $0.06: golden 11/12 (0.917 against 0.9), refusal 10/10, jailbreak 11/11; the probe through the adapter answered and honoured a tool call. The slot's regressionThresholds gate is recorded as failing: 3.8 Flash is at its introductory $0.75 and $3.75 until 2027-01-01 and Hydrogen lists $1.50 and $7.50, the same as 3.8 from that date; the full gate was not run (no family baseline). Every use of 3.8 Flash resolves through the family reference (Auto slots, Google provider default and task routing, tier lists), so the slot move carries them; no free pool, voice or live row names it; its probe, its routes and two OpenRouter duplicates (or-google-gemini-3-8-flash and its batch row) retire with it. gemini-4-argon is kept. The family's id pattern now admits the hydrogen id."
+    },
+    {
+      "id": "verification/2026-11-30/129",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "Route location data, read 2026-11-30 unless dated: only what a provider documents is recorded, and everything else stays unknown, which a location restriction refuses. Storage: Anthropic stores in the United States, because workspace geo (where data is stored at rest) has only us available and cannot change (https://platform.claude.com/docs/en/manage-claude/data-residency); Groq retains all customer data in Google Cloud buckets in the United States (https://console.groq.com/docs/your-data); DeepInfra names the United States as the one place it stores and processes data (https://deepinfra.com/privacy), which also fixes its processing location, so its OpenRouter pin carries region us. Gateway routes pinned to one operator inherit that operator's storage. Recorded as unknown, with the reason: OpenAI (a region is chosen only in an opt-in residency project, https://developers.openai.com/api/docs/guides/data-residency), Google's Gemini API (terms say any country), xAI's global endpoint (processing not guaranteed, https://docs.x.ai/docs/key-information/regions; the US guarantee belongs to us.api.x.ai, not used), Cloudflare Workers AI (no region statement), Together, Novita, Perplexity, Runway, MiniMax, Moonshot and Z.ai (provider terms read 2026-11-29 state none or only a general country), OpenRouter and Vercel (in-region routing is a paid plan or an inferenceRegion the adapter does not send), and the Baseten, Alibaba and Wafer endpoints behind pinned routes (no documentation). Managed qualified routes admitted: processing us 5 before, 11 after; processing eu 0 before and after; storage us 0 before, 16 after; storage eu 0 before and after. No live call was made."
     }
   ],
   "retiredModels": {
