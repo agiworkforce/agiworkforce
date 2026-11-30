@@ -323,6 +323,11 @@ export interface StreamChunkUsage {
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
   cacheWrite1hTokens?: number;
+  /**
+   * The part of `cacheWriteTokens` written with a 12-hour lifetime (OpenAI
+   * `ttl_12h_tokens`), which the provider bills above a 30-minute write.
+   */
+  cacheWrite12hTokens?: number;
   reasoningTokens?: number;
   costUsd?: number;
   cacheDiscountUsd?: number;
