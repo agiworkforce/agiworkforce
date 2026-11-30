@@ -608,7 +608,7 @@ describe('useConnectors, deployment setup requirements', () => {
             gmail: {
               kind: 'oauth-client-pair',
               missingEnv: [],
-              message: "Connecting Gmail isn't available here yet.",
+              message: 'Connecting Gmail needs setup by the operator of this deployment.',
             },
           },
         }),
@@ -619,7 +619,7 @@ describe('useConnectors, deployment setup requirements', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.setupRequirements['gmail']?.message).toBe(
-      "Connecting Gmail isn't available here yet.",
+      'Connecting Gmail needs setup by the operator of this deployment.',
     );
     expect(result.current.setupRequirements['notion']).toBeUndefined();
   });

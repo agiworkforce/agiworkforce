@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { ChevronDown } from 'lucide-react-native';
 import { MessageBubble } from './MessageBubble';
+import { useShowModelName } from '@/src/features/chat/hooks/useShowModelName';
 import { MessageListRow } from './MessageListRow';
 import { ChatScrollIntoView } from './cards/ChatScrollIntoView';
 import type { ResearchPlanDecision } from './research/ResearchRunCard';
@@ -236,6 +237,7 @@ export function MessageList({
   lastAnswerLiveRun,
 }: MessageListProps) {
   const colors = useThemeColors();
+  const showModelName = useShowModelName();
   const listRef = useRef<FlashListRef<ChatMessage>>(null);
 
   const [showScrollButton, setShowScrollButton] = useState(false);
@@ -393,6 +395,7 @@ export function MessageList({
             onSwitchModel={onSwitchModel}
             onEditMessage={onEditMessage}
             editAttachmentsSupported={editAttachmentsSupported}
+            showModelName={showModelName}
             onReaction={onReaction}
             onSubmitRatingDetails={onSubmitRatingDetails}
             onResolveToolApproval={onResolveToolApproval}
@@ -435,6 +438,7 @@ export function MessageList({
       onSwitchModel,
       onEditMessage,
       editAttachmentsSupported,
+      showModelName,
       onQuoteReply,
       onReaction,
       onSubmitRatingDetails,

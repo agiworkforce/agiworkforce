@@ -230,6 +230,7 @@ describe('ComposerPlusMenu, chat mode', () => {
     expect(row).toBeDisabled();
     expect(row).toHaveAttribute('aria-pressed', 'false');
     expect(row).toHaveAttribute('title', 'Turn on Memory in Settings.');
+    expect(screen.getByTestId('menu-row-reason')).toHaveTextContent('Turn on Memory in Settings.');
     fireEvent.click(row);
     expect(props.onToggleMemory).not.toHaveBeenCalled();
   });

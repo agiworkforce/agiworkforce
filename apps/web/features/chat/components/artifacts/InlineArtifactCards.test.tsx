@@ -10,17 +10,19 @@ import {
 import { useArtifactsStore } from '../../stores/artifacts-store';
 import type { ArtifactData } from './ArtifactPreview';
 import { InlineArtifactCards } from './InlineArtifactCards';
+import { INLINE_ARTIFACT_MAX_CHARS } from './artifact-inline';
 import { PROVIDER_MODE_DISPLAY } from '@agiworkforce/types';
 
 const MANAGED_MODE = PROVIDER_MODE_DISPLAY.ManagedGateway.shortLabel;
 
+// A page small enough to read in the message draws inline as a live frame (0fd6fced44), so the
+// card is what a page past the inline limit gets.
 const CALCULATOR: ArtifactData = {
   id: 'artifact-calculator',
   type: 'html',
   title: 'Desk Calculator',
   language: 'html',
-  content:
-    '<!-- @artifact -->\n<!doctype html><html><head><title>Desk Calculator</title></head><body><main>0</main></body></html>',
+  content: `<!-- @artifact -->\n<!doctype html><html><head><title>Desk Calculator</title></head><body><main>0</main><!-- ${'x'.repeat(INLINE_ARTIFACT_MAX_CHARS)} --></body></html>`,
 };
 
 const BRIEF: ArtifactData = {

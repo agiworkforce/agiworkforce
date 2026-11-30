@@ -289,7 +289,7 @@ describe('answer surfaces', () => {
       />,
     );
 
-    for (const label of ['Document', 'Chat message', 'Social post'])
+    for (const label of ['Document', 'Message', 'Post'])
       fireEvent.click(
         within(screen.getByRole('region', { name: label })).getByRole('button', {
           name: 'Edit text',
@@ -298,11 +298,11 @@ describe('answer surfaces', () => {
     const documentField = screen.getByRole('textbox', { name: 'Document' });
     fireEvent.change(documentField, { target: { value: 'i am able to write here' } });
     expect(documentField).toHaveProperty('value', 'i am able to write here');
-    expect(screen.getByRole('textbox', { name: 'Chat message' })).toHaveProperty(
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveProperty(
       'value',
       'The build is ready.',
     );
-    expect(screen.getByRole('textbox', { name: 'Social post' })).toHaveProperty(
+    expect(screen.getByRole('textbox', { name: 'Post' })).toHaveProperty(
       'value',
       'Introducing a simpler way.',
     );
