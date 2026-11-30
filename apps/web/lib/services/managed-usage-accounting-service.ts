@@ -20,6 +20,8 @@ import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
+  recordAbsorbedManagedUsage,
+  type AbsorbedManagedUsageReason,
   type ManagedUsageFinalization,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
@@ -596,4 +598,90 @@ export function finalizeObservedManagedUsage(
       ...input.cpst,
     },
   });
+}
+
+/** What observed usage cost the company at the served route's price, tokens plus provider server tools. */
+export function observedProviderCostMicrousd(
+  usage: ObservedProviderUsage,
+  pricing: ProviderUsagePricingContext,
+): number {
+  if (!hasObservedProviderUsage(usage)) return 0;
+  return (
+    observedProviderUsageLedgerMicrousd(usage, pricing) +
+    priceServerToolUsage({
+      provider: pricing.provider,
+      webSearchRequests: usage.webSearchRequests,
+      webFetchRequests: usage.webFetchRequests,
+      hostedCodeExecution: usage.hostedCodeExecution,
+    }).providerMicrousd
+  );
+}
+
+interface PendingAbsorbedAttempt {
+  attemptRef: string;
+  reason: AbsorbedManagedUsageReason;
+  usage: ObservedProviderUsage;
+  pricing: ProviderUsagePricingContext;
+}
+
+/**
+ * Provider attempts of one turn whose spend the company pays and the customer
+ * never sees charged: an attempt retried or rotated away from, or one timed out
+ * or abandoned. They are held apart from the turn's billed usage and booked as
+ * absorbed rows, each capped by the turn's hold in the ledger (0444), so no
+ * number of retries can make one turn absorb more than it was admitted for.
+ */
+export interface AbsorbedAttemptAccumulator {
+  /** Holds an attempt's usage apart from the billed total. Noting one reference twice keeps the first. */
+  note(
+    attemptRef: string,
+    reason: AbsorbedManagedUsageReason,
+    usage: ObservedProviderUsage,
+    pricing: ProviderUsagePricingContext,
+  ): void;
+  /** What the noted attempts cost the company, before any cap. */
+  pendingMicrousd(): number;
+  /** Books every noted attempt against the turn; returns what the ledger granted in total. */
+  flush(reservation: ManagedUsageRequestReservation): Promise<number>;
+}
+
+export function createAbsorbedAttemptAccumulator(): AbsorbedAttemptAccumulator {
+  const pending = new Map<string, PendingAbsorbedAttempt>();
+  return {
+    note(attemptRef, reason, usage, pricing) {
+      if (pending.has(attemptRef) || !hasObservedProviderUsage(usage)) return;
+      const copy = createObservedProviderUsage();
+      mergeObservedProviderUsage(copy, usage);
+      pending.set(attemptRef, { attemptRef, reason, usage: copy, pricing });
+    },
+    pendingMicrousd() {
+      let total = 0;
+      for (const attempt of pending.values()) {
+        total += observedProviderCostMicrousd(attempt.usage, attempt.pricing);
+      }
+      return total;
+    },
+    async flush(reservation) {
+      let granted = 0;
+      const attempts = [...pending.values()];
+      pending.clear();
+      for (const attempt of attempts) {
+        const booking = await recordAbsorbedManagedUsage({
+          reservation,
+          attemptRef: attempt.attemptRef,
+          reason: attempt.reason,
+          providerCostMicrousd: observedProviderCostMicrousd(attempt.usage, attempt.pricing),
+          provider: attempt.pricing.provider,
+          model: attempt.pricing.model,
+          usage: {
+            accounting: 'absorbed_provider_attempt',
+            ...attempt.usage,
+            totalTokens: attempt.usage.inputTokens + attempt.usage.outputTokens,
+          },
+        });
+        granted += booking?.grantedMicrousd ?? 0;
+      }
+      return granted;
+    },
+  };
 }
