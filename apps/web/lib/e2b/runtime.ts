@@ -88,6 +88,7 @@ import {
   type SandboxComputeReservationRecord,
 } from './compute-metering';
 import {
+  AGENT_HOME_METADATA_KEY,
   CHAT_SANDBOX_NETWORK_ACCESS,
   getE2BSession,
   saveE2BSession,
@@ -210,6 +211,7 @@ async function evictColdestPausedSandbox(
     while (paginator.hasNext) {
       const page = await paginator.nextItems();
       for (const info of page) {
+        if (info.metadata?.[AGENT_HOME_METADATA_KEY]) continue;
         if (!coldest || info.startedAt.getTime() < coldest.startedAt.getTime()) {
           coldest = {
             sandboxId: info.sandboxId,

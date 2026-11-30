@@ -87,7 +87,12 @@ import {
   type FreeModelPromotion,
 } from '@/lib/server/free-model-promotion';
 import { demoteLowConfidencePremiumSelection } from './route-selection';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from './tool-approval-policy';
+import {
+  agentToolApprovalContext,
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  type ToolApprovalAttendance,
+} from './tool-approval-policy';
 import {
   loadConnectorToolPermissions,
   readLockdown,
@@ -113,6 +118,11 @@ import {
   type DeviceStepCapability,
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
+import {
+  cloudHostStepToolDefs,
+  resolveCloudHostForTurn,
+  type CloudHostDeclaration,
+} from '@/lib/device-steps/cloud-host';
 import {
   computerUseWithheldNotice,
   turnQuotaFeature,
@@ -2124,6 +2134,11 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
+  /**
+   * The agent's cloud computer, declared by the server for a turn in the thread
+   * of an agent whose environment is `computer`. Never set from a header.
+   */
+  cloudHost?: CloudHostDeclaration;
   organizationId?: string | null;
   managedUsage?: ManagedUsageRequestReservation;
   chatRequest: ChatCompletionRequest;
@@ -4083,6 +4098,12 @@ export interface ProcessRequestOptions {
   scopedDbPromise?: Promise<UserScopedDb>;
   turnToolProhibition?: TurnToolProhibition | null;
   resumedCheckpoint?: { guidance?: string };
+  /**
+   * Whether a person is in the chat. Every caller today is attended; an
+   * unattended caller says so, and an agent with no level of its own then asks
+   * before changes whatever the account allows.
+   */
+  attendance?: ToolApprovalAttendance;
 }
 
 /**
@@ -4721,6 +4742,18 @@ async function processAdmittedRequest(
     declaredDeviceHost(request.headers.get(DEVICE_HOST_HEADER), chatSurface),
     workspaceControls,
   );
+  // The cloud computer is the server's own claim, read from the database: the
+  // conversation must be this person's thread with an active `computer` agent,
+  // and the flag and plan must admit the account (a BYOK, Local or Free plan
+  // never does). A device declaration from the same client is dropped on that
+  // turn, so its steps go to one host only.
+  const cloudHost = await resolveCloudHostForTurn({
+    db: (await scopedDbPromise).db,
+    userId,
+    conversationId: chatRequest.conversation_id,
+    planTier: subscription.plan_tier,
+  });
+  if (cloudHost) deviceHost = null;
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -6348,7 +6381,13 @@ async function processAdmittedRequest(
       ? await timePhase(CHAT_TURN_PHASE.toolPermissions, async () => {
           const { db } = await scopedDbPromise;
           return Promise.all([
-            loadToolApprovalPolicy(db, userId),
+            // The effective level: the strictest of the agent's, the account's
+            // and the workspace's, so an agent can tighten the native choice.
+            loadToolApprovalPolicy(
+              db,
+              userId,
+              agentToolApprovalContext(ownership.agentTurn, options.attendance ?? 'attended'),
+            ),
             readAccountLockdown().then((lockdown) => lockdown !== false),
           ]);
         })
@@ -7590,6 +7629,9 @@ async function processAdmittedRequest(
       resolvedTools = [...(resolvedTools ?? []), ...deviceTools];
     }
   }
+  if (cloudHost) {
+    resolvedTools = [...(resolvedTools ?? []), ...cloudHostStepToolDefs(cloudHost)];
+  }
   const placesEnforcement = resolveRequiredPlacesEnforcement({
     required: placesRequirement.required && !itineraryOffered,
     requestedToolChoice: chatRequest.tool_choice,
@@ -8197,6 +8239,7 @@ async function processAdmittedRequest(
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
+    ...(cloudHost ? { cloudHost } : {}),
     ...(deviceHost && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }
       : {}),

@@ -123,6 +123,7 @@ describe('a temporary chat under the default account tool policy', () => {
         toolApprovalPolicy: policy,
         unattended: false,
         deviceHostPresent: false,
+        cloudHostPresent: false,
         untrustedContentInContext: false,
         sensitiveSourceAvailable: true,
       },

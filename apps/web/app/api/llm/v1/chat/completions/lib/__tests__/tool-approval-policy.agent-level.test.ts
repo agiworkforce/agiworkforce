@@ -52,6 +52,7 @@ function asksFor(
         toolApprovalPolicy,
         unattended,
         deviceHostPresent: false,
+        cloudHostPresent: false,
         untrustedContentInContext: false,
         sensitiveSourceAvailable: false,
       },

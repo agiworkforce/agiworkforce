@@ -427,6 +427,7 @@ export async function handleLiveVoiceToolCall(
       toolApprovalPolicy,
       unattended: false,
       deviceHostPresent: false,
+      cloudHostPresent: false,
       untrustedContentInContext: true,
       sensitiveSourceAvailable: true,
       ...(knownUrls ? { knownUrls } : {}),
