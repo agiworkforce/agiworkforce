@@ -8,8 +8,20 @@ import { typeScale } from '@/src/ui/theme/tokens';
 // Shown when the encrypted store cannot be opened. Running on the unavailable
 // store instead reads every key as empty and drops every write, which reads to
 // the user as a wiped app: onboarding restarts and open chats disappear.
-export function SecureStorageUnavailable({ onRetry }: { onRetry: () => void }) {
+export function SecureStorageUnavailable({
+  onRetry,
+  startupTimedOut = false,
+  restarting = false,
+}: {
+  onRetry: () => void;
+  startupTimedOut?: boolean;
+  restarting?: boolean;
+}) {
   const { colors } = useTheme();
+  const retryLabel = restarting ? 'Restarting' : 'Try again';
+  const startupDetail = restarting
+    ? 'If the restart stalls, close and reopen the app.'
+    : 'Try again to restart the app.';
 
   return (
     <View
@@ -18,19 +30,23 @@ export function SecureStorageUnavailable({ onRetry }: { onRetry: () => void }) {
     >
       <ShieldAlert size={44} color={colors.agentError} />
       <Text style={[styles.title, { color: colors.textPrimary }]} accessibilityRole="header">
-        Secure storage unavailable
+        {startupTimedOut ? 'The app is taking longer to open' : 'Secure storage unavailable'}
       </Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>
-        Nothing has been deleted; unlock this device and try again.
+        {startupTimedOut
+          ? startupDetail
+          : 'Nothing has been deleted; unlock this device and try again.'}
       </Text>
       <Pressable
         testID="secure-storage-retry"
         onPress={onRetry}
+        disabled={restarting}
         accessibilityRole="button"
-        accessibilityLabel="Try again"
+        accessibilityLabel={retryLabel}
+        accessibilityState={{ disabled: restarting, busy: restarting }}
         style={[styles.button, { backgroundColor: colors.teal }]}
       >
-        <Text style={[styles.buttonLabel, { color: colors.accentText }]}>Try again</Text>
+        <Text style={[styles.buttonLabel, { color: colors.accentText }]}>{retryLabel}</Text>
       </Pressable>
     </View>
   );
