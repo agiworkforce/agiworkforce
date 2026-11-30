@@ -15,7 +15,9 @@ import { CLOUD_HOST_STEP_TOOLS } from '../cloud-host-steps';
 
 const CONVERSATION = '00000000-0000-4000-8000-0000000000aa';
 
-function dbReturning(rows: Array<{ agent_id: string; environment: string; status: string }>) {
+function dbReturning(
+  rows: Array<{ agent_id: string; environment: string; status: string; computer_rules?: unknown }>,
+) {
   const query = vi.fn(async () => rows);
   return { db: { query } as unknown as DatabaseAdapter, query };
 }
@@ -37,7 +39,12 @@ describe('the cloud host for a turn', () => {
   it('is declared on the thread of an active computer agent, for an admitted account', async () => {
     overrideOn();
     const { db, query } = dbReturning([
-      { agent_id: 'agent-1', environment: 'computer', status: 'active' },
+      {
+        agent_id: 'agent-1',
+        environment: 'computer',
+        status: 'active',
+        computer_rules: { purchase: 'never' },
+      },
     ]);
     const host = await resolveCloudHostForTurn({
       db,
@@ -50,11 +57,32 @@ describe('the cloud host for a turn', () => {
       agentId: 'agent-1',
       conversationId: CONVERSATION,
       planTier: 'max',
+      rules: { purchase: 'never' },
     });
     expect(query).toHaveBeenCalledWith(expect.stringContaining('c.user_id = $2'), [
       CONVERSATION,
       'user-1',
     ]);
+  });
+
+  it("is not declared when the person's rules for the computer cannot be read", async () => {
+    overrideOn();
+    const { db } = dbReturning([
+      {
+        agent_id: 'agent-1',
+        environment: 'computer',
+        status: 'active',
+        computer_rules: { purchase: 'sometimes' },
+      },
+    ]);
+    expect(
+      await resolveCloudHostForTurn({
+        db,
+        userId: 'user-1',
+        conversationId: CONVERSATION,
+        planTier: 'max',
+      }),
+    ).toBeNull();
   });
 
   it('is not declared on a cloud agent thread, a plain chat, or a paused agent', async () => {
@@ -141,6 +169,7 @@ describe('the cloud host for a turn', () => {
       agentId: 'a',
       conversationId: CONVERSATION,
       planTier: 'max',
+      rules: {},
     });
     expect(defs.map((def) => def.function.name).sort()).toEqual([...CLOUD_HOST_STEP_TOOLS].sort());
     for (const def of defs) {

@@ -15,6 +15,7 @@ import {
   effectiveToolApprovalReview,
   toolApprovalRawParameters,
   toolApprovalReasonText,
+  cloudComputerApprovalNotice,
   toolApprovalScopeConfirmation,
   type ToolApprovalRequestContext,
   type ToolApprovalReview,
@@ -127,6 +128,11 @@ export function ToolApprovalCard({
       {request?.reason ? (
         <p className="mt-1 text-xs text-muted-foreground">
           {toolApprovalReasonText(request.reason, agentName)}
+        </p>
+      ) : null}
+      {request?.cloudComputer ? (
+        <p className="mt-2 break-words text-foreground">
+          {cloudComputerApprovalNotice(request.cloudComputer)}
         </p>
       ) : null}
       {effective.destructive ? (

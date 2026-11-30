@@ -7,6 +7,7 @@ import {
   type ToolApprovalRiskTier,
   type ToolApprovalScope,
 } from './tool-approval-resume';
+import type { CloudComputerActionClass } from './cloud-computer-safety';
 
 export const UNREVIEWED_TOOL_APPROVAL: Readonly<ToolApprovalReview> =
   Object.freeze<ToolApprovalReview>({
@@ -124,12 +125,23 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
   const reason = shape.reason.safeParse(record['reason']);
   const expiresAt = shape.expires_at.safeParse(record['expires_at']);
   const agent = shape.agent.safeParse(record['agent']);
+  const computer = shape.cloud_computer.safeParse(record['cloud_computer']);
   const taskScope = shape.task_scope.safeParse(record['task_scope']);
   return {
     ...(actionHash.success && actionHash.data ? { actionHash: actionHash.data } : {}),
     ...(reason.success && reason.data ? { reason: reason.data } : {}),
     ...(expiresAt.success && expiresAt.data ? { expiresAt: expiresAt.data } : {}),
     ...(agent.success && agent.data ? { agent: agent.data } : {}),
+    ...(computer.success && computer.data
+      ? {
+          cloudComputer: {
+            action: computer.data.action,
+            origin: computer.data.origin,
+            text: computer.data.text,
+            formActionOrigin: computer.data.form_action_origin,
+          },
+        }
+      : {}),
     ...(taskScope.success && taskScope.data ? { taskScope: true as const } : {}),
   };
 }
@@ -145,11 +157,42 @@ export function toolApprovalReasonText(
       return 'Content from an outside source is in this chat, and this action can send data out of it.';
     case 'always_asks':
       return 'Spending money and deletes that cannot be recovered always ask first.';
+    case 'cloud_computer_action':
+      return 'On the cloud computer, submitting, sending, paying and changing an account always ask first.';
     case 'approval_level':
       return agentName
         ? `The approval level of ${agentName} or of your account asks before this action.`
         : 'Your approval level asks before this action.';
   }
+}
+
+const CLOUD_COMPUTER_ACTION_WORDS: Readonly<Record<CloudComputerActionClass, string>> = {
+  browse: 'Opens a page',
+  interact: 'Clicks or types',
+  submit: 'Submits a form',
+  send: 'Sends or posts',
+  purchase: 'Pays or places an order',
+  account_change: 'Changes an account or accepts terms',
+  credential: 'Enters a password or code',
+  payment_details: 'Enters card details',
+  captcha: 'Answers a CAPTCHA',
+  unreadable: 'Acts on a page that could not be read',
+};
+
+/**
+ * The card's one-line notice for a cloud-computer step: what it does and
+ * where, with the control's label attributed to the page that wrote it.
+ */
+export function cloudComputerApprovalNotice(
+  computer: NonNullable<ToolApprovalRequestContext['cloudComputer']>,
+): string {
+  let notice = CLOUD_COMPUTER_ACTION_WORDS[computer.action];
+  if (computer.origin) notice += ` on ${computer.origin}`;
+  if (computer.text) notice += `, labelled "${computer.text}" by the page`;
+  if (computer.formActionOrigin && computer.formActionOrigin !== computer.origin) {
+    notice += `, sending to ${computer.formActionOrigin}`;
+  }
+  return `${notice}.`;
 }
 
 export const TOOL_APPROVAL_EXPIRED = 'This request expired. Ask again to run it.';

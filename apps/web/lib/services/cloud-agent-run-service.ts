@@ -43,6 +43,7 @@ import {
 } from '@agiworkforce/types';
 import { MAX_DEVICE_STEP_RESULT_LENGTH } from '@agiworkforce/local-runtime-contract';
 import {
+  CLOUD_COMPUTER_ACTION_CLASSES,
   MAX_DEVICE_STEP_IMAGE_BASE64_LENGTH,
   MAX_DEVICE_STEPS_PER_PAUSE,
 } from '@agiworkforce/cloud-contracts';
@@ -277,6 +278,8 @@ const PendingToolCallSchema = z.object({
     .string()
     .regex(/^\d{1,19}$/)
     .optional(),
+  /** What the cloud computer's page read as when this step asked (`cloud-host-safety.ts`). */
+  cloudComputerAction: z.enum(CLOUD_COMPUTER_ACTION_CLASSES).optional(),
 });
 
 const CheckpointStateSchema = z.enum(['pending', 'resuming', 'resolved', 'failed']);

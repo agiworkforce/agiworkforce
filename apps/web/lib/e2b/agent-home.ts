@@ -5,9 +5,11 @@
  * by connect. Its disk is the person's home for that agent: the browser
  * profile, sign-ins and files survive every pause.
  *
- * Every wake re-runs `agi-desktop-up` as root. It brings the desktop back after
- * a filesystem-only resume (a cold boot) and re-applies the privilege lockdown
- * the image build undoes, before the agent is given any step.
+ * Every wake installs and runs the in-home lockdown as root
+ * (`agent-home-lockdown.ts`). It brings the desktop back after a
+ * filesystem-only resume (a cold boot) and re-applies the privilege, egress and
+ * display lockdown, before the agent is given any step; a failed check refuses
+ * the wake.
  *
  * Machine seconds are reserved per wake and settled per interval through the
  * same sandbox metering every other sandbox uses. A sandbox that paused itself
@@ -39,13 +41,12 @@ import {
   type E2BSession,
 } from './session-store';
 import { clearAgentHomeControl } from './agent-home-control';
+import { applyAgentHomeLockdown } from './agent-home-lockdown';
 
 export const AGENT_HOME_DISPLAY = ':0';
 export const AGENT_HOME_SCREEN = { width: 1280, height: 800 } as const;
 export const AGENT_HOME_IDLE_MS = 5 * 60_000;
 export const AGENT_HOME_HOLD_MS = 30 * 60_000;
-const DESKTOP_UP_COMMAND = '/usr/local/sbin/agi-desktop-up';
-const DESKTOP_UP_TIMEOUT_MS = 120_000;
 const MILLISECONDS_PER_SECOND = 1_000;
 const MIB_PER_GIB = 1_024;
 
@@ -301,17 +302,7 @@ async function reserveWake(
 }
 
 async function bringDesktopUp(sandbox: AgentHomeSandbox): Promise<boolean> {
-  try {
-    const result = await sandbox.commands.run(DESKTOP_UP_COMMAND, {
-      user: 'root',
-      envs: { DISPLAY: AGENT_HOME_DISPLAY },
-      timeoutMs: DESKTOP_UP_TIMEOUT_MS,
-    });
-    return result.exitCode === 0;
-  } catch (err) {
-    logger.warn({ err, sandboxId: sandbox.sandboxId }, '[agent-home] desktop did not come up');
-    return false;
-  }
+  return (await applyAgentHomeLockdown(sandbox)).ok;
 }
 
 async function findUnmappedHome(
