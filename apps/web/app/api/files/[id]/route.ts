@@ -127,6 +127,7 @@ interface StoredChatFile {
   byteSize: number | null;
   storagePathname: string | null;
   metadata: Record<string, unknown>;
+  conversationId: string | null;
 }
 
 interface SealedLargeChatFile extends StoredChatFile {

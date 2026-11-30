@@ -15,7 +15,12 @@ vi.mock('next/navigation', () => ({
 }));
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
-import { EFFORT_LABEL, featureDefinition, featureMaturityLabel } from '@agiworkforce/types';
+import {
+  EFFORT_DESCRIPTION,
+  EFFORT_LABEL,
+  featureDefinition,
+  featureMaturityLabel,
+} from '@agiworkforce/types';
 
 const sel = vi.hoisted(() => ({ id: 'fixture-six-level' }));
 
@@ -316,6 +321,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
     step?: number;
     valueLabel?: string;
     thumbAriaLabel?: string;
+    thumbAriaDescribedBy?: string;
     onValueChange?: (value: number[]) => void;
     onValueCommit?: (value: number[]) => void;
   }) => (
@@ -326,6 +332,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
       max={props.max}
       step={props.step}
       aria-label={props.thumbAriaLabel}
+      aria-describedby={props.thumbAriaDescribedBy}
       aria-valuetext={props.valueLabel}
       onChange={(event) => {
         const next = [Number(event.currentTarget.value)];
@@ -364,7 +371,7 @@ import { ComposerFooter } from '../ComposerFooter';
 
 const effortTrigger = () => screen.getByRole('button', { name: /^Reasoning effort/ });
 const effortSlider = () => screen.getByRole('slider', { name: 'Reasoning effort' });
-const effortLevel = () => effortSlider().getAttribute('aria-valuetext');
+const effortLevel = () => effortSlider().getAttribute('aria-valuetext')?.split(',')[0];
 const moveEffort = (index: number) =>
   fireEvent.change(effortSlider(), { target: { value: String(index) } });
 
@@ -453,6 +460,16 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     expect(screen.getByRole('button', { name: /, change model$/ })).not.toHaveTextContent(
       EFFORT_LABEL.medium,
     );
+  });
+
+  it('names each level by its API value and describes it in one plain line', () => {
+    sel.id = 'fixture-six-level';
+    render(<ComposerFooter />);
+    expect(effortTrigger()).toHaveTextContent('medium');
+    expect(effortSlider()).toHaveAttribute('aria-valuetext', 'medium, 3 of 6');
+    const description = screen.getByTestId('effort-description');
+    expect(description).toHaveTextContent(EFFORT_DESCRIPTION.medium);
+    expect(effortSlider()).toHaveAttribute('aria-describedby', description.id);
   });
 
   it('(b) non-reasoning Non-Reasoning Fixture shows NO effort control', () => {
@@ -596,9 +613,7 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     render(<ComposerFooter />);
     expect(effortTrigger()).toHaveTextContent(EFFORT_LABEL.none);
     expect(effortLevel()).toBe(EFFORT_LABEL.none);
-    expect(screen.getByText(/Global default: Off/)).toHaveTextContent(
-      'Direct means no extra reasoning',
-    );
+    expect(screen.queryByText(/default/i)).not.toBeInTheDocument();
     expect(thinking).toEqual({ enabled: false, effort: 'high' });
   });
 
@@ -623,11 +638,8 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     moveEffort(4);
     expect(thinking.effort).toBe('medium');
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByText(
-        `${EFFORT_LABEL.high}, ${EFFORT_LABEL.xhigh}, ${EFFORT_LABEL.max} effort levels are not included in your plan.`,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Locked levels need a higher plan.')).toBeInTheDocument();
+    expect(effortSlider()).toHaveAttribute('aria-valuetext', `${EFFORT_LABEL.medium}, 3 of 6`);
 
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(onUpgradeRequest).toHaveBeenCalledTimes(2);

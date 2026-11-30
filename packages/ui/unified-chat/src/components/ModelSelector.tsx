@@ -27,6 +27,7 @@ import {
   CAPABILITY_LABEL,
   EFFORT_LABEL,
   getModelReasoning,
+  effortLadderFor,
   getModelEffortOptions,
   getMinimumRequiredTier,
   isModelNew,
@@ -411,19 +412,10 @@ const PROVIDER_ORDER = [
   'managed_cloud',
 ];
 
-const REQUEST_EFFORTS = new Set<Effort>([
-  'none',
-  'minimal',
-  'low',
-  'medium',
-  'high',
-  'xhigh',
-  'max',
-]);
+const THINKING_ON_WITHOUT_LADDER: Effort = 'medium';
 
 function defaultEffortFor(reasoning: ModelReasoning): Effort {
-  const candidate = reasoning.defaultEffort;
-  return candidate && REQUEST_EFFORTS.has(candidate as Effort) ? (candidate as Effort) : 'medium';
+  return effortLadderFor(reasoning, null).defaultEffort ?? THINKING_ON_WITHOUT_LADDER;
 }
 
 function canToggleReasoning(reasoning: ModelReasoning): boolean {

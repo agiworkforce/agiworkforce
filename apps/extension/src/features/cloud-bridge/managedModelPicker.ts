@@ -10,13 +10,12 @@ import {
   getDefaultAutoRoutingProfile,
   getAutoRoutingProfileTiers,
   getProviderDisplayLabel,
-  getModelEffortOptions,
+  getEffortLadder,
   getModelMetadataById,
-  getModelReasoning,
   getModelRegistryFacts,
   getPickerModelsForRuntimeProfile,
+  resolveEffortOnLadder,
   resolveModelEffort,
-  splitEffortsByEntitlement,
   type CapabilityTier,
   type Effort,
   type ModelQuality,
@@ -322,32 +321,26 @@ export function getManagedEffortControlState(
     };
   }
 
-  const supported = getModelEffortOptions(modelId);
+  const ladder = getEffortLadder(modelId, planTier);
   const modelLabel = getManagedModelBadgeLabel(modelId);
-  if (supported.length === 0) {
+  if (ladder.levels.length === 0) {
     return {
       status: 'unavailable',
       modelId,
-      options: supported,
+      options: [],
       gated: [],
       description: `${modelLabel} does not expose a reasoning-effort control.`,
     };
   }
 
-  const entitlement = splitEffortsByEntitlement(getModelReasoning(modelId), planTier);
-  const gated = supported.filter((effort) => entitlement.gated.includes(effort));
-  const unlockPlanLabel = gated.length > 0 ? manualModelSelectionPlanLabel() : undefined;
+  const unlockPlanLabel = ladder.gated.length > 0 ? manualModelSelectionPlanLabel() : undefined;
   return {
     status: 'ready',
     modelId,
-    options: supported.filter((effort) => !gated.includes(effort)),
-    gated,
+    options: ladder.levels,
+    gated: ladder.gated,
     ...(unlockPlanLabel ? { unlockPlanLabel } : {}),
-    effort: clampEffortToEntitlement(
-      modelId,
-      resolveModelEffort(modelId, requestedEffort),
-      planTier,
-    ),
+    effort: resolveEffortOnLadder(ladder, requestedEffort),
     description: `Applies to ${modelLabel}.`,
   };
 }

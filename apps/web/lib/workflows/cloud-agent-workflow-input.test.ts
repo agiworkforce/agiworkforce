@@ -537,6 +537,7 @@ describe('cloud agent workflow input', () => {
       },
       fundingClass: 'early_access',
       disabledFeatures: ['search'],
+      conversationId: 'conversation-1',
     };
     const processed = makeProcessed();
     delete processed.managedUsage;

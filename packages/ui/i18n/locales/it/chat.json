@@ -1,5 +1,5 @@
 {
-  "placeholder": "Invia un messaggio ad AGI...",
+  "placeholder": "Chiedi ad AGI",
   "thinking": "Sto pensando...",
   "searching": "Ricerca in corso...",
   "writing": "Scrittura in corso...",
@@ -57,7 +57,7 @@
   "compactMode": "Modalità Compatta",
   "compactModeEnabled": "Modalità compatta abilitata",
   "compactModeDisabled": "Modalità compatta disabilitata",
-  "placeholderEmpty": "Come posso aiutarti oggi?",
+  "placeholderEmpty": "Chiedi ad AGI",
   "shareConversation": "Condividi la conversazione",
   "openNavigation": "Apri la navigazione",
   "openPanels": "Pannelli",
@@ -176,7 +176,6 @@
     "projectOrFolder": "Progetto o cartella",
     "queueHint": "Messaggio in coda · verrà inviato al termine della risposta corrente",
     "queueMessage": "Aggiungi messaggio alla coda",
-    "reply": "Rispondi…",
     "searchProjects": "Cerca progetti",
     "selectModelToStart": "Seleziona un modello per iniziare",
     "send": "Invia",
@@ -561,5 +560,16 @@
     "paused": "In pausa",
     "callTime": "Durata della chiamata {{time}}",
     "voiceSettings": "Impostazioni vocali"
+  },
+  "effort": {
+    "description": {
+      "none": "Nessun ragionamento extra; il più veloce.",
+      "minimal": "Pochissimo ragionamento; risposte rapide.",
+      "low": "Un po’ di ragionamento; risposte svelte.",
+      "medium": "Ragionamento e velocità in equilibrio.",
+      "high": "Più ragionamento; più lento, più crediti.",
+      "xhigh": "Molto più ragionamento; più lento.",
+      "max": "Il massimo ragionamento; il più lento."
+    }
   }
 }

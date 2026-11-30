@@ -1,5 +1,5 @@
 {
-  "placeholder": "AGI को संदेश भेजें...",
+  "placeholder": "AGI से पूछें",
   "thinking": "सोच रहा है...",
   "searching": "खोज रहा है...",
   "writing": "लिख रहा है...",
@@ -57,7 +57,7 @@
   "compactMode": "कॉम्पैक्ट मोड",
   "compactModeEnabled": "कॉम्पैक्ट मोड सक्षम",
   "compactModeDisabled": "कॉम्पैक्ट मोड अक्षम",
-  "placeholderEmpty": "आज मैं आपकी क्या मदद कर सकता हूँ?",
+  "placeholderEmpty": "AGI से पूछें",
   "shareConversation": "बातचीत साझा करें",
   "openNavigation": "नेविगेशन खोलें",
   "openPanels": "पैनल",
@@ -176,7 +176,6 @@
     "projectOrFolder": "प्रोजेक्ट या फ़ोल्डर",
     "queueHint": "संदेश कतार में · मौजूदा प्रतिक्रिया पूरी होने के बाद भेजा जाएगा",
     "queueMessage": "संदेश को कतार में जोड़ें",
-    "reply": "जवाब दें…",
     "searchProjects": "प्रोजेक्ट खोजें",
     "selectModelToStart": "शुरू करने के लिए एक मॉडल चुनें",
     "send": "भेजें",
@@ -561,5 +560,16 @@
     "paused": "रुका हुआ",
     "callTime": "कॉल का समय {{time}}",
     "voiceSettings": "वॉइस सेटिंग्स"
+  },
+  "effort": {
+    "description": {
+      "none": "कोई अतिरिक्त तर्क नहीं; सबसे तेज़।",
+      "minimal": "बहुत कम तर्क; तेज़ जवाब।",
+      "low": "थोड़ा तर्क; जल्दी जवाब।",
+      "medium": "तर्क और गति में संतुलन।",
+      "high": "ज़्यादा तर्क; धीमा, ज़्यादा क्रेडिट।",
+      "xhigh": "बहुत ज़्यादा तर्क; धीमा।",
+      "max": "सबसे ज़्यादा तर्क; सबसे धीमा।"
+    }
   }
 }

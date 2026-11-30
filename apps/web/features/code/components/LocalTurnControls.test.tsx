@@ -45,7 +45,7 @@ describe('local turn effort levels', () => {
 
   it('offers only the levels the selected model takes', async () => {
     renderControls(['none', 'medium', 'xhigh']);
-    expect(await openEffortMenu()).toEqual(['None', 'Medium', 'xHigh']);
+    expect(await openEffortMenu()).toEqual(['none', 'medium', 'xhigh']);
   });
 
   it('shows no effort control for a model that takes none', () => {

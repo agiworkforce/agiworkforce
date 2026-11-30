@@ -1,5 +1,5 @@
 {
-  "placeholder": "AGI에 메시지 보내기...",
+  "placeholder": "AGI에게 물어보기",
   "thinking": "생각 중...",
   "searching": "검색 중...",
   "writing": "작성 중...",
@@ -57,7 +57,7 @@
   "compactMode": "간결 모드",
   "compactModeEnabled": "간결 모드가 활성화되었습니다",
   "compactModeDisabled": "간결 모드가 비활성화되었습니다",
-  "placeholderEmpty": "오늘은 무엇을 도와드릴까요?",
+  "placeholderEmpty": "AGI에게 물어보기",
   "shareConversation": "대화 공유",
   "openNavigation": "내비게이션 열기",
   "openPanels": "패널",
@@ -176,7 +176,6 @@
     "projectOrFolder": "프로젝트 또는 폴더",
     "queueHint": "메시지 대기열에 추가 · 현재 응답이 끝나면 전송됩니다",
     "queueMessage": "메시지를 대기열에 추가",
-    "reply": "답장…",
     "searchProjects": "프로젝트 검색",
     "selectModelToStart": "시작할 모델을 선택하세요",
     "send": "전송",
@@ -561,5 +560,16 @@
     "paused": "일시정지됨",
     "callTime": "통화 시간 {{time}}",
     "voiceSettings": "음성 설정"
+  },
+  "effort": {
+    "description": {
+      "none": "추가 추론 없음. 가장 빠름.",
+      "minimal": "아주 적은 추론. 빠른 응답.",
+      "low": "약간의 추론. 빠른 응답.",
+      "medium": "추론과 속도의 균형.",
+      "high": "더 많은 추론. 느리고 크레딧을 더 사용.",
+      "xhigh": "훨씬 많은 추론. 느려집니다.",
+      "max": "최대 추론. 가장 느림."
+    }
   }
 }
