@@ -14,10 +14,12 @@ import {
   readMandatoryRestrictions,
 } from '@/lib/feature-flags/mandatory-restrictions';
 import { withRateLimit } from '@/lib/rate-limit';
+import { readLastAuditedChanges } from '@/lib/server/audit-last-change';
 
 export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
+const RESTRICTION_EVENT = 'admin_policy_changed';
 
 const ChangeSchema = z
   .object({
@@ -50,7 +52,20 @@ async function handleList(request: NextRequest): Promise<NextResponse> {
   if (read.status === 'unverifiable') {
     throw createError.serviceUnavailable('Mandatory restrictions could not be read');
   }
-  return NextResponse.json(read.set, { headers: NO_STORE });
+  const lastChanges = await readLastAuditedChanges(
+    RESTRICTION_EVENT,
+    read.set.subjects.map((subject) => `${subject.kind}:${subject.id}`),
+  );
+  return NextResponse.json(
+    {
+      ...read.set,
+      subjects: read.set.subjects.map((subject) => ({
+        ...subject,
+        lastChange: lastChanges.get(`${subject.kind}:${subject.id}`) ?? null,
+      })),
+    },
+    { headers: NO_STORE },
+  );
 }
 
 async function handleImpose(request: NextRequest): Promise<NextResponse> {

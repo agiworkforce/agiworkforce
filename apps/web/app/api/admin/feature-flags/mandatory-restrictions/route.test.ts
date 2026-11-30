@@ -31,6 +31,11 @@ const mocks = vi.hoisted(() => ({
   lift: vi.fn(),
 }));
 
+const lastChanges = vi.hoisted(() => ({ read: vi.fn(async (..._args: unknown[]) => new Map()) }));
+vi.mock('@/lib/server/audit-last-change', () => ({
+  readLastAuditedChanges: (...args: unknown[]) => lastChanges.read(...args),
+}));
+
 vi.mock('@/lib/auth-guards', async (importOriginal) => ({
   ...(await importOriginal<AuthGuardsModule>()),
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
@@ -76,8 +81,31 @@ describe('the mandatory inference restrictions admin route', () => {
     const response = await GET(request('GET'));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(set);
+    expect(await response.json()).toEqual({
+      revision: 7,
+      subjects: [{ kind: 'route', id: 'a/b', reason: 'held', lastChange: null }],
+    });
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+
+  it('shows who last changed each restriction, read from the audit trail', async () => {
+    const change = {
+      actorId: 'operator_1',
+      at: '2026-11-30T10:00:00.000Z',
+      status: 'imposed at revision 7',
+      before: [],
+      after: [],
+    };
+    mocks.read.mockResolvedValue({
+      status: 'read',
+      set: { revision: 7, subjects: [{ kind: 'model', id: 'm', reason: 'held' }] },
+    });
+    lastChanges.read.mockResolvedValueOnce(new Map([['model:m', change]]));
+
+    const body = await (await GET(request('GET'))).json();
+
+    expect(lastChanges.read).toHaveBeenCalledWith('admin_policy_changed', ['model:m']);
+    expect(body.subjects[0].lastChange).toEqual(change);
   });
 
   it('answers 503 when the store cannot be read, never an empty list', async () => {

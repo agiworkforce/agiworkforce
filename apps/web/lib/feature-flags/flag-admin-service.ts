@@ -68,6 +68,7 @@ async function auditFlagChange(
   definition: FlagDefinition,
   status: string,
   changedKeys: readonly string[],
+  change?: { before: string; after: string },
 ): Promise<void> {
   await recordAuditEvent({
     userId: actor.userId,
@@ -80,6 +81,7 @@ async function auditFlagChange(
       resourceId: definition.key,
       status,
       changedKeys: [...changedKeys],
+      ...(change ? { changesBefore: [change.before], changesAfter: [change.after] } : {}),
       enabled: !definition.killSwitch,
       version: String(definition.version),
     },
@@ -112,14 +114,25 @@ export async function updateFlag(
   return updated;
 }
 
+export const KILL_SWITCH_ENGAGED = 'engaged';
+export const KILL_SWITCH_RELEASED = 'released';
+
+function killSwitchState(engaged: boolean): string {
+  return engaged ? KILL_SWITCH_ENGAGED : KILL_SWITCH_RELEASED;
+}
+
 export async function toggleFlagKillSwitch(
   actor: AdminActor,
   key: string,
   killSwitch: boolean,
 ): Promise<FlagDefinition> {
+  const before = await getFlagDefinition(key);
   const updated = await setFlagKillSwitch(key, killSwitch);
   if (!updated) throw createError.notFound('No active flag by that name');
-  await auditFlagChange(actor, updated, killSwitch ? 'killed' : 'restored', ['killSwitch']);
+  await auditFlagChange(actor, updated, killSwitch ? 'killed' : 'restored', ['killSwitch'], {
+    before: killSwitchState(before?.killSwitch ?? false),
+    after: killSwitchState(killSwitch),
+  });
   return updated;
 }
 

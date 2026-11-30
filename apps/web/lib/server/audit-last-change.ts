@@ -45,15 +45,46 @@ export async function readLastAuditedChanges(
       order by details->>'resource_id', created_at desc`,
     [eventType, [...resourceIds]],
   );
-  for (const row of rows) {
-    const details = row.details ?? {};
-    changes.set(row.resource_id, {
-      actorId: row.user_id,
-      at: new Date(row.created_at).toISOString(),
-      status: typeof details['status'] === 'string' ? details['status'] : null,
-      before: strings(details['changesBefore']),
-      after: strings(details['changesAfter']),
-    });
-  }
+  for (const row of rows) changes.set(row.resource_id, toChange(row));
   return changes;
+}
+
+function toChange(row: LastChangeRow): LastAuditedChange {
+  const details = row.details ?? {};
+  return {
+    actorId: row.user_id,
+    at: new Date(row.created_at).toISOString(),
+    status: typeof details['status'] === 'string' ? details['status'] : null,
+    before: strings(details['changesBefore']),
+    after: strings(details['changesAfter']),
+  };
+}
+
+/**
+ * The resources most recently changed with one of the given statuses, newest
+ * first, each with its own latest such change: what a control lists so a
+ * change that left the active list (a released kill switch) can still be
+ * rolled back.
+ */
+export async function readRecentAuditedChanges(
+  eventType: string,
+  statuses: readonly string[],
+  limit: number,
+  db: DatabaseAdapter = getNeonDb(),
+): Promise<Array<{ resourceId: string; change: LastAuditedChange }>> {
+  const rows = await db.query<LastChangeRow & { resource_id: string }>(
+    `select resource_id, user_id, created_at, details
+       from (
+         select distinct on (details->>'resource_id')
+                details->>'resource_id' as resource_id, user_id, created_at, details
+           from public.security_audit_logs
+          where event_type = $1
+            and details->>'status' = any($2::text[])
+          order by details->>'resource_id', created_at desc
+       ) latest
+      order by created_at desc
+      limit $3`,
+    [eventType, [...statuses], limit],
+  );
+  return rows.map((row) => ({ resourceId: row.resource_id, change: toChange(row) }));
 }

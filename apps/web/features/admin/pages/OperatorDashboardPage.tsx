@@ -26,6 +26,11 @@ import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
+import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
+import KillSwitchesPanel from '../components/KillSwitchesPanel';
+import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
+import OperationsControlsPanel from '../components/OperationsControlsPanel';
+import PlatformLeversPanel from '../components/PlatformLeversPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
@@ -420,6 +425,8 @@ export function OperatorDashboardPage() {
 
       {tab === 'accounts' ? <AccountLookupPanel /> : null}
 
+      {tab === 'models' ? <KillSwitchesPanel /> : null}
+      {tab === 'models' ? <MandatoryRestrictionsPanel /> : null}
       {tab === 'models' ? <RoutingHealthPanel /> : null}
       {tab === 'models' ? <ModelRolloutPanel /> : null}
       {tab === 'models' ? <FreeQuotaAttestationPanel /> : null}
@@ -427,7 +434,9 @@ export function OperatorDashboardPage() {
       {tab === 'plans' ? <UpgradeAccessPanel /> : null}
       {tab === 'plans' ? <WaitlistPanel /> : null}
 
+      {tab === 'features' ? <PlatformLeversPanel /> : null}
       {tab === 'features' ? <FeatureFlagsPanel /> : null}
+      {tab === 'features' ? <FlagMaintenancePanel /> : null}
 
       {tab === 'safety' ? <SecurityOperationsPanel /> : null}
       {tab === 'safety' ? <ContentReportQueuePanel /> : null}
@@ -447,6 +456,7 @@ export function OperatorDashboardPage() {
       {tab === 'money' ? <EconomicsSummaryPanel /> : null}
       {tab === 'money' ? <RouteEconomicsPanel /> : null}
 
+      {tab === 'operations' ? <OperationsControlsPanel /> : null}
       {tab === 'operations' ? <BackgroundJobsPanel /> : null}
       {tab === 'operations' ? <ServiceHealthPanel /> : null}
       {tab === 'operations' ? <ServiceDashboardsPanel /> : null}

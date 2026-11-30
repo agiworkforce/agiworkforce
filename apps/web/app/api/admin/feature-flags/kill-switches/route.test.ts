@@ -69,9 +69,15 @@ vi.mock('@/lib/feature-flags/tenant-lockdown', async (importOriginal) => ({
   listLockedDownTenants: (...args: unknown[]) => mocks.listLockedDownTenants(...args),
 }));
 
+const audits = vi.hoisted(() => ({
+  readLastAuditedChanges: vi.fn(async (..._args: unknown[]) => new Map()),
+  readRecentAuditedChanges: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
+}));
+vi.mock('@/lib/server/audit-last-change', () => audits);
+
 import { createError } from '@/lib/errors';
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
-import { DELETE as clearRange, POST as engage } from './route';
+import { DELETE as clearRange, GET as list, POST as engage } from './route';
 
 const SUBJECT = 'can_use_voice';
 const KEY = 'capability.can_use_voice';
@@ -339,5 +345,39 @@ describe('typed confirmation for switching something off', () => {
 
     expect(response.status).toBe(200);
     expect(mocks.setFlagKillSwitch).toHaveBeenCalledWith(KEY, false);
+  });
+});
+
+describe('kill switch listing', () => {
+  const CHANGE = {
+    actorId: 'operator_1',
+    at: '2026-11-30T10:00:00.000Z',
+    status: 'restored',
+    before: ['engaged'],
+    after: ['released'],
+  };
+
+  it('lists who last changed each switch, including a released one that can be rolled back', async () => {
+    mocks.requirePlatformAdmin.mockResolvedValue({ userId: 'operator_1' });
+    mocks.listFlagDefinitions.mockResolvedValue([]);
+    audits.readRecentAuditedChanges.mockResolvedValue([
+      { resourceId: KEY, change: CHANGE },
+      { resourceId: 'composer.voice_mode', change: CHANGE },
+    ]);
+
+    const response = await list(
+      new NextRequest('http://localhost:3000/api/admin/feature-flags/kill-switches'),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.recent).toEqual([
+      { key: KEY, scope: 'capability', subject: SUBJECT, lastChange: CHANGE },
+    ]);
+    expect(audits.readRecentAuditedChanges).toHaveBeenCalledWith(
+      'feature_flag_changed',
+      ['killed', 'restored'],
+      expect.any(Number),
+    );
   });
 });

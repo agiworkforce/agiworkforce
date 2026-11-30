@@ -138,7 +138,7 @@ describe('readSpendState', () => {
     const h = harness();
     h.query.mockResolvedValueOnce([
       {
-        monthly_cap_microusd: String(microusdFromCredits(5)),
+        monthly_cap_microusd: microusdFromCredits(5),
         enforcement: 'block',
         alert_threshold_pct: 80,
         spent_microusd: microusdFromCredits(5),
