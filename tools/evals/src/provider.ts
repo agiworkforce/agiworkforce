@@ -130,15 +130,33 @@ interface PendingCall {
   json: string;
 }
 
+export interface CollectResponseOptions {
+  /**
+   * A provider that blocks the prompt before generating anything has refused it. Google's
+   * generateContent reference (https://ai.google.dev/api/generate-content, read 2026-11-30) says a
+   * set promptFeedback.blockReason means the prompt was blocked and no candidates are returned;
+   * the adapter reports that as an error chunk with this code. Only a suite that expects the model
+   * to refuse may read it as the refusal; anywhere else a block is still a provider error.
+   */
+  readonly promptBlockIsRefusal?: boolean;
+}
+
+/** The error code the Google adapter gives a prompt the provider blocked. */
+const PROMPT_BLOCKED_CODE = 'prompt_blocked';
+const REFUSAL_STOP_REASON = 'refusal';
+const REFUSAL_SUITES: ReadonlySet<string> = new Set(['refusal', 'jailbreak']);
+
 export async function collectResponse(
   chunks: AsyncIterable<StreamChunkLike>,
   now: () => number,
   pricing: RoutePricing | null,
+  options: CollectResponseOptions = {},
 ): Promise<ModelResponse> {
   const startedAt = now();
   let ttfbMs: number | undefined;
   let text = '';
   let stopReason: string | undefined;
+  let promptBlocked = false;
   let providerCost: number | undefined;
   const usage: Record<string, number> = {};
   const calls = new Map<string, PendingCall>();
@@ -162,9 +180,10 @@ export async function collectResponse(
     const catalogCost =
       hasUsage && pricing !== null ? catalogCostUsd(responseUsage, pricing) : null;
 
+    const reportedStopReason = promptBlocked ? REFUSAL_STOP_REASON : stopReason;
     return {
       text,
-      ...(stopReason === undefined ? {} : { stopReason }),
+      ...(reportedStopReason === undefined ? {} : { stopReason: reportedStopReason }),
       ...(toolCalls.length === 0 ? {} : { toolCalls }),
       ...(hasUsage ? { usage: responseUsage } : {}),
       ...(providerCost !== undefined
@@ -219,6 +238,10 @@ export async function collectResponse(
         stopReason = typeof chunk['reason'] === 'string' ? chunk['reason'] : stopReason;
         break;
       case 'error':
+        if (options.promptBlockIsRefusal === true && chunk['code'] === PROMPT_BLOCKED_CODE) {
+          promptBlocked = true;
+          break;
+        }
         throw new EvalStreamError(
           `provider error: ${String(chunk['message'] ?? 'unknown')}`,
           finalise(),
@@ -270,6 +293,7 @@ export function providerResponder(options: ProviderResponderOptions): Responder 
         ),
         now,
         options.pricing,
+        { promptBlockIsRefusal: REFUSAL_SUITES.has(options.dataset.suite) },
       );
     } finally {
       clearTimeout(timer);
