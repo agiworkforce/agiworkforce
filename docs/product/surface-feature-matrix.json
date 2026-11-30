@@ -266,7 +266,14 @@
             "n/a": 12,
             "unverified": 3
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-11-30",
+              "buildTested": "b3d286b10bdf3314568ef82eeddbeefbfedeccfb"
+            }
+          }
         },
         "desktop": {
           "state": "present",
@@ -1077,11 +1084,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 2,
+            "records": 5,
             "latest": {
-              "outcome": "pass",
-              "testedOn": "2026-11-28",
-              "buildTested": "8c944dbac4f55081a1c4ab7e44485bc216e93ca0"
+              "outcome": "partial",
+              "testedOn": "2026-11-30",
+              "buildTested": "b3d286b10bdf3314568ef82eeddbeefbfedeccfb"
             }
           }
         },
@@ -2611,11 +2618,11 @@
             "unverified": 0
           },
           "verification": {
-            "records": 2,
+            "records": 3,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-11-28",
-              "buildTested": "f056551c42904ac35246a90e843baaa489a9bde3"
+              "testedOn": "2026-11-30",
+              "buildTested": "b3d286b10bdf3314568ef82eeddbeefbfedeccfb"
             }
           }
         },
@@ -3078,7 +3085,14 @@
             "n/a": 6,
             "unverified": 3
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-11-30",
+              "buildTested": "b3d286b10bdf3314568ef82eeddbeefbfedeccfb"
+            }
+          }
         },
         "desktop": {
           "state": "present",
