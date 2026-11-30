@@ -381,7 +381,7 @@ test('OpenRouter routes cache the way the endpoint they pin does', () => {
   // the Gemini routes keep the implicit class OpenRouter's guide gives Gemini 2.5 and newer.
   const route = (modelKey) => registry.routes[`open_router/${modelKey}`];
   assert.equal(route('qwen-3.7-plus').cacheClass, 'provider_explicit_prompt_cache');
-  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
+  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
     assert.equal(route(modelKey).cacheClass, 'provider_implicit_prompt_cache', modelKey);
   }
   const flash = route('qwen-3.8-flash');

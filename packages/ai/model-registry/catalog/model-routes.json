@@ -100,60 +100,41 @@
         }
       ]
     },
-    "gemini-3.8-flash": {
+    "gemini-4-hydrogen": {
       "additionalRoutes": [
         {
           "provider": "vercel_gateway",
           "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "google/gemini-3.8-flash",
+          "upstreamModelId": "google/gemini-4-hydrogen",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 1.5,
             "outputPerMillion": 7.5,
-            "cacheReadPerMillion": 0.15,
+            "cacheReadPerMillion": 0.075,
             "cacheWritePerMillion": 0
           },
-          "pricingNote": "Google prices gemini-3.8-flash at an introductory $0.75/$3.75 with a $0.075 cache read until 2027-01-01 and at $1.50/$7.50/$0.15 from then. A route sheet cannot carry a promotion end date, so this route is priced at the rates from 2027-01-01, which overstates the cost until then and never understates it after."
-        },
-        {
-          "provider": "experientiallabs",
-          "harnessId": "experientiallabs/chat-completions",
-          "upstreamModelId": "gemini-3.8-flash",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 1.5,
-            "outputPerMillion": 7.5,
-            "cacheReadPerMillion": 0.15
-          },
-          "pricingNote": "Priced at Google's rates from 2027-01-01, $1.50/$7.50 with a $0.15 cache read, because a route sheet cannot carry the promotion end date; this overstates the cost until then and never understates it after. Ceiling across the platform-funded rungs of the gateway's default waterfall for slug gemini-3.8-flash (gemini at $0.75/$3.75, openrouter at $0.75/$3.75); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. A rung that publishes no cached-input price is counted at its full input price, so the cache read is also a ceiling. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/gemini-3.8-flash on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
+          "pricingNote": "Listed by Vercel at $1.50/$7.50/$0.075 on both the google and vertex endpoints (https://ai-gateway.vercel.sh/v1/models/google/gemini-4-hydrogen/endpoints, read 2026-11-30); implicit caching, no write price. No endpoint is pinned."
         },
         {
           "provider": "open_router",
           "harnessId": "open-router/chat-completions-managed",
-          "upstreamModelId": "google/gemini-3.8-flash",
+          "upstreamModelId": "google/gemini-4-hydrogen",
           "cacheClass": "provider_implicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "dataRetention": "provider_default",
           "pricing": {
-            "inputPerMillion": 0.75,
-            "outputPerMillion": 3.75,
+            "inputPerMillion": 1.5,
+            "outputPerMillion": 7.5,
             "cacheReadPerMillion": 0.075,
-            "cacheWritePerMillion": 0.0417,
-            "promoExpiresAt": "2027-01-01T00:00:00Z",
-            "postPromoPrices": {
-              "input": 1.5,
-              "output": 7.5,
-              "cached_input": 0.15
-            }
+            "cacheWritePerMillion": 0.0833
           },
-          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 0.75/3.75/0.075/0.0417 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints, read 2026-11-29, equal to the direct route. The introductory rate ends with the direct route's, at 2027-01-01T00:00:00Z, after which the sheet prices 1.5/7.5/0.15. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
+          "pricingNote": "Pinned to the google-ai-studio endpoint with fallbacks off, which is Google's own Gemini API. Listed 1.5/7.5/0.075 (input/output/cache read per 1M) with a 0.0833 cache write on https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints, read 2026-11-30, equal to the model's list price. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action).",
           "upstreamPin": {
             "endpoints": ["google-ai-studio"],
             "operatorJurisdiction": "US",
-            "source": "https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints",
-            "verifiedOn": "2026-11-29"
+            "source": "https://openrouter.ai/api/v1/models/google/gemini-4-hydrogen/endpoints",
+            "verifiedOn": "2026-11-30"
           },
           "training": {
             "trainsOnInputs": "never",
