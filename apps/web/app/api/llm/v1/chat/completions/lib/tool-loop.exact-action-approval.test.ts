@@ -132,6 +132,10 @@ describe('an approval request binds to the exact action', () => {
       agentId: '00000000-0000-4000-8000-0000000000a1',
       config: { name: 'Inbox helper' } as never,
       files: [],
+      approvalPolicy: null,
+      environment: 'cloud',
+      memoryEnabled: true,
+      usesAccountMemory: true,
     };
     const checkpoint = vi
       .fn<(value: ToolLoopApprovalCheckpoint) => Promise<void>>()

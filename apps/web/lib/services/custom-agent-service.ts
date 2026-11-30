@@ -33,6 +33,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { getModelMetadataById, isAutoModeModelId } from '@agiworkforce/types';
 
+import { stopActiveAgentRuns } from '@/lib/agents/agent-stop';
 import { createError } from '@/lib/errors';
 
 const PG_UNIQUE_VIOLATION = '23505';
@@ -485,18 +486,23 @@ export async function setAgentStatus(
 }
 
 /**
- * Deleting the row is the whole job: the trigger of 0454 tombstones every
- * person's memory for the agent first, in the same statement's transaction, so
- * nothing the foreign key un-binds can be read as account memory. It must stay
- * a database trigger because a member's memory rows are invisible to the
- * owner's row-level security, and other deletes (a workspace going, account
- * erasure) reach this table without passing through here.
+ * Everything the agent is running stops first, for every person, through
+ * `serviceDb` (the handle not scoped to one person: a member's runs are
+ * invisible to the owner's row-level security), and the agent is not deleted if
+ * a run could not be stopped. Then the row goes: the trigger of 0454 tombstones
+ * every person's memory, deletes the schedules and moves the threads to
+ * Recently deleted, because the owner's row-level security cannot reach a
+ * member's rows and other deletes (a workspace going, account erasure) reach
+ * this table without passing through here.
  */
 export async function deleteAgent(
   db: DatabaseAdapter,
   userId: string,
   agentId: string,
+  serviceDb: DatabaseAdapter,
 ): Promise<void> {
+  await requireOwnedAgent(db, userId, agentId);
+  await stopActiveAgentRuns(serviceDb, agentId);
   await db.transaction(async (tx) => {
     await requireOwnedAgent(tx, userId, agentId);
     await tx.execute(`delete from public.user_agents where id = $1 and user_id = $2`, [
