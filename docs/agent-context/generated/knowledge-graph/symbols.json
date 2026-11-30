@@ -6455,6 +6455,9 @@
       "packages/ai/providers/anthropic/src/catalog.ts",
       "packages/ai/providers/anthropic/src/index.ts"
     ],
+    "ANTHROPIC_PER_MESSAGE_EFFORT_BETA": [
+      "packages/ai/providers/anthropic/src/index.ts"
+    ],
     "ANTHROPIC_PREMIUM_MODEL_ID": [
       "packages/ai/providers/anthropic/src/__tests__/model-fixtures.ts"
     ],
@@ -6473,6 +6476,12 @@
     "anthropic_unsupported_document": [
       "crates/agiworkforce-llm/src/serialize.rs"
     ],
+    "ANTHROPIC_ZERO_RETENTION_CACHEABLE_MODEL_ID": [
+      "packages/ai/providers/anthropic/src/__tests__/model-fixtures.ts"
+    ],
+    "ANTHROPIC_ZERO_RETENTION_UNCACHEABLE_MODEL_ID": [
+      "packages/ai/providers/anthropic/src/__tests__/model-fixtures.ts"
+    ],
     "AnthropicAdapter": [
       "apps/desktop/src-tauri/src/core/llm/provider_adapter.rs"
     ],
@@ -6485,6 +6494,9 @@
     ],
     "AnthropicCacheConfig": [
       "apps/web/app/api/llm/v1/chat/completions/lib/canonical-request.ts"
+    ],
+    "AnthropicCacheLifetimes": [
+      "packages/ai/provider-protocol/src/anthropic-payload-policy.ts"
     ],
     "AnthropicEphemeralCacheControl": [
       "packages/ai/provider-protocol/src/anthropic-payload-policy.ts",
@@ -6500,6 +6512,9 @@
     "AnthropicPayloadPolicyInput": [
       "packages/ai/provider-protocol/src/anthropic-payload-policy.ts",
       "packages/ai/provider-protocol/src/index.ts"
+    ],
+    "anthropicPromptCachePlan": [
+      "packages/ai/providers/anthropic/src/translate.ts"
     ],
     "anthropicPromptCacheTtls": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic.ts"
@@ -20934,6 +20949,9 @@
     "chooseBrowserContextTabs": [
       "apps/extension/src/features/side-panel/tabContext.ts"
     ],
+    "chooseCacheLifetime": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
+    ],
     "chooseCaptionTrack": [
       "apps/extension/src/features/content/in-page-panel/youtubeTranscript.ts"
     ],
@@ -34435,6 +34453,9 @@
       "scripts/lib/route-observability.mjs",
       "scripts/lib/route-states.mjs",
       "scripts/lib/route-tests.mjs"
+    ],
+    "countCacheSessions": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
     ],
     "countContentPixels": [
       "apps/desktop/e2e/utils/visual-diff.ts"
@@ -54612,6 +54633,9 @@
     "finalize_memory": [
       "apps/cli/src/agent/mod.rs"
     ],
+    "finalizeAnthropicCacheBreakpoints": [
+      "packages/ai/providers/anthropic/src/cache-breakpoints.ts"
+    ],
     "FINALIZED_INVOICE_STATES": [
       "packages/contracts/types/src/enterprise/invoice-terms.ts"
     ],
@@ -58802,6 +58826,10 @@
     ],
     "GATEWAY_URL_ALLOWLIST_EXACT": [
       "apps/extension/src/background/policy.ts"
+    ],
+    "GatewayAdapterOptions": [
+      "packages/ai/providers/factory/src/gateway.ts",
+      "packages/ai/providers/factory/src/index.ts"
     ],
     "GatewayCatalog": [
       "apps/cli/src/models/gateway_models.rs"
@@ -78004,6 +78032,9 @@
     "listRoots": [
       "apps/desktop/electron/runtime/workspaceStore.ts"
     ],
+    "listRouteCacheClasses": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
+    ],
     "listRoutes": [
       "scripts/lib/route-shared-contracts.mjs"
     ],
@@ -81338,6 +81369,9 @@
     ],
     "LONG_RUNNING_TOOL_TIMEOUT_SECS": [
       "apps/desktop/src-tauri/src/sys/commands/chat/state.rs"
+    ],
+    "longCacheLifetimePays": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
     ],
     "LongContextPricing": [
       "apps/desktop/src-tauri/src/core/llm/models_config.rs"
@@ -102460,6 +102494,9 @@
     "PayloadCeilingExceededError": [
       "apps/web/lib/payload-ceiling.ts"
     ],
+    "payloadHasCacheBreakpoints": [
+      "packages/ai/providers/anthropic/src/cache-breakpoints.ts"
+    ],
     "payloadHolderIsPossible": [
       "packages/contracts/types/src/sync/object-semantics.ts"
     ],
@@ -110384,6 +110421,9 @@
     "prompt_all": [
       "apps/cli/src/features/plugins/settings.rs"
     ],
+    "PROMPT_CACHE_LIFETIMES": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
+    ],
     "PROMPT_CACHE_MAX_BREAKPOINTS": [
       "packages/contracts/types/src/prompt-cache-plan.ts"
     ],
@@ -110466,6 +110506,12 @@
     ],
     "PromptCacheBreakpointTtls": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop-anthropic.ts"
+    ],
+    "PromptCacheLifetimeDialect": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
+    ],
+    "PromptCacheLifetimePrices": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
     ],
     "PromptCachePlan": [
       "packages/contracts/types/src/prompt-cache-plan.ts"
@@ -115136,6 +115182,9 @@
     ],
     "readPromptBody": [
       "apps/web/lib/developers/prompt-route.ts"
+    ],
+    "readPromptCacheReuse": [
+      "apps/web/lib/services/prompt-cache-reuse.ts"
     ],
     "readProviderRouteHealth": [
       "apps/web/features/admin/services/routing-health-metrics.ts"
@@ -120807,6 +120856,9 @@
     ],
     "ReplayClock": [
       "apps/web/lib/services/__tests__/billing-ledger-replay-scenarios.ts"
+    ],
+    "replayedReplyEffort": [
+      "packages/contracts/types/src/design-system/effort.ts"
     ],
     "replayErasureTombstones": [
       "apps/web/lib/server/erasure-tombstones.ts"
@@ -127416,6 +127468,12 @@
       "packages/ai/model-registry/generated/registry.ts",
       "packages/ai/routing/src/auto.ts",
       "packages/ai/routing/src/index.ts"
+    ],
+    "RouteCacheRecord": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
+    ],
+    "routeCachesOnlyWhenMarked": [
+      "packages/contracts/types/src/prompt-cache-plan.ts"
     ],
     "routeCallPatterns": [
       "scripts/lib/route-shared-contracts.mjs"
@@ -141968,6 +142026,10 @@
       "packages/ai/provider-protocol/src/index.ts",
       "packages/ai/provider-protocol/src/system-prompt-cache-boundary.ts"
     ],
+    "splitSystemPromptCacheLayers": [
+      "packages/ai/provider-protocol/src/index.ts",
+      "packages/ai/provider-protocol/src/system-prompt-cache-boundary.ts"
+    ],
     "splitTableRow": [
       "apps/mobile/src/features/chat/utils/markdownTableRows.ts"
     ],
@@ -141976,6 +142038,10 @@
     ],
     "splitTopLevel": [
       "scripts/lib/raw-html-sinks.mjs"
+    ],
+    "splitTrailingTurnContext": [
+      "packages/ai/provider-protocol/src/index.ts",
+      "packages/ai/provider-protocol/src/turn-context.ts"
     ],
     "SPOKEN_PROGRESS_DELAY_MS": [
       "apps/web/features/chat/lib/live-voice-session.ts"
@@ -144594,6 +144660,9 @@
       "packages/client/ide-runtime/src/index.ts",
       "packages/client/ide-runtime/src/terminal.ts"
     ],
+    "stripAnthropicCacheBreakpoints": [
+      "packages/ai/providers/anthropic/src/cache-breakpoints.ts"
+    ],
     "stripCitationMarkup": [
       "packages/ai/provider-protocol/src/citation-markup.ts",
       "packages/ai/provider-protocol/src/index.ts"
@@ -147117,6 +147186,10 @@
       "apps/desktop/src-tauri/src/sys/commands/mod.rs"
     ],
     "SYSTEM_PROMPT_CACHE_BOUNDARY": [
+      "packages/ai/provider-protocol/src/index.ts",
+      "packages/ai/provider-protocol/src/system-prompt-cache-boundary.ts"
+    ],
+    "SYSTEM_PROMPT_SHARED_PREFIX_BOUNDARY": [
       "packages/ai/provider-protocol/src/index.ts",
       "packages/ai/provider-protocol/src/system-prompt-cache-boundary.ts"
     ],
@@ -153045,6 +153118,9 @@
       "packages/ai/providers/ollama/src/translate.ts",
       "packages/ai/providers/openai/src/index.ts",
       "packages/ai/providers/openai/src/translate.ts"
+    ],
+    "TranslateChatRequestOptions": [
+      "packages/ai/providers/anthropic/src/translate.ts"
     ],
     "translateChatRequestToResponses": [
       "packages/ai/providers/openai/src/index.ts",
@@ -160684,6 +160760,9 @@
     "VercelGatewayAdapterConfig": [
       "packages/ai/providers/vercel-gateway/src/index.ts"
     ],
+    "vercelGatewayCachingFor": [
+      "packages/ai/providers/vercel-gateway/src/provider-options.ts"
+    ],
     "VercelGatewayCachingMode": [
       "packages/ai/providers/vercel-gateway/src/index.ts",
       "packages/ai/providers/vercel-gateway/src/provider-options.ts"
@@ -163962,6 +164041,12 @@
     "wireFinishReason": [
       "apps/web/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence.ts"
     ],
+    "wireHistory": [
+      "apps/mobile/stores/chat/wireHistory.ts"
+    ],
+    "WireHistoryEntry": [
+      "apps/mobile/stores/chat/wireHistory.ts"
+    ],
     "wireMenuArrowKeys": [
       "apps/extension/src/features/side-panel/menu.ts"
     ],
@@ -164801,6 +164886,9 @@
     ],
     "withReachableMcpHandle": [
       "apps/web/lib/connectors/reachable-mcp-handle.ts"
+    ],
+    "withReplayedEffortDeclared": [
+      "apps/mobile/services/streaming.ts"
     ],
     "withRequestAuthority": [
       "apps/web/lib/identity/request-authority.ts"
