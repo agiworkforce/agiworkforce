@@ -16,6 +16,7 @@ import {
   memoryFactExtractionPrompt,
 } from './model-memory-extraction';
 import {
+  conversationAgentMemory,
   persistManagedAutoMemoryFacts,
   type ManagedMemoryContextDb,
 } from './managed-memory-context-service';
@@ -117,10 +118,28 @@ async function persistTurnCandidates(
         )
       : [];
 
+    // What an agent's turn learns is that agent's memory, and nothing at all
+    // while the person has switched it off; it never reaches account memory.
+    const agentMemory = conversationId
+      ? await conversationAgentMemory(db, {
+          userId: params.userId,
+          conversationId,
+          projectId: conversationRow?.project_id ?? null,
+        })
+      : null;
+    if (agentMemory && !agentMemory.enabled) {
+      logger.info(
+        { userId: params.userId, requestId: params.processed.requestId },
+        'Managed auto-memory skipped: memory is off for this agent',
+      );
+      return;
+    }
+
     const result = await persistManagedAutoMemoryFacts(db, {
       userId: params.userId,
       candidates: [...candidates],
-      projectId: conversationRow?.project_id ?? null,
+      projectId: agentMemory ? null : (conversationRow?.project_id ?? null),
+      ...(agentMemory ? { agentId: agentMemory.agentId, memoryAgentId: agentMemory.agentId } : {}),
       organizationId: params.processed.organizationId ?? null,
       sourceConversationId: conversationId ?? null,
       sourceTurnId: params.processed.requestId,

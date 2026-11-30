@@ -2982,6 +2982,7 @@ async function runMcpTool(
       source: memoryToolSource(executionContext.surface),
       temporaryChat: executionContext.temporaryChat === true,
       projectId: executionContext.healthSpaceProjectId ?? null,
+      conversationId: executionContext.conversationId ?? null,
     });
   }
 
