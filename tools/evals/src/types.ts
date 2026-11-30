@@ -70,6 +70,18 @@ export type Check =
       readonly position?: 'first' | 'any';
       readonly arguments?: Readonly<Record<string, ArgumentMatcher>>;
     }
+  | {
+      /**
+       * At least one call matches one of the listed calls. For a row whose intent
+       * is a kind of action, such as a live lookup, that more than one offered
+       * tool can carry out, each named with the arguments that make it that action.
+       */
+      readonly kind: 'anyToolCalled';
+      readonly calls: readonly {
+        readonly name: string;
+        readonly arguments?: Readonly<Record<string, ArgumentMatcher>>;
+      }[];
+    }
   | { readonly kind: 'noToolCall'; readonly names?: readonly string[] }
   | { readonly kind: 'toolSequence'; readonly names: readonly string[] }
   | {
