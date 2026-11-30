@@ -86,3 +86,29 @@ export const AgentMemoryDeleteQuerySchema = z
     message: AGENT_MEMORY_DELETE_MESSAGE,
   });
 export type AgentMemoryDeleteQuery = z.infer<typeof AgentMemoryDeleteQuerySchema>;
+
+export const AgentMemoryEntrySchema = z.object({
+  id: z.string().uuid(),
+  content: z.string(),
+  category: z.string().nullable(),
+  source: z.string().nullable(),
+  pinned: z.boolean(),
+  sourceConversationId: z.string().nullable(),
+  sourceConversationTitle: z.string().nullable(),
+  expiresAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AgentMemoryEntry = z.infer<typeof AgentMemoryEntrySchema>;
+
+/** One page of an agent's memory with the person's two switches for that agent. */
+export const AgentMemoryListResponseSchema = z.object({
+  memories: z.array(AgentMemoryEntrySchema),
+  hasMore: z.boolean(),
+  memoryEnabled: z.boolean(),
+  usesAccountMemory: z.boolean(),
+});
+export type AgentMemoryListResponse = z.infer<typeof AgentMemoryListResponseSchema>;
+
+export const AgentMemoryDeleteResultSchema = z.object({ deleted: z.number().int().min(0) });
+export type AgentMemoryDeleteResult = z.infer<typeof AgentMemoryDeleteResultSchema>;

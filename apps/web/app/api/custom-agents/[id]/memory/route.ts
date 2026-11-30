@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   AGENT_MEMORY_DELETE_MESSAGE,
   AgentMemoryDeleteQuerySchema,
+  AgentMemoryDeleteResultSchema,
   AgentMemoryListQuerySchema,
+  AgentMemoryListResponseSchema,
 } from '@agiworkforce/cloud-contracts';
 
 import { withErrorHandler } from '@/lib/error-handler';
@@ -17,8 +19,6 @@ import {
   deleteAgentMemory,
   deleteAllAgentMemories,
   listAgentMemories,
-  type AgentMemoryDeleteResult,
-  type AgentMemoryListResponse,
 } from '@/lib/services/agent-memory-service';
 import { requireReadableAgent } from '@/lib/services/custom-agent-service';
 import { readAgentMemoryChoice } from '@/lib/services/managed-memory-context-service';
@@ -50,11 +50,11 @@ async function handleList(request: NextRequest, context: AgentRouteContext) {
     readAgentMemoryChoice(db, { userId, agentId }),
   ]);
   return NextResponse.json(
-    {
+    AgentMemoryListResponseSchema.parse({
       ...list,
       memoryEnabled: choice.memoryEnabled,
       usesAccountMemory: choice.usesAccountMemory,
-    } satisfies AgentMemoryListResponse,
+    }),
     { headers: NO_STORE },
   );
 }
@@ -74,7 +74,9 @@ async function handleDelete(request: NextRequest, context: AgentRouteContext) {
     ? await deleteAgentMemory(db, { ...scope, memoryId: query.data.id })
     : await deleteAllAgentMemories(db, scope);
   if (query.data.id && deleted === 0) throw createError.notFound('Memory not found');
-  return NextResponse.json({ deleted } satisfies AgentMemoryDeleteResult, { headers: NO_STORE });
+  return NextResponse.json(AgentMemoryDeleteResultSchema.parse({ deleted }), {
+    headers: NO_STORE,
+  });
 }
 
 export const GET = withErrorHandler(handleList);

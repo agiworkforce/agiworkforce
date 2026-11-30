@@ -2,6 +2,7 @@ import 'server-only';
 
 import { AGENT_MEMORY_MAX_PAGE_SIZE } from '@agiworkforce/cloud-contracts';
 
+import { toIsoTimestamp } from '@/lib/server/iso-timestamps';
 import {
   DELETED_MEMORY_ASSIGNMENTS,
   activeMemoryPredicate,
@@ -50,9 +51,9 @@ interface AgentMemoryRow {
   category: string | null;
   source: string | null;
   pinned: boolean;
-  expires_at: string | null;
-  created_at: string;
-  updated_at: string;
+  expires_at: string | Date | null;
+  created_at: string | Date;
+  updated_at: string | Date;
   source_conversation_id: string | null;
   source_conversation_title: string | null;
 }
@@ -97,9 +98,9 @@ export async function listAgentMemories(
       pinned: row.pinned,
       sourceConversationId: row.source_conversation_id,
       sourceConversationTitle: row.source_conversation_title,
-      expiresAt: row.expires_at,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      expiresAt: toIsoTimestamp(row.expires_at),
+      createdAt: toIsoTimestamp(row.created_at) ?? '',
+      updatedAt: toIsoTimestamp(row.updated_at) ?? '',
     })),
   };
 }
