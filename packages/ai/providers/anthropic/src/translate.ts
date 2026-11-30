@@ -17,6 +17,8 @@ import {
 } from '@agiworkforce/types';
 import { joinSystemTextsAtCacheBoundary } from '@agiworkforce/provider-protocol';
 
+import { finalizeAnthropicCacheBreakpoints } from './cache-breakpoints';
+
 type ThinkingDisplay = NonNullable<ModelReasoning['thinkingDisplay']>;
 
 interface AnthropicTranslatedRequest {
@@ -99,6 +101,26 @@ function resolveMaxOutputTokens(
   return registryCeiling === undefined ? wanted : Math.min(wanted, registryCeiling);
 }
 
+/**
+ * A tool call is replayed on every later request of the conversation, so its
+ * input must serialize to the same bytes each time or the cached prefix ends
+ * there. The same call reaches this adapter parsed from the model's stream in
+ * one step and reloaded from storage in a later turn, where a JSON column may
+ * have reordered its keys; sorting them makes both one byte sequence.
+ */
+function canonicalToolInput(value: Record<string, unknown>): Record<string, unknown> {
+  return canonicalJson(value) as Record<string, unknown>;
+}
+
+function canonicalJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJson);
+  if (!value || typeof value !== 'object') return value;
+  const record = value as Record<string, unknown>;
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(record).sort()) sorted[key] = canonicalJson(record[key]);
+  return sorted;
+}
+
 function translateContentBlock(block: ContentBlock): AnthropicContentBlock {
   switch (block.type) {
     case 'text':
@@ -154,7 +176,12 @@ function translateContentBlock(block: ContentBlock): AnthropicContentBlock {
         'Anthropic document input accepts PDF and text',
       );
     case 'tool_use':
-      return { type: 'tool_use', id: block.id, name: block.name, input: block.input };
+      return {
+        type: 'tool_use',
+        id: block.id,
+        name: block.name,
+        input: canonicalToolInput(block.input),
+      };
     case 'tool_result': {
       const content =
         typeof block.content === 'string'
@@ -256,46 +283,6 @@ function translateToolChoice(choice: ToolChoice | undefined): AnthropicToolChoic
   return { type: 'tool', name: choice.name };
 }
 
-type CacheableBlock = { cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' } };
-
-/**
- * Breakpoints are placed by whoever assembled the blocks; which of them survive
- * to the wire is the cache plan's answer, and this is the last hop before the
- * wire that can enforce it.
- *
- * Three enforcements, in the order they matter: a turn the plan will not cache
- * loses every breakpoint, including one a route-level zero-retention obligation
- * turned on after the blocks were built; a turn that would exceed Anthropic's
- * breakpoint ceiling keeps the earliest ones, since a later breakpoint caches a
- * prefix the earlier one already covers; and an hour-long write is downgraded
- * to the default when the plan asks for short retention, because a 1h write is
- * charged at twice a 5m one and nothing but a stable toolset earns it.
- */
-function applyPromptCachePlan(
-  system: AnthropicSystemBlock[] | undefined,
-  messages: AnthropicMessageParam[],
-  plan: PromptCachePlan,
-): void {
-  const blocks: CacheableBlock[] = [
-    ...(system ?? []),
-    ...messages.flatMap((message) =>
-      typeof message.content === 'string' ? [] : (message.content as CacheableBlock[]),
-    ),
-  ];
-  let kept = 0;
-  for (const block of blocks) {
-    if (block.cache_control === undefined) continue;
-    if (!plan.cacheable || kept >= plan.maxBreakpoints) {
-      delete block.cache_control;
-      continue;
-    }
-    if (plan.retention !== 'long' && block.cache_control.ttl !== undefined) {
-      block.cache_control = { type: block.cache_control.type };
-    }
-    kept += 1;
-  }
-}
-
 const UNSUPPORTED_SCHEMA_KEYWORDS: ReadonlySet<string> = new Set([
   'minimum',
   'maximum',
@@ -349,7 +336,19 @@ function withThinkingDisplay(
   return thinking;
 }
 
-export function translateChatRequest(req: ChatRequest): AnthropicTranslatedRequest {
+export interface TranslateChatRequestOptions {
+  /**
+   * The upstream documents its prompt cache as eligible under zero data
+   * retention for this model. Only the adapter knows which host it calls, so
+   * it decides; absent, a zero-retention turn is not cached.
+   */
+  zeroRetentionCaching?: boolean;
+}
+
+export function translateChatRequest(
+  req: ChatRequest,
+  options: TranslateChatRequestOptions = {},
+): AnthropicTranslatedRequest {
   const metadata = getModelMetadataById(req.model);
   const reasoning = metadata?.reasoning;
   const effortOrder = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
@@ -373,9 +372,12 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
     .map(translateMessage)
     .filter((m): m is AnthropicMessageParam => m !== null);
   const system = translateSystem(req.messages, req.system);
-  applyPromptCachePlan(system, messages, buildPromptCachePlan(req));
   const translatedTools = req.tools?.map(translateTool) ?? [];
-  const tools = [...translatedTools, ...((req.rawVendorTools ?? []) as AnthropicToolParam[])];
+  // Copies, so a breakpoint placed on the wire never lands on the caller's object.
+  const tools = [
+    ...translatedTools,
+    ...((req.rawVendorTools ?? []) as AnthropicToolParam[]).map((tool) => ({ ...tool })),
+  ];
   const toolChoice = translateToolChoice(req.toolChoice);
 
   const requestedThinking =
@@ -402,7 +404,7 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
   const requestMetadata = userId ? { user_id: userId } : undefined;
   const outputFormat = outputFormatFor(req);
 
-  return {
+  const translated: AnthropicTranslatedRequest = {
     model: req.model,
     messages,
     ...(system !== undefined ? { system } : {}),
@@ -427,6 +429,21 @@ export function translateChatRequest(req: ChatRequest): AnthropicTranslatedReque
     ...(requestMetadata ? { metadata: requestMetadata } : {}),
     ...(req.speed === 'fast' ? { speed: 'fast' as const } : {}),
   };
+  finalizeAnthropicCacheBreakpoints(
+    translated as unknown as Record<string, unknown>,
+    anthropicPromptCachePlan(req, options),
+    req.promptCache?.reuse,
+  );
+  return translated;
+}
+
+export function anthropicPromptCachePlan(
+  req: ChatRequest,
+  options: TranslateChatRequestOptions = {},
+): PromptCachePlan {
+  return buildPromptCachePlan(req, {
+    ...(options.zeroRetentionCaching === true ? { zeroRetentionCaching: true } : {}),
+  });
 }
 
 export type { AnthropicTranslatedRequest };

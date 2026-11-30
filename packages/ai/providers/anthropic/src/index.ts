@@ -17,6 +17,7 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
+import { getModelMetadataById } from '@agiworkforce/types';
 import type {
   AuthMethod,
   ChatRequest,
@@ -40,7 +41,12 @@ import {
 } from '@agiworkforce/provider-runtime';
 
 import { ANTHROPIC_MODEL_CATALOG } from './catalog';
-import { translateChatRequest } from './translate';
+import {
+  finalizeAnthropicCacheBreakpoints,
+  payloadHasCacheBreakpoints,
+  stripAnthropicCacheBreakpoints,
+} from './cache-breakpoints';
+import { anthropicPromptCachePlan, translateChatRequest } from './translate';
 import { translateAnthropicStream } from './stream';
 import { buildAnthropicReplayPolicy } from './replay-policy';
 
@@ -62,6 +68,44 @@ export interface AnthropicAdapterConfig extends ProviderAdapterConfig {
 }
 
 export const ANTHROPIC_FAST_MODE_BETA = 'fast-mode-2026-02-01';
+
+const ANTHROPIC_FIRST_PARTY_HOST = 'api.anthropic.com';
+
+function isFirstPartyHost(baseUrl: string | undefined): boolean {
+  if (baseUrl === undefined) return true;
+  try {
+    return new URL(baseUrl).hostname.toLowerCase() === ANTHROPIC_FIRST_PARTY_HOST;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Anthropic documents prompt caching on its own API as eligible under zero
+ * data retention except for its Covered Models, which the catalog marks per
+ * row. Any other host follows its own terms, and a row without the flag is not
+ * eligible.
+ */
+function cachesUnderZeroRetention(model: string, baseUrl: string | undefined): boolean {
+  if (!isFirstPartyHost(baseUrl)) return false;
+  const metadata: object | undefined = getModelMetadataById(model);
+  return (
+    metadata !== undefined &&
+    'zeroRetentionPromptCache' in metadata &&
+    metadata.zeroRetentionPromptCache === true
+  );
+}
+
+/**
+ * A 400 that names the cache markers: an hour-long entry after a five-minute
+ * one, a fifth breakpoint, or a host that does not take `cache_control` or its
+ * `ttl`. Caching is a price, never a precondition, so such a request is sent
+ * again without markers rather than failed.
+ */
+function refusedCacheMarkers(err: unknown): boolean {
+  const classified = classifyError(err);
+  return classified.status === 400 && /cache_control|\bttl\b/iu.test(classified.message);
+}
 
 export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): ProviderAdapter {
   const defaultHeaders = {
@@ -97,7 +141,10 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
     },
 
     async *stream(req: ChatRequest, signal: AbortSignal): AsyncIterable<StreamChunk> {
-      const translated = translateChatRequest(req);
+      const cacheOptions = {
+        zeroRetentionCaching: cachesUnderZeroRetention(req.model, config.baseUrl),
+      };
+      const translated = translateChatRequest(req, cacheOptions);
 
       const policy = resolveAnthropicPayloadPolicy({
         api: 'anthropic-messages',
@@ -112,37 +159,57 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
 
       const payload = translated as unknown as Record<string, unknown>;
       applyAnthropicPayloadPolicyToParams(payload, policy);
+      finalizeAnthropicCacheBreakpoints(
+        payload,
+        anthropicPromptCachePlan(req, cacheOptions),
+        req.promptCache?.reuse,
+      );
 
-      try {
-        const sdkStream = sdk.messages.stream(
-          translated as unknown as Anthropic.MessageStreamParams,
-          translated.speed === 'fast'
-            ? {
-                signal,
-                headers: {
-                  'anthropic-beta': [...(config.betaFeatures ?? []), ANTHROPIC_FAST_MODE_BETA].join(
-                    ',',
-                  ),
-                },
-              }
-            : { signal },
-        );
-        const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream));
-        for await (const chunk of watched) {
-          yield chunk;
+      const requestOptions =
+        translated.speed === 'fast'
+          ? {
+              signal,
+              headers: {
+                'anthropic-beta': [...(config.betaFeatures ?? []), ANTHROPIC_FAST_MODE_BETA].join(
+                  ',',
+                ),
+              },
+            }
+          : { signal };
+
+      let mayRetryWithoutCache = payloadHasCacheBreakpoints(payload);
+      for (;;) {
+        let yielded = false;
+        try {
+          const sdkStream = sdk.messages.stream(
+            translated as unknown as Anthropic.MessageStreamParams,
+            requestOptions,
+          );
+          const watched = withStreamIdleWatchdog(translateAnthropicStream(sdkStream));
+          for await (const chunk of watched) {
+            yielded = true;
+            yield chunk;
+          }
+          return;
+        } catch (err) {
+          if (!yielded && mayRetryWithoutCache && refusedCacheMarkers(err)) {
+            mayRetryWithoutCache = false;
+            stripAnthropicCacheBreakpoints(payload);
+            continue;
+          }
+          const classified = classifyError(err);
+          const retryAfterSeconds = classified.retryAfterSeconds ?? parseRetryAfterFromError(err);
+          yield {
+            type: 'error',
+            message: classified.message,
+            ...(classified.status !== undefined ? { code: String(classified.status) } : {}),
+            retryable: classified.retryable,
+            ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+            classification: toStreamErrorClassification(classified),
+          };
+          yield { type: 'stop', reason: 'error' };
+          return;
         }
-      } catch (err) {
-        const classified = classifyError(err);
-        const retryAfterSeconds = classified.retryAfterSeconds ?? parseRetryAfterFromError(err);
-        yield {
-          type: 'error',
-          message: classified.message,
-          ...(classified.status !== undefined ? { code: String(classified.status) } : {}),
-          retryable: classified.retryable,
-          ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
-          classification: toStreamErrorClassification(classified),
-        };
-        yield { type: 'stop', reason: 'error' };
       }
     },
   };
