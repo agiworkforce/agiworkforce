@@ -2556,6 +2556,18 @@ async function withSkillSandboxNote(
   return { content: note ? `${result.content}\n${note}` : result.content, isError: result.isError };
 }
 
+async function officeFileSkillInContext(inContext: (name: string) => boolean): Promise<boolean> {
+  const catalog = await getManagedSkillCatalog().catch((error: unknown) => {
+    logger.warn({ error }, '[tool-loop] skill catalog unread; offering create_office_file');
+    return null;
+  });
+  if (!catalog) return true;
+  return catalog.some(
+    (skill) =>
+      skillRequiredTools(skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME) && inContext(skill.name),
+  );
+}
+
 function alreadyLoadedSkill(
   args: Record<string, unknown>,
   bodyInContext: ((name: string) => boolean) | undefined,
@@ -2731,6 +2743,8 @@ async function runMcpTool(
     servingModel?: string;
     officeFileToolHidden?: () => boolean;
     offerOfficeFileTool?: () => void;
+    /** Ends the deferral of a create_office_file put on the turn for discovery. */
+    revealDeferredOfficeFileTool?: () => void;
     textFilesOnly?: boolean;
   },
 ): Promise<ToolLoopToolResult> {
@@ -2741,6 +2755,15 @@ async function runMcpTool(
     }
     const alreadyLoaded = alreadyLoadedSkill(toolCall.args, executionContext?.skillBodyInContext);
     if (alreadyLoaded) {
+      if (
+        executionContext?.revealDeferredOfficeFileTool &&
+        (await findManagedSkillByName(alreadyLoaded).then(
+          (skill) =>
+            skill !== null && skillRequiredTools(skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
+        ))
+      ) {
+        executionContext.revealDeferredOfficeFileTool();
+      }
       const repeat = skillAlreadyLoadedResult(alreadyLoaded);
       return { content: repeat.content, isError: repeat.isError };
     }
@@ -2782,10 +2805,10 @@ async function runMcpTool(
       if (
         loaded &&
         loadResult.code === 'skill_loaded' &&
-        !preflightReady &&
         skillRequiredTools(loaded.skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME)
       ) {
-        executionContext?.offerOfficeFileTool?.();
+        executionContext?.revealDeferredOfficeFileTool?.();
+        if (!preflightReady) executionContext?.offerOfficeFileTool?.();
       }
       return noted;
     };
@@ -5747,6 +5770,12 @@ export async function* runToolLoop(
         typeof message.content === 'string' &&
         message.content.includes(skillBodyOpening(name)),
     );
+  // A create_office_file put on the turn for discovery stays out of the
+  // model's tool list until a skill that requires it is loaded, here or earlier.
+  let officeFileToolDeferred =
+    processed.officeFileToolDeferred === true &&
+    availableTools.has(MANAGED_OFFICE_FILE_TOOL_NAME) &&
+    !(await officeFileSkillInContext(skillBodyInContext));
   let skillTitles: Promise<ReadonlyMap<string, string>> | undefined;
   const skillTitleFor = async (args: Record<string, unknown>): Promise<string | undefined> => {
     const name = typeof args['name'] === 'string' ? args['name'] : null;
@@ -6559,6 +6588,9 @@ export async function* runToolLoop(
               offerOfficeFileTool: () => {
                 officeFileToolHidden = false;
               },
+              revealDeferredOfficeFileTool: () => {
+                officeFileToolDeferred = false;
+              },
               ...(processed.chatRequest?.client_timezone
                 ? { clientTimeZone: processed.chatRequest.client_timezone }
                 : {}),
@@ -6700,6 +6732,7 @@ export async function* runToolLoop(
     for (const r of results) {
       if (r.tc.qualifiedName === EXECUTE_CODE_TOOL && asksForOfficeFileTool(r.content)) {
         officeFileToolHidden = false;
+        officeFileToolDeferred = false;
       }
       if (!r.unavailable) continue;
       toolGovernor.withdraw(r.tc.qualifiedName, 'unavailable');
@@ -7808,7 +7841,10 @@ export async function* runToolLoop(
       const stepTools = turnTools?.filter(
         (tool) =>
           !declinedTools.has(offeredToolName(tool)) &&
-          !(officeFileToolHidden && offeredToolName(tool) === MANAGED_OFFICE_FILE_TOOL_NAME) &&
+          !(
+            (officeFileToolHidden || officeFileToolDeferred) &&
+            offeredToolName(tool) === MANAGED_OFFICE_FILE_TOOL_NAME
+          ) &&
           !(mapSearchFoundNoPlaces && isMapSearchTool(offeredToolName(tool))) &&
           (!nativeSearchToolName(tool) || !toolGovernor.isWithdrawn(offeredToolName(tool))),
       );

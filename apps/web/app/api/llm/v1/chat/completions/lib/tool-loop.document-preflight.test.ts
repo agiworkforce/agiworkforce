@@ -160,6 +160,8 @@ type TurnOptions = {
   conversationId?: string;
   model?: string;
   history?: ProcessedRequest['llmRequest']['messages'];
+  /** The tool is on the turn for discovery only (`officeFileToolDeferred`). */
+  deferred?: boolean;
 };
 
 function turn(options: TurnOptions): {
@@ -185,8 +187,9 @@ function turn(options: TurnOptions): {
         messages: [{ role: 'user', content: prompt }],
         stream: true,
         ...(options.sandbox ? { code_execution: true } : {}),
-        office_creation: true,
+        ...(options.deferred ? {} : { office_creation: true }),
       } as never,
+      ...(options.deferred ? { officeFileToolDeferred: true } : {}),
       conversationId: options.conversationId,
       requestedModel: model,
       provider: 'openai',
@@ -521,5 +524,39 @@ describe('a document skill on a turn without the code sandbox', () => {
     expect(mockGetE2BExecutor).not.toHaveBeenCalled();
     expect(toolResult(1, 'call_skill_1')).toContain('<skill_result untrusted="true"');
     expect(toolResult(1, 'call_skill_1')).not.toContain('<skill_preflight skill=');
+  });
+});
+
+describe('a file tool put on the turn for discovery (E2E-14)', () => {
+  beforeEach(() => {
+    mockBuildToolLoopStream.mockReset();
+    mockGetE2BExecutor.mockReset();
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    resetManagedSkillCatalogCacheForTests();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetManagedSkillCatalogCacheForTests();
+  });
+
+  it('keeps create_office_file from the model until a skill that requires it loads', async () => {
+    const { toolNames, toolResult } = await run({ sandbox: false, deferred: true }, [
+      loadDocumentSkill,
+      answer,
+    ]);
+
+    expect(toolNames(0)).not.toContain('create_office_file');
+    expect(toolResult(1, 'call_skill_1')).toContain('<skill_result untrusted="true"');
+    expect(toolResult(1, 'call_skill_1')).not.toContain('runtime dependencies are unavailable');
+    expect(toolNames(1)).toContain('create_office_file');
+  });
+
+  it('never shows it to a turn that loads no file skill', async () => {
+    const { toolNames, requests } = await run({ sandbox: false, deferred: true }, [answer]);
+
+    expect(requests).toHaveLength(1);
+    expect(toolNames(0)).not.toContain('create_office_file');
+    expect(toolNames(0)).toContain('skill');
   });
 });

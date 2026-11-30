@@ -470,7 +470,7 @@ function selectSkill(
       ok: false,
       result: boundedResult(
         {
-          content: `Skill ${oneLine(selected.name)} cannot be loaded because its declared runtime dependencies are unavailable.${missing}`,
+          content: `Skill ${oneLine(selected.name)} cannot be loaded because its declared runtime dependencies are unavailable.${missing} ${SKILL_UNAVAILABLE_TRUTH_NOTE}`,
           isError: true,
           code: 'skill_dependencies_unavailable',
         },
@@ -481,6 +481,13 @@ function selectSkill(
 
   return { ok: true, skill: selected };
 }
+
+/**
+ * Nothing ran when a skill is refused this way, and the model would otherwise
+ * report a failed tool and a product limit that may not exist.
+ */
+export const SKILL_UNAVAILABLE_TRUTH_NOTE =
+  'Nothing ran, so do not say a tool failed or that files of this kind cannot be made. Answer the request as well as you can without this skill, and if something it needs is missing here, name it in one short line.';
 
 type SkillToolRequest =
   | { kind: 'result'; result: SkillToolResult }
