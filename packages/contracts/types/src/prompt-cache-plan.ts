@@ -7,16 +7,18 @@ import type { ChatRequest, EphemeralCacheControl, ToolDef } from './provider-ada
 /**
  * How much of a turn may survive it.
  *
- * `standard` is an ordinary conversation. `temporary` is a Temporary Chat,
- * which promises nothing outlives the turn. `zero_retention` is a workspace or
- * route under a zero-retention obligation. Only the first may be cached.
+ * `standard` is an ordinary conversation. `temporary` is a Temporary Chat, our
+ * own no-history mode: it keeps nothing in the user's history, but it is not a
+ * retention contract with the provider, so it caches like any other chat.
+ * `zero_retention` is a workspace or route under a zero-retention obligation:
+ * it caches only where the provider documents its prompt cache as eligible
+ * under zero data retention, which the adapter that knows its provider states.
  */
 export type PromptCachePrivacyClass = 'standard' | 'temporary' | 'zero_retention';
 
 export type PromptCacheRetention = 'short' | 'long' | 'none';
 
-export type PromptCacheSkipReason =
-  'temporary_chat' | 'zero_data_retention' | 'no_stable_prefix' | 'unscoped_tenant';
+export type PromptCacheSkipReason = 'zero_data_retention' | 'no_stable_prefix' | 'unscoped_tenant';
 
 /**
  * Who is asking. Supplied by the surface that knows, never inferred from the
@@ -30,6 +32,12 @@ export interface PromptCacheScope {
   privacyClass?: PromptCachePrivacyClass;
   /** The prompt manifest version this turn serves, when the surface pins one. */
   promptVersion?: string | null;
+  /**
+   * `single_use` marks a request no later request repeats, such as a title,
+   * follow-up or summary call: writing its prefix to the cache only adds the
+   * write rate. Absent means a conversation whose later turns repeat it.
+   */
+  reuse?: 'conversation' | 'single_use';
 }
 
 export interface PromptCachePlan {
@@ -56,6 +64,12 @@ export interface PromptCachePlanOptions {
    * on the cache boundary by the caller that owns that marker.
    */
   stablePrefix?: string | undefined;
+  /**
+   * The provider documents its prompt cache as eligible under zero data
+   * retention, for every lifetime this adapter writes. Absent, a
+   * zero-retention turn is not cached.
+   */
+  zeroRetentionCaching?: boolean;
 }
 
 const PROMPT_CACHE_PLAN_VERSION = 'v1';
@@ -85,18 +99,18 @@ function segment(label: string, value: string): string {
 
 function resolvePrivacyClass(req: ChatRequest): PromptCachePrivacyClass {
   const declared = req.promptCache?.privacyClass;
-  if (declared && declared !== 'standard') return declared;
-  if (req.zeroDataRetentionOnly) return 'zero_retention';
+  if (declared === 'zero_retention' || req.zeroDataRetentionOnly) return 'zero_retention';
   return declared ?? 'standard';
 }
 
-// Temporary Chat promises nothing outlives the turn, so it outranks zero retention.
+// Zero retention binds the provider; a Temporary Chat binds only our own
+// history, so a temporary turn in a zero-retention workspace is zero retention.
 export function resolvePromptCachePrivacyClass(input: {
   temporaryChat?: boolean;
   zeroDataRetentionOnly?: boolean;
 }): PromptCachePrivacyClass {
-  if (input.temporaryChat) return 'temporary';
   if (input.zeroDataRetentionOnly) return 'zero_retention';
+  if (input.temporaryChat) return 'temporary';
   return 'standard';
 }
 
@@ -110,10 +124,6 @@ function scopeIdentifiers(scope: PromptCacheScope | undefined): {
   const workspaceId = scope?.workspaceId ?? '';
   if (!organizationId && !userId && !workspaceId) return null;
   return { organizationId, userId, workspaceId };
-}
-
-function skipReasonFor(privacyClass: PromptCachePrivacyClass): PromptCacheSkipReason {
-  return privacyClass === 'temporary' ? 'temporary_chat' : 'zero_data_retention';
 }
 
 function unusablePlan(
@@ -144,8 +154,8 @@ export function buildPromptCachePlan(
   options: PromptCachePlanOptions = {},
 ): PromptCachePlan {
   const privacyClass = resolvePrivacyClass(req);
-  if (privacyClass !== 'standard') {
-    return unusablePlan(privacyClass, skipReasonFor(privacyClass));
+  if (privacyClass === 'zero_retention' && options.zeroRetentionCaching !== true) {
+    return unusablePlan(privacyClass, 'zero_data_retention');
   }
 
   const hasTools = (req.tools?.length ?? 0) + (req.rawVendorTools?.length ?? 0) > 0;

@@ -47,12 +47,13 @@ describe('prompt cache plan at the Anthropic wire', () => {
     expect(message?.content).toEqual([{ type: 'text', text: 'the question' }]);
   });
 
-  it('removes every breakpoint from a Temporary Chat', () => {
+  it('keeps the breakpoints of a Temporary Chat, which binds only our own history', () => {
+    const plain = translateChatRequest(requestWith({}));
     const translated = translateChatRequest(
       requestWith({ promptCache: { organizationId: 'org_alpha', privacyClass: 'temporary' } }),
     );
 
-    expect(systemCacheControls(translated)).toEqual([undefined]);
+    expect(systemCacheControls(translated)).toEqual(systemCacheControls(plain));
   });
 
   it('keeps only the first four breakpoints, which Anthropic is the ceiling for', () => {

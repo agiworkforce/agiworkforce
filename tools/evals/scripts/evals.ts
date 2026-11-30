@@ -7,7 +7,9 @@
  *                          in front of every case and writes only the run report, under
  *                          measurements/prompt-evals: its answers are never replayed, since any
  *                          change to the rendered prompt would make them stale; --sample <n>
- *                          keeps repeated runs of one arm side by side
+ *                          keeps repeated runs of one arm side by side; --guidance-in-system
+ *                          sends the wording-dependent guidance in the system text, as before
+ *                          the cache fix, instead of as turn context after the history
  *                          --refusal-judge <modelKey> lets that model read a refusal row the phrase
  *                          test failed (it can only upgrade the `refuses` check; see src/refusal-judge.ts)
  *   compare                hold one measured run against another, model or route
@@ -239,7 +241,12 @@ async function live(args: readonly string[]): Promise<void> {
   const renderer =
     promptVersion === undefined
       ? undefined
-      : await loadChatPromptRenderer(promptVersion, recordedOn, modelKey);
+      : await loadChatPromptRenderer(
+          promptVersion,
+          recordedOn,
+          modelKey,
+          args.includes('--guidance-in-system') ? 'system' : 'turn',
+        );
   const datasets = loadDatasets(selectedSuites(args));
   const outcome = await runLive(
     renderer === undefined ? datasets : withChatPrompt(datasets, renderer),
@@ -278,6 +285,7 @@ async function live(args: readonly string[]): Promise<void> {
           renderer.stamp,
           ...(effort === undefined ? [] : [`effort-${effort}`]),
           ...(thinking === undefined ? [] : [`thinking-${thinking}`]),
+          ...(args.includes('--guidance-in-system') ? ['guidance-in-system'] : []),
           ...(tag === undefined ? [] : [tag]),
           ...(sample === undefined ? [] : [`s${sample}`]),
         ].join('.'),
