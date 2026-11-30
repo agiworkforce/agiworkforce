@@ -4,6 +4,7 @@ import {
   defaultOversizeAttachmentResolver,
   hydrateChatAttachments,
   MAX_PARALLEL_ATTACHMENT_FETCHES,
+  SANDBOX_INLINE_TEXT_BUDGET,
   type OversizeAttachmentResolver,
 } from './chat-attachment-hydration';
 import {
@@ -1469,9 +1470,7 @@ describe('hydrateChatAttachments, deciding from the recorded size before reading
         expect(parts[0]).toEqual(unavailable('broken.txt', UNREADABLE));
         expect(parts[1]).toEqual({ type: 'text', text: '[attached file: big.txt (text/plain)]' });
         expect(parts[2]?.file?.filename).toBe('big.txt');
-        // big.txt is far past the inline text budget, so its start and a sandbox note go.
-        expect(parts[3]?.text).toContain('too long to read in full here');
-        expect(parts[4]).toEqual(unavailable('small.txt', OVER_BUDGET));
+        expect(parts[3]).toEqual(unavailable('small.txt', OVER_BUDGET));
       }
       expect(readPathnames()).toEqual([pathnameOf(broken), pathnameOf(small), pathnameOf(big)]);
     },
@@ -1740,7 +1739,10 @@ describe('a text file too long to send whole (E2E-65)', () => {
       undefined,
       PAID_ATTACHMENTS_PER_MESSAGE,
       null,
-      { onTextLeftToSandbox: (filename) => left.push(filename) },
+      {
+        inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+        onTextLeftToSandbox: (filename) => left.push(filename),
+      },
     );
 
     const sent = decodedText(partsOf(messages[0]));
@@ -1768,11 +1770,53 @@ describe('a text file too long to send whole (E2E-65)', () => {
       PAID_ATTACHMENTS_PER_MESSAGE,
       null,
       {
+        inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
         onTextLeftToSandbox: (filename) => left.push(filename),
       },
     );
 
     expect(decodedText(partsOf(messages[0]))).toContain(LOG_LINE.repeat(50));
     expect(left).toEqual([]);
+  });
+
+  it('sends a long file whole when no sandbox will read the rest', async () => {
+    const body = LOG_LINE.repeat(7_000);
+    attachText(body);
+    const messages = [
+      { role: 'user', content: [{ type: 'file', file: { asset_id: 'asset-log' } }] },
+    ];
+
+    await hydrateChatAttachments(messages, 'user-1', undefined, PAID_ATTACHMENTS_PER_MESSAGE, null);
+
+    expect(decodedText(partsOf(messages[0]))).toContain(body);
+  });
+
+  it('cuts a long file on a history turn too, and counts characters when it has no lines', async () => {
+    const body = 'x'.repeat(200_000);
+    attachText(body, 'one-line.json');
+    const left: string[] = [];
+    const messages = [
+      { role: 'user', content: [{ type: 'file', file: { asset_id: 'asset-log' } }] },
+      { role: 'assistant', content: 'Read it.' },
+      { role: 'user', content: 'How long is it?' },
+    ];
+
+    const attachments = await hydrateChatAttachments(
+      messages,
+      'user-1',
+      undefined,
+      PAID_ATTACHMENTS_PER_MESSAGE,
+      null,
+      {
+        inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+        onTextLeftToSandbox: (filename) => left.push(filename),
+      },
+    );
+
+    const sent = decodedText(partsOf(messages[0]));
+    expect(sent).toContain('its first 14,000 characters');
+    expect(sent.length).toBeLessThan(body.length / 5);
+    expect(left).toEqual(['one-line.json']);
+    expect(attachments).toHaveLength(1);
   });
 });

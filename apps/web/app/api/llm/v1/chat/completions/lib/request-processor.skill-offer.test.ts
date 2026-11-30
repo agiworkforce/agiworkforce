@@ -922,3 +922,58 @@ describe('a deck asked for without naming a file format (E2E-14)', () => {
     expect(result.officeFileToolDeferred).toBe(true);
   });
 });
+
+describe('a text file too long to send whole on a real turn (E2E-65)', () => {
+  type HydrateOptions = {
+    inlineTextBudget?: unknown;
+    onTextLeftToSandbox?: (filename: string) => void;
+  };
+  const optionsOf = () => mocks.hydrate.mock.calls[0]?.[5] as HydrateOptions | undefined;
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('cuts no file on Free, where no sandbox can read the rest', async () => {
+    const result = await processRequest(
+      chatRequestFor('long-file-free', 'Which route had the most late runs?', {
+        model: FREE_CHAT_MODEL,
+      }),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+    expect(mocks.hydrate).toHaveBeenCalled();
+    expect(optionsOf()?.inlineTextBudget).toBeUndefined();
+    if (result.ok) expect(result.chatRequest.code_execution).toBeUndefined();
+  });
+
+  it('lets code read a cut file on a paid turn, or says the file was partly read', async () => {
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+    mocks.hydrate.mockImplementation(
+      async (
+        _messages: unknown,
+        _userId: unknown,
+        _onTruncated: unknown,
+        _max: unknown,
+        _org: unknown,
+        options: HydrateOptions,
+      ) => {
+        options.onTextLeftToSandbox?.('Pasted text.txt');
+        return [];
+      },
+    );
+
+    const result = await processRequest(
+      chatRequestFor('long-file-paid', 'Which route had the most late runs?'),
+      auth(),
+    );
+
+    expect(optionsOf()?.inlineTextBudget).toBeDefined();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.code_execution).toBe(true);
+    const executeOffered = toolNames(result.llmRequest.tools).includes('execute_code');
+    expect(result.truncatedAttachments?.includes('Pasted text.txt')).toBe(!executeOffered);
+  });
+});
