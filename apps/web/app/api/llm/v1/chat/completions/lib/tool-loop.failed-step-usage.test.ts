@@ -18,6 +18,15 @@ vi.mock('@/lib/e2b/runtime', () => ({
   pauseE2BSession: (...args: unknown[]) => mockPauseE2BSession(...args),
 }));
 
+const mockRecordAbsorbedManagedUsage = vi.fn(async (..._args: unknown[]) => null);
+const mockReserveManagedUsageProviderStep = vi.fn(async (..._args: unknown[]) => undefined);
+vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/managed-usage-request-service')>()),
+  recordAbsorbedManagedUsage: (...args: unknown[]) => mockRecordAbsorbedManagedUsage(...args),
+  reserveManagedUsageProviderStep: (...args: unknown[]) =>
+    mockReserveManagedUsageProviderStep(...args),
+}));
+
 const mockExecuteWebMcpTool = vi.fn();
 vi.mock('@/lib/mcp-tool-executor', async () => {
   const actual =
@@ -90,6 +99,7 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     mockGetE2BExecutor.mockReset();
     mockPauseE2BSession.mockReset();
     mockExecuteWebMcpTool.mockReset();
+    mockRecordAbsorbedManagedUsage.mockClear();
   });
 
   it('hands its operation no usage to charge, even when the stream measures some after the stop', async () => {
@@ -138,5 +148,33 @@ describe('runToolLoop, a provider step that stops before any output', () => {
     await afterLateUsage();
 
     expect(usage).toMatchObject({ providerCalls: 0, inputTokens: 0 });
+  });
+
+  it('records an attempt abandoned before any usage as absorbed spend, not a charge (E2E-56)', async () => {
+    mockBuildToolLoopStream.mockImplementation(
+      async (_provider: unknown, _processed: unknown, _request: unknown, _model: unknown, sink) =>
+        stoppedStream(sink as ToolLoopStepSink, 7773),
+    );
+    const usage = createObservedProviderUsage();
+
+    await drain(
+      runToolLoop({ ...makeProcessed(), managedUsage: { reservationId: 'r-1' } } as never, {
+        approvalMode: 'auto',
+        userId: 'user-1',
+        usage,
+        shouldPropagateExecutionError: () => true,
+      }),
+    ).catch(() => undefined);
+
+    expect(usage).toMatchObject({ providerCalls: 0, inputTokens: 0 });
+    expect(mockRecordAbsorbedManagedUsage).toHaveBeenCalledTimes(1);
+    const [booking] = mockRecordAbsorbedManagedUsage.mock.calls[0] as [Record<string, unknown>];
+    expect(booking).toMatchObject({
+      reason: 'attempt_abandoned',
+      attemptRef: expect.stringMatching(/^provider:1/),
+    });
+    expect(booking['providerCostMicrousd']).toEqual(expect.any(Number));
+    expect(booking['usage']).toMatchObject({ inputTokens: expect.any(Number) });
+    expect((booking['usage'] as { inputTokens: number }).inputTokens).toBeGreaterThan(0);
   });
 });

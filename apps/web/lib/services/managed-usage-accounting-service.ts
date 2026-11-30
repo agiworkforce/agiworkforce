@@ -685,3 +685,46 @@ export function createAbsorbedAttemptAccumulator(): AbsorbedAttemptAccumulator {
     },
   };
 }
+
+/**
+ * Errors that mean AGI walked away from an attempt the provider had already
+ * accepted: our own first-token or stream deadline, or the run being stopped.
+ * The provider can bill the prompt it processed even though nothing came back.
+ * A provider refusal (an HTTP error) is not one: an unprocessed request is not
+ * billed.
+ */
+const ABANDONED_ATTEMPT_ERROR_NAMES: ReadonlySet<string> = new Set([
+  'ProviderFirstTokenDeadlineError',
+  'ProviderStreamDeadlineError',
+  'AbortError',
+  'TimeoutError',
+]);
+
+export function providerAttemptWasAbandoned(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  return error instanceof Error && ABANDONED_ATTEMPT_ERROR_NAMES.has(error.name);
+}
+
+/**
+ * Records an attempt abandoned before the provider reported any usage as
+ * absorbed spend: its prompt, estimated, at the served route's price. Never a
+ * customer charge, and capped with the turn's other absorbed spend by its hold.
+ */
+export async function recordAbandonedProviderAttempt(input: {
+  reservation: ManagedUsageRequestReservation;
+  attemptRef: string;
+  promptTokens: number;
+  pricing: ProviderUsagePricingContext;
+}): Promise<void> {
+  const promptTokens = Math.max(0, Math.round(input.promptTokens));
+  if (promptTokens <= 0) return;
+  const usage = createObservedProviderUsage();
+  accumulateObservedProviderUsage(
+    usage,
+    { inputTokens: promptTokens, outputTokens: 0, tokenSource: 'estimated' },
+    input.pricing,
+  );
+  const accumulator = createAbsorbedAttemptAccumulator();
+  accumulator.note(input.attemptRef, 'attempt_abandoned', usage, input.pricing);
+  await accumulator.flush(input.reservation);
+}
