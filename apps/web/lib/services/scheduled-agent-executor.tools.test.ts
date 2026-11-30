@@ -62,6 +62,16 @@ vi.mock('@agiworkforce/routing', async (importOriginal) => {
     resolveAutoRoute: vi.fn(),
   };
 });
+// 6048b47b6d made the pre-turn spend gate refuse a turn whose organization
+// spend state cannot be read; these tests cover tools, so spend is within limit.
+vi.mock('@/lib/services/spend-limit-service', () => ({
+  evaluateSpendLimit: vi.fn(async () => ({
+    allowed: true,
+    code: 'allowed',
+    reason: 'Within the workspace spend limit.',
+    state: null,
+  })),
+}));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: vi.fn() },
 }));
