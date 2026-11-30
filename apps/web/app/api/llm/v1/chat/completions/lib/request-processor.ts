@@ -1050,6 +1050,8 @@ export type ImplicitManagedToolIntentContext = {
   taskType: RoutingTaskType;
   planTier: string | null | undefined;
   surface?: CloudChatSurface;
+  /** A text file on this turn was too long to send whole and waits in the sandbox. */
+  textFileLeftToSandbox?: boolean;
 };
 
 // These clients run their own file and shell tools on the developer's machine.
@@ -1156,6 +1158,19 @@ export function applyImplicitManagedToolIntent(
     request.code_execution === undefined &&
     hasExplicitCodeExecutionIntent &&
     (context.surface === undefined || !IMPLICIT_SANDBOX_EXCLUDED_SURFACES.has(context.surface))
+  ) {
+    request.code_execution = true;
+  }
+
+  // A file too long to read whole is read by code, as the person would expect
+  // from ChatGPT; the plan and provisioning gates are the office turn's.
+  if (
+    context.textFileLeftToSandbox === true &&
+    request.code_execution === undefined &&
+    sandboxSurface &&
+    !hasExplicitCodeExecutionOptOut(context.prompt) &&
+    !isFreeOfChargePlanTier(requireBillingPlanTier(context.planTier)) &&
+    e2bProvisioningReady()
   ) {
     request.code_execution = true;
   }
@@ -5101,6 +5116,7 @@ async function processAdmittedRequest(
       });
 
   const truncatedAttachments: string[] = [];
+  const textFilesLeftToSandbox: string[] = [];
   const attachmentAssetIds = attachmentAssetIdsOf(chatRequest.messages);
   const preparedAttachments = createPreparedAttachmentResolver({
     db: contextPolicyScope.db,
@@ -5124,7 +5140,10 @@ async function processAdmittedRequest(
           (filename) => truncatedAttachments.push(filename),
           getPlanMaxAttachmentsPerMessage(subscription.plan_tier),
           contextPolicyScope.organizationId,
-          { resolveOversizeAttachment: preparedAttachments.resolve },
+          {
+            resolveOversizeAttachment: preparedAttachments.resolve,
+            onTextLeftToSandbox: (filename) => textFilesLeftToSandbox.push(filename),
+          },
         ).then(
           (attachments) => ({ ok: true as const, attachments: attachments ?? [] }),
           (error: unknown) => ({ ok: false as const, error }),
@@ -5492,6 +5511,7 @@ async function processAdmittedRequest(
     taskType: resolvedTaskType,
     planTier: subscription.plan_tier,
     surface: chatSurface,
+    textFileLeftToSandbox: textFilesLeftToSandbox.length > 0,
   });
   const turnToolProhibition = mergeTurnToolProhibitions(
     resolveTurnToolProhibition(lastUserText, {

@@ -115,7 +115,9 @@
     "laterTurnTotalTokens": 20000,
     "cardMaxTokens": 1500,
     "passageWindows": 10,
-    "passageChars": 1400
+    "passageChars": 1400,
+    "inlineTextTokens": 32000,
+    "inlineTextHeadTokens": 4000
   },
   "intake": {
     "maxScanAttempts": 4,
