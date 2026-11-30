@@ -7,6 +7,8 @@ export {
   readWorkbookSheets,
   type WorkbookSheet,
 } from './workbook-sheets';
+export { readableInk } from './workbook-look';
+export { lookKey, type CellStyle, type SheetLook } from './workbook-styles';
 
 export interface TabularData {
   columns: string[];

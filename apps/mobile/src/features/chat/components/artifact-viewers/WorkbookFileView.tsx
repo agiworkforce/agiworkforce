@@ -26,7 +26,11 @@ type WorkbookRead =
 
 async function readWorkbookFile(uri: string): Promise<TabularSheet[]> {
   const sheets = readWorkbookSheets(await new File(uri).bytes());
-  return sheets.map((sheet) => ({ name: sheet.name, content: sheet.csv }));
+  return sheets.map((sheet) => ({
+    name: sheet.name,
+    content: sheet.csv,
+    ...(sheet.look ? { look: sheet.look } : {}),
+  }));
 }
 
 function useWorkbookSheets(uri: string | null): WorkbookRead {
