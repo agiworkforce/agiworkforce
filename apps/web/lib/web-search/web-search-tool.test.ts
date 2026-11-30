@@ -81,6 +81,16 @@ describe('tool identity and definition', () => {
     expect((def.function.parameters['required'] as string[]).includes('query')).toBe(true);
   });
 
+  it('tells the model when a search is worth it and when to open a page instead', () => {
+    const def = webSearchToolDef();
+    expect(def.function.description).toContain('Do not search');
+    expect(def.function.description).toContain('url_fetch');
+    const parameters = def.function.parameters as {
+      properties: Record<string, { type?: string; description?: string }>;
+    };
+    expect(parameters.properties['language']?.type).toBe('string');
+  });
+
   it('isWebSearchTool matches only the exact tool name', () => {
     expect(isWebSearchTool('web_search')).toBe(true);
     expect(isWebSearchTool('search_web')).toBe(false);
@@ -342,6 +352,23 @@ describe('formatWebSearchResultForModel', () => {
     expect(text).toContain('https://example.com/a');
     expect(text).toContain('snip a');
     expect(text).toContain('2. B');
+  });
+
+  it("tells the model how many of the turn's searches it has used, and when it used the last", () => {
+    const outcome: WebSearchOutcome = {
+      ok: true,
+      billableCalls: 1,
+      providerId: PROVIDER_ID,
+      retrievedAt: RETRIEVED_AT,
+      query: 'q',
+      results: [{ url: 'https://example.com/a', title: 'A', snippet: 's' }],
+    };
+    expect(formatWebSearchResultForModel(outcome, undefined, { used: 1, limit: 3 })).toContain(
+      'Search 1 of 3 this turn.',
+    );
+    const last = formatWebSearchResultForModel(outcome, undefined, { used: 3, limit: 3 });
+    expect(last).toContain("that was this turn's last search");
+    expect(last).toContain('url_fetch');
   });
 
   it('falls back to the url for the model-facing line when title is empty', () => {
@@ -1102,6 +1129,24 @@ describe('website rules on search and on the pages a search reads', () => {
     );
     expect(requestBody(fetchImpl)['search_domain_filter']).toEqual(['-blocked.example']);
     expect(outcome.ok && outcome.results.map((r) => r.url)).toEqual(['https://allowed.example/a']);
+  });
+
+  it('searches in the language the model names, so a page in another language is not returned', async () => {
+    const fetchImpl = searchReturning([
+      'https://www.ecb.europa.eu/press/calendars/html/index.en.html',
+    ]);
+    const outcome = await executeWebSearch(
+      { query: 'ECB monetary policy meeting calendar', language: 'EN' },
+      { fetchImpl, apiKey: 'k' },
+    );
+    expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['en']);
+    expect(outcome.ok && outcome.language).toBe('en');
+  });
+
+  it('ignores a language that is not a two-letter code', async () => {
+    const fetchImpl = searchReturning(['https://example.com/a']);
+    await executeWebSearch({ query: 'x', language: 'english' }, { fetchImpl, apiKey: 'k' });
+    expect(requestBody(fetchImpl)).not.toHaveProperty('search_language_filter');
   });
 
   it('keeps only allowed sites, and a block beats an allow', async () => {

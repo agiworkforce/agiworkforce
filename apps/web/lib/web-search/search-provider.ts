@@ -91,6 +91,8 @@ export interface WebSearchProviderRequest {
   query: string;
   maxResults: number;
   domainFilter?: readonly string[];
+  /** ISO 639-1 code the results should be written in, when the caller names one. */
+  language?: string;
   apiKey?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
