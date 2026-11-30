@@ -311,10 +311,12 @@ turn; in an unattended turn it is `auto_approve_read_only` (spec Q4), and only a
 explicit `autonomous` agent level lets unattended work act on changes, still
 capped by the account. The agent's level is the one `loadAgentTurnConfig` reads
 from the agent row, or from the published version for a member. The level is
-applied in the completions route's tool loop and research loop, `/approve`,
-`/resume-input`, `/runs/[runId]/resume`, and the device and caller-result
-resumes, all attended. The paths that still run at the account level are listed
-under WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md`.
+applied in request processing, where it decides whether provider-native web
+search, page fetch and code execution may run unasked, in the completions
+route's tool loop and research loop, `/approve`, `/resume-input`,
+`/runs/[runId]/resume`, and the device and caller-result resumes, all attended.
+Scheduled runs still run at the account level, as
+WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md` records.
 
 **Exact action.** Each `x_tool_approval_request` from `tool-loop.ts` carries an
 `action_hash`: SHA-256 over the pause point (event session, turn and completed
@@ -335,8 +337,8 @@ and in Settings, and an approval without a matching one is refused.
 **Owner only.** `claimCloudAgentApprovalCheckpoint` matches the run, its latest
 pending checkpoint and the signed-in user, so a decision from another account
 finds nothing (404) and an answered checkpoint cannot be claimed again (409).
-It also refuses a run whose cancellation was requested, such as one whose agent
-was deleted. The signed-in user is whoever the auth gate resolves: a session, or
+It and the input, device, caller and Resume-after-Pause claims all refuse a run
+whose cancellation was requested, such as one whose agent was deleted. The signed-in user is whoever the auth gate resolves: a session, or
 an API key of that account with `inference:write`.
 
 **Text never approves.** A decision reaches the tool loop only from an approval
