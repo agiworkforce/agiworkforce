@@ -763,7 +763,9 @@ describe('where a Free plan chat on the default model is sent', () => {
     expect(subprocessors).toContain(
       'Singapore for the Alibaba Cloud Model Studio international endpoint',
     );
-    expect(subprocessors).toContain('in two situations');
+    expect(subprocessors).toContain(
+      'A Qwen request goes to Alibaba Cloud Model Studio on AGI’s own key',
+    );
   });
 
   it('shows the model that answered', () => {
@@ -882,4 +884,112 @@ describe('what the privacy policy says happens after the 30-day recovery window'
     expect(help).not.toMatch(/and is then deleted for good/u);
     expect(help).toContain('a daily job that runs only once we switch it on');
   });
+});
+
+describe('where the pages say OpenRouter carries a Cloud request', () => {
+  const registry = JSON.parse(
+    readFileSync(
+      path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+      'utf8',
+    ),
+  ) as {
+    routes: Record<
+      string,
+      {
+        provider: string;
+        modelKey: string;
+        trustModes: string[];
+        selectable: boolean;
+        commercialStatus: string;
+        upstreamPin?: { endpoints?: string[] };
+      }
+    >;
+    governance: Record<string, { operatorJurisdiction?: { country?: string } }>;
+    policies: {
+      auto: {
+        residencyAdmission: {
+          excludedJurisdictions: { countries: string[] };
+          exemptRoutes: { routeId: string }[];
+        };
+      };
+    };
+  };
+  // Who runs each OpenRouter host slug, by the name the subprocessor row uses.
+  const HOST_OPERATOR: Record<string, string> = {
+    openai: 'OpenAI',
+    anthropic: 'Anthropic',
+    'google-ai-studio': 'Google',
+    deepinfra: 'DeepInfra',
+    baseten: 'Baseten',
+    alibaba: 'Alibaba Cloud',
+    wafer: 'Wafer',
+    digitalocean: 'DigitalOcean',
+  };
+  const residency = registry.policies.auto.residencyAdmission;
+  const exempt = new Set(residency.exemptRoutes.map((route) => route.routeId));
+  const managedOpenRouter = Object.entries(registry.routes).filter(
+    ([, route]) =>
+      route.provider === 'open_router' &&
+      route.selectable &&
+      route.trustModes.includes('managed_cloud') &&
+      route.commercialStatus !== 'blocked',
+  );
+  const subprocessors = prose('app/subprocessors/page.tsx');
+  const openRouterRow = subprocessors.slice(
+    subprocessors.indexOf("name: 'OpenRouter',"),
+    subprocessors.indexOf("name: 'Qwen (Alibaba) and Zhipu',"),
+  );
+
+  it('holds every managed OpenRouter route to named hosts, apart from the exempt ones', () => {
+    expect(managedOpenRouter.length).toBeGreaterThan(8);
+    for (const [routeId, route] of managedOpenRouter) {
+      if (exempt.has(routeId)) continue;
+      expect(route.upstreamPin?.endpoints?.length, routeId).toBeGreaterThan(0);
+    }
+  });
+
+  it('names the operator of every host a managed OpenRouter route is held to', () => {
+    for (const [routeId, route] of managedOpenRouter) {
+      for (const endpoint of route.upstreamPin?.endpoints ?? []) {
+        const operator = HOST_OPERATOR[endpoint.split('/')[0] as string];
+        expect(operator, `${routeId} -> ${endpoint} has no operator name here`).toBeDefined();
+        expect(openRouterRow, `${routeId} -> ${endpoint}`).toContain(operator as string);
+      }
+    }
+  });
+
+  it('names each exempt route, because it reaches OpenRouter with no named host', () => {
+    expect(exempt.size).toBeGreaterThan(0);
+    for (const routeId of exempt) {
+      const route = registry.routes[routeId];
+      expect(route?.provider).toBe('open_router');
+      expect(route?.upstreamPin).toBeUndefined();
+    }
+    expect(exempt.has('open_router/seedance-2.5')).toBe(true);
+    expect(openRouterRow).toContain('Video generation with Seedance is the one exception');
+  });
+
+  it('says the developers whose operators are excluded get nothing on their own services', () => {
+    for (const provider of ['deepseek', 'moonshot', 'zhipu']) {
+      expect(residency.excludedJurisdictions.countries).toContain(
+        registry.governance[provider]?.operatorJurisdiction?.country,
+      );
+    }
+    expect(subprocessors).toContain(
+      'DeepSeek and Moonshot are configured here too, but Cloud sends nothing to their own services today',
+    );
+    expect(subprocessors).toContain(
+      'Zhipu is configured too, but Cloud sends nothing to its own service today',
+    );
+  });
+
+  it.each(['app/subprocessors/page.tsx', 'app/privacy/page.tsx', 'app/faq/page.tsx'])(
+    '%s no longer calls OpenRouter the failover for every model',
+    (page) => {
+      const text = prose(page);
+      expect(text).not.toMatch(/failover for (every|any) other (catalogued )?chat model/iu);
+      expect(text).not.toMatch(/unless AGI holds its own key for that provider/iu);
+      expect(text).not.toMatch(/DeepSeek, Perplexity and Moonshot directly/iu);
+    },
+  );
 });
