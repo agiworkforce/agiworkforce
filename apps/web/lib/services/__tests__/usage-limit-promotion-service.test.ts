@@ -674,7 +674,9 @@ describe('configuration', () => {
 
   it('refuses plans without 5-hour and weekly limits', () => {
     expect(promotablePlanTiers()).not.toContain('free');
-    expect(promotablePlanTiers()).not.toContain('enterprise');
+    // 1287befb0f: Enterprise now has the Team Premium seat's 5-hour and weekly
+    // limits, so it qualifies like every other limited paid plan.
+    expect(promotablePlanTiers()).toContain('enterprise');
     expect(UsageLimitPromotionInputSchema.safeParse({ ...reset, plans: ['free'] }).success).toBe(
       false,
     );
