@@ -247,11 +247,17 @@ describe('page context is never silently missing', () => {
 
   it('shows the reason on the composer when the context chip fails', () => {
     const chipHandler = sidePanel.slice(
-      sidePanel.indexOf('let capture = await capturePageContext();'),
-      sidePanel.indexOf('composerBarStart.appendChild(contextBtn)'),
+      sidePanel.indexOf("contextBtn.addEventListener('click'"),
+      sidePanel.indexOf("const selectionItem = el('button'"),
     );
-    expect(chipHandler).toContain('composerContextNotice = capture.reason');
-    expect(chipHandler).toContain('updateAttachmentPreview()');
+    expect(chipHandler).toContain('let capture = await capturePageContext(target);');
+    expect(chipHandler).toContain('attachPageCapture(capture)');
+    const attach = sidePanel.slice(
+      sidePanel.indexOf('function attachPageCapture('),
+      sidePanel.indexOf('function canAttachMentionedTab('),
+    );
+    expect(attach).toContain('composerContextNotice = capture.reason');
+    expect(attach).toContain('updateAttachmentPreview()');
     expect(sidePanel).toContain("id: 'sp-context-notice'");
   });
 

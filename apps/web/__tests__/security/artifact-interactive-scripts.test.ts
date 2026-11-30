@@ -55,7 +55,7 @@ $('rows').innerHTML = '<tr><td>Market Square</td></tr>';
   it('keeps the inline script whose strings contain markup', () => {
     const payload = buildArtifactRenderPayload('html', TODO_ARTIFACT);
 
-    expect(payload.kind === 'html' && payload.html).toContain('$("addForm").addEventListener');
+    expect(payload.kind === 'html' && payload.html).toContain("$('addForm').addEventListener");
     expect(payload.kind === 'html' && payload.html).toContain('<strong>${left}</strong>');
   });
 
