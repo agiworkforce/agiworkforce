@@ -72,6 +72,12 @@ export interface ToolLoopStepSink {
   providerErrorClassification?: StreamChunkErrorClassification;
   usage?: ObservedProviderUsage;
   providerTrace?: ProviderStreamShape;
+  /**
+   * A provider whose hosted searches the caller settles in rows of their own
+   * (the chat tool loop's Google grounding pool). Its search count is left out
+   * of `usage`, so the turn's row does not price the same searches again.
+   */
+  searchSettledApartFor?: string;
 }
 
 export interface ProviderStreamShape {
@@ -267,10 +273,14 @@ export function chunksToOpenAiSse(
       'Provider call prompt cache usage',
     );
     if (!sink?.usage) return;
+    const searchSettledApart =
+      sink.searchSettledApartFor !== undefined &&
+      normalizeProviderId(pricing?.provider ?? '') === sink.searchSettledApartFor;
     accumulateObservedProviderUsage(
       sink.usage,
       {
         ...streamUsage,
+        ...(searchSettledApart ? { webSearchRequests: 0 } : {}),
         tokenSource: 'provider_reported',
         ...(upstreamProvider ? { upstreamProvider } : {}),
         ...(providerReportedCostUsd !== undefined ? { providerReportedCostUsd } : {}),

@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FEATURE_RATE_CARD, chargeCreditsForMicrousd } from '@agiworkforce/types';
+import {
+  FEATURE_RATE_CARD,
+  chargeCreditsForMicrousd,
+  resolveFeatureRate,
+} from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
 
@@ -20,9 +24,9 @@ describe('nativeServerToolMicrousdPerRequest', () => {
 
   it('charges each model-native web search two credits', () => {
     for (const provider of ['anthropic', 'openai']) {
-      expect(chargeCreditsForMicrousd(nativeServerToolMicrousdPerRequest(provider, 'web_search'))).toBe(
-        2,
-      );
+      expect(
+        chargeCreditsForMicrousd(nativeServerToolMicrousdPerRequest(provider, 'web_search')),
+      ).toBe(2);
     }
   });
 
@@ -31,8 +35,15 @@ describe('nativeServerToolMicrousdPerRequest', () => {
     expect(nativeServerToolMicrousdPerRequest('openai', 'web_fetch')).toBe(0);
   });
 
+  it('prices Google grounding per search query at the grounding rate', () => {
+    expect(nativeServerToolMicrousdPerRequest('google', 'web_search')).toBe(
+      resolveFeatureRate('web_search_grounding').providerCogsMicrousd,
+    );
+    expect(nativeServerToolMicrousdPerRequest('google', 'web_fetch')).toBe(0);
+  });
+
   it('prices nothing for a provider that runs no native server tool here', () => {
-    expect(nativeServerToolMicrousdPerRequest('google', 'web_search')).toBe(0);
+    expect(nativeServerToolMicrousdPerRequest('xai', 'web_search')).toBe(0);
     expect(nativeServerToolMicrousdPerRequest('', 'web_search')).toBe(0);
   });
 });

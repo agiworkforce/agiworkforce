@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { translateGeminiStream } from '@agiworkforce/providers-google';
 import { translateOpenAIResponsesStream } from '@agiworkforce/providers-openai';
 import { listCanonicalModels, resolveFeatureRate, type StreamChunk } from '@agiworkforce/types';
 
@@ -122,6 +123,76 @@ describe('hosted search inside a research turn (E2E-95)', () => {
     expect(settled.usage).toMatchObject({
       searchCalls: SEARCHES,
       searchCostMicrousd: SEARCHES * perCall,
+    });
+  });
+
+  it('prices Gemini grounding queries the same way, once per distinct query', async () => {
+    const google = listCanonicalModels().find((model) => model.provider === 'google')!.id;
+    const queries = ['colorado solar rebate 2027', 'denver battery incentive', 'itc 2027 rate'];
+    // Recorded shape of a streamed grounded answer: the metadata repeats on
+    // the last chunk, and only the three distinct queries were run.
+    async function* recordedGemini(): AsyncIterable<unknown> {
+      yield {
+        candidates: [
+          {
+            content: { role: 'model', parts: [{ text: 'Colorado offers ' }] },
+            groundingMetadata: { webSearchQueries: queries.slice(0, 2) },
+          },
+        ],
+      };
+      yield {
+        candidates: [
+          {
+            content: { role: 'model', parts: [{ text: 'several incentives.' }] },
+            finishReason: 'STOP',
+            groundingMetadata: {
+              webSearchQueries: queries,
+              groundingChunks: [{ web: { uri: 'https://example.test/rebate', title: 'Rebate' } }],
+            },
+          },
+        ],
+        usageMetadata: { promptTokenCount: 20_000, candidatesTokenCount: 1_500 },
+      };
+    }
+    const usage = createObservedProviderUsage();
+    const pricing = { provider: 'google', model: google };
+    for await (const chunk of translateGeminiStream(
+      recordedGemini() as Parameters<typeof translateGeminiStream>[0],
+    )) {
+      const typed = chunk as StreamChunk;
+      if (typed.type === 'usage') accumulateObservedProviderUsage(usage, typed, pricing);
+    }
+    expect(usage.webSearchRequests).toBe(queries.length);
+
+    await finalizeObservedManagedUsage({
+      reservation: {
+        db: {} as never,
+        userId: 'user-research',
+        idempotencyKey: 'agi.chat.web.send.research-gemini',
+        requestHash: 'e'.repeat(64),
+        leaseToken: 'lease',
+        estimatedCostMicrousd: 2_000_000,
+        estimatedCostCents: 200,
+      },
+      provider: 'google',
+      model: google,
+      usage,
+      reason: 'research_completed',
+    });
+
+    const perCall = resolveFeatureRate('web_search_grounding').providerCogsMicrousd!;
+    expect(perCall).toBeGreaterThan(0);
+    const settled = finalize.mock.calls[0]![0] as {
+      providerCostMicrousd: number;
+      actualCostMicrousd: number;
+      usage: Record<string, unknown>;
+    };
+    expect(settled.providerCostMicrousd).toBe(
+      observedProviderUsageLedgerMicrousd(usage, pricing) + queries.length * perCall,
+    );
+    expect(settled.usage).toMatchObject({
+      searchCalls: queries.length,
+      searchCostMicrousd: queries.length * perCall,
     });
   });
 });
