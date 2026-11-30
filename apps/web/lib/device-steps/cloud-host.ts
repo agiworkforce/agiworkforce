@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { CloudComputerRulesSchema, type CloudComputerRules } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { canUseCloudComputer } from '@agiworkforce/types';
 import {
@@ -28,6 +29,8 @@ export interface CloudHostDeclaration {
   agentId: string;
   conversationId: string;
   planTier: string;
+  /** The person's own rules for this agent's computer; they only tighten. */
+  rules: CloudComputerRules;
 }
 
 export const CLOUD_HOST_HOME_DIRECTORY = '/home/agent';
@@ -43,6 +46,7 @@ interface ThreadAgentRow {
   agent_id: string;
   environment: string;
   status: string;
+  computer_rules: unknown;
 }
 
 export interface ResolveCloudHostInput {
@@ -75,9 +79,10 @@ export async function resolveCloudHostForTurn(
   let row: ThreadAgentRow | undefined;
   try {
     [row] = await db.query<ThreadAgentRow>(
-      `select a.id as agent_id, a.environment, a.status
+      `select a.id as agent_id, a.environment, a.status, t.computer_rules
          from public.web_conversations c
          join public.user_agents a on a.id = c.agent_id
+         left join public.user_agent_threads t on t.agent_id = a.id and t.user_id = c.user_id
         where c.id = $1::uuid
           and c.user_id = $2
         limit 1`,
@@ -88,11 +93,18 @@ export async function resolveCloudHostForTurn(
     return null;
   }
   if (!row || row.environment !== 'computer' || row.status !== 'active') return null;
+  // Rules that do not parse are not an empty rule set: the turn runs without
+  // the computer rather than without the person's rules.
+  const rules = CloudComputerRulesSchema.safeParse(row.computer_rules ?? {});
+  if (!rules.success) {
+    logger.error({ conversationId }, '[cloud-host] computer rules unreadable; no computer');
+    return null;
+  }
 
   const allowed = await (input.readAllowed ?? readCloudComputerAllowed)(userId, planTier);
   if (!allowed) return null;
 
-  return { userId, agentId: row.agent_id, conversationId, planTier };
+  return { userId, agentId: row.agent_id, conversationId, planTier, rules: rules.data };
 }
 
 /** The device-step declaration the shared tool definitions are built from. */

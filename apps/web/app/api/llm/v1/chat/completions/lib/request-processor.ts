@@ -8240,7 +8240,7 @@ async function processAdmittedRequest(
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
     ...(cloudHost ? { cloudHost } : {}),
-    ...(deviceHost && webSearchDomainPolicy
+    ...((deviceHost || cloudHost) && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }
       : {}),
     organizationId,

@@ -187,6 +187,26 @@
       "reason": "False match: it reads and writes scheduled_tasks.agent_id (0370) and writes notification kinds by name; it never reads or writes notifications.agent_id, so it does not depend on 0454."
     },
     {
+      "file": "apps/web/lib/device-steps/cloud-host.ts",
+      "migration": 455,
+      "reason": "The cloud computer is declared on a turn only with the person's rules for it, read from user_agent_threads.computer_rules; when the column is missing the read fails and the turn runs without a computer. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or no account gets the cloud computer."
+    },
+    {
+      "file": "apps/web/lib/services/agent-computer-rules-service.ts",
+      "migration": 454,
+      "reason": "Reads and writes the person's row in user_agent_threads for the computer rules route. Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the rules route fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/agent-computer-rules-service.ts",
+      "migration": 455,
+      "reason": "Reads and writes user_agent_threads.computer_rules for the computer rules route. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or the rules route fails."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 455,
+      "reason": "The data export reads user_agent_threads.computer_rules with the person's other thread choices. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or the agent_threads section fails and the export records it as unavailable."
+    },
+    {
       "file": "apps/web/lib/services/cloud-agent-run-task-grants.ts",
       "migration": 456,
       "reason": "Reads and writes cloud_agent_runs.task_tool_grants for Allow for this task. Apply 0456 (renumbered at merge) before this code reaches production, or every resumed approval fails when it reads the run's grants."

@@ -1,8 +1,9 @@
 // Builds the E2B template behind the agent home: E2B's public desktop image
 // (Ubuntu 22.04, XFCE, x11vnc, noVNC, Google Chrome) plus two unprivileged
-// users. The shell and the XFCE session run as `agent`; Chrome runs as
-// `browser` with a mode-700 profile, so nothing the agent runs can read the
-// browser's cookies. Neither user can sudo.
+// users. The shell runs as `agent`; the display, the window manager and
+// Chrome run as root and `browser`, with a mode-700 profile, so nothing the
+// agent runs can read the browser's cookies or see the screen. Neither user
+// can sudo.
 //
 // Usage: node --env-file=.env.local scripts/build-e2b-agent-home-template.mjs [--dry-run]
 // Then set AGI_E2B_AGENT_HOME_TEMPLATE to the alias it prints.
@@ -15,86 +16,10 @@ if (!/^[a-z0-9][a-z0-9-]{2,63}$/.test(TEMPLATE_NAME)) {
   );
 }
 
-// Chrome enterprise policy. Passwords never live in this browser, incognito is
-// off so every page the agent opens is in the one profile the user can see,
-// and the last session is restored after a cold boot.
-const CHROME_POLICY = {
-  PasswordManagerEnabled: false,
-  IncognitoModeAvailability: 1,
-  RestoreOnStartup: 1,
-  BrowserSignin: 0,
-  SyncDisabled: true,
-  DefaultBrowserSettingEnabled: false,
-  MetricsReportingEnabled: false,
-  PromotionalTabsEnabled: false,
-  URLBlocklist: ['file://*', 'chrome://settings/passwords'],
-};
-
-// Brings the desktop up as root. Idempotent: after a memory resume everything
-// is still running and it does nothing; after a filesystem-only resume (a cold
-// boot) it starts X, the agent's session and the browser again.
-//
-// It also re-applies the privilege lockdown on every wake. E2B's build finalize
-// step puts its default user back in the sudo group and leaves root and that
-// user with empty passwords, so `su` from the agent's shell reached root
-// (observed in the spike, 2026-11-30). Hardening the image alone is undone;
-// hardening here runs before the agent is given any step.
-const SETUID_TO_STRIP = [
-  '/usr/bin/su',
-  '/usr/bin/sudo',
-  '/usr/bin/pkexec',
-  '/usr/bin/newgrp',
-  '/usr/bin/chsh',
-  '/usr/bin/chfn',
-  '/usr/bin/gpasswd',
-  '/usr/bin/passwd',
-  '/usr/bin/mount',
-  '/usr/bin/umount',
-  '/usr/bin/fusermount3',
-  '/usr/sbin/mount.nfs',
-  '/usr/lib/xorg/Xorg.wrap',
-  '/usr/libexec/polkit-agent-helper-1',
-  '/usr/lib/openssh/ssh-keysign',
-];
-
-const DESKTOP_UP = `#!/bin/bash
-set -u
-export DISPLAY=:0
-passwd -q -l root >/dev/null 2>&1
-passwd -q -l user >/dev/null 2>&1
-gpasswd -d user sudo >/dev/null 2>&1
-chmod u-s,g-s ${SETUID_TO_STRIP.join(' ')} 2>/dev/null
-W="\${AGI_SCREEN_W:-1280}"; H="\${AGI_SCREEN_H:-800}"
-if ! xdpyinfo -display :0 >/dev/null 2>&1; then
-  rm -f /tmp/.X0-lock /tmp/.X11-unix/X0
-  setsid nohup Xvfb :0 -ac -screen 0 "\${W}x\${H}x24" -retro -dpi 96 -nolisten tcp </dev/null >/var/log/agi-xvfb.log 2>&1 &
-  for _ in $(seq 1 60); do xdpyinfo -display :0 >/dev/null 2>&1 && break; sleep 0.25; done
-fi
-if ! pgrep -u agent -x xfce4-session >/dev/null; then
-  setsid runuser -u agent -- env DISPLAY=:0 HOME=/home/agent nohup dbus-launch --exit-with-session startxfce4 </dev/null >/var/log/agi-xfce.log 2>&1 &
-  for _ in $(seq 1 120); do pgrep -u agent -x xfwm4 >/dev/null && break; sleep 0.25; done
-fi
-if ! pgrep -u browser -f 'user-data-dir=/home/browser/profile' >/dev/null; then
-  rm -f /home/browser/profile/SingletonLock /home/browser/profile/SingletonSocket /home/browser/profile/SingletonCookie
-  # A cold boot kills Chrome uncleanly, and then it asks before restoring tabs
-  # instead of following RestoreOnStartup. Marking the last exit clean lets it
-  # reopen the previous session by itself.
-  if [ -f /home/browser/profile/Default/Preferences ]; then
-    runuser -u browser -- sed -i 's/"exit_type":"[A-Za-z]*"/"exit_type":"Normal"/; s/"exited_cleanly":false/"exited_cleanly":true/' /home/browser/profile/Default/Preferences
-  fi
-  if [ -f "/home/browser/profile/Local State" ]; then
-    runuser -u browser -- sed -i 's/"exited_cleanly":false/"exited_cleanly":true/' "/home/browser/profile/Local State"
-  fi
-  setsid runuser -u browser -- env DISPLAY=:0 HOME=/home/browser nohup google-chrome --user-data-dir=/home/browser/profile \\
-    --no-first-run --no-default-browser-check --start-maximized --password-store=basic \\
-    --disable-dev-shm-usage </dev/null >/var/log/agi-chrome.log 2>&1 &
-  for _ in $(seq 1 120); do
-    runuser -u browser -- env DISPLAY=:0 xdotool search --onlyvisible --class google-chrome >/dev/null 2>&1 && break
-    sleep 0.25
-  done
-fi
-xdpyinfo -display :0 >/dev/null 2>&1 && pgrep -u browser -f 'user-data-dir=/home/browser/profile' >/dev/null
-`;
+// The bring-up, the privilege, egress and display lockdown, the page probe and
+// Chrome's managed policy are not baked in here: the server installs and runs
+// them as root on every wake (apps/web/lib/e2b/agent-home-lockdown.ts), so a
+// change reaches every existing home and nothing in the image can undo it.
 
 // Starts (or restarts) the live view. The two passwords arrive in the
 // environment, never on a command line another user could read in ps. x11vnc
@@ -138,12 +63,6 @@ async function main() {
         'chmod 700 /home/browser',
         'install -d -o agent -g agent -m 755 /home/agent/Uploads /home/agent/Outputs /home/agent/Desktop',
         'install -d -m 755 /etc/opt/chrome/policies/managed',
-        writeRootFile(
-          '/etc/opt/chrome/policies/managed/agi-agent-home.json',
-          JSON.stringify(CHROME_POLICY, null, 2),
-          '644',
-        ),
-        writeRootFile('/usr/local/sbin/agi-desktop-up', DESKTOP_UP, '700'),
         writeRootFile('/usr/local/sbin/agi-stream-up', STREAM_UP, '700'),
         writeRootFile('/usr/local/sbin/agi-stream-down', STREAM_DOWN, '700'),
         'chmod 711 /usr/local/sbin',

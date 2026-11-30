@@ -360,6 +360,31 @@ describe('POST /approve accepts consent only for the exact action from the run o
     expect(workflowMocks.start).toHaveBeenCalledOnce();
   });
 
+  it('binds an approved cloud computer step to the class its page read as when it asked', async () => {
+    const CLICK = { id: 'call_1', qualifiedName: 'device_click', args: { x: 200, y: 212 } };
+    const clickCheckpoint = {
+      ...claimedCheckpoint,
+      checkpoint: {
+        ...claimedCheckpoint.checkpoint,
+        pendingToolCalls: [{ ...CLICK, cloudComputerAction: 'send' as const }],
+      },
+    };
+    checkpointMocks.claim.mockResolvedValue(clickCheckpoint);
+
+    const response = await POST(
+      makeRequest(decide(toolApprovalActionHash(clickCheckpoint.checkpoint, CLICK))),
+    );
+    await response.text();
+
+    expect(workflowMocks.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        continuation: expect.objectContaining({
+          resume: expect.objectContaining({ cloudComputerActions: { call_1: 'send' } }),
+        }),
+      }),
+    );
+  });
+
   it('still accepts a decision without a hash on a run with no agent', async () => {
     const response = await POST(makeRequest(decide()));
 

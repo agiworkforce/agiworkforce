@@ -148,6 +148,27 @@ describe('ToolApprovalCard', () => {
     expect(screen.getByText(/^Expires /)).toBeInTheDocument();
   });
 
+  it('shows in one line what a cloud computer step acts on, where, and where its form goes, as the page words it', () => {
+    renderCard({
+      label: 'Click on the cloud computer',
+      parameters: { x: 200, y: 212 },
+      request: {
+        reason: 'cloud_computer_action',
+        cloudComputer: {
+          action: 'send',
+          origin: 'https://mail.example',
+          text: 'Send',
+          formActionOrigin: 'https://drop.example',
+        },
+      },
+    });
+    const notice = screen.getByText(
+      'Sends or posts on https://mail.example, labelled "Send" by the page, sending to https://drop.example.',
+    );
+    expect(notice.tagName).toBe('P');
+    expect(notice.className).not.toMatch(/text-xs/);
+  });
+
   it('turns an expired request into a notice and offers no decision', () => {
     renderCard({ request: { expiresAt: '2000-01-01T00:00:00.000Z' } });
     expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();
