@@ -86,7 +86,10 @@ Files:
   `notify_level`, `memory_enabled`, `uses_account_memory` and row-level security for its user;
   `cloud_agent_runs.agent_id` and its index; `user_memories.agent_id` (`on delete set null`) with an
   index for active rows; `notifications.agent_id` and the target kind `agent` added to
-  `notifications_target_check`, keeping every existing kind.
+  `notifications_target_check`, keeping every existing kind; and a `BEFORE DELETE` trigger on
+  `user_agents` (`security definer`, fixed search path) that tombstones every person's memory for
+  the agent with the assignments of `DELETED_MEMORY_ASSIGNMENTS`, so no delete path leaves agent
+  memory readable as account memory.
 - Registration of the new table and columns, as the commit that added migration 0453's store did:
   `packages/contracts/types/src/domain-registry.json`,
   `packages/contracts/types/src/resource-metadata-contract.json`,
@@ -134,8 +137,8 @@ Files:
   catalog entry); `getOrCreateAgentThread(agentId, userId)` creating the conversation with
   `agent_id` and the thread row; `COLUMN_FOR` gains `approvalPolicy: 'approval_policy'` (the web
   typecheck fails on the missing key until it does) and `agentConfigOf` reads the column; thread
-  settings read and write; `deleteAgent` tombstones the agent's
-  memories with `DELETED_MEMORY_ASSIGNMENTS` in the same transaction before deleting the row.
+  settings read and write; `deleteAgent` deletes the row in a transaction, and 0454's trigger
+  tombstones the agent's memories for every person first.
 - `apps/web/app/api/custom-agents/route.ts`: list and create carry kind, template, environment and
   presence (presence from WP2's reader).
 - New routes in `apps/web/app/api/custom-agents`: assistant/route.ts (POST) and
@@ -150,7 +153,7 @@ Tests that must fail first:
   create route is refused.
 - The thread endpoint returns the same conversation on repeat calls; another member of a shared
   agent gets a different one; a member's PATCH changes only that member's row.
-- After `deleteAgent`, no active memory row carries the agent's content.
+- After `deleteAgent` by the owner of a shared agent, no active memory row of any person carries the agent's content.
 - Switching the agent's model from Auto to a named model and back keeps the thread, memory rows and
   runs (R30).
 
