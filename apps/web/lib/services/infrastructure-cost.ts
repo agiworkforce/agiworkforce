@@ -39,6 +39,8 @@ export function recordEgressBytes(input: {
   provider: string;
   sourceRef?: string;
   downloadAllowanceExempt?: boolean;
+  /** The chat the served file belongs to, when it has one. */
+  sessionId?: string | null;
 }): void {
   if (!Number.isFinite(input.bytes) || input.bytes <= 0) return;
   void accrue({
@@ -48,6 +50,7 @@ export function recordEgressBytes(input: {
     provider: input.provider,
     units: input.bytes / BYTES_PER_GIBIBYTE,
     surface: input.surface ?? null,
+    sessionId: input.sessionId ?? null,
     sourceRef: input.sourceRef ?? `egress:${randomUUID()}`,
     metadata: {
       bytes: Math.round(input.bytes),
@@ -124,6 +127,8 @@ export function recordGeneratedArtifactBytes(input: {
   kind: string;
   provider: string;
   surface?: string | null;
+  /** The chat the file was generated or uploaded in, when it has one. */
+  sessionId?: string | null;
 }): void {
   if (!Number.isFinite(input.bytes) || input.bytes <= 0) return;
   void accrue({
@@ -133,6 +138,7 @@ export function recordGeneratedArtifactBytes(input: {
     provider: input.provider,
     units: input.bytes / BYTES_PER_GIBIBYTE,
     surface: input.surface ?? null,
+    sessionId: input.sessionId ?? null,
     sourceRef: `artifact:${randomUUID()}`,
     metadata: { bytes: Math.round(input.bytes), kind: input.kind },
   }).catch((error: unknown) => {

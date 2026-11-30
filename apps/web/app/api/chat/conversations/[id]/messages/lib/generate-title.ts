@@ -222,6 +222,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         leaseSeconds: 60,
         quotaFeature: CONVERSATION_TITLE_QUOTA_FEATURE,
+        attribution: { workload: 'chat', sessionId: input.conversationId },
       });
     } catch (error) {
       logger.warn(

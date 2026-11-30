@@ -971,6 +971,7 @@ export async function finalizeVideoGenerationJob(input: {
       sourceRef: `video_job:${job.id}`,
       taskOutcome: 'delivered',
       taskRef: `video_job:${job.id}`,
+      ...(job.conversationId ? { sessionId: job.conversationId } : {}),
       usage: {
         operation: 'video',
         durationSecs: job.durationSecs,
@@ -990,6 +991,7 @@ export async function finalizeVideoGenerationJob(input: {
       sourceRef: `video_job:${job.id}`,
       taskOutcome: 'undelivered',
       taskRef: `video_job:${job.id}`,
+      ...(job.conversationId ? { sessionId: job.conversationId } : {}),
       usage: {
         operation: 'video',
         durationSecs: job.durationSecs,
