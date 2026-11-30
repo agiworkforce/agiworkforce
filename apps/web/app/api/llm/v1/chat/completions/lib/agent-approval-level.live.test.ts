@@ -114,6 +114,7 @@ function asksFor(qualifiedName: string, toolApprovalPolicy: ToolApprovalPolicy):
         toolApprovalPolicy,
         unattended: false,
         deviceHostPresent: false,
+        cloudHostPresent: false,
         untrustedContentInContext: false,
         sensitiveSourceAvailable: false,
       },
