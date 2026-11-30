@@ -43,6 +43,20 @@ export function stripTrailingSourceList(markdown: string): string {
   return block ? lines.slice(0, block.bodyEnd).join('\n').trimEnd() : markdown;
 }
 
+/**
+ * The answer as shown: a trailing source list duplicates the list the app
+ * draws under a turn that has sources, so it goes, unless the user asked for
+ * the list in the answer itself ("list every source with its URL at the end"),
+ * in which case it is the answer they asked for and stays.
+ */
+export function withoutDuplicateSourceList(
+  markdown: string,
+  turn: { hasSources: boolean; sourceListAsked: boolean },
+): string {
+  if (!turn.hasSources || turn.sourceListAsked) return markdown;
+  return stripTrailingSourceList(markdown);
+}
+
 const BODY_MARKER = /(?<!\[)\[(\d{1,3})\](?![(]|\[(?!\d{1,3}\]))/g;
 const FENCE_LINE = /^\s{0,3}(`{3,}|~{3,})/;
 const NUMBERED_SOURCE_LINE = /^\s*(?:[-*]\s*)?(?:\[(\d{1,3})\]:?|(\d{1,3})[.)])\s+/;

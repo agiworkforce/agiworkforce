@@ -3,7 +3,35 @@ import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingCitationOnlyBlock,
   stripTrailingSourceList,
+  withoutDuplicateSourceList,
 } from './report-sources';
+
+describe('withoutDuplicateSourceList', () => {
+  const answer = [
+    'Capacity reached 43.6 GW at the end of 2025 [1].',
+    '',
+    '**Sources**',
+    '1. EIA, Today in Energy: https://www.eia.gov/todayinenergy/detail.php?id=67925',
+  ].join('\n');
+
+  it('keeps the source list the user asked for in the answer', () => {
+    expect(withoutDuplicateSourceList(answer, { hasSources: true, sourceListAsked: true })).toBe(
+      answer,
+    );
+  });
+
+  it('drops an unasked list that repeats the sources shown under the turn', () => {
+    expect(withoutDuplicateSourceList(answer, { hasSources: true, sourceListAsked: false })).toBe(
+      'Capacity reached 43.6 GW at the end of 2025 [1].',
+    );
+  });
+
+  it('leaves a turn without sources alone', () => {
+    expect(withoutDuplicateSourceList(answer, { hasSources: false, sourceListAsked: false })).toBe(
+      answer,
+    );
+  });
+});
 
 describe('stripTrailingSourceList', () => {
   it('drops a bracketed source list rendered under a bold Sources line', () => {

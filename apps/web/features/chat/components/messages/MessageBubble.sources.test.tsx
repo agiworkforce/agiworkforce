@@ -110,6 +110,46 @@ describe('MessageBubble sources action', () => {
   });
 });
 
+describe('MessageBubble source list in the answer', () => {
+  const LISTED = [
+    'Capacity reached 43.6 GW at the end of 2025 [1].',
+    '',
+    '**Sources**',
+    '1. EIA, Today in Energy: https://example.com/a',
+  ].join('\n');
+
+  function listedAnswer(metadata: Record<string, unknown>) {
+    return { ...assistantMessage(metadata), content: LISTED };
+  }
+
+  it('keeps the source list the user asked for at the end of the answer', () => {
+    render(
+      <MessageBubble
+        message={listedAnswer({
+          searchResults: [{ url: 'https://example.com/a', title: 'Example A' }],
+          sourceListAskedInText: true,
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('markdown-content').textContent).toContain(
+      '1. EIA, Today in Energy: https://example.com/a',
+    );
+  });
+
+  it('drops an unasked list that repeats the sources shown under the answer', () => {
+    render(
+      <MessageBubble
+        message={listedAnswer({
+          searchResults: [{ url: 'https://example.com/a', title: 'Example A' }],
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('markdown-content').textContent).not.toContain('**Sources**');
+  });
+});
+
 describe('MessageBubble paused approval presentation', () => {
   it('keeps partial prose and sources inspectable without ordinary regeneration', () => {
     const onRegenerate = vi.fn();
