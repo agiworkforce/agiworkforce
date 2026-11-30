@@ -131,8 +131,17 @@ describe('/business, enterprise admin controls are not underclaimed', () => {
     }
   });
 
-  it('agrees with /enterprise, which states the same controls as implemented', () => {
-    expect(collapsed('app/enterprise/page.tsx')).toMatch(/implemented and live/iu);
+  it('agrees with /enterprise, which states the same controls as built in', () => {
+    expect(collapsed('app/enterprise/page.tsx')).toMatch(/built into the product/iu);
+  });
+
+  it('claims no control is live or seen working, because no enterprise run is recorded', () => {
+    const enterprise = collapsed('app/enterprise/page.tsx');
+    expect(enterprise).not.toMatch(/implemented and live/iu);
+    expect(enterprise).toMatch(
+      /We have not yet seen these controls working end to end in production\./u,
+    );
+    expect(collapsed('app/waitlist/page.tsx')).not.toMatch(/controls are live/iu);
   });
 });
 

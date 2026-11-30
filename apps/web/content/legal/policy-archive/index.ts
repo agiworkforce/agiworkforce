@@ -3,6 +3,7 @@ import terms_2026_09_23 from './terms/2026-09-23.json';
 import terms_2026_10_08 from './terms/2026-10-08.json';
 import terms_2026_11_11 from './terms/2026-11-11.json';
 import terms_2026_11_13 from './terms/2026-11-13.json';
+import terms_2026_11_21 from './terms/2026-11-21.json';
 import privacy_2026_09_12 from './privacy/2026-09-12.json';
 import privacy_2026_09_21 from './privacy/2026-09-21.json';
 import privacy_2026_09_22 from './privacy/2026-09-22.json';
@@ -25,6 +26,7 @@ import dpa_2026_11_13 from './dpa/2026-11-13.json';
 import cookies_2026_09_12 from './cookies/2026-09-12.json';
 import cookies_2026_09_23 from './cookies/2026-09-23.json';
 import cookies_2026_10_08 from './cookies/2026-10-08.json';
+import cookies_2026_11_21 from './cookies/2026-11-21.json';
 import subprocessors_2026_09_12 from './subprocessors/2026-09-12.json';
 import subprocessors_2026_09_21 from './subprocessors/2026-09-21.json';
 import subprocessors_2026_09_22 from './subprocessors/2026-09-22.json';
@@ -34,6 +36,7 @@ import subprocessors_2026_10_15 from './subprocessors/2026-10-15.json';
 import subprocessors_2026_11_10 from './subprocessors/2026-11-10.json';
 import subprocessors_2026_11_13 from './subprocessors/2026-11-13.json';
 import subprocessors_2026_11_21 from './subprocessors/2026-11-21.json';
+import subprocessors_2026_11_29 from './subprocessors/2026-11-29.json';
 import security_2026_08_14 from './security/2026-08-14.json';
 import security_2026_10_08 from './security/2026-10-08.json';
 import security_2026_11_10 from './security/2026-11-10.json';
@@ -88,6 +91,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-08': terms_2026_10_08,
     '2026-11-11': terms_2026_11_11,
     '2026-11-13': terms_2026_11_13,
+    '2026-11-21': terms_2026_11_21,
   },
   privacy: {
     '2026-09-12': privacy_2026_09_12,
@@ -118,6 +122,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-09-12': cookies_2026_09_12,
     '2026-09-23': cookies_2026_09_23,
     '2026-10-08': cookies_2026_10_08,
+    '2026-11-21': cookies_2026_11_21,
   },
   subprocessors: {
     '2026-09-12': subprocessors_2026_09_12,
@@ -129,6 +134,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-10': subprocessors_2026_11_10,
     '2026-11-13': subprocessors_2026_11_13,
     '2026-11-21': subprocessors_2026_11_21,
+    '2026-11-29': subprocessors_2026_11_29,
   },
   security: {
     '2026-08-14': security_2026_08_14,
