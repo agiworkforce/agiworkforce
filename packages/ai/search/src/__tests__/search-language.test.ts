@@ -74,6 +74,8 @@ describe('urlDeclaredLanguage', () => {
     ['https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.el.html', 'el'],
     ['https://www.ecb.europa.eu/press/accounts/2026/html/ecb.mg261126~ccf28c8071.de.html', 'de'],
     ['https://www.ecb.europa.eu/press/shared/pdf/ecb.ds261029~3abd26884e.cs.pdf', 'cs'],
+    // Seen on a live English ECB search on 2026-11-30.
+    ['https://www.ecb.europa.eu/home/html/index.se.html', 'se'],
     ['https://example.com/de-de/pricing', 'de'],
     ['https://example.com/page?lang=fr', 'fr'],
   ])('reads %s as %s', (url, code) => {

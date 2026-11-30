@@ -191,6 +191,7 @@ const URL_LANGUAGE_CODES: ReadonlySet<string> = new Set([
   'lt',
   'lv',
   'mt',
+  'se',
   'sk',
   'sl',
 ]);
