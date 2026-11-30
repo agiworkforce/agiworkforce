@@ -2743,6 +2743,7 @@ async function runMcpTool(
     temporaryChat?: boolean;
     queueSandboxFiles?: SandboxSeedQueue;
     conversationId?: string | null;
+    agentId?: string | null;
     officeAttachments?: readonly TurnAttachment[];
     latestAttachedImage?: () => string | null;
     sensitiveDataRead?: () => boolean;
@@ -2925,6 +2926,7 @@ async function runMcpTool(
       userId: executionContext.userId,
       clientTimeZone: executionContext.clientTimeZone,
       temporaryChat: executionContext.temporaryChat === true,
+      agentId: executionContext.agentId ?? null,
     });
   }
 
@@ -4256,6 +4258,7 @@ export interface OfferedToolCallInput {
   userId: string;
   organizationId: string | null;
   conversationId: string | null;
+  agentId?: string | null;
   model: string;
   requestId: string;
   planTier: string | null;
@@ -4364,6 +4367,7 @@ export async function executeOfferedToolCall(
             planTier: input.planTier,
             surface: input.surface,
             conversationId,
+            agentId: input.agentId ?? null,
             googleHostedServerIds: googleHostedServerIdsOf(input.mcpTools ?? []),
             loadSkillInstallOverrides: () => readSkillInstallOverrides(userId),
             queueSandboxFiles: async (files) => {
@@ -6611,6 +6615,7 @@ export async function* runToolLoop(
               surface: processed.chatSurface,
               temporaryChat: processed.conversationIsTemporary === true,
               conversationId: processed.conversationId ?? null,
+              agentId: processed.agentTurn?.agentId ?? null,
               officeAttachments: processed.turnAttachments,
               latestAttachedImage: () =>
                 latestTurnImage({
