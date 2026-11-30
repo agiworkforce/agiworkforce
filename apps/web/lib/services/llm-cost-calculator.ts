@@ -8,6 +8,7 @@ import {
   isModelPromoExpired,
   normalizeModelId,
   resolveEffectiveModelPricingForInputTokens,
+  type ModelMetadata,
 } from '@agiworkforce/types';
 import * as modelCatalogRegistry from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
@@ -83,6 +84,8 @@ export interface TokenUsage {
   cacheReadInputTokens?: number;
   cacheCreationInputTokens?: number;
   cacheCreation1hInputTokens?: number;
+  /** The part of `cacheCreationInputTokens` written with a 12-hour lifetime (OpenAI). */
+  cacheCreation12hInputTokens?: number;
   /** The output tier that served the call, as the provider reported it. */
   speed?: 'standard' | 'fast';
 }
@@ -93,6 +96,8 @@ export interface ModelPricing {
   cachedInputCostPer1MTokens?: number;
   cachedWriteCostPer1MTokens?: number;
   cachedWrite1hCostPer1MTokens?: number;
+  /** The provider's 12-hour write rate; absent where the model declares none. */
+  cachedWrite12hCostPer1MTokens?: number;
   cacheTokensDisjointFromInput?: boolean;
   reasoningTokensDisjointFromOutput?: boolean;
 }
@@ -103,6 +108,7 @@ export type CacheRateInputs = Pick<
   | 'cachedInputCostPer1MTokens'
   | 'cachedWriteCostPer1MTokens'
   | 'cachedWrite1hCostPer1MTokens'
+  | 'cachedWrite12hCostPer1MTokens'
   | 'cacheTokensDisjointFromInput'
 >;
 
@@ -115,18 +121,51 @@ export function resolveCacheRates(pricing: CacheRateInputs): {
   read: number;
   write5m: number;
   write1h: number;
+  write12h: number;
 } {
   const input = pricing.inputCostPer1MTokens;
   const disjoint = pricing.cacheTokensDisjointFromInput === true;
+  const write5m =
+    pricing.cachedWriteCostPer1MTokens ??
+    (disjoint ? input * CACHE_WRITE_FALLBACK_MULTIPLIERS.write5m : input);
   return {
     read: pricing.cachedInputCostPer1MTokens ?? input,
-    write5m:
-      pricing.cachedWriteCostPer1MTokens ??
-      (disjoint ? input * CACHE_WRITE_FALLBACK_MULTIPLIERS.write5m : input),
+    write5m,
     write1h:
       pricing.cachedWrite1hCostPer1MTokens ??
       (disjoint ? input * CACHE_WRITE_FALLBACK_MULTIPLIERS.write1h : input),
+    // A 12-hour write is never priced as a one-hour write: the lifetimes belong
+    // to different providers and cost different multiples of the input rate. A
+    // model that declares no 12-hour rate bills those tokens at its standard
+    // write rate, the rate they were billed at before the count existed.
+    write12h: pricing.cachedWrite12hCostPer1MTokens ?? write5m,
   };
+}
+
+/**
+ * A model's 12-hour write rate, scaled to the rate card in force.
+ *
+ * The catalog declares the 12-hour write price beside the standard write price,
+ * and the provider prices both off the same input rate, so the ratio between
+ * them holds across the dated windows, post-promotion rates, long-prompt tiers
+ * and route sheets that move the standard write price. Scaling the rate in force
+ * by that ratio follows all of them without a second copy of each. A model with
+ * no declared 12-hour price, or no standard write price to scale, gets none, and
+ * its 12-hour tokens bill at the standard write rate.
+ */
+function withTwelveHourWriteRate(pricing: ModelPricing, metadata: ModelMetadata): ModelPricing {
+  const declared = metadata.cached_write_12h;
+  const declaredWrite = metadata.cached_write;
+  const writeInForce = pricing.cachedWriteCostPer1MTokens;
+  if (
+    declared === undefined ||
+    declaredWrite === undefined ||
+    declaredWrite <= 0 ||
+    writeInForce === undefined
+  ) {
+    return pricing;
+  }
+  return { ...pricing, cachedWrite12hCostPer1MTokens: (writeInForce * declared) / declaredWrite };
 }
 
 const FALLBACK_PRICING: ModelPricing = {
@@ -406,7 +445,12 @@ export class LLMCostCalculator {
         cacheCreationTokens,
         Math.max(0, usage.cacheCreation1hInputTokens ?? 0),
       );
-      const cacheCreation5mTokens = cacheCreationTokens - cacheCreation1hTokens;
+      const cacheCreation12hTokens = Math.min(
+        cacheCreationTokens - cacheCreation1hTokens,
+        Math.max(0, usage.cacheCreation12hInputTokens ?? 0),
+      );
+      const cacheCreation5mTokens =
+        cacheCreationTokens - cacheCreation1hTokens - cacheCreation12hTokens;
 
       const tierInputTokens = this.resolveTierInputTokens(
         provider,
@@ -423,6 +467,7 @@ export class LLMCostCalculator {
         read: cacheReadRate,
         write5m: cacheWrite5mRate,
         write1h: cacheWrite1hRate,
+        write12h: cacheWrite12hRate,
       } = resolveCacheRates(pricing);
 
       const billableInput = pricing.cacheTokensDisjointFromInput
@@ -433,7 +478,8 @@ export class LLMCostCalculator {
       const cacheReadCost = (cacheReadTokens / 1_000_000) * cacheReadRate;
       const cacheWriteCost =
         (cacheCreation5mTokens / 1_000_000) * cacheWrite5mRate +
-        (cacheCreation1hTokens / 1_000_000) * cacheWrite1hRate;
+        (cacheCreation1hTokens / 1_000_000) * cacheWrite1hRate +
+        (cacheCreation12hTokens / 1_000_000) * cacheWrite12hRate;
       const billableOutput =
         pricing.reasoningTokensDisjointFromOutput === true
           ? completionTokens + reasoningTokens
@@ -631,22 +677,29 @@ export class LLMCostCalculator {
         now,
         inputTokens,
       );
+      const metadata = getModelMetadataById(resolvedModelId);
       if (registryRoutePricing) {
-        return registryRoutePricing;
+        return metadata && providerId === normalizeProviderId(metadata.provider)
+          ? withTwelveHourWriteRate(registryRoutePricing, metadata)
+          : registryRoutePricing;
       }
 
-      const metadata = getModelMetadataById(resolvedModelId);
       if (metadata) {
         const effective = resolveEffectiveModelPricingForInputTokens(metadata, now, inputTokens);
-        return {
-          inputCostPer1MTokens: effective.inputCost,
-          outputCostPer1MTokens: effective.outputCost,
-          cachedInputCostPer1MTokens: effective.cached_input,
-          cachedWriteCostPer1MTokens: effective.cached_write,
-          cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
-          cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(metadata.provider),
-          reasoningTokensDisjointFromOutput: isReasoningTokensDisjointFromOutput(metadata.provider),
-        };
+        return withTwelveHourWriteRate(
+          {
+            inputCostPer1MTokens: effective.inputCost,
+            outputCostPer1MTokens: effective.outputCost,
+            cachedInputCostPer1MTokens: effective.cached_input,
+            cachedWriteCostPer1MTokens: effective.cached_write,
+            cachedWrite1hCostPer1MTokens: effective.cached_write_1h,
+            cacheTokensDisjointFromInput: isCacheTokensDisjointFromInput(metadata.provider),
+            reasoningTokensDisjointFromOutput: isReasoningTokensDisjointFromOutput(
+              metadata.provider,
+            ),
+          },
+          metadata,
+        );
       }
 
       if (providerId) {
