@@ -18,6 +18,7 @@ interface SseChatMockConfig {
 
 interface SseChatMockBridge {
   requestCount: () => number;
+  lastRequestBody: () => Promise<string | null>;
   push: (text: string) => boolean;
   pushDelta: (delta: Record<string, unknown>) => boolean;
   finish: () => boolean;
@@ -26,6 +27,7 @@ interface SseChatMockBridge {
 export interface SseChatMock {
   requestCount(): Promise<number>;
   waitForRequest(afterCount?: number): Promise<number>;
+  lastRequestBody(): Promise<unknown>;
   push(text: string): Promise<void>;
   /** Any delta the client reads, not only assistant content. */
   pushDelta(delta: Record<string, unknown>): Promise<void>;
@@ -50,6 +52,7 @@ export async function installSseChatMock(page: Page): Promise<SseChatMock> {
     const encoder = new TextEncoder();
     const openControllers: ReadableStreamDefaultController<Uint8Array>[] = [];
     let requestsSeen = 0;
+    let lastRequestBody = Promise.resolve<string | null>(null);
 
     const frame = (payload: string) => encoder.encode(`data: ${payload}\n\n`);
 
@@ -70,8 +73,21 @@ export async function installSseChatMock(page: Page): Promise<SseChatMock> {
     const nativeFetch = window.fetch.bind(window);
 
     window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
-      if (!resolveUrl(input).includes(options.path)) return nativeFetch(input, init);
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      if (
+        method.toUpperCase() !== 'POST' ||
+        new URL(resolveUrl(input), document.baseURI).pathname !== options.path
+      ) {
+        return nativeFetch(input, init);
+      }
       requestsSeen += 1;
+      lastRequestBody =
+        init?.body === undefined && input instanceof Request
+          ? input
+              .clone()
+              .text()
+              .catch(() => null)
+          : Promise.resolve(typeof init?.body === 'string' ? init.body : null);
       const body = new ReadableStream<Uint8Array>({
         start(controller) {
           openControllers.push(controller);
@@ -92,6 +108,7 @@ export async function installSseChatMock(page: Page): Promise<SseChatMock> {
 
     const bridge: SseChatMockBridge = {
       requestCount: () => requestsSeen,
+      lastRequestBody: () => lastRequestBody,
       push: (text) => {
         const controller = openControllers[openControllers.length - 1];
         if (!controller) return false;
@@ -134,6 +151,14 @@ export async function installSseChatMock(page: Page): Promise<SseChatMock> {
     return readRequestCount();
   };
 
+  const lastRequestBody = async (): Promise<unknown> => {
+    const body = await page.evaluate((key: string) => {
+      const bridge = (window as unknown as BridgeScope)[key];
+      return bridge?.lastRequestBody() ?? null;
+    }, MOCK_BRIDGE_KEY);
+    return body === null ? null : JSON.parse(body);
+  };
+
   const push = async (text: string) => {
     const delivered = await page.evaluate(
       (input: { key: string; text: string }) => {
@@ -170,5 +195,12 @@ export async function installSseChatMock(page: Page): Promise<SseChatMock> {
     }
   };
 
-  return { requestCount: readRequestCount, waitForRequest, push, pushDelta, finish };
+  return {
+    requestCount: readRequestCount,
+    waitForRequest,
+    lastRequestBody,
+    push,
+    pushDelta,
+    finish,
+  };
 }
