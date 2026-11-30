@@ -12,6 +12,14 @@ Dot among them). "Dot" is OpenAI's name; AGI's name is provisional ("Computer", 
 The founder asked for it and said to start Phase 0 on 2026-11-30
 (`docs/decisions/2026-11-30-recorded-founder-instructions.md`, D-2026-11-30-24).
 
+**Ownership with AGI Agents.** `docs/specs/agi-agents/README.md` owns the agent itself: identity,
+the thread, presence, Pause and Resume, `wait_until` and follow-ups, agent-bound schedules, the
+outputs shelf and the inbox. "One primary agent per user" below is that spec's personal assistant,
+and this cloud computer is one of its execution environments (that spec's Phase 4). This spec owns
+the machine: the agent home, the executor, the live view, the take-over lock, the cloud-host gate
+rank and machine metering. Where the Phase 1 row below names agent features, build them through the
+AGI Agents tasks.
+
 ## What already exists
 
 Most of the backend is in the repository; this feature ties it to one machine and one identity.

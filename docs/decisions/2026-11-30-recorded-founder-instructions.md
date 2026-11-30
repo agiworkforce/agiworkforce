@@ -107,8 +107,10 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
   an activated skill must run, not only be announced. Fixes go into the shared architecture, not
   model-specific patches, and provider differences are normalised in adapters without discarding
   provider-specific information.
-- **D-2026-11-30-16 No custom GPTs (2026-11-29).** AGI has no GPT store, builder or private GPTs;
-  parity work leaves them out.
+- **D-2026-11-30-16 No custom GPTs (2026-11-29; scope amended 2026-11-30).** AGI has no public
+  GPT-style store, directory or marketplace, and parity work leaves them out. The builder and
+  private or workspace-shared agents are not excluded: they are AGI Agents (D-2026-11-30-31), which
+  supersedes the original wording "no GPT store, builder or private GPTs".
 - **D-2026-11-30-17 Show model name (2026-11-29).** A Settings switch, off by default, hides the
   model and effort line under each answer; the details stay in the message menu, and change
   notices (Auto moved, a refusal, a usage limit) still show.
@@ -168,6 +170,33 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
   one for the product names registry. The spec is `docs/specs/cloud-computer-agent/README.md`; its
   open calls are in `audit/decisions/founder-actions.md`.
 
+## AGI Agents
+
+- **D-2026-11-30-31 Persistent AGI Agents (2026-11-30).** AGI Agents are AGI's equivalent of
+  ChatGPT's dots, Grok Bot, Meta's Muse, Claude Duet, agentes.chat and comparable products, at a
+  comparable level of capability, continuity, autonomy and ease of use. They are persistent
+  personal and team assistants that understand the person's context, take ownership of tasks and
+  follow through. A person creates and names an agent and sets its role, standing
+  responsibilities, instructions, connected tools, permissions and model preference. Agents
+  remember preferences, decisions, previous work and unfinished tasks across conversations, and the
+  person controls what an agent remembers and what is shared with other agents or team members.
+  Agents plan and complete multi-step tasks with connected apps, websites, files and the browser or
+  computing environment the job needs; work in the background, on schedules, by monitoring and on
+  events; follow up on unfinished work; and bring back results, meaningful updates and decisions
+  that need the person. It is easy to see what each agent is working on, has completed and is
+  blocked on; a person can pause, resume, redirect or stop an agent, which acts on its own within
+  the permissions already granted and asks when it needs a decision, information or more
+  authorization. There is a general personal assistant and specialists (research, coding,
+  operations, sales) that delegate and coordinate with clear task ownership and boundaries around
+  shared information. Agent identity, memory, instructions and task history stay the same when the
+  model or provider changes; the experience stays connected across AGI's apps, with execution
+  designed around Local, BYOK and Managed Cloud. The leaders' shared capabilities are the baseline,
+  the strongest idea of each is adopted, and everything is adapted to AGI's existing product and
+  design. Scope: persistent agents, private or shared inside a workspace; no public GPT-style
+  store, directory or marketplace (D-2026-11-30-16 amended). The spec is
+  `docs/specs/agi-agents/README.md`; the cloud computer (D-2026-11-30-24) is one of its execution
+  environments, and its open calls are the spec's section 10.
+
 ## Spending safety and product scope (2026-11-28)
 
 - **D-2026-11-30-25 Every expensive operation is authorized, bounded and settled.** Each managed
@@ -214,3 +243,5 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
   ("every managed-inference route runs in the United States") for ordinary users (D-2026-11-30-02).
   Storage location and the rule that no page claims a residency option AGI does not offer stand.
 - The Quick, Balanced and Deep effort labels (D-2026-11-30-21).
+- The original wording of D-2026-11-30-16 ("no GPT store, builder or private GPTs"), narrowed to
+  no public store, directory or marketplace by D-2026-11-30-31.

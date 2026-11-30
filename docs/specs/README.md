@@ -12,6 +12,8 @@ ships, the spec goes away, git keeps it.
 
 ## Current specs
 
+- `agi-agents/`: persistent personal and team agents (identity, thread, memory, schedules,
+  inbox, delegation); one `README.md` holding spec and plan, with `tasks.md`
 - `agi-code-cloud-parity/`: AGI Code cloud sessions at Claude's level
 - `cloud-computer-agent/`: a persistent agent with its own cloud computer; one `README.md`
   holding spec, plan and status until Phase 0 merges and it splits into the three files
