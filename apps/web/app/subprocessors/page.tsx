@@ -332,9 +332,9 @@ export default function SubprocessorsPage() {
                 Corrections, most recent first.
               </h2>
               <Prose>
-                Three reviews of what actually leaves this product, on 14 August, 12 September and
-                21 September, found this page had been wrong in both directions. Each correction is
-                listed below.
+                Four reviews of what actually leaves this product, on 14 August, 12 September, 21
+                September and 29 November, found this page had been wrong in both directions. Each
+                correction is listed below.
               </Prose>
             </div>
             <NoteList items={CORRECTIONS} />
