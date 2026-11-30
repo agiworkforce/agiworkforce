@@ -135,6 +135,11 @@
       "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
       "migration": 447,
       "reason": "Live voice sessions record the backend they delegate to and the backend they are priced at on voice_sessions. Apply 0447 before this code reaches production, or every voice session create, extend, close and sweep fails on the missing columns."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 450,
+      "reason": "Live voice sessions store the provider's reported active and standby seconds on voice_sessions. Apply 0450 before this code reaches production, or every voice session read and provider end fails on the missing columns."
     }
   ]
 }
