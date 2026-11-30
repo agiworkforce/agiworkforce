@@ -2708,6 +2708,21 @@
       "follows": "apps/web/db/neon/0446_managed_usage_queued_shortfall.sql"
     },
     {
+      "path": "apps/web/db/neon/0448_free_usage_budget_keeps_spend_on_delete.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0447_voice_sessions_backend_model.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0449_lease_recovery_records_cost_of_goods.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0448_free_usage_budget_keeps_spend_on_delete.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0450_voice_sessions_provider_usage_split.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0449_lease_recovery_records_cost_of_goods.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4461,6 +4476,21 @@
       "path": "apps/web/db/neon/down/0447_voice_sessions_backend_model.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0446_managed_usage_queued_shortfall.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0448_free_usage_budget_keeps_spend_on_delete.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0447_voice_sessions_backend_model.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0449_lease_recovery_records_cost_of_goods.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0448_free_usage_budget_keeps_spend_on_delete.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0450_voice_sessions_provider_usage_split.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0449_lease_recovery_records_cost_of_goods.down.sql"
     }
   ]
 }
