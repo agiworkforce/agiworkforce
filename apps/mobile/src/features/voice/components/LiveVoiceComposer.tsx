@@ -49,6 +49,7 @@ export function LiveVoiceComposer({
       muted={controller.muted}
       assistantSpeaking={controller.assistantSpeaking}
       backendBusy={controller.backendBusy}
+      standby={controller.standby}
       interrupted={controller.interrupted}
       turns={controller.turns}
       error={controller.error}

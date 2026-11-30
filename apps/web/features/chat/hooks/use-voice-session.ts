@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import type {
-  LiveVoicePendingApproval,
-  LiveVoiceToolDecision,
+import {
+  LIVE_VOICE_IDLE_CLOSE_REASON,
+  type LiveVoicePendingApproval,
+  type LiveVoiceToolDecision,
 } from '@agiworkforce/cloud-contracts';
 import { toast } from 'sonner';
 import {
@@ -707,7 +708,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
           },
           onIdleEnded: () => {
             if (!current()) return;
-            endLiveVoiceSession('idle_timeout');
+            endLiveVoiceSession(LIVE_VOICE_IDLE_CLOSE_REASON);
             store.dispatch({
               type: VOICE_SESSION_EVENT.fail,
               message: LIVE_SESSION_MESSAGE.idleEnded,

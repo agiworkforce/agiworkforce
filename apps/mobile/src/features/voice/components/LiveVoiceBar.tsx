@@ -24,6 +24,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { TOOL_APPROVAL_ACTION_LABELS, TOOL_APPROVAL_HIGH_RISK_NOTICE } from '@agiworkforce/types';
 import {
+  LIVE_VOICE_STANDBY_COPY,
   readToolApprovalReview,
   type LiveVoicePendingApproval,
   type LiveVoiceToolDecision,
@@ -55,6 +56,8 @@ export interface LiveVoiceBarProps {
   muted: boolean;
   assistantSpeaking: boolean;
   backendBusy: boolean;
+  /** The call is in standby, waiting for speech at the lower rate. */
+  standby?: boolean;
   interrupted: boolean;
   turns: LiveTranscriptTurn[];
   error: string | null;
@@ -168,12 +171,14 @@ function statusLabel(
   assistantSpeaking: boolean,
   interrupted: boolean,
   reconnecting: boolean,
+  standby = false,
 ): string {
   if (pausedLabel) return pausedLabel;
   if (reconnecting) return 'Reconnecting live voice...';
   if (status === 'connecting') return 'Connecting live voice...';
   if (status === 'error') return 'Live voice stopped';
   if (muted) return 'Muted, tap the mic to talk';
+  if (standby && !assistantSpeaking) return LIVE_VOICE_STANDBY_COPY.hint;
   if (interrupted) return 'Go ahead';
   if (assistantSpeaking) return 'Speaking, talk any time to interrupt';
   return 'Listening';
@@ -187,6 +192,7 @@ export function LiveVoiceBar({
   muted,
   assistantSpeaking,
   backendBusy,
+  standby = false,
   interrupted,
   turns,
   error,
@@ -356,6 +362,7 @@ export function LiveVoiceBar({
             assistantSpeaking,
             interrupted,
             reconnecting,
+            standby,
           )}
         </Text>
       </View>
