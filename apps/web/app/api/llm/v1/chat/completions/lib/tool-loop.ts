@@ -3249,6 +3249,9 @@ async function runMcpTool(
         ? { defaultResults: executionContext.webSearchDefaultResults }
         : {}),
       domainPolicy: executionContext?.webSearchDomainPolicy ?? null,
+      ...(executionContext?.latestUserMessage !== undefined
+        ? { userMessage: executionContext.latestUserMessage }
+        : {}),
       ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
     });
     executionContext?.onWebSearchSpend?.({

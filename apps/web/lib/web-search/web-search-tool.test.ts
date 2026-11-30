@@ -89,9 +89,9 @@ describe('tool identity and definition', () => {
       properties: Record<string, { type?: string; description?: string }>;
     };
     expect(parameters.properties['language']?.type).toBe('string');
-    // Optional, the model never sent it: 0 of 50 searches on 2026-11-29, so an
-    // English question still cited Czech, Polish and Greek ECB pages (C03).
-    expect((def.function.parameters['required'] as string[]).includes('language')).toBe(true);
+    // The server picks the language from the user's words (C03); the argument
+    // is only for a user who asks for sources in another language.
+    expect((def.function.parameters['required'] as string[]).includes('language')).toBe(false);
   });
 
   it('isWebSearchTool matches only the exact tool name', () => {
@@ -257,7 +257,7 @@ describe('executeWebSearch, happy path', () => {
       maximum: WEB_SEARCH_MAX_RESULTS,
     });
     expect(parameters.properties['max_results']?.description).toContain('single fact');
-    expect(parameters.required).toEqual(['query', 'language']);
+    expect(parameters.required).toEqual(['query']);
   });
 
   it('returns an empty (still ok:true) result set when Perplexity finds nothing', async () => {
@@ -1144,6 +1144,46 @@ describe('website rules on search and on the pages a search reads', () => {
     );
     expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['en']);
     expect(outcome.ok && outcome.language).toBe('en');
+  });
+
+  const ECB_QUESTION =
+    'What interest-rate decision did the European Central Bank announce at its most recent monetary policy meeting? Give the date and cite your sources.';
+  const ECB_EDITIONS = [
+    'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.el.html',
+    'https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html',
+    'https://www.ecb.europa.eu/press/accounts/2026/html/ecb.mg261126~ccf28c8071.de.html',
+    'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html',
+  ];
+
+  it('searches an English question in English and returns no Greek or German edition', async () => {
+    for (const language of [undefined, 'el', 'de']) {
+      const fetchImpl = searchReturning(ECB_EDITIONS);
+      const outcome = await executeWebSearch(
+        { query: 'ECB monetary policy decision', ...(language ? { language } : {}) },
+        { fetchImpl, apiKey: 'k', userMessage: ECB_QUESTION },
+      );
+      expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['en']);
+      expect(outcome.ok && outcome.results.map((r) => r.url)).toEqual([
+        'https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html',
+        'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html',
+      ]);
+    }
+  });
+
+  it('searches in the language the user asks the sources to be in', async () => {
+    const fetchImpl = searchReturning(ECB_EDITIONS);
+    const outcome = await executeWebSearch(
+      { query: 'EZB Zinsentscheidung', language: 'de' },
+      {
+        fetchImpl,
+        apiKey: 'k',
+        userMessage: 'Find German-language coverage of the latest ECB rate decision.',
+      },
+    );
+    expect(requestBody(fetchImpl)['search_language_filter']).toEqual(['de']);
+    expect(outcome.ok && outcome.results.map((r) => r.url)).toEqual([
+      'https://www.ecb.europa.eu/press/accounts/2026/html/ecb.mg261126~ccf28c8071.de.html',
+    ]);
   });
 
   it('ignores a language that is not a two-letter code', async () => {

@@ -322,6 +322,8 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'today news',
         max_results: WEB_SEARCH_MAX_RESULTS,
+        // The user asked in English, so the search runs in English.
+        search_language_filter: ['en'],
       });
       expect((init!.headers as Record<string, string>)['Authorization']).toBe(
         'Bearer pplx-test-key',
@@ -375,6 +377,8 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'latest python release',
         max_results: 2,
+        // The user asked in English, so the search runs in English.
+        search_language_filter: ['en'],
       });
     } finally {
       vi.unstubAllGlobals();
@@ -515,6 +519,8 @@ describe('tool-loop web_search integration', () => {
       expect(JSON.parse(init!.body as string)).toEqual({
         query: 'today news',
         max_results: 5,
+        // The user asked in English, so the search runs in English.
+        search_language_filter: ['en'],
       });
     } finally {
       vi.unstubAllGlobals();

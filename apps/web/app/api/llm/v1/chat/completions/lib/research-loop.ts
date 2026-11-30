@@ -2316,7 +2316,8 @@ export async function* runResearchLoop(
   const messages: ProcessedRequest['llmRequest']['messages'] = resume
     ? resume.messages.map((message) => ({ ...message }))
     : [...baseRequest.messages];
-  const sourceListAsked = asksForSourceList(extractUserQuery(processed.llmRequest.messages));
+  const researchQuestion = extractUserQuery(processed.llmRequest.messages);
+  const sourceListAsked = asksForSourceList(researchQuestion);
   /**
    * Some providers number tool calls per stream, so a later step can reuse an
    * id an earlier step already gave to a different call. Clients and the next
@@ -2902,6 +2903,7 @@ export async function* runResearchLoop(
             }
             const outcome = await executeWebSearch(call.args, {
               domainPolicy,
+              userMessage: researchQuestion,
               ...toolCallSignalOption(),
             });
             await settlePerplexitySearchCall({
