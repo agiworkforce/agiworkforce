@@ -333,12 +333,25 @@ describe('sample provider', () => {
     expect(outcome.ok && outcome.plainContent).toContain('SAMPLE prices');
   });
 
-  it('is never chosen on a production deployment', () => {
+  it('is never chosen on a hosted deployment, only on a local or test run', () => {
     const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
-    expect(
-      resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', VERCEL_ENV: 'production' })),
-    ).toBeNull();
+    for (const vercelEnv of ['production', 'preview']) {
+      expect(
+        resolveStockQuoteProvider(
+          env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1', VERCEL_ENV: vercelEnv }),
+        ),
+      ).toBeNull();
+    }
+    expect(resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1' }))).toBeNull();
     expect(resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1' }))?.sample).toBe(true);
+    expect(
+      resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', NODE_ENV: 'production' }))?.sample,
+    ).toBe(true);
+    expect(
+      resolveStockQuoteProvider(
+        env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1', VERCEL_ENV: 'development' }),
+      )?.sample,
+    ).toBe(true);
     expect(
       resolveStockQuoteProvider(env({ FMP_API_KEY: 'k', AGI_FMP_DISPLAY_LICENSE: '1' }))?.sample,
     ).toBe(false);

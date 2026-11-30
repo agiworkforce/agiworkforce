@@ -21,3 +21,13 @@ export function deploymentEnvironment(env: EnvironmentSource = process.env): Dep
 export function isProductionRuntime(env: EnvironmentSource = process.env): boolean {
   return deploymentEnvironment(env) === 'production';
 }
+
+// Made-up data may run only where no customer can see it: a developer's machine
+// (including a locally compiled build) or a test run. Any Vercel production or
+// preview deployment, or a Vercel runtime that names no environment, is not that.
+export function isLocalOrTestRuntime(env: EnvironmentSource = process.env): boolean {
+  if (env['NODE_ENV'] === 'test') return true;
+  const vercelEnv = env['VERCEL_ENV'];
+  if (vercelEnv === 'development') return true;
+  return vercelEnv === undefined && env['VERCEL'] === undefined;
+}
