@@ -214,6 +214,11 @@ function isTurnContextBlock(block: unknown): boolean {
   return record['type'] === 'text' && isTurnContextText(record['text']);
 }
 
+function isEffortMessage(record: Record<string, unknown>): boolean {
+  const content = record['content'];
+  return record['role'] === 'system' && Array.isArray(content) && content.length === 0;
+}
+
 function isPersonTurnBlock(block: unknown): boolean {
   if (typeof block === 'string') return !isTurnContextText(block);
   if (!block || typeof block !== 'object') return false;
@@ -271,6 +276,8 @@ function applyAnthropicCacheControlToMessages(
     const message: unknown = messages[index];
     if (!message || typeof message !== 'object') return;
     const record = message as Record<string, unknown>;
+    // An effort message carries no content and cannot hold a breakpoint.
+    if (isEffortMessage(record)) continue;
     if (record['role'] !== 'user') return;
 
     const content = record['content'];

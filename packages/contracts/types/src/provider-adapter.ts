@@ -130,6 +130,13 @@ export type ContentBlock =
 export interface ProviderMessage {
   role: 'user' | 'assistant' | 'system';
   content: string | ContentBlock[];
+  /**
+   * On an assistant message: the reasoning effort its turn ran at, as stored
+   * with the reply. A provider that changes effort with a message inside the
+   * conversation rebuilds those messages at the same places on every request
+   * from it, so a change of effort never rewrites the cached history.
+   */
+  effort?: Effort;
 }
 
 export interface ToolDef {
