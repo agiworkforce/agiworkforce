@@ -24,6 +24,7 @@ vi.mock('../compute-metering', () => ({
 }));
 
 const sessions = new Map<string, Record<string, unknown>>();
+const forgottenAgents: string[] = [];
 vi.mock('../session-store', () => ({
   AGENT_HOME_METADATA_KEY: 'agentHome',
   managedCloudAgentHomeScope: (userId: string, agentId: string) => ({
@@ -38,6 +39,10 @@ vi.mock('../session-store', () => ({
   },
   deleteE2BSession: async (scope: { resource: { id: string } }) => {
     sessions.delete(scope.resource.id);
+  },
+  deleteAgentHomeMappingsForAgent: async (agentId: string) => {
+    forgottenAgents.push(agentId);
+    return { deleted: 1, failed: 0, reachable: true };
   },
   withUserSandboxLock: async (_scope: unknown, critical: () => Promise<unknown>) => ({
     locked: true,
@@ -295,5 +300,14 @@ describe('waking the agent home', () => {
     expect(await destroyAgentHomesForUser('user-1')).toBe(true);
     expect(desktop.kill).toHaveBeenCalledWith('sbx-home');
     expect(desktop.kill).not.toHaveBeenCalledWith('sbx-chat');
+  });
+
+  it("forgets every person's mapping of the agent even when the homes cannot be listed", async () => {
+    forgottenAgents.length = 0;
+    desktop.list.mockImplementation(() => {
+      throw new Error('E2B unreachable');
+    });
+    expect(await destroyAgentHomesForAgent('agent-1')).toBe(false);
+    expect(forgottenAgents).toEqual(['agent-1']);
   });
 });
