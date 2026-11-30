@@ -268,10 +268,13 @@ import {
   createCallerToolHandoffDelta,
   type CallerToolResultWire,
   type CallerToolObservation,
+  type ToolApprovalRequestContextWire,
   type ToolApprovalReviewWire,
   type ToolApprovalScope,
   type ToolApprovalRiskTier,
 } from '@agiworkforce/cloud-contracts';
+import { APPROVAL_CHECKPOINT_TTL_HOURS } from '@/lib/services/cloud-agent-run-service';
+import { toolApprovalActionHash, toolApprovalRequestReason } from './tool-approval-action';
 import {
   readConnectorInputPrompts,
   TOOL_DRAFT_PROGRESS_PREFIX,
@@ -1466,6 +1469,7 @@ function toolApprovalRequestEvent(
   args: Record<string, unknown>,
   responseModel: string,
   review: ToolApprovalReviewWire,
+  context: ToolApprovalRequestContextWire,
 ): SseLine {
   return sseData({
     choices: [
@@ -1476,6 +1480,7 @@ function toolApprovalRequestEvent(
             name: toolName,
             args,
             ...review,
+            ...context,
           },
         },
         index: 0,
@@ -2980,6 +2985,7 @@ async function runMcpTool(
       source: memoryToolSource(executionContext.surface),
       temporaryChat: executionContext.temporaryChat === true,
       projectId: executionContext.healthSpaceProjectId ?? null,
+      conversationId: executionContext.conversationId ?? null,
     });
   }
 
@@ -9112,16 +9118,23 @@ export async function* runToolLoop(
         }
         const approvalChunks: Uint8Array[] = [];
         const approvalEvents: AgentEventEnvelope[] = [];
+        const approvalPause = { sessionId, turnId, completedSteps: step };
+        const approvalExpiresAt = options.unattended
+          ? undefined
+          : new Date(Date.now() + APPROVAL_CHECKPOINT_TTL_HOURS * 3_600_000).toISOString();
+        const approvalAgent = processed.agentTurn
+          ? { id: processed.agentTurn.agentId, name: processed.agentTurn.config.name }
+          : undefined;
         for (const { tc, gate } of approvalCalls) {
+          const review = toolApprovalReview(tc.qualifiedName, gate);
           approvalChunks.push(
             encoder.encode(
-              toolApprovalRequestEvent(
-                tc.id,
-                tc.qualifiedName,
-                tc.args,
-                responseModel,
-                toolApprovalReview(tc.qualifiedName, gate),
-              ),
+              toolApprovalRequestEvent(tc.id, tc.qualifiedName, tc.args, responseModel, review, {
+                action_hash: toolApprovalActionHash(approvalPause, tc),
+                reason: toolApprovalRequestReason(gate.reason, review.risk_tier),
+                ...(approvalExpiresAt ? { expires_at: approvalExpiresAt } : {}),
+                ...(approvalAgent ? { agent: approvalAgent } : {}),
+              }),
             ),
           );
           const category = canonicalToolCategory(tc.qualifiedName, mcpTools);

@@ -46,7 +46,8 @@ async function loadExistingNormalizedKeys(
 ): Promise<Set<string>> {
   const rows = await db.query<{ content: string }>(
     `select content from user_memories
-      where user_id = $1 and ${activeMemoryPredicate()} and ${workspaceMemoryPredicate(2)}`,
+      where user_id = $1 and agent_id is null and ${activeMemoryPredicate()}
+        and ${workspaceMemoryPredicate(2)}`,
     [userId, organizationId],
   );
   return new Set(rows.map((row) => normalizeImportedMemoryKey(row.content)));

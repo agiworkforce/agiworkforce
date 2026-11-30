@@ -2466,6 +2466,213 @@
           "name": "refuses to send without a store that rules out a second send"
         }
       ]
+    },
+    {
+      "id": "agent-level-is-strictest-of-agent-and-account",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Level.** `withAgentToolApprovalLevel` in `tool-approval-policy.ts` runs a turn bound to an agent (`processed.agentTurn`) at the strictest of the agent's `approvalPolicy` and the account policy, which `loadToolApprovalPolicy` has already resolved against every governing workspace.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#withAgentToolApprovalLevel"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "asks for a tool the account would run when the agent is at Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "keeps an explicit Act within limits under the workspace ceiling"
+        }
+      ]
+    },
+    {
+      "id": "shared-agent-only-tightens-member-level",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "The agent can only tighten it, so a shared agent never makes a member's turn more permissive than that member's own account.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#strictestToolApprovalPolicy"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "asks a member at Ask every time before every tool of a shared agent at Act within limits"
+        }
+      ]
+    },
+    {
+      "id": "unset-agent-level-asks-before-changes-unattended",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "An unset agent level is the account level in an attended turn; in an unattended turn it is `auto_approve_read_only` (spec Q4), and only an explicit `autonomous` agent level lets unattended work act on changes, still capped by the account.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts#UNATTENDED_UNSET_AGENT_TOOL_APPROVAL_POLICY"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "asks before a change in an unattended run when the agent level is unset"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "does not ask in an attended turn when the agent level is unset"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/__tests__/tool-approval-policy.agent-level.test.ts",
+          "name": "lets unattended work act on changes only at an explicit Act within limits"
+        }
+      ]
+    },
+    {
+      "id": "approval-for-another-action-is-refused",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "A decision whose hash does not match is refused with 409 `tool_approval_action_mismatch` and the checkpoint is put back, so a card shown for another call or an earlier pause approves nothing.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts#checkToolApprovalActions",
+        "apps/web/app/api/llm/v1/chat/completions/approve/route.ts#checkToolApprovalActions"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses an approval for a different action and puts the checkpoint back"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses an approval shown for an earlier pause of the same call"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses an agent-bound approval that does not name the action"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "accepts a Deny without a hash on an agent-bound run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "sends a hash the paused checkpoint reproduces, with the reason, expiry and agent"
+        }
+      ]
+    },
+    {
+      "id": "web-client-returns-the-action-hash",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Other runs still accept a decision without a hash, because the mobile, Chrome, VS Code, CLI and native desktop clients do not send one yet; the web app sends it with every decision and keeps it in the persisted approval projection.",
+      "implementation": ["apps/web/lib/hooks/useChatStream.ts#action_hash"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "still accepts a decision without a hash on a run with no agent"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/hooks/useChatStream.approval.test.tsx",
+          "name": "returns the action hash it was shown and keeps the agent, reason and expiry"
+        }
+      ]
+    },
+    {
+      "id": "approval-claim-is-owner-scoped",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Owner only.** `claimCloudAgentApprovalCheckpoint` matches the run, its latest pending checkpoint and the signed-in user, so a decision from another account finds nothing (404) and an answered checkpoint cannot be claimed again (409).",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-service.ts#claimCloudAgentApprovalCheckpoint"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "claims as the signed-in person, so another user's approval finds no checkpoint"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses a replayed approval once the checkpoint was answered"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/cloud-agent-run-service.test.ts",
+          "name": "claims the latest pending checkpoint only when every decision matches a pending call"
+        }
+      ]
+    },
+    {
+      "id": "decisions-arrive-only-through-approval-routes",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Text never approves.** A decision reaches the tool loop only from an approval route: `/approve`, the schedule approval route, or a Slack approval button (`slack-assistant.ts`).",
+      "implementation": ["apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#resume"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "approves nothing on \"I approve\" in a schedule prompt or a tool result"
+        }
+      ]
+    },
+    {
+      "id": "text-in-content-is-never-a-decision",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Text in a prompt, a saved schedule, a tool result or a page is model input, and the gate never reads it as a decision (`tool-loop.exact-action-approval.test.ts`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "approves nothing on \"I approve\" in a schedule prompt or a tool result"
+        }
+      ]
+    },
+    {
+      "id": "approval-card-shows-the-exact-action",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**The card.** `ToolApprovalCard` shows the agent, why the call asks (from the gate reason and risk tier), every recipient or destination field (`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full, the full subject and body of a send, any amount with its currency, every other parameter untruncated, and when the request expires (24 hours after it was made, `APPROVAL_CHECKPOINT_TTL_HOURS`).",
+      "implementation": [
+        "apps/web/features/chat/components/approvals/ToolApprovalCard.tsx#toolApprovalActionView",
+        "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts#toolApprovalActionView"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "lists every recipient of a send to three addresses and the full body"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "shows any amount in full with its currency"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "names the agent, the reason it asks and when the request expires"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
+          "name": "turns an expired request into a notice and offers no decision"
+        }
+      ]
     }
   ],
   "unproven": [

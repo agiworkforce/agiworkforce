@@ -40,6 +40,7 @@ async function handleListConflicts(request: NextRequest) {
          join user_memories kept
            on kept.id = replaced.superseded_by and kept.user_id = replaced.user_id
         where replaced.user_id = $1
+          and replaced.agent_id is null
           and replaced.superseded_by is not null
           and ${unexpiredMemoryPredicate('replaced.')}
           and ${activeMemoryPredicate('kept.')}

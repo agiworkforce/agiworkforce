@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import {
+  readToolApprovalRequestContext,
+  toolApprovalActionView,
+  toolApprovalReasonText,
+} from '../tool-approval-presentation';
+
+describe('the exact action an approval card shows', () => {
+  it('lists every recipient of a send to three addresses, in full', () => {
+    const view = toolApprovalActionView({
+      to: 'ana@example.com, ben@example.com',
+      cc: ['carla.longname.with.many.parts@subdomain.example.com'],
+      subject: 'Quarterly numbers',
+      body: 'Hello all,\n' + 'x'.repeat(5_000),
+    });
+
+    expect(view.recipients).toEqual([
+      { field: 'to', value: 'ana@example.com' },
+      { field: 'to', value: 'ben@example.com' },
+      { field: 'cc', value: 'carla.longname.with.many.parts@subdomain.example.com' },
+    ]);
+    expect(view.content).toEqual([
+      { field: 'subject', text: 'Quarterly numbers' },
+      { field: 'body', text: 'Hello all,\n' + 'x'.repeat(5_000) },
+    ]);
+    expect(view.otherRows).toEqual([]);
+  });
+
+  it('reads recipients given as objects and blind copies', () => {
+    const view = toolApprovalActionView({
+      attendees: [{ email: 'dee@example.com', displayName: 'Dee' }, { email: 'eli@example.com' }],
+      bcc: 'fay@example.com',
+    });
+
+    expect(view.recipients).toEqual([
+      { field: 'attendees', value: 'Dee <dee@example.com>' },
+      { field: 'attendees', value: 'eli@example.com' },
+      { field: 'bcc', value: 'fay@example.com' },
+    ]);
+  });
+
+  it('shows a destination and an amount with its currency', () => {
+    const view = toolApprovalActionView({
+      url: 'https://hooks.example.com/a/very/long/path?token=redacted',
+      amount: 125.5,
+      currency: 'USD',
+    });
+
+    expect(view.recipients).toEqual([
+      { field: 'url', value: 'https://hooks.example.com/a/very/long/path?token=redacted' },
+    ]);
+    expect(view.amounts).toEqual([{ field: 'amount', value: '125.5 USD' }]);
+    expect(view.otherRows).toEqual([]);
+  });
+
+  it('never truncates a parameter it does not recognise', () => {
+    const view = toolApprovalActionView({ query: 'q'.repeat(2_000), nested: { a: [1, 2] } });
+
+    expect(view.otherRows).toEqual([
+      { key: 'query', value: 'q'.repeat(2_000) },
+      { key: 'nested', value: '{"a":[1,2]}' },
+    ]);
+  });
+});
+
+describe('the approval request context', () => {
+  it('reads the action hash, reason, expiry and agent the server sent', () => {
+    expect(
+      readToolApprovalRequestContext({
+        action_hash: 'a'.repeat(64),
+        reason: 'approval_level',
+        expires_at: '2026-12-01T12:00:00.000Z',
+        agent: { id: '00000000-0000-4000-8000-000000000001', name: 'Inbox helper' },
+      }),
+    ).toEqual({
+      actionHash: 'a'.repeat(64),
+      reason: 'approval_level',
+      expiresAt: '2026-12-01T12:00:00.000Z',
+      agent: { id: '00000000-0000-4000-8000-000000000001', name: 'Inbox helper' },
+    });
+  });
+
+  it('drops fields that are malformed rather than trusting them', () => {
+    expect(
+      readToolApprovalRequestContext({ action_hash: 'not-a-hash', reason: 'I approve' }),
+    ).toEqual({});
+  });
+
+  it('says why it asks, naming the agent', () => {
+    expect(toolApprovalReasonText('approval_level', 'Inbox helper')).toBe(
+      'The approval level of Inbox helper or of your account asks before this action.',
+    );
+    expect(toolApprovalReasonText('always_asks')).toBe(
+      'Spending money and deletes that cannot be recovered always ask first.',
+    );
+  });
+});

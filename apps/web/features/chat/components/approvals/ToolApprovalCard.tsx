@@ -4,15 +4,18 @@ import { useMemo } from 'react';
 import { Button, useConfirmAction } from '@agiworkforce/ui';
 import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
+  TOOL_APPROVAL_EXPIRED,
   TOOL_APPROVAL_NO_PARAMETERS,
   TOOL_APPROVAL_RISK_LABELS,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   TOOL_APPROVAL_SCOPE_LABELS,
   TOOL_APPROVAL_SESSION_SCOPE_NOTE,
   effectiveToolApprovalReview,
-  toolApprovalParameterRows,
+  toolApprovalActionView,
   toolApprovalRawParameters,
+  toolApprovalReasonText,
   toolApprovalScopeConfirmation,
+  type ToolApprovalRequestContext,
   type ToolApprovalReview,
   type ToolApprovalRiskTier,
   type ToolApprovalScope,
@@ -28,6 +31,11 @@ export const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
   critical: 'text-danger-text',
 };
 
+const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 export interface ToolApprovalCardProps {
   toolCallId: string;
   label: string;
@@ -36,6 +44,8 @@ export interface ToolApprovalCardProps {
   toolLabel?: string;
   parameters?: Record<string, unknown>;
   review?: ToolApprovalReview;
+  /** The agent, reason and expiry the server sent with the request. */
+  request?: ToolApprovalRequestContext;
   decided: boolean;
   onDecide: (toolCallId: string, decision: ToolApprovalDecision) => void;
 }
@@ -47,13 +57,20 @@ export function ToolApprovalCard({
   toolLabel,
   parameters,
   review,
+  request,
   decided,
   onDecide,
 }: ToolApprovalCardProps) {
   const effective = effectiveToolApprovalReview(review);
   const { confirm, dialog } = useConfirmAction();
-  const entries = useMemo(() => toolApprovalParameterRows(parameters), [parameters]);
+  const view = useMemo(() => toolApprovalActionView(parameters), [parameters]);
   const raw = useMemo(() => toolApprovalRawParameters(parameters), [parameters]);
+  const expiresAt = request?.expiresAt ? new Date(request.expiresAt) : null;
+  const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
+  const closed = decided || expired;
+  const agentName = request?.agent?.name;
+  const hasParameters =
+    view.recipients.length + view.content.length + view.amounts.length + view.otherRows.length > 0;
 
   const decide = (decision: ToolApprovalDecision) => onDecide(toolCallId, decision);
 
@@ -91,20 +108,59 @@ export function ToolApprovalCard({
           {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
         </span>
       </div>
+      {agentName ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          Agent <span className="font-medium text-foreground">{agentName}</span>
+        </p>
+      ) : null}
+      {request?.reason ? (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {toolApprovalReasonText(request.reason, agentName)}
+        </p>
+      ) : null}
       {effective.destructive ? (
         <p className="mt-1 text-xs text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
       ) : null}
 
-      {entries.length > 0 ? (
+      {view.recipients.length > 0 ? (
+        <ul aria-label="Recipients and destinations" className="mt-3 space-y-1 text-xs">
+          {view.recipients.map(({ field, value }, index) => (
+            <li key={`${field}:${index}`} className="flex gap-3">
+              <span className="min-w-12 shrink-0 font-mono text-muted-foreground">{field}</span>
+              <span className="min-w-0 break-all text-foreground">{value}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {view.content.map(({ field, text }) => (
+        <div key={field} className="mt-3 text-xs">
+          <p className="font-mono text-muted-foreground">{field}</p>
+          <p
+            tabIndex={0}
+            aria-label={field}
+            className="mt-1 max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-compact bg-muted/50 p-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {text}
+          </p>
+        </div>
+      ))}
+
+      {view.amounts.length + view.otherRows.length > 0 ? (
         <dl className="mt-3 grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-          {entries.map(({ key, value }) => (
+          {[
+            ...view.amounts.map(({ field, value }) => ({ key: field, value })),
+            ...view.otherRows,
+          ].map(({ key, value }) => (
             <div key={key} className="contents">
               <dt className="truncate font-mono text-muted-foreground">{key}</dt>
-              <dd className="break-words font-mono text-foreground">{value}</dd>
+              <dd className="whitespace-pre-wrap break-words font-mono text-foreground">{value}</dd>
             </div>
           ))}
         </dl>
-      ) : (
+      ) : null}
+
+      {hasParameters ? null : (
         <p className="mt-3 text-xs text-muted-foreground">{TOOL_APPROVAL_NO_PARAMETERS}</p>
       )}
 
@@ -130,7 +186,7 @@ export function ToolApprovalCard({
             type="button"
             size="sm"
             variant={scope === 'once' ? 'default' : 'outline'}
-            disabled={decided}
+            disabled={closed}
             onClick={() => allow(scope)}
           >
             {TOOL_APPROVAL_SCOPE_LABELS[scope]}
@@ -140,12 +196,17 @@ export function ToolApprovalCard({
           type="button"
           size="sm"
           variant="ghost"
-          disabled={decided}
+          disabled={closed}
           onClick={() => decide('rejected')}
         >
           {TOOL_APPROVAL_ACTION_LABELS.deny}
         </Button>
       </div>
+      {expiresAt ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {expired ? TOOL_APPROVAL_EXPIRED : `Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
+        </p>
+      ) : null}
       {effective.scopes.includes('session') ? (
         <p className="mt-2 text-xs text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
       ) : null}
