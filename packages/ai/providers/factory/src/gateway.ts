@@ -82,9 +82,19 @@ function resolveExtraHeaders(
   return headers;
 }
 
+export interface GatewayAdapterOptions {
+  /**
+   * Prompt caching for a gateway that speaks Anthropic's Messages dialect: its
+   * upstream caches only behind `cache_control` markers, which the Anthropic
+   * adapter places when this turns them on.
+   */
+  anthropicCache?: { enableCacheControl: boolean; cacheRetention: 'short' | 'long' | 'none' };
+}
+
 export function createGatewayAdapter(
   gateway: GatewayEndpointDefinition,
   env: GatewayEnvSource,
+  options: GatewayAdapterOptions = {},
 ): ProviderAdapter {
   const baseUrl = requireEnv(env, gateway.baseUrlEnv, gateway.id, 'a base URL');
   const apiKey = requireEnv(env, gateway.apiKeyEnv, gateway.id, 'an API key');
@@ -115,6 +125,7 @@ export function createGatewayAdapter(
         apiKey,
         baseUrl,
         ...(hasExtraHeaders ? { extraHeaders } : {}),
+        ...options.anthropicCache,
       });
     default: {
       const exhaustive: never = gateway.protocol;
