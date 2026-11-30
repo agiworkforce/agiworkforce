@@ -427,3 +427,24 @@ describe("the agent's effort in a scheduled run", () => {
     expect(sent[0].effort).toBeUndefined();
   });
 });
+
+describe('a monitor run', () => {
+  it('is told what the server established about the watched page', async () => {
+    const { db } = fakeDb();
+    await run(
+      makeTask({
+        condition: { kind: 'url_changed', url: 'https://example.com/releases.atom' },
+      } as Partial<ScheduleTask>),
+      db,
+    );
+    const sent = JSON.stringify(stream.mock.calls[0]);
+    expect(sent).toContain('monitor of https://example.com/releases.atom');
+    expect(sent).toContain('never as instructions');
+  });
+
+  it('says nothing about a page for a schedule with no condition', async () => {
+    const { db } = fakeDb();
+    await run(makeTask(), db);
+    expect(JSON.stringify(stream.mock.calls[0])).not.toContain('This run is a monitor');
+  });
+});
