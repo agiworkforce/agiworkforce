@@ -132,8 +132,9 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
       .getByRole('slider', { name: 'Reasoning effort' })
       .closest('[data-testid="popover-content"]') as HTMLElement;
     expect(within(panel).getByText('Always on for this model')).toBeInTheDocument();
-    expect(panel).not.toHaveTextContent(/Global default: Off/);
-    expect(panel).toHaveTextContent('Global default: Balanced.');
+    expect(panel).not.toHaveTextContent(/Default: Off/);
+    expect(panel).toHaveTextContent('Default: Balanced');
+    expect(within(panel).getByRole('button', { name: 'Use default' })).toBeInTheDocument();
   });
 
   it('offers the global default only when it would change the level', () => {
@@ -141,7 +142,7 @@ describe('ComposerFooter · effort and its helper text after a model switch', ()
     useThinkingStore.setState({ enabled: true, effort: 'max' });
     useThinkingStore.getState().setConversationEffort('__new_conversation__', 'max');
     render(<ComposerFooter conversationId={null} />);
-    expect(screen.queryByRole('button', { name: 'Use global default' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/overrides the global default/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use default' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Default:/)).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,10 @@
-import { getModelMetadataById, getModelReasoning, type ModelReasoning } from './model-catalog';
-import type { Effort } from './design-system/effort';
+import {
+  getModelMetadataById,
+  getModelReasoning,
+  splitEffortsByEntitlement,
+  type ModelReasoning,
+} from './model-catalog';
+import { EFFORT_LABEL, isEffort, type Effort } from './design-system/effort';
 import type { RoutingTaskType } from './runtime';
 
 const EFFORT_ORDER: readonly Effort[] = [
@@ -24,6 +29,83 @@ export function showsThinkingSwitch(reasoning: ModelReasoning): boolean {
     return false;
   }
   return !(reasoning.control === 'effort_levels' && reasoning.supportedEfforts?.includes('none'));
+}
+
+/**
+ * The effort stops one model offers, as every surface's effort control shows
+ * them. `levels` can be picked; `gated` are stops the model takes above the
+ * plan's ceiling, drawn locked after `levels`. Only a model whose request
+ * carries an effort value has stops, so a control never offers a value the
+ * request would drop.
+ */
+export interface EffortLadder {
+  levels: readonly Effort[];
+  gated: readonly Effort[];
+  defaultEffort: Effort | undefined;
+}
+
+export const EMPTY_EFFORT_LADDER: EffortLadder = Object.freeze({
+  levels: Object.freeze([]) as readonly Effort[],
+  gated: Object.freeze([]) as readonly Effort[],
+  defaultEffort: undefined,
+});
+
+/**
+ * `planTier: null` means the plan is not known yet (or the surface does not
+ * gate), so every stop is offered and the server's clamp still applies.
+ */
+export function effortLadderFor(
+  reasoning: ModelReasoning,
+  planTier: string | null | undefined,
+): EffortLadder {
+  const sendsEffort = Boolean(
+    reasoning.request?.effortPath || reasoning.request?.responsesEffortPath,
+  );
+  if (!reasoning.capable || reasoning.control === 'none' || !sendsEffort) {
+    return EMPTY_EFFORT_LADDER;
+  }
+  const supported = EFFORT_ORDER.filter((effort) =>
+    (reasoning.supportedEfforts ?? []).some((value) => value === effort),
+  );
+  if (supported.length === 0) return EMPTY_EFFORT_LADDER;
+  const split =
+    planTier === null
+      ? { allowed: supported, gated: [] as Effort[] }
+      : splitEffortsByEntitlement({ ...reasoning, supportedEfforts: supported }, planTier);
+  const levels = split.allowed;
+  const catalogDefault = isEffort(reasoning.defaultEffort) ? reasoning.defaultEffort : undefined;
+  const defaultEffort =
+    catalogDefault && levels.includes(catalogDefault)
+      ? catalogDefault
+      : (levels.find((effort) => effort !== 'none') ?? levels[0]);
+  return { levels, gated: split.gated, defaultEffort };
+}
+
+export function getEffortLadder(
+  modelId: string | null | undefined,
+  planTier: string | null | undefined,
+): EffortLadder {
+  return effortLadderFor(getModelReasoning(modelId), planTier);
+}
+
+/** The picked stop when the ladder offers it, otherwise the ladder's default. */
+export function resolveEffortOnLadder(
+  ladder: EffortLadder,
+  requested: unknown,
+): Effort | undefined {
+  return isEffort(requested) && ladder.levels.includes(requested)
+    ? requested
+    : ladder.defaultEffort;
+}
+
+/** "Balanced, 2 of 5": the stop's name and place, locked stops counted. */
+export function describeEffortStop(ladder: EffortLadder, effort: Effort | undefined): string {
+  if (!effort) return '';
+  const stops = [...ladder.levels, ...ladder.gated];
+  const index = stops.indexOf(effort);
+  return index < 0
+    ? EFFORT_LABEL[effort]
+    : `${EFFORT_LABEL[effort]}, ${index + 1} of ${stops.length}`;
 }
 
 export interface ThinkingSendPolicy {
