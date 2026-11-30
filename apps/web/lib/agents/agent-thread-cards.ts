@@ -2,7 +2,11 @@ import 'server-only';
 
 import { createHash } from 'node:crypto';
 
-import { AgentThreadCardSchema, type AgentThreadCard } from '@agiworkforce/cloud-contracts';
+import {
+  AGENT_THREAD_CARD_METADATA_KEY,
+  AgentThreadCardSchema,
+  type AgentThreadCard,
+} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import {
@@ -13,7 +17,6 @@ import {
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { isAppError } from '@/lib/errors';
 import { getOrCreateAgentThread } from '@/lib/services/custom-agent-service';
-import { AGENT_THREAD_CARD_METADATA_KEY } from './agent-thread-card-metadata';
 
 export interface PostAgentThreadCardInput {
   agentId: string;

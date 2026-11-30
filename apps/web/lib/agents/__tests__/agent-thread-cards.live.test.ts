@@ -31,10 +31,10 @@ const BOB = `thread_card_bob_${SUFFIX}`;
 let service: DatabaseAdapter;
 type Agents = typeof import('@/lib/services/custom-agent-service');
 type Cards = typeof import('@/lib/agents/agent-thread-cards');
-type Metadata = typeof import('@/lib/agents/agent-thread-card-metadata');
+type Contracts = typeof import('@agiworkforce/cloud-contracts');
 let agents: Agents;
 let cards: Cards;
-let metadata: Metadata;
+let contracts: Contracts;
 let scopeAs: (userId: string) => DatabaseAdapter;
 
 beforeAll(async () => {
@@ -43,7 +43,7 @@ beforeAll(async () => {
   const scope = await import('@/lib/server/claimed-user-scope-db');
   agents = await import('@/lib/services/custom-agent-service');
   cards = await import('@/lib/agents/agent-thread-cards');
-  metadata = await import('@/lib/agents/agent-thread-card-metadata');
+  contracts = await import('@agiworkforce/cloud-contracts');
   scopeAs = (userId) => scope.createClaimedUserScopedDb(service, { userId, organizationId: null });
   await service.execute(
     `insert into public.profiles (id) values ($1), ($2) on conflict do nothing`,
@@ -88,7 +88,7 @@ async function rowsFor(conversationId: string) {
        from public.web_messages
       where conversation_id = $1 and metadata ? $2
       order by created_at, id`,
-    [conversationId, metadata.AGENT_THREAD_CARD_METADATA_KEY],
+    [conversationId, contracts.AGENT_THREAD_CARD_METADATA_KEY],
   );
 }
 
@@ -118,7 +118,7 @@ run('the thread-card writer', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.role).toBe('assistant');
     expect(rows[0]?.content).toContain('Weekly report');
-    expect(metadata.readAgentThreadCard(rows[0]?.metadata)).toEqual(resultCard(runId));
+    expect(contracts.readAgentThreadCard(rows[0]?.metadata)).toEqual(resultCard(runId));
   });
 
   it('leaves one card when several callers post the same run and kind at once', async () => {
