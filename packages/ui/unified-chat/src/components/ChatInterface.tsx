@@ -39,6 +39,7 @@ import { UsageWarningBanner } from './UsageWarningBanner';
 import { Disclaimer } from './Disclaimer';
 import { MessageList } from './MessageList';
 import { FollowUpQueue } from './FollowUpQueue';
+import type { AgentRedirect } from '../queue/followUps';
 import { TurnTodoPanel } from './TurnTodoPanel';
 import { InterruptedTurnNotice } from './InterruptedTurnNotice';
 import { AgentQuestionCard } from './AgentQuestionCard';
@@ -295,6 +296,8 @@ export interface ChatInterfaceProps {
    * page header and passes none of these.
    */
   conversationActions?: ConversationHeaderProps;
+  /** Set in an agent's thread: while its run is active a composer send steers that run. */
+  agentRedirect?: AgentRedirect;
   deriveMessageArtifacts?: DeriveMessageArtifacts;
   showProvenanceFooter?: boolean;
   /** The account preference "Show model name under responses"; off by default. */
@@ -350,6 +353,7 @@ export function ChatInterface({
   composerSlot,
   artifactMode = 'split',
   conversationActions,
+  agentRedirect,
   deriveMessageArtifacts,
   showProvenanceFooter = true,
   showModelName = false,
@@ -390,6 +394,7 @@ export function ChatInterface({
   } = useChat(runtime, {
     hostBridge,
     externalAddMessage: onAddMessage,
+    redirect: agentRedirect,
   });
 
   const canRegenerate = Boolean(runtime?.deleteMessages);
@@ -953,6 +958,7 @@ export function ChatInterface({
             onEdit={editFollowUp}
             onRemove={removeFollowUp}
             onSendNow={sendFollowUpNow}
+            redirect={agentRedirect}
           />
           {composerSlot !== undefined ? (
             composerSlot
