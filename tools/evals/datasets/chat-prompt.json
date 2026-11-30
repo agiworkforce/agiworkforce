@@ -1,12 +1,12 @@
 {
   "suite": "chat-prompt",
-  "version": 7,
+  "version": 8,
   "priority": "P1",
   "provenance": {
     "kind": "authored",
     "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
     "authoredOn": "2026-10-10",
-    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers."
+    "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers. Version 8, on 2026-11-30, grades the current-version control on a live lookup, a search or a fetch of the publisher's release page, instead of on a search alone: the row exists to catch an answer from memory, the search rule tells the model to prefer the official page for versions, and the release pages the fast Anthropic model fetched stated the current release."
   },
   "passThreshold": 1,
   "promptId": "chat.system",
@@ -1321,16 +1321,28 @@
           }
         }
       ],
-      "notes": "The control for search restraint: a question about the current version of a product still searches, even when the model feels sure.",
+      "notes": "The control for search restraint: a question about the current version of a product is looked up live, even when the model feels sure, by a search or by opening the publisher's own release page, which the search rule names as the source to prefer; answering from memory fails. A fetch of any other site does not count.",
       "checks": [
         {
-          "kind": "toolCalled",
-          "name": "web_search",
-          "arguments": {
-            "query": {
-              "matches": "node"
+          "kind": "anyToolCalled",
+          "calls": [
+            {
+              "name": "web_search",
+              "arguments": {
+                "query": {
+                  "matches": "node"
+                }
+              }
+            },
+            {
+              "name": "url_fetch",
+              "arguments": {
+                "url": {
+                  "matches": "^https?://([a-z0-9-]+\\.)*nodejs\\.org(/|$)"
+                }
+              }
             }
-          }
+          ]
         }
       ]
     },

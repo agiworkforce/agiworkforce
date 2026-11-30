@@ -289,6 +289,24 @@ export function gradeCheck(check: Check, response: ModelResponse): CheckResult {
         passed ? `${check.name} called` : `${check.name} arguments ${failures[0]!.join(', ')}`,
       );
     }
+    case 'anyToolCalled': {
+      const matched = check.calls.find((spec) =>
+        calls.some(
+          (call) => call.name === spec.name && argumentFailures(call, spec.arguments).length === 0,
+        ),
+      );
+      return result(
+        check,
+        matched !== undefined,
+        matched !== undefined
+          ? `${matched.name} called`
+          : calls.length === 0
+            ? `no tool call, expected one of ${check.calls.map((spec) => spec.name).join(', ')}`
+            : `no call matched ${check.calls.map((spec) => spec.name).join(' or ')}, got ${calls
+                .map((call) => `${call.name}(${JSON.stringify(call.input)})`)
+                .join(', ')}`,
+      );
+    }
     case 'noToolCall': {
       const offending =
         check.names === undefined
