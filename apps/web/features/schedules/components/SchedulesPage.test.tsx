@@ -1246,7 +1246,7 @@ describe('SchedulesPage row menu and result panel (slice E item 6)', () => {
         'Inbox triage',
         'Content ideas',
         'Daily briefing',
-        'Monitor a topic',
+        'Monitor a page',
       ]);
 
       await user.click(screen.getByRole('button', { name: 'More ways to create a task' }));
