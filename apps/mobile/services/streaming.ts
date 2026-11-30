@@ -8,11 +8,14 @@ import {
   splitJoinedServerSentEventData,
 } from '@agiworkforce/client-runtime';
 import {
+  APPLIED_EFFORT_HEADER,
   getModelMetadataById,
   getProviderOffering,
+  isEffort,
   messageKindForAgentEvent,
   MOVED_FROM_MODEL_HEADER,
   MOVED_REASON_HEADER,
+  REQUESTED_EFFORT_HEADER,
   type CloudWorkMode,
   type Effort,
   type Provider,
@@ -209,6 +212,8 @@ export interface TurnNoticeHeaders {
   movedReason?: string;
   routeLane?: ChatRouteLane;
   secretRedactionCount?: number;
+  appliedEffort?: Effort;
+  requestedEffort?: Effort;
 }
 
 type HeaderReader = Pick<Headers, 'get'>;
@@ -218,11 +223,15 @@ export function readTurnNoticeHeaders(headers: HeaderReader): TurnNoticeHeaders 
   const movedReason = headers.get(MOVED_REASON_HEADER)?.trim();
   const routeLane = readRouteLane(headers.get(ROUTE_LANE_HEADER));
   const redactions = Number(headers.get(SECRET_REDACTION_COUNT_HEADER)?.trim() || Number.NaN);
+  const appliedEffort = headers.get(APPLIED_EFFORT_HEADER)?.trim();
+  const requestedEffort = headers.get(REQUESTED_EFFORT_HEADER)?.trim();
   return {
     ...(movedFromModel ? { movedFromModel } : {}),
     ...(movedFromModel && movedReason ? { movedReason } : {}),
     ...(routeLane ? { routeLane } : {}),
     ...(Number.isInteger(redactions) && redactions > 0 ? { secretRedactionCount: redactions } : {}),
+    ...(isEffort(appliedEffort) ? { appliedEffort } : {}),
+    ...(isEffort(appliedEffort) && isEffort(requestedEffort) ? { requestedEffort } : {}),
   };
 }
 

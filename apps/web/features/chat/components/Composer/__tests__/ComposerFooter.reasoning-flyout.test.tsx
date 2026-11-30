@@ -364,7 +364,7 @@ import { ComposerFooter } from '../ComposerFooter';
 
 const effortTrigger = () => screen.getByRole('button', { name: /^Reasoning effort/ });
 const effortSlider = () => screen.getByRole('slider', { name: 'Reasoning effort' });
-const effortLevel = () => effortSlider().getAttribute('aria-valuetext');
+const effortLevel = () => effortSlider().getAttribute('aria-valuetext')?.split(',')[0];
 const moveEffort = (index: number) =>
   fireEvent.change(effortSlider(), { target: { value: String(index) } });
 
@@ -596,9 +596,7 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     render(<ComposerFooter />);
     expect(effortTrigger()).toHaveTextContent(EFFORT_LABEL.none);
     expect(effortLevel()).toBe(EFFORT_LABEL.none);
-    expect(screen.getByText(/Global default: Off/)).toHaveTextContent(
-      'Direct means no extra reasoning',
-    );
+    expect(screen.queryByText(/default/i)).not.toBeInTheDocument();
     expect(thinking).toEqual({ enabled: false, effort: 'high' });
   });
 
@@ -623,11 +621,8 @@ describe('ComposerFooter · reasoning/effort flyout', () => {
     moveEffort(4);
     expect(thinking.effort).toBe('medium');
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByText(
-        `${EFFORT_LABEL.high}, ${EFFORT_LABEL.xhigh}, ${EFFORT_LABEL.max} effort levels are not included in your plan.`,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Locked levels need a higher plan.')).toBeInTheDocument();
+    expect(effortSlider()).toHaveAttribute('aria-valuetext', `${EFFORT_LABEL.medium}, 3 of 6`);
 
     fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
     expect(onUpgradeRequest).toHaveBeenCalledTimes(2);

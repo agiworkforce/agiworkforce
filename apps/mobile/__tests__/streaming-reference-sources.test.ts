@@ -1,5 +1,7 @@
 import {
+  APPLIED_EFFORT_HEADER,
   MOVED_FROM_MODEL_HEADER,
+  REQUESTED_EFFORT_HEADER,
   MOVED_REASON_HEADER,
   PROJECT_FILE_CITATIONS_HEADER,
 } from '@agiworkforce/types';
@@ -181,6 +183,20 @@ describe('how the gateway says it answered', () => {
       routeLane: 'free',
       secretRedactionCount: 2,
     });
+  });
+
+  it('passes on the effort that ran and the picked one it ran below', () => {
+    const services = load();
+    expect(
+      services.readTurnNoticeHeaders(
+        headers({ [APPLIED_EFFORT_HEADER]: 'high', [REQUESTED_EFFORT_HEADER]: 'xhigh' }),
+      ),
+    ).toEqual({ appliedEffort: 'high', requestedEffort: 'xhigh' });
+    expect(
+      services.readTurnNoticeHeaders(
+        headers({ [APPLIED_EFFORT_HEADER]: 'unknown', [REQUESTED_EFFORT_HEADER]: 'xhigh' }),
+      ),
+    ).toEqual({});
   });
 
   it('ignores an unknown lane, an unreadable count and a reason without a move', async () => {

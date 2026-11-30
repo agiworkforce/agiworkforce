@@ -5,7 +5,9 @@ import * as Haptics from 'expo-haptics';
 import {
   EFFORT_DESCRIPTION,
   EFFORT_LABEL,
+  effortLadderFor,
   getModelReasoning,
+  isAlwaysOnReasoningModel,
   type Effort,
   type ModelReasoning,
 } from '@agiworkforce/types';
@@ -30,9 +32,8 @@ const STEP_DOT_SIZE = 8;
 const COVERED_DOT_OPACITY = 0.6;
 
 export function effortStepsFor(reasoning: ModelReasoning): Effort[] {
-  if (!reasoning.capable || reasoning.control !== 'effort_levels') return [];
-  const supported = new Set(reasoning.supportedEfforts ?? []);
-  return EFFORT_STEP_ORDER.filter((effort) => supported.has(effort));
+  if (reasoning.control !== 'effort_levels' && !isAlwaysOnReasoningModel(reasoning)) return [];
+  return [...effortLadderFor(reasoning, null).levels];
 }
 
 export function effortStepsForModel(modelId: string): Effort[] {
@@ -45,7 +46,7 @@ export function resolveEffortStep(
   reasoning: ModelReasoning,
 ): Effort | undefined {
   if (steps.includes(selected)) return selected;
-  const fallback = reasoning.defaultEffort as Effort | undefined;
+  const fallback = effortLadderFor(reasoning, null).defaultEffort;
   return fallback && steps.includes(fallback) ? fallback : steps[0];
 }
 
