@@ -43,6 +43,8 @@ interface RegistryRouteRecord {
   cacheClass?: string;
   commercialStatus: string;
   dataRetention: string;
+  /** A pinned gateway route's own sourced training posture, which outranks the gateway's. */
+  training?: { trainsOnInputs: string };
   pricing?: RegistryRoutePricing;
   discount?: RegistryRouteDiscount;
 }
@@ -309,7 +311,7 @@ export async function readRouteEconomics(
         license: model?.identity?.license ?? null,
         dataRetention: route.dataRetention,
         zeroDataRetention: governance?.zeroDataRetentionAvailability ?? null,
-        trainsOnInputs: governance?.trainsOnInputs ?? null,
+        trainsOnInputs: route.training?.trainsOnInputs ?? governance?.trainsOnInputs ?? null,
         residencyRegions: governance?.residencyRegions ?? null,
         governanceVerifiedOn: governance?.verifiedOn ?? null,
         free: toFreePool(decisionsByRoute.get(routeId)),
