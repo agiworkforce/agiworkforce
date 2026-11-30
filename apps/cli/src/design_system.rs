@@ -411,17 +411,10 @@ impl Effort {
         Effort::Max,
     ];
 
-    /// Mirrors `DEVELOPER_REASONING_EFFORT_LABELS` in the local runtime contract.
+    /// A level is shown by the value the model's API spells, as every chat surface does;
+    /// mirrors `EFFORT_LABEL` in the shared design-system contract.
     pub fn label(self) -> &'static str {
-        match self {
-            Effort::None => "None",
-            Effort::Minimal => "Minimal",
-            Effort::Low => "Low",
-            Effort::Medium => "Medium",
-            Effort::High => "High",
-            Effort::Xhigh => "xHigh",
-            Effort::Max => "Max",
-        }
+        self.wire_value()
     }
 
     /// The shared ladder spelling: the wire value, the catalog level and the
@@ -602,15 +595,27 @@ mod tests {
 
     #[test]
     fn effort_labels_match_ts() {
+        // The shared ladder: every level by the value its API spells, lowest first.
         let contract =
-            include_str!("../../../packages/contracts/local-runtime/src/developer-session.ts");
+            include_str!("../../../packages/contracts/types/src/design-system/effort.ts");
+        let ladder = contract
+            .split("EFFORT_VALUES: readonly Effort[] = Object.freeze([")
+            .nth(1)
+            .and_then(|rest| rest.split("]);").next())
+            .expect("the shared contract declares EFFORT_VALUES");
+        let shared: Vec<&str> = ladder
+            .split('\'')
+            .enumerate()
+            .filter(|(index, _)| index % 2 == 1)
+            .map(|(_, value)| value)
+            .collect();
+        let local: Vec<&str> = Effort::ALL.iter().map(|effort| effort.label()).collect();
+        assert_eq!(
+            local, shared,
+            "the CLI labels each level as the shared ladder does"
+        );
         for &effort in Effort::ALL {
-            assert!(
-                contract.contains(&format!("{}: '{}'", effort.wire_value(), effort.label())),
-                "{} is labelled {} in the TS contract",
-                effort.wire_value(),
-                effort.label()
-            );
+            assert_eq!(effort.label(), effort.wire_value());
         }
     }
 
