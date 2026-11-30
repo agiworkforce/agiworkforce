@@ -842,3 +842,23 @@ describe('the training row on /pricing', () => {
     expect(copy['compareTrainingProviderNote']?.length ?? 0).toBeGreaterThan(20);
   });
 });
+
+describe('what /security says a customer-managed key protects', () => {
+  it('names the one column the customer key seals, and nothing wider', () => {
+    const reseal = read('lib/crypto/connector-secret-reseal.ts');
+    const stores = reseal.slice(
+      reseal.indexOf('export const WORKSPACE_SEALED_STORES'),
+      reseal.indexOf('];', reseal.indexOf('export const WORKSPACE_SEALED_STORES')),
+    );
+    expect(stores.match(/table: '/gu)).toHaveLength(1);
+    expect(stores).toContain("column: 'secret_ciphertext'");
+    expect(read('lib/services/audit-streaming-service.ts')).toContain('organizationKeyRing(');
+
+    const page = prose('app/security/page.tsx');
+    expect(page).not.toMatch(/unreadable to us/iu);
+    expect(page).toContain(
+      'Today that key seals one thing: the signing secret for the workspace’s audit stream to its SIEM.',
+    );
+    expect(page).toContain('Chats, files and other stored data are not under that key.');
+  });
+});
