@@ -411,6 +411,9 @@ const memoryExportSchema = z.object({
   category: z.string().nullable(),
   source: z.string().nullable(),
   is_deleted: z.boolean(),
+  // Which agent a memory belongs to; null is account memory.
+  agent_id: z.string().nullable().default(null),
+  agent_name: z.string().nullable().default(null),
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -2974,10 +2977,13 @@ async function collectUserData(
   const memories = await queryExportRowsAcrossWorkspaces({
     scopedDbFor,
     workspaces,
-    sql: `select id, content, category, source, is_deleted, created_at, updated_at
-          from user_memories
-          where user_id = $1
-          order by created_at asc`,
+    sql: `select m.id, m.content, m.category, m.source, m.is_deleted,
+                 m.agent_id::text as agent_id, a.name as agent_name,
+                 m.created_at, m.updated_at
+          from user_memories m
+          left join user_agents a on a.id = m.agent_id
+          where m.user_id = $1
+          order by m.created_at asc`,
     values: [user.id],
     schema: memoryExportSchema,
     section: 'memories',

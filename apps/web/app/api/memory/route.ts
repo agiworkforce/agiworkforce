@@ -73,6 +73,7 @@ async function handleGetMemories(request: NextRequest) {
         and c.deleted_at is null
         and coalesce(c.is_temporary, false) = false
        where m.user_id = $1 and ${activeMemoryPredicate('m.')}
+         and m.agent_id is null
          and ${workspaceMemoryPredicate(4, 'm.')}
        order by m.pinned desc, m.updated_at desc, m.id desc
        limit $2 offset $3`,
@@ -215,6 +216,7 @@ async function handleDeleteAllMemories(request: NextRequest) {
       `update user_memories
           set ${DELETED_MEMORY_ASSIGNMENTS}
         where user_id = $1 and is_deleted = false
+          and agent_id is null
           and ${workspaceMemoryPredicate(2)}`,
       [userId, organizationId ?? null],
     );
