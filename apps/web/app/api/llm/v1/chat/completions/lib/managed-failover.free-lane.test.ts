@@ -7,6 +7,7 @@ import {
   type RoutingRuntimeState,
 } from '@agiworkforce/routing';
 type ScanModule0 = typeof import('./request-processor');
+type AggregatorRoutingModule = typeof import('@/lib/services/aggregator-routing');
 
 // These fixtures rotate synthetic candidates the registry cannot name. The hop
 // admission rules are covered on registry routes by
@@ -36,7 +37,8 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   listAvailableManagedProviderIds: () => new Set<string>(),
 }));
 
-vi.mock('@/lib/services/aggregator-routing', () => ({
+vi.mock('@/lib/services/aggregator-routing', async (importOriginal) => ({
+  ...(await importOriginal<AggregatorRoutingModule>()),
   dispatchProviderForRoute: vi.fn(),
   registryTransportForDispatchProvider: (provider: string) => provider,
   openRouterSlugFor: vi.fn(),
