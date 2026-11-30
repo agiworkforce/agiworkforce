@@ -68,7 +68,11 @@ export const COGS_ADJUSTMENT_KINDS = [
 
 export const COGS_ADJUSTMENT_ATTRIBUTION_KINDS = ['subscription', 'top_up'] as const;
 
-export const COGS_TASK_OUTCOMES = ['delivered', 'undelivered'] as const;
+/**
+ * `stopped`: the user stopped the task and what it consumed was charged. It is
+ * neither delivered work nor cost AGI absorbed (`undelivered`).
+ */
+export const COGS_TASK_OUTCOMES = ['delivered', 'undelivered', 'stopped'] as const;
 
 export type CogsCapability = (typeof COGS_CAPABILITIES)[number];
 export type CogsUnitBasis = (typeof COGS_UNIT_BASES)[number];
@@ -1307,6 +1311,9 @@ export interface TaskEconomics {
   undeliveredEvents: number;
   undeliveredCostCents: number;
   unattributedCostCents: number;
+  /** Tasks the user stopped, charged for what they consumed; not delivered work. */
+  stoppedTasks: number;
+  stoppedCostCents: number;
 }
 
 interface TaskEconomicsRow {
@@ -1317,6 +1324,8 @@ interface TaskEconomicsRow {
   undelivered_events: number | string | null;
   undelivered_cost_cents: number | string | null;
   unattributed_cost_cents: number | string | null;
+  stopped_tasks?: number | string | null;
+  stopped_cost_cents?: number | string | null;
 }
 
 export async function summarizeTaskEconomics(
@@ -1341,6 +1350,8 @@ export async function summarizeTaskEconomics(
     undeliveredEvents: numberFrom(row?.undelivered_events),
     undeliveredCostCents: numberFrom(row?.undelivered_cost_cents),
     unattributedCostCents: numberFrom(row?.unattributed_cost_cents),
+    stoppedTasks: numberFrom(row?.stopped_tasks),
+    stoppedCostCents: numberFrom(row?.stopped_cost_cents),
   };
 }
 

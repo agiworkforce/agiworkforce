@@ -529,7 +529,10 @@ export interface FinalizeObservedManagedUsageInput {
   model: string;
   usage: ObservedProviderUsage;
   reason: string;
+  /** Any end short of completion, a failure included: with no observed usage the hold is released. */
   cancelled?: boolean;
+  /** The user stopped the turn; its charged cost is recorded as stopped, not delivered. */
+  stopped?: boolean;
   cpst?: CpstUsageFields;
   attempt?: GenerationAttempt | null;
 }
@@ -587,6 +590,7 @@ export function finalizeObservedManagedUsage(
   return finalizeManagedUsageRequest({
     ...input.reservation,
     ...(input.attempt !== undefined ? { attempt: input.attempt } : {}),
+    ...(input.stopped === true ? { stopped: true } : {}),
     outcome: 'completed',
     actualCostMicrousd,
     providerCostMicrousd,

@@ -1391,6 +1391,8 @@ export async function finalizeManagedUsageRequest(
      */
     absorbedProviderCostMicrousd?: number;
     absorbedReason?: string;
+    /** The user stopped the turn: what it consumed is charged, and its cost row says stopped, not delivered. */
+    stopped?: boolean;
   },
 ): Promise<ManagedUsageFinalization> {
   const billedMicrousd =
@@ -1474,7 +1476,9 @@ export async function finalizeManagedUsageRequest(
   // attempt cost from what repeating it cost.
   const settledTaskOutcome =
     requestStatus === 'completed'
-      ? 'delivered'
+      ? input.stopped === true
+        ? 'stopped'
+        : 'delivered'
       : requestStatus === 'outcome_unknown'
         ? 'undelivered'
         : null;
