@@ -40,7 +40,7 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
   premium regional route or dedicated infrastructure is added without a real requirement, and a
   cost an enterprise customer's requirements create is charged to that customer's agreement, not
   spread over other users. Adding a provider must never let a route cost more than the customer is
-  charged for it.
+  charged for it. Not built yet: CAP-104 and CAP-105.
 - **D-2026-11-30-05 Enterprise restrictions are separate dimensions (2026-11-29).** Model
   developer, inference operator, gateway, processing location and storage location are separate
   restrictions, configurable at organization, workspace, group or user level within permission
@@ -167,6 +167,46 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
   taking over for passwords, payments and CAPTCHA, and a provisional name until the founder picks
   one for the product names registry. The spec is `docs/specs/cloud-computer-agent/README.md`; its
   open calls are in `audit/decisions/founder-actions.md`.
+
+## Spending safety and product scope (2026-11-28)
+
+- **D-2026-11-30-25 Every expensive operation is authorized, bounded and settled.** Each managed
+  operation that can cost AGI money has an authorization, a reservation, a budget, a time limit,
+  cancellation and settlement; when authorization cannot be established it stops rather than
+  spends. What the customer was charged and what AGI paid are recorded separately. A customer is
+  never charged twice because a provider failed or AGI retried, and those costs are still recorded,
+  monitored and capped. Usage counts the same across the six apps, and switching app, device,
+  provider or execution environment never escapes a limit. No migration or change that removes a
+  spending protection is deployed. Owner: `D-2026-11-28-10` and the managed usage ledger.
+- **D-2026-11-30-26 Enterprise is never financially unlimited.** Every organization has an
+  enforceable spending ceiling or an explicitly authorized overage arrangement; the organization
+  spending gate fails closed, and an unpaid or invoiced organization cannot run up unrestricted
+  provider costs.
+- **D-2026-11-30-27 Reuse before buying data APIs.** Rich answers reuse the existing search, maps,
+  charts, weather, documents, code execution and cards first, and finish the renderers that need no
+  paid API (calculators, timers, converters, charts, diagrams, tables, writing blocks, connector
+  cards, audio). Google Places content is shown and kept only as its terms allow; no hosted
+  non-commercial weather plan serves production; market data is not displayed publicly without
+  display and redistribution rights; live scores, prices, ratings and availability are never
+  invented. No paid data API, mapping subscription or self-hosted geocoder is added for
+  feature-count parity or without the founder's approval. Vendor facts:
+  `docs/research/data-providers-2026-11-28.md`.
+- **D-2026-11-30-28 Local and BYOK.** Genuinely local functionality that costs AGI nothing is never
+  charged for, and works without unnecessary cloud dependencies; cloud services a local or BYOK
+  user does use (sign-in, sync, storage, connectors, cloud execution) have clear limits and
+  entitlements.
+- **D-2026-11-30-29 Compare like with like, and keep quality.** AGI is compared with ChatGPT or
+  Claude on the same model, prompt, effort, context and tools, and each difference is traced to
+  its cause (prompts, configuration, reasoning budget, context, tools, search, rendering, streaming,
+  routing, memory, orchestration or a missing feature); first-party-only capabilities are documented
+  rather than imitated. Answers are judged on completeness, correctness, relevance, usefulness,
+  visual quality, latency and cost together; responses are not lengthened or decorated to win a
+  comparison, and quality is not cut only to save money. A costlier prompt must earn its cost.
+- **D-2026-11-30-30 Approval boundaries.** No new paid service, paid infrastructure, price change or
+  open checkout without the founder's approval; allowance, price, entitlement and vendor proposals
+  come separately for approval. An internal founder view of spend and revenue reconciles recorded
+  costs with provider invoices, and never presents repository estimates or local test traffic as
+  production figures.
 
 ## What this supersedes
 
