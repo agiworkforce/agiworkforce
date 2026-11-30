@@ -35,6 +35,7 @@ import {
   type ResearchTurnRecord,
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { buildResearchRunOptions } from '@/app/api/llm/v1/chat/completions/lib/research-run-options';
+import { bookSupersededWorkflowSpend } from '@/lib/workflows/superseded-workflow-spend';
 import {
   createTurnTiming,
   markTurnTiming,
@@ -1022,8 +1023,18 @@ async function runCloudAgentWorkflowInvocation(
   }
 
   // Nothing is settled: the turn's reservation belongs to the request-scoped
-  // execution that replaced this one, and it finalizes the turn.
-  if (superseded) return { kind: 'superseded' };
+  // execution that replaced this one, and it finalizes the turn. What this run
+  // already spent is booked as absorbed against that reservation.
+  if (superseded) {
+    await bookSupersededWorkflowSpend(
+      db,
+      managedUsageDb,
+      { userId: input.userId, runId: input.runId, billing: input.billing },
+      { provider: serving.provider, model: serving.chatRequest.model },
+      workflowRunId,
+    );
+    return { kind: 'superseded' };
+  }
   if (nextInput) return { kind: 'continue', input: nextInput };
 
   const outcome: WorkflowTerminalOutcome = pauseCheckpointSaved
