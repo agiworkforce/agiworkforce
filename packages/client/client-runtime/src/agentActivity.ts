@@ -396,6 +396,19 @@ const SEARCH_ALLOWANCE_EXHAUSTED_PATTERN =
 const SEARCH_CREDITS_EXHAUSTED_PATTERN =
   /^Web search is unavailable on this account right now: this search is charged and the account has no credits left for it\./;
 
+/**
+ * The result the tool loop returns, without an error, for a search the turn's
+ * budget refused (webSearchBudgetExhaustedMessage in apps/web/lib/web-search).
+ * The call never ran, so its step must not read "Searched the web".
+ */
+const SEARCH_BUDGET_REACHED_PATTERN = /^Search budget reached: this turn has already run its \d+ allowed web searches\./;
+const SEARCH_BUDGET_SKIPPED_SUMMARY = 'Skipped, search limit reached';
+
+function refusedSearchSummary(name: string, output: unknown): string | undefined {
+  if (name !== 'web_search' || typeof output !== 'string') return undefined;
+  return SEARCH_BUDGET_REACHED_PATTERN.test(output.trim()) ? SEARCH_BUDGET_SKIPPED_SUMMARY : undefined;
+}
+
 const SEARCH_NOT_NEEDED_PATTERN = /^This request can be answered from the conversation\./;
 const SEARCH_NOT_NEEDED_NOTICE = 'Web search was not needed for this request.';
 
@@ -731,7 +744,9 @@ function applyAgentEvent(
             : ((entry.category === 'skill'
                 ? (completedSkillLoadSummary(entry.summary) ??
                   skillLoadActivitySummary(entry.input, 'completed'))
-                : undefined) ?? entry.summary),
+                : undefined) ??
+              refusedSearchSummary(event.name, event.output) ??
+              entry.summary),
           unavailable,
           ...(event.isError ? { error: rawFailure ?? 'Tool execution failed' } : {}),
           elapsedMs: event.elapsedMs ?? Math.max(0, envelope.emittedAtMs - entry.startedAtMs),

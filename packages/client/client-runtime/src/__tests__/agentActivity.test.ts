@@ -1142,3 +1142,48 @@ describe('generation progress phases', () => {
     expect(generation[0]).toMatchObject({ summary: 'Writing response', startedAtMs: 11_000 });
   });
 });
+
+describe('a web search step the turn budget refused', () => {
+  const BUDGET_REFUSAL =
+    'Search budget reached: this turn has already run its 8 allowed web searches. ' +
+    'No further searches will run. Answer now using the results you already have, ' +
+    'and say plainly which parts you could not confirm.';
+
+  function searchStep(output: string) {
+    let state = applyAgentActivityEvent(
+      undefined,
+      envelope(1, {
+        type: 'tool-execution-start',
+        toolCallId: 'search-9',
+        name: 'web_search',
+        category: 'web-search',
+        summary: 'Searching the web',
+        input: { query: 'ninth query' },
+      }),
+    );
+    state = applyAgentActivityEvent(
+      state,
+      envelope(2, {
+        type: 'tool-execution-end',
+        toolCallId: 'search-9',
+        name: 'web_search',
+        output,
+        isError: false,
+      }),
+    );
+    return state.entries[0];
+  }
+
+  it('says it was skipped because of the search limit, on one line, instead of Searched the web', () => {
+    const entry = searchStep(BUDGET_REFUSAL);
+
+    expect(entry).toMatchObject({ kind: 'tool', status: 'completed' });
+    expect(isToolEntry(entry) ? entry.summary : undefined).toBe('Skipped, search limit reached');
+  });
+
+  it('keeps the start summary for a search that ran', () => {
+    const entry = searchStep('3 results');
+
+    expect(isToolEntry(entry) ? entry.summary : undefined).toBe('Searching the web');
+  });
+});
