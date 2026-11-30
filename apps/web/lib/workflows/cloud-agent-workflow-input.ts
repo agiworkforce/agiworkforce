@@ -20,7 +20,9 @@ import type {
   ToolApprovalDecision,
 } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import {
+  isEffort,
   isResearchStep,
+  type Effort,
   type PromptCachePrivacyClass,
   type PromptCacheScope,
   type ResearchStep,
@@ -68,6 +70,7 @@ const MessageSchema = z
     multimodal_content: z.array(z.unknown()).optional(),
     tool_calls: z.array(z.unknown()).optional(),
     tool_call_id: z.string().optional(),
+    effort: z.custom<Effort>((value) => isEffort(value)).optional(),
     __canonicalThinking: z.array(z.unknown()).optional(),
     __retainedToolResultReference: z.string().uuid().optional(),
     name: z.literal(MANAGED_TOOL_INVENTORY_MESSAGE_NAME).optional(),
@@ -102,6 +105,13 @@ const PromptCacheScopeSchema = z
     privacyClass: z.enum(PROMPT_CACHE_PRIVACY_CLASSES).optional(),
     promptVersion: z.string().nullable().optional(),
     reuse: z.enum(['conversation', 'single_use']).optional(),
+    recentSessions: z
+      .object({
+        personal: z.number().int().nonnegative().optional(),
+        shared: z.number().int().nonnegative().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 const promptCacheScopeSchemaCoversScope: SameKeys<

@@ -53,7 +53,7 @@ export interface PromptCacheScope {
 /**
  * The two lifetimes a provider writes, in minutes, as its prompt caching page
  * documents them: Anthropic's 5-minute default and 1-hour `ttl`, OpenAI's
- * 30-minute default and 12-hour `ttl` (Responses, GPT-5.6 and later).
+ * 30-minute default and 12-hour `ttl` (Responses API, newer models only).
  */
 export const PROMPT_CACHE_LIFETIMES = {
   anthropic: { shortMinutes: 5, longMinutes: 60 },
