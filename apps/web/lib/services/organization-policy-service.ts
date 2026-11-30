@@ -21,6 +21,9 @@ import {
   type WorkspaceControls,
   type WorkspaceControlsLayer,
   type WorkspaceFeature,
+  INFERENCE_ALLOW_KEYS,
+  INFERENCE_BLOCK_KEYS,
+  type InferenceRouteRestrictions,
 } from '@agiworkforce/types';
 import { invalidateIpAllowListCache } from '@/lib/services/organization-ip-allow-list-cache';
 
@@ -209,6 +212,39 @@ export function withWorkspaceCodeControls(
   return { ...(metadata ?? {}), [WORKSPACE_CODE_CONTROLS_METADATA_KEY]: controls };
 }
 
+function readIdList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return [
+    ...new Set(
+      value
+        .filter((entry): entry is string => typeof entry === 'string')
+        .map((entry) => entry.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ].sort();
+}
+
+/**
+ * The stored inference block. An allow-list survives as a list even when its
+ * entries are malformed and filtered away, because an empty list denies; an
+ * explicit `null` lifts it. Block lists keep their well-formed entries.
+ */
+export function parseInferenceRestrictions(value: unknown): InferenceRouteRestrictions | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const restrictions: InferenceRouteRestrictions = {};
+  for (const key of INFERENCE_ALLOW_KEYS) {
+    if (record[key] === null) restrictions[key] = null;
+    const ids = readIdList(record[key]);
+    if (ids !== undefined) restrictions[key] = ids;
+  }
+  for (const key of INFERENCE_BLOCK_KEYS) {
+    const ids = readIdList(record[key]);
+    if (ids?.length) restrictions[key] = ids;
+  }
+  return Object.keys(restrictions).length > 0 ? restrictions : null;
+}
+
 export function parseWorkspaceControlsLayer(value: unknown): WorkspaceControlsLayer {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const record = value as Record<string, unknown>;
@@ -254,6 +290,9 @@ export function parseWorkspaceControlsLayer(value: unknown): WorkspaceControlsLa
     layer.code = parseWorkspaceCodeControlsLayer(code);
   }
 
+  const inference = parseInferenceRestrictions(record['inference']);
+  if (inference) layer.inference = inference;
+
   return layer;
 }
 
@@ -266,6 +305,7 @@ export function readWorkspaceControls(metadata: Record<string, unknown> | null):
     allowedCountries: layer.allowedCountries ?? [],
     countryRestrictionActive: isWorkspaceCountryRestrictionActive(layer),
     allowedSurfaces: layer.allowedSurfaces ?? null,
+    ...(layer.inference ? { inference: layer.inference } : {}),
   };
 }
 
@@ -633,6 +673,42 @@ function controlsImpacts(from: unknown, to: unknown): PolicyChangeImpact[] {
     });
   }
 
+  impacts.push(...inferenceImpacts(before['inference'], after['inference']));
+
+  return impacts;
+}
+
+// An allow-list lifted (null) widens and one set narrows; a block list grows
+// to narrow. Each dimension is reported on its own, never as one "provider" rule.
+function inferenceImpacts(from: unknown, to: unknown): PolicyChangeImpact[] {
+  const before = (from ?? {}) as Record<string, unknown>;
+  const after = (to ?? {}) as Record<string, unknown>;
+  const impacts: PolicyChangeImpact[] = [];
+  for (const key of INFERENCE_ALLOW_KEYS) {
+    const was = Array.isArray(before[key]) ? before[key] : null;
+    const now = Array.isArray(after[key]) ? after[key] : null;
+    if (JSON.stringify(was) === JSON.stringify(now)) continue;
+    impacts.push({
+      key: `controls.inference.${key}`,
+      from: was,
+      to: now,
+      direction:
+        now === null ? 'widens' : was === null ? 'narrows' : listDirection(was, now, false),
+    });
+  }
+  for (const key of INFERENCE_BLOCK_KEYS) {
+    const was = Array.isArray(before[key]) ? before[key] : [];
+    const now = Array.isArray(after[key]) ? after[key] : [];
+    if (JSON.stringify(was) === JSON.stringify(now)) continue;
+    const direction = listDirection(was, now, false);
+    impacts.push({
+      key: `controls.inference.${key}`,
+      from: was,
+      to: now,
+      direction:
+        direction === 'widens' ? 'narrows' : direction === 'narrows' ? 'widens' : direction,
+    });
+  }
   return impacts;
 }
 

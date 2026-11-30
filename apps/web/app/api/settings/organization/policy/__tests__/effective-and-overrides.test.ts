@@ -160,6 +160,28 @@ describe('GET /api/settings/organization/policy/effective', () => {
     expect(response.headers.get('etag')).toBe(CURRENT_ETAG);
   });
 
+  it('never sends a member the inference block or its locations', async () => {
+    const resolved = await mocks.effective();
+    mocks.effective.mockResolvedValueOnce({
+      ...resolved,
+      controls: {
+        ...resolved.controls,
+        inference: { processingLocations: ['eu'], blockedOperators: ['baseten'] },
+        blockingRules: [
+          { control: 'inference', scope: 'workspace', inferenceControl: 'processingLocations' },
+          { control: 'feature', scope: 'workspace', feature: 'code' },
+        ],
+      },
+    });
+    const body = await (await getEffective(effectiveRequest())).json();
+
+    expect(body.controls).not.toHaveProperty('inference');
+    expect(JSON.stringify(body)).not.toContain('processingLocations');
+    expect(body.controls.blockingRules).toEqual([
+      { control: 'feature', scope: 'workspace', feature: 'code' },
+    ]);
+  });
+
   it('answers 304 when the client already holds this revision', async () => {
     const response = await getEffective(effectiveRequest(CURRENT_ETAG));
     expect(response.status).toBe(304);
@@ -286,6 +308,40 @@ describe('PUT /api/settings/organization/policy/overrides', () => {
         subjectType: 'user',
         subjectId: 'user-2',
         layer: { code: { notAControl: false } },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
+  it('stores an inference restriction narrowed for one group, named by registry ids', async () => {
+    mocks.permissions = new Set(['policy.manage']);
+    mocks.upsert.mockImplementation(async (_db, input) => ({ id: 'o-2', ...input }));
+    const response = await putOverride(
+      overrideRequest({
+        subjectType: 'group',
+        subjectId: 'grp-1',
+        layer: { inference: { blockedOperators: ['Baseten'], allowedGateways: [] } },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        layer: { inference: { blockedOperators: ['baseten'], allowedGateways: [] } },
+      }),
+    );
+  });
+
+  it('refuses an inference restriction naming an id no route carries', async () => {
+    mocks.permissions = new Set(['policy.manage']);
+    const response = await putOverride(
+      overrideRequest({
+        subjectType: 'group',
+        subjectId: 'grp-1',
+        layer: { inference: { blockedOperators: ['not-a-real-operator'] } },
       }),
     );
 

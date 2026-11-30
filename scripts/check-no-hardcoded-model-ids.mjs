@@ -73,6 +73,9 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   // assert something weaker than the pin or the exemption the test exists to hold.
   'packages/ai/model-registry/tests/route-dimensions.test.mjs',
   'apps/web/app/__tests__/published-safety-claims.test.ts',
+  // Same generator, cross-language: every route's answer under named workspace
+  // route policies, replayed by the crate's route_access_conformance.rs.
+  'packages/ai/routing/src/__tests__/fixtures/route-access-conformance.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.rs',
   'crates/agiworkforce-protocol/src/generated/model_registry.json',

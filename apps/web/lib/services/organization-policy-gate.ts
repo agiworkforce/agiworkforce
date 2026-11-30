@@ -9,6 +9,7 @@ import {
   type AdminPolicy,
   type EffectiveWorkspaceCodeControls,
   type EffectiveWorkspacePolicy,
+  type InferenceRouteRestrictions,
   type SecretHandlingMode,
 } from '@agiworkforce/types';
 import { createError, isAppError } from '@/lib/errors';
@@ -377,6 +378,22 @@ async function readMemberControls(
       ),
     },
   };
+}
+
+/**
+ * The inference block that binds one member of one organisation: the
+ * organisation's own restrictions narrowed by every override that applies to
+ * them (role, group, project, device, person). Throws when unreadable, so a
+ * caller refuses rather than routes around a restriction it could not read.
+ */
+export async function readMemberInferenceRestrictions(
+  db: DatabaseAdapter,
+  organizationId: string,
+  userId: string,
+): Promise<InferenceRouteRestrictions | null> {
+  return (
+    (await readMemberControls(db, organizationId, userId))?.effective.controls.inference ?? null
+  );
 }
 
 export interface MemberPolicyDiagnosis {

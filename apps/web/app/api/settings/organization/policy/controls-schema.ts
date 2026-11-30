@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { routeRestrictionVocabulary, type RouteRestrictionVocabulary } from '@agiworkforce/routing';
 import {
   WORKSPACE_CODE_TOGGLE_KEYS,
   WORKSPACE_FEATURES,
@@ -32,6 +33,46 @@ const CodeHostSchema = z
     'Use a hostname such as example.com or *.example.com',
   );
 
+const MAX_INFERENCE_IDS = 200;
+
+function registryIdList(
+  pick: (vocabulary: RouteRestrictionVocabulary) => ReadonlySet<string>,
+  label: string,
+) {
+  return z
+    .array(z.string().trim().toLowerCase().min(1).max(100))
+    .max(MAX_INFERENCE_IDS)
+    .superRefine((ids, context) => {
+      const known = pick(routeRestrictionVocabulary());
+      for (const id of ids) {
+        if (!known.has(id)) {
+          context.addIssue({ code: 'custom', message: `"${id}" is not a known ${label}` });
+        }
+      }
+    });
+}
+
+/**
+ * The inference block: separate developer, operator, gateway, processing and
+ * storage dimensions. An allow-list is `null` to lift it and a list to set it
+ * (`[]` allows nothing; for gateways, direct connections only). Every id must
+ * be one the registry's routes carry, so a block can never silently match
+ * nothing.
+ */
+export const InferenceControlsPatchSchema = z
+  .object({
+    allowedDevelopers: registryIdList((v) => v.developers, 'model developer').nullable(),
+    blockedDevelopers: registryIdList((v) => v.developers, 'model developer'),
+    allowedOperators: registryIdList((v) => v.operators, 'inference provider').nullable(),
+    blockedOperators: registryIdList((v) => v.operators, 'inference provider'),
+    allowedGateways: registryIdList((v) => v.gateways, 'gateway').nullable(),
+    blockedGateways: registryIdList((v) => v.gateways, 'gateway'),
+    processingLocations: registryIdList((v) => v.locations, 'location').nullable(),
+    storageLocations: registryIdList((v) => v.locations, 'location').nullable(),
+  })
+  .partial()
+  .strict();
+
 export const CodeControlsPatchSchema = z
   .object(
     Object.fromEntries(WORKSPACE_CODE_TOGGLE_KEYS.map((key) => [key, z.boolean()])) as Record<
@@ -60,6 +101,7 @@ export const ControlsPatchSchema = z
       .min(1)
       .max(6)
       .nullable(),
+    inference: InferenceControlsPatchSchema.nullable(),
   })
   .partial()
   .strict();

@@ -64,6 +64,9 @@ export {
   canaryRoutingEnabled,
   developerJurisdictionAllowed,
   explainRouteAdmission,
+  routeAccessRefusalFor,
+  routeRestrictionVocabulary,
+  routeDimensionsOf,
   listProfileModelOrder,
   modelDeveloperJurisdiction,
   modelsPastDeprecationDate,
@@ -271,6 +274,7 @@ export type {
   SelectedAutoRoute,
   ShadowMirror,
   SwitchedOffSubjects,
+  RouteRestrictionVocabulary,
   UnavailableAutoRoute,
 } from './auto';
 export {
@@ -283,14 +287,22 @@ export { tokenizerDriftFactor } from './pricing';
 export {
   canonicalProvider,
   evaluateModelAccess,
+  evaluateRouteAccess,
+  inferenceRestrictsAnything,
   MODEL_POLICY_UNAVAILABLE,
   policyRestrictsAnything,
+  squashRegistryId,
 } from './model-policy';
 export type {
+  InferenceRouteRestrictions,
   ModelAccessAsk,
   ModelAccessCode,
   ModelAccessDecision,
   ModelAccessPolicy,
+  RouteAccessAsk,
+  RouteAccessDimension,
+  RouteAccessPolicy,
+  RouteDimensions,
 } from './model-policy';
 export { assessModelSwitchCache, priorTurnsHoldCache } from './model-switch-cache';
 export type { ModelSwitchCacheAssessment, ModelSwitchCacheInput } from './model-switch-cache';

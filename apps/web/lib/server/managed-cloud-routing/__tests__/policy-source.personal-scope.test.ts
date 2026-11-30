@@ -8,11 +8,15 @@ vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
   resolveEffectiveSubscription: entitlement.subscription,
 }));
 
+// The member's inference layers are read on the service connection; this fake
+// answers it too, with no organisation policy row.
+vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => db }));
+
 const { productionPolicySource } = await import('../policy-source');
 
 const FUNDING_ORG = '22222222-2222-4222-8222-222222222222';
-const queries: unknown[][] = [];
-const db = {
+const queries: unknown[][] = vi.hoisted(() => []);
+const db = vi.hoisted(() => ({
   query: async (sql: string, params: unknown[]) => {
     queries.push([sql, params]);
     return sql.includes('organization_model_policies')
@@ -29,7 +33,7 @@ const db = {
         ]
       : [];
   },
-} as unknown as DatabaseAdapter;
+})) as unknown as DatabaseAdapter;
 const PERSONAL = { db, userId: 'user-1', organizationId: null, conversationId: null };
 
 beforeEach(() => {

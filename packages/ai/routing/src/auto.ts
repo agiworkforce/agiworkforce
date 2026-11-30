@@ -14,7 +14,12 @@ import {
   type EffectiveCapabilityDocument,
 } from '@agiworkforce/types';
 import { effectiveModelPricing } from './pricing';
-import { evaluateModelAccess, type ModelAccessPolicy } from './model-policy';
+import {
+  evaluateRouteAccess,
+  type ModelAccessDecision,
+  type RouteAccessPolicy,
+  type RouteDimensions,
+} from './model-policy';
 import {
   effectiveRouteHealth,
   type RouteHealthSnapshot,
@@ -132,6 +137,12 @@ interface RegistryRoute {
   pricing: RegistryRoutePricing;
   upstreamPin?: RouteUpstreamPinView;
   qualification?: RouteQualification;
+  developer?: string | null;
+  operator?: string | null;
+  gateway?: string | null;
+  downstream?: RouteDimensions['downstream'];
+  processingLocations?: readonly string[] | null;
+  storageLocations?: readonly string[] | null;
 }
 
 interface RegistryHarnessFeature {
@@ -217,6 +228,10 @@ export interface SwitchedOffSubjects {
   modelKeys: ReadonlySet<string>;
   providers: ReadonlySet<string>;
   routeIds: ReadonlySet<string>;
+  /** Mandatory restrictions by route dimension: the route's developer, any operator it reaches, its gateway. */
+  developers?: ReadonlySet<string>;
+  operators?: ReadonlySet<string>;
+  gateways?: ReadonlySet<string>;
 }
 
 export interface AutoRoutingRequest {
@@ -398,7 +413,7 @@ export interface AutoRoutingRequest {
    * with no policy, personal scope, or a policy read that deliberately failed
    * open must not lose access to every model.
    */
-  organizationPolicy?: ModelAccessPolicy | null;
+  organizationPolicy?: RouteAccessPolicy | null;
   /**
    * The trust modes the governing workspace permits. A caller that passes a
    * mode outside this list is refused here rather than served, so the router
@@ -1174,6 +1189,112 @@ function refusedOnlyForRegion(reasons: readonly string[]): boolean {
   return reasons.length > 0 && reasons.every(isRegionRefusal);
 }
 
+function dimensionsOf(route: RegistryRoute): RouteDimensions {
+  return {
+    developer: route.developer ?? null,
+    operator: route.operator ?? null,
+    gateway: route.gateway ?? null,
+    downstream: route.downstream ?? null,
+    processingLocations: route.processingLocations ?? null,
+    storageLocations: route.storageLocations ?? null,
+  };
+}
+
+/** A route's compiled developer, operator, gateway, downstream and locations; null for an unknown id. */
+export function routeDimensionsOf(routeId: string): RouteDimensions | null {
+  const route = registry.routes[routeId];
+  return route ? dimensionsOf(route) : null;
+}
+
+export interface RouteRestrictionVocabulary {
+  developers: ReadonlySet<string>;
+  operators: ReadonlySet<string>;
+  gateways: ReadonlySet<string>;
+  locations: ReadonlySet<string>;
+}
+
+let vocabulary: RouteRestrictionVocabulary | null = null;
+
+/**
+ * Every id an inference restriction may name, read from the registry, so a
+ * saved restriction can only name a developer, operator, gateway or location
+ * the routes actually carry. An unknown id in a block list would silently
+ * block nothing.
+ */
+export function routeRestrictionVocabulary(): RouteRestrictionVocabulary {
+  if (vocabulary) return vocabulary;
+  const developers = new Set(Object.keys(registry.developers ?? {}));
+  const operators = new Set<string>();
+  const gateways = new Set<string>();
+  const locations = new Set<string>();
+  for (const [id, entry] of Object.entries(registry.governance ?? {})) {
+    if ((entry as { kind?: string }).kind === 'gateway') gateways.add(id);
+    else operators.add(id);
+    for (const place of entry.residencyRegions ?? []) locations.add(place);
+    for (const place of entry.inferenceLocation?.regions ?? []) locations.add(place);
+  }
+  for (const route of Object.values(registry.routes)) {
+    if (route.developer) developers.add(route.developer);
+    if (route.operator) operators.add(route.operator);
+    if (route.gateway) gateways.add(route.gateway);
+    for (const operator of route.downstream?.operators ?? []) operators.add(operator);
+    for (const place of route.processingLocations ?? []) locations.add(place);
+    for (const place of route.storageLocations ?? []) locations.add(place);
+  }
+  vocabulary = { developers, operators, gateways, locations };
+  return vocabulary;
+}
+
+/**
+ * Why the workspace's route policy, and nothing else, refuses this request:
+ * the decision for the route the request would take with the policy lifted,
+ * or null when the policy is not what stands in the way.
+ *
+ * This is how an explicit pick a restriction forbids is refused with the
+ * blocking dimension rather than as a generic missing route, and never
+ * substituted. Pure, like the resolver.
+ */
+export function routeAccessRefusalFor(request: AutoRoutingRequest): ModelAccessDecision | null {
+  const policy = request.organizationPolicy;
+  if (!policy) return null;
+  const ungoverned = resolveAutoRoute({ ...request, organizationPolicy: null });
+  if (ungoverned.status !== 'selected') return null;
+  const vendor = registry.models[ungoverned.modelKey]?.identity.provider ?? null;
+  const decision = evaluateRouteAccess(policy, {
+    provider: vendor,
+    transportProvider: ungoverned.provider,
+    modelId: ungoverned.modelKey,
+    route: routeDimensionsOf(ungoverned.routeId),
+  });
+  return decision.allowed ? null : decision;
+}
+
+/**
+ * The developer, operator (the route's own and every pinned downstream one)
+ * or gateway an operator has switched off, if this route reaches one. A route
+ * whose downstream is unconstrained may reach any operator, so an operator
+ * switch refuses it.
+ */
+function switchedOffRouteDimension(
+  route: RegistryRoute,
+  switchedOff: SwitchedOffSubjects | undefined,
+): string | null {
+  if (!switchedOff) return null;
+  if (route.developer && switchedOff.developers?.has(route.developer)) return route.developer;
+  if (route.gateway && switchedOff.gateways?.has(route.gateway)) return route.gateway;
+  const operators = switchedOff.operators;
+  if (!operators || operators.size === 0) return null;
+  const reached = route.gateway
+    ? route.downstream?.mode === 'pinned'
+      ? route.downstream.operators
+      : null
+    : route.operator
+      ? [route.operator]
+      : null;
+  if (!reached) return 'an unknown operator';
+  return reached.find((operator) => operators.has(operator)) ?? null;
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1187,6 +1308,10 @@ function routeAdmissionRejections(
   }
   if (request.switchedOff?.providers.has(route.provider)) {
     reasons.push(`route ${routeId} dispatches through ${route.provider}, which is switched off`);
+  }
+  const switchedOffDimension = switchedOffRouteDimension(route, request.switchedOff);
+  if (switchedOffDimension) {
+    reasons.push(`route ${routeId} reaches ${switchedOffDimension}, which is switched off`);
   }
   if (request.excludedRouteHosts?.has(route.provider)) {
     reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
@@ -1259,13 +1384,14 @@ function routeAdmissionRejections(
     }
   }
   if (request.organizationPolicy) {
-    // Both provider identities: the VENDOR that owns the model and the
-    // TRANSPORT this route dispatches through. The evaluator decides what each
-    // identity may do, and a block on either one refuses.
-    const decision = evaluateModelAccess(request.organizationPolicy, {
+    // Both provider identities, the VENDOR that owns the model and the
+    // TRANSPORT this route dispatches through, plus the route's own developer,
+    // operator, gateway, downstream and locations. One evaluator decides.
+    const decision = evaluateRouteAccess(request.organizationPolicy, {
       provider: vendor,
       transportProvider: route.provider,
       modelId: route.modelKey,
+      route: dimensionsOf(route),
     });
     if (!decision.allowed) {
       reasons.push(`route ${routeId} is refused by workspace model policy: ${decision.code}`);
