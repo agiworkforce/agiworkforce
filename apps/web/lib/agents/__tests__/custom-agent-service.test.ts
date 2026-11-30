@@ -200,6 +200,6 @@ describe('reasoning effort of an agent', () => {
     await createAgent(db, OWNER, null, { name: 'Coder', effort: 'max' });
     const insert = executed.find((call) => call.sql.includes('insert into public.user_agents'));
     expect(insert?.sql).toContain('blocked_web_domains, effort');
-    expect(insert?.params.at(-1)).toBe('max');
+    expect(insert?.params[19]).toBe('max');
   });
 });

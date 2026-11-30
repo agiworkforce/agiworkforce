@@ -26,6 +26,7 @@ export function agentConfig(patch: Partial<AgentConfig> = {}): AgentConfig {
     blockedWebDomains: [],
     dailyTurnLimit: null,
     monthlyCreditLimit: null,
+    approvalPolicy: null,
     ...patch,
   };
 }
@@ -57,6 +58,10 @@ export function agentRow(
     blocked_web_domains: c.blockedWebDomains,
     daily_turn_limit: c.dailyTurnLimit,
     monthly_credit_limit: c.monthlyCreditLimit,
+    approval_policy: c.approvalPolicy ?? null,
+    kind: 'specialist',
+    template_id: null,
+    environment: 'cloud',
     status: 'active',
     visibility: 'private',
     published_version: null,
