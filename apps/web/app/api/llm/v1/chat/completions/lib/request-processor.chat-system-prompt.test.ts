@@ -995,7 +995,15 @@ describe('the product overview chat prompt v7 renders for the turn (PC-F05)', ()
   it('withholds selective connector overview claims from a registered agent turn', async () => {
     const loadAgent = vi.spyOn(agentTurnConfig, 'loadAgentTurnConfig').mockResolvedValue({
       ok: true,
-      turn: { agentId: AGENT_ID, config: agentConfig(), files: [] },
+      turn: {
+        agentId: AGENT_ID,
+        config: agentConfig(),
+        files: [],
+        approvalPolicy: null,
+        environment: 'cloud',
+        memoryEnabled: true,
+        usesAccountMemory: true,
+      },
     });
     mocks.scopedQuery.mockImplementation(async (sql: string) =>
       temporaryConversationRows(sql).map((row) => ({ ...row, agent_id: AGENT_ID })),

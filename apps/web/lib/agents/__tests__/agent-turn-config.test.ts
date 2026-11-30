@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { DEFAULT_AGENT_THREAD_SETTINGS } from '@agiworkforce/cloud-contracts';
 import {
   getModelEffortOptions,
   getSelectableModels,
@@ -10,6 +11,7 @@ const readAgentRow = vi.fn();
 const countAgentTurnsToday = vi.fn();
 const readAgentFileTexts = vi.fn();
 const readAgentMonthSpendMicrousd = vi.fn();
+const readAgentThreadSettings = vi.fn();
 
 vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   ...(await importOriginal<CustomAgentServiceModule>()),
@@ -17,6 +19,7 @@ vi.mock('@/lib/services/custom-agent-service', async (importOriginal) => ({
   countAgentTurnsToday: (...args: unknown[]) => countAgentTurnsToday(...args),
   readAgentFileTexts: (...args: unknown[]) => readAgentFileTexts(...args),
   readAgentMonthSpendMicrousd: (...args: unknown[]) => readAgentMonthSpendMicrousd(...args),
+  readAgentThreadSettings: (...args: unknown[]) => readAgentThreadSettings(...args),
 }));
 
 import {
@@ -45,6 +48,8 @@ beforeEach(() => {
   countAgentTurnsToday.mockResolvedValue(0);
   readAgentMonthSpendMicrousd.mockReset();
   readAgentMonthSpendMicrousd.mockResolvedValue(0);
+  readAgentThreadSettings.mockReset();
+  readAgentThreadSettings.mockResolvedValue(DEFAULT_AGENT_THREAD_SETTINGS);
 });
 
 describe('loadAgentTurnConfig', () => {
@@ -118,6 +123,56 @@ describe('loadAgentTurnConfig', () => {
       ok: false,
       code: 'agent_unavailable',
     });
+  });
+
+  it('exposes the approval level, the environment and the person’s memory choices', async () => {
+    readAgentRow.mockResolvedValue(
+      agentRow({ environment: 'computer', approval_policy: 'ask_every_time' }),
+    );
+    readAgentThreadSettings.mockResolvedValue({
+      notifyLevel: 'off',
+      memoryEnabled: false,
+      usesAccountMemory: false,
+    });
+    const loaded = await loadAgentTurnConfig(db, OWNER, AGENT_ID);
+    expect(loaded.ok && loaded.turn).toMatchObject({
+      approvalPolicy: 'ask_every_time',
+      environment: 'computer',
+      memoryEnabled: false,
+      usesAccountMemory: false,
+    });
+    expect(readAgentThreadSettings).toHaveBeenCalledWith(db, AGENT_ID, OWNER);
+  });
+
+  it('uses the defaults when the person has no thread yet, and takes a member’s level from the published copy', async () => {
+    readAgentRow.mockResolvedValue(
+      agentRow(
+        {
+          approval_policy: 'autonomous',
+          published_version: 1,
+          published_config: agentConfig({ approvalPolicy: 'ask_every_time' }),
+        },
+        {},
+      ),
+    );
+    const member = await loadAgentTurnConfig(db, TEAMMATE, AGENT_ID);
+    expect(member.ok && member.turn).toMatchObject({
+      approvalPolicy: 'ask_every_time',
+      environment: 'cloud',
+      memoryEnabled: true,
+      usesAccountMemory: true,
+    });
+    const published = agentConfig();
+    delete (published as { approvalPolicy?: unknown }).approvalPolicy;
+    readAgentRow.mockResolvedValue(agentRow({ published_version: 1, published_config: published }));
+    const older = await loadAgentTurnConfig(db, TEAMMATE, AGENT_ID);
+    expect(older.ok && older.turn.approvalPolicy).toBeNull();
+  });
+
+  it('does not read the person’s thread for an agent it refuses', async () => {
+    readAgentRow.mockResolvedValue(agentRow({ status: 'paused' }));
+    await loadAgentTurnConfig(db, OWNER, AGENT_ID);
+    expect(readAgentThreadSettings).not.toHaveBeenCalled();
   });
 
   it('keeps the reference files inside the context budget', async () => {
