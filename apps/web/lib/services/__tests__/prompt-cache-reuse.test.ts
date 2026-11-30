@@ -7,7 +7,7 @@ vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => undefined }));
 const { readPromptCacheReuse } = await import('../prompt-cache-reuse');
 
 function fakeDb(personal: number[], shared: number[]) {
-  const query = vi.fn(async (sql: string) =>
+  const query = vi.fn(async (sql: string, _params?: unknown[]) =>
     (sql.includes('web_messages') ? personal : shared).map((bucket) => ({
       bucket: String(bucket),
     })),
