@@ -218,6 +218,15 @@ describe('the Image API request for each path', () => {
     ).toThrow(ImageRequestRefusal);
   });
 
+  it('offers the documented auto size on both models, which a request prices at the dearest size', () => {
+    for (const row of imageModels) {
+      expect(isImageRequestOffered(row, { size: 'auto' })).toBe(true);
+      expect(
+        openAIImageProviderCostMicrousd(row, { quality: 'medium', size: 'auto' }),
+      ).not.toBeNull();
+    }
+  });
+
   it('offers only what its cost is bounded for, a subset of what the provider documents', () => {
     expect(isImageRequestOffered(model, { size: '1024x1024', quality: 'high', n: 4 })).toBe(true);
     for (const inside of [

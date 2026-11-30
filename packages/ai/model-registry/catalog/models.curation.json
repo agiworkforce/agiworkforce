@@ -691,6 +691,12 @@
       "verifiedBy": "wave-c-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "Under the owner's standing rule of 2026-10-07, repeated on 2026-11-30, gemini-omni-1.2-flash replaces gemini-omni-1.1-flash, which is retired with replacedBy gemini-omni-1.2-flash. Read on 2026-11-30 from https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash: 1.2 is stable, 1.1 is stable but routes to 1.2 on 2026-12-03, input $1.50/1M, output $9.00/1M text and $12.00/1M video at 5,792 tokens per second of 720p, so $0.069504 per second, video output of 3 to 15 seconds. Runway's model list dates 1.2 to 2026-11-05. The row keeps 1.1's other fields; its 720p-only price and sizes are unchanged in kind, its duration range and price follow the page, and no live call was made. The rest of the sweep found no newer version for gpt-6-luna, gpt-6.1-terra (no 6.1 or 6.2 luna or terra page exists), gemini-3.5-flash-lite (no 3.8 flash-lite page), gemini-3.5-live-translate-preview (Google lists it as its current translate model; 3.8 Live is a voice-agent model), minimax-m3 (3.1 exists only as a Flash tier) or the Runway row, which is Gen-4.5 under an older key. Newer versions exist but are held for the routes file, a live probe or a billing change: claude-fable-5-2 over claude-fable-5-1, qwen-3.8-flash over qwen-3.5-flash, and gpt-transcribe and gpt-live-transcribe over the two gpt-4o transcribe rows, which OpenAI marks Deprecated."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "GPT Image 2.6 Sunburst and Flare accept size auto. Read on 2026-11-30 from https://developers.openai.com/api/docs/guides/image-generation: \"size, quality, and background support the auto option\", the Size and quality options table lists size as auto or WIDTHxHEIGHT, and the page names Sunburst and Flare in GPT-Image-2.6 and GPT-Image-2.5 as the current models. \"auto\" is added to agiOffers.sizes on both rows; the cost function already prices auto at the dearest published size, and no live call was made."
     }
   ],
   "providers": {
@@ -3068,7 +3074,7 @@
         },
         "agiOffers": {
           "path": "imageApiGenerations and imageApiEdits (Image API only)",
-          "sizes": ["1024x1024", "1536x1024", "1024x1536"],
+          "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
           "quality": ["low", "medium", "high", "xhigh", "max"],
           "qualityByRequest": {
             "standard": "medium",
@@ -3322,7 +3328,7 @@
         },
         "agiOffers": {
           "path": "imageApiGenerations and imageApiEdits (Image API only)",
-          "sizes": ["1024x1024", "1536x1024", "1024x1536"],
+          "sizes": ["auto", "1024x1024", "1536x1024", "1024x1536"],
           "quality": ["low", "medium", "high", "xhigh", "max"],
           "qualityByRequest": {
             "standard": "medium",
