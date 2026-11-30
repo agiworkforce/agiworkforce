@@ -119,6 +119,70 @@ describe('translateOpenAIResponsesStream, cache token usage', () => {
     expect(usage).toMatchObject({ cacheReadTokens: 3945, cacheWriteTokens: 4580 });
   });
 
+  it('maps the 12-hour share of the writes to its own count, leaving the total untouched', async () => {
+    const events = [
+      {
+        type: 'response.completed',
+        response: {
+          id: 'resp_12h',
+          status: 'completed',
+          output: [
+            {
+              type: 'message',
+              id: 'msg_1',
+              role: 'assistant',
+              content: [{ type: 'output_text', text: 'hi', annotations: [] }],
+            },
+          ],
+          usage: {
+            input_tokens: 9000,
+            output_tokens: 12,
+            total_tokens: 9012,
+            input_tokens_details: {
+              cached_tokens: 3000,
+              cache_write_tokens: 5000,
+              cache_write_tokens_details: { ttl_30m_tokens: 1000, ttl_12h_tokens: 4000 },
+            },
+          },
+        },
+      },
+    ] as unknown as ResponsesStreamEvent[];
+
+    const out = await collect(translateOpenAIResponsesStream(fromArray(events)));
+    const usage = out.find((c) => c.type === 'usage');
+    expect(usage).toMatchObject({
+      cacheReadTokens: 3000,
+      cacheWriteTokens: 5000,
+      cacheWrite12hTokens: 4000,
+    });
+  });
+
+  it('reports a 12-hour count of zero as zero, because the provider returns both lifetimes', async () => {
+    const events = [
+      {
+        type: 'response.completed',
+        response: {
+          id: 'resp_30m',
+          status: 'completed',
+          output: [],
+          usage: {
+            input_tokens: 100,
+            output_tokens: 1,
+            total_tokens: 101,
+            input_tokens_details: {
+              cache_write_tokens: 50,
+              cache_write_tokens_details: { ttl_30m_tokens: 50, ttl_12h_tokens: 0 },
+            },
+          },
+        },
+      },
+    ] as unknown as ResponsesStreamEvent[];
+
+    const out = await collect(translateOpenAIResponsesStream(fromArray(events)));
+    const usage = out.find((c) => c.type === 'usage');
+    expect(usage).toMatchObject({ cacheWriteTokens: 50, cacheWrite12hTokens: 0 });
+  });
+
   it('omits cacheWriteTokens when the wire usage never carries it', async () => {
     const events = [
       {
@@ -147,5 +211,6 @@ describe('translateOpenAIResponsesStream, cache token usage', () => {
     const out = await collect(translateOpenAIResponsesStream(fromArray(events)));
     const usage = out.find((c) => c.type === 'usage');
     expect(usage).not.toHaveProperty('cacheWriteTokens');
+    expect(usage).not.toHaveProperty('cacheWrite12hTokens');
   });
 });

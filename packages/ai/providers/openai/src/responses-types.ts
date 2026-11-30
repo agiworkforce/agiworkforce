@@ -308,7 +308,12 @@ export interface ResponseCompletedEvent extends BaseEvent {
       input_tokens?: number;
       output_tokens?: number;
       total_tokens?: number;
-      input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number };
+      input_tokens_details?: {
+        cached_tokens?: number;
+        cache_write_tokens?: number;
+        /** The writes by lifetime; the counts do not overlap and sum to `cache_write_tokens`. */
+        cache_write_tokens_details?: { ttl_30m_tokens?: number; ttl_12h_tokens?: number };
+      };
       output_tokens_details?: { reasoning_tokens?: number };
     };
     incomplete_details?: { reason?: string };
