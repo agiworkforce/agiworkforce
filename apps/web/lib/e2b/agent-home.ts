@@ -504,7 +504,8 @@ export async function touchAgentHome(
   } catch (err) {
     logger.warn({ err, ...owner }, '[agent-home] idle timeout not extended');
   }
-  await saveE2BSession(scope, { ...session, lastActivityMs: nowMs });
+  const touched: AgentHomeSession = { ...session, lastActivityMs: nowMs };
+  await saveE2BSession(scope, touched);
 }
 
 /** Pauses the home now and settles its interval. */
@@ -567,9 +568,10 @@ export async function recreateAgentHome(
 
 /**
  * Destroys the home for good: kills the sandbox, settles its open time and
- * forgets the mapping and the control lock. Called when the agent is deleted or
- * retired, or its environment leaves `computer`; the sign-ins and files in the
- * home are gone, so the caller has named that loss to the person.
+ * forgets the mapping and the control lock. The sign-ins and files in the home
+ * are gone, so the caller has named that loss to the person. The mapping is
+ * forgotten even when the kill fails: the reclaim sweep then kills the sandbox
+ * as an orphan on its next run, so a failure never keeps the home alive.
  */
 export async function destroyAgentHome(
   owner: Pick<AgentHomeOwner, 'userId' | 'agentId'>,
@@ -586,14 +588,15 @@ export async function destroyAgentHome(
   } catch {
     running = false;
   }
+  let killed = true;
   try {
     await Sandbox.kill(session.sandboxId);
   } catch (err) {
+    killed = false;
     logger.warn(
       { err, ...owner },
-      '[agent-home] home could not be killed; the reclaim sweep keeps trying',
+      '[agent-home] home could not be killed; the reclaim sweep kills it as an orphan',
     );
-    return false;
   }
   if (typeof session.activeSinceMs === 'number') {
     await settleOpenInterval(
@@ -605,5 +608,64 @@ export async function destroyAgentHome(
   }
   await deleteE2BSession(scope);
   await clearAgentHomeControl(owner.userId, owner.agentId);
-  return true;
+  return killed;
+}
+
+async function destroyListedHomes(
+  Sandbox: DesktopSandboxStatics,
+  metadata: Record<string, string>,
+  nowMs: () => number,
+): Promise<boolean> {
+  let listed: SandboxInfoLike[] = [];
+  try {
+    const paginator = Sandbox.list({ query: { metadata, state: ['running', 'paused'] } });
+    while (paginator.hasNext) listed = listed.concat(await paginator.nextItems());
+  } catch (err) {
+    logger.warn({ err, metadata }, '[agent-home] homes could not be listed for destruction');
+    return false;
+  }
+  let allDestroyed = true;
+  for (const info of listed) {
+    const userId = info.metadata?.['userId'];
+    const agentId = info.metadata?.[AGENT_HOME_METADATA_KEY];
+    if (!userId || !agentId) continue;
+    const owner = { userId, agentId };
+    // The mapped sandbox goes through destroyAgentHome, which settles its time;
+    // an unmapped or replaced one is killed directly.
+    const mapped = (await getE2BSession(managedCloudAgentHomeScope(userId, agentId)))?.sandboxId;
+    if (mapped === info.sandboxId) {
+      if (!(await destroyAgentHome(owner, nowMs))) allDestroyed = false;
+      continue;
+    }
+    try {
+      await Sandbox.kill(info.sandboxId);
+    } catch (err) {
+      allDestroyed = false;
+      logger.warn({ err, ...owner }, '[agent-home] unmapped home could not be killed');
+    }
+  }
+  return allDestroyed;
+}
+
+/**
+ * Every person's home of one agent: an agent that is deleted or retired takes
+ * its computers with it, the shared agent's members' included.
+ */
+export async function destroyAgentHomesForAgent(
+  agentId: string,
+  nowMs: () => number = Date.now,
+): Promise<boolean> {
+  const Sandbox = await importDesktopSandbox();
+  if (!Sandbox) return false;
+  return destroyListedHomes(Sandbox, { [AGENT_HOME_METADATA_KEY]: agentId }, nowMs);
+}
+
+/** Every home a person has, for account erasure. Other sandboxes are left to the reclaim sweep. */
+export async function destroyAgentHomesForUser(
+  userId: string,
+  nowMs: () => number = Date.now,
+): Promise<boolean> {
+  const Sandbox = await importDesktopSandbox();
+  if (!Sandbox) return false;
+  return destroyListedHomes(Sandbox, { userId }, nowMs);
 }
