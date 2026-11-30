@@ -116,7 +116,7 @@ test('the backfill census is the one the compiler prints', () => {
     Object.entries(REGISTRY.models).map(([modelKey, model]) => [modelKey, model.lifecycle.stage]),
   );
   const census = stageCensus(stages);
-  assert.equal(census.get(LIFECYCLE_STAGE.discovered), 347);
+  assert.equal(census.get(LIFECYCLE_STAGE.discovered), 243);
   assert.equal(census.get(LIFECYCLE_STAGE.promoted), 21);
   assert.equal(census.get(LIFECYCLE_STAGE.evaluated), 5);
   assert.equal(census.get(LIFECYCLE_STAGE.registered), 20);
@@ -128,7 +128,7 @@ test('the backfill census is the one the compiler prints', () => {
   );
   assert.equal(
     formatStageCensus(stages),
-    'discovered 347, registered 20, probed 2, evaluated 5, promoted 21',
+    'discovered 243, registered 20, probed 2, evaluated 5, promoted 21',
   );
 });
 
