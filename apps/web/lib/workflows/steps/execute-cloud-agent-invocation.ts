@@ -406,6 +406,10 @@ const ToolResultSchema = z
       .optional(),
     freeTrialSpendMicrousd: z.number().nonnegative().optional(),
     untrustedContent: z.boolean().optional(),
+    deviceScreenshot: z
+      .object({ mimeType: z.literal('image/png'), base64: z.string().min(1) })
+      .strict()
+      .optional(),
   })
   .strict();
 const toolResultSchemaCoversToolLoopToolResult: SameKeys<
