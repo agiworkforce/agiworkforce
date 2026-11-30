@@ -133,8 +133,24 @@ const EXPLICIT_REMEMBER_PATTERNS: readonly RegExp[] = [
   /^(?:please\s+)?remember\s+that\s+(.+)$/i,
   /^(?:please\s+)?remember\s*:\s*(.+)$/i,
   /^(?:please\s+)?remember\s+this\s*[:,]\s*(.+)$/i,
-  /^(?:please\s+)?remember\s+(.+)$/i,
+  /^(?:please\s+)?remember[\s,]+(.+)$/i,
 ];
+
+// How long to keep it is part of the command, not the fact: "Remember this for
+// future chats: I drink oolong" stores "I drink oolong".
+const MEMORY_SCOPE_PHRASE =
+  '(?:(?:for|in|across|during)\\s+(?:all\\s+|any\\s+|my\\s+|our\\s+)?(?:future|later|next|other|new|every|upcoming)\\s+(?:chats?|conversations?|sessions?|threads?|time)|for\\s+(?:later|next\\s+time|the\\s+future|good)|from\\s+now\\s+on|going\\s+forward|permanently|forever|long[- ]term)(?![\\p{L}\\p{N}])';
+const FRAMING_PUNCTUATION = '[:,;.\\-]';
+const LEADING_REMEMBER_FRAMING = new RegExp(
+  `^(?:(?:this|that|it)\\s*(?:${MEMORY_SCOPE_PHRASE})?\\s*${FRAMING_PUNCTUATION}+|(?:this|that|it)\\s+${MEMORY_SCOPE_PHRASE}|${MEMORY_SCOPE_PHRASE}|${FRAMING_PUNCTUATION}+)\\s*${FRAMING_PUNCTUATION}*\\s*(?:that\\s+)?`,
+  'iu',
+);
+const TRAILING_REMEMBER_SCOPE = new RegExp(`[\\s,;]*\\b${MEMORY_SCOPE_PHRASE}$`, 'iu');
+
+function rememberedFact(subject: string): string {
+  const unframed = cleanMemoryClause(subject.replace(LEADING_REMEMBER_FRAMING, ''));
+  return cleanMemoryClause(unframed.replace(TRAILING_REMEMBER_SCOPE, ''));
+}
 
 const EXPLICIT_FORGET_PATTERNS: readonly RegExp[] = [
   /^(?:please\s+)?forget\s+(?:everything\s+|what\s+)?(?:i\s+(?:told|said\s+to)\s+you\s+)?about\s+(.+)$/i,
@@ -177,7 +193,8 @@ function matchExplicitCommand(sentence: string): ExplicitMemoryCommand | null {
     for (const pattern of patterns) {
       const match = pattern.exec(trimmed);
       if (!match) continue;
-      const subject = cleanMemoryClause(match[1] ?? '');
+      const clause = cleanMemoryClause(match[1] ?? '');
+      const subject = kind === 'remember' ? rememberedFact(clause) : clause;
       if (
         subject.length < MIN_MEMORY_COMMAND_SUBJECT_CHARS ||
         subject.length > MAX_EXTRACTED_CLAUSE_CHARS
