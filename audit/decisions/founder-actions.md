@@ -165,8 +165,9 @@ the requeued documents.
 
 Each line is one approval; engineering edits the page and its claim test after it.
 
-- Decision 3, DEF-0671: reword the `/privacy` 30-day deletion sentence to match today; the purge switch
-  itself is in "[Production env] Email sender and purge switch" below.
+- Decision 3, DEF-0671: replaced on 2026-11-11 (CR-049): the `/privacy` 30-day deletion sentence
+  stays and the purge is turned on instead; see "[Production env] Email sender and purge switch"
+  below. No counsel rewording is needed for it.
 - Decision 4 (the no-training setting is now a hard block, `401247f726`, `8ac4898068`): DEF-0670
   training section and opt-out link on `/privacy`; DEF-0674 consumer training disclosure on `/privacy`
   and in Settings; DEF-0677 opt-out link in the terms Content section; DEF-1946 policy section 06
@@ -1556,13 +1557,14 @@ change of the 2026-11-30 integration is not yet in `docs/compliance/policy-versi
 
 **Why founder assistance is required**
 Reading what production serves is a production check the founder makes.
-**Exact action** Open `/subprocessors` and `/privacy` on the production site, note the dates they
-show and whether `/subprocessors` is the 2026-11-21 version, and record them as served records in
-`docs/compliance/policy-versions.json` with the day checked and how.
+**Exact action** On the production site, read the commit `/api/version` answers and the date each
+policy page prints, `/subprocessors` and `/privacy` first, and add a `publications` record
+(`checkedOn`, `served`, `main`, `note`) to `docs/compliance/policy-versions.json`, so the versions
+replaced on 2026-11-30, the 2026-11-21 subprocessors text among them, say whether this site ever
+published them.
 **Where** The production site, `docs/compliance/policy-versions.json`.
-**Needed input** Two readings.
-**How to verify completion** `check:policy-versions` and `check:guard-inventory` pass on those
-records.
+**Needed input** One reading of the live pages.
+**How to verify completion** `check:policy-versions` passes with the new record.
 **What remains after founder action** Nothing.
 **Impact** NON-BLOCKING
 **Status** FOUNDER ACTION REQUIRED
