@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 
-import type {
-  ToolApprovalDecisionWire,
-  ToolApprovalRequestReason,
+import {
+  isApprovingToolDecision,
+  type ToolApprovalDecisionWire,
+  type ToolApprovalRequestReason,
 } from '@agiworkforce/cloud-contracts';
 import type { ToolCallGateReason } from './tool-call-gate';
 import type { ToolRiskTier } from './tool-metadata';
@@ -64,20 +65,23 @@ export type ToolApprovalActionCheck =
 
 /**
  * An approval counts only for the call it was shown: a hash that does not match
- * the paused call refuses the whole decision. A decision with no hash is refused
- * when `requireHash` is set, which is every agent-bound run.
+ * the paused call refuses the whole decision. An approving decision with no hash
+ * is refused when `requireHash` is set, which is every agent-bound run; a Deny
+ * authorises nothing, so it never needs one.
  */
 export function checkToolApprovalActions(
   pause: ToolApprovalPausePoint,
   pendingToolCalls: readonly ToolApprovalActionCall[],
-  decisions: readonly Pick<ToolApprovalDecisionWire, 'tool_call_id' | 'action_hash'>[],
+  decisions: readonly Pick<ToolApprovalDecisionWire, 'tool_call_id' | 'action_hash' | 'decision'>[],
   options: { requireHash: boolean },
 ): ToolApprovalActionCheck {
   for (const decision of decisions) {
     const call = pendingToolCalls.find((pending) => pending.id === decision.tool_call_id);
     if (!call) return { ok: false, code: 'tool_approval_action_mismatch' };
     if (decision.action_hash === undefined) {
-      if (options.requireHash) return { ok: false, code: 'tool_approval_action_required' };
+      if (options.requireHash && isApprovingToolDecision(decision.decision)) {
+        return { ok: false, code: 'tool_approval_action_required' };
+      }
       continue;
     }
     if (decision.action_hash !== toolApprovalActionHash(pause, call)) {

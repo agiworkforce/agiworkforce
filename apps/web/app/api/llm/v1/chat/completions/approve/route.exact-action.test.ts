@@ -415,6 +415,16 @@ describe('POST /approve accepts consent only for the exact action from the run o
     expect(workflowMocks.start).not.toHaveBeenCalled();
   });
 
+  it('accepts a Deny without a hash on an agent-bound run', async () => {
+    mockProcessRequest.mockResolvedValue(agentProcessed(null));
+
+    const response = await POST(makeRequest(decide(undefined, 'rejected')));
+
+    expect(response.status).toBe(200);
+    await response.text();
+    expect(workflowMocks.start).toHaveBeenCalledOnce();
+  });
+
   it('continues an agent-bound run at the strictest of the agent and account levels', async () => {
     mockProcessRequest.mockResolvedValue(agentProcessed('ask_every_time'));
 
