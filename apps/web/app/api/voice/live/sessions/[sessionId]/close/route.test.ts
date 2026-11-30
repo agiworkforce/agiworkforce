@@ -93,6 +93,7 @@ interface StoredSession {
   started_at: string;
   closed_at: string | null;
   status: 'active' | 'closed';
+  backend_price_model_id?: string;
 }
 
 function sessionRow(session: StoredSession): Record<string, unknown> {
@@ -115,6 +116,8 @@ function sessionRow(session: StoredSession): Record<string, unknown> {
     started_at: session.started_at,
     last_seen_at: session.started_at,
     closed_at: session.closed_at,
+    backend_model_id: session.backend_price_model_id ?? null,
+    backend_price_model_id: session.backend_price_model_id ?? null,
   };
 }
 
@@ -196,6 +199,24 @@ describe('POST /api/voice/live/sessions/[sessionId]/close', () => {
     );
     expect(mocks.finish.mock.invocationCallOrder[0]!).toBeLessThan(
       mocks.finalize.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('settles the backend tokens at the backend the session recorded, not the plan default', async () => {
+    const recorded = getRoutingSlotModel('voice_live_backend_free');
+    expect(recorded).not.toBe(PAID_BACKEND);
+    scopeWith({
+      started_at: new Date(Date.now() - 30_000).toISOString(),
+      closed_at: null,
+      status: 'active',
+      backend_price_model_id: recorded,
+    });
+    const report = { inputTokens: 1_300, outputTokens: 250, cachedTokens: 0, webSearchCalls: 0 };
+
+    await close({ seconds: 0, backend: report });
+
+    expect(mocks.backendCost).toHaveBeenCalledWith(
+      expect.objectContaining({ backendModel: recorded, reported: report }),
     );
   });
 

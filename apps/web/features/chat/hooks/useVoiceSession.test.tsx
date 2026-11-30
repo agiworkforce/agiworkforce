@@ -20,6 +20,7 @@ const live = vi.hoisted(() => ({
   cancelBackendWork: vi.fn(),
   resumePlayback: vi.fn(async () => true),
   speakTypedReply: vi.fn(() => true),
+  switchBackend: vi.fn(async (modelId: string) => modelId),
   backendUsage: null as null | Record<string, number>,
 }));
 
@@ -80,6 +81,8 @@ function fakeSession() {
     cancelBackendWork: live.cancelBackendWork,
     resumePlayback: live.resumePlayback,
     speakTypedReply: live.speakTypedReply,
+    backendModel: 'start-model',
+    switchBackend: live.switchBackend,
     get backendUsage() {
       return live.backendUsage;
     },
@@ -601,6 +604,33 @@ describe('useVoiceSession', () => {
 
     view.rerender({ reply: { id: 'a1', text: 'Cloudy, 14°C.', streaming: false }, busy: false });
     expect(live.speakTypedReply).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves a running call to the model picked in the composer, once per change', async () => {
+    const { resolveSelectableModelId, useModelStore } = await import('@shared/stores/model-store');
+    const { result } = mount('conv-1');
+    await enterAndStart(result);
+    await waitFor(() => expect(useVoiceSessionStore.getState().backendModel).toBe('start-model'));
+    live.switchBackend.mockClear();
+    const before = useModelStore.getState().selectedModelId;
+    const other = useModelStore
+      .getState()
+      .availableModels.map((model) => model.id)
+      .find((id) => resolveSelectableModelId(id) === id && id !== before)!;
+    expect(other).toBeDefined();
+
+    await act(async () => {
+      useModelStore.setState({ selectedModelId: other });
+    });
+    await waitFor(() => expect(live.switchBackend).toHaveBeenCalledTimes(1));
+    expect(live.switchBackend).toHaveBeenCalledWith(other, 'instant');
+    await waitFor(() => expect(useVoiceSessionStore.getState().backendModel).toBe(other));
+
+    await act(async () => {
+      lastCallbacks().onSpeaking(true);
+    });
+    expect(live.switchBackend).toHaveBeenCalledTimes(1);
+    useModelStore.setState({ selectedModelId: before });
   });
 
   it('records that a refused microphone leaves the call without one', async () => {

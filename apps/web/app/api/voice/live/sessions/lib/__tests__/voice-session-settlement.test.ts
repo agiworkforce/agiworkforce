@@ -82,6 +82,8 @@ function record(
     providerEndAttempts: 0,
     billedSeconds: null,
     settledAt: null,
+    backendModelId: null,
+    backendPriceModelId: null,
     ...overrides,
   };
 }

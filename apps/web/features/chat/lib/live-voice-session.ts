@@ -216,6 +216,8 @@ export interface LiveVoiceSessionOptions {
   language?: string | null;
   pace?: number;
   reasoning?: LiveVoiceReasoning;
+  /** The model picked in the voice composer; the server decides whether it can be the delegate. */
+  backendModel?: string | null;
   isMuted?: () => boolean;
   callbacks: LiveVoiceSessionCallbacks;
 }
@@ -225,7 +227,13 @@ interface CreateSessionResponse {
   sdp: string;
   settlement: LiveSessionSettlement;
   voiceSessionId?: string | null;
-  settings?: { voice: string; language: string | null; pace: number };
+  settings?: {
+    voice: string;
+    language: string | null;
+    pace: number;
+    /** The backend the session delegates searches, tools and thinking to. */
+    backendModel?: string;
+  };
   tools?: LiveVoiceToolDescriptor[];
 }
 
@@ -401,6 +409,7 @@ export class LiveVoiceSession {
   };
   private readonly turnSources = new Map<string, LiveVoiceSource>();
   private captionNextReply = false;
+  private currentBackendModel: string | null;
   private overlapTimer: number | null = null;
   private idleTimer: number | null = null;
   private readonly pendingDelegations = new Map<string, LiveVoiceToolActivity>();
@@ -439,6 +448,7 @@ export class LiveVoiceSession {
     this.settlement = created.settlement;
     this.callbacks = callbacks;
     this.appliedLanguage = created.settings?.language ?? null;
+    this.currentBackendModel = created.settings?.backendModel ?? null;
     this.appliedPace = created.settings?.pace ?? NATURAL_PACE;
     for (const tool of created.tools ?? []) this.toolDescriptors.set(tool.id, tool);
     this.toolBridge = new LiveVoiceToolBridge({
@@ -574,6 +584,7 @@ export class LiveVoiceSession {
           language: options.language ?? null,
           ...(options.pace === undefined ? {} : { pace: options.pace }),
           ...(options.reasoning ? { reasoning: options.reasoning } : {}),
+          ...(options.backendModel ? { backendModel: options.backendModel } : {}),
           surface: isDesktopHost() ? 'desktop' : 'web',
           ...(options.callbacks.onStartWorkTask
             ? { clientHandoffs: [LIVE_VOICE_WORK_TASK_TOOL] }
@@ -791,6 +802,31 @@ export class LiveVoiceSession {
     this.captionNextReply = true;
     this.send({ type: 'session.commentary.append', delegation_id: null, content });
     return true;
+  }
+
+  /** The backend this call's searches, tools and thinking run on now. */
+  get backendModel(): string | null {
+    return this.currentBackendModel;
+  }
+
+  /**
+   * Asks the server to move the call's delegated work to another model from
+   * its next turn. Resolves to the model in use afterwards, which is the old
+   * one when the server could not move it.
+   */
+  async switchBackend(modelId: string, reasoning?: LiveVoiceReasoning): Promise<string | null> {
+    if (this.disposed || this.closing) return this.currentBackendModel;
+    const response = await this.authority
+      .fetch(`${LIVE_SESSION_ENDPOINT}/${encodeURIComponent(this.sessionId)}/backend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backendModel: modelId, ...(reasoning ? { reasoning } : {}) }),
+      })
+      .catch(() => null);
+    if (!response?.ok) return this.currentBackendModel;
+    const body = (await response.json().catch(() => null)) as { backendModel?: unknown } | null;
+    if (typeof body?.backendModel === 'string') this.currentBackendModel = body.backendModel;
+    return this.currentBackendModel;
   }
 
   decideToolApproval(callId: string, decision: LiveVoiceToolDecision): Promise<void> {

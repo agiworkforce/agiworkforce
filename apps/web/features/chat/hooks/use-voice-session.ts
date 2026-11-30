@@ -13,6 +13,7 @@ import {
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
+import { resolveSelectableModelId, useModelStore } from '@shared/stores/model-store';
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
 import {
   useVoiceSessionStore,
@@ -647,6 +648,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
         language: settings.language,
         pace: settings.pace,
         reasoning: settings.reasoning,
+        backendModel: resolveSelectableModelId(useModelStore.getState().selectedModelId),
         isMuted: () => useVoiceSessionStore.getState().session.muted,
         callbacks: {
           onStarted: () => {
@@ -730,6 +732,7 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
       }
       controller.starting = null;
       controller.session = session;
+      store.setBackendModel(session.backendModel);
       liveVoiceOutputRef.current = session.outputElement;
       markVoiceReconnected();
       trackSessionBudget(session);
@@ -941,6 +944,26 @@ export function useVoiceSession({
     void controller.session?.updateSettings({ voice, language: language || null, pace });
     return undefined;
   }, [status, voice, language, pace]);
+
+  // The composer's model picker also chooses who answers the call's searches,
+  // tools and thinking: a change reaches the running call from its next turn,
+  // and the store holds the model the server actually moved it to.
+  const pickedModel = useModelStore((store) => store.selectedModelId);
+  const requestedBackendRef = useRef<{ session: object; modelId: string } | null>(null);
+  useEffect(() => {
+    if (status === VOICE_SESSION_STATUS.exited || status === VOICE_SESSION_STATUS.entering) return;
+    const session = controller.session;
+    if (!session) return;
+    const modelId = resolveSelectableModelId(pickedModel);
+    const requested = requestedBackendRef.current;
+    // The session was started with the pick; ask again only when it changes.
+    requestedBackendRef.current = { session, modelId };
+    if (!requested || requested.session !== session || requested.modelId === modelId) return;
+    const { reasoning } = useVoiceSessionStore.getState();
+    void session.switchBackend(modelId, reasoning).then((inUse) => {
+      if (controller.session === session) useVoiceSessionStore.getState().setBackendModel(inUse);
+    });
+  }, [pickedModel, status]);
 
   // A typed turn is an ordinary chat turn; once its written answer is complete
   // the live call says it aloud, as ChatGPT's voice answers its Type box.
