@@ -17,10 +17,7 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'ready'; agent: ManagedCloudAgent };
 
-export interface AgentComputerPageProps extends Pick<
-  AgentComputerViewProps,
-  'continueRun' | 'api' | 'connect'
-> {
+export interface AgentComputerPageProps extends Pick<AgentComputerViewProps, 'api' | 'connect'> {
   agentId: string;
   agents?: Pick<AgentsApi, 'get'>;
 }

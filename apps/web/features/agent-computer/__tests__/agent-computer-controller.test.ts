@@ -6,7 +6,7 @@ import {
   type AgentComputerApi,
   type ComputerView,
   type ConnectRfb,
-  type ContinueOutcome,
+  type ServerContinuation,
 } from '../lib/agent-computer-controller';
 
 const PERSON_PASSWORD_PREFIX = 'FullPw';
@@ -26,7 +26,10 @@ function view(holder: 'agent' | 'person', password: string, epoch = 1): Computer
 // One counter for the whole file, so no two streams in it can share a password by accident.
 let serial = 0;
 
-function setup(initial: 'agent' | 'person' = 'agent') {
+function setup(
+  initial: 'agent' | 'person' = 'agent',
+  continuation: ServerContinuation = 'started',
+) {
   const calls: string[] = [];
   const api: AgentComputerApi = {
     open: vi.fn(async () => {
@@ -45,7 +48,7 @@ function setup(initial: 'agent' | 'person' = 'agent') {
     giveBack: vi.fn(async () => {
       serial += 1;
       calls.push('return');
-      return view('agent', `${VIEW_PASSWORD_PREFIX}Return${serial}`, 3);
+      return { ...view('agent', `${VIEW_PASSWORD_PREFIX}Return${serial}`, 3), continuation };
     }),
     wake: vi.fn(async () => {
       calls.push('wake');
@@ -61,13 +64,9 @@ function setup(initial: 'agent' | 'person' = 'agent') {
     connections.push({ password: options.password, viewOnly: options.viewOnly, disconnect });
     return { disconnect, focus: vi.fn() };
   });
-  const continueRun = vi.fn(async (): Promise<ContinueOutcome> => {
-    calls.push('continue');
-    return 'steered';
-  });
-  const controller = createAgentComputerController({ api, connect, continueRun });
+  const controller = createAgentComputerController({ api, connect });
   const target = document.createElement('div');
-  return { api, connect, connections, continueRun, controller, target, calls };
+  return { api, connect, connections, controller, target, calls };
 }
 
 beforeEach(() => {
@@ -79,14 +78,26 @@ afterEach(() => {
 });
 
 describe('Return control', () => {
-  it('releases the lock and then resumes the waiting run', async () => {
-    const { controller, target, calls, continueRun } = setup();
+  it('releases the lock, and the page reports that the server resumed the run', async () => {
+    const { controller, target, calls } = setup();
     await controller.open(target);
     await controller.take();
     await controller.giveBack();
-    expect(calls).toEqual(['open', 'take', 'return', 'continue']);
-    expect(continueRun).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(['open', 'take', 'return']);
     expect(controller.getState().holder).toBe('agent');
+    expect(controller.getState().continuation).toBe('sent');
+  });
+
+  it.each([
+    ['resuming', 'sent'],
+    ['not-started', 'needs-message'],
+    ['none', 'idle'],
+  ] as const)('shows what the server did: %s', async (outcome, shown) => {
+    const { controller, target } = setup('agent', outcome);
+    await controller.open(target);
+    await controller.take();
+    await controller.giveBack();
+    expect(controller.getState().continuation).toBe(shown);
   });
 
   it('reconnects view-only with the password the return response carries', async () => {
@@ -102,44 +113,42 @@ describe('Return control', () => {
     expect(connections[0]?.disconnect).toHaveBeenCalled();
   });
 
-  it('does not resume the run when the release fails, and says so', async () => {
-    const { controller, target, api, continueRun } = setup();
+  it('reports no resumed run when the release fails, and says so', async () => {
+    const { controller, target, api } = setup();
     await controller.open(target);
     await controller.take();
     vi.mocked(api.giveBack).mockRejectedValueOnce(new Error('offline'));
     await controller.giveBack();
-    expect(continueRun).not.toHaveBeenCalled();
     expect(controller.getState().holder).toBe('person');
     expect(controller.getState().error).toMatch(/could not hand control back/i);
+    expect(controller.getState().continuation).toBe('idle');
   });
 });
 
 describe('closing the view', () => {
-  it('releases control and resumes the waiting run when the person holds it', async () => {
-    const { controller, target, calls, continueRun } = setup();
+  it('releases control, which is what makes the server resume the run, when the person holds it', async () => {
+    const { controller, target, calls } = setup();
     await controller.open(target);
     await controller.take();
     await controller.close();
-    expect(calls).toEqual(['open', 'take', 'return', 'continue']);
-    expect(continueRun).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(['open', 'take', 'return']);
+    expect(controller.getState().continuation).toBe('sent');
   });
 
   it('sends nothing when the agent holds control, so no in-flight step is discarded', async () => {
-    const { controller, target, api, continueRun } = setup();
+    const { controller, target, api } = setup();
     await controller.open(target);
     await controller.close();
     expect(api.giveBack).not.toHaveBeenCalled();
-    expect(continueRun).not.toHaveBeenCalled();
   });
 
   it('releases once however many times it is closed', async () => {
-    const { controller, target, api, continueRun } = setup();
+    const { controller, target, api } = setup();
     await controller.open(target);
     await controller.take();
     await Promise.all([controller.close(), controller.close()]);
     controller.closeOnPageHide();
     expect(api.giveBack).toHaveBeenCalledTimes(1);
-    expect(continueRun).toHaveBeenCalledTimes(1);
   });
 
   it('releases from a page hide in the same tick, with a request that outlives the page', async () => {
@@ -151,13 +160,12 @@ describe('closing the view', () => {
   });
 
   it('releases a take-over that finished opening after the view was closed', async () => {
-    const { controller, target, api, continueRun } = setup('person');
+    const { controller, target, api } = setup('person');
     const opening = controller.open(target);
     const closing = controller.close();
     await Promise.all([opening, closing]);
     await controller.close();
     expect(api.giveBack).toHaveBeenCalledTimes(1);
-    expect(continueRun).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -171,7 +179,7 @@ describe('closing while a take over or a return is on the wire', () => {
   }
 
   it('gives back a take over that finished after the view closed, and never keeps the home awake', async () => {
-    const { controller, target, api, continueRun } = setup();
+    const { controller, target, api } = setup();
     await controller.open(target);
     const taking = deferred<ComputerView>();
     vi.mocked(api.take).mockReturnValueOnce(taking.promise);
@@ -181,13 +189,12 @@ describe('closing while a take over or a return is on the wire', () => {
     taking.resolve(view('person', 'LatePw23', 2));
     await Promise.all([take, closing]);
     expect(api.giveBack).toHaveBeenCalledTimes(1);
-    expect(continueRun).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(WAKE_INTERVAL_MS * 2);
     expect(api.wake).not.toHaveBeenCalled();
   });
 
   it('does not return or resume twice when closed during a return', async () => {
-    const { controller, target, api, continueRun } = setup();
+    const { controller, target, api } = setup();
     await controller.open(target);
     await controller.take();
     const returning = deferred<ComputerView>();
@@ -198,7 +205,6 @@ describe('closing while a take over or a return is on the wire', () => {
     returning.resolve(view('agent', 'LateView23', 3));
     await Promise.all([giveBack, closing]);
     expect(api.giveBack).toHaveBeenCalledTimes(1);
-    expect(continueRun).toHaveBeenCalledTimes(1);
   });
 });
 

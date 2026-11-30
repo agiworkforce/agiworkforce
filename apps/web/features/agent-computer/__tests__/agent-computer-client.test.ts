@@ -61,6 +61,20 @@ describe('createAgentComputerApi', () => {
     ]);
   });
 
+  it('passes on what the server did about the waiting run', async () => {
+    const { api } = harness(
+      reply({ ...viewBody('agent', 'Viewpw23'), continuation: 'started' }),
+      reply(viewBody('agent', 'Viewpw24')),
+    );
+    expect((await api.giveBack()).continuation).toBe('started');
+    expect((await api.giveBack()).continuation).toBeUndefined();
+  });
+
+  it('refuses a continuation outcome it does not know', async () => {
+    const { api } = harness(reply({ ...viewBody('agent', 'Viewpw23'), continuation: 'maybe' }));
+    await expect(api.giveBack()).rejects.toThrow();
+  });
+
   it('sends wake on the computer route', async () => {
     const { api, fetchMock } = harness(reply({ computer: {} }));
     await api.wake();

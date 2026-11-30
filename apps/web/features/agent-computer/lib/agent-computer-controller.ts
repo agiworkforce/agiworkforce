@@ -1,15 +1,14 @@
-export type ComputerHolder = 'agent' | 'person';
+import type {
+  AgentComputerContinuation,
+  AgentComputerStream,
+  AgentComputerViewResponse,
+} from '@agiworkforce/cloud-contracts';
 
-export interface ComputerStream {
-  websocketUrl: string;
-  password: string;
-  viewOnly: boolean;
-}
-
-export interface ComputerView {
-  control: { holder: ComputerHolder; epoch: number };
-  stream: ComputerStream;
-}
+export type ComputerHolder = AgentComputerViewResponse['control']['holder'];
+export type ComputerStream = AgentComputerStream;
+export type ServerContinuation = AgentComputerContinuation;
+/** What the routes answer to opening the view, to a take over and to a return. */
+export type ComputerView = AgentComputerViewResponse;
 
 export interface AgentComputerApi {
   open(): Promise<ComputerView>;
@@ -36,10 +35,7 @@ export type ConnectRfb = (
   options: RfbConnectOptions,
 ) => Promise<RfbConnection> | RfbConnection;
 
-/** `steered` or `started`: the run took the message. `needs-message`: the person must write to the thread. */
-export type ContinueOutcome = 'steered' | 'started' | 'needs-message';
-
-export type ContinuationState = 'idle' | 'sending' | 'sent' | 'needs-message' | 'failed';
+export type ContinuationState = 'idle' | 'sent' | 'needs-message';
 
 export interface AgentComputerState {
   phase: 'idle' | 'opening' | 'live' | 'error';
@@ -55,15 +51,14 @@ export interface AgentComputerState {
 export interface AgentComputerControllerDeps {
   api: AgentComputerApi;
   connect: ConnectRfb;
-  /** Resumes the run that is waiting for control to come back. */
-  continueRun: () => Promise<ContinueOutcome>;
 }
 
 /**
- * The home pauses after five idle minutes; a wake every minute keeps it awake
- * while the person types, and survives a few missed beats.
+ * The home pauses after five idle minutes, and the request that releases a
+ * closing page reuses the headers of the last wake, whose sign-in token is
+ * short-lived: every 30 seconds keeps both fresh and survives missed beats.
  */
-export const WAKE_INTERVAL_MS = 60_000;
+export const WAKE_INTERVAL_MS = 30_000;
 
 const IDLE_STATE: AgentComputerState = {
   phase: 'idle',
@@ -92,12 +87,14 @@ function reasonOf(error: unknown, fallback: string): string {
  * never put in state, storage, the address or a log, and every open, take and
  * return asks the server for a new one.
  *
- * Whoever leaves while the person holds control gives it back and resumes the
- * waiting run. A view the agent holds is left alone: handing back control the
- * person never took would move the epoch and discard the agent's step.
+ * Whoever leaves while the person holds control gives it back. The server then
+ * starts the turn that carries on, once, whether control came back by Return,
+ * by closing the view or by closing the tab; the page only reports what the
+ * server answered. A view the agent holds is left alone: handing back control
+ * the person never took would move the epoch and discard the agent's step.
  */
 export function createAgentComputerController(deps: AgentComputerControllerDeps) {
-  const { api, connect, continueRun } = deps;
+  const { api, connect } = deps;
   let state: AgentComputerState = IDLE_STATE;
   const listeners = new Set<() => void>();
   let target: HTMLElement | null = null;
@@ -178,14 +175,9 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     await attach(next);
   };
 
-  const resume = async (): Promise<void> => {
-    set({ continuation: 'sending' });
-    try {
-      const outcome = await continueRun();
-      set({ continuation: outcome === 'needs-message' ? 'needs-message' : 'sent' });
-    } catch {
-      set({ continuation: 'failed' });
-    }
+  const report = (outcome: ServerContinuation | undefined): void => {
+    if (outcome === 'started' || outcome === 'resuming') set({ continuation: 'sent' });
+    else if (outcome === 'not-started') set({ continuation: 'needs-message' });
   };
 
   const open = (element: HTMLElement): Promise<void> => {
@@ -239,6 +231,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
       set({ busy: false, error: COMPUTER_MESSAGES.returnFailed });
       return;
     }
+    report(next.continuation);
     try {
       await adopt(next);
     } catch (error) {
@@ -246,7 +239,6 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     } finally {
       set({ busy: false });
     }
-    await resume();
   };
 
   const track = (run: () => Promise<void>): Promise<void> => {
@@ -276,13 +268,12 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     if (state.holder !== 'person' || released) return;
     released = true;
     try {
-      await api.giveBack();
+      report((await api.giveBack()).continuation);
     } catch {
       set({ error: COMPUTER_MESSAGES.returnFailed });
       return;
     }
     set({ holder: 'agent', viewOnly: true });
-    await resume();
   };
 
   return {
@@ -294,7 +285,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     open,
     take,
     giveBack,
-    /** The view is going away (the component unmounted): give control back and resume the run. */
+    /** The view is going away (the component unmounted): give control back. */
     close(): Promise<void> {
       closed = true;
       closing ??= leave();
@@ -302,8 +293,8 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     },
     /**
      * The page is going away: nothing awaited here can finish, so the release
-     * is sent in this tick and survives the page. The continuation is
-     * best-effort, because a turn cannot be started from a page that is gone.
+     * is sent in this tick and survives the page. The server starts the
+     * continuation when it receives it.
      */
     closeOnPageHide(): void {
       if (released || closing) return;
@@ -313,7 +304,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
       if (state.holder !== 'person') return;
       released = true;
       closing = api.giveBack({ keepalive: true }).then(
-        () => void continueRun().catch(() => undefined),
+        () => undefined,
         () => undefined,
       );
     },
