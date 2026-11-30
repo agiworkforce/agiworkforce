@@ -1106,6 +1106,7 @@ const MessageBubbleComponent = function MessageBubble({
           toolLabel={described?.toolLabel}
           parameters={tool.parameters}
           review={tool.approvalReview}
+          request={tool.approvalRequest}
           decided={tool.approved !== undefined || tool.status !== 'awaiting_approval'}
           onDecide={handleToolDecision}
         />

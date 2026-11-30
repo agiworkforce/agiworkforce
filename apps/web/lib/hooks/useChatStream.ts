@@ -122,6 +122,7 @@ import {
   reconcileManagedCloudPublicText,
   readPersistedCloudToolApproval,
   isApprovingToolDecision,
+  readToolApprovalRequestContext,
   readToolApprovalReview,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   readManagedCloudAgentRunHandle,
@@ -996,6 +997,8 @@ interface PendingApprovalCall {
   toolCallId: string;
   name: string;
   args: Record<string, unknown>;
+  /** The server's hash of this exact call, returned with the decision. */
+  actionHash?: string;
 }
 
 interface PendingTurn {
@@ -1210,6 +1213,7 @@ function restorePendingTurn(assistantMessageId: string): PendingTurn | null {
         toolCallId: call.toolCallId,
         name: call.name,
         args: parseApprovalInput(call.input),
+        ...(call.actionHash ? { actionHash: call.actionHash } : {}),
       })),
       decisions: new Map(
         persisted.projection.calls.flatMap((call) =>
@@ -1307,6 +1311,7 @@ function projectPendingTurn(turn: PendingTurn) {
         toolCallId: call.toolCallId,
         name: call.name,
         ...(input ? { input } : {}),
+        ...(call.actionHash ? { actionHash: call.actionHash } : {}),
         ...(approvalDecision
           ? {
               approvalDecision: isApprovingToolDecision(approvalDecision) ? 'approved' : 'rejected',
@@ -3898,7 +3903,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                   ? (rawArgs as Record<string, unknown>)
                   : {};
               suspended = true;
-              pendingCalls.push({ toolCallId: tcId, name, args });
+              const approvalRequest = readToolApprovalRequestContext(approvalReq);
+              pendingCalls.push({
+                toolCallId: tcId,
+                name,
+                args,
+                ...(approvalRequest.actionHash ? { actionHash: approvalRequest.actionHash } : {}),
+              });
               const id = createToolId(name);
               toolTimeline.push({
                 id,
@@ -3906,6 +3917,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
                 status: 'awaiting_approval',
                 requiresApproval: true,
                 approvalReview: readToolApprovalReview(approvalReq),
+                approvalRequest,
                 toolCallId: tcId,
                 parameters: Object.keys(args).length > 0 ? args : undefined,
               });
@@ -6270,6 +6282,7 @@ export function useResolveToolApproval(
         const toolApprovals = turn.calls.map((c) => ({
           tool_call_id: c.toolCallId,
           decision: turn.decisions.get(c.toolCallId) ?? 'rejected',
+          ...(c.actionHash ? { action_hash: c.actionHash } : {}),
         }));
 
         const seedTools = assistantMessage?.metadata?.tools;

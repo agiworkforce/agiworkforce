@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { Archive, ArchiveRestore, Check, MessageSquare, Pause, Play, X } from 'lucide-react';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
@@ -27,8 +27,18 @@ import {
 
 const CARD_ACTION_CLASS = 'h-7 px-2 text-sm text-muted-foreground pointer-coarse:min-h-11';
 
+export interface TasksBoardAgent {
+  id: string;
+  name: string;
+}
+
 export interface TasksBoardProps {
   runs: CloudAgentRun[];
+  /** Agents to filter by. The filter is absent unless the host passes at least one. */
+  agents?: readonly TasksBoardAgent[];
+  /** The chosen agent's id, or null for all of them. */
+  agentFilter?: string | null;
+  onAgentFilterChange?(agentId: string | null): void;
   showEmptyStages: boolean;
   selectedRunId: string | null;
   runTitle(run: CloudAgentRun): { title: string; isFallback: boolean };
@@ -48,7 +58,10 @@ export interface TasksBoardProps {
 }
 
 export function TasksBoard({
-  runs,
+  runs: allRuns,
+  agents,
+  agentFilter = null,
+  onAgentFilterChange,
   showEmptyStages,
   selectedRunId,
   runTitle,
@@ -70,6 +83,12 @@ export function TasksBoard({
   const pendingFocus = useRef<{ runId: string; from: AgentTaskBoardStage } | null>(null);
   const actedOn = useRef(new Map<string, string>());
   const [views, setViews] = useState<TaskViews | null>(() => loadTaskViews());
+  const filterId = useId();
+
+  // A run whose agent is null or not reported belongs to no agent, so a chosen
+  // agent never shows it.
+  const runs =
+    agentFilter === null ? allRuns : allRuns.filter((run) => run.agentId === agentFilter);
 
   const grouped = new Map<AgentTaskBoardStage, CloudAgentRun[]>();
   for (const run of runs) {
@@ -122,13 +141,16 @@ export function TasksBoard({
     act(run, action);
   };
 
-  return (
+  const board = (
     <div
       data-testid="tasks-board"
       className="flex min-h-0 gap-3 overflow-x-auto pb-2"
       role="region"
       aria-label="Task board"
     >
+      {agentFilter !== null && runs.length === 0 ? (
+        <p className="px-1 py-2 text-sm text-muted-foreground">No tasks for this agent.</p>
+      ) : null}
       {columns.map((column) => {
         const columnRuns = grouped.get(column.id) ?? [];
         const headingId = `tasks-board-${column.id}`;
@@ -362,6 +384,32 @@ export function TasksBoard({
           </section>
         );
       })}
+    </div>
+  );
+
+  if (!agents || agents.length === 0) return board;
+
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <label htmlFor={filterId} className="text-sm font-medium text-foreground">
+          Agent
+        </label>
+        <select
+          id={filterId}
+          value={agentFilter ?? ''}
+          onChange={(event) => onAgentFilterChange?.(event.target.value || null)}
+          className="h-9 min-w-0 max-w-full rounded-md border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          <option value="">All agents</option>
+          {agents.map((agent) => (
+            <option key={agent.id} value={agent.id}>
+              {agent.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {board}
     </div>
   );
 }

@@ -23,9 +23,14 @@ export function isApprovingToolDecision(decision: ToolApprovalDecisionValue): bo
   return decision !== 'rejected';
 }
 
+// SHA-256 over the paused checkpoint and the exact call (name and arguments),
+// sent with the approval request and returned with the decision.
+export const ToolApprovalActionHashSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
 export const ToolApprovalDecisionSchema = z.object({
   tool_call_id: z.string().min(1).max(TOOL_CALL_ID_MAX_LENGTH),
   decision: z.enum(TOOL_APPROVAL_DECISIONS),
+  action_hash: ToolApprovalActionHashSchema.optional(),
 });
 export type ToolApprovalDecisionWire = z.infer<typeof ToolApprovalDecisionSchema>;
 
@@ -80,6 +85,7 @@ export const CloudToolApprovalProjectionSchema = z.object({
         toolCallId: z.string().min(1).max(TOOL_CALL_ID_MAX_LENGTH),
         name: z.string().min(1).max(200),
         input: z.string().max(100_000).optional(),
+        actionHash: ToolApprovalActionHashSchema.optional(),
         approvalDecision: z.enum(['approved', 'rejected']).optional(),
         approvalScope: z.enum(TOOL_APPROVAL_SCOPES).optional(),
       }),
@@ -129,6 +135,30 @@ export const ToolApprovalReviewWireSchema = z.object({
   approval_scopes: z.array(z.enum(TOOL_APPROVAL_SCOPES)).min(1).max(3),
 });
 export type ToolApprovalReviewWire = z.infer<typeof ToolApprovalReviewWireSchema>;
+
+// Why a call stopped for approval, in the words the card shows.
+export const TOOL_APPROVAL_REQUEST_REASONS = [
+  'approval_level',
+  'tool_set_to_ask',
+  'untrusted_content_can_send',
+  'always_asks',
+] as const;
+export type ToolApprovalRequestReason = (typeof TOOL_APPROVAL_REQUEST_REASONS)[number];
+
+export const ToolApprovalRequestContextWireSchema = z.object({
+  action_hash: ToolApprovalActionHashSchema.optional(),
+  reason: z.enum(TOOL_APPROVAL_REQUEST_REASONS).optional(),
+  expires_at: z.string().datetime({ offset: true }).optional(),
+  agent: z.object({ id: z.string().min(1).max(200), name: z.string().min(1).max(200) }).optional(),
+});
+export type ToolApprovalRequestContextWire = z.infer<typeof ToolApprovalRequestContextWireSchema>;
+
+export interface ToolApprovalRequestContext {
+  actionHash?: string;
+  reason?: ToolApprovalRequestReason;
+  expiresAt?: string;
+  agent?: { id: string; name: string };
+}
 
 export interface ToolApprovalReview {
   riskTier: ToolApprovalRiskTier;

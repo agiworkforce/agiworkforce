@@ -1,8 +1,20 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUp, Pencil, X } from 'lucide-react';
-import { useUiTranslation } from '@agiworkforce/ui';
+import { toUserMessageWithStatus, useUiTranslation } from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
+import { SteerRefusedError } from '../lib/runtime';
 import { useFollowUpStore, type FollowUp } from '../queue/followUps';
+
+/**
+ * Redirect: in an agent thread a message written while the agent's run is
+ * active steers that run instead of waiting for a new turn. `active` is the
+ * host's word that the run can take a steer now (`isCloudAgentRunSteerable`);
+ * `onSteer` hands the text to that run through the steer client.
+ */
+export interface FollowUpRedirect {
+  active: boolean;
+  onSteer: (message: string) => Promise<void>;
+}
 
 export interface FollowUpQueueProps {
   conversationId: string | null;
@@ -10,6 +22,7 @@ export interface FollowUpQueueProps {
   onEdit: (id: string, content: string) => void;
   onRemove: (id: string) => void;
   onSendNow: (id: string) => void;
+  redirect?: FollowUpRedirect;
   className?: string;
 }
 
@@ -27,6 +40,7 @@ export function FollowUpQueue({
   onEdit,
   onRemove,
   onSendNow,
+  redirect,
   className,
 }: FollowUpQueueProps) {
   const { t } = useUiTranslation('chat');
@@ -34,6 +48,54 @@ export function FollowUpQueue({
     conversationId ? (state.byConversation[conversationId] ?? EMPTY) : EMPTY,
   );
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
+  const redirecting = redirect?.active === true;
+  const onSteer = redirect?.onSteer;
+  const steerInFlight = useRef(false);
+  const [settled, setSettled] = useState(0);
+
+  const steer = useCallback(
+    (followUp: FollowUp) => {
+      if (!conversationId || !onSteer || steerInFlight.current) return;
+      steerInFlight.current = true;
+      useFollowUpStore
+        .getState()
+        .update(conversationId, followUp.id, { state: 'steering', heldReason: undefined });
+      Promise.resolve()
+        .then(() => onSteer(followUp.content))
+        .then(
+          () => {
+            steerInFlight.current = false;
+            useFollowUpStore.getState().remove(conversationId, followUp.id);
+            setSettled((count) => count + 1);
+          },
+          (err: unknown) => {
+            steerInFlight.current = false;
+            useFollowUpStore.getState().update(conversationId, followUp.id, {
+              state: 'queued',
+              heldReason:
+                err instanceof SteerRefusedError
+                  ? err.reason
+                  : toUserMessageWithStatus(
+                      err,
+                      t(
+                        'followUps.steerFailed',
+                        'Your message was not sent. The agent keeps working without it.',
+                      ),
+                    ),
+            });
+            setSettled((count) => count + 1);
+          },
+        );
+    },
+    [conversationId, onSteer, t],
+  );
+
+  const waiting = redirecting
+    ? followUps.find((followUp) => followUp.state === 'queued' && followUp.heldReason === undefined)
+    : undefined;
+  useEffect(() => {
+    if (waiting) steer(waiting);
+  }, [waiting, steer, settled]);
 
   if (followUps.length === 0) return null;
 
@@ -103,12 +165,12 @@ export function FollowUpQueue({
                 <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             )}
-            {!steering && !isStreaming && (
+            {!steering && (redirecting || !isStreaming) && (
               <button
                 type="button"
                 className={ICON_BUTTON}
                 aria-label={t('followUps.sendNow', 'Send now')}
-                onClick={() => onSendNow(followUp.id)}
+                onClick={() => (redirecting ? steer(followUp) : onSendNow(followUp.id))}
               >
                 <ArrowUp aria-hidden="true" className="h-3.5 w-3.5" />
               </button>

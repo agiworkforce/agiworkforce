@@ -157,7 +157,22 @@ export type { GetSendQueueOptions } from './queue/sendQueue';
 export { useFollowUpStore, resolveFollowUpState } from './queue/followUps';
 export type { FollowUp, FollowUpQueueMode, FollowUpState } from './queue/followUps';
 export { FollowUpQueue } from './components/FollowUpQueue';
-export type { FollowUpQueueProps } from './components/FollowUpQueue';
+export type { FollowUpQueueProps, FollowUpRedirect } from './components/FollowUpQueue';
+export { AgentStatusPill, agentStatusText } from './components/agents/AgentStatusPill';
+export type { AgentStatus, AgentStatusPillProps } from './components/agents/AgentStatusPill';
+export { AgentHeaderControls } from './components/agents/AgentHeaderControls';
+export type { AgentHeaderControlsProps } from './components/agents/AgentHeaderControls';
+export { AgentThreadCard } from './components/agents/AgentThreadCard';
+export type { AgentThreadCardProps } from './components/agents/AgentThreadCard';
+export { AgentPanel, AGENT_PANEL_TABS } from './components/agents/AgentPanel';
+export type {
+  AgentPanelMemoryItem,
+  AgentPanelMemoryProps,
+  AgentPanelOutput,
+  AgentPanelProps,
+  AgentPanelSection,
+  AgentPanelTab,
+} from './components/agents/AgentPanel';
 export { TurnTodoPanel, useTurnTodoStore, readTodoWriteItems } from './components/TurnTodoPanel';
 export type { TurnTodo, TurnTodoStatus, TurnTodoPanelProps } from './components/TurnTodoPanel';
 export { InterruptedTurnNotice } from './components/InterruptedTurnNotice';
@@ -378,7 +393,10 @@ export type {
   RegenerateModelOption,
 } from './components/ActionBar';
 export { ConversationHeader } from './components/ConversationHeader';
-export type { ConversationHeaderProps } from './components/ConversationHeader';
+export type {
+  ConversationHeaderAgent,
+  ConversationHeaderProps,
+} from './components/ConversationHeader';
 export {
   ConversationStatsPanel,
   summarizeConversationUsage,
