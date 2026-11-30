@@ -68,6 +68,7 @@ export {
   StreamIdleTimeoutError,
   EmptyStreamError,
   DEFAULT_STREAM_IDLE_TIMEOUT_MS,
+  LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   type WatchdogOptions,
   type WatchdogHooks,
 } from './watchdog';

@@ -1,5 +1,5 @@
 import { MANAGED_CLOUD_SCHEDULE_RUN_FUNCTION_LIMIT_MS } from '@agiworkforce/cloud-contracts';
-import { getModelReasoning, isEffort, type Effort } from '@agiworkforce/types';
+import { getLongReasoningEffortStep } from '@agiworkforce/types';
 
 export const CHAT_COMPLETIONS_FUNCTION_LIMIT_MS = 300_000;
 
@@ -29,40 +29,38 @@ export const FIRST_TOKEN_FAILOVER_RESERVE_MS =
   TURN_FIRST_TOKEN_BUDGET_MS - PROVIDER_FIRST_TOKEN_DEADLINE_MS;
 
 /**
- * How long one provider attempt may stay silent before its first reasoning
- * summary or answer text, for a model that always reasons, by the effort it
- * reasons at. Each keeps the same failover reserve after it inside the turn's
- * first-token budget, and the longest turn budget is at most half the stream
- * budget, so the answer keeps the other half.
+ * The longest a provider attempt may stay silent, after the provider has shown
+ * it is alive, before its first reasoning summary or answer text: the top
+ * effort of a model that always reasons. A turn's longest first-token budget,
+ * this plus the failover reserve, takes at most three quarters of the stream
+ * budget, so the answer keeps the rest.
  */
-export const REASONING_FIRST_TOKEN_DEADLINES_MS: Readonly<Partial<Record<Effort, number>>> =
-  Object.freeze({
-    high: 45_000,
-    xhigh: 75_000,
-    max: 105_000,
-  });
+export const REASONING_FIRST_TOKEN_CEILING_MS =
+  (CHAT_TOOL_LOOP_BUDGET_MS * 3) / 4 - FIRST_TOKEN_FAILOVER_RESERVE_MS;
 
-const LONGEST_REASONING_FIRST_TOKEN_DEADLINE_MS = Math.max(
-  ...Object.values(REASONING_FIRST_TOKEN_DEADLINES_MS).filter(
-    (ms): ms is number => ms !== undefined,
-  ),
-);
+const LONGEST_REASONING_FIRST_TOKEN_DEADLINE_MS = REASONING_FIRST_TOKEN_CEILING_MS;
 
 /**
  * How much longer than `PROVIDER_FIRST_TOKEN_DEADLINE_MS` an attempt may stay
  * silent, and by the same amount how much longer the turn's first-token
  * budget runs: zero unless the model always reasons and reasons long here.
+ *
+ * The wait comes from the model's own effort ladder, not a table of efforts:
+ * efforts above the model's default grow in equal steps from the short
+ * deadline to the ceiling, and its top effort gets the ceiling. A model whose
+ * ladder tops out at `high` therefore waits as long at `high` as another does
+ * at `max`.
  */
 export function reasoningFirstTokenExtensionMs(
   model: string | null | undefined,
   effort: string | null | undefined,
 ): number {
-  const reasoning = getModelReasoning(model);
-  if (!reasoning.capable || reasoning.canDisableThinking !== false) return 0;
-  const engaged = effort ?? reasoning.defaultEffort;
-  const providerMs =
-    engaged && isEffort(engaged) ? REASONING_FIRST_TOKEN_DEADLINES_MS[engaged] : undefined;
-  return providerMs === undefined ? 0 : providerMs - PROVIDER_FIRST_TOKEN_DEADLINE_MS;
+  const position = getLongReasoningEffortStep(model, effort);
+  if (position === null) return 0;
+  return Math.round(
+    ((REASONING_FIRST_TOKEN_CEILING_MS - PROVIDER_FIRST_TOKEN_DEADLINE_MS) * position.step) /
+      position.steps,
+  );
 }
 
 export const CLOUD_AGENT_WORKFLOW_INVOCATION_LIMIT_MS = 800_000;
