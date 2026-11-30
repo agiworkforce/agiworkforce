@@ -77,6 +77,7 @@ const cloudModules = [
   'schedules',
   'schedule-models',
   'live-voice-tools',
+  'live-voice-standby',
   'triggers',
   'conversation-shares',
   'referrals',

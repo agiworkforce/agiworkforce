@@ -77,7 +77,8 @@
       "./release-ledger": "universal"
     },
     "packages/ai/search": {
-      ".": "universal"
+      ".": "universal",
+      "./search-language": "universal"
     },
     "packages/client/client-runtime": {
       ".": "universal",
@@ -345,7 +346,8 @@
       "./research-plan": "universal",
       "./deck-model": "universal",
       "./workbook-number-formats": "universal",
-      "./workbook-cell-formats": "universal"
+      "./workbook-cell-formats": "universal",
+      "./chart-domain": "universal"
     }
   }
 }
