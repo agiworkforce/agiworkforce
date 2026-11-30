@@ -179,20 +179,20 @@ const CLOUD_COMPUTER_ACTION_WORDS: Readonly<Record<CloudComputerActionClass, str
   unreadable: 'Acts on a page that could not be read',
 };
 
-/** The card's lines for a cloud-computer step: what it does and where, the page's words marked as the page's. */
-export function cloudComputerApprovalLines(
+/**
+ * The card's one-line notice for a cloud-computer step: what it does and
+ * where, with the control's label attributed to the page that wrote it.
+ */
+export function cloudComputerApprovalNotice(
   computer: NonNullable<ToolApprovalRequestContext['cloudComputer']>,
-): string[] {
-  const lines = [
-    computer.origin
-      ? `${CLOUD_COMPUTER_ACTION_WORDS[computer.action]} on ${computer.origin}`
-      : CLOUD_COMPUTER_ACTION_WORDS[computer.action],
-  ];
-  if (computer.text) lines.push(`The page labels it "${computer.text}" (the page's own words).`);
+): string {
+  let notice = CLOUD_COMPUTER_ACTION_WORDS[computer.action];
+  if (computer.origin) notice += ` on ${computer.origin}`;
+  if (computer.text) notice += `, labelled "${computer.text}" by the page`;
   if (computer.formActionOrigin && computer.formActionOrigin !== computer.origin) {
-    lines.push(`The form goes to ${computer.formActionOrigin}`);
+    notice += `, sending to ${computer.formActionOrigin}`;
   }
-  return lines;
+  return `${notice}.`;
 }
 
 export const TOOL_APPROVAL_EXPIRED = 'This request expired. Ask again to run it.';
