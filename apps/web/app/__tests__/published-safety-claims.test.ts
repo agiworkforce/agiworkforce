@@ -862,3 +862,24 @@ describe('what /security says a customer-managed key protects', () => {
     expect(page).toContain('Chats, files and other stored data are not under that key.');
   });
 });
+
+describe('what the privacy policy says happens after the 30-day recovery window', () => {
+  it('says permanent deletion waits for the switch the purge route reads', () => {
+    const route = read('app/api/cron/purge-soft-deleted-resources/route.ts');
+    expect(route).toContain(
+      "return process.env['SOFT_DELETED_RESOURCE_PURGE_ENABLED']?.trim().toLowerCase() === 'true';",
+    );
+    expect(read('lib/resources/lifecycle-sql.ts')).toContain(
+      "return `${deletedAt} is not null and ${deletedAt} > now() - interval '${policy.recoveryWindowDays} days'`;",
+    );
+    const privacy = prose('app/privacy/page.tsx');
+    expect(privacy).not.toMatch(/restored for 30 days, then a daily job permanently deletes it/u);
+    expect(privacy).toContain(
+      'deleted conversation can be restored for 30 days, and after that it cannot be restored.',
+    );
+    expect(privacy).toContain('That job runs only once we switch it on');
+    const help = prose('content/support/chat-basics.md');
+    expect(help).not.toMatch(/and is then deleted for good/u);
+    expect(help).toContain('a daily job that runs only once we switch it on');
+  });
+});

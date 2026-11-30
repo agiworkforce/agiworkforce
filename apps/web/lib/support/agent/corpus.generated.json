@@ -528,7 +528,7 @@
           "ordinal": 5,
           "heading": "Rename, archive and delete",
           "headingPath": "Start, steer and manage a chat › Rename, archive and delete",
-          "text": "The conversation title menu renames a chat. Archiving moves it out of the\nsidebar without deleting anything, and Settings holds an **Archived chats** list\nthat restores a chat or moves it to **Recently deleted**. A deleted chat stays\nthere for 30 days, so you can restore it, and is then deleted for good."
+          "text": "The conversation title menu renames a chat. Archiving moves it out of the\nsidebar without deleting anything, and Settings holds an **Archived chats** list\nthat restores a chat or moves it to **Recently deleted**. A deleted chat stays\nthere for 30 days, so you can restore it. After 30 days it can no longer be\nrestored. Permanent deletion of what is stored is done by a daily job that runs\nonly once we switch it on."
         },
         {
           "id": "chat-basics#6",
