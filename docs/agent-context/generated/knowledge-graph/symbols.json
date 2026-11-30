@@ -1708,6 +1708,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/AccountLoginWaitResponse.ts"
     ],
+    "AccountLookupPanel": [
+      "apps/web/features/admin/components/AccountLookupPanel.tsx"
+    ],
     "AccountMemory": [
       "apps/extension/src/features/cloud-bridge/memoryClient.ts"
     ],
@@ -3014,10 +3017,6 @@
       "services/signaling-server/src/middleware/adminAuth.ts",
       "services/signaling-server/src/middleware/index.ts"
     ],
-    "AdminConsolePage": [
-      "apps/web/features/admin/index.ts",
-      "apps/web/features/admin/pages/AdminConsolePage.tsx"
-    ],
     "AdminContentReport": [
       "apps/web/features/admin/services/content-report-queue-client.ts"
     ],
@@ -3026,9 +3025,6 @@
     ],
     "AdminContentReportQueue": [
       "apps/web/features/admin/services/content-report-queue-client.ts"
-    ],
-    "AdminDashboardPage": [
-      "apps/web/app/operator/page.tsx"
     ],
     "AdminDataAccess": [
       "apps/web/lib/server/admin-data-access.ts"
@@ -3109,6 +3105,9 @@
     ],
     "AdminWorkspaceDeletionPage": [
       "apps/web/app/admin/workspace-deletion/page.tsx"
+    ],
+    "adminWrite": [
+      "apps/web/features/admin/services/founder-console-client.ts"
     ],
     "admissibleProviders": [
       "scripts/check-subprocessor-coverage.mjs"
@@ -7342,6 +7341,9 @@
     ],
     "applyBackgroundAgentStatus": [
       "apps/desktop/src/stores/backgroundAgentStore.ts"
+    ],
+    "applyBankedResetForAccount": [
+      "apps/web/features/admin/services/founder-accounts.ts"
     ],
     "applyBaseline": [
       "scripts/check-client-inference.mjs"
@@ -39014,7 +39016,6 @@
       "apps/web/app/open/layout.tsx",
       "apps/web/app/operator/layout.tsx",
       "apps/web/app/operator/loading.tsx",
-      "apps/web/app/operator/page.tsx",
       "apps/web/app/operator/support/page.tsx",
       "apps/web/app/page.tsx",
       "apps/web/app/pair/[code]/page.tsx",
@@ -39143,6 +39144,7 @@
       "apps/web/app/workspace/sharing/page.tsx",
       "apps/web/app/workspace/usage/page.tsx",
       "apps/web/eslint.config.mjs",
+      "apps/web/features/admin/components/AccountLookupPanel.tsx",
       "apps/web/features/admin/components/BackgroundJobsPanel.tsx",
       "apps/web/features/admin/components/BreakerStateBadge.tsx",
       "apps/web/features/admin/components/ContentReportQueuePanel.tsx",
@@ -39150,6 +39152,7 @@
       "apps/web/features/admin/components/CopyrightNoticeQueuePanel.tsx",
       "apps/web/features/admin/components/EconomicsSummaryPanel.tsx",
       "apps/web/features/admin/components/FeatureFlagsPanel.tsx",
+      "apps/web/features/admin/components/FeedbackInboxPanel.tsx",
       "apps/web/features/admin/components/FreeQuotaAttestationPanel.tsx",
       "apps/web/features/admin/components/ModelRolloutPanel.tsx",
       "apps/web/features/admin/components/OperatorCostsPanel.tsx",
@@ -39163,7 +39166,6 @@
       "apps/web/features/admin/components/SupportTicketQueuePanel.tsx",
       "apps/web/features/admin/components/UpgradeAccessPanel.tsx",
       "apps/web/features/admin/components/WaitlistPanel.tsx",
-      "apps/web/features/admin/pages/AdminConsolePage.tsx",
       "apps/web/features/admin/pages/DirectorySyncAdminPage.tsx",
       "apps/web/features/admin/pages/PluginModerationPage.tsx",
       "apps/web/features/admin/pages/RefundOperationsPage.tsx",
@@ -47552,7 +47554,7 @@
       "apps/web/app/login/verify/page.tsx",
       "apps/web/app/maintenance/page.tsx",
       "apps/web/app/open/[target]/[id]/page.tsx",
-      "apps/web/app/operator/page.tsx",
+      "apps/web/app/operator/route.ts",
       "apps/web/app/operator/support/page.tsx",
       "apps/web/app/plugins/[id]/page.tsx",
       "apps/web/app/plugins/page.tsx",
@@ -53284,6 +53286,9 @@
     "FEEDBACK_SOURCES": [
       "packages/contracts/cloud-contracts/src/response-rating.ts"
     ],
+    "FEEDBACK_TRIAGE_STATUSES": [
+      "apps/web/features/admin/lib/feedback-triage.ts"
+    ],
     "feedbackClientContext": [
       "apps/mobile/src/features/feedback/clientContext.ts"
     ],
@@ -53292,6 +53297,9 @@
     ],
     "FeedbackContextField": [
       "apps/web/features/admin/services/operator-metrics.ts"
+    ],
+    "FeedbackInboxPanel": [
+      "apps/web/features/admin/components/FeedbackInboxPanel.tsx"
     ],
     "FeedbackKind": [
       "apps/cli/src/cloud/feedback.rs",
@@ -53321,6 +53329,15 @@
     ],
     "FeedbackSource": [
       "packages/contracts/cloud-contracts/src/response-rating.ts"
+    ],
+    "FeedbackTicket": [
+      "apps/web/features/admin/services/founder-feedback.ts"
+    ],
+    "FeedbackTriageChange": [
+      "apps/web/features/admin/services/founder-feedback.ts"
+    ],
+    "FeedbackTriageStatus": [
+      "apps/web/features/admin/lib/feedback-triage.ts"
     ],
     "feedFixture": [
       "apps/web/lib/e2b/harnesses/__tests__/fixture.ts"
@@ -57340,8 +57357,23 @@
     "FOUNDER_ROLE": [
       "apps/web/lib/legal-constants.ts"
     ],
+    "FounderAccount": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
+    "FounderAccountActivity": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
+    "FounderAccountReset": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
+    "FounderAccountWorkspace": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
     "FounderBlock": [
       "apps/web/features/marketing/components/pages/company/Shared.tsx"
+    ],
+    "FounderConsolePage": [
+      "apps/web/features/admin/index.ts"
     ],
     "FounderPage": [
       "apps/web/app/founder/page.tsx"
@@ -59961,6 +59993,7 @@
       "apps/web/app/auth/callback/route.ts",
       "apps/web/app/changelog/feed.xml/route.ts",
       "apps/web/app/og-image.svg/route.ts",
+      "apps/web/app/operator/route.ts",
       "apps/web/app/r/[code]/route.ts"
     ],
     "get_access_token": [
@@ -63598,6 +63631,9 @@
     ],
     "grantMobileIapPurchaseFromStore": [
       "apps/web/lib/services/mobile-iap-notification-service.ts"
+    ],
+    "grantOperatorBankedResets": [
+      "apps/web/features/admin/services/founder-accounts.ts"
     ],
     "grantPickedRoot": [
       "apps/desktop/electron/runtime/workspacePicker.ts"
@@ -72294,6 +72330,9 @@
     "isFeatureId": [
       "packages/contracts/types/src/feature-registry.ts"
     ],
+    "isFeedbackTriageStatus": [
+      "apps/web/features/admin/lib/feedback-triage.ts"
+    ],
     "isFetchableFileReference": [
       "packages/contracts/types/src/file-reference.ts"
     ],
@@ -78121,6 +78160,9 @@
     "listResearchReports": [
       "apps/web/lib/services/research-report-service.ts"
     ],
+    "listResetPromotionOptions": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
     "listRetentionSweeps": [
       "apps/web/lib/services/retention-service.ts"
     ],
@@ -81559,6 +81601,9 @@
     ],
     "lookupExactResponseCache": [
       "apps/web/lib/services/exact-response-cache-service.ts"
+    ],
+    "lookupFounderAccount": [
+      "apps/web/features/admin/services/founder-accounts.ts"
     ],
     "lookupGoogleListing": [
       "apps/mobile/scripts/release/verify-store-listings.mjs"
@@ -86571,6 +86616,9 @@
     "MAX_OPERATION_LEASE_SECONDS": [
       "apps/web/lib/services/cloud-agent-execution-service.ts"
     ],
+    "MAX_OPERATOR_RESETS_PER_GRANT": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
     "MAX_OPTIONS": [
       "packages/ui/unified-chat/src/lib/study-set.ts"
     ],
@@ -90603,7 +90651,6 @@
       "apps/web/app/models/page.tsx",
       "apps/web/app/offline/page.tsx",
       "apps/web/app/open/[target]/[id]/page.tsx",
-      "apps/web/app/operator/page.tsx",
       "apps/web/app/operator/support/page.tsx",
       "apps/web/app/page.tsx",
       "apps/web/app/pair/layout.tsx",
@@ -93028,6 +93075,9 @@
     ],
     "moveTicketAsStaff": [
       "apps/web/lib/support/tickets/store.ts"
+    ],
+    "moveTicketForStaff": [
+      "apps/web/lib/support/tickets/service.ts"
     ],
     "MS_PER_DAY": [
       "apps/web/features/directory/constants.ts"
@@ -98141,6 +98191,9 @@
     "openTicket": [
       "apps/web/lib/support/tickets/service.ts"
     ],
+    "openTicketFromFeedback": [
+      "apps/web/features/admin/services/founder-feedback.ts"
+    ],
     "OpenTicketInput": [
       "apps/web/lib/support/tickets/service.ts"
     ],
@@ -98275,6 +98328,9 @@
     "OPERATOR_GUARD": [
       "scripts/lib/admin-route-guards.mjs"
     ],
+    "OPERATOR_PATH": [
+      "apps/web/features/admin/services/founder-console-client.ts"
+    ],
     "OPERATOR_REFUND_STRIPE_REASONS": [
       "apps/web/lib/billing/refund-requests.ts"
     ],
@@ -98295,6 +98351,9 @@
     ],
     "OperatorAccountBilling": [
       "apps/web/lib/billing/refund-requests.ts"
+    ],
+    "operatorAction": [
+      "apps/web/features/admin/services/founder-console-client.ts"
     ],
     "OperatorContentListing": [
       "apps/web/lib/server/support-access-service.ts"
@@ -98341,6 +98400,9 @@
     "operatorReachableRoutes": [
       "scripts/check-support-access-coverage.mjs"
     ],
+    "operatorRead": [
+      "apps/web/features/admin/services/founder-console-client.ts"
+    ],
     "OperatorRefundDecision": [
       "apps/web/lib/billing/refund-requests.ts"
     ],
@@ -98355,6 +98417,9 @@
     ],
     "OperatorRefundStripeReason": [
       "apps/web/lib/billing/refund-requests.ts"
+    ],
+    "OperatorResetGrant": [
+      "apps/web/features/admin/services/founder-accounts.ts"
     ],
     "OperatorUpgradeAccessChange": [
       "packages/contracts/cloud-contracts/src/waitlist.ts"
@@ -102448,6 +102513,7 @@
       "apps/web/app/api/settings/team/[memberId]/route.ts",
       "apps/web/app/api/settings/team/[memberId]/seat/route.ts",
       "apps/web/app/api/share/[token]/route.ts",
+      "apps/web/app/api/support/staff/tickets/[ticketId]/route.ts",
       "apps/web/app/api/support/tickets/[ticketId]/route.ts",
       "apps/web/app/api/triggers/[triggerId]/route.ts",
       "apps/web/app/api/voice/live/sessions/[sessionId]/settings/route.ts"
@@ -123132,6 +123198,9 @@
     "ResetPromotion": [
       "apps/web/lib/services/usage-limit-promotion-service.ts"
     ],
+    "ResetPromotionOption": [
+      "apps/web/features/admin/services/founder-accounts.ts"
+    ],
     "resetReadAloud": [
       "apps/extension/src/features/side-panel/bubbles.ts"
     ],
@@ -136524,6 +136593,9 @@
     "setEditorUtilityChat": [
       "apps/extension-vscode/src/features/editor-utilities/editorUtilities.ts",
       "apps/extension-vscode/src/features/editor-utilities/index.ts"
+    ],
+    "setFeedbackTriageStatus": [
+      "apps/web/features/admin/services/founder-feedback.ts"
     ],
     "setFlagKillSwitch": [
       "apps/web/lib/feature-flags/flag-store.ts"

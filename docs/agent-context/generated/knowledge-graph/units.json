@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9098,
+      "files": 9109,
       "roles": {
         "asset": 51,
         "config": 111,
         "doc": 51,
         "generated": 2,
-        "migration": 810,
+        "migration": 812,
         "other": 36,
-        "source": 3746,
+        "source": 3751,
         "style": 38,
-        "test": 4253
+        "test": 4257
       }
     },
     {
