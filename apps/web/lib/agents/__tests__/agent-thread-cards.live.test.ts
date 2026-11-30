@@ -225,6 +225,140 @@ run('the thread-card writer', () => {
     expect(rows[0]?.parent_id).toBe(asked?.id);
   });
 
+  /**
+   * A turn of the thread is streaming: its question is the end of the visible
+   * path and its answer will hang off that question. A card that took the end
+   * of the path would leave the answer beside it as an alternative, and the
+   * card would drop out of the thread the person is reading.
+   */
+  describe('while a turn of the thread is streaming', () => {
+    async function threadWithQuestion(userId: string, activeRun: boolean) {
+      const agentId = await freshAgent(userId);
+      const db = scopeAs(userId);
+      const thread = await agents.getOrCreateAgentThread(db, agentId, userId);
+      const [earlier] = await service.query<{ id: string }>(
+        `insert into public.web_messages (conversation_id, role, content)
+         values ($1, 'assistant', 'Earlier answer') returning id`,
+        [thread.conversationId],
+      );
+      const [question] = await service.query<{ id: string }>(
+        `insert into public.web_messages (conversation_id, role, content, parent_id)
+         values ($1, 'user', 'Next question', $2) returning id`,
+        [thread.conversationId, earlier?.id],
+      );
+      await service.execute(
+        `update public.web_conversations set active_leaf_message_id = $2 where id = $1`,
+        [thread.conversationId, question?.id],
+      );
+      if (activeRun) {
+        await service.execute(
+          `insert into public.cloud_agent_runs
+             (user_id, conversation_id, request_id, origin_surface, work_mode, provider, model,
+              agent_id, state)
+           values ($1, $2, $3, 'web', 'chat', 'openai', 'fixture-model', $4, 'running')`,
+          [userId, thread.conversationId, `turn-${randomUUID()}`, agentId],
+        );
+      }
+      return {
+        agentId,
+        db,
+        conversationId: thread.conversationId,
+        earlierId: earlier?.id as string,
+        questionId: question?.id as string,
+      };
+    }
+
+    async function visiblePath(conversationId: string): Promise<string[]> {
+      const [conversation] = await service.query<{ leaf: string | null }>(
+        `select active_leaf_message_id as leaf from public.web_conversations where id = $1`,
+        [conversationId],
+      );
+      const rows = await service.query<{ id: string; parent_id: string | null; content: string }>(
+        `select id, parent_id, content from public.web_messages where conversation_id = $1`,
+        [conversationId],
+      );
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const path: string[] = [];
+      for (let id = conversation?.leaf ?? null; id; id = byId.get(id)?.parent_id ?? null) {
+        path.unshift(byId.get(id)?.content.split('\n')[0] ?? '');
+      }
+      return path;
+    }
+
+    async function persistAnswer(conversationId: string, questionId: string) {
+      const [answer] = await service.query<{ id: string }>(
+        `insert into public.web_messages (conversation_id, role, content, parent_id)
+         values ($1, 'assistant', 'The answer', $2) returning id`,
+        [conversationId, questionId],
+      );
+      await service.execute(
+        `update public.web_conversations set active_leaf_message_id = $2 where id = $1`,
+        [conversationId, answer?.id],
+      );
+    }
+
+    it('puts the card before the question, so the answer still follows the question and the card stays on the path', async () => {
+      const turn = await threadWithQuestion(ALICE, true);
+
+      const posted = await cards.postAgentThreadCard(turn.db, {
+        agentId: turn.agentId,
+        userId: ALICE,
+        card: resultCard(randomUUID()),
+      });
+
+      expect(posted.status).toBe('posted');
+      const [conversation] = await service.query<{ leaf: string }>(
+        `select active_leaf_message_id as leaf from public.web_conversations where id = $1`,
+        [turn.conversationId],
+      );
+      expect(conversation?.leaf).toBe(turn.questionId);
+      await persistAnswer(turn.conversationId, turn.questionId);
+      expect(await visiblePath(turn.conversationId)).toEqual([
+        'Earlier answer',
+        'Weekly report',
+        'Next question',
+        'The answer',
+      ]);
+    });
+
+    it('goes after the question when nothing is streaming', async () => {
+      const turn = await threadWithQuestion(BOB, false);
+
+      await cards.postAgentThreadCard(turn.db, {
+        agentId: turn.agentId,
+        userId: BOB,
+        card: resultCard(randomUUID()),
+      });
+
+      expect(await visiblePath(turn.conversationId)).toEqual([
+        'Earlier answer',
+        'Next question',
+        'Weekly report',
+      ]);
+    });
+
+    it('goes after the question when the question has an edited sibling', async () => {
+      const turn = await threadWithQuestion(ALICE, true);
+      await service.execute(
+        `insert into public.web_messages (conversation_id, role, content, parent_id)
+         values ($1, 'user', 'Edited question', $2)`,
+        [turn.conversationId, turn.earlierId],
+      );
+
+      await cards.postAgentThreadCard(turn.db, {
+        agentId: turn.agentId,
+        userId: ALICE,
+        card: resultCard(randomUUID()),
+      });
+
+      expect(await visiblePath(turn.conversationId)).toEqual([
+        'Earlier answer',
+        'Next question',
+        'Weekly report',
+      ]);
+    });
+  });
+
   it('does not bring back a card the person deleted when a retry arrives', async () => {
     const agentId = await freshAgent(ALICE);
     const db = scopeAs(ALICE);
