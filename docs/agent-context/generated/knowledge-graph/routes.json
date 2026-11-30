@@ -5065,6 +5065,55 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/control",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/control/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "control"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/view",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/view/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "view"
+      ],
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/custom-agents/:id/conversations",
       "file": "apps/web/app/api/custom-agents/[id]/conversations/route.ts",
       "segments": [
@@ -5127,6 +5176,37 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/custom-agents/:id/memory",
+      "file": "apps/web/app/api/custom-agents/[id]/memory/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "memory"
+      ],
+      "methods": [
+        "GET",
+        "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/outputs",
+      "file": "apps/web/app/api/custom-agents/[id]/outputs/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "outputs"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/custom-agents/:id/publish",
       "file": "apps/web/app/api/custom-agents/[id]/publish/route.ts",
       "segments": [
@@ -5152,6 +5232,21 @@
       ],
       "methods": [
         "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/runs",
+      "file": "apps/web/app/api/custom-agents/[id]/runs/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "runs"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {
@@ -5183,6 +5278,23 @@
       ],
       "methods": [
         "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/thread",
+      "file": "apps/web/app/api/custom-agents/[id]/thread/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "thread"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
       ]
     },
     {
@@ -5244,6 +5356,20 @@
         "GET",
         "PATCH",
         "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/assistant",
+      "file": "apps/web/app/api/custom-agents/assistant/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "assistant"
+      ],
+      "methods": [
+        "POST"
       ]
     },
     {
@@ -11626,6 +11752,17 @@
       "segments": [
         "chat",
         "code"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
+      "url": "/chat/computer/:agentId",
+      "file": "apps/web/app/chat/computer/[agentId]/page.tsx",
+      "segments": [
+        "chat",
+        "computer",
+        "[agentId]"
       ]
     },
     {

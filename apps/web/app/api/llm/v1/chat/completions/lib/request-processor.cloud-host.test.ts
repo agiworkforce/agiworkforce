@@ -1,12 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { DEFAULT_WORKSPACE_CONTROLS, getDefaultModelFor } from '@agiworkforce/types';
+import { getDefaultModelFor } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/connector-policy-service');
 type ScanModule1 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule2 = typeof import('./chat-attachment-hydration');
 type ScanModule3 = typeof import('@/lib/services/managed-memory-context-service');
 type ScanModule4 = typeof import('@/lib/server/user-identity');
 type ScanModule5 = typeof import('@/lib/services/managed-usage-request-service');
+type CloudHostModule = typeof import('@/lib/device-steps/cloud-host');
 
 const PRO_CHAT_MODEL = getDefaultModelFor('pro', 'chat');
 
@@ -22,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/device-steps/cloud-host', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/device-steps/cloud-host')>()),
+  ...(await importOriginal<CloudHostModule>()),
   resolveCloudHostForTurn: mocks.resolveCloudHost,
 }));
 

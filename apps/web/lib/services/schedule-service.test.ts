@@ -358,6 +358,37 @@ describe('schedule service persistence', () => {
     expect(params).toEqual(['user-1', 'project-1', 50, 0]);
   });
 
+  it('filters the owner schedule list to one agent for its Upcoming tab', async () => {
+    const agentId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const query = vi.fn().mockResolvedValue([{ ...taskRow, agent_id: agentId }]);
+
+    const schedules = await listSchedules(database(query), 'user-1', {
+      limit: 50,
+      offset: 0,
+      agentId,
+    });
+
+    expect(schedules).toEqual([expect.objectContaining({ agentId })]);
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/where user_id = \$1 and agent_id = \$2/i);
+    expect(params).toEqual(['user-1', agentId, 50, 0]);
+  });
+
+  it('filters by project and agent together', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+
+    await listSchedules(database(query), 'user-1', {
+      limit: 50,
+      offset: 0,
+      projectId: 'project-1',
+      agentId: 'agent-1',
+    });
+
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toMatch(/project_id = \$2 and agent_id = \$3/i);
+    expect(params).toEqual(['user-1', 'project-1', 'agent-1', 50, 0]);
+  });
+
   it('gets a schedule through an object-level owner predicate', async () => {
     const query = vi.fn().mockResolvedValue([taskRow]);
 

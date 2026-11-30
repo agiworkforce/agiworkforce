@@ -121,3 +121,24 @@ describe('ScheduleForm access guidance', () => {
     expect(onChange).toHaveBeenCalledWith({ sources: { ...sources, recentChats: !recentChats } });
   });
 });
+
+describe('ScheduleForm monitor', () => {
+  it('asks for the page to watch up front, once, and writes it to the condition', () => {
+    const onChange = renderForm({ monitor: true, recurrence: 'interval' });
+
+    const page = screen.getByLabelText('Page to watch');
+    expect(page).toHaveAttribute('type', 'url');
+    expect(page).toHaveAccessibleDescription(/only when it changed/i);
+    expect(screen.queryByLabelText('Only run when this page changes')).toBeNull();
+
+    fireEvent.change(page, { target: { value: 'https://example.com/releases.atom' } });
+    expect(onChange).toHaveBeenCalledWith({ conditionUrl: 'https://example.com/releases.atom' });
+  });
+
+  it('keeps the page condition under advanced options for a schedule that is not a monitor', () => {
+    renderForm({ recurrence: 'daily' });
+
+    expect(screen.queryByLabelText('Page to watch')).toBeNull();
+    expect(screen.getByLabelText('Only run when this page changes')).toBeInTheDocument();
+  });
+});

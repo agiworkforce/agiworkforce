@@ -984,6 +984,27 @@ describe('a device step on a turn driving the cloud computer', () => {
     }
   });
 
+  it('does not escalate a screen step to the trifecta after untrusted and private content', () => {
+    const exposed = cloudContext({
+      untrustedContentInContext: true,
+      sensitiveSourceAvailable: true,
+    });
+    // A click or keystroke reaches this rank only once the page reads as ordinary.
+    for (const tool of ['device_screenshot', 'device_click', 'device_type', 'device_read_file']) {
+      const request = ['device_click', 'device_type'].includes(tool)
+        ? { ...call(tool), cloudComputerDisposition: 'act' as const }
+        : call(tool);
+      expect(resolveToolCallGate(request, exposed), tool).toMatchObject({
+        verdict: 'allow',
+        reason: 'cloud_computer_screen_step',
+      });
+    }
+    expect(resolveToolCallGate(call('device_run_command'), exposed)).toMatchObject({
+      verdict: 'ask',
+      reason: 'cloud_computer_requires_approval',
+    });
+  });
+
   it('asks before a command or a file write, even under autonomous', () => {
     for (const tool of ['device_run_command', 'device_write_file', 'device_edit_file']) {
       expect(resolveToolCallGate(call(tool), cloudContext()), tool).toMatchObject({

@@ -188,6 +188,68 @@ describe('notificationclick', () => {
   });
 });
 
+describe('push about an agent thread', () => {
+  const AGENT_ID = '44444444-4444-4444-8444-444444444444';
+  const payload = {
+    title: 'Approval needed',
+    body: 'Your agent is waiting.',
+    data: { type: 'agent_approval_needed', agentId: AGENT_ID, conversationId: CONVERSATION_ID },
+  };
+  const threadUrl = `${ORIGIN}/chat/${CONVERSATION_ID}`;
+
+  function windowAt(url: string, state: { focused: boolean; visibilityState: string }) {
+    return { url, ...state };
+  }
+
+  it('shows nothing while a focused, visible window is on that thread', async () => {
+    const worker = loadWorker();
+    worker.matchAll.mockResolvedValue([
+      windowAt(`${ORIGIN}/chat`, { focused: false, visibilityState: 'hidden' }),
+      windowAt(`${threadUrl}?highlightMessage=x`, { focused: true, visibilityState: 'visible' }),
+    ]);
+
+    await dispatch(worker, 'push', { data: { json: () => payload } });
+
+    expect(worker.showNotification).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is hidden', { focused: true, visibilityState: 'hidden' }],
+    ['is not focused', { focused: false, visibilityState: 'visible' }],
+  ])('shows it when the window on that thread %s', async (_name, state) => {
+    const worker = loadWorker();
+    worker.matchAll.mockResolvedValue([windowAt(threadUrl, state)]);
+
+    await dispatch(worker, 'push', { data: { json: () => payload } });
+
+    expect(worker.showNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows it when the focused window is on another conversation', async () => {
+    const worker = loadWorker();
+    worker.matchAll.mockResolvedValue([
+      windowAt(`${ORIGIN}/chat/${MESSAGE_ID}`, { focused: true, visibilityState: 'visible' }),
+    ]);
+
+    await dispatch(worker, 'push', { data: { json: () => payload } });
+
+    expect(worker.showNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a push that names no agent alone, whatever window is open', async () => {
+    const worker = loadWorker();
+    worker.matchAll.mockResolvedValue([
+      windowAt(threadUrl, { focused: true, visibilityState: 'visible' }),
+    ]);
+
+    await dispatch(worker, 'push', {
+      data: { json: () => ({ ...payload, data: { conversationId: CONVERSATION_ID } }) },
+    });
+
+    expect(worker.showNotification).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('pushsubscriptionchange', () => {
   it('re-registers the rotated endpoint with a CSRF token', async () => {
     const worker = loadWorker();

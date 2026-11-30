@@ -179,4 +179,36 @@ describe('ToolApprovalCard', () => {
       expect(button).toBeDisabled();
     }
   });
+
+  it('offers Allow for this task only when the request does, after Allow once', () => {
+    const { onDecide, decisions } = renderCard({
+      review: { riskTier: 'medium', destructive: false, scopes: ['once'] },
+      request: { taskScope: true },
+    });
+    expect(decisions.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Allow once',
+      'Allow for this task',
+      'Deny',
+    ]);
+    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this task' }));
+    expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-task');
+  });
+
+  it('asks before allowing a destructive tool for the rest of the task', () => {
+    const { onDecide, decisions } = renderCard({
+      review: { riskTier: 'high', destructive: true, scopes: ['once'] },
+      request: { taskScope: true },
+    });
+    fireEvent.click(decisions.getByRole('button', { name: 'Allow for this task' }));
+    expect(onDecide).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/ends when this task ends/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Allow for this task' }));
+    expect(onDecide).toHaveBeenCalledWith('call_1', 'approved-for-task');
+  });
+
+  it('does not offer Allow for this task when the request does not', () => {
+    const { decisions } = renderCard();
+    expect(decisions.queryByRole('button', { name: 'Allow for this task' })).toBeNull();
+  });
 });

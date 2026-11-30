@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import type { AgentComputerViewResponse } from '@agiworkforce/cloud-contracts';
+
 import type { AgentRouteContext } from '@/lib/agents/agent-route';
 import { NO_STORE_HEADERS, openComputerAgent } from '@/lib/agents/computer-route';
 import { touchAgentHome, wakeAgentHome } from '@/lib/e2b/agent-home';
@@ -32,7 +34,7 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
     {
       control: { holder: read.control.holder, epoch: read.control.epoch },
       stream: started.stream,
-    },
+    } satisfies AgentComputerViewResponse,
     { headers: NO_STORE_HEADERS },
   );
 }

@@ -103,6 +103,8 @@ export interface StartCloudAgentWorkflowExecutionInput {
   approvalMode: ApprovalMode;
   toolApprovalPolicy?: ToolApprovalPolicy;
   connectorPermissions?: ConnectorToolPermissions;
+  /** The run's Allow for this task grants; `connectorPermissions` already carries them inline. */
+  taskToolGrants?: readonly string[];
   continuation?: CloudAgentWorkflowInput['continuation'];
   predecessorApproval?: CloudAgentWorkflowInput['predecessorApproval'];
   research?: CloudAgentWorkflowInput['research'];

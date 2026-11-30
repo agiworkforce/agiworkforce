@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
   MANAGED_CLOUD_SCHEDULE_APPROVAL_DECISIONS,
+  ManagedCloudScheduleRunApprovalSchema,
   ManagedCloudScheduleRunApprovalToolCallSchema,
 } from './schedules';
 
@@ -19,6 +20,16 @@ export function managedCloudSlackAccountLinkPath(linkId: string): string {
 export function managedCloudSlackRunApprovalPath(runId: string): string {
   return `/api/slack/runs/${encodeURIComponent(runId)}/approval`;
 }
+
+// An approval names the actions it answers with the request's generation; a
+// Deny authorises nothing and may omit it.
+export const ManagedCloudSlackRunApprovalSchema = ManagedCloudScheduleRunApprovalSchema.extend({
+  generation: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+});
+export type ManagedCloudSlackRunApproval = z.infer<typeof ManagedCloudSlackRunApprovalSchema>;
 
 export const ManagedCloudSlackSurfaceSchema = z.enum(['direct_message', 'channel']);
 export type ManagedCloudSlackSurface = z.infer<typeof ManagedCloudSlackSurfaceSchema>;
@@ -48,6 +59,8 @@ export const ManagedCloudSlackPendingApprovalSchema = z.object({
   requestedAt: z.string(),
   expiresAt: z.string(),
   toolCalls: z.array(ManagedCloudScheduleRunApprovalToolCallSchema).min(1),
+  /** Binds a decision to exactly these actions; returned with the decision. */
+  generation: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type ManagedCloudSlackPendingApproval = z.infer<
   typeof ManagedCloudSlackPendingApprovalSchema

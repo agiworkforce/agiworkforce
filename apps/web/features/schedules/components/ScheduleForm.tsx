@@ -39,6 +39,7 @@ const FIELD_ORDER: (keyof ScheduleDraft)[] = [
   'name',
   'description',
   'prompt',
+  'conditionUrl',
   'model',
   'recurrence',
   'scheduledLocal',
@@ -94,6 +95,44 @@ function describedBy(field: keyof ScheduleDraft, errors: ScheduleFormErrors, hel
   return (
     [helper, errors[field] ? `${fieldId(field)}-error` : null].filter(Boolean).join(' ') ||
     undefined
+  );
+}
+
+function ConditionUrlField({
+  draft,
+  errors,
+  onChange,
+  label,
+  helper,
+  className,
+}: {
+  draft: ScheduleDraft;
+  errors: ScheduleFormErrors;
+  onChange: (patch: Partial<ScheduleDraft>) => void;
+  label: string;
+  helper: string;
+  className: string;
+}) {
+  return (
+    <div className={className}>
+      <Label htmlFor={fieldId('conditionUrl')}>{label}</Label>
+      <Input
+        id={fieldId('conditionUrl')}
+        name="conditionUrl"
+        type="url"
+        autoComplete="off"
+        spellCheck={false}
+        value={draft.conditionUrl}
+        onChange={(event) => onChange({ conditionUrl: event.target.value })}
+        placeholder="https://example.com/status.json"
+        aria-invalid={Boolean(errors.conditionUrl)}
+        aria-describedby={describedBy('conditionUrl', errors, 'schedule-condition-helper')}
+      />
+      <p id="schedule-condition-helper" className="text-xs text-muted-foreground">
+        {helper}
+      </p>
+      <FieldError field="conditionUrl" errors={errors} />
+    </div>
   );
 }
 
@@ -224,6 +263,17 @@ export function ScheduleForm({
             </p>
             <FieldError field="prompt" errors={errors} />
           </div>
+
+          {draft.monitor && (
+            <ConditionUrlField
+              draft={draft}
+              errors={errors}
+              onChange={set}
+              label="Page to watch"
+              helper="The server reads this page on each check and compares it with the last one. The task runs, and you are told, only when it changed."
+              className="space-y-2 sm:col-span-2"
+            />
+          )}
 
           <div className="space-y-2">
             <Label htmlFor={fieldId('model')}>Model</Label>
@@ -665,29 +715,16 @@ export function ScheduleForm({
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor={fieldId('conditionUrl')}>Only run when this page changes</Label>
-                <Input
-                  id={fieldId('conditionUrl')}
-                  name="conditionUrl"
-                  type="url"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={draft.conditionUrl}
-                  onChange={(event) => set({ conditionUrl: event.target.value })}
-                  placeholder="https://example.com/status.json"
-                  aria-invalid={Boolean(errors.conditionUrl)}
-                  aria-describedby={describedBy(
-                    'conditionUrl',
-                    errors,
-                    'schedule-condition-helper',
-                  )}
+              {!draft.monitor && (
+                <ConditionUrlField
+                  draft={draft}
+                  errors={errors}
+                  onChange={set}
+                  label="Only run when this page changes"
+                  helper="Optional. Runs only when this page changed since the last check."
+                  className="space-y-2"
                 />
-                <p id="schedule-condition-helper" className="text-xs text-muted-foreground">
-                  Optional. Runs only when this page changed since the last check.
-                </p>
-                <FieldError field="conditionUrl" errors={errors} />
-              </div>
+              )}
             </div>
           </details>
         )}

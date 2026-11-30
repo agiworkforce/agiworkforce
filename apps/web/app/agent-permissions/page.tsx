@@ -207,6 +207,16 @@ export default function AgentPermissionsPage() {
                     layout="rows"
                     items={[
                       {
+                        meta: 'Agent level',
+                        title: 'An agent can only ask more than you do',
+                        body: "A chat with an agent runs at the stricter of the agent's approval level and your own, and yours already carries your workspace's limit. A shared agent never runs more freely for you than your own setting allows.",
+                      },
+                      {
+                        meta: 'For this task',
+                        title: 'Allow for this task ends with the task',
+                        body: 'When a card offers it, Allow for this task lets that one tool run without asking again until the task ends. It is never offered when the level is Ask every time, or for spending money, deletes that cannot be recovered, or steps on your own computer, and a Block you saved still wins.',
+                      },
+                      {
                         meta: 'Exact action',
                         title: 'Your answer names the call you saw',
                         body: 'On the web, an approval carries a fingerprint of the waiting call: the tool, every argument and the point where the run paused. If the call waiting on the server is different, the approval is refused and nothing runs. On an agent run, an approval without that fingerprint is refused.',
