@@ -7,6 +7,7 @@ vi.mock('server-only', () => ({}));
 const workflowMocks = vi.hoisted(() => ({
   start: vi.fn(),
   attach: vi.fn(),
+  supersede: vi.fn(async () => undefined),
   buildInput: vi.fn(),
   runToolLoop: vi.fn(),
   cancellationRequested: vi.fn(async () => false),
@@ -30,6 +31,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
   attachCloudAgentWorkflow: workflowMocks.attach,
+  supersedeCloudAgentWorkflow: workflowMocks.supersede,
 }));
 // Only `buildCloudAgentWorkflowInput` is stubbed. The REAL
 // `CloudAgentWorkflowBillingUnavailableError` is kept deliberately: production
@@ -80,6 +82,9 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
 }));
 vi.mock('@/lib/services/managed-usage-accounting-service', () => ({
   accumulateObservedProviderUsage: vi.fn(),
+  createAbsorbedAttemptAccumulator: vi.fn(),
+  providerAttemptWasAbandoned: vi.fn(() => false),
+  recordAbandonedProviderAttempt: vi.fn(async () => undefined),
   createObservedProviderUsage: () => ({
     providerCalls: 0,
     inputTokens: 0,
@@ -424,16 +429,40 @@ describe('runCloudAgentTurn transport selection', () => {
     const result = await runCloudAgentTurn(turnInput());
     expect(result.transport).toBe('inline');
     expect(result.degradedReason).toBe('workflow_stream_stalled');
-    // The stalled durable run is cancelled BEFORE the inline turn is built, or
-    // the same turn runs twice and settles twice.
+    // The stalled durable run is handed over BEFORE the inline turn is built,
+    // or the same turn runs twice and settles twice: a workflow cancel alone
+    // never stops a step that is already running.
+    expect(workflowMocks.supersede).toHaveBeenCalledWith(expect.anything(), {
+      userId: expect.any(String),
+      runId: RUN_ID,
+      workflowRunId: 'wrun_stalled',
+    });
+    expect(workflowMocks.supersede.mock.invocationCallOrder[0]!).toBeLessThan(
+      workflowMocks.runToolLoop.mock.invocationCallOrder[0]!,
+    );
     expect(cancel).toHaveBeenCalledOnce();
     expect(cancel.mock.invocationCallOrder[0]!).toBeLessThan(
       workflowMocks.runToolLoop.mock.invocationCallOrder[0]!,
     );
   }, 20_000);
 
-  it('never runs the turn inline when the stalled durable run cannot be cancelled', async () => {
-    const cancel = vi.fn().mockRejectedValue(new Error('cancel refused'));
+  it('serves the turn inline once it is handed over, even if the platform refuses the cancel', async () => {
+    workflowMocks.start.mockResolvedValue({
+      runId: 'wrun_cancel_refused',
+      getReadable: () => new ReadableStream<Uint8Array>({ start() {} }),
+      cancel: vi.fn().mockRejectedValue(new Error('cancel refused')),
+    });
+    workflowMocks.attach.mockResolvedValue(undefined);
+
+    const result = await runCloudAgentTurn(turnInput());
+
+    expect(result.transport).toBe('inline');
+    expect(workflowMocks.supersede).toHaveBeenCalledOnce();
+  }, 20_000);
+
+  it('never runs the turn inline when the stalled durable run cannot be handed over', async () => {
+    workflowMocks.supersede.mockRejectedValueOnce(new Error('ledger down'));
+    const cancel = vi.fn();
     workflowMocks.start.mockResolvedValue({
       runId: 'wrun_uncancellable',
       getReadable: () => new ReadableStream<Uint8Array>({ start() {} }),
@@ -443,7 +472,7 @@ describe('runCloudAgentTurn transport selection', () => {
 
     const result = await runCloudAgentTurn(turnInput());
 
-    expect(cancel).toHaveBeenCalledOnce();
+    expect(cancel).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       transport: 'durable',
       workflowRunId: 'wrun_uncancellable',
@@ -473,6 +502,7 @@ describe('runCloudAgentTurn transport selection', () => {
   });
 
   it('answers for an uncancellable stalled run itself when the caller asked to', async () => {
+    workflowMocks.supersede.mockRejectedValueOnce(new Error('ledger down'));
     workflowMocks.start.mockResolvedValue({
       runId: 'wrun_uncancellable',
       getReadable: () => new ReadableStream<Uint8Array>({ start() {} }),

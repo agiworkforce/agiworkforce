@@ -75,6 +75,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   completeCloudAgentApprovalCheckpoint: mocks.completeCheckpoint,
   getCloudAgentRun: vi.fn(),
   isCloudAgentRunCancellationRequested: vi.fn(),
+  cloudAgentWorkflowStopRequested: vi.fn(async () => null),
   isCloudAgentRunPauseRequested: vi.fn(async () => false),
   saveCloudAgentPauseCheckpoint: vi.fn(),
   readCloudAgentRunAssistantText: mocks.assistantText,

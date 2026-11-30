@@ -14,7 +14,7 @@ import {
 import type { InteractiveCard, RedactedThinkingBlock, ThinkingBlock } from '@agiworkforce/types';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
 import { z } from 'zod';
-import { FatalError, RetryableError, getWritable } from 'workflow';
+import { FatalError, RetryableError, getWorkflowMetadata, getWritable } from 'workflow';
 
 import { ADAPTER_PROVIDERS } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { buildApprovalCheckpointRequest } from '@/app/api/llm/v1/chat/completions/lib/approval-checkpoint-request';
@@ -60,7 +60,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
 import { makeUserConnectorExecutor } from '@/lib/user-connector-tools';
 import {
-  isCloudAgentRunCancellationRequested,
+  cloudAgentWorkflowStopRequested,
   isCloudAgentRunPauseRequested,
   saveCloudAgentApprovalCheckpoint,
   saveCloudAgentCallerCheckpoint,
@@ -557,7 +557,18 @@ function researchContinuation(
 
 type WorkflowInvocationResult =
   | { kind: 'continue'; input: CloudAgentWorkflowInput }
-  | { kind: 'terminal'; outcome: WorkflowTerminalOutcome };
+  | { kind: 'terminal'; outcome: WorkflowTerminalOutcome }
+  /** The request-scoped transport took the turn over; this run owns nothing of it. */
+  | { kind: 'superseded' };
+
+function currentWorkflowRunId(): string | null {
+  try {
+    return getWorkflowMetadata().workflowRunId;
+  } catch (error) {
+    logger.warn({ error }, 'A durable step could not read its workflow run id');
+    return null;
+  }
+}
 
 export async function executeCloudAgentWorkflowInvocation(
   rawInput: CloudAgentWorkflowInput,
@@ -654,6 +665,24 @@ async function runCloudAgentWorkflowInvocation(
   let reportedFailureCode: string | undefined;
   let lastTaskState: AgentTaskState | undefined;
   const cancellation = new AbortController();
+  const workflowRunId = currentWorkflowRunId();
+  let superseded = false;
+  const stopRequested = async (): Promise<boolean> => {
+    const stop = await cloudAgentWorkflowStopRequested(db, {
+      userId: input.userId,
+      runId: input.runId,
+      workflowRunId,
+    });
+    if (stop === 'superseded' && !superseded) {
+      superseded = true;
+      logger.warn(
+        { event: 'cloud_agent_workflow_superseded', runId: input.runId, workflowRunId },
+        'The request-scoped transport took this turn over; the durable step stops',
+      );
+    }
+    if (stop) cancellation.abort();
+    return stop !== null;
+  };
   let serving: ProcessedRequest = processed;
   const failover = createFailoverPlan(processed, {
     signal: cancellation.signal,
@@ -724,14 +753,7 @@ async function runCloudAgentWorkflowInvocation(
       resumedFromPause: input.continuation?.resumedFromPause,
       maxDurationMs: CLOUD_AGENT_STEP_INVOCATION_LIMIT_MS,
       inFlightWindowMs: CLOUD_AGENT_IN_FLIGHT_WINDOW_MS,
-      isCancellationRequested: async () => {
-        const cancelled = await isCloudAgentRunCancellationRequested(db, {
-          userId: input.userId,
-          runId: input.runId,
-        });
-        if (cancelled) cancellation.abort();
-        return cancelled;
-      },
+      isCancellationRequested: stopRequested,
       failover: {
         next: (error, context) => {
           const attempt = failover.next(error, context);
@@ -937,6 +959,7 @@ async function runCloudAgentWorkflowInvocation(
         userId: input.userId,
         runId: input.runId,
         controller: cancellation,
+        isStopRequested: stopRequested,
       }),
       DURABLE_STEP_LIVENESS_INTERVAL_MS,
     )) {
@@ -955,6 +978,9 @@ async function runCloudAgentWorkflowInvocation(
         await stream.write(new TextEncoder().encode(DURABLE_STEP_LIVENESS_FRAME));
         continue;
       }
+      // A replaced step's events belong to no one: the request-scoped turn
+      // writes the run's journal and stream from here on.
+      if (superseded) continue;
       for (const projected of projectCloudAgentWorkflowChunk(paced.value)) {
         if (projected.envelope) {
           await journal.append(projected.envelope);
@@ -987,6 +1013,9 @@ async function runCloudAgentWorkflowInvocation(
     writer.releaseLock();
   }
 
+  // Nothing is settled: the turn's reservation belongs to the request-scoped
+  // execution that replaced this one, and it finalizes the turn.
+  if (superseded) return { kind: 'superseded' };
   if (nextInput) return { kind: 'continue', input: nextInput };
 
   const outcome: WorkflowTerminalOutcome = pauseCheckpointSaved
