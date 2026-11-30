@@ -429,6 +429,8 @@ import {
   accumulateObservedProviderUsage,
   observedManagedUsageChargeMicrousd,
   createObservedProviderUsage,
+  providerAttemptWasAbandoned,
+  recordAbandonedProviderAttempt,
   mergeObservedProviderUsage,
   observedTurnCost,
   type ObservedProviderUsage,
@@ -4987,6 +4989,26 @@ export async function* runToolLoop(
                 routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
               },
             );
+          }
+          if (
+            processed.managedUsage &&
+            stepUsage.providerCalls === 0 &&
+            !stepSink.text.trim() &&
+            providerAttemptWasAbandoned(error, options.signal)
+          ) {
+            await recordAbandonedProviderAttempt({
+              reservation: processed.managedUsage,
+              attemptRef: providerAttemptOperationKey(step, attempt),
+              promptTokens: collectManagedPromptMaterials(attemptRequest).reduce(
+                (sum, material) => sum + estimateTokens(material, attemptRequest.model),
+                0,
+              ),
+              pricing: {
+                provider: attemptProcessed.provider,
+                model: attemptRequest.model,
+                routeId: buildServingRouteId(attemptProcessed.provider, attemptRequest.model),
+              },
+            });
           }
           mergeObservedProviderUsage(observedUsage, stepUsage);
           throw error;
