@@ -29,7 +29,31 @@ const imageRouteFixtures = vi.hoisted(() => ({
 const VALID_JPEG_BASE64 =
   '/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z';
 
+type ManagedAdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admission');
+
 vi.mock('server-only', () => ({}));
+
+// The route gate adds managed admission to the workspace model policy, and its own test covers
+// that half; this file keeps the policy half it always exercised.
+// The generation job admits its fixed model on the route it dispatches through, which reads the
+// workspace policy and the operator switches from the database this file fakes. Admission has its
+// own tests (image-job-executor.admission.test.ts), so here the route is admitted.
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<ManagedAdmissionModule>()),
+  admitManagedCloudRoute: async () => ({ status: 'admitted' }),
+}));
+
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  const { buildModelPolicyGateResponse } = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      userId: string,
+      request: Parameters<typeof buildModelPolicyGateResponse>[1],
+      model: Parameters<typeof buildModelPolicyGateResponse>[2],
+      headers?: HeadersInit,
+    ) => buildModelPolicyGateResponse(userId, request, model, headers),
+  };
+});
 
 const imageRequestScreen = vi.hoisted(() => ({ screen: vi.fn() }));
 const savedImageModel = vi.hoisted(() => ({ id: null as string | null }));
@@ -2344,7 +2368,8 @@ describe('POST /api/media/image/generate', () => {
     it.each([
       ['a red fox reading a book, watercolor style, landscape orientation.', '3:2'],
       ['a lighthouse poster in portrait format', '2:3'],
-      ['a mountain landscape at dawn', '1:1'],
+      // "landscape" as a subject names no shape: the model's own auto size is sent.
+      ['a mountain landscape at dawn', 'auto'],
       ['a tall vertical poster for a jazz festival', '2:3'],
       ['a wide banner for a bakery website', '3:2'],
     ])('maps "%s" to %s when the request sets no shape', async (prompt, expected) => {
