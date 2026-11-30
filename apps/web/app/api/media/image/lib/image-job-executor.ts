@@ -9,6 +9,10 @@ import {
   isExecutableImageModel,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
+import {
+  admitManagedCloudRoute,
+  fixedModelRefusalMessage,
+} from '@/lib/server/managed-cloud-routing/admission';
 import { recordMediaSafety, withMediaAttemptSpan } from '@/lib/observability/media-telemetry';
 import { moderateGeneratedMedia, type GeneratedMediaModeration } from '@/lib/moderation';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
@@ -435,6 +439,7 @@ async function screenGeneratedImages(
   for (const image of resolved) {
     const verdict = await moderateGeneratedMedia({
       userId: job.userId,
+      organizationId: job.organizationId,
       media: 'image',
       operation: job.operation,
       bytes: image.bytes,
@@ -618,6 +623,31 @@ async function executeImageGenerationJobAttempt(input: {
       publicError: 'The requested image model is no longer available for this provider.',
       reason: 'model_unavailable',
       retryable: false,
+    });
+    return { job: failed, images: [], providerModel: null, provenance: [], failureKind: 'setup' };
+  }
+
+  // Every attempt, the first and each retry, is admitted again on the job's
+  // route: a switch an operator closed or a rule the workspace wrote after the
+  // job was queued binds the next attempt, and nothing reaches the provider.
+  const admission = await admitManagedCloudRoute({
+    kind: 'fixed_model',
+    account: {
+      db: null,
+      userId: job.userId,
+      organizationId: job.organizationId,
+      conversationId: job.conversationId,
+    },
+    need: { modelKey: catalogModel.id, provider: job.provider },
+  });
+  if (admission.status === 'refused') {
+    const failed = await closeAttemptAsFailed({
+      db: input.db,
+      job,
+      claimToken,
+      publicError: fixedModelRefusalMessage(admission, catalogModel.id),
+      reason: 'route_not_admitted',
+      retryable: admission.reason === 'policy_unreadable',
     });
     return { job: failed, images: [], providerModel: null, provenance: [], failureKind: 'setup' };
   }
