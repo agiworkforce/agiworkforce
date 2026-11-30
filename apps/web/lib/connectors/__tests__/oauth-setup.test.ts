@@ -68,7 +68,9 @@ describe('describeConnectorSetup', () => {
         'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET',
       ],
     });
-    expect(requirement?.message).toBe("Connecting Gmail isn't available here yet.");
+    expect(requirement?.message).toBe(
+      'Connecting Gmail needs setup by the operator of this deployment.',
+    );
   });
 
   it('narrows to the client pair once the descriptor exists', () => {
@@ -78,7 +80,7 @@ describe('describeConnectorSetup', () => {
         'CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_ID',
         'CONNECTOR_OAUTH_GOOGLE_DRIVE_CLIENT_SECRET',
       ],
-      message: "Connecting Google Drive isn't available here yet.",
+      message: 'Connecting Google Drive needs setup by the operator of this deployment.',
     });
   });
 
@@ -96,7 +98,7 @@ describe('describeConnectorSetup', () => {
     expect(describeConnectorSetup('notion', 'Notion')).toMatchObject({
       kind: 'oauth-redirect-base',
       missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'],
-      message: "Connecting Notion isn't available here yet.",
+      message: 'Connecting Notion needs setup by the operator of this deployment.',
     });
   });
 
@@ -105,7 +107,7 @@ describe('describeConnectorSetup', () => {
     expect(describeConnectorSetup('github', 'GitHub')).toMatchObject({
       kind: 'github-app',
       missingEnv: ['GITHUB_APP_ID', 'GITHUB_APP_PRIVATE_KEY_BASE64'],
-      message: "Connecting GitHub isn't available here yet.",
+      message: 'Connecting GitHub needs setup by the operator of this deployment.',
     });
     mocks.missingGithubVars = [];
     expect(describeConnectorSetup('github', 'GitHub')).toBeNull();
@@ -179,7 +181,7 @@ describe('describeConnectorSetup', () => {
     expect(describeDiscoveredConnectorSetup('io.github.someone/tool', 'Tool')).toBeNull();
     delete process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'];
     expect(describeDiscoveredConnectorSetup('io.github.someone/tool', 'Tool')?.message).toBe(
-      "Connecting Tool isn't available here yet.",
+      'Connecting Tool needs setup by the operator of this deployment.',
     );
   });
 
