@@ -4,7 +4,7 @@ import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
 } from '@agiworkforce/cloud-contracts';
-import { centsFromCredits } from '@agiworkforce/types';
+import { microusdFromCredits } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
 type ErrorHandlerModule = typeof import('@/lib/error-handler');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
@@ -159,7 +159,7 @@ beforeEach(() => {
   mocks.read.mockResolvedValue(state);
   mocks.upsert.mockResolvedValue({
     organizationId: RESOLVED_B,
-    monthlyCapCents: Math.ceil(centsFromCredits(input.monthlyCapCredits)),
+    monthlyCapMicrousd: microusdFromCredits(input.monthlyCapCredits),
     enforcement: input.enforcement,
     alertThresholdPct: input.alertThresholdPct,
   });
@@ -215,7 +215,7 @@ describe('spend-limit forwards the first resolved workspace', () => {
             mocks.privilegedDb,
             RESOLVED_B,
             {
-              monthlyCapCents: Math.ceil(centsFromCredits(input.monthlyCapCredits)),
+              monthlyCapMicrousd: microusdFromCredits(input.monthlyCapCredits),
               enforcement: 'block',
               alertThresholdPct: 80,
             },
@@ -347,6 +347,27 @@ describe('spend-limit forwards the first resolved workspace', () => {
       expectNoStorageOrAudit();
     },
   );
+
+  it('PUT keeps an odd number of credits exactly instead of rounding up to a whole cent', async () => {
+    // A credit is half a cent: 5 credits used to be stored as 3 cents, a cap of 6.
+    const odd = { ...input, monthlyCapCredits: 5 };
+    mocks.upsert.mockResolvedValue({
+      organizationId: RESOLVED_B,
+      monthlyCapMicrousd: microusdFromCredits(5),
+      enforcement: 'block',
+      alertThresholdPct: 80,
+    });
+    expect((await PUT(request('PUT', RESOLVED_B, odd))).status).toBe(200);
+    expect(mocks.upsert).toHaveBeenCalledExactlyOnceWith(
+      mocks.privilegedDb,
+      RESOLVED_B,
+      { monthlyCapMicrousd: microusdFromCredits(5), enforcement: 'block', alertThresholdPct: 80 },
+      USER,
+    );
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: expect.objectContaining({ count: 5 }) }),
+    );
+  });
 
   it('DELETE does not audit a missing cap as a removal', async () => {
     mocks.remove.mockResolvedValue(false);

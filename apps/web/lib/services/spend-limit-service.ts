@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { creditsFromCents, creditsFromMicrousd, microusdFromCredits } from '@agiworkforce/types';
+import { creditsFromMicrousd, microusdFromCredits } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -14,7 +14,8 @@ export type SpendEnforcement = 'off' | 'notify' | 'block';
 
 export interface SpendLimit {
   organizationId: string;
-  monthlyCapCents: number;
+  /** In the ledger's unit: a credit is half a cent, so whole cents could not hold an odd cap. */
+  monthlyCapMicrousd: number;
   enforcement: SpendEnforcement;
   alertThresholdPct: number;
   updatedByUserId: string | null;
@@ -88,7 +89,7 @@ export function __clearSpendCacheForTests(): void {
 }
 
 interface LimitAndSpendRow {
-  monthly_cap_cents: number | null;
+  monthly_cap_microusd: string | number | null;
   enforcement: SpendEnforcement | null;
   alert_threshold_pct: number | null;
   spent_microusd: string | number | null;
@@ -124,7 +125,7 @@ export async function readSpendState(
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<SpendState> {
   const [row] = await db.query<LimitAndSpendRow>(
-    `select l.monthly_cap_cents,
+    `select coalesce(l.monthly_cap_microusd, l.monthly_cap_cents::bigint * 10000) as monthly_cap_microusd,
             l.enforcement,
             l.alert_threshold_pct,
             spend.settled_microusd + spend.held_microusd as spent_microusd,
@@ -144,7 +145,7 @@ export async function readSpendState(
   const spent = toNumber(row.spent_microusd);
   const ceiling = readCeiling(row, spent);
 
-  if (row.monthly_cap_cents === null) {
+  if (row.monthly_cap_microusd === null) {
     return {
       configured: false,
       monthlyCapCredits: null,
@@ -158,8 +159,8 @@ export async function readSpendState(
     };
   }
 
-  const capCredits = creditsFromCents(row.monthly_cap_cents);
-  const cap = microusdFromCredits(capCredits);
+  const cap = toNumber(row.monthly_cap_microusd);
+  const capCredits = creditsFromMicrousd(cap);
   const threshold = row.alert_threshold_pct ?? 80;
 
   return {
@@ -300,27 +301,29 @@ export function invalidateSpendDecision(organizationId: string): void {
 }
 
 export interface SpendLimitInput {
-  monthlyCapCents: number;
+  monthlyCapMicrousd: number;
   enforcement: SpendEnforcement;
   alertThresholdPct: number;
 }
 
 interface LimitRow {
   organization_id: string;
-  monthly_cap_cents: number;
+  monthly_cap_microusd: string | number;
   enforcement: SpendEnforcement;
   alert_threshold_pct: number;
   updated_by_user_id: string | null;
   updated_at: string | Date;
 }
 
-const LIMIT_COLUMNS = `organization_id, monthly_cap_cents, enforcement,
+// A row an older release wrote holds only cents (0456 expand step).
+const LIMIT_COLUMNS = `organization_id,
+  coalesce(monthly_cap_microusd, monthly_cap_cents::bigint * 10000) as monthly_cap_microusd, enforcement,
   alert_threshold_pct, updated_by_user_id, updated_at`;
 
 function formatLimit(row: LimitRow): SpendLimit {
   return {
     organizationId: row.organization_id,
-    monthlyCapCents: row.monthly_cap_cents,
+    monthlyCapMicrousd: toNumber(row.monthly_cap_microusd),
     enforcement: row.enforcement,
     alertThresholdPct: row.alert_threshold_pct,
     updatedByUserId: row.updated_by_user_id,
@@ -336,17 +339,18 @@ export async function upsertSpendLimit(
 ): Promise<SpendLimit> {
   const [row] = await db.query<LimitRow>(
     `insert into public.organization_spend_limits
-       (organization_id, monthly_cap_cents, enforcement, alert_threshold_pct, updated_by_user_id)
+       (organization_id, monthly_cap_microusd, enforcement, alert_threshold_pct, updated_by_user_id)
      values ($1, $2, $3, $4, $5)
      on conflict (organization_id) do update set
-       monthly_cap_cents   = excluded.monthly_cap_cents,
+       monthly_cap_microusd = excluded.monthly_cap_microusd,
+       monthly_cap_cents   = null,
        enforcement         = excluded.enforcement,
        alert_threshold_pct = excluded.alert_threshold_pct,
        updated_by_user_id  = excluded.updated_by_user_id
      returning ${LIMIT_COLUMNS}`,
     [
       organizationId,
-      input.monthlyCapCents,
+      input.monthlyCapMicrousd,
       input.enforcement,
       input.alertThresholdPct,
       updatedByUserId,

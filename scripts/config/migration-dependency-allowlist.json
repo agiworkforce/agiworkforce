@@ -165,6 +165,16 @@
       "file": "apps/web/lib/feature-flags/mandatory-restrictions.ts",
       "migration": 453,
       "reason": "The mandatory restriction store reads and writes mandatory_inference_restrictions, and the inference policy refuses managed traffic when it cannot read the store. Apply 0453 before this code serves, per the single db:migrate apply for 0426 onward, or every cold instance refuses all managed inference until the table exists."
+    },
+    {
+      "file": "apps/web/lib/services/spend-limit-service.ts",
+      "migration": 456,
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0456 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
+    },
+    {
+      "file": "apps/web/lib/services/workspace-posture-service.ts",
+      "migration": 456,
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0456 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
     }
   ]
 }
