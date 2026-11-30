@@ -2216,6 +2216,7 @@ interface RegistryRouteRecord {
   isDefault: boolean;
   commercialStatus: string;
   dataRetention: string;
+  qualification?: { status: string };
 }
 
 export interface ManagedModelRoute {
@@ -2228,12 +2229,16 @@ export interface ManagedModelRoute {
 }
 
 const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
+const QUALIFIED_ROUTE_STATUS = 'qualified';
 
 function routePermitsManagedTraffic(route: RegistryRouteRecord): boolean {
   return (
     route.selectable &&
     route.trustModes.includes(MANAGED_CLOUD_TRUST_MODE) &&
-    MANAGED_TRAFFIC_COMMERCIAL_STATUSES.has(route.commercialStatus)
+    MANAGED_TRAFFIC_COMMERCIAL_STATUSES.has(route.commercialStatus) &&
+    // Commercial terms and qualification are separate records; a route held
+    // on privacy, legal or operational grounds carries no managed traffic.
+    (route.qualification?.status ?? QUALIFIED_ROUTE_STATUS) === QUALIFIED_ROUTE_STATUS
   );
 }
 
