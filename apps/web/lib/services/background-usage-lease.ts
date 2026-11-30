@@ -3,6 +3,8 @@ import 'server-only';
 import { isFlagshipModel } from '@agiworkforce/types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import type { UsageAttribution } from '@/lib/billing/usage-attribution';
+
 import {
   beginFreeTrialRequest,
   isFreePlanTier,
@@ -15,6 +17,8 @@ import {
   markManagedUsageProviderStarted,
   reserveManagedUsageRequest,
 } from '@/lib/services/managed-usage-request-service';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 export interface BackgroundUsageLease {
   providerStarted(): Promise<void>;
@@ -42,6 +46,8 @@ export async function reserveBackgroundUsage(input: {
   maxOutputTokens: number;
   leaseSeconds: number;
   quotaFeature?: string;
+  /** The chat or session the call served, carried onto its cost row. */
+  attribution?: UsageAttribution;
 }): Promise<BackgroundUsageLease> {
   if (isFreePlanTier(input.planTier)) {
     const begun = await beginFreeTrialRequest({
@@ -62,6 +68,10 @@ export async function reserveBackgroundUsage(input: {
       provider: input.provider,
       model: input.model,
       feature: 'background',
+      // The Free reservation keeps a conversation as a uuid column.
+      ...(input.attribution?.sessionId && UUID.test(input.attribution.sessionId)
+        ? { conversationId: input.attribution.sessionId }
+        : {}),
     });
     if (!begun.ok) {
       throw new ManagedUsageRequestError(
@@ -117,11 +127,13 @@ export async function reserveBackgroundUsage(input: {
     isFlagship: isFlagshipModel(input.model),
     ...(input.quotaFeature ? { quotaFeature: input.quotaFeature } : {}),
   });
+  const attribution = input.attribution ? { attribution: input.attribution } : {};
   return {
     providerStarted: () => markManagedUsageProviderStarted(reservation),
     completed: async ({ provider, model, routeId, usage, record }) => {
       await finalizeManagedUsageRequest({
         ...reservation,
+        ...attribution,
         outcome: 'completed',
         actualCostMicrousd: LLMCostCalculator.calculateCostMicrousd(
           provider,
@@ -136,6 +148,7 @@ export async function reserveBackgroundUsage(input: {
     failed: async (record) => {
       await finalizeManagedUsageRequest({
         ...reservation,
+        ...attribution,
         outcome: 'failed',
         actualCostCents: 0,
         usage: record,

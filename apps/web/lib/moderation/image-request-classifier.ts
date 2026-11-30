@@ -95,6 +95,8 @@ export interface ImageRequestScreenInput {
   /** Source and reference images of an edit: identity rides in them, not the text. */
   images?: ReadonlyArray<{ bytes: Uint8Array; mimeType: string }> | undefined;
   operation: string;
+  /** The chat the request came from, so the check's cost row joins back to it. */
+  conversationId?: string | null | undefined;
   /** What is being made; a video is screened by the same rules. Defaults to image. */
   media?: ScreenedMedia | undefined;
   /** A classifier on the image provider's own provider sends the prompt nowhere new. */
@@ -211,6 +213,7 @@ async function recordClassifierCost(
       customerCanonicalMicrousd: 0,
       sourceRef: `image_request_moderation:${crypto.randomUUID()}`,
       taskOutcome: 'delivered',
+      ...(input.conversationId ? { sessionId: input.conversationId } : {}),
       usage: {
         operation: 'image_request_moderation',
         imageOperation: input.operation,

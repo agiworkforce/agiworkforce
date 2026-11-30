@@ -326,6 +326,7 @@ export async function persistGeneratedFileBytes(
         kind,
         provider,
         surface: 'web',
+        sessionId: params.conversationId ?? null,
       });
     }
 

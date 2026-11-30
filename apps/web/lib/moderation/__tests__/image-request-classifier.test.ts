@@ -135,6 +135,20 @@ describe('screenImageRequest', () => {
     );
   });
 
+  it('attributes the safety check to the chat the request came from', async () => {
+    const usage = { type: 'usage', inputTokens: 300, outputTokens: 5 };
+    await screen({
+      conversationId: 'conversation-1',
+      stream: streamOf({ type: 'text-delta', delta: '{"verdict":"allow"}' }, usage),
+    }).result;
+    await screen({
+      stream: streamOf({ type: 'text-delta', delta: '{"verdict":"allow"}' }, usage),
+    }).result;
+
+    expect(mocks.recordCost.mock.calls[0]?.[0]).toMatchObject({ sessionId: 'conversation-1' });
+    expect(mocks.recordCost.mock.calls[1]?.[0]).not.toHaveProperty('sessionId');
+  });
+
   it('records the classifier call as an AGI-absorbed cost, never a customer charge', async () => {
     await screen({
       stream: streamOf(

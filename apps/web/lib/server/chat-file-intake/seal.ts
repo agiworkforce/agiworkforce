@@ -388,6 +388,7 @@ export function defaultSealDeps(db: DatabaseAdapter): SealDeps {
         kind,
         provider: 'unknown',
         surface: null,
+        sessionId: row.conversationId,
       });
       return 'sealed';
     },

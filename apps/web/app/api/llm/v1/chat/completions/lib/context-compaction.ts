@@ -222,6 +222,7 @@ async function generateCompactionSummary(params: {
     estimatedPromptTokens: estimateTokens(`${systemPrompt}\n${userContent}`, route.modelKey) + 32,
     maxOutputTokens: MAX_COMPACTION_SUMMARY_OUTPUT_TOKENS,
     leaseSeconds: 60,
+    attribution: { workload: 'chat', sessionId: params.conversationId },
   });
 
   let providerCompleted = false;

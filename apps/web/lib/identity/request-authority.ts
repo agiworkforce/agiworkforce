@@ -81,3 +81,22 @@ export function createRequestAuthority(
     },
   };
 }
+
+/**
+ * Runs `run` against one request authority and retires it only after `run`
+ * settles. Retiring aborts the authority's signal, and a response body read
+ * after that fails with an AbortError even though the server answered, so
+ * everything a request returns, its body included, is read inside `run`.
+ */
+export async function withRequestAuthority<T>(
+  session: SessionAuthority,
+  isOwner: () => boolean,
+  run: (authority: RequestAuthority) => Promise<T>,
+): Promise<T> {
+  const authority = createRequestAuthority(session, isOwner);
+  try {
+    return await run(authority);
+  } finally {
+    authority.retire();
+  }
+}

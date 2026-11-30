@@ -105,40 +105,42 @@ function ImageCard() {
 
 function ImageComposer() {
   return (
-    <div className="agi-app-composer agi-image-composer">
-      <span className="agi-app-placeholder">Describe or edit an image</span>
-      <div className="agi-app-composer-row">
-        <Plus className="agi-app-icon agi-app-icon--lg" />
-        <span className="agi-image-pills">
-          <span className="agi-image-pill" data-on="true">
-            <ImageIcon className="agi-app-icon" />
-            Image
-            <X className="agi-app-icon agi-app-quiet" />
-          </span>
-          {SCENE_ASPECT ? (
-            <span className="agi-image-pill">
-              {SCENE_ASPECT.label}
+    <>
+      <div className="agi-app-composer agi-image-composer">
+        <span className="agi-app-placeholder">Describe or edit an image</span>
+        <div className="agi-app-composer-row">
+          <Plus className="agi-app-icon agi-app-icon--lg" />
+          {IMAGE_SCENE_MODEL ? (
+            <span className="agi-image-pill agi-app-end">
+              <span className="agi-image-model">{IMAGE_SCENE_MODEL.label}</span>
               <ChevronDown className="agi-app-icon" />
             </span>
           ) : null}
-          <span className="agi-image-pill">
-            Style
-            <ChevronDown className="agi-app-icon" />
+          <Mic className="agi-app-icon agi-app-icon--lg" />
+          <span className="agi-app-send">
+            <AudioLines className="agi-app-icon" />
           </span>
-          {SCENE_EDITS ? <span className="agi-image-pill">Transparent</span> : null}
+        </div>
+      </div>
+      <div className="agi-image-pills">
+        <span className="agi-image-pill" data-on="true">
+          <ImageIcon className="agi-app-icon" />
+          Image
+          <X className="agi-app-icon agi-app-quiet" />
         </span>
-        {IMAGE_SCENE_MODEL ? (
-          <span className="agi-image-pill agi-app-end">
-            <span className="agi-image-model">{IMAGE_SCENE_MODEL.label}</span>
+        {SCENE_ASPECT ? (
+          <span className="agi-image-pill">
+            {SCENE_ASPECT.label}
             <ChevronDown className="agi-app-icon" />
           </span>
         ) : null}
-        <Mic className="agi-app-icon agi-app-icon--lg" />
-        <span className="agi-app-send">
-          <AudioLines className="agi-app-icon" />
+        <span className="agi-image-pill">
+          Style
+          <ChevronDown className="agi-app-icon" />
         </span>
+        {SCENE_EDITS ? <span className="agi-image-pill">Transparent</span> : null}
       </div>
-    </div>
+    </>
   );
 }
 
