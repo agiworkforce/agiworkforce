@@ -78,6 +78,8 @@ export type FreeTrialReservation = {
   fundingClass?: FreeFundingClass;
   /** Free features switched off when the turn was admitted. */
   disabledFeatures?: readonly FreeUsageFeature[];
+  /** The chat the turn served, carried onto its cost row. A call with no chat has none. */
+  conversationId?: string;
 };
 
 type FreeTrialSettlementOutcome = 'completed' | 'failed' | 'cancelled';
@@ -831,6 +833,7 @@ export async function beginFreeTrialRequest(params: {
           ...unmetered,
           ...promotion,
           ...funded,
+          ...(params.conversationId ? { conversationId: params.conversationId } : {}),
         },
       };
     }
@@ -847,6 +850,7 @@ export async function beginFreeTrialRequest(params: {
         ...unmetered,
         ...promotion,
         ...funded,
+        ...(params.conversationId ? { conversationId: params.conversationId } : {}),
       },
     };
   });
@@ -1187,6 +1191,7 @@ async function recordFreeTurnProviderCost(input: {
     sourceRef: `free_trial:${input.reservation.userId}:${input.reservation.requestId}`,
     taskOutcome: input.delivered ? 'delivered' : 'undelivered',
     taskRef: input.reservation.requestId,
+    ...(input.reservation.conversationId ? { sessionId: input.reservation.conversationId } : {}),
     usage: { ...input.usage, operation: 'chat' },
   });
 }
@@ -1229,6 +1234,7 @@ export async function releaseExpiredFreeTrialReservations(
       provider: string | null;
       model: string | null;
       funding_class: string | null;
+      conversation_id: string | null;
     }>(
       `with expired as (
          select id
@@ -1247,7 +1253,8 @@ export async function releaseExpiredFreeTrialReservations(
         where reservation.id = expired.id
           and reservation.settled_at is null
        returning reservation.user_id, reservation.request_id, reservation.reserved_microusd,
-                 reservation.provider, reservation.model, reservation.funding_class`,
+                 reservation.provider, reservation.model, reservation.funding_class,
+                 reservation.conversation_id`,
       [limit],
     );
     const metered = released.filter((row) => toNonNegativeInteger(row.reserved_microusd) > 0);
@@ -1281,6 +1288,7 @@ export async function releaseExpiredFreeTrialReservations(
       sourceRef: `free_trial_lease_expired:${row.user_id}:${row.request_id}`,
       taskOutcome: 'undelivered',
       taskRef: row.request_id,
+      ...(row.conversation_id ? { sessionId: row.conversation_id } : {}),
       usage: { type: 'free_trial_lease_expired', reservedMicrousd },
       db,
     });
