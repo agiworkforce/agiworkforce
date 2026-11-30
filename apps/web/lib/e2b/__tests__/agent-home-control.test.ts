@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AGENT_COMPUTER_CONTROL_LEASE_MS } from '@agiworkforce/cloud-contracts';
 import { createMemoryKeyValueStore, type KeyValueStore } from '@agiworkforce/key-value';
 
 vi.mock('server-only', () => ({}));
@@ -33,6 +34,7 @@ describe('the cloud computer control lock', () => {
       holder: 'person',
       epoch: 1,
       sinceMs: 10,
+      leaseUntilMs: 10 + AGENT_COMPUTER_CONTROL_LEASE_MS,
     });
     expect(await setAgentHomeControl('u', 'a', 'agent', 20)).toMatchObject({ epoch: 2 });
     const other = await readAgentHomeControl('u', 'other-agent');

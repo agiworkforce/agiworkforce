@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import type { UserScopedDb } from '@/lib/server/rls-db';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -6,7 +7,8 @@ const mocks = vi.hoisted(() => ({
   thread: vi.fn(),
   processRequest: vi.fn(),
   admit: vi.fn(),
-  startWorkflow: vi.fn(),
+  runTurn: vi.fn(),
+  acquireSlot: vi.fn(),
   transition: vi.fn(),
   finalizeUsage: vi.fn(),
   markStarted: vi.fn(),
@@ -21,12 +23,20 @@ const mocks = vi.hoisted(() => ({
 const CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000c1';
 const AGENT_ID = '0190a000-0000-7000-8000-0000000000a1';
 const USER_ID = 'user-1';
+const ASSET_ID = '0190a000-0000-7000-8000-0000000000d1';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({ runAuthGate: mocks.authGate }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/turn-slot', () => ({
-  withManagedTurnSlot: (_scope: unknown, run: () => Promise<unknown>) => run(),
+vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
+  authorizeServerStartedTurn: mocks.authGate,
+}));
+vi.mock('@/lib/rate-limit', () => ({ acquireManagedTurnSlot: mocks.acquireSlot }));
+vi.mock('@/lib/workflows/durable-stream-bounds', () => ({
+  boundDurableTurnStream: ({ readable }: { readable: ReadableStream<Uint8Array> }) => readable,
+}));
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => Promise<unknown>) => void task(),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', () => ({
   processRequest: mocks.processRequest,
@@ -79,13 +89,6 @@ vi.mock('@/lib/managed-compute-gate', () => ({
   buildSpendLimitGateResponse: mocks.spendGate,
   resolveWorkspaceControlsForRequest: mocks.controls,
 }));
-vi.mock('@/lib/server/rls-db', () => ({
-  getUserScopedDb: async () => ({
-    db: { query: mocks.query },
-    userId: USER_ID,
-    organizationId: null,
-  }),
-}));
 vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   transitionCloudAgentRun: mocks.transition,
 }));
@@ -95,7 +98,7 @@ vi.mock('@/lib/services/managed-usage-request-service', () => ({
   markManagedUsageProviderStarted: mocks.markStarted,
 }));
 vi.mock('@/lib/workflows/start-cloud-agent-workflow', () => ({
-  startCloudAgentWorkflowExecution: mocks.startWorkflow,
+  runCloudAgentTurn: mocks.runTurn,
 }));
 
 const { COMPUTER_HANDOVER_NOTICE, startAgentContinuation } = await import('../agent-continuation');
@@ -125,6 +128,14 @@ function processedRequest() {
   };
 }
 
+const release = vi.fn();
+const scope = {
+  db: { query: mocks.query },
+  userId: USER_ID,
+  organizationId: null,
+} as unknown as UserScopedDb;
+let turnStream: ReadableStreamDefaultController<Uint8Array>;
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.authGate.mockResolvedValue({
@@ -132,37 +143,59 @@ beforeEach(() => {
     userId: USER_ID,
     subscription: { plan_tier: 'max' },
   });
+  mocks.acquireSlot.mockResolvedValue({ admitted: true, slot: { release }, limit: 2, active: 1 });
+  release.mockResolvedValue(undefined);
   mocks.thread.mockResolvedValue({ agentId: AGENT_ID, conversationId: CONVERSATION_ID });
   mocks.managedGate.mockReturnValue(null);
   mocks.orgGate.mockResolvedValue(null);
   mocks.spendGate.mockResolvedValue(null);
   mocks.controls.mockResolvedValue({ ok: true, controls: null });
   mocks.query.mockResolvedValue([
-    { id: 'm2', role: 'assistant', content: 'I will carry on when you hand control back.' },
-    { id: 'm1', role: 'user', content: 'Sign in to the dashboard and read me the totals.' },
+    {
+      id: 'm2',
+      role: 'assistant',
+      content: 'I will carry on when you hand control back.',
+      metadata: {
+        generatedFiles: [{ id: 'f1', fileName: 'totals.csv', mimeType: 'text/csv', kind: 'other' }],
+      },
+    },
+    {
+      id: 'm1',
+      role: 'user',
+      content: 'Sign in to the dashboard and read me the totals.',
+      metadata: { attachments: [{ id: 'a1', name: 'notes.pdf', type: 'file', assetId: ASSET_ID }] },
+    },
   ]);
   mocks.processRequest.mockResolvedValue(processedRequest());
   mocks.admit.mockResolvedValue({ admitted: true, run: { id: 'run-1' } });
-  mocks.startWorkflow.mockResolvedValue({
+  mocks.runTurn.mockImplementation(async () => ({
+    transport: 'durable',
     workflowRunId: 'wf-1',
-    readable: { cancel: vi.fn().mockResolvedValue(undefined) },
-    cancel: vi.fn(),
-  });
+    readable: new ReadableStream<Uint8Array>({
+      start(controller) {
+        turnStream = controller;
+      },
+    }),
+  }));
   mocks.transition.mockResolvedValue(undefined);
   mocks.markStarted.mockResolvedValue(undefined);
   mocks.finalizeUsage.mockResolvedValue(undefined);
 });
 
+async function finishTurn(): Promise<void> {
+  turnStream.close();
+  await vi.waitFor(() => expect(release).toHaveBeenCalled());
+}
+
 describe('startAgentContinuation', () => {
-  it('starts a durable turn in the agent thread, and nowhere else', async () => {
-    const result = await startAgentContinuation({ request: request(), agentId: AGENT_ID });
+  it('starts a durable turn in the agent thread through the shared turn start', async () => {
+    const result = await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope });
 
     expect(result).toEqual({ started: true, runId: 'run-1' });
     const [synthetic, , options] = mocks.processRequest.mock.calls[0]!;
     const body = (await (synthetic as NextRequest).json()) as {
       conversation_id: string;
       assistant_parent_id: string;
-      user_message?: unknown;
       stream: boolean;
     };
     expect(body.conversation_id).toBe(CONVERSATION_ID);
@@ -173,56 +206,98 @@ describe('startAgentContinuation', () => {
       expect.anything(),
       expect.objectContaining({ conversationId: CONVERSATION_ID, workMode: 'chat' }),
     );
-    expect(mocks.startWorkflow).toHaveBeenCalledTimes(1);
-    expect(mocks.startWorkflow.mock.calls[0]![0]).toMatchObject({
+    expect(mocks.runTurn).toHaveBeenCalledTimes(1);
+    expect(mocks.runTurn.mock.calls[0]![0]).toMatchObject({
       runId: 'run-1',
       userId: USER_ID,
       approvalMode: 'manual',
+      onDurableUnavailable: 'fail',
     });
+    expect(mocks.markStarted).toHaveBeenCalled();
+    await finishTurn();
   });
 
-  it('marks the continuation as the platform speaking and saves no message as the person', async () => {
-    await startAgentContinuation({ request: request(), agentId: AGENT_ID });
+  it('reads the thread as a turn the page sends does, and marks the notice as the platform', async () => {
+    await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope });
 
     const [synthetic] = mocks.processRequest.mock.calls[0]!;
     const body = (await (synthetic as NextRequest).json()) as {
-      messages: { role: string; content: string }[];
+      messages: { role: string; content: unknown }[];
       user_message?: unknown;
     };
     expect(body.user_message).toBeUndefined();
-    expect(body.messages.map((message) => message.content)).toEqual([
-      'Sign in to the dashboard and read me the totals.',
-      'I will carry on when you hand control back.',
-      COMPUTER_HANDOVER_NOTICE,
+    expect(body.messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Sign in to the dashboard and read me the totals.' },
+          { type: 'file', file: { asset_id: ASSET_ID } },
+        ],
+      },
+      { role: 'assistant', content: 'I will carry on when you hand control back.' },
+      {
+        role: 'user',
+        content: expect.stringContaining('The previous assistant reply created these files'),
+      },
+      { role: 'user', content: COMPUTER_HANDOVER_NOTICE },
     ]);
     expect(COMPUTER_HANDOVER_NOTICE).toMatch(/person did not type this/i);
-    expect(body.messages.at(-1)?.role).toBe('user');
     for (const [sql] of mocks.query.mock.calls) {
-      expect(String(sql)).not.toMatch(/insert|update|delete/i);
+      expect(String(sql)).not.toMatch(/\b(insert|update|delete)\b/i);
     }
+    await finishTurn();
+  });
+
+  it('counts against the concurrent-turn limit until the turn ends', async () => {
+    await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope });
+    await Promise.resolve();
+    expect(release).not.toHaveBeenCalled();
+
+    turnStream.enqueue(new TextEncoder().encode('data: {}\n\n'));
+    await Promise.resolve();
+    expect(release).not.toHaveBeenCalled();
+
+    turnStream.close();
+    await vi.waitFor(() => expect(release).toHaveBeenCalledTimes(1));
+  });
+
+  it('starts nothing when the plan already runs its limit of turns', async () => {
+    mocks.acquireSlot.mockResolvedValue({ admitted: false, limit: 1, active: 1 });
+    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({
+      started: false,
+      reason: 'busy',
+    });
+    expect(mocks.processRequest).not.toHaveBeenCalled();
+    expect(mocks.runTurn).not.toHaveBeenCalled();
+  });
+
+  it('gives the slot back at once when no turn was started', async () => {
+    mocks.thread.mockResolvedValue(null);
+    await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope });
+    expect(release).toHaveBeenCalledTimes(1);
   });
 
   it('starts nothing for an agent with no thread', async () => {
     mocks.thread.mockResolvedValue(null);
-    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID })).toEqual({
+    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({
       started: false,
       reason: 'no-thread',
     });
-    expect(mocks.startWorkflow).not.toHaveBeenCalled();
+    expect(mocks.runTurn).not.toHaveBeenCalled();
   });
 
   it('starts nothing when the person fails the gates a turn passes', async () => {
     mocks.spendGate.mockResolvedValue(new Response(null, { status: 402 }));
-    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID })).toEqual({
+    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({
       started: false,
       reason: 'refused',
     });
     expect(mocks.processRequest).not.toHaveBeenCalled();
   });
 
-  it('refuses a request that does not authenticate', async () => {
-    mocks.authGate.mockResolvedValue({ ok: false, response: new Response(null, { status: 401 }) });
-    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID })).toEqual({
+  it('refuses an account that may not start a turn', async () => {
+    mocks.authGate.mockResolvedValue(null);
+    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({
       started: false,
       reason: 'refused',
     });
@@ -231,19 +306,19 @@ describe('startAgentContinuation', () => {
 
   it('releases the reservation and starts nothing while another run holds the thread', async () => {
     mocks.admit.mockResolvedValue({ admitted: false, activeRun: { id: 'other' } });
-    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID })).toEqual({
+    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({
       started: false,
       reason: 'busy',
     });
     expect(mocks.finalizeUsage).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'failed' }),
     );
-    expect(mocks.startWorkflow).not.toHaveBeenCalled();
+    expect(mocks.runTurn).not.toHaveBeenCalled();
   });
 
   it('closes the run and releases the reservation when the durable start fails, with no inline retry', async () => {
-    mocks.startWorkflow.mockRejectedValue(new Error('workflow platform down'));
-    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID })).toEqual({
+    mocks.runTurn.mockRejectedValue(new Error('workflow platform down'));
+    expect(await startAgentContinuation({ request: request(), agentId: AGENT_ID, scope })).toEqual({
       started: false,
       reason: 'unavailable',
     });
@@ -252,6 +327,7 @@ describe('startAgentContinuation', () => {
       expect.objectContaining({ runId: 'run-1', state: 'failed' }),
     );
     expect(mocks.finalizeUsage).toHaveBeenCalled();
-    expect(mocks.startWorkflow).toHaveBeenCalledTimes(1);
+    expect(mocks.runTurn).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });

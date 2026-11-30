@@ -15,6 +15,17 @@ export const AgentComputerActionRequestSchema = z.discriminatedUnion('action', [
 ]);
 export type AgentComputerActionRequest = z.infer<typeof AgentComputerActionRequestSchema>;
 
+/**
+ * While the person holds the cloud computer the page sends `wake` on this
+ * interval, and each one renews a lease of this length. A lease that lapses
+ * (a closed tab, a crash, a lost network) returns control to the agent on the
+ * server's next sweep, so the agent is never left waiting on a person who has
+ * gone. The window holds three beats, and sits inside the five idle minutes
+ * after which the computer pauses.
+ */
+export const AGENT_COMPUTER_WAKE_INTERVAL_MS = 30_000;
+export const AGENT_COMPUTER_CONTROL_LEASE_MS = 3 * AGENT_COMPUTER_WAKE_INTERVAL_MS;
+
 export const AgentComputerControlRequestSchema = z
   .object({ action: z.enum(['take', 'return']) })
   .strict();

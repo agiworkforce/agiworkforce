@@ -56,15 +56,18 @@ export function agentComputerPath(agentId: string, leaf = ''): string {
  * its credentials stay in the returned value: nothing here caches or logs a
  * password.
  *
- * Headers from the latest request are kept so a page that is closing can send
- * the release in the same tick, without awaiting a token the page will not
- * live to fetch. Each wake refreshes them while the person holds control.
+ * A page that is closing sends its release in the same tick, with
+ * `keepalive`, so it cannot await anything. It sends the session cookie, which
+ * the browser keeps fresh on its own, and the CSRF token from the latest
+ * request; the sign-in token is not reused, because it is short-lived and the
+ * cookie stands in for it. If the release is refused anyway, the server returns
+ * control when the lease the wakes renew lapses.
  */
 export function createAgentComputerApi(
   agentId: string,
   io: AgentComputerClientIo = defaultIo(),
 ): AgentComputerApi {
-  let latestHeaders: Record<string, string> | null = null;
+  let releaseHeaders: Record<string, string> | null = null;
 
   const post = async (
     leaf: string,
@@ -73,10 +76,13 @@ export function createAgentComputerApi(
     ready: Record<string, string> | null,
   ): Promise<Response> => {
     const headers = ready ?? (await io.mutationHeaders());
-    latestHeaders = headers;
+    releaseHeaders = Object.fromEntries(
+      Object.entries(headers).filter(([name]) => name.toLowerCase() !== 'authorization'),
+    );
     const response = await io.fetch(agentComputerPath(agentId, leaf), {
       method: 'POST',
-      headers,
+      headers: keepalive && ready ? ready : headers,
+      credentials: 'same-origin',
       cache: 'no-store',
       body: JSON.stringify(body),
       ...(keepalive ? { keepalive: true } : {}),
@@ -105,7 +111,7 @@ export function createAgentComputerApi(
           'control',
           AgentComputerControlRequestSchema.parse({ action: 'return' }),
           options?.keepalive === true,
-          options?.keepalive === true ? latestHeaders : null,
+          options?.keepalive === true ? releaseHeaders : null,
         ),
       ),
     wake: async () => {
