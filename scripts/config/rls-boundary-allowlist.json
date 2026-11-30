@@ -308,6 +308,10 @@
     {
       "path": "apps/web/lib/workflows/steps/settle-workflow-invocation.ts",
       "reason": "a background workflow step with no request user settles a run on the service connection the billing and run services take; the one statement over cloud_agent_events, the finish reason read, runs on a claimed scope bound to the run owner and carries the run id and the owner's user_id"
+    },
+    {
+      "path": "apps/web/lib/services/prompt-cache-reuse.ts",
+      "reason": "sizes a cached prefix lifetime from timestamps only: the caller's own live messages in the turn's workspace, and a per-model aggregate over the cost ledger that spans users by design; no content is read, and a failed read leaves the default lifetime"
     }
   ]
 }
