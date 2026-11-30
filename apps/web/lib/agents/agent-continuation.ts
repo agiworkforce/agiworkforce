@@ -1,92 +1,78 @@
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
-import { NextRequest } from 'next/server';
-import { getDefaultAutoRoutingProfile, isFreeBillingPlanTier } from '@agiworkforce/types';
+import { NextRequest, after } from 'next/server';
+import { getDefaultAutoRoutingProfile } from '@agiworkforce/types';
 
-import { runAuthGate } from '@/app/api/llm/v1/chat/completions/lib/auth-gate';
-import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
+import {
+  gateAgentTurn,
+  startAgentTurn,
+} from '@/app/api/llm/v1/chat/completions/lib/agent-turn-start';
+import {
+  authorizeServerStartedTurn,
+  type AuthGateSuccess,
+} from '@/app/api/llm/v1/chat/completions/lib/auth-gate';
 import { admitConversationTurn } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
 import {
-  loadConnectorToolPermissions,
-  scopeConnectorPermissionsToTurn,
-} from '@/app/api/llm/v1/chat/completions/lib/connector-tool-permissions';
-import { managedConversationGrantScope } from '@/app/api/llm/v1/chat/completions/lib/connector-tool-session-grants';
-import { processRequest } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
-import { resolveAuthenticatedSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
-import { settleRefusedFreeTrial } from '@/app/api/llm/v1/chat/completions/lib/settle-refused-free-trial';
-import {
-  hostedToolRunsUnasked,
-  loadToolApprovalPolicy,
-  turnToolApprovalPolicy,
-} from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
-import { loadMcpToolDefs } from '@/app/api/llm/v1/chat/completions/lib/tool-loop';
-import { withManagedTurnSlot } from '@/app/api/llm/v1/chat/completions/lib/turn-slot';
-import { getSecurityHeaders } from '@/lib/cors';
-import { logger } from '@/lib/logger';
-import {
-  buildManagedComputeGateResponse,
-  buildOrganizationPolicyGateResponse,
-  buildSpendLimitGateResponse,
-  resolveWorkspaceControlsForRequest,
-} from '@/lib/managed-compute-gate';
-import { getUserScopedDb } from '@/lib/server/rls-db';
-import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
+  withManagedTurnSlot,
+  type ManagedTurnSlotHold,
+} from '@/app/api/llm/v1/chat/completions/lib/turn-slot';
+import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
+import type { UserScopedDb } from '@/lib/server/rls-db';
 import { readAgentThread } from '@/lib/services/custom-agent-service';
-import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
-import {
-  finalizeManagedUsageRequest,
-  markManagedUsageProviderStarted,
-} from '@/lib/services/managed-usage-request-service';
-import { loadUserConnectorToolDefs } from '@/lib/user-connector-tools';
-import { startCloudAgentWorkflowExecution } from '@/lib/workflows/start-cloud-agent-workflow';
-import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
-import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
+
+import { loadThreadModelMessages } from './thread-model-messages';
 
 /**
  * What the model reads when control comes back. It is the platform speaking,
- * not the person: it is sent only to the model, in this turn's context, and is
- * never saved as a message in the thread.
+ * not the person: fixed text the server wrote, sent only to the model in this
+ * turn's context, and never saved as a message in the thread.
  */
 export const COMPUTER_HANDOVER_NOTICE =
   '[Automatic notice from the cloud computer. The person did not type this.] The person has handed the cloud computer back to you. Whatever they did there is on the screen now. Take a fresh screenshot before your next step, then carry on with the task you were working on.';
-
-const HISTORY_MESSAGES = 40;
-const HISTORY_MESSAGE_CHARS = 8_000;
 
 export type AgentContinuationResult =
   | { started: true; runId: string }
   | { started: false; reason: 'no-thread' | 'busy' | 'refused' | 'unavailable' };
 
-interface HistoryRow {
-  id: string;
-  role: string;
-  content: string | null;
+async function drain(stream: ReadableStream<Uint8Array>): Promise<void> {
+  const reader = stream.getReader();
+  try {
+    while (!(await reader.read()).done) {
+      // Nobody is watching this turn; reading it is what lets it finish and settle.
+    }
+  } catch {
+    // The run's own settlement records how it ended.
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 /**
  * Starts the turn that carries on after the person hands the cloud computer
- * back, in that agent's own thread. It runs the same composition as resuming a
- * paused run (the person's gates, request processing, tool discovery, the
- * managed reservation) and then the durable primitive and nothing else: the
- * turn must outlive this request, which a request-scoped fallback cannot.
- * `request` is the person's own request, so a run is only ever started for
- * someone who is signed in and passes the same checks as any turn.
+ * back, in that agent's own thread. It is an ordinary turn: the same gates, the
+ * same request processing, the same managed reservation and the same plan limit
+ * on concurrent turns as any other, through the one function a resumed run also
+ * starts through. The limit is held for the turn's whole life, which is why the
+ * stream is read to its end here, though nobody is looking at it.
+ *
+ * The caller is an account a route or the lapse sweep has already authenticated
+ * and scoped, so this works as well with no credential in hand: a closed tab, a
+ * cookie-only release and the sweep all start the same turn. `request` only
+ * names the deployment the turn runs in.
  */
 export async function startAgentContinuation(input: {
   request: NextRequest;
   agentId: string;
+  scope: UserScopedDb;
 }): Promise<AgentContinuationResult> {
-  const authResult = await runAuthGate(input.request);
-  if (!authResult.ok) return { started: false, reason: 'refused' };
-  // The plan's ceiling on concurrent turns decides whether this one may start.
-  // The slot is held for the length of this call, not of the turn: nobody reads
-  // the turn's stream here, so there is no response to hand the slot to.
+  const authResult = await authorizeServerStartedTurn(input.scope.userId);
+  if (!authResult) return { started: false, reason: 'refused' };
   let outcome: AgentContinuationResult = { started: false, reason: 'busy' };
   await withManagedTurnSlot(
     { userId: authResult.userId, planTier: authResult.subscription.plan_tier },
-    async () => {
-      outcome = await start(input.request, authResult, input.agentId);
+    async (hold) => {
+      outcome = await start(input.request, authResult, input.agentId, input.scope, hold);
       return new Response(null, { status: 204 });
     },
   );
@@ -95,201 +81,95 @@ export async function startAgentContinuation(input: {
 
 async function start(
   request: NextRequest,
-  authResult: Extract<Awaited<ReturnType<typeof runAuthGate>>, { ok: true }>,
+  authResult: AuthGateSuccess,
   agentId: string,
+  scope: UserScopedDb,
+  hold: ManagedTurnSlotHold,
 ): Promise<AgentContinuationResult> {
-  const { userId, subscription } = authResult;
-  const { db } = await getUserScopedDb(request);
+  const { userId } = authResult;
+  const { db } = scope;
 
   const thread = await readAgentThread(db, agentId, userId);
   if (!thread) return { started: false, reason: 'no-thread' };
   const conversationId = thread.conversationId;
 
-  const securityHeaders = getSecurityHeaders();
-  const gateContext = {
-    provider: 'managed',
-    model: 'chat-completions',
-    feature: 'llm_v1_chat_completions',
-    isFreeTrial:
-      !subscription ||
-      !subscription.plan_tier ||
-      isFreeBillingPlanTier(subscription.plan_tier.toLowerCase()),
-  };
-  const refusedByGate =
-    buildManagedComputeGateResponse(request, gateContext, securityHeaders) ??
-    (await buildOrganizationPolicyGateResponse(
-      userId,
-      request,
-      { ...gateContext, surface: resolveAuthenticatedSurface(request, authResult) },
-      securityHeaders,
-    )) ??
-    (await buildSpendLimitGateResponse(userId));
-  if (refusedByGate) return { started: false, reason: 'refused' };
+  if (await gateAgentTurn(request, authResult)) return { started: false, reason: 'refused' };
 
-  const workspaceControls = await resolveWorkspaceControlsForRequest(
-    userId,
+  const history = await loadThreadModelMessages(db, conversationId);
+
+  const started = await startAgentTurn({
     request,
-    securityHeaders,
-  );
-  if (!workspaceControls.ok) return { started: false, reason: 'refused' };
-
-  const rows = await db.query<HistoryRow>(
-    `select id, role, content
-       from public.web_messages
-      where conversation_id = $1::uuid
-        and role in ('user', 'assistant')
-      order by created_at desc
-      limit $2`,
-    [conversationId, HISTORY_MESSAGES],
-  );
-  const history = rows.reverse();
-  const leaf = history.at(-1)?.id;
-
-  const synthetic = new NextRequest(request.url, {
-    method: 'POST',
-    headers: (() => {
-      const headers = new Headers(request.headers);
-      headers.delete('content-length');
-      headers.set('content-type', 'application/json');
-      headers.set('idempotency-key', randomUUID());
-      return headers;
-    })(),
-    body: JSON.stringify({
-      model: getDefaultAutoRoutingProfile().id,
-      stream: true,
-      conversation_id: conversationId,
-      assistant_message_id: randomUUID(),
-      ...(leaf ? { assistant_parent_id: leaf } : {}),
-      messages: [
-        ...history
-          .filter((row) => (row.content ?? '').length > 0)
-          .map((row) => ({
-            role: row.role as 'user' | 'assistant',
-            content: (row.content ?? '').slice(0, HISTORY_MESSAGE_CHARS),
-          })),
-        { role: 'user', content: COMPUTER_HANDOVER_NOTICE },
-      ],
-    }),
-  });
-
-  const processed = await processRequest(synthetic, authResult, {
-    workspaceControls: workspaceControls.controls,
+    authResult,
+    db,
+    // Nobody is known to be reading: an agent with no level of its own asks
+    // before changes, whatever the account allows.
     attendance: 'unattended',
-  });
-  if (!processed.ok) return { started: false, reason: 'refused' };
-
-  const release = async (reason: string): Promise<void> => {
-    if (processed.managedUsage) {
-      await finalizeManagedUsageRequest({
-        ...processed.managedUsage,
-        outcome: 'failed',
-        actualCostCents: 0,
-        usage: { reason },
-      }).catch(() => undefined);
-    }
-    await settleRefusedFreeTrial(processed, reason);
-  };
-
-  let mcpTools;
-  let connectorPermissions;
-  try {
-    connectorPermissions = scopeConnectorPermissionsToTurn(
-      await loadConnectorToolPermissions(
-        db,
+    prepare: async () => {
+      // No credential travels with the turn: the caller is already authorized.
+      const headers = new Headers({
+        'content-type': 'application/json',
+        'idempotency-key': randomUUID(),
+      });
+      return {
+        request: new NextRequest(request.url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model: getDefaultAutoRoutingProfile().id,
+            stream: true,
+            conversation_id: conversationId,
+            assistant_message_id: randomUUID(),
+            ...(history.leafId ? { assistant_parent_id: history.leafId } : {}),
+            messages: [...history.messages, { role: 'user', content: COMPUTER_HANDOVER_NOTICE }],
+          }),
+        }),
+        options: { scopedDbPromise: Promise.resolve(scope) },
+      };
+    },
+    run: async (processed) => {
+      const admission = await admitConversationTurn(db, {
         userId,
-        processed.organizationId ?? null,
-        managedConversationGrantScope(
-          processed.conversationId,
-          processed.conversationIsTemporary === true,
-        ),
-      ),
-      {
-        temporary: processed.conversationIsTemporary === true,
-        disabledConnectorIds: processed.chatRequest.disabled_connector_ids,
-      },
-    );
-    const connectorsAllowed =
-      processed.chatRequest.connector_tools_enabled !== false &&
-      (await connectorsAllowedForTurn(request, userId, {
-        ...processed,
-        allowSelective: !processed.agentTurn,
-      }));
-    const [operatorTools, connectorTools] = await Promise.all([
-      loadMcpToolDefs(),
-      connectorsAllowed
-        ? loadUserConnectorToolDefs(userId, {
-            customConnectorLimit: getCustomRemoteMcpLimit(processed.subscriptionTier) ?? undefined,
-            planTier: processed.subscriptionTier,
-            organizationId: processed.organizationId,
-            allowSelective: !processed.agentTurn,
-            isToolDenied: connectorPermissions.isConnectorToolDenied,
-            isConnectorDenied: connectorPermissions.isConnectorDenied,
-            googleUserDataRouted: processed.googleUserData === true,
-          })
-        : Promise.resolve([]),
-    ]);
-    mcpTools = [...operatorTools, ...connectorTools];
-  } catch (error) {
-    logger.error({ error, userId, agentId }, '[agent-continuation] tool discovery failed');
-    await release('tool_discovery_failed');
-    return { started: false, reason: 'unavailable' };
+        requestId: processed.requestId,
+        conversationId,
+        originSurface: 'api',
+        workMode: 'chat',
+        provider: processed.provider,
+        model: processed.chatRequest.model,
+      });
+      return admission.admitted ? { runId: admission.run.id } : { busy: true };
+    },
+    closeRunOnStartFailure: true,
+    turn: {
+      onDurableUnavailable: 'fail',
+      signal: request.signal,
+      completionReason: 'agent_computer_continuation_completed',
+      cancellationReason: 'agent_computer_continuation_cancelled',
+    },
+    onRefused: async () => undefined,
+    logContext: 'The cloud computer continuation',
+  });
+  if (!started.ok) {
+    return { started: false, reason: started.reason };
   }
 
-  // Nobody is known to be reading: an agent with no level of its own asks
-  // before changes, whatever the account allows.
-  const toolApprovalPolicy = turnToolApprovalPolicy(
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
-    processed.agentTurn,
-    'unattended',
-  );
-  processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
-    approvalRequired: !hostedToolRunsUnasked(
-      toolApprovalPolicy,
-      WEB_SEARCH_TOOL,
-      processed.toolLockdown === true,
-    ),
-    genericBackendConfigured: webSearchBackendConfigured(),
-  });
-
-  const admission = await admitConversationTurn(db, {
-    userId,
-    requestId: processed.requestId,
-    conversationId,
-    originSurface: 'api',
-    workMode: 'chat',
-    provider: processed.provider,
-    model: processed.chatRequest.model,
-  });
-  if (!admission.admitted) {
-    await release('conversation_run_in_progress');
-    return { started: false, reason: 'busy' };
-  }
-  const { run } = admission;
-
+  const { processed, runId, turn } = started;
+  const stream =
+    turn.transport === 'durable' && turn.workflowRunId
+      ? boundDurableTurnStream({
+          readable: turn.readable,
+          db,
+          userId,
+          runId,
+          workflowRunId: turn.workflowRunId,
+          requestId: processed.requestId,
+        })
+      : turn.readable;
+  const settled = drain(stream);
+  hold.holdUntil(settled);
   try {
-    if (processed.managedUsage) await markManagedUsageProviderStarted(processed.managedUsage);
-    const workflow = await startCloudAgentWorkflowExecution({
-      db,
-      runId: run.id,
-      userId,
-      processed,
-      mcpTools,
-      approvalMode: 'manual',
-      toolApprovalPolicy,
-      connectorPermissions,
-    });
-    // The workflow carries the turn; nobody reads its stream here.
-    await workflow.readable.cancel().catch(() => undefined);
-    return { started: true, runId: run.id };
-  } catch (error) {
-    logger.error(
-      { error, userId, agentId, runId: run.id },
-      '[agent-continuation] the turn could not be started durably',
-    );
-    await transitionCloudAgentRun(db, { userId, runId: run.id, state: 'failed' }).catch(
-      () => undefined,
-    );
-    await release('workflow_start_failed');
-    return { started: false, reason: 'unavailable' };
+    after(() => settled);
+  } catch {
+    // Outside a request scope nothing needs to keep the function alive.
   }
+  return { started: true, runId };
 }
