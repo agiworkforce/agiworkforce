@@ -1,6 +1,6 @@
 # Cloud computer agent
 
-Status: Phase 0 spike done; server built on `fin/agents-wp9a`, not merged
+Status: Phase 0 spike done; server built on `fin/agents-wp9a`; Phase 2 safety plane built on `fin/agents-wp9c`, not merged; the flag stays off for users
 Owner: Web platform (agent runtime) with security review
 Last updated: 2026-11-30
 
@@ -133,18 +133,29 @@ killed after measuring.
 
 - **Root through sudo: closed.** The template build gave the shell user a route to root; the
   wake-time lockdown above closes it. Re-verify after a filesystem resume.
-- **Shared X display during Take over: open.** The display accepts any local user, so the agent
-  user could read keystrokes the user types into the browser while holding control. The profile
-  split protects stored cookies, not typed passwords. Phase 0 keeps commands on ask; Phase 2 gives
-  the display an auth cookie the agent user cannot read.
+- **Shared X display during Take over: closed on `fin/agents-wp9c`.** The SDK started Xvfb as the
+  agent user with access control off, so the agent could read keystrokes the person typed while
+  holding control. The wake now replaces it with a root-owned display that admits only cookie
+  holders (root and `browser`); verified live after a create, a memory resume and a filesystem
+  resume.
+- **Cloud metadata reachable from the home: closed on `fin/agents-wp9c`.** E2B `denyOut` covering
+  169.254.0.0/16 did not stop the agent user reaching 169.254.169.254 (it answered 401 and, with
+  a token, listed `accessTokenHash`, `envID` and `instanceID`). An nftables rule keyed on the
+  socket's user now refuses every user but root the metadata, loopback and private ranges.
+- **Root through world-writable system paths: closed on `fin/agents-wp9c`.** The template left
+  `/usr/local`, `/usr/local/bin` (ahead of `/usr/bin` on root's path), Python's site directory
+  and the stream script root runs writable by every user. The wake removes world-write from
+  system paths and moves agent-planted files aside; root's commands use absolute paths.
 - **Public sandbox stream: accepted for Phase 0.** E2B forwards ports bound to localhost to the
   sandbox's public address, so any service in the box is reachable on a public-traffic sandbox.
   Nothing sensitive listens; the browser never gets a TCP debugging port; VNC passwords are eight
   characters, rotated on every open and on Return control.
 - **Trifecta escalation skipped on screen steps: open for decision.** The cloud-host rank does not
   escalate screen steps when untrusted content and private data are both in context, because a
-  screenshot is both and would escalate every click. Injection defence moves to Phase 2
-  auto-review. Waiting on the founder.
+  screenshot is both and would escalate every click. On `fin/agents-wp9c` the page reading takes
+  its place for screen steps (submits, sends, payments and account changes ask whatever the
+  page says); typed text and navigation addresses can still carry data out when a page asks for it.
+  Waiting on the founder.
 - **Shared E2B team.** The team also holds other sandboxes. Until the reclaim exemption ships, a
   deployed reclaim job kills any paused agent home older than two hours.
 - Environment variables do not survive a filesystem resume, so the executor passes the display on
@@ -172,7 +183,8 @@ The cloud computer is the `computer` environment of an AGI agent: one home per p
 
 - **Agent home** (`apps/web/lib/e2b/agent-home.ts`): create, connect and wake under the person's
   sandbox lock; a mapping that does not expire and re-adoption by metadata; `agi-desktop-up` as
-  root on every wake; private and metadata ranges denied egress; a plan sandbox slot checked at
+  root on every wake; private ranges in E2B `denyOut` (which did not stop the metadata address;
+  see Security findings); a plan sandbox slot checked at
   create; status, wake, sleep, recreate and `destroyAgentHome`. A home whose mapping is gone (as
   after account erasure) is reclaimed as an orphan; age never reclaims it.
 - **Executor and request wiring** (`apps/web/lib/device-steps/cloud-host.ts`,
@@ -192,15 +204,54 @@ To try it locally: set `AGI_E2B_AGENT_HOME_TEMPLATE=agi-agent-home`; name the ac
 flag overrides for `computer.agent_home`; give it a Max or Ultra plan; set an agent's `environment`
 to `computer`; open that agent's thread.
 
+## Built on `fin/agents-wp9c` (AGI Agents WP9c, the Phase 2 safety plane, not merged)
+
+Enforced, and described in `docs/security/security.md` section 1.1e:
+
+- **In-home lockdown** (`apps/web/lib/e2b/agent-home-lockdown.ts`), installed and run as root by
+  the server on every wake, which is refused when a check fails: egress deny for every user but
+  root, the root-owned display locked to its cookie, a browser-only desktop with no panel or
+  terminal, the system-path sweep, Chrome under a page probe with DevTools on a pipe, and
+  Chrome's managed policy (URL blocklist, no password manager, card autofill or downloads).
+- **Take-over class, rules and screen-step review** (`apps/web/lib/device-steps/cloud-host-safety.ts`,
+  gate ranks 2 to 5): every click, drag, keystroke, typed text and navigation is read against
+  the page in front and classed; passwords, codes, card fields, CAPTCHAs and a page holding a
+  typed password hand over; submits, sends, payments, account changes and unreadable pages ask
+  through the WP7 card, which shows the origin, the page's label and the form's destination;
+  the executor re-reads the page before acting and binds an approval to its class.
+- **The person's rules** (`user_agent_threads.computer_rules`, migration 0455, route
+  `/api/custom-agents/[id]/computer/rules`), which only tighten; never refuses attended and
+  unattended.
+- **Private credential form** (route `/api/custom-agents/[id]/computer/credential`): GET returns
+  the focused field and origin, POST `{ origin, value }` types it as root from a root-only file,
+  only while the person holds control.
+- **URL blocklist**: the navigate step refuses local, private, metadata and single-label
+  addresses and the workspace's denied sites; Chrome's policy refuses local hosts and
+  browser-internal pages.
+
+Phase 2 acceptance at the test level: a seeded injection page's Send click asks, a password
+field hands over, a "never purchase" rule refuses a checkout in an unattended run, the home
+cannot reach the metadata address or an RFC 1918 address, and a blocklisted address is refused
+(`tool-loop.cloud-host-safety.test.ts`, `agent-home-lockdown.e2b.live.test.ts`). Not yet seen in
+the running app.
+
+Not built in WP9c: a model review of screen steps (the spec's cheap-model review of ask-class
+actions in unattended runs loosens the ask class, which is a founder decision); class binding
+on schedule and Slack approvals (they are refused at the re-check and asked again); the
+workspace's site rules for addresses typed into Chrome's own address bar; non-English labels.
+
 ## Not built
 
 1. The computer page and noVNC client (WP9b). While the person holds control the page must keep
    the home awake (`wake`), or it pauses after five idle minutes; Return does not resume the
-   waiting run by itself, so the page sends the continuation.
+   waiting run by itself, so the page sends the continuation. From WP9c the page must also show
+   the take-over prompt (a `progress-update` whose id starts `computer-takeover:`), the private
+   credential form (GET then POST `/api/custom-agents/[id]/computer/credential`, showing the
+   field and origin GET returns), and the rules (`/api/custom-agents/[id]/computer/rules`).
 2. Calls to `destroyAgentHome` when an agent is deleted, retired or leaves `computer` (the agent
    service), and from account erasure (which today only drops mappings; the reclaim sweep then
    kills the home within its next run).
-3. The safety plane (WP9c), Phase 1 durability items, then Phases 2 to 5.
+3. Phase 1 durability items, the Phase 2 items listed as not built under WP9c, then Phases 3 to 5.
 4. Phase 0 acceptance checks 1, 3 and 4 from the assistant's thread (lead, at integration).
 
 ## Founder decisions

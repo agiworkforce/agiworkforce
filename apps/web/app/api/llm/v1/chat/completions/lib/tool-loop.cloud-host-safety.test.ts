@@ -224,6 +224,9 @@ describe('the cloud computer safety plane in the tool loop', () => {
       { pendingToolCalls: Array<{ cloudComputerAction?: string }> },
     ];
     expect(saved.pendingToolCalls[0]?.cloudComputerAction).toBe('send');
+    expect(output).toContain(
+      '"cloud_computer":{"action":"send","origin":"https://8000-seeded.e2b.app","text":"Send"',
+    );
   });
 
   it('hands the computer to the person at a password field and never types into it', async () => {
