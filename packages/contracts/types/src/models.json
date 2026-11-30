@@ -715,6 +715,12 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-one-raw-anthropic-call",
       "status": "ROSTER",
       "notes": "claude-fable-5-2 takes the anthropic/claude-fable slot and claude-fable-5-1 is retired with replacedBy claude-fable-5-2, on the owner's rule of 2026-11-30. Read 2026-11-30: https://platform.claude.com/docs/en/models/fable-5-2/overview lists 5.2 as Active (latest), released 2026-11-09, 1M context, 128K output, $8/$40, 5m write $10, 1h write $16, read $0.20, adaptive thinking always on, default effort high, knowledge cutoff Jun 2026, and says it requires 30-day data retention and is not available under legacy zero data retention, so zeroRetentionPromptCache stays false. The prompt caching guide (https://platform.claude.com/docs/en/build-with-claude/prompt-caching) gives a 512-token minimum and 0.025x reads for 5.2; the thinking guide says display defaults to omitted on Claude 5 and later and a request opts in with summarized. Routes follow the host's own page: Vercel https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints (anthropic endpoint pinned, $8/$40/$0.20/$10), Cheaper Inference https://www.cheaperinference.com/models (listed at $8/$40), Experiential Labs https://api.experientiallabs.ai/api/models/claude-fable-5.2 (anthropic rung only); OpenRouter was already routed. The three gateway routes inherit their provider-level disabled-for-managed state. The row is at stage probed: one raw Messages API call to the Anthropic direct route on 2026-11-30 answered HTTP 200 with the model id echoed, not through the adapter. The eval gate was not run (no measured baseline or run exists for the family), so the slot record states that and the promotion tool was not used."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "gpt-live-1 aliases to the live family, so a voice session opened on it before the 2026-11-29 swap settles at the live model's per-minute rate instead of unpriced. The alias is the family ref openai/live, which resolves to the live slot's model. Not changed, and why: OpenAI's GPT-Live-1.1 page (https://developers.openai.com/api/docs/models/gpt-live-1.1, read 2026-11-30) lists output Audio and Text and text as input and output, but declaring text output on the row (outputModalities text and audio) makes it selectable as an ordinary chat model: explicit selection on openai/gpt-live-1.1 turns from explicit_model_ineligible to selected for managed cloud and BYOK and it enters the continuity ranking. That is a routing decision, so the row keeps audio output and the slot's textOutput gate stays recorded as failing. Speech: GPT-Transcribe (https://developers.openai.com/api/docs/models/gpt-transcribe) bills $0.0045 per minute of audio and GPT-Live-Transcribe (https://developers.openai.com/api/docs/models/gpt-live-transcribe) $0.017 per minute of realtime audio; the catalog's speech-to-text rows are billed in audio tokens by the transcription route, and the only per-minute field is the live session rate, so neither row is added and gpt-4o-transcribe (badged Deprecated, shut down 2027-02-26) and gpt-4o-mini-transcribe stay until a per-audio-minute billing unit exists. No live call was made."
     }
   ],
   "providers": {
@@ -766,7 +772,7 @@
         "long_context": "gpt-6.2-astra",
         "computer_use": "gpt-6.2-astra"
       },
-      "canonicalization": { "gpt-5.6": "gpt-6.2-astra" }
+      "canonicalization": { "gpt-5.6": "gpt-6.2-astra", "gpt-live-1": "gpt-live-1.1" }
     },
     "anthropic": {
       "label": "Anthropic",

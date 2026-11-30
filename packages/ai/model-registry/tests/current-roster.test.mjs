@@ -400,11 +400,17 @@ test('selects the founder-approved roster and subscription bands', () => {
   const openAICanonicalizationTargets = Object.values(
     compatibility.providers.openai.canonicalization,
   );
+  // A live voice session opened on the retired live model can outlast a deploy, so its id aliases to
+  // the live slot's model and settles at that model's per-minute rate.
+  const liveAliasTarget = registry.policies.auto.slots.voice_live.modelKey;
   assert.equal(
-    openAICanonicalizationTargets.every((modelKey) => currentOpenAIKeys.has(modelKey)),
+    openAICanonicalizationTargets.every(
+      (modelKey) => currentOpenAIKeys.has(modelKey) || modelKey === liveAliasTarget,
+    ),
     true,
-    'OpenAI aliases may target only the current three-model reasoning roster',
+    'OpenAI aliases may target only the current three-model reasoning roster and the live model',
   );
+  assert.equal(compatibility.providers.openai.canonicalization['gpt-live-1'], liveAliasTarget);
   const anthropicRoutes = Object.values(compatibility.providers.anthropic.taskRouting);
   assert.equal(
     anthropicRoutes.every((modelKey) => Object.hasOwn(currentAnthropic, modelKey)),

@@ -48,6 +48,13 @@ describe('live voice session pricing', () => {
     );
   });
 
+  it('settles a session opened on the retired live model at the current live rate', () => {
+    expect(liveSessionProviderCostMicrousd(600, 'gpt-live-1')).toBe(providerMicrousd(600));
+    expect(liveSessionChargeMicrousd(90, 'gpt-live-1')).toBe(
+      liveSessionChargeMicrousd(90, liveModelId),
+    );
+  });
+
   it('prices nothing for a model that declares no session rate', () => {
     expect(liveSessionProviderCostMicrousd(600, null)).toBeNull();
     expect(liveSessionChargeMicrousd(600, null)).toBeNull();
