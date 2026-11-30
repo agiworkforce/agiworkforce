@@ -801,73 +801,6 @@
         }
       ]
     },
-    "claude-fable-5-1": {
-      "additionalRoutes": [
-        {
-          "provider": "open_router",
-          "harnessId": "open-router/chat-completions",
-          "upstreamModelId": "anthropic/claude-fable-5.1",
-          "cacheClass": "gateway_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 10,
-            "outputPerMillion": 50,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5,
-            "cacheWrite1hPerMillion": 20
-          }
-        },
-        {
-          "provider": "vercel_gateway",
-          "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "anthropic/claude-fable-5.1",
-          "cacheClass": "gateway_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "dataRetention": "provider_default",
-          "pricing": {
-            "inputPerMillion": 10,
-            "outputPerMillion": 50,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5
-          },
-          "pricingNote": "Pinned with Vercel only to anthropic, Anthropic's own endpoint (headquarters US) per https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.1/endpoints, read 2026-11-29, at the listed 10/50/0.25. No inferenceRegion is sent. The endpoint does not have zero data retention there, so the route declares provider_default and a zero-retention workspace is never sent here. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
-          "upstreamPin": {
-            "endpoints": ["anthropic"],
-            "operatorJurisdiction": "US",
-            "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.1/endpoints",
-            "verifiedOn": "2026-11-29"
-          }
-        },
-        {
-          "provider": "cheaperinference_anthropic",
-          "harnessId": "cheaperinference-anthropic/messages",
-          "upstreamModelId": "claude-fable-5.1",
-          "cacheClass": "provider_explicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 10,
-            "outputPerMillion": 50,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5
-          },
-          "pricingNote": "The Anthropic Messages dialect carries no minimum-discount control in this registry, so the route is priced at the canonical list price; any marketplace discount lowers the bill but is never assumed. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
-        },
-        {
-          "provider": "experientiallabs_anthropic",
-          "harnessId": "experientiallabs-anthropic/messages",
-          "upstreamModelId": "claude-fable-5.1",
-          "cacheClass": "provider_explicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 10.0,
-            "outputPerMillion": 50.0,
-            "cacheReadPerMillion": 0.25,
-            "cacheWritePerMillion": 12.5
-          },
-          "pricingNote": "Ceiling across the platform-funded rungs of the gateway's default waterfall for slug claude-fable-5.1 (anthropic at $10/$50, openrouter at $10/$50); the gateway adds no markup and bills the serving rung's catalog price, so the effective bill is at or below this sheet. Cache reads are the rung ceiling and the cache write is Anthropic's list write price, which every rung bills at. Retention verdict not_zdr. Verified against https://api.experientiallabs.ai/api/models/claude-fable-5.1 on 2026-09-06. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
-        }
-      ]
-    },
     "claude-fable-5-2": {
       "additionalRoutes": [
         {
@@ -884,6 +817,55 @@
             "cacheWrite1hPerMillion": 16
           },
           "pricingNote": "Read from the OpenRouter model list at https://openrouter.ai/api/v1/models on 2026-11-28; it equals Anthropic's own list price."
+        },
+        {
+          "provider": "vercel_gateway",
+          "harnessId": "vercel_gateway/chat-completions",
+          "upstreamModelId": "anthropic/claude-fable-5.2",
+          "cacheClass": "gateway_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10
+          },
+          "pricingNote": "Pinned with Vercel only to anthropic, Anthropic's own endpoint (headquarters US) per https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints, read 2026-11-30, at the listed 8/40/0.2/10; the same listing prices bedrock and vertexAnthropic identically and neither is allowed. No inferenceRegion is sent. The endpoint does not have zero data retention there, so the route declares provider_default and a zero-retention workspace is never sent here. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints",
+            "verifiedOn": "2026-11-30"
+          }
+        },
+        {
+          "provider": "cheaperinference_anthropic",
+          "harnessId": "cheaperinference-anthropic/messages",
+          "upstreamModelId": "claude-fable-5.2",
+          "cacheClass": "provider_explicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "pricing": {
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10
+          },
+          "pricingNote": "The Anthropic Messages dialect carries no minimum-discount control in this registry, so the route is priced at the canonical list price; any marketplace discount lowers the bill but is never assumed. Listed at $8/$40 with cache reads at 0.025x and writes at 1.25x on https://www.cheaperinference.com/models, read 2026-11-30. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
+        },
+        {
+          "provider": "experientiallabs_anthropic",
+          "harnessId": "experientiallabs-anthropic/messages",
+          "upstreamModelId": "claude-fable-5.2",
+          "cacheClass": "provider_explicit_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "pricing": {
+            "inputPerMillion": 8,
+            "outputPerMillion": 40,
+            "cacheReadPerMillion": 0.2,
+            "cacheWritePerMillion": 10
+          },
+          "pricingNote": "The gateway's default waterfall for slug claude-fable-5.2 has one platform-funded rung, anthropic, at $8/$40 with cache reads at $0.20 and the cache write at Anthropic's list write price (https://api.experientiallabs.ai/api/models/claude-fable-5.2, read 2026-11-30); the gateway adds no markup, so the effective bill is at or below this sheet. Retention verdict not_zdr. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location, its training policy on inputs is unverified, and its zero-data-retention control is an organisation setting the adapter does not send (provider-governance.json). Re-qualify it before it serves again."
         }
       ]
     },

@@ -709,6 +709,12 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "qwen-3.5-flash is retired with replacedBy qwen-3.8-flash under the owner's rule of 2026-11-30 to keep only the newest model of a family. Alibaba Model Studio's Context Cache page (https://www.alibabacloud.com/help/en/model-studio/context-cache, last updated 2026-11-24, read 2026-11-29) and its model pricing page list qwen3.8-flash as the current Qwen Flash model beside qwen3.5-flash; the qwen/qwen-flash slot has served 3.8 since its promotion. The row was already deprecated since 2026-09-06. Its two routes (OpenRouter and Vercel), its free-pool entry and the slot's fallback chain are removed with it. The QwenCloud providerOfferings are untouched, and the free pool for qwen-3.8-flash already exists. No live call was made."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-one-raw-anthropic-call",
+      "status": "ROSTER",
+      "notes": "claude-fable-5-2 takes the anthropic/claude-fable slot and claude-fable-5-1 is retired with replacedBy claude-fable-5-2, on the owner's rule of 2026-11-30. Read 2026-11-30: https://platform.claude.com/docs/en/models/fable-5-2/overview lists 5.2 as Active (latest), released 2026-11-09, 1M context, 128K output, $8/$40, 5m write $10, 1h write $16, read $0.20, adaptive thinking always on, default effort high, knowledge cutoff Jun 2026, and says it requires 30-day data retention and is not available under legacy zero data retention, so zeroRetentionPromptCache stays false. The prompt caching guide (https://platform.claude.com/docs/en/build-with-claude/prompt-caching) gives a 512-token minimum and 0.025x reads for 5.2; the thinking guide says display defaults to omitted on Claude 5 and later and a request opts in with summarized. Routes follow the host's own page: Vercel https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints (anthropic endpoint pinned, $8/$40/$0.20/$10), Cheaper Inference https://www.cheaperinference.com/models (listed at $8/$40), Experiential Labs https://api.experientiallabs.ai/api/models/claude-fable-5.2 (anthropic rung only); OpenRouter was already routed. The three gateway routes inherit their provider-level disabled-for-managed state. The row is at stage probed: one raw Messages API call to the Anthropic direct route on 2026-11-30 answered HTTP 200 with the model id echoed, not through the adapter. The eval gate was not run (no measured baseline or run exists for the family), so the slot record states that and the promotion tool was not used."
     }
   ],
   "providers": {
@@ -1554,81 +1560,6 @@
       "pickerRecommended": true,
       "transientSameRouteRetries": 1
     },
-    "claude-fable-5-1": {
-      "id": "claude-fable-5-1",
-      "apiModelId": "claude-fable-5-1",
-      "openRouterSlug": "anthropic/claude-fable-5.1",
-      "name": "Claude Fable 5.1",
-      "provider": "anthropic",
-      "modelType": "reasoning",
-      "openWeight": false,
-      "license": "proprietary",
-      "variantPartner": "claude-sonnet-5-5",
-      "maxInputTokens": 1000000,
-      "maxOutputTokens": 128000,
-      "knowledgeCutoff": "2026-06",
-      "quality": "excellent",
-      "qualityTier": "best",
-      "bestFor": ["Frontier Reasoning", "Complex Agentic Work", "Coding", "Long Documents"],
-      "description": "Frontier reasoning for complex agent work.",
-      "inputModalities": ["text", "image", "pdf"],
-      "deprecation_date": null,
-      "reasoning": {
-        "capable": true,
-        "control": "effort_levels",
-        "supportedEfforts": ["low", "medium", "high", "xhigh", "max"],
-        "defaultEffort": "high",
-        "canDisableThinking": false,
-        "rejectsSamplingParameters": true,
-        "thinkingDisplay": "summarized",
-        "request": {
-          "api": "messages",
-          "effortPath": "output_config.effort",
-          "togglePath": null,
-          "budgetPath": null
-        }
-      },
-      "tierPolicy": {
-        "minTier": "max"
-      },
-      "costOverride": {
-        "inputCost": 10,
-        "outputCost": 50,
-        "cached_input": 0.25,
-        "cached_write": 12.5,
-        "cached_write_1h": 20
-      },
-      "contextOverride": 1000000,
-      "capabilitiesOverride": {
-        "streaming": true,
-        "tools": true,
-        "vision": true,
-        "json": true,
-        "thinking": true,
-        "computerUse": true,
-        "agentic": true,
-        "imageGen": false,
-        "videoGen": false,
-        "search": true,
-        "research": true,
-        "codeExecution": true,
-        "caching": true
-      },
-      "promptCacheMinimumTokens": 512,
-      "zeroRetentionPromptCache": false,
-      "pricingNote": "Cache reads bill at 0.025x the base input rate ($0.25/1M), not the 0.1x every other Claude model uses, so any price derived from a 0.1 multiplier is wrong for this model. The full 1M window bills at the standard per-token rate with no long-context tier. Batch is 50% off at $5/$25. No fast mode and no priority tier are offered. Verified against platform.claude.com/docs/en/about-claude/pricing and the prompt-caching guide, retrieved 2026-09-04.",
-      "providerCompatibility": {
-        "forcedToolChoice": false
-      },
-      "speedOverride": "slow",
-      "releasedOverride": "September 1, 2026",
-      "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
-      },
-      "pickerRecommended": true
-    },
     "claude-fable-5-2": {
       "id": "claude-fable-5-2",
       "apiModelId": "claude-fable-5-2",
@@ -1648,8 +1579,6 @@
       "description": "Frontier reasoning for complex agent work.",
       "inputModalities": ["text", "image", "pdf"],
       "deprecation_date": null,
-      "availability": "coming_soon",
-      "unavailableReason": "Anthropic released Claude Fable 5.2 on 2026-11-09, but no routing slot or tier list serves it yet, so it stays out of every routable reference until the owner promotes it over Fable 5.1.",
       "reasoning": {
         "capable": true,
         "control": "effort_levels",
@@ -1693,17 +1622,18 @@
       },
       "promptCacheMinimumTokens": 512,
       "zeroRetentionPromptCache": false,
-      "pricingNote": "Anthropic lists Claude Fable 5.2 at $8/1M input, $40/1M output, $10 5-minute cache write, $16 1-hour cache write and $0.20 cache read, which is 0.025x input as on Fable 5.1. The full 1M window bills at the standard rate. Batch is 50% off at $4/$20. Fast mode exists at $16/$80 and is not offered here. Verified against platform.claude.com/docs/en/about-claude/pricing and platform.claude.com/docs/en/models/fable-5-2/overview, retrieved 2026-11-28. The 512-token minimum cacheable prompt and the summarized thinking display are carried from Fable 5.1 and were not read for 5.2.",
+      "pricingNote": "Anthropic lists Claude Fable 5.2 at $8/1M input, $40/1M output, $10 5-minute cache write, $16 1-hour cache write and $0.20 cache read, which is 0.025x input as on Fable 5.1. The full 1M window bills at the standard rate. Batch is 50% off at $4/$20. Fast mode exists at $16/$80 and is not offered here. Verified against platform.claude.com/docs/en/about-claude/pricing and platform.claude.com/docs/en/models/fable-5-2/overview, retrieved 2026-11-28 and again 2026-11-30. On 2026-11-30 the prompt caching guide gave a 512-token minimum cacheable prompt for Fable 5.2 and cache hits at 0.025x input, the thinking guide says display defaults to omitted on Claude 5 and later models and a request opts in with summarized, which the request path here sets, and the effort guide lists all five effort levels with high as the default. The model page says Claude Fable 5.2 requires 30-day data retention and is not available under legacy zero data retention, so zeroRetentionPromptCache stays false.",
       "providerCompatibility": {
         "forcedToolChoice": false
       },
       "speedOverride": "slow",
       "releasedOverride": "November 9, 2026",
       "lifecycle": {
-        "stage": "registered",
-        "stagedOn": "2026-11-28",
-        "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
-      }
+        "stage": "probed",
+        "stagedOn": "2026-11-30",
+        "source": "packages/ai/model-registry/catalog/probes.json#claude-fable-5-2"
+      },
+      "pickerRecommended": true
     },
     "claude-opus-5-5": {
       "id": "claude-opus-5-5",

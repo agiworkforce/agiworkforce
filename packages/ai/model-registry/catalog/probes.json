@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "lastRunOn": "2026-10-13",
   "probes": {
-    "claude-fable-5-1": {
-      "routeId": "anthropic/claude-fable-5-1",
-      "probedOn": "2026-09-12",
-      "outcome": "failed",
-      "ttfbMs": 526,
-      "echoedModelId": null,
-      "detail": "400 {\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011CeyJZBHcGBPvDuFSMuZoC\"}",
+    "claude-fable-5-2": {
+      "routeId": "anthropic/claude-fable-5-2",
+      "probedOn": "2026-11-30",
+      "outcome": "answered",
+      "ttfbMs": 772,
+      "echoedModelId": "claude-fable-5-2",
+      "detail": "One raw Messages API call (model claude-fable-5-2, max_tokens 16, one short user turn) to the Anthropic direct route, HTTP 200, the response echoed the model id. Not run through the probe script or the provider adapter; tool support was not probed.",
       "toolOutcome": "skipped",
       "toolDetail": null
     },
