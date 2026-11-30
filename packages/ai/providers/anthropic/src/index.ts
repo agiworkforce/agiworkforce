@@ -68,6 +68,7 @@ export interface AnthropicAdapterConfig extends ProviderAdapterConfig {
 }
 
 export const ANTHROPIC_FAST_MODE_BETA = 'fast-mode-2026-02-01';
+export const ANTHROPIC_PER_MESSAGE_EFFORT_BETA = 'mid-conversation-output-config-2026-07-01';
 
 const ANTHROPIC_FIRST_PARTY_HOST = 'api.anthropic.com';
 
@@ -165,14 +166,18 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
         req.promptCache?.reuse,
       );
 
+      const requestBetas = [
+        ...(translated.speed === 'fast' ? [ANTHROPIC_FAST_MODE_BETA] : []),
+        ...(translated.messages.some((message) => message.role === 'system')
+          ? [ANTHROPIC_PER_MESSAGE_EFFORT_BETA]
+          : []),
+      ];
       const requestOptions =
-        translated.speed === 'fast'
+        requestBetas.length > 0
           ? {
               signal,
               headers: {
-                'anthropic-beta': [...(config.betaFeatures ?? []), ANTHROPIC_FAST_MODE_BETA].join(
-                  ',',
-                ),
+                'anthropic-beta': [...(config.betaFeatures ?? []), ...requestBetas].join(','),
               },
             }
           : { signal };
