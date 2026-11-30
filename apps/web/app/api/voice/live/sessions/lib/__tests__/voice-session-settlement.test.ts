@@ -79,6 +79,8 @@ function record(
     providerEndedAt: null,
     providerEndResult: null,
     providerUsageSeconds: null,
+    providerActiveSeconds: null,
+    providerStandbySeconds: null,
     providerEndAttempts: 0,
     billedSeconds: null,
     settledAt: null,
