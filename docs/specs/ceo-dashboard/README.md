@@ -56,7 +56,7 @@ Reused means the route and the panel both exist today; new means this plan build
 | Today              | revenue, credits used, provider cost, margin      | `readEconomicsSummary` (`provider_cost_events`, ledger)                               | new view over reused service                   |
 | Today              | tool error rate, queue health, waitlist           | `readServiceHealth`, `readUpgradeWaitlistDemand`                                      | new view over reused services                  |
 | Feedback           | inbox with comment, screenshot, account, surface  | `GET /api/operator?view=feedback`, `feedback`, private screenshot read                | reused list; status, filters and audit new     |
-| Feedback           | mark read or resolved                             | new `POST /api/operator` action, `feedback.triage_status` (migration 0454)            | new                                            |
+| Feedback           | mark read or resolved                             | new `POST /api/operator` action, `feedback.triage_status` (migration 0457)            | new                                            |
 | Feedback           | reply: open a ticket in the user's name           | `openTicket` in `lib/support/tickets/service.ts`, `feedback.support_ticket_id`        | new action over reused service                 |
 | Support            | live chat queue, claim, reply, presence           | `support/handoff/agent/*`, `SupportHandoffQueuePanel`                                 | reused                                         |
 | Support            | tickets: read, reply, move, escalate, recover     | `support/staff/tickets/*`, `SupportTicketQueuePanel`                                  | reused                                         |
@@ -181,8 +181,8 @@ The read path this needs, and why it is not built yet:
 ## Status
 
 Phase 1, committed: one console at `/admin` with `/operator` folded in; the feedback inbox with
-status, admin-gated screenshots, ticket creation and audited views (migration 0455; 0454 belongs
-to another branch, so the migration sequence check passes only once that one merges); staff
+status, admin-gated screenshots, ticket creation and audited views (migration 0457, after the AGI Agents
+migrations 0454-0456); staff
 ticket status, escalation and account links; account lookup with usage reset, credits, banked
 resets, per-account upgrade access, refunds, suspend and restore, and support access.
 
@@ -207,7 +207,7 @@ Phase 2, committed and seen working on the local build against the local databas
   shows the pin and the server refuses with 409.
 - Platform levers are written only through their own route: the generic flag writes and the
   stale clean-up refuse them, and client flag evaluation does not expose them.
-- The workspace spend limit carries micro-dollars (migration 0456, the expand step, with a
+- The workspace spend limit carries micro-dollars (migration 0458, the expand step, with a
   trigger that copies a cents write from an older release; dropping `monthly_cap_cents` is a
   later contract migration). The spend alert log (0194) still records its snapshot in cents.
 
