@@ -73,6 +73,10 @@ export function agentRunLabelText(state: AgentTaskState): string {
   return state === 'partial' ? 'Partly done' : LABEL_TEXT[agentRunLabelFor(state)];
 }
 
+export function agentLabelText(label: AgentRunLabel | AgentPresence): string {
+  return LABEL_TEXT[label];
+}
+
 export function agentPresenceText(presence: AgentPresence): string {
   return LABEL_TEXT[presence];
 }
