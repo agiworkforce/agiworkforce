@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { DEFAULT_WORKSPACE_CONTROLS, getDefaultModelFor } from '@agiworkforce/types';
+import { getDefaultModelFor } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/connector-policy-service');
 type ScanModule1 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule2 = typeof import('./chat-attachment-hydration');
