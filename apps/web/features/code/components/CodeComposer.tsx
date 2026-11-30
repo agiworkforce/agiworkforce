@@ -61,6 +61,7 @@ import {
   DEVELOPER_AGENT_MODE_LABELS,
   type DeveloperAgentMode,
 } from '@agiworkforce/local-runtime-contract';
+import type { DeveloperSessionTrustMode } from '@agiworkforce/types/protocol';
 import Link from 'next/link';
 import {
   SlashCommandMenu,
@@ -201,6 +202,7 @@ export interface CodeLocalState {
   models: LocalModelChoice[];
   setups: LocalProviderSetup[];
   modelId: string;
+  modelTrustMode: DeveloperSessionTrustMode | null;
   modelUnreachable: boolean;
   adding: boolean;
   /** Where a new local session runs: the folder itself or a new worktree of it. */
@@ -1527,26 +1529,42 @@ function AttachMenu({
 export function UsageRing({
   contextTokens,
   contextWindow,
+  showManagedUsage = true,
 }: {
   contextTokens: number | null;
   contextWindow: number | null;
+  showManagedUsage?: boolean;
 }) {
   const router = useGuardedRouter();
-  const { usage, loading } = useManagedUsageSummary();
+  const { usage, loading } = useManagedUsageSummary(showManagedUsage);
+  const contextPercent =
+    contextTokens !== null && contextWindow !== null && contextWindow > 0
+      ? Math.min(PERCENT_MAX, Math.max(0, (contextTokens / contextWindow) * PERCENT_MAX))
+      : null;
+  if (!showManagedUsage && contextPercent === null) return null;
+
   const planTier = usage?.plan_tier ?? null;
   const freePlan = isFreeBillingPlanTier(planTier);
-  const metered = usage !== null && isBillingPlanTier(planTier) && !freePlan;
-  const percent = metered ? Math.min(PERCENT_MAX, Math.max(0, usage.usage_percentage ?? 0)) : 0;
+  const metered = showManagedUsage && usage !== null && isBillingPlanTier(planTier) && !freePlan;
+  const percent = showManagedUsage
+    ? metered
+      ? Math.min(PERCENT_MAX, Math.max(0, usage.usage_percentage ?? 0))
+      : 0
+    : (contextPercent ?? 0);
   const now = Date.now();
 
   const bars = metered
     ? [
-        {
-          id: 'session',
-          label: CODE_COPY.usageSession,
-          percent: usage.session_usage_percentage,
-          resetAt: usage.session_reset_at,
-        },
+        ...(usage.credits?.five_hour === null
+          ? []
+          : [
+              {
+                id: 'session',
+                label: CODE_COPY.usageSession,
+                percent: usage.session_usage_percentage,
+                resetAt: usage.session_reset_at,
+              },
+            ]),
         {
           id: 'weekly',
           label: CODE_COPY.usageWeekly,
@@ -1565,7 +1583,11 @@ export function UsageRing({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className={styles['usageTrigger']} aria-label={CODE_COPY.usageMenu}>
+        <button
+          type="button"
+          className={styles['usageTrigger']}
+          aria-label={showManagedUsage ? CODE_COPY.usageMenu : CODE_COPY.contextWindow}
+        >
           <svg
             width={USAGE_RING_SIZE}
             height={USAGE_RING_SIZE}
@@ -1597,24 +1619,19 @@ export function UsageRing({
       </PopoverTrigger>
       <PopoverContent align="end" side="top" sideOffset={POPOVER_OFFSET} className="w-72 p-0">
         <div className={styles['popover']}>
-          {contextTokens !== null && contextWindow !== null && (
+          {contextTokens !== null && contextWindow !== null && contextPercent !== null && (
             <div className={styles['usageBarBlock']}>
               <div className={styles['usageBarLabel']}>
                 <span>{CODE_COPY.contextWindow}</span>
                 <span>{contextWindowLabel(contextTokens, contextWindow)}</span>
               </div>
               <div className={styles['usageBarTrack']}>
-                <div
-                  className={styles['usageBarFill']}
-                  style={{
-                    width: `${Math.min(PERCENT_MAX, (contextTokens / contextWindow) * PERCENT_MAX)}%`,
-                  }}
-                />
+                <div className={styles['usageBarFill']} style={{ width: `${contextPercent}%` }} />
               </div>
             </div>
           )}
-          {loading && <Spinner size="sm" aria-label={CODE_COPY.usageMenu} />}
-          {!loading && freePlan && (
+          {showManagedUsage && loading && <Spinner size="sm" aria-label={CODE_COPY.usageMenu} />}
+          {showManagedUsage && !loading && freePlan && (
             <button
               type="button"
               className={styles['primaryButton']}
@@ -1623,8 +1640,10 @@ export function UsageRing({
               {CODE_COPY.upgradeAction}
             </button>
           )}
-          {!freePlan && <span className={styles['popoverHeading']}>{CODE_COPY.planUsage}</span>}
-          {!loading && !freePlan && bars.length === 0 && (
+          {showManagedUsage && !freePlan && (
+            <span className={styles['popoverHeading']}>{CODE_COPY.planUsage}</span>
+          )}
+          {showManagedUsage && !loading && !freePlan && bars.length === 0 && (
             <span className={styles['formHelp']}>{CODE_COPY.usageUnavailable}</span>
           )}
           {bars.map((bar) => {
@@ -1800,6 +1819,7 @@ export function CodeComposer({
     }
   };
   const cloudTurn = !showChips || draft.environment === 'cloud';
+  const showManagedUsage = cloudTurn || local.modelTrustMode === 'managed';
   const dictationDestinationReady = Boolean(
     cloudTurn &&
     dictationDestination &&
@@ -1903,7 +1923,7 @@ export function CodeComposer({
           </div>
         )}
 
-        <CodeUsageWarning />
+        {showManagedUsage && <CodeUsageWarning />}
 
         {imageNotice && (
           <div className={styles['notice']} role="status">
@@ -2168,7 +2188,11 @@ export function CodeComposer({
                     onUpgradeRequest={requestUpgrade}
                   />
                 )}
-                <UsageRing contextTokens={contextTokens} contextWindow={contextWindow} />
+                <UsageRing
+                  contextTokens={contextTokens}
+                  contextWindow={contextWindow}
+                  showManagedUsage={showManagedUsage}
+                />
               </>
             )}
           </div>

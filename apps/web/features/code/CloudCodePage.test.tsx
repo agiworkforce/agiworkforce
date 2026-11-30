@@ -5225,6 +5225,39 @@ describe('the model a local session starts on', () => {
     expect(screen.queryByTestId('model-trigger')).not.toBeInTheDocument();
   });
 
+  it('shows managed usage only for the model billed to the AGI account in a local folder', async () => {
+    const user = userEvent.setup();
+    host = {};
+    localGroups = [folder({ sessions: [] })];
+    localDefaultModelId = 'qa-provider/local';
+    localHostModels = [
+      { ...reachable('qa-provider/local'), trustMode: 'local' },
+      { ...reachable('qa-provider/managed'), trustMode: 'managed' },
+    ];
+    render(<CloudCodePage api={createApi()} />);
+
+    const model = await screen.findByRole('button', { name: 'qa-provider/local' });
+    expect(screen.queryByRole('button', { name: CODE_COPY.usageMenu })).not.toBeInTheDocument();
+
+    await user.click(model);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'qa-provider/managed' }));
+    expect(await screen.findByRole('button', { name: CODE_COPY.usageMenu })).toBeInTheDocument();
+  });
+
+  it('does not show cloud usage while a local folder is waiting for command access', async () => {
+    host = {};
+    localGroups = [folder({ sessions: [], sessionsWithheld: true })];
+    localDefaultModelId = 'qa-provider/managed';
+    localHostModels = [{ ...reachable('qa-provider/managed'), trustMode: 'managed' }];
+    render(<CloudCodePage api={createApi()} />);
+
+    const notices = within(await screen.findByTestId('code-notices'));
+    expect(
+      await notices.findByRole('button', { name: 'Allow running commands' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: CODE_COPY.usageMenu })).not.toBeInTheDocument();
+  });
+
   it('starts the session on the model chosen in the composer', async () => {
     const user = userEvent.setup();
     host = {};

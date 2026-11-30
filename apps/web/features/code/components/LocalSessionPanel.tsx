@@ -1885,6 +1885,7 @@ function LocalSessionView({
                   <UsageRing
                     contextTokens={state.contextTokens}
                     contextWindow={getModelMetadata(activeModel)?.contextWindow ?? null}
+                    showManagedUsage={session.trustMode !== 'local' && session.trustMode !== 'byok'}
                   />
                   <span className="sr-only" role="status">
                     {modeAnnouncement}
