@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -91,6 +92,71 @@ describe('WorkspaceCodeControls', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
     expect((await patchBody()).allowGithubConnection).toBe(false);
+  });
+
+  it('only saves a shorter retention after confirmation and keeps the draft on cancel', async () => {
+    fetchMock.mockResolvedValue(ok(response({ sessionRetentionDays: 90 })));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const retention = await screen.findByRole('spinbutton', { name: /Code session retention/ });
+    fireEvent.change(retention, { target: { value: '30' } });
+    const save = screen.getByRole('button', { name: 'Save Code connections' });
+    await user.click(save);
+
+    expect(
+      await screen.findByRole('alertdialog', {
+        name: 'Shorten Code session retention?',
+        description: /nightly sweep may permanently delete.*sessions older than 30 days/,
+      }),
+    ).toBeVisible();
+    expect(patchCall()).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(patchCall()).toBeUndefined();
+    expect(retention).toHaveValue(30);
+
+    await user.click(save);
+    await user.click(await screen.findByRole('button', { name: 'Shorten retention' }));
+    expect((await patchBody()).sessionRetentionDays).toBe(30);
+  });
+
+  it('includes the first explicit retention limit and connection changes in one confirmation', async () => {
+    fetchMock.mockResolvedValue(ok(response()));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const retention = await screen.findByRole('spinbutton', { name: /Code session retention/ });
+    fireEvent.change(retention, { target: { value: '1' } });
+    await user.click(screen.getByRole('switch', { name: 'Allow GitHub connection' }));
+    await user.click(screen.getByRole('button', { name: 'Save Code connections' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveAccessibleDescription(/older than 1 day\./);
+    expect(dialog).toHaveAccessibleDescription(/Members cannot connect GitHub/);
+    expect(patchCall()).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(await patchBody()).toMatchObject({
+      allowGithubConnection: false,
+      sessionRetentionDays: 1,
+    });
+  });
+
+  it.each([
+    { next: '120', expected: 120 },
+    { next: '', expected: null },
+  ])('saves retention $next without confirmation', async ({ next, expected }) => {
+    fetchMock.mockResolvedValue(ok(response({ sessionRetentionDays: 90 })));
+    renderPanel();
+
+    const retention = await screen.findByRole('spinbutton', { name: /Code session retention/ });
+    fireEvent.change(retention, { target: { value: next } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Code connections' }));
+
+    expect((await patchBody()).sessionRetentionDays).toBe(expected);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('saves the desktop sync switch without a confirmation when it is turned back on', async () => {

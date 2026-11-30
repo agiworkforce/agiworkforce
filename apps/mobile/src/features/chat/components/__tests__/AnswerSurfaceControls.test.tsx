@@ -61,6 +61,28 @@ describe('mobile answer surface controls', () => {
     expect(slider.props.accessibilityValue).toMatchObject({ min: 0, max: 30, now: 17 });
   });
 
+  it('retains fractional precision across consecutive screen reader adjustments', () => {
+    renderReply(fence('slider', 'label: Tip\nmin: 0\nmax: 1\nvalue: 0.2\nprefix: $'));
+    const slider = screen.getByRole('adjustable', { name: 'Tip' });
+    fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(slider.props.accessibilityValue).toMatchObject({ now: 0.3, text: '$0.3' });
+    fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(slider.props.accessibilityValue).toMatchObject({ now: 0.2, text: '$0.2' });
+  });
+
+  it('submits the adjusted fractional value from a form slider', () => {
+    const onFollowUp = jest.fn();
+    renderReply(
+      fence('form', 'title: Tip\nslider: Amount | 0 | 1 | 0.25 | USD\nsubmit: Apply | send'),
+      onFollowUp,
+    );
+    const slider = screen.getByRole('adjustable', { name: 'Amount' });
+    fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(slider.props.accessibilityValue).toMatchObject({ now: 0.26, text: '0.26 USD' });
+    fireEvent.press(screen.getByRole('button', { name: 'Apply (send to chat)' }));
+    expect(onFollowUp).toHaveBeenCalledWith('Tip\nAmount: 0.26 USD');
+  });
+
   it('opens a dropdown, picks an option and shows it as selected', () => {
     renderReply(fence('dropdown', 'label: Size\nselected: Medium\nSmall\nMedium\nLarge'));
     fireEvent.press(screen.getByRole('button', { name: 'Size, Medium' }));

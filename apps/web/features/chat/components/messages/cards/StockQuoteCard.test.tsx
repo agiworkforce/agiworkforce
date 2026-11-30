@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StockQuoteCardBody, StockQuoteChart } from '@agiworkforce/types';
 import { StockQuoteCard } from './StockQuoteCard';
@@ -60,6 +61,7 @@ describe('StockQuoteCard', () => {
   });
 
   it('loads another range once and keeps it', async () => {
+    const user = userEvent.setup();
     const month: StockQuoteChart = {
       range: '1M',
       timeZone: 'America/New_York',
@@ -70,17 +72,13 @@ describe('StockQuoteCard', () => {
     };
     const fetchChart = vi.fn(async () => month);
     render(<StockQuoteCard body={body} fetchChart={fetchChart} />);
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('stock-quote-range-1M'));
-    });
+    await user.click(screen.getByRole('tab', { name: '1M' }));
     expect(fetchChart).toHaveBeenCalledWith('NVDA', '1M');
     expect(screen.getByTestId('stock-quote-range-1M').getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByTestId('stock-quote-baseline')).toBeTruthy();
     expect(screen.queryByText(/Prev close/)).toBeNull();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('stock-quote-range-1D'));
-      fireEvent.click(screen.getByTestId('stock-quote-range-1M'));
-    });
+    await user.click(screen.getByRole('tab', { name: '1D' }));
+    await user.click(screen.getByRole('tab', { name: '1M' }));
     expect(fetchChart).toHaveBeenCalledTimes(1);
   });
 
@@ -91,10 +89,29 @@ describe('StockQuoteCard', () => {
   });
 
   it('says so when a range has no chart', async () => {
+    const user = userEvent.setup();
     render(<StockQuoteCard body={body} fetchChart={async () => null} />);
-    await act(async () => {
-      fireEvent.click(screen.getByTestId('stock-quote-range-5Y'));
-    });
+    await user.click(screen.getByRole('tab', { name: '5Y' }));
     expect(screen.getByText('Chart not available for this range.')).toBeTruthy();
+  });
+
+  it('keeps the active range loading when an earlier range resolves', async () => {
+    const user = userEvent.setup();
+    const month = Promise.withResolvers<StockQuoteChart | null>();
+    const week = Promise.withResolvers<StockQuoteChart | null>();
+    const fetchChart = vi.fn((_symbol: string, range: StockQuoteChart['range']) =>
+      range === '1M' ? month.promise : week.promise,
+    );
+    render(<StockQuoteCard body={body} fetchChart={fetchChart} />);
+
+    await user.click(screen.getByRole('tab', { name: '1M' }));
+    await user.click(screen.getByRole('tab', { name: '5D' }));
+    expect(screen.getByText('Loading chart…')).toBeTruthy();
+
+    await act(async () => month.resolve({ ...day, range: '1M' }));
+    expect(screen.getByText('Loading chart…')).toBeTruthy();
+    await act(async () => week.resolve({ ...day, range: '5D' }));
+    expect(screen.queryByText('Loading chart…')).toBeNull();
+    expect(screen.getByRole('tabpanel', { name: '5D' }).getAttribute('aria-busy')).toBe('false');
   });
 });

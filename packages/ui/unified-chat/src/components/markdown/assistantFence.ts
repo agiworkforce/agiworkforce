@@ -32,6 +32,7 @@ import {
   type StatusRow,
   type ToolState,
   type RichCardSpec,
+  type SliderSpec,
   type StatsSpec,
   type FormSpec,
   type CarouselSpec,
@@ -116,7 +117,7 @@ export type AssistantFence =
   | { kind: 'status'; rows: { label: string; state: StatusRow['state']; name: string }[] }
   | { kind: 'followups'; items: string[] }
   | { kind: 'radio'; prompt: string; options: { label: string; selected: boolean }[] }
-  | { kind: 'slider'; label: string; min: number; max: number; value: number; prefix: string }
+  | ({ kind: 'slider' } & SliderSpec)
   | { kind: 'checks'; title: string; items: CheckItem[] }
   | { kind: 'dropdown'; label: string; options: string[]; selected: string }
   | { kind: 'gallery'; items: { caption: string; src: string; color: string; detail?: string }[] }

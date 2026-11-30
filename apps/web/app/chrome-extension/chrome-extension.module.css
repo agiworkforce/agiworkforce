@@ -1,0 +1,26 @@
+.heroLayout {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-end: var(--space-6);
+}
+
+.preview {
+  min-inline-size: 0;
+  inline-size: min(100%, 80rem);
+  margin: 0 auto;
+}
+
+.previewImage {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: var(--stroke-hairline) solid var(--agi-rule-strong);
+  border-radius: var(--corner-panel);
+}
+
+.caption {
+  margin-block-start: var(--space-2);
+  color: var(--agi-ink-2);
+  font-size: var(--public-text-meta);
+  line-height: var(--public-leading-control);
+}

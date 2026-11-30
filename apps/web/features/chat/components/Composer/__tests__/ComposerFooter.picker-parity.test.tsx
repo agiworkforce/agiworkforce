@@ -14,7 +14,7 @@ import React from 'react';
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 const registryFixtures = await vi.hoisted(async () => {
-  const { listCanonicalModels, getMinimumRequiredTier, PLAN_LABEL } =
+  const { listCanonicalModels, getMinimumRequiredTier, getPickerModelTier, PLAN_LABEL } =
     await import('@agiworkforce/types');
   const models = listCanonicalModels();
   const catalog = models.find((entry) => entry.capabilities.vision && entry.capabilities.tools);
@@ -32,7 +32,12 @@ const registryFixtures = await vi.hoisted(async () => {
   if (!topPlan) throw new Error('catalog exposes no model gated to the top plan');
   const newModel = models.find((entry) => entry.id !== locked.id && entry.newUntil);
   if (!newModel?.newUntil) throw new Error('catalog marks no model as new');
+  const highUsage = models.find(
+    (entry) => entry.id !== locked.id && getPickerModelTier(entry.id) === 'premium',
+  );
+  if (!highUsage) throw new Error('catalog exposes no premium model');
   return {
+    highUsage: { id: highUsage.id, name: highUsage.name, provider: highUsage.provider },
     newModel: {
       id: newModel.id,
       name: newModel.name,
@@ -313,6 +318,21 @@ describe('ComposerFooter · picker rows', () => {
     expect(description.textContent).toMatch(/Tools/);
     expect(within(row).queryByText('Vision')).not.toBeInTheDocument();
     expect(within(row).queryByText('Tools')).not.toBeInTheDocument();
+  });
+
+  it('shows higher usage in the two-line picker before selecting or hovering', () => {
+    const model = registryFixtures.highUsage;
+    useRoster([...BASE_MODELS, { ...model, providerKey: model.provider, description: '' }]);
+    const dialog = mountAndOpen();
+    const row = within(dialog).getByRole('button', {
+      name: (name) => name.startsWith(model.name),
+    });
+
+    expect(within(row).getByText('Higher usage')).toBeVisible();
+    expect(row).toHaveAccessibleDescription(/Can use plan limits faster than other models/);
+    expect(row).toHaveClass('h-12');
+    const current = within(dialog).getByRole('button', { name: 'Primary Fixture' });
+    expect(within(current).queryByText('Higher usage')).not.toBeInTheDocument();
   });
 
   it('marks a model the top plan unlocks with that plan and leaves others plain', () => {

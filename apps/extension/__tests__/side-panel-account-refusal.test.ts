@@ -228,6 +228,7 @@ describe('a failed account read in the side panel', () => {
     expect(byId('sp-cloud-gate-message').textContent).toBe(
       'This workspace is locked down while an incident is investigated. Contact support.',
     );
+    expect(byId('sp-cloud-gate').hasAttribute('data-inline-recovery')).toBe(false);
     expect(account.clearedTokens).toBe(0);
   });
 
@@ -238,7 +239,23 @@ describe('a failed account read in the side panel', () => {
       catalogMessage('spGateVerifyFailed', []),
     );
     expect(byId('sp-cloud-gate-action').textContent).toBe(catalogMessage('spGateRetry', []));
+    expect(byId('sp-cloud-gate').hasAttribute('data-inline-recovery')).toBe(true);
+    expect(byId('sp-cloud-gate').parentElement?.id).toBe('sp-cloud-gate-slot');
+    expect(byId('sp-cloud-gate').hasAttribute('data-sign-in')).toBe(false);
+    expect(byId('sp-composer-shell').hidden).toBe(true);
     expect(account.clearedTokens).toBe(0);
+
+    const retry = byId('sp-cloud-gate-action');
+    const input = byId('sp-input') as HTMLTextAreaElement;
+    input.value = 'Keep this draft';
+    account.failure = null;
+    retry.focus();
+    retry.click();
+    expect(retry.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(retry);
+    await vi.waitFor(() => expect(byId('sp-composer-shell').hidden).toBe(false));
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('Keep this draft');
   });
 
   it('offers the plans for a plan refusal instead of a retry', async () => {
@@ -274,6 +291,25 @@ describe('a failed account read in the side panel', () => {
     );
   });
 
+  it('offers one sign-in action in the signed-out composer area', async () => {
+    account.sessionGone = true;
+    account.onChange!();
+
+    await vi.waitFor(() => {
+      expect(byId('sp-cloud-gate-message').textContent).toBe(
+        catalogMessage('spGateSignInToChat', []),
+      );
+    });
+    const gate = byId('sp-cloud-gate');
+    expect(gate.hasAttribute('data-inline-recovery')).toBe(true);
+    expect(gate.hasAttribute('data-sign-in')).toBe(true);
+    expect(gate.parentElement?.id).toBe('sp-sign-in-slot');
+    expect(byId('sp-cloud-gate-title').textContent).toBe(catalogMessage('spGateSignInHeading', []));
+    expect(gate.querySelectorAll('button:not([hidden])')).toHaveLength(1);
+    expect(byId('sp-cloud-gate-action').textContent).toBe(catalogMessage('spGateSignIn', []));
+    expect(byId('sp-composer-shell').hidden).toBe(true);
+  });
+
   it('signs out only once the session itself cannot be renewed', async () => {
     account.endSessionOnRead = true;
     await refreshWith(new ManagedAccessAuthRequiredError());
@@ -282,5 +318,8 @@ describe('a failed account read in the side panel', () => {
     expect(byId('sp-cloud-gate-message').textContent).toBe(
       catalogMessage('spCloudSessionExpired', []),
     );
+    expect(byId('sp-cloud-gate').hasAttribute('data-inline-recovery')).toBe(true);
+    expect(byId('sp-composer-shell').hidden).toBe(true);
+    expect(byId('sp-cloud-gate-action').textContent).toBe(catalogMessage('spGateSignIn', []));
   });
 });

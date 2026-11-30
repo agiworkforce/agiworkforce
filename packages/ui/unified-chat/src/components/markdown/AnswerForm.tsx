@@ -5,6 +5,7 @@ import type { FormSpec } from './answerSurfaces';
 import {
   formFieldErrors,
   formSubmissionText,
+  formValueText,
   initialFormValue,
   type FormValue,
 } from './answerFormModel';
@@ -191,12 +192,14 @@ export function AnswerForm({
                         type="range"
                         min={field.min}
                         max={field.max}
+                        step={field.step}
                         value={typeof value === 'string' ? value : ''}
+                        aria-valuetext={formValueText(field, value)}
                         onChange={(event) => change(index, event.target.value)}
                         className="min-h-11 min-w-0 flex-1 accent-[var(--chat-accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
                       />
                       <output htmlFor={fieldId} className="min-w-0 break-words tabular-nums">
-                        {value} {field.unit}
+                        {formValueText(field, value)}
                       </output>
                     </div>
                   ) : (
