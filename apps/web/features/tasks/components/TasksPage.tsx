@@ -9,13 +9,21 @@ import { createWebCloudTasksClient, setWebCloudTaskArchived } from '../services/
 import { handOffConversationSend } from '@agiworkforce/client-runtime';
 import { routinePromptFromGoal } from '@/features/schedules/lib/schedule-form';
 import { scheduleFromPromptHref } from '@/features/schedules/components/schedule-from-turn';
+import { useAgentRoster } from '@/features/agents/stores/agent-roster-store';
 
 const RUN_QUERY_PARAM = 'run';
+const AGENT_QUERY_PARAM = 'agent';
 
 export function TasksPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const linkedRunId = searchParams.get(RUN_QUERY_PARAM);
+  const linkedAgentId = searchParams.get(AGENT_QUERY_PARAM);
+  const roster = useAgentRoster();
+  const agents = useMemo(
+    () => (roster ?? []).map((agent) => ({ id: agent.id, name: agent.name })),
+    [roster],
+  );
 
   // Held apart from the transport so the memo below may rebuild freely: the
   // shared page keys its fetching on `transport.client`, so a stable client
@@ -76,5 +84,12 @@ export function TasksPage() {
     [client, router, titleByConversationId],
   );
 
-  return <SharedTasksPage transport={transport} initialRunId={linkedRunId} />;
+  return (
+    <SharedTasksPage
+      transport={transport}
+      initialRunId={linkedRunId}
+      agents={agents}
+      initialAgentId={linkedAgentId}
+    />
+  );
 }

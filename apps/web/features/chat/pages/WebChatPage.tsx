@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { flushSync } from 'react-dom';
+import dynamic from 'next/dynamic';
 import { useHealthSpaceAvailable } from '@/features/health/hooks/use-health-space-available';
 import { StudyModeIndicator } from '@/features/study/components/StudyModeIndicator';
 import { isStudySessionActive } from '@/features/study/lib/study-session';
@@ -306,6 +307,13 @@ import { useNewChatDefaultModel } from '../hooks/use-new-chat-default-model';
 import { SidebarBrandRow } from '@shared/components/layout/SidebarBrandRow';
 import { ProductNoticeHost } from '@shared/components/ProductNoticeHost';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from '@shared/components/layout/app-nav-items';
+import { useAgentNavPins } from '@/features/agents/hooks/use-agent-nav-pins';
+import { useAgentForThread } from '@/features/agents/stores/agent-roster-store';
+import {
+  AgentThreadHeader,
+  AgentThreadPanelToggle,
+} from '@/features/agents/components/AgentThreadHeader';
+import { AgentThreadIntro } from '@/features/agents/components/AgentThreadIntro';
 import { useNavOverflow } from '@shared/components/layout/use-nav-overflow';
 import { CODE_ROUTES } from '@/features/code/code-surface';
 import { VoiceModeSurface, VOICE_SURFACE_VARIANT } from '../components/Voice/VoiceModeSurface';
@@ -1138,6 +1146,11 @@ function findHighlightableMessageElement(messageId: string): HTMLElement | null 
   );
 }
 
+const AgentThreadPanel = dynamic(
+  () => import('@/features/agents/components/AgentThreadPanel').then((m) => m.AgentThreadPanel),
+  { ssr: false },
+);
+
 interface WebChatPageProps {
   compact?: boolean;
   /**
@@ -1224,6 +1237,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     setResearchOpen: setResearchPanelOpen,
   });
   const [projectSourcesOpen, setProjectSourcesOpen] = useState(false);
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [activeSecondaryPanel, setActiveSecondaryPanel] = useState<SecondaryPanel | null>(null);
   const previousSecondaryPanels = useRef<SecondaryPanelFlags>(CLOSED_SECONDARY_PANELS);
   const secondaryPanelFlags = useMemo<SecondaryPanelFlags>(
@@ -1232,8 +1246,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       research: researchPanelOpen,
       artifacts: artifactPanelOpen,
       sources: projectSourcesOpen,
+      agent: agentPanelOpen,
     }),
-    [artifactPanelOpen, projectSourcesOpen, researchPanelOpen, workSessionPanelOpen],
+    [
+      agentPanelOpen,
+      artifactPanelOpen,
+      projectSourcesOpen,
+      researchPanelOpen,
+      workSessionPanelOpen,
+    ],
   );
 
   useEffect(() => {
@@ -1252,8 +1273,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       _sharedArtifactStore.getState().setPanelOpen(false);
     }
     if (next !== 'sources' && projectSourcesOpen) setProjectSourcesOpen(false);
+    if (next !== 'agent' && agentPanelOpen) setAgentPanelOpen(false);
   }, [
     activeSecondaryPanel,
+    agentPanelOpen,
     artifactPanelOpen,
     projectSourcesOpen,
     researchPanelOpen,
@@ -1276,6 +1299,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
       if (!isOpen && panel === 'artifacts') _sharedArtifactStore.getState().togglePanel();
       else if (artifactPanelOpen) _sharedArtifactStore.getState().setPanelOpen(false);
       setProjectSourcesOpen(!isOpen && panel === 'sources');
+      setAgentPanelOpen(!isOpen && panel === 'agent');
     },
     [
       activeSecondaryPanel,
@@ -1775,6 +1799,10 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
    * A's Stop button in B's composer.
    */
   const displayedConversationId = urlConversationId ?? bareChatSessionId;
+  const threadAgent = useAgentForThread(compact ? null : displayedConversationId);
+  useEffect(() => {
+    if (!threadAgent && agentPanelOpen) setAgentPanelOpen(false);
+  }, [agentPanelOpen, threadAgent]);
   const liveAttachmentUploadAttempt =
     attachmentUploadAttempts.find(
       (attempt) => attempt.ownerConversationId === displayedConversationId,
@@ -7346,6 +7374,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
   const hiddenNavIds = useSettingsStore((state) => state.hiddenNavIds) ?? EMPTY_NAV_IDS;
   const navOverflow = useNavOverflow();
   const healthSpaceAvailable = useHealthSpaceAvailable();
+  const agentPins = useAgentNavPins(!compact);
 
   const sidebarNavItems = useMemo<SidebarNavItem[]>(
     () =>
@@ -7357,8 +7386,18 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         disabledFeatures,
         healthSpaceAvailable,
         translate: (key, fallback) => t(`common:${key}`, { defaultValue: fallback }),
+        agentPins,
       }),
-    [disabledFeatures, healthSpaceAvailable, hiddenNavIds, isWorkspaceAdmin, pathname, router, t],
+    [
+      agentPins,
+      disabledFeatures,
+      healthSpaceAvailable,
+      hiddenNavIds,
+      isWorkspaceAdmin,
+      pathname,
+      router,
+      t,
+    ],
   );
 
   const handleLogout = useCallback(async () => {
@@ -7758,11 +7797,20 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                       : t('chat:header.temporaryChatUnpersonalized')}
                   </button>
                 )}
+                {!voiceModeActive && threadAgent ? (
+                  <AgentThreadHeader
+                    agent={threadAgent}
+                    panelOpen={agentPanelOpen}
+                    onTogglePanel={() => toggleSecondaryPanel('agent')}
+                  />
+                ) : null}
                 {!voiceModeActive &&
+                  !threadAgent &&
                   !temporaryChatActive &&
                   !hasMessages &&
                   isConversationTranscriptPending && <ConversationTitlePlaceholder />}
                 {!voiceModeActive &&
+                  !threadAgent &&
                   hasMessages &&
                   activeConversationTitle &&
                   activeConversationTitle !== NEW_CHAT_TITLE &&
@@ -7843,6 +7891,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 {hasMessages && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
+                {threadAgent ? (
+                  <AgentThreadPanelToggle
+                    agent={threadAgent}
+                    open={agentPanelOpen}
+                    onToggle={() => toggleSecondaryPanel('agent')}
+                  />
+                ) : null}
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -7883,6 +7938,13 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 {hasMessages && !voiceModeActive && (
                   <ApprovalInbox messages={displayedMessages} onResolve={resolveToolApproval} />
                 )}
+                {!voiceModeActive && threadAgent ? (
+                  <AgentThreadPanelToggle
+                    agent={threadAgent}
+                    open={agentPanelOpen}
+                    onToggle={() => toggleSecondaryPanel('agent')}
+                  />
+                ) : null}
                 {hasMessages && !temporaryChatActive && (
                   <Button
                     variant="ghost"
@@ -8038,10 +8100,14 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                 </div>
               ) : isEmptyChat ? (
                 !compact && !voiceModeActive ? (
-                  <GreetingBanner
-                    showWorkspace
-                    agiWork={composerToggles?.workMode === AGI_WORK_MODE}
-                  />
+                  threadAgent ? (
+                    <AgentThreadIntro agent={threadAgent} onStarter={setComposerPrefill} />
+                  ) : (
+                    <GreetingBanner
+                      showWorkspace
+                      agiWork={composerToggles?.workMode === AGI_WORK_MODE}
+                    />
+                  )
                 ) : null
               ) : (
                 <div
@@ -8158,12 +8224,15 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
                           !isEmptyChat && displayedMessages.some((m) => m.role === 'user')
                         }
                         onSteerQueuedMessage={handleSteerQueuedMessage}
+                        {...(threadAgent ? { agentRedirect: { agentName: threadAgent.name } } : {})}
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
                         placeholder={
                           studyPlaceholder ??
-                          t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder')
+                          (threadAgent
+                            ? `Message ${threadAgent.name}`
+                            : t(isEmptyChat ? 'chat:placeholderEmpty' : 'chat:placeholder'))
                         }
                         onEditLastMessage={isEmptyChat ? undefined : editLastUserMessage}
                         prefillText={composerPrefill}
@@ -8257,6 +8326,9 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
         {!compact && activeSecondaryPanel === 'artifacts' && (
           <ArtifactsPanel onRequestEdits={handleArtifactEditRequest} />
         )}
+        {!compact && activeSecondaryPanel === 'agent' && threadAgent ? (
+          <AgentThreadPanel agentId={threadAgent.id} onClose={() => setAgentPanelOpen(false)} />
+        ) : null}
         {!compact && activeSecondaryPanel === 'sources' && conversationProject ? (
           <ProjectSourcesPanel
             projectId={conversationProject.id}
