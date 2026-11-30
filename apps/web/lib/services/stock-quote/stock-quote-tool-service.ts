@@ -9,7 +9,7 @@ import {
   type StockQuoteCardBody,
   type StockQuoteChart,
 } from '@agiworkforce/types';
-import { isLocalOrTestRuntime } from '@/lib/config/runtime-environment';
+import { deployEnvironment, isPlatformHosted } from '@/lib/server/hosting';
 import { createFmpStockProvider } from './fmp-stock-provider';
 import { createSampleStockProvider } from './sample-stock-provider';
 import { thinPoints, type StockQuoteProvider, type StockSnapshot } from './stock-quote-provider';
@@ -32,13 +32,23 @@ export const FMP_DISPLAY_LICENSE_ENV = 'AGI_FMP_DISPLAY_LICENSE';
  * deployment, and the card says "Sample data".
  * Otherwise there is no provider and the tool is not offered.
  */
+/**
+ * Made-up prices run only where no customer can see them. A named deployment environment
+ * (AGI_DEPLOY_ENV, or Vercel's VERCEL_ENV) must be development; with none named, the host
+ * must show no platform marker at all, as a developer's machine or a local build does.
+ */
+function sampleStockAllowed(env: NodeJS.ProcessEnv): boolean {
+  const named = deployEnvironment(env);
+  return named !== undefined ? named === 'development' : !isPlatformHosted(env);
+}
+
 export function resolveStockQuoteProvider(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): StockQuoteProvider | null {
   const key = env['FMP_API_KEY'];
   if (key && env[FMP_DISPLAY_LICENSE_ENV] === '1') return createFmpStockProvider(key, fetchImpl);
-  if (env['AGI_STOCK_SAMPLE'] === '1' && isLocalOrTestRuntime(env)) {
+  if (env['AGI_STOCK_SAMPLE'] === '1' && sampleStockAllowed(env)) {
     return createSampleStockProvider();
   }
   return null;
@@ -271,6 +281,7 @@ export function stockFallbackText(body: StockQuoteCardBody): string {
     `${body.name} (${body.symbol}): ${money(body.price, body.currency)} ` +
       `${signed(body.change)} (${signed(body.changePercent)}%)`,
   ];
+  if (body.sample) lines.push('Sample data: made-up prices for testing.');
   if (body.extended) {
     lines.push(
       `${body.extended.session === 'pre' ? 'Pre-market' : 'After hours'}: ` +
