@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
-import { STOCK_QUOTE_CHART_PATH, StockQuoteCardBodySchema } from '@agiworkforce/cloud-contracts';
 import {
   STOCK_QUOTE_CHART_RANGES,
   type StockQuoteCardBody,
@@ -11,11 +10,7 @@ import {
 import { PressableBox } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
 import { openUntrustedUrlInAppBrowser } from '@/lib/safeOpenURL';
-import { api } from '@/services/api';
-import {
-  captureCloudAccountEpoch,
-  isCloudAccountEpochCurrent,
-} from '@/src/features/auth/services/cloudAccountSession';
+import { startStockQuoteChartLoad } from '@/src/features/chat/services/stockQuoteChart';
 import { type ColorScheme, useThemeColors } from '@/src/ui/theme';
 import { radii, spacing, typeScale } from '@/src/ui/theme/tokens';
 
@@ -231,26 +226,20 @@ function QuoteBody({ body, canLoadFromCloud }: StockQuoteCardProps) {
     setRange(next);
     if (!canLoad || body.chart?.range === next || charts[next] || requests.current.has(next))
       return;
-    const accountEpoch = captureCloudAccountEpoch();
-    if (!accountEpoch) return;
     const controller = new AbortController();
-    const isCurrent = () => !controller.signal.aborted && isCloudAccountEpochCurrent(accountEpoch);
+    const load = startStockQuoteChartLoad({
+      symbol: body.symbol,
+      range: next,
+      signal: controller.signal,
+    });
+    if (!load) return;
     requests.current.set(next, controller);
     setLoading((previous) => new Set(previous).add(next));
     try {
-      const response = await api.get<{ chart?: unknown }>(
-        `${STOCK_QUOTE_CHART_PATH}?symbol=${encodeURIComponent(body.symbol)}&range=${next}`,
-        { signal: controller.signal, accountEpoch },
-      );
-      const result = StockQuoteCardBodySchema.shape.chart.safeParse(response.chart);
-      if (isCurrent()) {
-        setCharts((previous) => ({
-          ...previous,
-          [next]: result.data?.range === next ? result.data : null,
-        }));
-      }
+      const loaded = await load.chart;
+      if (load.isCurrent()) setCharts((previous) => ({ ...previous, [next]: loaded }));
     } catch {
-      if (isCurrent()) setCharts((previous) => ({ ...previous, [next]: null }));
+      if (load.isCurrent()) setCharts((previous) => ({ ...previous, [next]: null }));
     } finally {
       requests.current.delete(next);
       if (!controller.signal.aborted) {
