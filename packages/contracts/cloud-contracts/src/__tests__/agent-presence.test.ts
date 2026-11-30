@@ -6,6 +6,7 @@ import {
   AGENT_PRESENCES,
   AGENT_RUN_LABELS,
   AGENT_THREAD_CARD_KINDS,
+  AGENT_THREAD_CARD_METADATA_KEY,
   AgentPresenceSchema,
   AgentRunLabelSchema,
   AgentThreadCardSchema,
@@ -18,6 +19,7 @@ import {
   agentLabelText,
   agentRunLabelFor,
   agentRunLabelText,
+  readAgentThreadCard,
 } from '../agent-presence';
 
 const ALL_STATES = AgentTaskStateSchema.options;
@@ -210,5 +212,17 @@ describe('AgentThreadCardSchema', () => {
       false,
     );
     expect(AgentThreadCardSchema.safeParse({ ...card, title: '' }).success).toBe(false);
+  });
+
+  it('reads back the card a message carries and nothing else', () => {
+    expect(readAgentThreadCard({ [AGENT_THREAD_CARD_METADATA_KEY]: card })).toEqual(card);
+    expect(readAgentThreadCard(null)).toBeNull();
+    expect(readAgentThreadCard([card])).toBeNull();
+    expect(readAgentThreadCard({ toolType: 'video-generation' })).toBeNull();
+    expect(
+      readAgentThreadCard({
+        [AGENT_THREAD_CARD_METADATA_KEY]: { ...card, link: 'https://example.com' },
+      }),
+    ).toBeNull();
   });
 });
