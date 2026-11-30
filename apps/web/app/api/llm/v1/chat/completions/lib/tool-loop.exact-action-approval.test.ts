@@ -225,4 +225,43 @@ describe('an approval request binds to the exact action', () => {
     ]);
     expect(output).not.toContain('tool-execution-start');
   });
+
+  it.each([
+    ['auto_approve_read_only', CONNECTOR_TOOL.qualifiedName, true],
+    ['ask_every_time', CONNECTOR_TOOL.qualifiedName, false],
+    ['autonomous', 'mcp__fixtureserver__purchase_item', false],
+  ] as const)(
+    'offers Allow for this task at %s for %s: %s',
+    async (toolApprovalPolicy, qualifiedName, offered) => {
+      const processed = makeProcessed();
+      provider.stream.mockResolvedValueOnce(toolCallStream(qualifiedName, SEND_ARGS));
+      const output = await collect(
+        runToolLoop(processed, {
+          approvalMode: 'manual',
+          mcpTools: [{ ...CONNECTOR_TOOL, qualifiedName, toolName: qualifiedName.split('__')[2]! }],
+          toolApprovalPolicy,
+          onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
+        }),
+      );
+      const [request] = approvalRequests(output);
+      expect(request).toBeDefined();
+      expect(request?.['task_scope'] === true).toBe(offered);
+    },
+  );
+
+  it('never offers Allow for this task in an unattended run', async () => {
+    const processed = makeProcessed();
+    provider.stream.mockResolvedValueOnce(toolCallStream(CONNECTOR_TOOL.qualifiedName, SEND_ARGS));
+    const output = await collect(
+      runToolLoop(processed, {
+        approvalMode: 'manual',
+        mcpTools: [CONNECTOR_TOOL],
+        toolApprovalPolicy: 'auto_approve_read_only',
+        unattended: true,
+        unattendedEscalationPauses: true,
+        onApprovalCheckpoint: vi.fn().mockResolvedValue(undefined),
+      }),
+    );
+    expect(approvalRequests(output)[0]).not.toHaveProperty('task_scope');
+  });
 });

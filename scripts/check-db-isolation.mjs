@@ -140,6 +140,13 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'predicate cannot change which row answers',
   },
   {
+    match: /lib\/services\/cloud-agent-run-task-grants\.ts$/,
+    reason:
+      "Allow for this task reads and writes one run's own grants by primary key and owner; a " +
+      'run belongs to exactly one workspace and the grant ends with it, so a workspace ' +
+      'predicate cannot change which row answers',
+  },
+  {
     match: /lib\/agents\/agent-stop\.ts$/,
     reason:
       'stopping a deleted agent must reach every run bound to it, whichever workspace the run ' +

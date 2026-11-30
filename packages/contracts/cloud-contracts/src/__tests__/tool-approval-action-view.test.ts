@@ -82,8 +82,16 @@ describe('the approval request context', () => {
 
   it('drops fields that are malformed rather than trusting them', () => {
     expect(
-      readToolApprovalRequestContext({ action_hash: 'not-a-hash', reason: 'I approve' }),
+      readToolApprovalRequestContext({
+        action_hash: 'not-a-hash',
+        reason: 'I approve',
+        task_scope: 'yes',
+      }),
     ).toEqual({});
+  });
+
+  it('reads the offer of Allow for this task', () => {
+    expect(readToolApprovalRequestContext({ task_scope: true })).toEqual({ taskScope: true });
   });
 
   it('says why it asks, naming the agent', () => {
