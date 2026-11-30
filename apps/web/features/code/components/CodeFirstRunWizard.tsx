@@ -12,12 +12,8 @@ import {
   ShieldCheck,
   type Icon,
 } from '@agiworkforce/icons';
-import {
-  CODE_CLI_SIGN_IN_COMMAND,
-  CODE_COPY,
-  CODE_ROUTES,
-  githubInstallHref,
-} from '../code-surface';
+import { CODE_CLI_SIGN_IN_COMMAND, CODE_COPY, CODE_ROUTES } from '../code-surface';
+import { CodeGitHubAuthorizationLink } from './CodeGitHubAuthorizationLink';
 import styles from '../CloudCodePage.module.css';
 
 const VALUE_GLYPH_SIZE = 22;
@@ -115,9 +111,10 @@ function GithubStep({ onFinish }: { onFinish: () => void }) {
           <span>{CODE_COPY.wizardGithubOption}</span>
         </div>
         <p className={styles['wizardOptionCopy']}>{CODE_COPY.wizardGithubOptionCopy}</p>
-        <a className={styles['wizardPrimary']} href={githubInstallHref()} onClick={onFinish}>
-          {CODE_COPY.firstRunAction}
-        </a>
+        <CodeGitHubAuthorizationLink
+          className={styles['wizardPrimary']}
+          label={CODE_COPY.firstRunAction}
+        />
       </div>
       <button type="button" className={styles['wizardTextLink']} onClick={onFinish}>
         {CODE_COPY.wizardSkip}
@@ -134,9 +131,10 @@ const STEP_HEADINGS: Readonly<Record<WizardStep, { title: string; subtitle: stri
 
 export interface CodeFirstRunWizardProps {
   onFinish: () => void;
+  onExit?: () => void;
 }
 
-export function CodeFirstRunWizard({ onFinish }: CodeFirstRunWizardProps) {
+export function CodeFirstRunWizard({ onFinish, onExit = onFinish }: CodeFirstRunWizardProps) {
   const [step, setStep] = useState<WizardStep>('intro');
   const titleRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -162,7 +160,7 @@ export function CodeFirstRunWizard({ onFinish }: CodeFirstRunWizardProps) {
         <button
           type="button"
           className={styles['wizardBack']}
-          onClick={() => (index === 0 ? onFinish() : goTo(index - 1))}
+          onClick={() => (index === 0 ? onExit() : goTo(index - 1))}
         >
           <ChevronLeft size={BACK_GLYPH_SIZE} aria-hidden="true" />
           {CODE_COPY.wizardBack}

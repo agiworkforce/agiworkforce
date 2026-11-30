@@ -7203,7 +7203,7 @@ export default function WebChatPage({ compact = false, initialWorkMode }: WebCha
     <AccountMenuItems
       email={isAccountLoading ? null : user?.email}
       onManageWorkspace={() => openSettings('team')}
-      onOpenSettings={() => openSettings('general')}
+      onOpenSettings={openSettings}
       onOpenHelp={() => router.push('/help')}
       onOpenFeedback={() => setFeedbackOpen(true)}
       onOpenKeyboardShortcuts={() => setKeyboardShortcutsOpen(true)}

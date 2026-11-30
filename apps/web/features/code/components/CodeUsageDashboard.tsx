@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BarChart3, ChevronDown, ChevronRight } from 'lucide-react';
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
   EmptyState,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Spinner,
   Tabs,
   TabsContent,
@@ -149,6 +149,20 @@ export function CodeUsageDashboard({
   if (planTier === null || isFreeBillingPlanTier(planTier)) return null;
 
   if (linkOnly) {
+    if (collapsed) {
+      return (
+        <Link
+          href={CODE_ROUTES.usage}
+          data-testid="code-usage-link"
+          aria-label={COPY.label}
+          title={COPY.label}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
+        >
+          <BarChart3 className="size-4" aria-hidden="true" />
+        </Link>
+      );
+    }
+
     return (
       <Link
         href={CODE_ROUTES.usage}
@@ -167,16 +181,21 @@ export function CodeUsageDashboard({
   if (!collapsed) return <CodeUsageDetails />;
 
   return (
-    <Collapsible className="mt-5 flex flex-col items-center">
-      <CollapsibleTrigger className="group inline-flex min-h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
-        <BarChart3 className="h-4 w-4" aria-hidden="true" />
-        {COPY.label}
-        <ChevronDown className="h-4 w-4 group-data-[state=open]:rotate-180" aria-hidden="true" />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="w-full">
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="group inline-flex min-h-8 shrink-0 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+        >
+          <BarChart3 className="size-4" aria-hidden="true" />
+          {COPY.label}
+          <ChevronDown className="size-4 group-data-[state=open]:rotate-180" aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[min(34rem,calc(100vw-2rem))] p-0">
         <CodeUsageDetails />
-      </CollapsibleContent>
-    </Collapsible>
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, File, Folder, X } from '@agiworkforce/icons';
 import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 import type { FileEntry } from '@agiworkforce/local-runtime-contract';
@@ -47,7 +47,7 @@ function FileTree({
   tree: TreeState;
   onToggle: (entry: FileEntry) => void;
   onOpen: (path: string) => void;
-  onDelete: (entry: FileEntry) => void;
+  onDelete: ((entry: FileEntry) => void) | undefined;
 }) {
   const entries = tree.children.get(path);
   if (!entries) return null;
@@ -81,13 +81,15 @@ function FileTree({
                   <File size={GLYPH_SIZE} aria-hidden="true" />
                   <span className={styles['fileName']}>{entry.name}</span>
                 </button>
-                <button
-                  type="button"
-                  className={styles['secondaryButton']}
-                  onClick={() => onDelete(entry)}
-                >
-                  {LOCAL_CODE_COPY.deleteFile}
-                </button>
+                {onDelete && (
+                  <button
+                    type="button"
+                    className={styles['secondaryButton']}
+                    onClick={() => onDelete(entry)}
+                  >
+                    {LOCAL_CODE_COPY.deleteFile}
+                  </button>
+                )}
               </div>
             )}
             {entry.kind === 'directory' && open && (
@@ -109,6 +111,8 @@ function FileTree({
 export interface LocalFilesPanelProps {
   rootId: string;
   searchFocusKey: number;
+  readOnly?: boolean;
+  toolSwitcher?: ReactNode;
   onClose: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -116,6 +120,8 @@ export interface LocalFilesPanelProps {
 export function LocalFilesPanel({
   rootId,
   searchFocusKey,
+  readOnly = false,
+  toolSwitcher,
   onClose,
   onDirtyChange,
 }: LocalFilesPanelProps) {
@@ -294,6 +300,9 @@ export function LocalFilesPanel({
       <div className={styles['changesHeader']}>
         <span className={styles['changesBranch']}>{LOCAL_CODE_COPY.files}</span>
         <div className={styles['changesActions']}>
+          {readOnly && (
+            <span className={styles['changesBranch']}>{LOCAL_CODE_COPY.filePreviewReadOnly}</span>
+          )}
           <button
             type="button"
             className={styles['headerButton']}
@@ -305,6 +314,7 @@ export function LocalFilesPanel({
         </div>
       </div>
 
+      {toolSwitcher}
       <div className={styles['filesSplit']}>
         <div className={tabs.length > 0 ? styles['filesBrowser'] : styles['filesBrowserWide']}>
           <div className={styles['filesSearch']}>
@@ -347,13 +357,15 @@ export function LocalFilesPanel({
                           <File size={GLYPH_SIZE} aria-hidden="true" />
                           <span className={styles['fileName']}>{entry.path}</span>
                         </button>
-                        <button
-                          type="button"
-                          className={styles['secondaryButton']}
-                          onClick={() => deleteFile(entry)}
-                        >
-                          {LOCAL_CODE_COPY.deleteFile}
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            className={styles['secondaryButton']}
+                            onClick={() => deleteFile(entry)}
+                          >
+                            {LOCAL_CODE_COPY.deleteFile}
+                          </button>
+                        )}
                       </div>
                     </li>
                   ))}
@@ -367,7 +379,7 @@ export function LocalFilesPanel({
                 tree={tree}
                 onToggle={toggleFolder}
                 onOpen={openFile}
-                onDelete={deleteFile}
+                onDelete={readOnly ? undefined : deleteFile}
               />
             ) : (
               error === null && (
@@ -418,6 +430,7 @@ export function LocalFilesPanel({
                   <LocalFileEditor
                     rootId={rootId}
                     path={path}
+                    previewOnly={readOnly}
                     refreshKey={revision}
                     onDirtyChange={(isDirty) => markDirty(path, isDirty)}
                     onSaved={() => setRevision((count) => count + 1)}

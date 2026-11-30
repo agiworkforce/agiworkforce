@@ -13,6 +13,7 @@ import {
   Code2,
   Folder,
   GitBranch,
+  GitFork,
   ImagePlus,
   Lightbulb,
   Lock,
@@ -112,7 +113,6 @@ import {
   CODE_LIMITS,
   CODE_NETWORK_OPTIONS,
   CODE_ROUTES,
-  githubInstallHref,
   DEFAULT_CODE_ENVIRONMENT,
   DEFAULT_NETWORK_ACCESS,
   DEFAULT_RUNTIME_ID,
@@ -129,12 +129,14 @@ import {
   LOCAL_PLACEMENT_HINTS,
   LOCAL_PLACEMENT_LABELS,
   LOCAL_PLACEMENTS,
+  LOCAL_REVIEW_COPY,
   type LocalFolderChoice,
   type LocalModelChoice,
   type LocalPlacement,
   type LocalProviderSetup,
 } from '../local-code';
-import { LocalModelChip } from './LocalModelChip';
+import { LocalModelChip, menuCollisionPadding } from './LocalModelChip';
+import { CodeGitHubAuthorizationLink } from './CodeGitHubAuthorizationLink';
 import { runtimeHelpText, type HarnessModelChoice } from '../code-runtime';
 import { useCodeRepositories, type CodeRepositoryState } from '../hooks/use-code-repositories';
 import { useCodeBranches } from '../hooks/use-code-branches';
@@ -509,6 +511,64 @@ function LocalFolderChip({
   );
 }
 
+function WorktreeChip({
+  placement,
+  disabled,
+  onPlacementChange,
+}: {
+  placement: LocalPlacement;
+  disabled: boolean;
+  onPlacementChange: (placement: LocalPlacement) => void;
+}) {
+  const name = LOCAL_REVIEW_COPY.worktreeHeading;
+  const label = `${name}: ${LOCAL_PLACEMENT_LABELS[placement]}`;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={
+            placement === 'local' ? styles['chip'] : `${styles['chip']} ${styles['chipSet']}`
+          }
+          aria-label={label}
+          title={label}
+          disabled={disabled}
+        >
+          <GitFork size={CHIP_GLYPH_SIZE} aria-hidden="true" />
+          <span className={CHIP_TEXT_TRUNCATE}>
+            {placement === 'local' ? name : LOCAL_PLACEMENT_LABELS[placement]}
+          </span>
+          <ChevronDown size={CHIP_GLYPH_SIZE} aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        side="top"
+        collisionPadding={menuCollisionPadding()}
+        className="w-72"
+      >
+        <DropdownMenuLabel>{LOCAL_PLACEMENT_HEADING}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={placement}
+          onValueChange={(value) => {
+            const choice = LOCAL_PLACEMENTS.find((candidate) => candidate === value);
+            if (choice) onPlacementChange(choice);
+          }}
+        >
+          {LOCAL_PLACEMENTS.map((choice) => (
+            <DropdownMenuRadioItem key={choice} value={choice}>
+              <span className={styles['menuRowLabel']}>
+                <span className={styles['optionLabel']}>{LOCAL_PLACEMENT_LABELS[choice]}</span>
+                <span className={styles['optionCopy']}>{LOCAL_PLACEMENT_HINTS[choice]}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function EnvironmentChip({
   draft,
   runtimes,
@@ -554,32 +614,6 @@ function EnvironmentChip({
                 onCloseMenu={() => setMenuOpen(false)}
               />
               <DropdownMenuSeparator />
-              {local.worktrees && (
-                <>
-                  <DropdownMenuLabel>{LOCAL_PLACEMENT_HEADING}</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={local.placement}
-                    onValueChange={(value) => {
-                      const placement = LOCAL_PLACEMENTS.find((candidate) => candidate === value);
-                      if (placement) local.onPlacementChange(placement);
-                    }}
-                  >
-                    {LOCAL_PLACEMENTS.map((placement) => (
-                      <DropdownMenuRadioItem key={placement} value={placement}>
-                        <span className={styles['menuRowLabel']}>
-                          <span className={styles['optionLabel']}>
-                            {LOCAL_PLACEMENT_LABELS[placement]}
-                          </span>
-                          <span className={styles['optionCopy']}>
-                            {LOCAL_PLACEMENT_HINTS[placement]}
-                          </span>
-                        </span>
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                  <DropdownMenuSeparator />
-                </>
-              )}
             </>
           )}
 
@@ -664,9 +698,10 @@ function RepositoryFirstRun() {
           </li>
         ))}
       </ol>
-      <a className={styles['primaryButton']} href={githubInstallHref()}>
-        {CODE_COPY.firstRunAction}
-      </a>
+      <CodeGitHubAuthorizationLink
+        className={styles['primaryButton']}
+        label={CODE_COPY.firstRunAction}
+      />
     </div>
   );
 }
@@ -698,16 +733,6 @@ function RepositoryResults({
             <span>
               {search.trim() ? CODE_COPY.repositoryNoMatches : CODE_COPY.repositoryNoneReachable}
             </span>
-            {!search.trim() && (
-              <a
-                className={styles['secondaryButton']}
-                href={CODE_ROUTES.githubManageInstallations}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {CODE_COPY.repositoryManageAccess}
-              </a>
-            )}
           </div>
         )}
 
@@ -781,9 +806,10 @@ function RepositoryConnection({ state }: { state: CodeRepositoryState }) {
           {CODE_COPY.githubAuthorizationPendingTitle}
         </span>
         <span className={styles['optionCopy']}>{CODE_COPY.githubAuthorizationPendingCopy}</span>
-        <a className={styles['primaryButton']} href={githubInstallHref()}>
-          {CODE_COPY.githubAuthorizationPendingAction}
-        </a>
+        <CodeGitHubAuthorizationLink
+          className={styles['primaryButton']}
+          label={CODE_COPY.githubAuthorizationPendingAction}
+        />
       </div>
     );
   }
@@ -792,9 +818,10 @@ function RepositoryConnection({ state }: { state: CodeRepositoryState }) {
       <div className={styles['checklist']}>
         <span className={styles['popoverHeading']}>{CODE_COPY.githubReauthorizeTitle}</span>
         <span className={styles['optionCopy']}>{CODE_COPY.githubReauthorizeCopy}</span>
-        <a className={styles['primaryButton']} href={githubInstallHref()}>
-          {CODE_COPY.githubReauthorizeAction}
-        </a>
+        <CodeGitHubAuthorizationLink
+          className={styles['primaryButton']}
+          label={CODE_COPY.githubReauthorizeAction}
+        />
       </div>
     );
   }
@@ -890,6 +917,14 @@ function RepositoryPicker({
     onOpenChange(false);
   };
 
+  const close = () => {
+    setUrl(draft.repositoryUrl);
+    setBranch(draft.repositoryBranch);
+    setEntryError(null);
+    remember(draft.repositoryUrl, draft.repositoryBranch);
+    onOpenChange(false);
+  };
+
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
@@ -902,15 +937,20 @@ function RepositoryPicker({
         aria-label={CODE_COPY.repositoryChip}
       >
         <div className={styles['popover']}>
+          <button
+            type="button"
+            className={styles['repositoryRow']}
+            aria-current={!selected ? 'true' : undefined}
+            onClick={clear}
+          >
+            <span className={styles['repositoryName']}>{CODE_COPY.repositoryClear}</span>
+          </button>
           {state.status === 'no-installation' && <RepositoryFirstRun />}
           <RepositoryConnection state={state} />
 
           {state.status === 'error' && (
-            <div className={styles['repositoryEmpty']}>
-              <span>{CODE_COPY.repositoryLoadFailed}</span>
-              <button type="button" className={styles['secondaryButton']} onClick={reload}>
-                {CODE_COPY.retry}
-              </button>
+            <div className={styles['repositoryEmpty']} role="status">
+              {CODE_COPY.repositoryLoadFailed}
             </div>
           )}
 
@@ -967,11 +1007,6 @@ function RepositoryPicker({
                 </span>
               )}
               <div className={styles['popoverActions']}>
-                {selected && (
-                  <button type="button" className={styles['secondaryButton']} onClick={clear}>
-                    {CODE_COPY.repositoryClear}
-                  </button>
-                )}
                 <button
                   type="button"
                   className={styles['primaryButton']}
@@ -997,6 +1032,29 @@ function RepositoryPicker({
               {urlMode ? CODE_COPY.repositoryUrlHide : CODE_COPY.repositoryUrlToggle}
             </button>
           )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={styles['secondaryButton']}
+              aria-disabled={state.status === 'loading' || undefined}
+              onClick={state.status === 'loading' ? undefined : reload}
+            >
+              {state.status === 'error' ? CODE_COPY.retry : CODE_COPY.repositoryRefresh}
+            </button>
+            {state.status === 'ready' && (
+              <a
+                className={styles['popoverToggle']}
+                href={CODE_ROUTES.githubManageInstallations}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {CODE_COPY.repositoryManageAccess}
+              </a>
+            )}
+            <button type="button" className={styles['popoverToggle']} onClick={close}>
+              {CODE_COPY.repositoryClose}
+            </button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
@@ -1442,7 +1500,7 @@ function ApprovalModeControl({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="top" className="w-80">
-        <DropdownMenuLabel>{CODE_COPY.modeMenu}</DropdownMenuLabel>
+        <DropdownMenuLabel>{CODE_COPY.approvalDefaultsHeading}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={planning ? PLAN_TURN_MODE : (policy ?? '')}
           onValueChange={(value) => {
@@ -1464,15 +1522,19 @@ function ApprovalModeControl({
             </DropdownMenuRadioItem>
           ))}
           {turnMode !== null && (
-            <DropdownMenuRadioItem value={PLAN_TURN_MODE}>
-              <span className={styles['menuRowLabel']}>
-                <span className={styles['optionLabel']}>{CODE_COPY.planMode}</span>
-                <span className={styles['optionHint']}>{CODE_COPY.planModeHint}</span>
-              </span>
-              <DropdownMenuShortcut>
-                {TOOL_APPROVAL_POLICY_OPTIONS.length + FIRST_SHORTCUT}
-              </DropdownMenuShortcut>
-            </DropdownMenuRadioItem>
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{CODE_COPY.approvalTaskHeading}</DropdownMenuLabel>
+              <DropdownMenuRadioItem value={PLAN_TURN_MODE}>
+                <span className={styles['menuRowLabel']}>
+                  <span className={styles['optionLabel']}>{CODE_COPY.planMode}</span>
+                  <span className={styles['optionHint']}>{CODE_COPY.planModeHint}</span>
+                </span>
+                <DropdownMenuShortcut>
+                  {TOOL_APPROVAL_POLICY_OPTIONS.length + FIRST_SHORTCUT}
+                </DropdownMenuShortcut>
+              </DropdownMenuRadioItem>
+            </>
           )}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
@@ -1820,6 +1882,7 @@ export function CodeComposer({
   };
   const cloudTurn = !showChips || draft.environment === 'cloud';
   const showManagedUsage = cloudTurn || local.modelTrustMode === 'managed';
+  const hasModelControl = !localDraft || local.models.length > 0 || local.setups.length > 0;
   const dictationDestinationReady = Boolean(
     cloudTurn &&
     dictationDestination &&
@@ -2097,7 +2160,10 @@ export function CodeComposer({
             )}
           </div>
         </div>
-        <div className={styles['composerFooter']} data-testid="code-composer-footer">
+        <div
+          className={`${styles['composerFooter']} ${styles['draftComposerFooter']}`}
+          data-testid="code-composer-footer"
+        >
           {showChips && (
             <div className={styles['chipRow']}>
               {draft.environment === 'local' && folder && (
@@ -2113,14 +2179,23 @@ export function CodeComposer({
                 onOpenEmpty={onOpenEmptyEnvironment}
               />
               {draft.environment === 'local' ? (
-                folder?.branch && (
-                  <LocalBranchChip
-                    rootId={folder.rootId}
-                    branch={folder.branch}
-                    disabled={disabled || busy}
-                    onSwitched={local.onBranchSwitched}
-                  />
-                )
+                <>
+                  {folder?.branch && (
+                    <LocalBranchChip
+                      rootId={folder.rootId}
+                      branch={folder.branch}
+                      disabled={disabled || busy}
+                      onSwitched={local.onBranchSwitched}
+                    />
+                  )}
+                  {folder && local.worktrees && (
+                    <WorktreeChip
+                      placement={local.placement}
+                      disabled={disabled || busy}
+                      onPlacementChange={local.onPlacementChange}
+                    />
+                  )}
+                </>
               ) : (
                 <RepositoryChips
                   draft={draft}
@@ -2149,7 +2224,7 @@ export function CodeComposer({
               />
             ) : (
               <>
-                {draft.environment === 'local' ? (
+                {localDraft ? (
                   <span
                     className={
                       local.agentMode === 'bypass'
@@ -2169,30 +2244,41 @@ export function CodeComposer({
                     />
                   )
                 )}
-                <span className={styles['controlSpacer']} />
-                {draft.environment === 'local' ? (
-                  (local.models.length > 0 || local.setups.length > 0) && (
-                    <LocalModelChip
-                      choices={local.models}
-                      setups={local.setups}
-                      selected={local.modelId}
-                      unreachable={local.modelUnreachable}
-                      disabled={busy}
-                      onSelect={local.onModelChange}
-                    />
-                  )
-                ) : (
-                  <ComposerFooter
-                    inline
-                    showStyleSelector={false}
-                    onUpgradeRequest={requestUpgrade}
+                <div
+                  className={styles['modelControls']}
+                  role={hasModelControl ? 'group' : undefined}
+                  aria-label={hasModelControl ? CODE_COPY.modelControl : undefined}
+                >
+                  {hasModelControl && (
+                    <>
+                      <span className={styles['modelControlLabel']} aria-hidden="true">
+                        {CODE_COPY.modelControl}
+                      </span>
+                      {localDraft ? (
+                        <LocalModelChip
+                          choices={local.models}
+                          setups={local.setups}
+                          selected={local.modelId}
+                          unreachable={local.modelUnreachable}
+                          disabled={busy}
+                          onSelect={local.onModelChange}
+                        />
+                      ) : (
+                        <ComposerFooter
+                          inline
+                          className={styles['cloudModelControls']}
+                          showStyleSelector={false}
+                          onUpgradeRequest={requestUpgrade}
+                        />
+                      )}
+                    </>
+                  )}
+                  <UsageRing
+                    contextTokens={contextTokens}
+                    contextWindow={contextWindow}
+                    showManagedUsage={showManagedUsage}
                   />
-                )}
-                <UsageRing
-                  contextTokens={contextTokens}
-                  contextWindow={contextWindow}
-                  showManagedUsage={showManagedUsage}
-                />
+                </div>
               </>
             )}
           </div>
