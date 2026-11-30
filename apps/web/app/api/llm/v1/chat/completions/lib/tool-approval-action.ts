@@ -5,6 +5,9 @@ import {
   type ToolApprovalDecisionWire,
   type ToolApprovalRequestReason,
 } from '@agiworkforce/cloud-contracts';
+import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
+import { isBrowserCommand } from '@agiworkforce/types';
+import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
 import type { ToolCallGateReason } from './tool-call-gate';
 import type { ToolRiskTier } from './tool-metadata';
 
@@ -98,4 +101,26 @@ export function toolApprovalRequestReason(
   if (gateReason === 'lethal_trifecta') return 'untrusted_content_can_send';
   if (gateReason === 'user_requires_approval') return 'tool_set_to_ask';
   return riskTier === 'critical' ? 'always_asks' : 'approval_level';
+}
+
+/** "Allow for this task": at most this many tools per run, matching 0456's check. */
+export const MAX_RUN_TASK_TOOL_GRANTS = 64;
+
+/**
+ * Whether "Allow for this task" may cover a tool. It never widens past the
+ * agent-capped level: not at Ask every time, not for a critical tool (money,
+ * unrecoverable deletes), and not for a step on the person's own computer or
+ * browser, which no level runs unasked.
+ */
+export function runTaskGrantEligible(
+  qualifiedName: string,
+  riskTier: ToolRiskTier,
+  effectivePolicy: ToolApprovalPolicy,
+): boolean {
+  return (
+    effectivePolicy !== 'ask_every_time' &&
+    riskTier !== 'critical' &&
+    !isDeviceStepTool(qualifiedName) &&
+    !isBrowserCommand(qualifiedName)
+  );
 }

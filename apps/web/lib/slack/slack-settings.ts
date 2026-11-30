@@ -84,6 +84,7 @@ export async function loadSlackOverview(
       requestedAt: approval.requestedAt,
       expiresAt: approval.expiresAt,
       toolCalls: approval.toolCalls,
+      generation: approval.generation,
     })),
   };
 }

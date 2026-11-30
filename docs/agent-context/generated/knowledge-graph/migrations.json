@@ -2747,6 +2747,11 @@
       "follows": "apps/web/db/neon/0453_mandatory_inference_restrictions.sql"
     },
     {
+      "path": "apps/web/db/neon/0456_agent_run_task_grants.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0454_agi_agents.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4535,6 +4540,11 @@
       "path": "apps/web/db/neon/down/0454_agi_agents.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0453_mandatory_inference_restrictions.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0456_agent_run_task_grants.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0454_agi_agents.down.sql"
     }
   ]
 }
