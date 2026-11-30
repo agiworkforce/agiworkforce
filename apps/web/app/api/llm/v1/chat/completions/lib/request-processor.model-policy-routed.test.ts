@@ -200,10 +200,11 @@ afterAll(() => {
 });
 
 describe('the primary gate asks about the vendor, not the aggregator carrying it', () => {
-  it('confirms the dispatch layer really does collapse this vendor to openrouter', () => {
-    // Guards the fixture: if this ever stops returning the aggregator, the two
-    // tests below would pass for the wrong reason.
-    expect(resolveProviderFromModel(ROUTED_MODEL.id)).toBe('openrouter');
+  it('no longer has the dispatch layer collapse this vendor to openrouter by itself', () => {
+    // The collapse this file was written against is gone (W4): dispatch names the
+    // vendor unless admission chose a gateway route. The gates below must still
+    // ask about the vendor when the admitted route is the aggregator's.
+    expect(resolveProviderFromModel(ROUTED_MODEL.id)).toBe(ROUTED_VENDOR);
     expect(ROUTED_VENDOR).not.toBe('openrouter');
   });
 

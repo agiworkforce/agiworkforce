@@ -114,9 +114,31 @@ const cachedDefinitions = new Map<
 >();
 const inFlightDefinitions = new Map<boolean, Promise<readonly FlagDefinition[]>>();
 
+/**
+ * The last set a fail-closed read returned on this instance. A switch closed in
+ * it stays closed while the store cannot be read, which is what a fail-closed
+ * reader needs: a refresh failure must not reopen what the last read closed.
+ */
+let heldStrictDefinitions: readonly FlagDefinition[] | null = null;
+
 export function resetFlagDefinitionCache(): void {
   cachedDefinitions.clear();
   inFlightDefinitions.clear();
+  heldStrictDefinitions = null;
+}
+
+/**
+ * The definitions the last fail-closed read returned, without I/O, or null on
+ * an instance that has never completed one. Past the cache lifetime it starts a
+ * refresh in the background, so a caller that cannot await still sees a newer
+ * set on its next look.
+ */
+export function heldFlagDefinitions(nowMs: number = Date.now()): readonly FlagDefinition[] | null {
+  const cached = cachedDefinitions.get(true);
+  if (!cached || cached.expiresAtMs <= nowMs) {
+    void getActiveFlagDefinitions(nowMs, { failClosed: true }).catch(() => undefined);
+  }
+  return heldStrictDefinitions;
 }
 
 export async function listFlagDefinitions(
@@ -132,21 +154,46 @@ export async function listFlagDefinitions(
   );
   const definitions = rows.map(toDefinition);
   if (options.failClosed) {
-    for (const definition of definitions) {
-      if (!definition) throw new Error('Stored flag definition is unreadable');
-      const {
-        version: _version,
-        archivedAt: _archivedAt,
-        createdAt: _createdAt,
-        updatedAt: _updatedAt,
-        ...input
-      } = definition;
-      if (!FlagDefinitionInputSchema.safeParse(input).success) {
-        throw new Error('Stored flag definition is invalid');
-      }
+    const unreadableKeys = rows
+      .filter((_row, index) => {
+        const definition = definitions[index];
+        if (!definition) return true;
+        const {
+          version: _version,
+          archivedAt: _archivedAt,
+          createdAt: _createdAt,
+          updatedAt: _updatedAt,
+          ...input
+        } = definition;
+        return !FlagDefinitionInputSchema.safeParse(input).success;
+      })
+      .map((row) => row.key);
+    if (unreadableKeys.length > 0) {
+      throw new UnreadableFlagDefinitionsError(
+        unreadableKeys,
+        definitions.filter(
+          (definition): definition is FlagDefinition =>
+            !!definition && !unreadableKeys.includes(definition.key),
+        ),
+      );
     }
   }
   return definitions.filter((definition): definition is FlagDefinition => !!definition);
+}
+
+/**
+ * A fail-closed read that reached the store and found rows it cannot trust.
+ * It carries which keys those were and every definition that did read, so a
+ * caller can refuse exactly what the bad rows name instead of everything.
+ */
+export class UnreadableFlagDefinitionsError extends Error {
+  constructor(
+    readonly unreadableKeys: readonly string[],
+    readonly readable: readonly FlagDefinition[],
+  ) {
+    super('Stored flag definition is unreadable or invalid');
+    this.name = 'UnreadableFlagDefinitionsError';
+  }
 }
 
 export async function getActiveFlagDefinitions(
@@ -178,6 +225,7 @@ async function readActiveFlagDefinitions(
       definitions,
       expiresAtMs: nowMs + DEFINITION_CACHE_TTL_MS,
     });
+    if (failClosed) heldStrictDefinitions = definitions;
     return definitions;
   } catch (error) {
     logger.error({ error }, '[feature-flags] definitions unreadable');

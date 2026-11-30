@@ -3,13 +3,10 @@ import { listCanonicalModels } from '@agiworkforce/types';
 type ScanModule0 = typeof import('./request-processor');
 
 /**
- * The OpenRouter route-retry versus the workspace model policy.
- *
- * `next()` consults the route-retry BEFORE the candidate plan, and the retry is
- * not drawn from that plan, so the policy filtering applied to `fallbackModels`
- * in the request processor never governed it. A workspace pinned to
- * `allowedProviders: ['anthropic']` was still served through OpenRouter on any
- * availability-class failure.
+ * The OpenRouter route-retry dispatched outside the plan and outside admission:
+ * a model allow carried it through an OpenRouter block, and it checked no legal
+ * exclusion, pin or cost guard (policy verification W2). It is gone; whatever
+ * the workspace policy, a failure rotates onto the plan or ends the turn.
  */
 
 const ANTHROPIC_FAILOVER_MODEL = listCanonicalModels().find(
@@ -18,6 +15,17 @@ const ANTHROPIC_FAILOVER_MODEL = listCanonicalModels().find(
 if (!ANTHROPIC_FAILOVER_MODEL) {
   throw new Error('Canonical Anthropic OpenRouter failover fixture is missing');
 }
+
+// These fixtures rotate synthetic candidates the registry cannot name. The hop
+// admission rules are covered on registry routes by
+// managed-failover.readmission.test.ts and on a real turn by
+// failover-policy-plumbing.test.ts.
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -127,100 +135,43 @@ afterEach(() => {
   else process.env['OPENROUTER_API_KEY'] = savedKey;
 });
 
-describe('OpenRouter route-retry obeys the workspace model policy', () => {
-  it('does not route through OpenRouter when the workspace allows only Anthropic', () => {
-    const plan = makePlan(anthropicRequest(), policy({ allowedProviders: ['anthropic'] }));
-
-    const attempt = plan.next(httpError(503));
-
-    expect(attempt?.provider).not.toBe('openrouter');
-    expect(attempt?.processed.fallbackReason).not.toBe('openrouter_route_failover');
-  });
-
-  it('does not route through OpenRouter when the catalog-spelled provider is blocked', () => {
-    // The stored spelling is the catalog `Provider` value; the retry dispatches
-    // under the adapter spelling. Both must reach the same decision.
-    const plan = makePlan(anthropicRequest(), policy({ blockedProviders: ['open_router'] }));
-
-    const attempt = plan.next(httpError(503));
+describe('no OpenRouter route-retry under any workspace model policy', () => {
+  it.each([
+    ['allows only Anthropic', policy({ allowedProviders: ['anthropic'] })],
+    ['blocks the catalog-spelled aggregator', policy({ blockedProviders: ['open_router'] })],
+    ['permits the aggregator', policy({ allowedProviders: ['anthropic', 'open_router'] })],
+    [
+      'allows the model by name but blocks the aggregator',
+      policy({ blockedProviders: ['open_router'], allowedModels: [ANTHROPIC_FAILOVER_MODEL] }),
+    ],
+    ['is ungoverned', null],
+  ])('rotates onto the plan when the workspace %s', (_, modelPolicy) => {
+    const attempt = makePlan(anthropicRequest(), modelPolicy).next(httpError(503));
 
     expect(attempt?.provider).not.toBe('openrouter');
+    expect(attempt?.model).toBe('candidate-a');
+    expect(attempt?.processed.fallbackReason).toBe('managed_failover');
   });
 
-  it('falls through to the ordinary candidate rotation instead of failing the request', () => {
-    const plan = makePlan(anthropicRequest(), policy({ allowedProviders: ['anthropic'] }));
-
-    const attempt = plan.next(httpError(503));
-
-    expect(attempt).not.toBeNull();
-    expect(attempt!.model).toBe('candidate-a');
-    expect(attempt!.processed.fallbackReason).toBe('managed_failover');
-  });
-
-  it('a refused route-retry is not a spent retry: the whole plan stays available', () => {
+  it('walks the whole plan rather than spending a hop outside it', () => {
     const plan = makePlan(anthropicRequest(), policy({ blockedProviders: ['open_router'] }));
 
-    const first = plan.next(httpError(503));
-    const second = plan.next(httpError(503));
-
-    expect(first?.model).toBe('candidate-a');
-    expect(second?.model).toBe('candidate-b');
+    expect(plan.next(httpError(503))?.model).toBe('candidate-a');
+    expect(plan.next(httpError(503))?.model).toBe('candidate-b');
   });
 
-  it('fails the request only when policy forbids OpenRouter AND the plan is empty', () => {
+  it('fails the request when the plan is empty', () => {
     const plan = makePlan(
       anthropicRequest({ fallbackModels: [] }),
-      policy({ allowedProviders: ['anthropic'] }),
+      policy({ allowedProviders: ['anthropic', 'open_router'] }),
     );
 
     expect(plan.next(httpError(503))).toBeNull();
   });
 
-  it('still routes through OpenRouter when the policy permits that provider', () => {
-    const plan = makePlan(
-      anthropicRequest(),
-      policy({ allowedProviders: ['anthropic', 'open_router'] }),
-    );
-
-    const attempt = plan.next(httpError(503));
-
-    expect(attempt?.provider).toBe('openrouter');
-    expect(attempt?.processed.fallbackReason).toBe('openrouter_route_failover');
-  });
-
-  it('still routes through OpenRouter for an ungoverned workspace', () => {
-    const attempt = makePlan(anthropicRequest(), null).next(httpError(503));
-
-    expect(attempt?.provider).toBe('openrouter');
-  });
-
-  it('still routes through OpenRouter when no policy option is supplied at all', () => {
-    const controller = new AbortController();
-    const plan = createFailoverPlan(anthropicRequest(), {
-      signal: controller.signal,
-      isProviderDispatchable: () => true,
-    });
-
-    expect(plan.next(httpError(503))?.provider).toBe('openrouter');
-  });
-
-  it('honours an explicit model allow over a provider block, per the evaluator precedence', () => {
-    const plan = makePlan(
-      anthropicRequest(),
-      policy({
-        blockedProviders: ['open_router'],
-        allowedModels: [ANTHROPIC_FAILOVER_MODEL],
-      }),
-    );
-
-    expect(plan.next(httpError(503))?.provider).toBe('openrouter');
-  });
-
-  it('refuses the route-retry on a credential failure too, not only availability errors', () => {
+  it('answers a credential failure from the plan too, not from OpenRouter', () => {
     const plan = makePlan(anthropicRequest(), policy({ blockedProviders: ['open_router'] }));
 
-    const attempt = plan.next(httpError(401, 'authentication error'));
-
-    expect(attempt?.provider).not.toBe('openrouter');
+    expect(plan.next(httpError(401, 'authentication error'))?.provider).not.toBe('openrouter');
   });
 });

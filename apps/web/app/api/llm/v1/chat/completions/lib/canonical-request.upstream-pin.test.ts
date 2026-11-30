@@ -4,6 +4,7 @@ vi.mock('server-only', () => ({}));
 
 import { modelRegistry } from '@agiworkforce/model-registry';
 import { applyVercelGatewayProviderOptions } from '@agiworkforce/providers-vercel-gateway';
+import { applyOpenRouterProviderRouting } from '@agiworkforce/providers-openrouter';
 import type { OpenAIChatCompletionCreateParams } from '@agiworkforce/providers-openai';
 
 import { toCanonicalChatRequest } from './canonical-request';
@@ -13,7 +14,13 @@ type MutableRoute = {
   modelKey: string;
   provider: string;
   harnessId: string;
-  upstreamPin?: { region: string; endpoints?: string[]; source: string; verifiedOn: string };
+  upstreamPin?: {
+    region?: string;
+    endpoints?: string[];
+    operatorJurisdiction?: string;
+    source: string;
+    verifiedOn: string;
+  };
 };
 
 const routes = modelRegistry.routes as unknown as Record<string, MutableRoute>;
@@ -77,6 +84,21 @@ describe('a pinned gateway route is held to its region on the wire', () => {
     });
   });
 
+  it('sends Vercel only the hosts, with no inference region, when the pin names no region', () => {
+    vercelRoute.upstreamPin = {
+      endpoints: ['deepinfra'],
+      operatorJurisdiction: 'US',
+      ...PIN_SOURCE,
+    };
+    const hostsOnly = toCanonicalChatRequest(processed(vercelRoute.modelKey, 'vercel_gateway'));
+    expect(hostsOnly.metadata?.['vercelGatewayProviderOptions']).toEqual({ only: ['deepinfra'] });
+    const wire = params(vercelRoute.modelKey);
+    applyVercelGatewayProviderOptions(wire, { sort: 'cost' }, hostsOnly.metadata, false);
+    expect((wire as unknown as { providerOptions: unknown }).providerOptions).toEqual({
+      gateway: { sort: 'cost', only: ['deepinfra'] },
+    });
+  });
+
   it('sends nothing for a route with no pin', () => {
     const chatRequest = toCanonicalChatRequest(processed(vercelRoute.modelKey, 'vercel_gateway'));
     expect(chatRequest.metadata?.['vercelGatewayProviderOptions']).toBeUndefined();
@@ -86,4 +108,56 @@ describe('a pinned gateway route is held to its region on the wire', () => {
     expect(vercelRouteId.startsWith('vercel_gateway/')).toBe(true);
     expect(openRouterRouteId.startsWith('open_router/')).toBe(true);
   });
+});
+
+describe('a pinned managed OpenRouter route never reaches an unlisted operator', () => {
+  const pinnedRoutes = Object.entries(routes).filter(
+    ([, route]) =>
+      route.harnessId === 'open-router/chat-completions-managed' &&
+      (route.upstreamPin?.endpoints?.length ?? 0) > 0,
+  );
+
+  it('covers the developer-pinned and downstream-pinned routes', () => {
+    expect(pinnedRoutes.length).toBeGreaterThanOrEqual(11);
+  });
+
+  it.each(pinnedRoutes)(
+    '%s sends exactly its pinned endpoints, fallbacks off, collection denied',
+    (_, route) => {
+      const chatRequest = toCanonicalChatRequest(processed(route.modelKey, 'openrouter'));
+      const wire = params(route.modelKey);
+      applyOpenRouterProviderRouting(wire, { sort: 'price' }, chatRequest.metadata, false, {
+        dataCollection: 'deny',
+      });
+      const provider = (wire as unknown as { provider: Record<string, unknown> }).provider;
+      expect(provider['order']).toEqual(route.upstreamPin?.endpoints);
+      expect(provider['allow_fallbacks']).toBe(false);
+      expect(provider['data_collection']).toBe('deny');
+    },
+  );
+});
+
+describe('a pinned managed Vercel route never reaches an unlisted operator', () => {
+  const pinnedRoutes = Object.entries(routes).filter(
+    ([, route]) =>
+      route.harnessId === 'vercel_gateway/chat-completions' &&
+      (route.upstreamPin?.endpoints?.length ?? 0) > 0,
+  );
+
+  it('covers the developer-pinned Vercel routes', () => {
+    expect(pinnedRoutes.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(pinnedRoutes)(
+    '%s sends only its pinned providers, and a region only when the pin names one',
+    (_, route) => {
+      const chatRequest = toCanonicalChatRequest(processed(route.modelKey, 'vercel_gateway'));
+      const wire = params(route.modelKey);
+      applyVercelGatewayProviderOptions(wire, { sort: 'cost' }, chatRequest.metadata, false);
+      const gateway = (wire as unknown as { providerOptions: { gateway: Record<string, unknown> } })
+        .providerOptions.gateway;
+      expect(gateway['only']).toEqual(route.upstreamPin?.endpoints);
+      expect('inferenceRegion' in gateway).toBe(route.upstreamPin?.region !== undefined);
+    },
+  );
 });

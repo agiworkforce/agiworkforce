@@ -4,7 +4,6 @@ import { ProviderConfigurationError } from './provider-configuration-error';
 
 import { getOptionalEnv } from '@shared/utils/env';
 import { logger } from '@/lib/logger';
-import { toProviderApiModelId } from '@agiworkforce/provider-protocol';
 import { validateBaseUrl, ALLOWED_MANAGED_PROVIDER_HOSTS } from '@agiworkforce/provider-runtime';
 import {
   buildGatewayRouteAdapter,
@@ -18,12 +17,7 @@ import {
   type ProviderAdapterId,
 } from '@agiworkforce/providers-factory';
 import { getModelMetadataById, listProtocolRoutes } from '@agiworkforce/types';
-import {
-  dispatchProviderForRoute,
-  isManagedOpenRouterRoute,
-  openRouterSlugFor,
-  validateRouteSelection,
-} from './aggregator-routing';
+import { dispatchProviderForRoute, validateRouteSelection } from './aggregator-routing';
 import type {
   HarnessProtocol,
   ProtocolHarness,
@@ -182,6 +176,14 @@ export interface RouteSelectionContext {
   hasUserProviderKey?: boolean;
 }
 
+/**
+ * The provider a model dispatches through: the selected route's dispatch
+ * provider, or the catalog provider's own. Never a silent substitute: a route
+ * that cannot be dispatched (a rejected selection, a vendor with no key) is the
+ * caller's clear error to return, not a reason to send the request through a
+ * gateway nobody admitted. Managed callers dispatch the route admission chose
+ * (`dispatchProviderForSelectedRoute`) and do not need this at all.
+ */
 export function resolveProviderFromModel(
   model: string,
   selectedRouteId?: string,
@@ -191,12 +193,6 @@ export function resolveProviderFromModel(
   if (!metadata) {
     throw new Error('Model is not registered in the canonical model catalog');
   }
-  const catalogProvider = metadata.provider;
-  const apiModelId = toProviderApiModelId(model);
-  const openRouterFallbackAvailable =
-    !hasServerProviderKey(catalogProvider) &&
-    isManagedOpenRouterRoute(apiModelId) &&
-    openRouterSlugFor(apiModelId) !== undefined;
 
   if (selectedRouteId) {
     const validation = validateRouteSelection(selectedRouteId, {
@@ -204,26 +200,16 @@ export function resolveProviderFromModel(
       trustMode: routeContext.trustMode ?? DEFAULT_ROUTE_SELECTION_TRUST_MODE,
       hasUserProviderKey: routeContext.hasUserProviderKey ?? false,
     });
-    if (validation.ok) {
-      const selectedProvider = dispatchProviderForRoute(selectedRouteId);
-      const selectedRouteIsUndispatchableDirect =
-        selectedProvider === catalogProvider && openRouterFallbackAvailable;
-      if (selectedProvider && !selectedRouteIsUndispatchableDirect) return selectedProvider;
-    } else {
-      logger.warn(
-        { routeId: selectedRouteId, model, reason: validation.reason },
-        'Rejected selected route; falling back to default route resolution',
+    const selectedProvider = validation.ok ? dispatchProviderForRoute(selectedRouteId) : undefined;
+    if (!selectedProvider) {
+      throw new Error(
+        `The selected route ${selectedRouteId} cannot serve ${metadata.id} (${validation.reason ?? 'no dispatch provider'})`,
       );
     }
+    return selectedProvider;
   }
 
-  if (catalogProvider === 'open_router') return 'openrouter';
-
-  if (openRouterFallbackAvailable) {
-    return 'openrouter';
-  }
-
-  return catalogProvider;
+  return metadata.provider === 'open_router' ? 'openrouter' : metadata.provider;
 }
 
 export function toGenericUpstreamError(

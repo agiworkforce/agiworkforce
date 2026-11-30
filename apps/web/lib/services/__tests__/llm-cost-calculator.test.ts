@@ -759,7 +759,10 @@ describe('LLMCostCalculator, live registry wiring', () => {
     expect(pricing.inputCostPer1MTokens).toBe(canonical.inputCost);
     expect(pricing.outputCostPer1MTokens).toBe(canonical.outputCost);
     expect(pricing.cachedWrite1hCostPer1MTokens).toBe(canonical.cached_write_1h);
-    expect(pricing.cacheTokensDisjointFromInput).toBe(true);
+    // The canonical sheet bills cache tokens the way the model's developer does.
+    expect(pricing.cacheTokensDisjointFromInput).toBe(
+      isCacheTokensDisjointFromInput(canonical.provider),
+    );
   });
 });
 

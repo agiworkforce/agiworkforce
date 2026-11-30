@@ -3,6 +3,7 @@ import { getProviderDefaultModel, requireProviderDefaultModel } from '@agiworkfo
 import type { ProtocolRoute } from '@agiworkforce/types';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { dispatchProviderForRoute } from '@/lib/services/aggregator-routing';
 type ScanModule0 = typeof import('@agiworkforce/types');
 
 vi.mock('server-only', () => ({}));
@@ -103,12 +104,12 @@ describe('resolveProviderFromModel', () => {
     expect(resolveProviderFromModel(model, `open_router/${model}`)).toBe('openrouter');
   });
 
-  it('redirects an explicitly selected direct route to OpenRouter when the direct key is absent', () => {
+  it('keeps an explicitly selected direct route when its key is absent, never swapping to OpenRouter (W4)', () => {
     process.env['OPENROUTER_API_KEY'] = 'fixture-openrouter-key';
     getOptionalEnv.mockReturnValue(undefined);
     const model = requireProviderDefaultModel('zhipu');
 
-    expect(resolveProviderFromModel(model, `zhipu/${model}`)).toBe('openrouter');
+    expect(resolveProviderFromModel(model, `zhipu/${model}`)).toBe('zhipu');
   });
 
   it('trusts an explicitly selected direct route once its managed key is configured', () => {
@@ -130,11 +131,11 @@ describe('resolveProviderFromModel', () => {
     expect(resolveProviderFromModel(requireProviderDefaultModel('zhipu'))).toBe('zhipu');
   });
 
-  it('falls back to the registry-admitted OpenRouter route when the direct managed key is absent', () => {
+  it('names the catalog provider when its managed key is absent, never OpenRouter by itself (W4)', () => {
     process.env['OPENROUTER_API_KEY'] = 'fixture-openrouter-key';
     getOptionalEnv.mockReturnValue(undefined);
 
-    expect(resolveProviderFromModel(requireProviderDefaultModel('zhipu'))).toBe('openrouter');
+    expect(resolveProviderFromModel(requireProviderDefaultModel('zhipu'))).toBe('zhipu');
   });
 
   it('never falls back to OpenRouter for a provider the registry does not admit to managed traffic', () => {
@@ -153,49 +154,34 @@ describe('resolveProviderFromModel', () => {
     expect(resolveProviderFromModel(requireProviderDefaultModel('qwen'))).toBe('qwen');
   });
 
-  it('falls back to default resolution and warns when the selected route serves a different model', () => {
+  it('refuses a selected route that serves a different model instead of falling back (W4)', () => {
     const model = requireProviderDefaultModel('openai');
 
     const anthropicRouteId = `anthropic/${requireProviderDefaultModel('anthropic')}`;
-    expect(resolveProviderFromModel(model, anthropicRouteId)).toBe('openai');
-    expect(loggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({ routeId: anthropicRouteId, reason: 'model_mismatch' }),
-      expect.any(String),
-    );
+    expect(() => resolveProviderFromModel(model, anthropicRouteId)).toThrow(/model_mismatch/);
   });
 
-  it('falls back to default resolution when the selected route is closed to the request trust mode', () => {
+  it('refuses a selected route closed to the request trust mode (W4)', () => {
     const model = requireProviderDefaultModel('zhipu');
 
-    expect(resolveProviderFromModel(model, `open_router/${model}`, { trustMode: 'local' })).toBe(
-      'zhipu',
-    );
-    expect(loggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        routeId: `open_router/${model}`,
-        reason: 'trust_mode_not_permitted',
-      }),
-      expect.any(String),
-    );
+    expect(() =>
+      resolveProviderFromModel(model, `open_router/${model}`, { trustMode: 'local' }),
+    ).toThrow(/trust_mode_not_permitted/);
   });
 
-  it('falls back to default resolution when an experimental route is asked to serve managed traffic', () => {
+  it('refuses an experimental route asked to serve managed traffic (W4)', () => {
     const [routeId, route] = Object.entries(modelRegistry.routes).find(
       ([, candidate]) =>
         candidate.commercialStatus === 'experimental_only' &&
         candidate.trustModes.includes('managed_cloud'),
     )!;
 
-    expect(
+    expect(() =>
       resolveProviderFromModel(route.modelKey, routeId, { trustMode: 'managed_cloud' }),
-    ).not.toBe(route.provider);
-    expect(loggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({ routeId, reason: 'commercial_status_not_admitted' }),
-      expect.any(String),
-    );
+    ).toThrow(/commercial_status_not_admitted/);
   });
 
-  it('falls back to default resolution when a managed-only route is asked to serve byok traffic', () => {
+  it('refuses a managed-only route asked to serve byok traffic (W4)', () => {
     const [routeId, route] = Object.entries(modelRegistry.routes).find(
       ([, candidate]) =>
         !candidate.isDefault &&
@@ -207,16 +193,12 @@ describe('resolveProviderFromModel', () => {
     )!.provider;
     expect(defaultProvider).not.toBe(route.provider);
 
-    expect(
+    expect(() =>
       resolveProviderFromModel(route.modelKey, routeId, {
         trustMode: 'byok',
         hasUserProviderKey: true,
       }),
-    ).toBe(defaultProvider);
-    expect(loggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({ routeId, reason: 'trust_mode_not_permitted' }),
-      expect.any(String),
-    );
+    ).toThrow(/trust_mode_not_permitted/);
   });
 
   const harnesses: Record<string, { trustModes: string[] } | undefined> = modelRegistry.harnesses;
@@ -236,9 +218,10 @@ describe('resolveProviderFromModel', () => {
     () => {
       const route = managedMarketplaceRoute!;
 
+      // The dispatch id, which differs from the registry transport for OpenRouter.
       expect(
         resolveProviderFromModel(route.modelKey, route.routeId, { trustMode: 'managed_cloud' }),
-      ).toBe(route.provider);
+      ).toBe(dispatchProviderForRoute(route.routeId));
       expect(loggerWarn).not.toHaveBeenCalled();
     },
   );

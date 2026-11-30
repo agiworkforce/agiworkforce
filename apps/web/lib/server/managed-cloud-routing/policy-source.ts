@@ -1,11 +1,16 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import {
+  readInferenceKillSwitches,
+  type InferenceKillSwitchRead,
+} from '@/lib/feature-flags/inference-kill-switches';
 import { logger } from '@/lib/logger';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { managedCloudDataRegion, readOrganizationRegion } from '@/lib/server/data-region';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { readProviderTrainingOptOut } from '@/lib/server/provider-training-opt-out';
+import { resolveEffectiveSubscription } from '@/lib/services/entitlement-resolution';
 import { conversationKeepsOutOfTraining } from '@/lib/services/health-space-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
 import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
@@ -23,7 +28,9 @@ export interface ManagedCloudAccount {
 }
 
 /**
- * Where the per-account rules come from. A read that cannot answer resolves
+ * Where the per-account rules come from. The workspace model policy is the
+ * active workspace's, or in personal scope that of the organization whose seat
+ * funds the account. A read that cannot answer resolves
  * the safe way where a safe answer exists (training opt-out and a
  * conversation's training state count as on) and throws where none does
  * (workspace model policy, zero retention, workspace region), so admission
@@ -38,6 +45,11 @@ export interface ManagedCloudPolicySource {
   workspaceModelPolicy(account: ManagedCloudAccount): Promise<ModelAccessPolicy | null>;
   workspaceRegion(account: ManagedCloudAccount): Promise<string | null>;
   usOnly(account: ManagedCloudAccount): Promise<boolean>;
+  /**
+   * What an operator has switched off for this caller. Read for every call,
+   * never carried in a turn's snapshot, so a switch closes the next call.
+   */
+  killSwitches(account: ManagedCloudAccount | null): Promise<InferenceKillSwitchRead>;
   deploymentRegion(): string | null;
   availableProviderIds(): ReadonlySet<string>;
   zeroDataRetentionProviders(): ReadonlySet<string>;
@@ -77,8 +89,14 @@ export const productionPolicySource: ManagedCloudPolicySource = {
     return (await resolveZeroDataRetentionPolicy(scopedDb(account), account.userId)).required;
   },
   async workspaceModelPolicy(account) {
-    if (!account.organizationId) return null;
-    return readModelPolicy(scopedDb(account), account.organizationId);
+    const db = scopedDb(account);
+    // Personal scope still answers to the organization whose seat funds it.
+    const organizationId =
+      account.organizationId ??
+      (await resolveEffectiveSubscription(db, account.userId))?.seat_source?.organizationId ??
+      null;
+    if (!organizationId) return null;
+    return readModelPolicy(db, organizationId);
   },
   async workspaceRegion(account) {
     if (!account.organizationId) return null;
@@ -87,6 +105,17 @@ export const productionPolicySource: ManagedCloudPolicySource = {
   async usOnly(account) {
     return (await resolveUserRoutingPreferences(scopedDb(account), account.userId)).usOnly;
   },
+  killSwitches: (account) =>
+    readInferenceKillSwitches({
+      userId: account?.userId ?? '',
+      workspaceId: account?.organizationId ?? null,
+      role: null,
+      plan: null,
+      region: managedCloudDataRegion(),
+      country: null,
+      surface: null,
+      clientVersion: null,
+    }),
   deploymentRegion: () => managedCloudDataRegion(),
   availableProviderIds: () => listAvailableManagedProviderIds(),
   zeroDataRetentionProviders: () => resolveZeroDataRetentionProviderOverrides(),
