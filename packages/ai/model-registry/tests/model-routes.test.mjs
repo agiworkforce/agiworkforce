@@ -372,3 +372,25 @@ test('the Model Studio route of a model it serves for others caches implicitly a
     );
   }
 });
+
+test('OpenRouter routes cache the way the endpoint they pin does', () => {
+  // https://openrouter.ai/api/v1/models/<slug>/endpoints, read 2026-11-30: Gemini 3.5 and 3.8 list
+  // no implicit caching and price a write, so they cache on explicit breakpoints; Qwen 3.7 Plus
+  // lists no implicit caching either; the pinned Alibaba endpoint of Qwen 3.8 Flash caches
+  // implicitly and prices no write.
+  const route = (modelKey) => registry.routes[`open_router/${modelKey}`];
+  for (const modelKey of ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'qwen-3.7-plus']) {
+    assert.equal(route(modelKey).cacheClass, 'provider_explicit_prompt_cache', modelKey);
+  }
+  const flash = route('qwen-3.8-flash');
+  assert.equal(flash.cacheClass, 'provider_implicit_prompt_cache');
+  assert.equal(flash.pricing.cacheWritePerMillion, flash.pricing.inputPerMillion);
+});
+
+test('Claude Haiku has a Vercel route pinned to the Anthropic endpoint, and Kimi bills its 5-minute cache write', () => {
+  const haiku = registry.routes['vercel_gateway/claude-haiku-5-5'];
+  assert.equal(haiku.providerModelId, 'anthropic/claude-haiku-5.5');
+  assert.deepEqual(haiku.upstreamPin.endpoints, ['anthropic']);
+  assert.equal(haiku.pricing.inputPerMillion, registry.pricing['claude-haiku-5-5'].inputPerMillion);
+  assert.equal(registry.routes['moonshot_anthropic/kimi-k3'].pricing.cacheWritePerMillion, 3);
+});

@@ -47,14 +47,15 @@
           "provider": "open_router",
           "harnessId": "open-router/chat-completions",
           "upstreamModelId": "google/gemini-3.5-flash-lite",
-          "cacheClass": "provider_implicit_prompt_cache",
+          "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 0.3,
             "outputPerMillion": 2.5,
             "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0.0833
-          }
+          },
+          "pricingNote": "OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/google/gemini-3.5-flash-lite/endpoints, read 2026-11-30) lists supports_implicit_caching false on every endpoint and prices a cache write, and its prompt caching guide says Gemini caching on OpenRouter needs cache_control breakpoints, so this route caches explicitly; Google's own route stays implicit."
         },
         {
           "provider": "vercel_gateway",
@@ -133,7 +134,7 @@
           "provider": "open_router",
           "harnessId": "open-router/chat-completions-managed",
           "upstreamModelId": "google/gemini-3.8-flash",
-          "cacheClass": "provider_implicit_prompt_cache",
+          "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "dataRetention": "provider_default",
           "pricing": {
@@ -148,7 +149,7 @@
               "cached_input": 0.15
             }
           },
-          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 0.75/3.75/0.075/0.0417 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints, read 2026-11-29, equal to the direct route. The introductory rate ends with the direct route's, at 2027-01-01T00:00:00Z, after which the sheet prices 1.5/7.5/0.15. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness.",
+          "pricingNote": "Developer-pinned failover: OpenRouter's google-ai-studio endpoint is Google AI Studio's own API, held there with fallbacks off so the gateway never reaches another operator. Listed 0.75/3.75/0.075/0.0417 (input/output/cache read/cache write per 1M) on https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints, read 2026-11-29, equal to the direct route. The introductory rate ends with the direct route's, at 2027-01-01T00:00:00Z, after which the sheet prices 1.5/7.5/0.15. The endpoint is not on https://openrouter.ai/api/v1/endpoints/zdr (read 2026-11-29), so the route declares provider_default retention and a workspace that requires zero data retention is never sent here; managed requests send data_collection deny, and that OpenRouter keeps this endpoint eligible under deny is expected (the developer does not train on API traffic) but is not stated by its public endpoints API, so it is unconfirmed until a live managed call. Qualification condition: OpenRouter terms s7: written confirmation of embedded use pending (owner action). Replaces the BYOK-only route on the unpinned harness. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints, read 2026-11-30) lists supports_implicit_caching false on every endpoint and prices a cache write, and its prompt caching guide says Gemini caching on OpenRouter needs cache_control breakpoints, so this route caches explicitly; Google's own route stays implicit.",
           "upstreamPin": {
             "endpoints": ["google-ai-studio"],
             "operatorJurisdiction": "US",
@@ -313,7 +314,7 @@
           "provider": "open_router",
           "harnessId": "open-router/chat-completions-managed",
           "upstreamModelId": "qwen/qwen3.7-plus",
-          "cacheClass": "provider_implicit_prompt_cache",
+          "cacheClass": "provider_explicit_prompt_cache",
           "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 0.32,
@@ -327,7 +328,7 @@
             "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints",
             "verifiedOn": "2026-11-29"
           },
-          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list."
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. OpenRouter's endpoints API (https://openrouter.ai/api/v1/models/qwen/qwen3.7-plus/endpoints, read 2026-11-30) lists supports_implicit_caching false on both Alibaba endpoints and prices a cache write at 1.25x input, so this route caches explicitly with cache_control breakpoints, as the synced row for the same wire id already says."
         },
         {
           "provider": "vercel_gateway",
@@ -653,8 +654,9 @@
             "inputPerMillion": 3,
             "outputPerMillion": 15,
             "cacheReadPerMillion": 0.3,
-            "cacheWritePerMillion": 0
-          }
+            "cacheWritePerMillion": 3
+          },
+          "pricingNote": "Moonshot bills a cache write separately, $3.00 per 1M for the default 5-minute lifetime ($6.00 for 1 hour) on kimi-k3, per https://platform.kimi.ai/docs/guide/context-caching read 2026-11-30; the write rate had been recorded as 0. The Messages API accepts a 1-hour lifetime only through a top-level cache_control field, and ignores cache_control markers inside messages, so this route is priced at the 5-minute rate (https://platform.kimi.ai/docs/api/messages.md)."
         },
         {
           "provider": "qwen",
@@ -917,8 +919,7 @@
           "pricing": {
             "inputPerMillion": 0.15,
             "outputPerMillion": 0.47,
-            "cacheReadPerMillion": 0.016,
-            "cacheWritePerMillion": 0.2
+            "cacheReadPerMillion": 0.016
           },
           "upstreamPin": {
             "region": "us",
@@ -926,7 +927,7 @@
             "source": "https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints",
             "verifiedOn": "2026-11-29"
           },
-          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list."
+          "pricingNote": "Pinned to the alibaba/us-east-1 endpoint with fallbacks off, which keeps the gateway from reaching any other operator. The host is Alibaba Cloud, a subsidiary of the Chinese company Alibaba Group (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29); OpenRouter lists its headquarters as SG (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under the legal exclusion list is for counsel and is not classified here: adding operatorJurisdiction CN to this pin refuses the route for every managed request. The endpoint is not on OpenRouter's zero-data-retention list. The pinned alibaba/us-east-1 endpoint lists supports_implicit_caching true and no cache write price on https://openrouter.ai/api/v1/models/qwen/qwen3.8-flash/endpoints (read 2026-11-30), so the route caches implicitly and creation bills at the input rate; the other Alibaba endpoint, which prices a write, is not pinned. The synced row for the same wire id declares explicit caching because it carries no pin."
         },
         {
           "provider": "together",
@@ -1183,6 +1184,27 @@
               "https://www.anthropic.com/legal/commercial-terms"
             ],
             "verifiedOn": "2026-11-29"
+          }
+        },
+        {
+          "provider": "vercel_gateway",
+          "harnessId": "vercel_gateway/chat-completions",
+          "upstreamModelId": "anthropic/claude-haiku-5.5",
+          "cacheClass": "gateway_prompt_cache",
+          "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
+          "pricing": {
+            "inputPerMillion": 0.1,
+            "outputPerMillion": 0.5,
+            "cacheReadPerMillion": 0.01,
+            "cacheWritePerMillion": 0.125
+          },
+          "pricingNote": "Pinned with Vercel only to anthropic, Anthropic's own endpoint (headquarters US) per https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints, read 2026-11-30, at the listed 0.1/0.5/0.01/0.125; the listing also prices bedrock, claudeaws and vertexAnthropic identically and none is allowed. Above 100,000 input tokens the listing bills a higher tier, 0.5/2.5/0.05/0.625, equal to the direct route's; a route sheet carries no tiers, so this sheet states the base rate. No inferenceRegion is sent. The route declares provider_default retention and a zero-retention workspace is never sent here, although the listing marks the anthropic endpoint as having zero data retention; that is not relied on. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-haiku-5.5/endpoints",
+            "verifiedOn": "2026-11-30"
           }
         }
       ]

@@ -16,7 +16,7 @@ const WRITE_30M_MULTIPLE = 1.25;
 const WRITE_12H_MULTIPLE = 2.5;
 
 const explicitCacheRows = Object.entries(curation.models).filter(
-  ([, model]) => model.cachePolicy?.explicitBreakpoints === true,
+  ([, model]) => model.provider === 'openai' && model.cachePolicy?.explicitBreakpoints === true,
 );
 
 test('every OpenAI row with explicit cache breakpoints declares its 12-hour write price', () => {
