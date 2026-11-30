@@ -4780,6 +4780,8 @@ export async function* runToolLoop(
         unattended,
         unattendedEscalationPauses,
         deviceHostPresent: deviceHost !== undefined,
+        // No turn drives a cloud computer until the agent-home executor is wired.
+        cloudHostPresent: false,
         untrustedContentInContext,
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)

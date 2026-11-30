@@ -2402,6 +2402,7 @@ export async function* runResearchLoop(
         toolApprovalPolicy,
         unattended: false,
         deviceHostPresent: false,
+        cloudHostPresent: false,
         untrustedContentInContext,
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(call.name)

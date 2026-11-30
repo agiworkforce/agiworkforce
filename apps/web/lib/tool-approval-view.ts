@@ -90,14 +90,16 @@ export function toolApprovalPolicySentence(row: ToolApprovalPolicyRow): string {
 // order and the outcomes. Only the sentence is written here.
 const PRECEDENCE_CONDITION: Readonly<Record<number, string>> = {
   1: 'You blocked the tool',
-  2: 'A step your own device carries out, on a turn that is connected to that device',
-  3: 'You saved Always allow, and the injection escalation trips',
-  4: 'You saved Always allow',
-  5: 'You saved Needs approval',
-  6: 'Something else in the turn needs approval, your account default covers this tool, and the escalation has not tripped',
-  7: 'Something in the turn needs approval and your account default does not cover this tool',
-  8: 'The injection escalation trips',
-  9: 'Every tool offered in the turn runs under your account default',
+  2: 'A command, a file change, a step that needs your review, or any unlisted step on your cloud computer',
+  3: 'Looking at, clicking, typing on, or reading from your cloud computer',
+  4: 'A step your own device carries out, on a turn that is connected to that device',
+  5: 'You saved Always allow, and the injection escalation trips',
+  6: 'You saved Always allow',
+  7: 'You saved Needs approval',
+  8: 'Something else in the turn needs approval, your account default covers this tool, and the escalation has not tripped',
+  9: 'Something in the turn needs approval and your account default does not cover this tool',
+  10: 'The injection escalation trips',
+  11: 'Every tool offered in the turn runs under your account default',
 };
 
 const PRECEDENCE_OUTCOME: Readonly<Record<ToolCallGateRank['outcome'], string>> = {

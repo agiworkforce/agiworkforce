@@ -36,7 +36,7 @@ export interface E2BSessionScope {
   userId: string;
   conversationId?: string;
   resource?: {
-    kind: 'code_session' | 'chat_run';
+    kind: 'code_session' | 'chat_run' | 'agent_home';
     id: string;
   };
   networkAccess?: CloudCodeNetworkAccess;
@@ -75,6 +75,13 @@ export function managedCloudE2BSessionScope(
 ): E2BSessionScope {
   return { tenantId: MANAGED_CLOUD_E2B_TENANT_ID, userId, conversationId };
 }
+
+/**
+ * Sandbox metadata naming the user whose agent home this is. The reclaim sweep
+ * and the coldest-paused eviction both read it, so a home is never taken as an
+ * idle cache: it is the user's computer, kept paused between uses.
+ */
+export const AGENT_HOME_METADATA_KEY = 'agentHome';
 
 export function managedCloudChatRunE2BSessionScope(userId: string, runId: string): E2BSessionScope {
   return {

@@ -141,13 +141,13 @@ From reading the code. Not a test result.
 2. After release, an Outlook send_mail or create_event call always produces an approval request unless a saved Allow exists.
 3. A saved Deny blocks the call and the model is told not to retry.
 4. A Free account is withheld from released connectors (test: connector-release.test.ts:112).
-5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 8).
+5. A Slack send from an unattended run with untrusted content in context is denied rather than asked (gate rank 10).
 6. The call log lists the call with outcome and duration but no arguments.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
 - [inferred] The brief's 'done' for messaging describes code that exists; it does not account for the release switch.
-- [inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 3).
+- [inferred] A saved 'Always allow' lets a send run without a prompt (tool-call-gate.ts:88-92), except under the untrusted-content-plus-private-data escalation (rank 5).
 
 **Proposed improvements** (suggestions, not requirements)
 
