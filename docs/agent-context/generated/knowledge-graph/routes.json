@@ -5065,6 +5065,55 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/control",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/control/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "control"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer/view",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/view/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer",
+        "view"
+      ],
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/computer",
+      "file": "apps/web/app/api/custom-agents/[id]/computer/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "computer"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/custom-agents/:id/conversations",
       "file": "apps/web/app/api/custom-agents/[id]/conversations/route.ts",
       "segments": [

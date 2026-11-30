@@ -3,10 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { AGENT_EVENT_SCHEMA_VERSION } from '@agiworkforce/types';
 import {
   CloudAgentApprovalCheckpointConflictError,
   CloudAgentApprovalCheckpointNotFoundError,
   claimCloudAgentApprovalCheckpoint,
+  claimCloudAgentCallerCheckpoint,
+  claimCloudAgentDeviceCheckpoint,
+  claimCloudAgentInputCheckpoint,
+  claimCloudAgentPauseCheckpoint,
   completeCloudAgentApprovalCheckpoint,
   releaseCloudAgentApprovalCheckpoint,
 } from '@/lib/services/cloud-agent-run-service';
@@ -228,5 +233,116 @@ describe.skipIf(!connectionString)('an approval claim answers only for the run o
         { requireHash: true },
       ),
     ).toEqual({ ok: true });
+  });
+});
+
+const DEVICE_ID = 'device-1';
+
+// A run its owner or its agent's deletion asked to stop, parked at a checkpoint
+// of the given kind. Every claim must leave it parked rather than resume it.
+async function stoppingRun(
+  kind: 'input' | 'device' | 'pause',
+): Promise<{ runId: string; checkpointId: string }> {
+  const [run] = await db.query<{ id: string }>(
+    `insert into public.cloud_agent_runs
+       (user_id, request_id, origin_surface, work_mode, state, provider, model,
+        cancellation_requested_at)
+     values ($1, $2, 'web', 'chat', $3, 'openai', 'fixture-model', now())
+     returning id`,
+    [OWNER, `stopping-claim-${randomUUID()}`, kind === 'pause' ? 'paused' : 'awaiting_input'],
+  );
+  const [checkpoint] = await db.query<{ id: string }>(
+    `insert into public.cloud_agent_approval_checkpoints
+       (run_id, user_id, version, session_id, turn_id, next_event_sequence, completed_steps,
+        request, messages, pending_tool_calls, checkpoint_kind, input_requests, request_state,
+        device_step)
+     values ($1, $2, 1, 'session-1', 'turn-1', 6, 1, '{}'::jsonb, '[]'::jsonb, $3::jsonb, $4,
+             $5::jsonb, $6::jsonb, $7::jsonb)
+     returning id`,
+    [
+      run!.id,
+      OWNER,
+      JSON.stringify(kind === 'pause' ? [] : [SEND]),
+      kind,
+      kind === 'input' ? JSON.stringify({ [SEND.id]: { priority: { type: 'string' } } }) : null,
+      kind === 'input' ? JSON.stringify({ [SEND.id]: { round: 0 } }) : null,
+      kind === 'device'
+        ? JSON.stringify({
+            deviceId: DEVICE_ID,
+            deviceName: 'Laptop',
+            steps: [{ toolCallId: SEND.id, summary: 'Click Send' }],
+          })
+        : null,
+    ],
+  );
+  return { runId: run!.id, checkpointId: checkpoint!.id };
+}
+
+async function runState(runId: string): Promise<string | undefined> {
+  const [row] = await db.query<{ state: string }>(
+    `select state from public.cloud_agent_runs where id = $1`,
+    [runId],
+  );
+  return row?.state;
+}
+
+// llm-guardrail-allow: requires a local disposable _test database holding the full chain; rows are removed afterwards.
+describe.skipIf(!connectionString)('no checkpoint claim resumes a run being stopped', () => {
+  it('refuses an input answer', async () => {
+    const { runId, checkpointId } = await stoppingRun('input');
+
+    await expect(
+      claimCloudAgentInputCheckpoint(db, {
+        userId: OWNER,
+        runId,
+        inputs: [{ toolCallId: SEND.id, inputResponses: { priority: 'high' } }],
+      }),
+    ).rejects.toBeInstanceOf(CloudAgentApprovalCheckpointConflictError);
+    expect(await checkpointState(checkpointId)).toBe('pending');
+    expect(await runState(runId)).toBe('awaiting_input');
+  });
+
+  it('refuses a device step result', async () => {
+    const { runId, checkpointId } = await stoppingRun('device');
+
+    await expect(
+      claimCloudAgentDeviceCheckpoint(db, {
+        userId: OWNER,
+        runId,
+        deviceId: DEVICE_ID,
+        results: [{ toolCallId: SEND.id, content: 'clicked', isError: false }],
+      }),
+    ).rejects.toBeInstanceOf(CloudAgentApprovalCheckpointConflictError);
+    expect(await checkpointState(checkpointId)).toBe('pending');
+    expect(await runState(runId)).toBe('awaiting_input');
+  });
+
+  it('refuses a Resume after Pause', async () => {
+    const { runId, checkpointId } = await stoppingRun('pause');
+
+    await expect(
+      claimCloudAgentPauseCheckpoint(db, { userId: OWNER, runId }),
+    ).rejects.toBeInstanceOf(CloudAgentApprovalCheckpointConflictError);
+    expect(await checkpointState(checkpointId)).toBe('pending');
+    expect(await runState(runId)).toBe('paused');
+  });
+
+  it('refuses caller tool results', async () => {
+    const { runId } = await stoppingRun('input');
+
+    await expect(
+      claimCloudAgentCallerCheckpoint(db, {
+        userId: OWNER,
+        organizationId: null,
+        resume: {
+          schema_version: AGENT_EVENT_SCHEMA_VERSION,
+          run_id: runId,
+          turn_id: 'turn-1',
+          next_event_sequence: 6,
+          tool_results: [{ tool_call_id: SEND.id, content: 'done' }],
+        },
+      }),
+    ).rejects.toThrow(/cancelled/);
+    expect(await runState(runId)).toBe('awaiting_input');
   });
 });
