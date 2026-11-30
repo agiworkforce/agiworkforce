@@ -356,7 +356,8 @@ function servesEffectiveCodeNarrowedOnly(source) {
 export function servedFamilies(effectiveRouteSource) {
   const source = stripComments(effectiveRouteSource);
   const families = new Set();
-  if (/controls:\s*effective\.controls/.test(source)) {
+  // memberVisibleControls drops only the server-enforced inference block.
+  if (/controls:\s*(?:memberVisibleControls\(\s*)?effective\.controls/.test(source)) {
     families.add('feature');
     families.add('control');
   }

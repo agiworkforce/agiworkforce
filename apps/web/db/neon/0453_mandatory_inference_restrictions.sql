@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0452: mandatory inference restrictions survive a deploy rollback
+-- Migration 0453: mandatory inference restrictions survive a deploy rollback
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
 --
@@ -44,10 +44,10 @@ create table public.mandatory_inference_restrictions (
   imposed_revision bigint not null
     default nextval('public.mandatory_inference_restriction_revision'),
   imposed_at timestamptz not null default now(),
-  imposed_by uuid,
+  imposed_by text check (imposed_by is null or char_length(imposed_by) between 1 and 255),
   lifted_revision bigint,
   lifted_at timestamptz,
-  lifted_by uuid,
+  lifted_by text check (lifted_by is null or char_length(lifted_by) between 1 and 255),
   lift_reason text check (lift_reason is null or char_length(lift_reason) between 1 and 500),
   constraint mandatory_inference_restrictions_lift_complete check (
     (lifted_revision is null and lifted_at is null and lifted_by is null and lift_reason is null)

@@ -193,7 +193,9 @@ function computeFixture(): RouteAccessFixture {
 describe('route-access conformance fixture', () => {
   if (process.env['AGI_UPDATE_ROUTING_CONFORMANCE'] === '1') {
     it('rewrites the fixture', () => {
-      writeFileSync(FIXTURE_PATH, `${JSON.stringify(computeFixture(), null, 2)}\n`);
+      const fixture = computeFixture();
+      writeFileSync(FIXTURE_PATH, `${JSON.stringify(fixture, null, 2)}\n`);
+      expect(Object.keys(fixture.evaluations).length).toBeGreaterThan(0);
     });
     return;
   }

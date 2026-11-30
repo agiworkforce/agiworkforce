@@ -1,5 +1,5 @@
 -- =============================================================================
--- Migration 0451: route restrictions keep explicit settings and drop stored defaults
+-- Migration 0452: route restrictions keep explicit settings and drop stored defaults
 --
 -- NOT YET APPLIED : draft only, pending explicit approval before running.
 --
