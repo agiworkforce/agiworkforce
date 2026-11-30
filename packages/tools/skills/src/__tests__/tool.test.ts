@@ -178,6 +178,7 @@ describe('model-facing Skill tool', () => {
 
     expect(result).toMatchObject({ isError: true, code: 'skill_dependencies_unavailable' });
     expect(result.content).toContain('declared runtime dependencies are unavailable');
+    expect(result.content).toContain('Nothing ran, so do not say a tool failed');
     expect(result.content).not.toContain('PRIVATE_DOCUMENT_TOKEN');
     expect(result.content).not.toContain('SECOND_PRIVATE_TOKEN');
     expect(result.content).not.toContain('private-renderer');
