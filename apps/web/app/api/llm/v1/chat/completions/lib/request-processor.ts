@@ -296,6 +296,7 @@ import {
   clampReasoningEffort,
   resolveTurnEffort,
   isAutoModeModelId,
+  isEffort,
   WORKSPACE_FEATURE_LABELS,
   type Effort,
   type ModelMetadata,
@@ -734,6 +735,10 @@ export const ChatCompletionRequestSchema = z
         name: z.string().optional(),
         tool_calls: z.array(ToolCallResponseSchema).max(32).optional(),
         tool_call_id: z.string().max(256).optional(),
+        // On an assistant message: the effort its turn ran at, from the reply's
+        // stored X-AGI-Effort-Applied. Providers that change effort by message
+        // rebuild their effort messages from it at the same places every turn.
+        effort: z.custom<Effort>((value) => isEffort(value)).optional(),
       }),
     ),
     temperature: z.number().min(0).max(2).optional(),
@@ -2230,6 +2235,8 @@ export type ProcessedRequest = {
         multimodal_content?: unknown[];
         tool_calls?: unknown[];
         tool_call_id?: string;
+        /** The effort an earlier reply ran at, on assistant messages the client replays. */
+        effort?: Effort;
         __canonicalThinking?: ReasoningReplayBlock[];
         __retainedToolResultReference?: string;
       }
@@ -7257,6 +7264,7 @@ async function processAdmittedRequest(
       multimodal_content: Array.isArray(msg.content) ? (msg.content as unknown[]) : undefined,
       tool_calls: msg.tool_calls as unknown[] | undefined,
       tool_call_id: msg.tool_call_id,
+      ...(msg.role === 'assistant' && isEffort(msg.effort) ? { effort: msg.effort } : {}),
     }),
   );
   const dynamicSkillMemoryText = orderInstructionBlocks(dynamicSystemBlocks)

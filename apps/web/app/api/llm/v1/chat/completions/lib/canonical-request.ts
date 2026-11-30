@@ -58,6 +58,7 @@ function toWireMessage(
   if (msg.tool_call_id !== undefined) wire.tool_call_id = msg.tool_call_id;
   if (msg.tool_calls !== undefined) wire.tool_calls = msg.tool_calls as OpenAIWireToolCall[];
   if (msg.__canonicalThinking !== undefined) wire.__canonicalThinking = msg.__canonicalThinking;
+  if (msg.effort !== undefined) wire.__effort = msg.effort;
   return wire;
 }
 

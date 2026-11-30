@@ -6,6 +6,7 @@ import {
 import type {
   ChatRequest,
   ContentBlock,
+  Effort,
   ProviderMessage,
   ReasoningReplayBlock,
   StreamChunk,
@@ -67,6 +68,8 @@ export interface OpenAIWireMessage {
   tool_call_id?: string;
   tool_calls?: OpenAIWireToolCall[];
   __canonicalThinking?: ReasoningReplayBlock[];
+  /** The effort an earlier reply ran at; never sent on the wire itself. */
+  __effort?: Effort;
 }
 
 export interface OpenAIWireToolDefinition {
@@ -243,6 +246,7 @@ export function openAIWireRequestToChatRequest(body: OpenAIWireChatRequest): Cha
       messages.push({
         role: 'assistant',
         content: blocks.length > 0 ? blocks : (text ?? ''),
+        ...(msg.__effort !== undefined ? { effort: msg.__effort } : {}),
       });
       continue;
     }

@@ -99,6 +99,7 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
+  isEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -983,7 +984,18 @@ type ApiMessage = {
   content: MessageContent;
   tool_calls?: unknown[];
   tool_call_id?: string;
+  effort?: Effort;
 };
+
+/**
+ * A reply's own effort travels back with it: a provider that changes effort by
+ * message rebuilds the earlier changes from these at the same places every
+ * turn, so a change of effort never rewrites the cached history.
+ */
+function replyEffort(message: Message): Pick<ApiMessage, 'effort'> {
+  const applied = message.metadata?.appliedEffort;
+  return message.role === 'assistant' && isEffort(applied) ? { effort: applied } : {};
+}
 
 interface PendingApprovalCall {
   toolCallId: string;
@@ -4997,6 +5009,7 @@ export function useChatStream(
                   researchTurnHistoryContent(m) ??
                   cardOnlyAssistantTurnContent(m) ??
                   buildApiMessageContent(m),
+                ...replyEffort(m),
               },
               ...turnsAfterReply(m),
             ]);
@@ -5495,6 +5508,7 @@ export function useChatStream(
             {
               role: m.role,
               content: cardOnlyAssistantTurnContent(m) ?? (m.content as MessageContent),
+              ...replyEffort(m),
             },
             ...turnsAfterReply(m),
           ]);
