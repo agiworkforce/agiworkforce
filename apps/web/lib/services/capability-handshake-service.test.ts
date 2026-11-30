@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import {
   ALL_PLATFORM_CAPABILITIES,
+  BILLING_PLAN_UNRECOGNIZED_CODE,
   CAPABILITY_DOCUMENT_VERSION_UNRESOLVED,
   DEFAULT_WORKSPACE_FEATURE_ACCESS,
   SYNCED_APP_SURFACES,
@@ -119,13 +120,17 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     expect(document.granted).toContain('canUseDeepResearch');
   });
 
-  it('an unknown/missing tier string normalizes to the free policy, not an open grant', () => {
+  it('a missing tier string reads as the free policy, not an open grant', () => {
     const missing = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: null });
-    const bogus = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'not_a_real_tier' });
-    for (const document of [missing, bogus]) {
-      expect(document.granted).toContain('canUseWebSearch');
-      expect(document.sources.tier).toBe('tier:free');
-    }
+    expect(missing.granted).toContain('canUseWebSearch');
+    expect(missing.sources.tier).toBe('tier:free');
+  });
+
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unknown tier string rather than granting anything for it', () => {
+    expect(() => buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'not_a_real_tier' })).toThrow(
+      expect.objectContaining({ code: BILLING_PLAN_UNRECOGNIZED_CODE, raw: 'not_a_real_tier' }),
+    );
   });
 });
 

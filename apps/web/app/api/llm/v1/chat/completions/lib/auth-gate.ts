@@ -1,7 +1,12 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { isEnterprisePlanTier, isEntitledSubscriptionStatusForTier } from '@agiworkforce/types';
+import {
+  isEnterprisePlanTier,
+  isEntitledSubscriptionStatusForTier,
+  isUnrecognizedBillingPlanError,
+} from '@agiworkforce/types';
+import { unrecognizedPlanGatewayResponse } from '@/lib/billing/unrecognized-plan';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getClerkAuthUser, isAccountUnavailableError } from '@/lib/api-auth';
 import type { SubscriptionInfo } from '@/lib/services/subscription-service';
@@ -301,10 +306,16 @@ export async function runAuthGate(request: NextRequest): Promise<AuthGateResult>
     if (spendRefusal) return { ok: false, response: spendRefusal };
   }
 
-  const subscription = await timePhase(
-    CHAT_TURN_PHASE.subscriptionLookup,
-    () => subscriptionPromise,
-  );
+  let subscription: Awaited<typeof subscriptionPromise>;
+  try {
+    subscription = await timePhase(CHAT_TURN_PHASE.subscriptionLookup, () => subscriptionPromise);
+  } catch (error) {
+    if (!isUnrecognizedBillingPlanError(error)) throw error;
+    return {
+      ok: false,
+      response: unrecognizedPlanGatewayResponse(error, { userId, surface: 'chat_completions' }),
+    };
+  }
 
   if (!subscription) {
     return enforceManagedCloudSurface(request, {

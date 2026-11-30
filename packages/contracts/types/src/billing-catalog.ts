@@ -1136,6 +1136,10 @@ export function parseBillingPlanTier(value: unknown): BillingPlanParse {
 
 export const BILLING_PLAN_UNRECOGNIZED_CODE = 'billing_plan_unrecognized';
 
+/** What the account holder is told, on every surface, when their plan key is unrecognised. */
+export const BILLING_PLAN_UNRECOGNIZED_MESSAGE =
+  'Your plan was not recognised. Contact support and we will fix it.';
+
 /**
  * A plan key no catalog entry names. It is never read as Free: a paying
  * customer whose row carries it would lose what they pay for, and it is never

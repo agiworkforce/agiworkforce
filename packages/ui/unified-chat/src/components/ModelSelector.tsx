@@ -32,6 +32,7 @@ import {
   getMinimumRequiredTier,
   isModelNew,
   PLAN_LABEL,
+  billingPlanTierOfUITier,
   canAccessAutoRoutingProfileForTier,
   getAutoRoutingProfiles,
   isAutoModeModelId,
@@ -448,7 +449,7 @@ export function ModelSelector({
   const { models, selectedModelId, displayName, selectModel } = useModel();
   const modelCatalogStatus = useModelStore((state) => state.modelCatalogStatus);
   const modelCatalogError = useModelStore((state) => state.modelCatalogError);
-  const planTier = useTierStore(selectTier);
+  const planTier = billingPlanTierOfUITier(useTierStore(selectTier));
   const hostBridge = useHostBridge();
   const activeConversation = useChatStore((state) =>
     state.conversations.find((conversation) => conversation.id === state.activeConversationId),

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { DenialErrorCode } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+  DenialErrorCode,
+  ErrorCode,
+  UnrecognizedBillingPlanError,
+} from '@agiworkforce/types';
 
 import { handleError, withErrorHandler } from '@/lib/error-handler';
 import { AppError, createError, type ErrorCodeValue } from '@/lib/errors';
@@ -48,6 +53,20 @@ describe('handleError message exposure', () => {
       const response = handleError(new AppError(code as ErrorCodeValue, reason, 403));
       expect((await bodyOf(response)).error.message, code).toBe(reason);
     }
+  });
+
+  it('answers an unrecognised stored plan with the typed 409 and the support line, never the key', async () => {
+    const handler = withErrorHandler(async (_request: Request) => {
+      throw new UnrecognizedBillingPlanError('business_legacy');
+    });
+    const response = await handler(new Request('https://app.example.com/api/x'));
+    expect(response.status).toBe(409);
+    const body = await bodyOf(response);
+    expect(body.error).toEqual({
+      code: ErrorCode.BILLING_PLAN_UNRECOGNIZED,
+      message: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+    });
+    expect(JSON.stringify(body)).not.toContain('business_legacy');
   });
 
   it('never exposes a raw thrown error', async () => {

@@ -45,6 +45,7 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 import { createFakeScimDb, type FakeScimDbState } from '@/app/api/scim/v2/__tests__/fake-scim-db';
 import {
   DELETE as connectionDelete,
@@ -232,11 +233,16 @@ describe('directory sync admin entitlement gate', () => {
     expect(state.directory_sync_connections).toHaveLength(2);
   });
 
-  it('fails closed on a tier string the catalog does not recognise', async () => {
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses a tier string the catalog does not recognise as unrecognised, not as Free', async () => {
     seed({ planTier: 'business' });
     const response = await connectionsGet(jsonRequest(LIST_URL));
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ currentPlan: 'free' });
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body).toEqual({
+      error: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+      code: ErrorCode.BILLING_PLAN_UNRECOGNIZED,
+    });
   });
 
   it('fails closed when an enterprise subscription is not in an entitled status', async () => {

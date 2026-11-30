@@ -37,6 +37,7 @@ export const ERROR_CLASSES = [
   'connector',
   'sandbox',
   'safety',
+  'billing_record',
   'internal',
 ] as const;
 
