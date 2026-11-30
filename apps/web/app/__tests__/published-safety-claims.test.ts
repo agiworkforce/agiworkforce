@@ -789,3 +789,56 @@ describe('where a Free plan chat on the default model is sent', () => {
     expect(read('app/pricing/page.tsx')).not.toContain('FREE_PLAN_TRAINING');
   });
 });
+
+describe('the training row on /pricing', () => {
+  const LOCALES = path.join(WEB_ROOT, '..', '..', 'packages/ui/i18n/locales');
+  const pricingCopy = (locale: string) =>
+    JSON.parse(readFileSync(path.join(LOCALES, locale, 'pricing.json'), 'utf8')) as Record<
+      string,
+      string
+    >;
+  // The unqualified label each locale used to publish beside "No" on every plan.
+  const UNQUALIFIED: Record<string, string> = {
+    ar: 'التدريب على محتواك',
+    de: 'Training mit Ihren Inhalten',
+    en: 'Trains on your content',
+    es: 'Entrena con tu contenido',
+    fr: 'Entraînement sur votre contenu',
+    hi: 'आपकी सामग्री पर प्रशिक्षण',
+    it: 'Addestramento sui tuoi contenuti',
+    ja: 'お客様のコンテンツでの学習',
+    ko: '내 콘텐츠로 학습',
+    pt: 'Treina com seu conteúdo',
+    ru: 'Обучение на вашем контенте',
+    zh: '使用你的内容训练',
+  };
+
+  it('answers No only for AGI, because providers such as DeepSeek record an opt-out posture', () => {
+    const registry = JSON.parse(
+      readFileSync(
+        path.join(WEB_ROOT, '..', '..', 'packages/ai/model-registry/generated/registry.json'),
+        'utf8',
+      ),
+    ) as { governance: Record<string, { trainsOnInputs?: string }> };
+    expect(registry.governance['deepseek']?.trainsOnInputs).toBe('opt_out');
+    expect(pricingCopy('en')['compareRowTrainsOnContent']).toBe(
+      'AGI trains its models on your content',
+    );
+  });
+
+  it('carries a provider note on the row that names the setting that avoids training', () => {
+    expect(pricingCopy('en')['compareTrainingProviderNote']).toMatch(/Settings, Privacy/u);
+    expect(prose('app/pricing/page.tsx')).toMatch(
+      /comparisonRow\( 'trainingData', t\('compareRowTrainsOnContent'\), \(\) => textCell\(t\('compareNo'\)\), t\('compareTrainingProviderNote'\), \)/u,
+    );
+    expect(read('features/settings/sections/PrivacySection.tsx')).toContain(
+      'Only use models that do not train on your chats',
+    );
+  });
+
+  it.each(Object.keys(UNQUALIFIED))('%s no longer prints the unqualified label', (locale) => {
+    const copy = pricingCopy(locale);
+    expect(copy['compareRowTrainsOnContent']).not.toBe(UNQUALIFIED[locale]);
+    expect(copy['compareTrainingProviderNote']?.length ?? 0).toBeGreaterThan(20);
+  });
+});
