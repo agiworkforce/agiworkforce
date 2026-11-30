@@ -114,6 +114,11 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
 import {
+  cloudHostStepToolDefs,
+  resolveCloudHostForTurn,
+  type CloudHostDeclaration,
+} from '@/lib/device-steps/cloud-host';
+import {
   computerUseWithheldNotice,
   turnQuotaFeature,
   withoutComputerUse,
@@ -2124,6 +2129,11 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
+  /**
+   * The agent's cloud computer, declared by the server for a turn in the thread
+   * of an agent whose environment is `computer`. Never set from a header.
+   */
+  cloudHost?: CloudHostDeclaration;
   organizationId?: string | null;
   managedUsage?: ManagedUsageRequestReservation;
   chatRequest: ChatCompletionRequest;
@@ -4721,6 +4731,18 @@ async function processAdmittedRequest(
     declaredDeviceHost(request.headers.get(DEVICE_HOST_HEADER), chatSurface),
     workspaceControls,
   );
+  // The cloud computer is the server's own claim, read from the database: the
+  // conversation must be this person's thread with an active `computer` agent,
+  // and the flag and plan must admit the account (a BYOK, Local or Free plan
+  // never does). A device declaration from the same client is dropped on that
+  // turn, so its steps go to one host only.
+  const cloudHost = await resolveCloudHostForTurn({
+    db: (await scopedDbPromise).db,
+    userId,
+    conversationId: chatRequest.conversation_id,
+    planTier: subscription.plan_tier,
+  });
+  if (cloudHost) deviceHost = null;
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -7590,6 +7612,9 @@ async function processAdmittedRequest(
       resolvedTools = [...(resolvedTools ?? []), ...deviceTools];
     }
   }
+  if (cloudHost) {
+    resolvedTools = [...(resolvedTools ?? []), ...cloudHostStepToolDefs(cloudHost)];
+  }
   const placesEnforcement = resolveRequiredPlacesEnforcement({
     required: placesRequirement.required && !itineraryOffered,
     requestedToolChoice: chatRequest.tool_choice,
@@ -8197,6 +8222,7 @@ async function processAdmittedRequest(
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
+    ...(cloudHost ? { cloudHost } : {}),
     ...(deviceHost && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }
       : {}),

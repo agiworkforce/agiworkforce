@@ -1,0 +1,230 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/e2b/agent-home', () => ({
+  AGENT_HOME_DISPLAY: ':0',
+  AGENT_HOME_SCREEN: { width: 1280, height: 800 },
+  touchAgentHome: vi.fn(),
+  wakeAgentHome: vi.fn(),
+  agentHomeAvailable: () => true,
+}));
+vi.mock('@/lib/e2b/agent-home-control', () => ({ readAgentHomeControl: vi.fn() }));
+vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({ readCloudComputerAllowed: vi.fn() }));
+
+import type { AgentHomeSandbox } from '@/lib/e2b/agent-home';
+import type { AgentHomeControl } from '@/lib/e2b/agent-home-control';
+
+import type { CloudHostDeclaration } from '../cloud-host';
+import {
+  executeCloudHostStep,
+  homePath,
+  PERSON_HOLDS_CONTROL_MESSAGE,
+  shellQuote,
+  xKeyCombo,
+  type CloudHostStepDeps,
+} from '../cloud-host-executor';
+
+const HOST: CloudHostDeclaration = {
+  userId: 'user-1',
+  agentId: 'agent-1',
+  conversationId: '00000000-0000-4000-8000-000000000001',
+  planTier: 'max',
+};
+
+function fakeSandbox() {
+  const run = vi.fn(async (_cmd: string, _opts?: Record<string, unknown>) => ({
+    exitCode: 0,
+    stdout: '',
+    stderr: '',
+  }));
+  const read = vi.fn(async (_path: string, opts?: { format?: string }) =>
+    opts?.format === 'bytes' ? new Uint8Array([137, 80, 78, 71]) : 'file text',
+  );
+  const write = vi.fn(async () => ({}));
+  const list = vi.fn(async () => [
+    { name: 'Outputs', type: 'dir' },
+    { name: 'notes.txt', type: 'file' },
+  ]);
+  const sandbox = {
+    sandboxId: 'sbx-1',
+    commands: { run },
+    files: { read, write, list },
+    setTimeout: vi.fn(async () => {}),
+    getHost: () => 'host',
+  } as unknown as AgentHomeSandbox;
+  return { sandbox, run, read, write };
+}
+
+function deps(
+  controls: AgentHomeControl[],
+  sandbox: AgentHomeSandbox,
+): CloudHostStepDeps & { wake: ReturnType<typeof vi.fn> } {
+  const queue = [...controls];
+  return {
+    wake: vi.fn(async () => ({ ok: true as const, sandbox, created: false })),
+    readControl: vi.fn(async () => ({
+      ok: true as const,
+      control: queue.shift() ?? controls.at(-1)!,
+    })),
+    touch: vi.fn(async () => {}),
+    sleep: vi.fn(async () => {}),
+  };
+}
+
+const AGENT: AgentHomeControl = { holder: 'agent', epoch: 3, sinceMs: 1 };
+const PERSON: AgentHomeControl = { holder: 'person', epoch: 4, sinceMs: 2 };
+
+describe('a step on the cloud computer', () => {
+  it('takes no step at all while the person holds control', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([PERSON], sandbox);
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_click', args: { x: 10, y: 20 } },
+      d,
+    );
+    expect(result).toEqual({ content: PERSON_HOLDS_CONTROL_MESSAGE, isError: true });
+    expect(d.wake).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the control state cannot be read', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const d = deps([AGENT], sandbox);
+    d.readControl = vi.fn(async () => ({ ok: false as const, reason: 'unavailable' as const }));
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_screenshot', args: {} },
+      d,
+    );
+    expect(result.isError).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('discards a screenshot taken while the person took over', async () => {
+    const { sandbox } = fakeSandbox();
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_screenshot', args: {} },
+      deps([AGENT, PERSON], sandbox),
+    );
+    expect(result.isError).toBe(true);
+    expect(result.screenshot).toBeUndefined();
+  });
+
+  it('returns a screenshot with the display set on the command', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_screenshot', args: {} },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(result.isError).toBe(false);
+    expect(result.screenshot?.base64).toBe(Buffer.from([137, 80, 78, 71]).toString('base64'));
+    expect(run.mock.calls[0]![1]).toMatchObject({ user: 'agent', envs: { DISPLAY: ':0' } });
+  });
+
+  it('clicks and types as the agent user with the text quoted', async () => {
+    const { sandbox, run } = fakeSandbox();
+    await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_click', args: { x: 5, y: 6, count: 2 } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_type', args: { text: "it's $(rm -rf ~)" } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(run.mock.calls[0]![0]).toBe('xdotool mousemove --sync 5 6 click --repeat 2 1');
+    expect(run.mock.calls[1]![0]).toBe(
+      `xdotool type --delay 12 -- ${shellQuote("it's $(rm -rf ~)")}`,
+    );
+    expect(run.mock.calls[1]![1]).toMatchObject({ user: 'agent' });
+  });
+
+  it('opens a page in the browser user with the address quoted', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_browser_navigate', args: { url: 'https://example.com/' } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(result.isError).toBe(false);
+    expect(run.mock.calls[0]![0]).toContain(
+      `runuser -u browser -- env DISPLAY=:0 HOME=/home/browser google-chrome --user-data-dir=/home/browser/profile 'https://example.com/'`,
+    );
+  });
+
+  it('refuses a non-web address before anything runs', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_browser_navigate', args: { url: 'file:///etc/passwd' } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(result.isError).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('keeps file steps inside the agent home', async () => {
+    const { sandbox, read } = fakeSandbox();
+    const escaped = await executeCloudHostStep(
+      HOST,
+      {
+        qualifiedName: 'device_read_file',
+        args: { rootId: 'home', path: '../browser/profile/Cookies' },
+      },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(escaped.isError).toBe(true);
+    expect(read).not.toHaveBeenCalled();
+    const inside = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_read_file', args: { rootId: 'home', path: 'notes.txt' } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(inside).toEqual({ content: 'file text', isError: false });
+    expect(read).toHaveBeenCalledWith('/home/agent/notes.txt', { user: 'agent' });
+  });
+
+  it('runs a command as the agent user in its home', async () => {
+    const { sandbox, run } = fakeSandbox();
+    run.mockResolvedValueOnce({ exitCode: 0, stdout: 'hello', stderr: '' });
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_run_command', args: { rootId: 'home', command: 'echo hello' } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(result).toEqual({ content: 'hello', isError: false });
+    expect(run.mock.calls[0]![1]).toMatchObject({ user: 'agent', cwd: '/home/agent' });
+  });
+
+  it('refuses a device step the cloud computer does not carry out', async () => {
+    const { sandbox, run } = fakeSandbox();
+    const result = await executeCloudHostStep(
+      HOST,
+      { qualifiedName: 'device_browser_download', args: { url: 'https://example.com/a.zip' } },
+      deps([AGENT, AGENT], sandbox),
+    );
+    expect(result.isError).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('the helpers', () => {
+  it('maps device keys to X key names', () => {
+    expect(xKeyCombo('enter')).toBe('Return');
+    expect(xKeyCombo('l', ['command'])).toBe('ctrl+l');
+    expect(xKeyCombo('f5')).toBe('F5');
+    expect(xKeyCombo('tab', ['shift', 'option'])).toBe('shift+alt+Tab');
+  });
+
+  it('resolves home paths and refuses escapes', () => {
+    expect(homePath('Outputs/a.txt')).toBe('/home/agent/Outputs/a.txt');
+    expect(homePath('/etc/passwd')).toBe('/home/agent/etc/passwd');
+    expect(homePath('../../etc/passwd')).toBeNull();
+    expect(homePath(undefined)).toBe('/home/agent');
+  });
+});

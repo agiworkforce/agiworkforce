@@ -276,6 +276,7 @@ import {
   readConnectorInputPrompts,
   TOOL_DRAFT_PROGRESS_PREFIX,
 } from '@agiworkforce/client-runtime';
+import { executeCloudHostStep } from '@/lib/device-steps/cloud-host-executor';
 import { getE2BExecutor, pauseE2BSession } from '@/lib/e2b/runtime';
 import type { E2BUnavailableCause } from '@/lib/e2b/unavailability';
 import {
@@ -922,6 +923,8 @@ export interface ToolLoopToolResult {
    * skill that did not ship with the platform.
    */
   untrustedContent?: boolean;
+  /** A capture of the cloud computer's screen, shown to the model as the newest screen. */
+  deviceScreenshot?: { mimeType: 'image/png'; base64: string };
 }
 
 export interface ToolLoopToolExecution {
@@ -4780,8 +4783,7 @@ export async function* runToolLoop(
         unattended,
         unattendedEscalationPauses,
         deviceHostPresent: deviceHost !== undefined,
-        // No turn drives a cloud computer until the agent-home executor is wired.
-        cloudHostPresent: false,
+        cloudHostPresent: processed.cloudHost !== undefined,
         untrustedContentInContext,
         sensitiveSourceAvailable,
         ...(toolApprovalPolicy === 'autonomous' && toolFetchesUrl(toolCall.qualifiedName)
@@ -6453,6 +6455,23 @@ export async function* runToolLoop(
           isError: false,
         });
       }
+      // A device step on a cloud-computer turn runs here, on the server, against
+      // the agent's own computer. The host is the server's declaration for this
+      // turn; without it no device step ever runs in the cloud.
+      const cloudHost = processed.cloudHost;
+      if (cloudHost && isDeviceStepTool(tc.qualifiedName)) {
+        return withToolTimeout(
+          executeCloudHostStep(cloudHost, { qualifiedName: tc.qualifiedName, args: tc.args }).then(
+            ({ screenshot, ...result }): ToolLoopToolResult => ({
+              ...result,
+              ...(screenshot ? { deviceScreenshot: screenshot } : {}),
+            }),
+          ),
+          tc.qualifiedName,
+          TOOL_CALL_DEADLINE_MS,
+          { write: !isReadOnlyTool(tc.qualifiedName) },
+        );
+      }
       if (tc.qualifiedName === TOOL_DIRECTORY_TOOL_NAME) {
         if (!isToolOffered(tc.qualifiedName, mcpTools, availableTools, offeredMcpToolDefs())) {
           return Promise.resolve({
@@ -6987,6 +7006,23 @@ export async function* runToolLoop(
       if (!isError && interactiveCard && isClarifyTool(tc.qualifiedName)) {
         clarifyTurnCompleted = true;
       }
+    }
+
+    const latestScreen = results.findLast((r) => r.deviceScreenshot)?.deviceScreenshot;
+    if (latestScreen && !results.some((r) => r.inputRequired)) {
+      dropStaleDeviceScreenshots(messages);
+      const caption = `${DEVICE_SCREENSHOT_MESSAGE_PREFIX}. The cloud computer's screen now.`;
+      messages.push({
+        role: 'user',
+        content: caption,
+        multimodal_content: [
+          { type: 'text', text: caption },
+          {
+            type: 'image_url',
+            image_url: { url: `data:${latestScreen.mimeType};base64,${latestScreen.base64}` },
+          },
+        ],
+      });
     }
 
     const renderedPages = results.flatMap((r) => r.pageImages ?? []);
