@@ -29,6 +29,9 @@ export function notificationTargetHref(
   if (!kind || !id || !isProductLinkId(id)) return null;
   if (kind === 'chat') return `/chat/${encodeURIComponent(id)}`;
   if (kind === 'code-session') return codeSessionPath(id);
+  // The agent's own page. A feed that can read the person's thread links to
+  // that conversation instead (`listNotifications`).
+  if (kind === 'agent') return `/chat/agents/${encodeURIComponent(id)}`;
   if (kind === 'settings') {
     return isWebSettingsSection(id)
       ? `/chat?${SETTINGS_DEEP_LINK_QUERY_KEY}=${encodeURIComponent(id)}`
