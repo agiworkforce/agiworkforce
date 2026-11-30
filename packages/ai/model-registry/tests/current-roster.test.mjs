@@ -127,6 +127,10 @@ test('compiles the routed OpenAI reasoning family from one canonical curation re
       registry.pricing[modelKey].cacheWritePerMillion,
       curated.costOverride.cached_write,
     );
+    assert.equal(
+      registry.pricing[modelKey].cacheWrite12hPerMillion,
+      curated.costOverride.cached_write_12h,
+    );
     assert.equal(registry.pricing[modelKey].outputPerMillion, curated.costOverride.outputCost);
     assert.equal(compatibility.models[modelKey].longContext, undefined);
     assert.deepEqual(
@@ -141,6 +145,7 @@ test('compiles the routed OpenAI reasoning family from one canonical curation re
         inputPerMillion: tier.inputCost,
         cacheReadPerMillion: tier.cached_input,
         cacheWritePerMillion: tier.cached_write,
+        cacheWrite12hPerMillion: tier.cached_write_12h,
         outputPerMillion: tier.outputCost,
       })),
     );
