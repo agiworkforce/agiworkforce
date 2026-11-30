@@ -1,3 +1,4 @@
+import { AGENT_COMPUTER_WAKE_INTERVAL_MS } from '@agiworkforce/cloud-contracts';
 import type {
   AgentComputerContinuation,
   AgentComputerStream,
@@ -54,11 +55,11 @@ export interface AgentComputerControllerDeps {
 }
 
 /**
- * The home pauses after five idle minutes, and the request that releases a
- * closing page reuses the headers of the last wake, whose sign-in token is
- * short-lived: every 30 seconds keeps both fresh and survives missed beats.
+ * The beat of the wake the page sends while the person holds control. It keeps
+ * the home awake and renews the lease that returns control to the agent if the
+ * page goes away; the contract defines it once for both sides.
  */
-export const WAKE_INTERVAL_MS = 30_000;
+export const WAKE_INTERVAL_MS = AGENT_COMPUTER_WAKE_INTERVAL_MS;
 
 const IDLE_STATE: AgentComputerState = {
   phase: 'idle',

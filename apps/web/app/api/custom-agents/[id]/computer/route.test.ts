@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   recreate: vi.fn(),
   status: vi.fn(),
   clearControl: vi.fn(),
+  renewLease: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -38,7 +39,10 @@ vi.mock('@/lib/e2b/agent-home', () => ({
   sleepAgentHome: mocks.sleep,
   recreateAgentHome: mocks.recreate,
 }));
-vi.mock('@/lib/e2b/agent-home-control', () => ({ clearAgentHomeControl: mocks.clearControl }));
+vi.mock('@/lib/e2b/agent-home-control', () => ({
+  clearAgentHomeControl: mocks.clearControl,
+  renewControlLease: mocks.renewLease,
+}));
 
 const { POST } = await import('./route');
 
@@ -79,6 +83,21 @@ describe('/api/custom-agents/[id]/computer POST', () => {
     expect(mocks.wake).not.toHaveBeenCalled();
     expect(mocks.sleep).not.toHaveBeenCalled();
     expect(mocks.recreate).not.toHaveBeenCalled();
+  });
+
+  it('renews the lease on control the person holds with every wake, and with nothing else', async () => {
+    await POST(agentRequest(PATH, 'POST', { action: 'wake' }), agentContext());
+    expect(mocks.renewLease).toHaveBeenCalledTimes(1);
+    mocks.renewLease.mockClear();
+    await POST(agentRequest(PATH, 'POST', { action: 'sleep' }), agentContext());
+    expect(mocks.renewLease).not.toHaveBeenCalled();
+  });
+
+  it('does not renew the lease when the computer could not be woken', async () => {
+    mocks.wake.mockResolvedValue({ ok: false, message: 'busy' });
+    const response = await POST(agentRequest(PATH, 'POST', { action: 'wake' }), agentContext());
+    expect(response.status).toBe(503);
+    expect(mocks.renewLease).not.toHaveBeenCalled();
   });
 
   it('wakes, sleeps and, once the loss is confirmed, recreates', async () => {
