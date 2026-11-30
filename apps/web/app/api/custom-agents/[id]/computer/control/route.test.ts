@@ -173,7 +173,11 @@ describe('/api/custom-agents/[id]/computer/control', () => {
         continuation: 'started',
       });
       expect(mocks.startContinuation).toHaveBeenCalledTimes(1);
-      expect(mocks.startContinuation).toHaveBeenCalledWith({ request, agentId: AGENT_ID });
+      expect(mocks.startContinuation).toHaveBeenCalledWith({
+        request,
+        agentId: AGENT_ID,
+        scope: expect.objectContaining({ userId: expect.any(String) }),
+      });
       expect(mocks.settle).toHaveBeenCalledWith(OWNER, AGENT_ID, true);
     });
 

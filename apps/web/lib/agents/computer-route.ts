@@ -4,6 +4,7 @@ import type { NextRequest, NextResponse } from 'next/server';
 
 import { agentHomeAvailable, type AgentHomeOwner } from '@/lib/e2b/agent-home';
 import { createError } from '@/lib/errors';
+import type { UserScopedDb } from '@/lib/server/rls-db';
 import { readCloudComputerAllowed } from '@/lib/feature-flags/cloud-computer-gate';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 
@@ -22,7 +23,7 @@ export async function openComputerAgent(
   request: NextRequest,
   context: AgentRouteContext,
   mode: 'read' | 'write',
-): Promise<{ limited: NextResponse } | { owner: AgentHomeOwner }> {
+): Promise<{ limited: NextResponse } | { owner: AgentHomeOwner; scope: UserScopedDb }> {
   const agentId = await readAgentId(context);
   const opened = mode === 'write' ? await openAgentWrite(request) : await openAgentRead(request);
   if ('limited' in opened) return opened;
@@ -49,5 +50,5 @@ export async function openComputerAgent(
   if (!(await readCloudComputerAllowed(userId, planTier))) {
     throw createError.forbidden('The cloud computer is not available on your account.');
   }
-  return { owner: { userId, agentId, planTier } };
+  return { owner: { userId, agentId, planTier }, scope: opened.scope };
 }
