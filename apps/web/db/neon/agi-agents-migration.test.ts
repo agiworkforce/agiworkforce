@@ -119,6 +119,23 @@ describe('0454 agent memory tombstone', () => {
     );
   });
 
+  it('asks every active run of the agent to stop, for exactly the states that are not ended', async () => {
+    const { EXECUTOR_HELD_TASK_STATES, HUMAN_HELD_TASK_STATES } =
+      await import('@/lib/services/cloud-agent-run-service');
+    const body =
+      /function public\.clean_up_deleted_agent\(\)[\s\S]*?\$\$;/.exec(migration)?.[0] ?? '';
+    const update = /update public\.cloud_agent_runs([\s\S]*?);/.exec(body)?.[1] ?? '';
+    expect(collapse(update)).toContain(
+      'set cancellation_requested_at = coalesce(cancellation_requested_at, now()), updated_at = now() where agent_id = old.id',
+    );
+    const states = [
+      ...(/state in \(([^)]*)\)/.exec(update)?.[1] ?? '').matchAll(/'([a-z_]+)'/g),
+    ].map((match) => match[1]);
+    expect([...states].sort()).toEqual(
+      [...EXECUTOR_HELD_TASK_STATES, ...HUMAN_HELD_TASK_STATES].sort(),
+    );
+  });
+
   it('runs before the delete, for every row of the agent, as the definer with a fixed search path', () => {
     expect(migration).toMatch(
       /create or replace function public\.clean_up_deleted_agent\(\)\s+returns trigger[\s\S]*?security definer\s+set search_path = public, pg_temp/,

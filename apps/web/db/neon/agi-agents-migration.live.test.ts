@@ -625,6 +625,44 @@ describe.skipIf(!connectionString)('AGI Agents schema (0454)', () => {
       });
     });
 
+    it('asks every active run of the agent to stop when it is deleted by any route, and leaves ended runs alone', async () => {
+      await rolledBack(async (tx) => {
+        const agent = await insertAgent(tx, { userId: ALICE });
+        const states = [
+          'running',
+          'queued',
+          'awaiting_approval',
+          'awaiting_input',
+          'paused',
+          'completed',
+          'cancelled',
+          'ready_for_review',
+        ];
+        for (const [index, state] of states.entries()) {
+          await tx.execute(
+            `insert into public.cloud_agent_runs
+               (user_id, request_id, origin_surface, work_mode, provider, model, agent_id, state)
+             values ($1, $2, 'web', 'chat', 'openai', 'fixture-model', $3, $4)`,
+            [index % 2 === 0 ? ALICE : BOB, `request-stop-${index}`, agent, state],
+          );
+        }
+
+        await tx.execute(`delete from public.user_agents where id = $1`, [agent]);
+
+        const after = await tx.query<{ state: string; stop: boolean; agent_id: string | null }>(
+          `select state, cancellation_requested_at is not null as stop, agent_id
+             from public.cloud_agent_runs where request_id like 'request-stop-%'`,
+        );
+        expect(after.every((run) => run.agent_id === null)).toBe(true);
+        expect(
+          after
+            .filter((run) => run.stop)
+            .map((run) => run.state)
+            .sort(),
+        ).toEqual(['awaiting_approval', 'awaiting_input', 'paused', 'queued', 'running']);
+      });
+    });
+
     it('tombstones agent memory when the person is erased, not only when the agent is deleted', async () => {
       await rolledBack(async (tx) => {
         const agent = await insertAgent(tx, { userId: ALICE });
