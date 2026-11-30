@@ -111,6 +111,7 @@ async function insertMediaAssetRow(
       kind: p.kind,
       provider: p.provider ?? 'unknown',
       surface: p.sourceSurface ?? null,
+      sessionId: p.conversationId ?? null,
     });
   }
   return id;

@@ -1,5 +1,13 @@
 export const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 90_000;
 
+/**
+ * The quiet a stream may keep when the model is reasoning at an effort above
+ * its default and sends nothing until it has finished. It matches the longest
+ * first-token wait the chat route grants (apps/web/lib/deadline-policy.ts) with
+ * a margin, and the route's own stream deadline still bounds the whole call.
+ */
+export const LONG_REASONING_STREAM_IDLE_TIMEOUT_MS = 180_000;
+
 export class StreamIdleTimeoutError extends Error {
   readonly idleMs: number;
   constructor(idleMs: number) {

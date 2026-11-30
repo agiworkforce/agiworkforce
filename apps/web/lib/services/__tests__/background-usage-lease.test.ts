@@ -89,6 +89,55 @@ beforeEach(() => {
   mocks.settle.mockResolvedValue(undefined);
 });
 
+describe('reserveBackgroundUsage attribution', () => {
+  it('settles a completed call against the chat it served, and a failed one too', async () => {
+    const attribution = { workload: 'chat', sessionId: 'conversation-1' } as const;
+    const background = await reserveBackgroundUsage({
+      db: DB as never,
+      userId: 'user-1',
+      organizationId: null,
+      planTier: 'max',
+      idempotencyKey: 'title:conversation-1',
+      requestHash: 'hash-1',
+      provider: 'openai',
+      model: MODEL,
+      estimatedPromptTokens: 300,
+      maxOutputTokens: 40,
+      leaseSeconds: 60,
+      attribution,
+    });
+
+    await background.completed({
+      provider: 'openai',
+      model: MODEL,
+      usage: TITLE_USAGE,
+      record: { type: 'conversation_title' },
+    });
+    await background.failed({ type: 'conversation_title' });
+
+    expect(mocks.finalize).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ outcome: 'completed', attribution }),
+    );
+    expect(mocks.finalize).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ outcome: 'failed', attribution }),
+    );
+  });
+
+  it('leaves the row unattributed when the caller names no chat', async () => {
+    const background = await lease('max');
+    await background.completed({
+      provider: 'openai',
+      model: MODEL,
+      usage: TITLE_USAGE,
+      record: {},
+    });
+
+    expect(mocks.finalize.mock.calls[0]?.[0]).not.toHaveProperty('attribution');
+  });
+});
+
 describe('reserveBackgroundUsage on a paid plan', () => {
   it('asks the shared flagship definition about the model it calls', async () => {
     mocks.flagshipModels.add(MODEL);

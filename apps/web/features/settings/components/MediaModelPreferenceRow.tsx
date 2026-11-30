@@ -9,7 +9,7 @@ import {
   type MediaModelPreferenceOptionsReply,
 } from '@agiworkforce/cloud-contracts';
 import { addCsrfHeaders } from '@/lib/client/csrf';
-import { createRequestAuthority } from '@/lib/identity/request-authority';
+import { withRequestAuthority } from '@/lib/identity/request-authority';
 import { usePreferenceOwner } from '../hooks/use-preference-owner';
 import { SaveStatusLine } from './SaveStatusLine';
 import { SETTINGS_SELECT_CLASS, SettingsPreferenceRow } from './SettingsPreferenceRow';
@@ -62,29 +62,23 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
   const owner = usePreferenceOwner();
   const [state, setState] = useState<RowState>({ kind: 'loading' });
 
-  const send = useCallback(
-    async (path: string, init?: RequestInit): Promise<Response> => {
-      if (!owner) throw new Error('Not signed in');
-      const operation = createRequestAuthority(owner.session, () => owner.isCurrent());
-      try {
-        return await operation.fetch(path, init);
-      } finally {
-        operation.retire();
-      }
-    },
-    [owner],
-  );
-
   const read = useCallback(async (): Promise<Loaded> => {
-    const [preferencesResponse, optionsResponse] = await Promise.all([
-      send(ME_ROUTING_PREFERENCES_PATH, { cache: 'no-store' }),
-      send(ME_MEDIA_MODEL_OPTIONS_PATH, { cache: 'no-store' }),
-    ]);
-    if (!preferencesResponse.ok || !optionsResponse.ok) throw new Error('Unavailable');
-    const preferences = RoutingPreferencesSchema.parse(await preferencesResponse.json());
-    const options = MediaModelPreferenceOptionsReplySchema.parse(await optionsResponse.json());
-    return { saved: preferences[copy.field] ?? null, kind: options[media] };
-  }, [copy.field, media, send]);
+    if (!owner) throw new Error('Not signed in');
+    return withRequestAuthority(
+      owner.session,
+      () => owner.isCurrent(),
+      async (operation) => {
+        const [preferencesResponse, optionsResponse] = await Promise.all([
+          operation.fetch(ME_ROUTING_PREFERENCES_PATH, { cache: 'no-store' }),
+          operation.fetch(ME_MEDIA_MODEL_OPTIONS_PATH, { cache: 'no-store' }),
+        ]);
+        if (!preferencesResponse.ok || !optionsResponse.ok) throw new Error('Unavailable');
+        const preferences = RoutingPreferencesSchema.parse(await preferencesResponse.json());
+        const options = MediaModelPreferenceOptionsReplySchema.parse(await optionsResponse.json());
+        return { saved: preferences[copy.field] ?? null, kind: options[media] };
+      },
+    );
+  }, [copy.field, media, owner]);
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
@@ -115,13 +109,22 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
     try {
       const headers = await addCsrfHeaders({ 'Content-Type': 'application/json' });
       // The preferences route merges, so only this choice travels.
-      const response = await send(ME_ROUTING_PREFERENCES_PATH, {
+      const init: RequestInit = {
         method: 'PUT',
         headers,
         body: JSON.stringify({ [copy.field]: modelId === AUTOMATIC ? null : modelId }),
-      });
-      if (!response.ok) {
-        failure = await errorMessage(response, saveFailed);
+      };
+      if (!owner) throw new Error('Not signed in');
+      const refusal = await withRequestAuthority(
+        owner.session,
+        () => owner.isCurrent(),
+        async (operation) => {
+          const response = await operation.fetch(ME_ROUTING_PREFERENCES_PATH, init);
+          return response.ok ? null : await errorMessage(response, saveFailed);
+        },
+      );
+      if (refusal !== null) {
+        failure = refusal;
         throw new Error('Save refused');
       }
       setState({

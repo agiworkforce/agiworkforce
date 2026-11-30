@@ -184,6 +184,7 @@ async function redirectToLargeChatFile(
     surface: resolveProductAnalyticsSurface(request),
     provider: 'object_storage',
     downloadAllowanceExempt: !spendsAllowance,
+    sessionId: asset.conversationId,
   });
   return NextResponse.redirect(url, {
     status: 302,
@@ -292,6 +293,7 @@ async function handleGetFile(request: NextRequest, context: RouteContext): Promi
       surface: resolveProductAnalyticsSurface(request),
       provider: 'object_storage',
       downloadAllowanceExempt: !spendsAllowance,
+      sessionId: asset.conversationId,
     });
 
     return new NextResponse(streamed.body, {
@@ -333,6 +335,7 @@ async function handleGetFile(request: NextRequest, context: RouteContext): Promi
     surface: resolveProductAnalyticsSurface(request),
     provider: 'object_storage',
     downloadAllowanceExempt: !spendsAllowance,
+    sessionId: asset.conversationId,
   });
   return new NextResponse(body, {
     status: 200,

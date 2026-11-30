@@ -38,7 +38,31 @@ function signalingSocketOrigin(): string {
   return protocol === 'https:' && HOSTNAME_PATTERN.test(hostname) ? ` wss://${host}` : '';
 }
 
-function buildCspWithNonce(nonce: string, frameAncestors: "'none'" | "'self'" = "'none'"): string {
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function isLoopbackHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return LOOPBACK_HOSTNAMES.has(host) || host.endsWith('.localhost');
+}
+
+// Safari applies upgrade-insecure-requests to http://localhost too, so every
+// fetch and form post on a plain-http loopback build is rewritten to a TLS
+// port that does not exist (E2E-75). Only a plain-http loopback request drops
+// the two directives; https, any other host and a missing request keep both.
+function servesPlainHttpOnLoopback(request: NextRequest | undefined): boolean {
+  if (!request) return false;
+  const { protocol, hostname } = request.nextUrl;
+  return protocol === 'http:' && isLoopbackHostname(hostname);
+}
+
+function buildCspWithNonce(
+  nonce: string,
+  frameAncestors: "'none'" | "'self'" = "'none'",
+  request?: NextRequest,
+): string {
+  const transportDirectives = servesPlainHttpOnLoopback(request)
+    ? ''
+    : 'upgrade-insecure-requests; block-all-mixed-content;';
   const sandboxOrigin = process.env['NEXT_PUBLIC_SANDBOX_ORIGIN']?.trim().replace(/\/+$/, '');
   const sandboxFrameSrc = sandboxOrigin ? ` ${sandboxOrigin}` : '';
   const storageUploadOrigins = objectStorageUploadOrigins(resolveObjectStorageConfig())
@@ -65,8 +89,7 @@ function buildCspWithNonce(nonce: string, frameAncestors: "'none'" | "'self'" = 
     form-action 'self';
     base-uri 'self';
     object-src 'none';
-    upgrade-insecure-requests;
-    block-all-mixed-content;
+    ${transportDirectives}
   `
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -77,7 +100,7 @@ function buildCspResponse(request: NextRequest): NextResponse {
   const isPdfPreview =
     request.nextUrl.pathname.startsWith('/api/files/') &&
     request.nextUrl.searchParams.get('preview') === 'pdf';
-  const csp = buildCspWithNonce(nonce, isPdfPreview ? "'self'" : "'none'");
+  const csp = buildCspWithNonce(nonce, isPdfPreview ? "'self'" : "'none'", request);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
@@ -106,7 +129,7 @@ function hasBrowserSessionCookie(request: NextRequest): boolean {
 // this sets below, exactly as `apps/web/app/chat/layout.tsx` already does.
 function buildProductRewriteResponse(request: NextRequest, targetPath: string): NextResponse {
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCspWithNonce(nonce);
+  const csp = buildCspWithNonce(nonce, "'none'", request);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('x-agi-pathname', `${request.nextUrl.pathname}${request.nextUrl.search}`);
@@ -139,7 +162,10 @@ function buildSignedOutRedirect(request: NextRequest): NextResponse {
   const redirectUrl = new URL(signInRoute.path, request.url);
   redirectUrl.searchParams.set(signInRoute.redirectParam, requestedPath);
   const response = NextResponse.redirect(redirectUrl);
-  response.headers.set('Content-Security-Policy', buildCspWithNonce(btoa(crypto.randomUUID())));
+  response.headers.set(
+    'Content-Security-Policy',
+    buildCspWithNonce(btoa(crypto.randomUUID()), "'none'", request),
+  );
   return response;
 }
 
@@ -248,7 +274,10 @@ function apiHostRedirect(request: NextRequest): NextResponse | null {
   );
   if (!target) return null;
   const response = NextResponse.redirect(target, 307);
-  response.headers.set('Content-Security-Policy', buildCspWithNonce(btoa(crypto.randomUUID())));
+  response.headers.set(
+    'Content-Security-Policy',
+    buildCspWithNonce(btoa(crypto.randomUUID()), "'none'", request),
+  );
   return response;
 }
 
@@ -300,7 +329,7 @@ function buildRegionBlockPage(request: NextRequest, place: string): NextResponse
   // This rewrite renders a page. Returning early past buildCspResponse left it
   // as the one page the product serves with no Content-Security-Policy.
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCspWithNonce(nonce);
+  const csp = buildCspWithNonce(nonce, "'none'", request);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);

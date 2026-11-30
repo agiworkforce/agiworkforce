@@ -573,6 +573,29 @@ describe('settleFreeTrialRequest', () => {
     ]);
   });
 
+  it('carries the chat a Free turn served onto its cost row, and leaves a chatless call bare', async () => {
+    const usage = { promptTokens: 100, completionTokens: 20, totalTokens: 120 };
+    const settle = (id: string, overrides: Partial<FreeTrialReservation>) =>
+      settleFreeTrialRequest({
+        reservation: reservation({ requestId: id, ...overrides }),
+        outcome: 'completed',
+        provider: 'anthropic',
+        model: 'turn-model',
+        usage,
+        cost: { tokenMicrousd: 1_234, toolMicrousd: 0 },
+      });
+    storedReservation('request-1', 25_000);
+    storedReservation('request-2', 25_000);
+
+    await settle('request-1', { conversationId: '44444444-4444-4444-8444-444444444444' });
+    await settle('request-2', {});
+
+    expect(recordSettledProviderCost.mock.calls[0]?.[0]).toMatchObject({
+      sessionId: '44444444-4444-4444-8444-444444444444',
+    });
+    expect(recordSettledProviderCost.mock.calls[1]?.[0]).not.toHaveProperty('sessionId');
+  });
+
   it('never charges past what the turn reserved', async () => {
     storedReservation('request-1', 2_000);
 
@@ -952,6 +975,25 @@ describe('releaseExpiredFreeTrialReservations', () => {
     expect(recordSettledProviderCost).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ provider: 'unknown', model: null, userId: 'user-2' }),
+    );
+  });
+
+  it('attributes an absorbed expired reservation to the chat it was held for', async () => {
+    const { db: serviceDb } = sweepDb([
+      {
+        user_id: 'user-1',
+        request_id: 'request-1',
+        reserved_microusd: 4_350,
+        provider: 'openrouter',
+        model: 'free-route-model',
+        conversation_id: '44444444-4444-4444-8444-444444444444',
+      },
+    ]);
+
+    await releaseExpiredFreeTrialReservations(serviceDb, 500);
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: '44444444-4444-4444-8444-444444444444' }),
     );
   });
 

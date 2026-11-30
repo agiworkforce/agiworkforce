@@ -89,6 +89,13 @@ export function hasFirstTokenBudgetLeft(
 
 export interface ProviderDeadlineBounds {
   firstTokenMs?: number | undefined;
+  /**
+   * How long the provider may take to show any sign of life, such as the
+   * response being created, before `firstTokenMs` starts to count. A model that
+   * thinks silently for minutes is alive, but a stream that never opened is not.
+   * Absent or not shorter than `firstTokenMs`, the one deadline covers both.
+   */
+  connectMs?: number | undefined;
   /** The deadlines `firstTokenMs` was granted under; the defaults when absent. */
   firstTokenDeadlines?: FirstTokenDeadlines | undefined;
   streamMs?: number | undefined;
@@ -98,6 +105,8 @@ export interface ProviderDeadlineBounds {
 export interface ArmedProviderDeadlines {
   readonly signal: AbortSignal;
   markFirstToken(): void;
+  /** The provider sent something: end the connect wait and start the first-token wait. */
+  markAlive(): void;
   expiry(): Error | undefined;
   abort(reason?: unknown): void;
   release(): void;
@@ -115,6 +124,7 @@ export function armProviderDeadlines(
   const forwardParentAbort = (): void => controller.abort(parentSignal?.reason);
   let streamTimer: ReturnType<typeof setTimeout> | undefined;
   let firstTokenTimer: ReturnType<typeof setTimeout> | undefined;
+  let alive = false;
   const markFirstToken = (): void => {
     if (firstTokenTimer !== undefined) clearTimeout(firstTokenTimer);
     firstTokenTimer = undefined;
@@ -138,20 +148,34 @@ export function armProviderDeadlines(
     const streamMs = bounds.streamMs;
     streamTimer = setTimeout(() => expire(new ProviderStreamDeadlineError(streamMs)), streamMs);
   }
-  if (
-    bounds.firstTokenMs !== undefined &&
-    (bounds.streamMs === undefined || bounds.firstTokenMs < bounds.streamMs)
-  ) {
-    const firstTokenMs = bounds.firstTokenMs;
+  const armFirstToken = (ms: number): void => {
     firstTokenTimer = setTimeout(
-      () => expire(new ProviderFirstTokenDeadlineError(firstTokenMs, bounds.model)),
-      firstTokenMs,
+      () => expire(new ProviderFirstTokenDeadlineError(ms, bounds.model)),
+      ms,
     );
+  };
+  const firstTokenBounded =
+    bounds.firstTokenMs !== undefined &&
+    (bounds.streamMs === undefined || bounds.firstTokenMs < bounds.streamMs);
+  const connectBounded =
+    firstTokenBounded &&
+    bounds.connectMs !== undefined &&
+    bounds.connectMs < (bounds.firstTokenMs as number);
+  if (firstTokenBounded) {
+    armFirstToken(connectBounded ? (bounds.connectMs as number) : (bounds.firstTokenMs as number));
   }
+  const markAlive = (): void => {
+    if (alive) return;
+    alive = true;
+    if (!connectBounded || firstTokenTimer === undefined) return;
+    clearTimeout(firstTokenTimer);
+    armFirstToken(bounds.firstTokenMs as number);
+  };
 
   return {
     signal: controller.signal,
     markFirstToken,
+    markAlive,
     expiry: () => expired.error,
     abort: (reason?: unknown) => controller.abort(reason),
     release,
@@ -159,13 +183,13 @@ export function armProviderDeadlines(
 }
 
 export function withProviderDeadlines<T>(
-  run: (signal: AbortSignal, markFirstToken: () => void) => Promise<T>,
+  run: (signal: AbortSignal, markFirstToken: () => void, markAlive: () => void) => Promise<T>,
   bounds: ProviderDeadlineBounds,
   parentSignal?: AbortSignal,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const armed = armProviderDeadlines(bounds, parentSignal, reject);
-    run(armed.signal, armed.markFirstToken).then(
+    run(armed.signal, armed.markFirstToken, armed.markAlive).then(
       (value) => {
         armed.release();
         resolve(value);

@@ -756,6 +756,7 @@ export async function generateManagedImage(
         })
       : undefined,
     operation,
+    conversationId,
     preferProvider: provider,
   });
   if (!screened.allowed) {
