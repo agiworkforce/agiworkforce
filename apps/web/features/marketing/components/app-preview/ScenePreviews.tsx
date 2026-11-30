@@ -19,7 +19,6 @@ import {
   FilePlus2,
   FileText,
   Folder,
-  FolderDown,
   Gavel,
   Globe,
   Image as ImageIcon,
@@ -27,6 +26,7 @@ import {
   Mail,
   Maximize2,
   MoreHorizontal,
+  PanelRightOpen,
   PauseCircle,
   Pin,
   Play,
@@ -239,13 +239,16 @@ export const ARTIFACT_SCENE_ACTIONS: readonly { label: string; icon: LucideIcon 
   { label: 'Close artifact viewer', icon: X },
 ];
 
-function SceneArtifactCard({ title, shownInPanel }: { title: string; shownInPanel: boolean }) {
+function SceneArtifactFrame({ page }: { page: ArtifactPage }) {
   return (
-    <span className="agi-scene-card" data-in-panel={shownInPanel ? 'true' : undefined}>
-      <Globe className="agi-scene-icon agi-scene-card-icon" />
-      <span className="agi-scene-card-text">
-        <span className="agi-scene-card-title">{title}</span>
-        <span className="agi-scene-card-sub">Artifact</span>
+    <span className="agi-scene-frame">
+      <span className="agi-scene-frame-bar">
+        <span className="agi-scene-card-title">{page.title}</span>
+        <PanelRightOpen className="agi-scene-icon agi-scene-frame-icon" />
+      </span>
+      <span className="agi-scene-frame-page">
+        <span className="agi-scene-frame-heading">{page.title}</span>
+        <span className="agi-scene-frame-text">{page.body}</span>
       </span>
     </span>
   );
@@ -275,21 +278,11 @@ export function ArtifactScenePreview({
             <p className="agi-app-user">{request}</p>
             <div className="agi-app-reply">
               <p>{reply}</p>
-              <div className="agi-scene-cards" data-grouped={several ? 'true' : undefined}>
+              <div className="agi-scene-cards">
                 {pages.map((page) => (
-                  <SceneArtifactCard
-                    key={page.title}
-                    title={page.title}
-                    shownInPanel={page === open}
-                  />
+                  <SceneArtifactFrame key={page.title} page={page} />
                 ))}
               </div>
-              {several ? (
-                <span className="agi-scene-ghost">
-                  <FolderDown className="agi-scene-icon" />
-                  Download all
-                </span>
-              ) : null}
               <ReplyActions />
             </div>
           </div>
@@ -371,7 +364,7 @@ export function WebProofPreview() {
           <p>{reply}</p>
           <div className="agi-scene-cards">
             <PreviewMarker n={1} block>
-              <SceneArtifactCard title={pages[0].title} shownInPanel={false} />
+              <SceneArtifactFrame page={pages[0]} />
             </PreviewMarker>
           </div>
           <ReplyActions markMore={2} />
