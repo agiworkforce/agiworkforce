@@ -94,8 +94,27 @@ describe('parseExplicitMemoryCommand', () => {
   it('respects an explicit request to retain a runtime reference across chats', () => {
     expect(parseExplicitMemoryCommand('Remember the tab ID 42 for future chats.')).toMatchObject({
       kind: 'remember',
-      subject: 'the tab ID 42 for future chats',
+      subject: 'the tab ID 42',
     });
+  });
+
+  it('stores the fact, not how long to keep it (E2E-93)', () => {
+    for (const [utterance, subject] of [
+      ['Remember this for future chats: my favourite tea is oolong', 'my favourite tea is oolong'],
+      ['Remember that for next time: I take my coffee black', 'I take my coffee black'],
+      ['Please remember for future conversations that I live in Leeds', 'I live in Leeds'],
+      ['Remember, I am vegetarian', 'I am vegetarian'],
+      ['Remember from now on I want metric units', 'I want metric units'],
+      ['Remember my favourite tea is oolong for future chats', 'my favourite tea is oolong'],
+      ['Remember it is my birthday on 3 May', 'it is my birthday on 3 May'],
+      ["Remember it's my partner's birthday on 3 May", "it's my partner's birthday on 3 May"],
+      ['Remember this is my work laptop', 'this is my work laptop'],
+      ['Remember forevermore is my favourite word', 'forevermore is my favourite word'],
+      ['Remember I prefer investing long-term', 'I prefer investing long-term'],
+      ['Remember going forward: answers in metric', 'answers in metric'],
+    ] as const) {
+      expect(parseExplicitMemoryCommand(utterance)).toMatchObject({ kind: 'remember', subject });
+    }
   });
 
   it('reads a remember command out of the phrasings people actually use', () => {

@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { E2B_CHAT_TEMPLATE_ENV, OFFICE_SANDBOX_SKILLS_ENV } from '@/lib/e2b/chat-template';
 
-import { applyImplicitManagedToolIntent, type ChatCompletionRequest } from './request-processor';
+import {
+  applyImplicitManagedToolIntent,
+  codeCanReadLongTextFiles,
+  type ChatCompletionRequest,
+} from './request-processor';
 
 const DECK_PROMPT =
   'Make a five-slide PowerPoint deck introducing a neighborhood composting program.';
@@ -86,5 +90,59 @@ describe('a file-creation turn gets the code sandbox', () => {
     );
     expect(request.office_creation).toBeUndefined();
     expect(request.code_execution).toBeUndefined();
+  });
+});
+
+describe('a text file too long to send whole gets the code sandbox (E2E-65)', () => {
+  const QUESTION = 'Which route had the most late runs?';
+  const streamed = { stream: true } as ChatCompletionRequest;
+  const read = (
+    request: ChatCompletionRequest,
+    planTier: string,
+    surface: 'web' | 'cli' = 'web',
+    prompt = QUESTION,
+  ) => codeCanReadLongTextFiles(request, { surface, planTier, prompt });
+
+  beforeEach(() => {
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('lets code read the file on a paid plan whose sandbox can start', () => {
+    expect(read(streamed, 'pro')).toBe(true);
+  });
+
+  it('keeps the file whole on Free, the developer surfaces, an opt-out, a caller choice and no sandbox', () => {
+    expect(read(streamed, 'free')).toBe(false);
+    expect(read(streamed, 'pro', 'cli')).toBe(false);
+    expect(read(streamed, 'pro', 'web', `${QUESTION} Do not run code.`)).toBe(false);
+    expect(read({ ...streamed, code_execution: false }, 'pro')).toBe(false);
+    vi.stubEnv('AGI_E2B_EXECUTION', '0');
+    expect(read(streamed, 'pro')).toBe(false);
+  });
+
+  it('turns code execution on for a file left to the sandbox, keeping a caller choice', () => {
+    const turn = (overrides: Partial<ChatCompletionRequest> = {}) => {
+      const request = {
+        model: 'catalog-model',
+        stream: true,
+        messages: [{ role: 'user', content: QUESTION }],
+        ...overrides,
+      } as ChatCompletionRequest;
+      applyImplicitManagedToolIntent(request, {
+        prompt: QUESTION,
+        taskType: 'general',
+        planTier: 'pro',
+        surface: 'web',
+        textFileLeftToSandbox: true,
+      });
+      return request;
+    };
+    expect(turn().code_execution).toBe(true);
+    expect(turn({ code_execution: false }).code_execution).toBe(false);
   });
 });

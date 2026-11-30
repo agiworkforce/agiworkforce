@@ -838,3 +838,142 @@ describe('directory skills on the implicit offer path', () => {
     );
   });
 });
+
+describe('a deck asked for without naming a file format (E2E-14)', () => {
+  const PRESENTATION = {
+    ...catalogSkill('presentation-creation', 'Make slides, a deck, pitch or presentation.'),
+    metadata: { requires: { tools: [OFFICE_TOOL_NAME] } },
+  };
+  // Any tool that runs the loop carries the skill index; reading a page is one.
+  const LOOP_TURN = { web_fetch: true } as const;
+
+  beforeEach(() => {
+    mocks.managedSkillCatalog.mockResolvedValue([...CATALOG, PRESENTATION]);
+  });
+
+  it.each([
+    ['deck-plain', 'Make a deck about our Q3 results.'],
+    ['deck-pitch', 'Build a pitch deck for my bakery.'],
+    ['deck-board', 'board update deck for Q3'],
+    ['deck-slides', 'Turn these notes into slides: revenue up 12%, churn down 3%.'],
+  ])('puts create_office_file on the turn, deferred (%s: %j)', async (key, prompt) => {
+    const result = await processRequest(chatRequestFor(key, prompt, LOOP_TURN), auth());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.office_creation).toBeUndefined();
+    expect(toolNames(result.llmRequest.tools)).toEqual(
+      expect.arrayContaining([OFFICE_TOOL_NAME, SKILL_TOOL_NAME]),
+    );
+    expect(skillIndexOf(result.llmRequest.messages)).toContain('- presentation-creation: ');
+    expect(result.officeFileToolDeferred).toBe(true);
+  });
+
+  it('offers the tool outright when the prompt names .pptx', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-pptx', 'Make a pptx of the launch plan.', LOOP_TURN),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.office_creation).toBe(true);
+    expect(toolNames(result.llmRequest.tools)).toContain(OFFICE_TOOL_NAME);
+    expect(result.officeFileToolDeferred).toBeUndefined();
+  });
+
+  it('adds nothing to a turn whose tools do not run the loop', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-no-loop', 'Make a deck about our Q3 results.'),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).not.toContain(OFFICE_TOOL_NAME);
+    expect(result.officeFileToolDeferred).toBeUndefined();
+  });
+
+  it('respects a caller that turned office files off', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-off', 'Make a deck about our Q3 results.', {
+        ...LOOP_TURN,
+        office_creation: false,
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).not.toContain(OFFICE_TOOL_NAME);
+  });
+
+  it('lets a selected deck skill load without the person naming a format', async () => {
+    const result = await processRequest(
+      chatRequestFor('deck-selected', 'board update deck for Q3', {
+        skill_name: 'presentation-creation',
+      }),
+      auth(),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(toolNames(result.llmRequest.tools)).toContain(OFFICE_TOOL_NAME);
+    expect(result.officeFileToolDeferred).toBe(true);
+  });
+});
+
+describe('a text file too long to send whole on a real turn (E2E-65)', () => {
+  type HydrateOptions = {
+    inlineTextBudget?: unknown;
+    onTextLeftToSandbox?: (filename: string) => void;
+  };
+  const optionsOf = () => mocks.hydrate.mock.calls[0]?.[5] as HydrateOptions | undefined;
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('cuts no file on Free, where no sandbox can read the rest', async () => {
+    const result = await processRequest(
+      chatRequestFor('long-file-free', 'Which route had the most late runs?', {
+        model: FREE_CHAT_MODEL,
+      }),
+      auth({ subscription: { ...proSubscription, plan_tier: 'free' } }),
+    );
+
+    expect(mocks.hydrate).toHaveBeenCalled();
+    expect(optionsOf()?.inlineTextBudget).toBeUndefined();
+    if (result.ok) expect(result.chatRequest.code_execution).toBeUndefined();
+  });
+
+  it('lets code read a cut file on a paid turn, or says the file was partly read', async () => {
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+    mocks.hydrate.mockImplementation(
+      async (
+        _messages: unknown,
+        _userId: unknown,
+        _onTruncated: unknown,
+        _max: unknown,
+        _org: unknown,
+        options: HydrateOptions,
+      ) => {
+        options.onTextLeftToSandbox?.('Pasted text.txt');
+        return [];
+      },
+    );
+
+    const result = await processRequest(
+      chatRequestFor('long-file-paid', 'Which route had the most late runs?'),
+      auth(),
+    );
+
+    expect(optionsOf()?.inlineTextBudget).toBeDefined();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.chatRequest.code_execution).toBe(true);
+    const executeOffered = toolNames(result.llmRequest.tools).includes('execute_code');
+    expect(result.truncatedAttachments?.includes('Pasted text.txt')).toBe(!executeOffered);
+  });
+});

@@ -4,6 +4,7 @@ import {
   defaultOversizeAttachmentResolver,
   hydrateChatAttachments,
   MAX_PARALLEL_ATTACHMENT_FETCHES,
+  SANDBOX_INLINE_TEXT_BUDGET,
   type OversizeAttachmentResolver,
 } from './chat-attachment-hydration';
 import {
@@ -1685,5 +1686,137 @@ describe('hydrateChatAttachments, deciding from the recorded size before reading
         reason: 'over_message_budget',
       }),
     ).resolves.toEqual({ kind: 'note', reason: 'over_budget' });
+  });
+});
+
+describe('a text file too long to send whole (E2E-65)', () => {
+  const LOG_LINE = 'route=KF-017 parcel=4412 status=late minutes=37 depot=north\n';
+
+  function attachText(body: string, filename = 'Pasted text.txt') {
+    mocks.getMediaAssetById.mockResolvedValue({
+      id: 'asset-log',
+      userId: 'user-1',
+      organizationId: null,
+      kind: 'file',
+      mimeType: 'text/plain',
+      storagePathname: 'private/pasted.txt',
+      metadata: { filename },
+      byteSize: Buffer.byteLength(body),
+      deletedAt: null,
+    });
+    mocks.readStoredMedia.mockResolvedValue({ data: Buffer.from(body), contentType: 'text/plain' });
+  }
+
+  function decodedText(parts: TestPart[]): string {
+    return parts
+      .map((part) =>
+        part.type === 'text'
+          ? (part.text ?? '')
+          : Buffer.from((part.file?.file_data ?? '').split(',')[1] ?? '', 'base64').toString(
+              'utf8',
+            ),
+      )
+      .join('\n');
+  }
+
+  it('sends the start and the sandbox path, stages the whole file, and reports it', async () => {
+    const body = LOG_LINE.repeat(7_000);
+    attachText(body);
+    const left: string[] = [];
+    const messages = [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Which route had the most late runs?' },
+          { type: 'file', file: { asset_id: 'asset-log' } },
+        ],
+      },
+    ];
+
+    const attachments = await hydrateChatAttachments(
+      messages,
+      'user-1',
+      undefined,
+      PAID_ATTACHMENTS_PER_MESSAGE,
+      null,
+      {
+        inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+        onTextLeftToSandbox: (filename) => left.push(filename),
+      },
+    );
+
+    const sent = decodedText(partsOf(messages[0]));
+    expect(sent.length).toBeLessThan(body.length / 10);
+    expect(sent).toContain('7,000 lines');
+    expect(sent).toContain('/home/user/Pasted_text.txt');
+    expect(sent).toContain('execute_code');
+    expect(sent).toContain(LOG_LINE.trim());
+    expect(left).toEqual(['Pasted text.txt']);
+    expect(attachments).toHaveLength(1);
+    expect(Buffer.from(attachments[0]!.base64, 'base64').toString('utf8')).toBe(body);
+  });
+
+  it('still sends a text file that fits whole', async () => {
+    attachText(LOG_LINE.repeat(50));
+    const left: string[] = [];
+    const messages = [
+      { role: 'user', content: [{ type: 'file', file: { asset_id: 'asset-log' } }] },
+    ];
+
+    await hydrateChatAttachments(
+      messages,
+      'user-1',
+      undefined,
+      PAID_ATTACHMENTS_PER_MESSAGE,
+      null,
+      {
+        inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+        onTextLeftToSandbox: (filename) => left.push(filename),
+      },
+    );
+
+    expect(decodedText(partsOf(messages[0]))).toContain(LOG_LINE.repeat(50));
+    expect(left).toEqual([]);
+  });
+
+  it('sends a long file whole when no sandbox will read the rest', async () => {
+    const body = LOG_LINE.repeat(7_000);
+    attachText(body);
+    const messages = [
+      { role: 'user', content: [{ type: 'file', file: { asset_id: 'asset-log' } }] },
+    ];
+
+    await hydrateChatAttachments(messages, 'user-1', undefined, PAID_ATTACHMENTS_PER_MESSAGE, null);
+
+    expect(decodedText(partsOf(messages[0]))).toContain(body);
+  });
+
+  it('cuts a long file on a history turn too, and counts characters when it has no lines', async () => {
+    const body = 'x'.repeat(200_000);
+    attachText(body, 'one-line.json');
+    const left: string[] = [];
+    const messages = [
+      { role: 'user', content: [{ type: 'file', file: { asset_id: 'asset-log' } }] },
+      { role: 'assistant', content: 'Read it.' },
+      { role: 'user', content: 'How long is it?' },
+    ];
+
+    const attachments = await hydrateChatAttachments(
+      messages,
+      'user-1',
+      undefined,
+      PAID_ATTACHMENTS_PER_MESSAGE,
+      null,
+      {
+        inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+        onTextLeftToSandbox: (filename) => left.push(filename),
+      },
+    );
+
+    const sent = decodedText(partsOf(messages[0]));
+    expect(sent).toContain('its first 14,000 characters');
+    expect(sent.length).toBeLessThan(body.length / 5);
+    expect(left).toEqual(['one-line.json']);
+    expect(attachments).toHaveLength(1);
   });
 });
