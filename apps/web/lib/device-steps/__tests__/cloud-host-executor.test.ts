@@ -122,10 +122,13 @@ describe('a step on the cloud computer', () => {
     );
     expect(result.isError).toBe(false);
     expect(result.screenshot?.base64).toBe(Buffer.from([137, 80, 78, 71]).toString('base64'));
-    expect(run.mock.calls[0]![1]).toMatchObject({ user: 'agent', envs: { DISPLAY: ':0' } });
+    expect(run.mock.calls[0]![1]).toMatchObject({
+      user: 'root',
+      envs: { DISPLAY: ':0', XAUTHORITY: '/root/.Xauthority' },
+    });
   });
 
-  it('clicks and types as the agent user with the text quoted', async () => {
+  it('clicks and types as root on the locked display, never as the agent user, with the text quoted', async () => {
     const { sandbox, run } = fakeSandbox();
     await executeCloudHostStep(
       HOST,
@@ -137,11 +140,11 @@ describe('a step on the cloud computer', () => {
       { qualifiedName: 'device_type', args: { text: "it's $(rm -rf ~)" } },
       deps([AGENT, AGENT], sandbox),
     );
-    expect(run.mock.calls[0]![0]).toBe('xdotool mousemove --sync 5 6 click --repeat 2 1');
+    expect(run.mock.calls[0]![0]).toBe('/usr/bin/xdotool mousemove --sync 5 6 click --repeat 2 1');
     expect(run.mock.calls[1]![0]).toBe(
-      `xdotool type --delay 12 -- ${shellQuote("it's $(rm -rf ~)")}`,
+      `/usr/bin/xdotool type --delay 12 -- ${shellQuote("it's $(rm -rf ~)")}`,
     );
-    expect(run.mock.calls[1]![1]).toMatchObject({ user: 'agent' });
+    expect(run.mock.calls[1]![1]).toMatchObject({ user: 'root' });
   });
 
   it('opens a page in the browser user with the address quoted', async () => {
@@ -153,7 +156,7 @@ describe('a step on the cloud computer', () => {
     );
     expect(result.isError).toBe(false);
     expect(run.mock.calls[0]![0]).toContain(
-      `runuser -u browser -- env DISPLAY=:0 HOME=/home/browser google-chrome --user-data-dir=/home/browser/profile 'https://example.com/'`,
+      `/usr/sbin/runuser -u browser -- /usr/bin/env DISPLAY=:0 HOME=/home/browser XAUTHORITY=/home/browser/.Xauthority /usr/bin/google-chrome --user-data-dir=/home/browser/profile -- 'https://example.com/'`,
     );
   });
 

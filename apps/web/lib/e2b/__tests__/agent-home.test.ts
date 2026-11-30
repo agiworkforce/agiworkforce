@@ -4,6 +4,8 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../gate', () => ({ e2bExecutionEnabled: () => true }));
 vi.mock('../agent-home-control', () => ({ clearAgentHomeControl: vi.fn(async () => undefined) }));
+const lockdown = vi.hoisted(() => vi.fn(async () => ({ ok: true, failed: [] as string[] })));
+vi.mock('../agent-home-lockdown', () => ({ applyAgentHomeLockdown: lockdown }));
 vi.mock('../templates', () => ({
   AGENT_HOME_TEMPLATE_ENV: 'AGI_E2B_AGENT_HOME_TEMPLATE',
   agentHomeComputeShape: async () => ({ vcpuCount: 2, memoryGib: 4 }),
@@ -105,10 +107,7 @@ describe('waking the agent home', () => {
         network: { denyOut: expect.arrayContaining(['10.0.0.0/8', '169.254.0.0/16']) },
       }),
     );
-    expect(run).toHaveBeenCalledWith(
-      '/usr/local/sbin/agi-desktop-up',
-      expect.objectContaining({ user: 'root', envs: { DISPLAY: ':0' } }),
-    );
+    expect(lockdown).toHaveBeenCalledWith(fakeSandbox);
     expect(metering.reserve).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1', planTier: 'max', ttlMs: 30 * 60_000 }),
     );
@@ -131,8 +130,8 @@ describe('waking the agent home', () => {
     expect(desktop.create).not.toHaveBeenCalled();
   });
 
-  it('gives back the reservation and kills a new home whose desktop did not come up', async () => {
-    run.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: 'no display' });
+  it('gives back the reservation and kills a new home whose lockdown did not pass', async () => {
+    lockdown.mockResolvedValueOnce({ ok: false, failed: ['x_refuses_agent'] });
     const woken = await wakeAgentHome(OWNER);
     expect(woken.ok).toBe(false);
     expect(metering.release).toHaveBeenCalledTimes(1);
