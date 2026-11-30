@@ -1,6 +1,9 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { providerLabels } from '@agiworkforce/types';
+
+import { FREE_PROGRAM_PAUSE_PHRASE } from '@/features/admin/lib/operator-actions';
 
 import { createError } from '@/lib/errors';
 import { readLastAuditedChanges, type LastAuditedChange } from '@/lib/server/audit-last-change';
@@ -8,23 +11,12 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { recordAuditEvent } from '@/lib/security-audit';
 
 import { FREE_USAGE_FEATURES, type FreeUsageFeature } from './free-usage-constants';
+import { refusesFreeRequests, type FreeProgramSettings } from './free-program-change';
+
+export type { FreeProgramSettings };
 
 export const FREE_PROGRAM_RESOURCE_ID = 'free_program';
 const FREE_PROGRAM_EVENT = 'admin_policy_changed';
-const PROVIDER_ID = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
-
-/**
- * The Free program fields the console writes. The provisional allowance and
- * what accounts outside the cohort get are spending decisions still open with
- * the owner (free-usage-program.ts), so they are read here and never written.
- */
-export interface FreeProgramSettings {
-  cohortEnabled: boolean;
-  cohortMaxAccounts: number;
-  cohortEndsAt: string;
-  disabledProviders: string[];
-  disabledFeatures: FreeUsageFeature[];
-}
 
 export type FreeProgramKey = keyof FreeProgramSettings;
 
@@ -112,7 +104,7 @@ export function validatePatch(input: Record<string, unknown>): Partial<FreeProgr
     else if (
       key === 'disabledProviders' &&
       Array.isArray(value) &&
-      value.every((item) => typeof item === 'string' && PROVIDER_ID.test(item))
+      value.every((item) => typeof item === 'string' && Object.hasOwn(providerLabels, item))
     )
       patch.disabledProviders = [...new Set(value as string[])].sort();
     else if (
@@ -161,10 +153,14 @@ export async function readFreeProgram(db: DatabaseAdapter = getNeonDb()): Promis
 export async function updateFreeProgram(
   actor: { userId: string; request: Request },
   patch: Partial<FreeProgramSettings>,
+  confirm: string | undefined,
   status: 'set' | 'rolled_back' = 'set',
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<FreeProgramView> {
   const before = toSettings(await readRow(db));
+  if (refusesFreeRequests(before, patch) && confirm?.trim() !== FREE_PROGRAM_PAUSE_PHRASE) {
+    throw createError.validation(`Type "${FREE_PROGRAM_PAUSE_PHRASE}" to confirm.`);
+  }
   const changed = KEYS.filter(
     (key) => patch[key] !== undefined && JSON.stringify(patch[key]) !== JSON.stringify(before[key]),
   );
@@ -195,11 +191,12 @@ export async function updateFreeProgram(
 
 export async function rollBackFreeProgram(
   actor: { userId: string; request: Request },
+  confirm: string | undefined,
   db: DatabaseAdapter = getNeonDb(),
 ): Promise<FreeProgramView> {
   const current = await readFreeProgram(db);
   if (!current.rollback) {
     throw createError.validation('The Free program has no recorded earlier value to roll back to.');
   }
-  return updateFreeProgram(actor, current.rollback, 'rolled_back', db);
+  return updateFreeProgram(actor, current.rollback, confirm, 'rolled_back', db);
 }

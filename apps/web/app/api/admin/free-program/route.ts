@@ -24,9 +24,10 @@ const ChangeSchema = z.discriminatedUnion('action', [
     .object({
       action: z.literal('set'),
       settings: z.record(z.string(), z.unknown()),
+      confirm: z.string().max(200).optional(),
     })
     .strict(),
-  z.object({ action: z.literal('rollback') }).strict(),
+  z.object({ action: z.literal('rollback'), confirm: z.string().max(200).optional() }).strict(),
 ]);
 
 async function handleRead(request: NextRequest): Promise<NextResponse> {
@@ -50,8 +51,8 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
   const actor = { userId, request };
   const program =
     parsed.data.action === 'set'
-      ? await updateFreeProgram(actor, validatePatch(parsed.data.settings))
-      : await rollBackFreeProgram(actor);
+      ? await updateFreeProgram(actor, validatePatch(parsed.data.settings), parsed.data.confirm)
+      : await rollBackFreeProgram(actor, parsed.data.confirm);
   return NextResponse.json({ program }, { headers: NO_STORE });
 }
 

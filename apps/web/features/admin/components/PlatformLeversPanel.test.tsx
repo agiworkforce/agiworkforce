@@ -17,8 +17,14 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => ({
 }));
 
 const http = vi.hoisted(() => ({ requestJson: vi.fn() }));
-vi.mock('@/shared/utils/request-json', () => http);
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: vi.fn(async (h: unknown) => h) }));
+vi.mock('@/shared/utils/request-json', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...http,
+}));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  addCsrfHeaders: vi.fn(async (h: unknown) => h),
+}));
 
 import PlatformLeversPanel from './PlatformLeversPanel';
 

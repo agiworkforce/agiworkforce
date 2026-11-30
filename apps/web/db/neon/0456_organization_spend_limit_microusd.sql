@@ -13,7 +13,10 @@
 -- Shape  : the expand step. organization_spend_limits gains
 --          monthly_cap_microusd, backfilled exactly (cents * 10,000);
 --          monthly_cap_cents becomes nullable so a cap written in microUSD
---          leaves it empty, and a row must carry one of the two.
+--          leaves it empty, and a row must carry one of the two. A trigger
+--          copies a cents value an older release writes into the microUSD
+--          column, so a cap edited from that release is not shadowed by the
+--          stale microUSD value while both releases run.
 --          organization_spend_ceiling_microusd (0436) is redefined to read
 --          the microUSD cap, falling back to cents for a row a release that
 --          predates this one wrote; nothing else in it changes. Dropping
@@ -47,6 +50,27 @@ alter table public.organization_spend_limits
 alter table public.organization_spend_limits
   add constraint organization_spend_limits_cap_present
     check (monthly_cap_microusd is not null or monthly_cap_cents is not null);
+
+create or replace function public.organization_spend_limits_sync_cap()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.monthly_cap_cents is not null
+     and (tg_op = 'INSERT' or new.monthly_cap_cents is distinct from old.monthly_cap_cents) then
+    new.monthly_cap_microusd := new.monthly_cap_cents::bigint * 10000;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.organization_spend_limits_sync_cap() from public;
+
+drop trigger if exists organization_spend_limits_sync_cap on public.organization_spend_limits;
+create trigger organization_spend_limits_sync_cap
+  before insert or update on public.organization_spend_limits
+  for each row execute function public.organization_spend_limits_sync_cap();
 
 comment on column public.organization_spend_limits.monthly_cap_microusd is
   'Calendar-month ceiling in microUSD, the ledger''s unit, so a cap of any whole number of credits is kept exactly. Read before monthly_cap_cents, which only a release older than 0456 writes. Enforcement is eventual, not exact: the decision is cached briefly, so a workspace can overshoot by roughly one cache window of spend.';

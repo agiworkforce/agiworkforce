@@ -24,3 +24,6 @@ export function killSwitchConfirmation(subject: string): string {
 export function restrictionLiftConfirmation(kind: string, id: string): string {
   return `lift ${kind} ${id}`;
 }
+
+/** The phrase an operator types for a Free program change that refuses Free requests. */
+export const FREE_PROGRAM_PAUSE_PHRASE = 'pause free usage';

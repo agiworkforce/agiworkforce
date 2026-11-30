@@ -73,7 +73,10 @@ const audits = vi.hoisted(() => ({
   readLastAuditedChanges: vi.fn(async (..._args: unknown[]) => new Map()),
   readRecentAuditedChanges: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
 }));
-vi.mock('@/lib/server/audit-last-change', () => audits);
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...audits,
+}));
 
 import { createError } from '@/lib/errors';
 import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';

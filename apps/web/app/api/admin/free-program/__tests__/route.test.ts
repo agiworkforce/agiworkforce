@@ -2,11 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  withRateLimit: vi.fn(async () => null),
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
 
 const mocks = vi.hoisted(() => ({
   requirePlatformAdmin: vi.fn(),
@@ -16,22 +23,28 @@ const mocks = vi.hoisted(() => ({
   lastChanges: vi.fn(async (..._args: unknown[]) => new Map()),
 }));
 
-vi.mock('@/lib/auth-guards', () => ({
+vi.mock('@/lib/auth-guards', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   requirePlatformAdmin: (...args: unknown[]) => mocks.requirePlatformAdmin(...args),
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   recordAuditEvent: (...args: unknown[]) => mocks.recordAuditEvent(...args),
   logRateLimitExceeded: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
 }));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   getNeonDb: () => ({ query: mocks.query, execute: mocks.execute }),
 }));
-vi.mock('@/lib/server/audit-last-change', () => ({
+vi.mock('@/lib/server/audit-last-change', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   readLastAuditedChanges: (...args: unknown[]) => mocks.lastChanges(...args),
 }));
 
 import { createError } from '@/lib/errors';
+import { providerLabels } from '@agiworkforce/types';
+import { FREE_PROGRAM_PAUSE_PHRASE } from '@/features/admin/lib/operator-actions';
 import { GET, POST } from '../route';
 
 const ROW = {
@@ -66,8 +79,46 @@ describe('Free program admin route', () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
-  it('closes the cohort and audits the old and the new value', async () => {
+  it('refuses to pause the cohort without the typed phrase, and writes nothing', async () => {
     const response = await POST(post({ action: 'set', settings: { cohortEnabled: false } }));
+    expect(response.status).toBe(400);
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it('refuses to switch a provider off for Free without the typed phrase', async () => {
+    const response = await POST(
+      post({ action: 'set', settings: { disabledProviders: [Object.keys(providerLabels)[0]] } }),
+    );
+    expect(response.status).toBe(400);
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it('refuses a provider id the catalog does not know, since it would pause nothing', async () => {
+    const response = await POST(
+      post({
+        action: 'set',
+        settings: { disabledProviders: ['not-a-provider'] },
+        confirm: FREE_PROGRAM_PAUSE_PHRASE,
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it('changes the cohort size without a phrase, since that only stops new enrolments', async () => {
+    const response = await POST(post({ action: 'set', settings: { cohortMaxAccounts: 30 } }));
+    expect(response.status).toBe(200);
+    expect(mocks.execute.mock.calls[0]?.[1]).toEqual([30]);
+  });
+
+  it('pauses the cohort behind the phrase and audits the old and the new value', async () => {
+    const response = await POST(
+      post({
+        action: 'set',
+        settings: { cohortEnabled: false },
+        confirm: FREE_PROGRAM_PAUSE_PHRASE,
+      }),
+    );
 
     expect(response.status).toBe(200);
     const [sql, params] = mocks.execute.mock.calls[0] ?? [];

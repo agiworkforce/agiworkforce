@@ -167,13 +167,16 @@ The read path this needs, and why it is not built yet:
   catalog (checked 2026-11-30 by family name and by `apiModelIdPattern`). A promote or rollback
   that may only name a compiled member therefore has nothing to choose. Either the catalog keeps
   the previous generation of a family compiled, or this control is dropped.
-- **Blocked on the store shape (owner decision).** Flag variants cannot hold a model key (dots)
-  and flag keys cannot hold a family slot (`/`); plan limits are numbers. Storing either in
-  `feature_flag_definitions` means encoding around its own validation, and a separate table is a
-  second owner of runtime configuration, which this plan rejected. The owner picks one, and for
-  plan limits whether an override may only lower a limit (the compiled value as ceiling) or may
-  also raise one, which spends money; then the enforced and displayed limits must agree across
-  surfaces (`audit/ledger/feature-surface-map.json`).
+- **Family store shape (owner decision).** Flag variants cannot hold a model key (dots) and flag
+  keys cannot hold a family slot (`/`), so a family override in `feature_flag_definitions` needs
+  an encoding around its own validation; a separate table is a second owner of runtime
+  configuration, which this plan rejected.
+- **Plan limits: not built, the work outgrew this phase.** A whole-number limit fits a flag
+  variant, so the store is not the obstacle. Open: whether an override may only lower a limit
+  (the compiled value as ceiling) or may also raise one, which spends money; whether a change
+  reaches the current usage period or only the next, which depends on where each period's
+  allowance is materialised; and keeping the enforced and displayed limits the same on every
+  surface (`audit/ledger/feature-surface-map.json`).
 
 ## Status
 
@@ -188,27 +191,36 @@ Phase 2, committed and seen working on the local build against the local databas
 - The KPI row on Today: accounts, active accounts, paid plans by plan, the upgrade waitlist,
   revenue and margin, provider cost and credits used, tool error rate and queued jobs. Each
   number is a value, "nothing to measure" or "could not be read"; accounts, active accounts, paid
-  plans, the waitlist, provider cost and the tool population matched a direct SQL query.
+  plans, the waitlist, provider cost, credits used, the tool calls and failures and the 7 and 30
+  day breakdowns matched a direct SQL query over seeded rows that separate in-window from
+  out-of-window, a null account and a repeated account. Revenue and queued jobs were not
+  checked against an independent query.
 - Controls: platform levers (with the env pin, last change and rollback; the purge behind its
   phrase), kill switches (behind the phrase naming the subject, with last change and rollback of
   a recent change), mandatory restrictions (lift behind its phrase), stale flag clean-up, data
   region completion, release note announcements and the Free program (cohort, size, end,
-  disabled providers and features; the provisional allowance and outside-cohort mode stay
-  unwritten, pending the owner). Operated end to end: the purge lever, the support agent lever,
+  disabled providers and features; a change that refuses Free requests, such as pausing the
+  cohort for every member, needs a typed phrase; the provisional allowance and outside-cohort
+  mode stay unwritten, pending the owner). Operated end to end: the purge lever, the support agent lever,
   a capability kill switch and the Free program cohort size, each with its audit row, its
   last-changed line and a working rollback; checkout pinned by `STRIPE_CHECKOUT_ENABLED=false`
   shows the pin and the server refuses with 409.
 - Platform levers are written only through their own route: the generic flag writes and the
-  stale clean-up refuse them.
-- The workspace spend limit carries micro-dollars (migration 0456, the expand step; dropping
-  `monthly_cap_cents` is a later contract migration).
+  stale clean-up refuse them, and client flag evaluation does not expose them.
+- The workspace spend limit carries micro-dollars (migration 0456, the expand step, with a
+  trigger that copies a cents write from an older release; dropping `monthly_cap_cents` is a
+  later contract migration). The spend alert log (0194) still records its snapshot in cents.
 
 Not built in phase 2:
 
 - Model family promote and rollback and plan limit overrides: blocked on the two owner decisions
   above.
-- `AGI_MANAGED_COMPUTE_PRIVATE_BETA`, `MOBILE_IAP_ENABLED` and `AGI_SUPPORT_LIVE_HANDOFF_ENABLED`
-  as runtime levers: their readers are synchronous; they need the same snapshot read path.
+- `AGI_MANAGED_COMPUTE_PRIVATE_BETA` and `MOBILE_IAP_ENABLED` as runtime levers: their readers
+  are synchronous and need the snapshot read path above. `AGI_SUPPORT_LIVE_HANDOFF_ENABLED` is
+  read on async paths (`presence-service.ts`, the presence route), so it can be a fourth platform
+  lever with no new read path; not built yet (seven test files assume the env switch).
+- The kill switch was seen in the flag store, the audit trail and the console; a user request
+  refused by it was not exercised in the browser.
 - Tighten-only security levers. `ACCOUNT_STATUS_FAIL_OPEN` is read only after the account-status
   database read failed, when the store is unreachable too, so a stored tightening cannot be read
   at the moment it matters; bot protection is partly a `NEXT_PUBLIC_*` value fixed at build; the
