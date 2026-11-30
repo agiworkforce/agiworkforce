@@ -74,7 +74,7 @@ import {
 } from './research-planning';
 import { logger } from '@/lib/logger';
 import { classifyError } from '@agiworkforce/provider-runtime';
-import { publisherFromTitle, rankSources } from '@agiworkforce/search';
+import { asksForSourceList, publisherFromTitle, rankSources } from '@agiworkforce/search';
 import { buildToolLoopStream, type ToolLoopStepSink } from './tool-loop-anthropic';
 import type { ToolLoopFailoverPlan, ToolLoopSteerMessage } from './tool-loop';
 import {
@@ -1577,6 +1577,17 @@ const REPORT_ONLY_DIRECTIVE =
   ' begin with the report itself, and write nothing about how you are writing it,' +
   ' such as sources you could not match to claims or steps you will not take.';
 
+// The app lists the numbered sources beside the report, so by default the
+// report repeats none; a person who asked for the list in the text gets it.
+const SOURCE_LIST_SHOWN_BY_APP_DIRECTIVE =
+  ' Do not end with a Sources or References list and never paste a raw URL into the report:' +
+  ' the app renders the numbered sources beside the report from the numbers you cite.';
+
+const SOURCE_LIST_ASKED_DIRECTIVE =
+  ' The person asked for the sources to be listed in the report: end it with a Sources list,' +
+  ' one line per cited source in number order, each with its title and its full URL from the' +
+  ' list below, and no source the report does not cite.';
+
 const ATTACHED_FILES_IN_PART_DIRECTIVE =
   " Not all of the attached files' text is included above, so say in the report that it is based on part of the attached files.";
 
@@ -1586,6 +1597,7 @@ function synthesisDirective(
   droppedSteps: readonly ResearchStep[] = [],
   deliverable: ResearchDeliverableSpec = DEFAULT_RESEARCH_DELIVERABLE,
   attachedFilesSentInPart = false,
+  sourceListAsked = false,
 ): string {
   const sourceList =
     sources.size > 0 ? `\n\nSources gathered (cite as [n]):\n${sources.toPromptList()}` : '';
@@ -1607,8 +1619,7 @@ function synthesisDirective(
     DELIVERABLE_FORMAT_DIRECTIVE[deliverable.format] +
     CHART_DIRECTIVE +
     ' Inline-cite every factual claim with a bracketed number, e.g. [1], matching the numbered source list below when present.' +
-    ' Do not end with a Sources or References list and never paste a raw URL into the report:' +
-    ' the app renders the numbered sources beside the report from the numbers you cite.' +
+    (sourceListAsked ? SOURCE_LIST_ASKED_DIRECTIVE : SOURCE_LIST_SHOWN_BY_APP_DIRECTIVE) +
     ' Do not include the markers or your raw notes in the report.' +
     REPORT_ONLY_DIRECTIVE +
     (attachedFilesSentInPart ? ATTACHED_FILES_IN_PART_DIRECTIVE : '') +
@@ -2312,6 +2323,8 @@ export async function* runResearchLoop(
   const messages: ProcessedRequest['llmRequest']['messages'] = resume
     ? resume.messages.map((message) => ({ ...message }))
     : [...baseRequest.messages];
+  const researchQuestion = extractUserQuery(processed.llmRequest.messages);
+  const sourceListAsked = asksForSourceList(researchQuestion);
   /**
    * Some providers number tool calls per stream, so a later step can reuse an
    * id an earlier step already gave to a different call. Clients and the next
@@ -2896,6 +2909,7 @@ export async function* runResearchLoop(
             }
             const outcome = await executeWebSearch(call.args, {
               domainPolicy,
+              userMessage: researchQuestion,
               ...toolCallSignalOption(),
             });
             await settlePerplexitySearchCall({
@@ -3737,6 +3751,7 @@ export async function* runResearchLoop(
             plan.filter((step) => step.status === 'dropped'),
             deliverable,
             attachedFilesSentInPart(synthesisMessages),
+            sourceListAsked,
           ),
       });
       if (yield* flushCancellationIfRequested()) return;

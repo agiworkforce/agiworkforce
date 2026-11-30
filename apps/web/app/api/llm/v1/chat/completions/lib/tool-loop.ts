@@ -401,6 +401,7 @@ import {
   WEB_SEARCH_MAX_RESULTS,
   WEB_SEARCH_TOOL,
   webSearchResultsToFetchedSources,
+  type WebSearchCallBudget,
   isRoutingRedirectUrl,
   resolveRoutingRedirectUrls,
   isBareDomainTitle,
@@ -1677,14 +1678,14 @@ export function toolResultEvent(
  */
 export function rankWebSearchResults<
   T extends { url: string; title?: string; snippet?: string; date?: string },
->(results: readonly T[], queryText: string): T[] {
+>(results: readonly T[], queryText: string, queryLanguage?: string): T[] {
   return rankSources(
     results.map((result) => ({
       ...result,
       ...(result.date ? { publishedDate: result.date } : {}),
       ...(publisherFromTitle(result.title) ? { publisher: publisherFromTitle(result.title) } : {}),
     })),
-    { queryText },
+    { queryText, ...(queryLanguage ? { queryLanguage } : {}) },
   ).map((ranked) => results[ranked.originalIndex] as T);
 }
 
@@ -2697,6 +2698,8 @@ async function runMcpTool(
     usageAttribution?: UsageAttribution;
     webSearchMaxResults?: number;
     webSearchDefaultResults?: number;
+    /** Where this search call sits in the turn's allowance. */
+    webSearchCall?: WebSearchCallBudget;
     webSearchRequired?: boolean;
     webSearchDomainPolicy?: ResearchDomainPolicy | null;
     surface?: string | null;
@@ -3265,6 +3268,9 @@ async function runMcpTool(
         ? { defaultResults: executionContext.webSearchDefaultResults }
         : {}),
       domainPolicy: executionContext?.webSearchDomainPolicy ?? null,
+      ...(executionContext?.latestUserMessage !== undefined
+        ? { userMessage: executionContext.latestUserMessage }
+        : {}),
       ...(executionContext?.signal ? { signal: executionContext.signal } : {}),
     });
     executionContext?.onWebSearchSpend?.({
@@ -3280,11 +3286,16 @@ async function runMcpTool(
           results: rankWebSearchResults(
             await enrichWebSearchResultTitles(outcome.results),
             outcome.query,
+            outcome.language,
           ),
         }
       : outcome;
     return {
-      content: formatWebSearchResultForModel(enrichedAfterCap, executionContext?.sourcePositionFor),
+      content: formatWebSearchResultForModel(
+        enrichedAfterCap,
+        executionContext?.sourcePositionFor,
+        executionContext?.webSearchCall,
+      ),
       isError: !enrichedAfterCap.ok,
       sources: webSearchResultsToFetchedSources(enrichedAfterCap),
       ...(enrichedAfterCap.ok && enrichedAfterCap.results.length === 0
@@ -6525,6 +6536,9 @@ export async function* runToolLoop(
               webSearchMaxResults: processed.freeTrial ? WEB_SEARCH_FREE_MAX_RESULTS : undefined,
               ...(processed.webAllowance
                 ? { webSearchDefaultResults: processed.webAllowance.resultsPerSearch }
+                : {}),
+              ...(isWebSearchTool(tc.qualifiedName)
+                ? { webSearchCall: { used: searchCallOrdinal, limit: webSearchCallBudget } }
                 : {}),
               webSearchDomainPolicy: processed.webSearchDomainPolicy ?? null,
               surface: processed.chatSurface,

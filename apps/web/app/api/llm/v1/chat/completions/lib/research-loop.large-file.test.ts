@@ -417,6 +417,29 @@ describe('research report directive', () => {
     expect(synthesisDirectiveSent()).toContain(IN_PART_PHRASE);
   });
 
+  it('ends the report with the source list when the person asked for one', async () => {
+    const asked: SentMessage = {
+      role: 'user',
+      content: `${QUESTION} List every source with its URL at the end.`,
+    };
+    await drain(
+      runResearchLoop(makeProcessed(undefined, asked), BILLING, {
+        maxIterations: 5,
+        maxSearches: 12,
+      }),
+    );
+
+    const directive = synthesisDirectiveSent();
+    expect(directive).toContain('The person asked for the sources to be listed');
+    expect(directive).not.toContain('Do not end with a Sources or References list');
+  });
+
+  it('keeps the source list out of the report when nobody asked for it', async () => {
+    await drain(runResearchLoop(makeProcessed(), BILLING, { maxIterations: 5, maxSearches: 12 }));
+
+    expect(synthesisDirectiveSent()).toContain('Do not end with a Sources or References list');
+  });
+
   it('does not ask for that when the whole file was sent', async () => {
     const turnLedger = ledger();
     await drain(

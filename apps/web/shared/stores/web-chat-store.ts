@@ -361,6 +361,12 @@ export interface MessageMetadata {
    * they never asked for.
    */
   webSearchAskedInText?: boolean;
+  /**
+   * True when the user asked for the sources to be listed in the answer itself,
+   * stamped at send time, so the renderer keeps that list instead of dropping it
+   * as a copy of the one drawn under the answer.
+   */
+  sourceListAskedInText?: boolean;
   /** Safe replay metadata used to regenerate a turn without storing raw skill bodies. */
   sendReplay?: SendReplayMetadata;
   /**

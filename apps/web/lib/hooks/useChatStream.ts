@@ -46,6 +46,7 @@ import { parseInteractiveCardDelta } from '@agiworkforce/cloud-contracts';
 import { accountSecurityVerifyPageHref } from '@agiworkforce/cloud-contracts/account-security';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import { webSearchAskedInText } from '@/lib/web-search/asked-in-text';
+import { asksForSourceList } from '@agiworkforce/search';
 import { useSession } from '@/lib/identity/client';
 import {
   useSessionSnapshot,
@@ -1921,6 +1922,7 @@ function beginEmptyTurnRetry(
       metadata: {
         ...(currentMetadata?.webSearchRequested ? { webSearchRequested: true } : {}),
         ...(currentMetadata?.webSearchAskedInText ? { webSearchAskedInText: true } : {}),
+        ...(currentMetadata?.sourceListAskedInText ? { sourceListAskedInText: true } : {}),
         agentActivity: startAgentActivityLocally({
           sessionId: conversationId,
           turnId: assistantMessageId,
@@ -2252,6 +2254,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   // and would otherwise drop it on the final persist.
   const webSearchRequestedForTurn = liveMessageMetadata?.webSearchRequested === true;
   const webSearchAskedInTextForTurn = liveMessageMetadata?.webSearchAskedInText === true;
+  const sourceListAskedInTextForTurn = liveMessageMetadata?.sourceListAskedInText === true;
   const interactiveCardsResumed = seedMetadata?.interactiveCardsResumed;
   let currentSearchResults: MessageMetadata['searchResults'] = seedMetadata?.searchResults;
   const citationsInModelMarkerOrder: NonNullable<MessageMetadata['citations']> = [
@@ -2957,6 +2960,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
     if (webSearchAskedInTextForTurn) {
       metadata.webSearchAskedInText = true;
+    }
+    if (sourceListAskedInTextForTurn) {
+      metadata.sourceListAskedInText = true;
     }
     if (currentCodeExecutionResult) {
       metadata.codeExecutionResult = currentCodeExecutionResult;
@@ -4811,6 +4817,7 @@ export function useChatStream(
           artifactDerivation: EXPLICIT_ARTIFACT_DERIVATION_POLICY,
           ...(options.webSearch ? { webSearchRequested: true } : {}),
           ...(webSearchAskedInText(content) ? { webSearchAskedInText: true } : {}),
+          ...(asksForSourceList(content) ? { sourceListAskedInText: true } : {}),
           agentActivity: startAgentActivityLocally({
             sessionId: conversationId,
             turnId: assistantMessageId,
