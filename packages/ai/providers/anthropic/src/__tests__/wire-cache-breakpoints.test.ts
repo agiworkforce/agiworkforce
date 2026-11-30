@@ -3,7 +3,11 @@ import type { ChatRequest, StreamChunk } from '@agiworkforce/types';
 
 import { createAnthropicAdapter } from '../index';
 import { translateChatRequest } from '../translate';
-import { ANTHROPIC_DEFAULT_MODEL_ID } from './model-fixtures';
+import {
+  ANTHROPIC_DEFAULT_MODEL_ID,
+  ANTHROPIC_ZERO_RETENTION_CACHEABLE_MODEL_ID,
+  ANTHROPIC_ZERO_RETENTION_UNCACHEABLE_MODEL_ID,
+} from './model-fixtures';
 
 const TOOL = { name: 'web_search', description: 'search', inputSchema: { type: 'object' } };
 
@@ -120,11 +124,27 @@ describe('Anthropic cache breakpoints on the finished wire payload', () => {
   });
 
   it('sends no marker at all on a zero-retention turn, the payload policy included', async () => {
-    const { bodies } = await sentBodies(conversation({ zeroDataRetentionOnly: true }), [
-      okResponse,
-    ]);
+    const { bodies } = await sentBodies(
+      conversation({
+        model: ANTHROPIC_ZERO_RETENTION_UNCACHEABLE_MODEL_ID,
+        zeroDataRetentionOnly: true,
+      }),
+      [okResponse],
+    );
 
     expect(cacheControls(bodies[0]!)).toEqual([]);
+  });
+
+  it('still caches a zero-retention turn on a model the catalog flags as eligible', async () => {
+    const { bodies } = await sentBodies(
+      conversation({
+        model: ANTHROPIC_ZERO_RETENTION_CACHEABLE_MODEL_ID,
+        zeroDataRetentionOnly: true,
+      }),
+      [okResponse],
+    );
+
+    expect(cacheControls(bodies[0]!).length).toBeGreaterThan(0);
   });
 
   it('sends no marker for a request nothing will repeat', async () => {

@@ -35,3 +35,21 @@ if (!disabledThinkingCeilingModel) {
 }
 
 export const ANTHROPIC_DISABLED_THINKING_CEILING_MODEL_ID = disabledThinkingCeilingModel.id;
+
+function zeroRetentionCaching(model: object): boolean {
+  return 'zeroRetentionPromptCache' in model && model.zeroRetentionPromptCache === true;
+}
+
+// Anthropic documents prompt caching on its own API as eligible under zero data retention except
+// for its Covered Models; the catalog flags each row, so the fixtures take one of each kind.
+const zeroRetentionCacheableModel = getModelsForProvider('anthropic').find(zeroRetentionCaching);
+const zeroRetentionUncacheableModel = getModelsForProvider('anthropic').find(
+  (model) => !zeroRetentionCaching(model),
+);
+
+if (!zeroRetentionCacheableModel || !zeroRetentionUncacheableModel) {
+  throw new Error('The catalog must hold Anthropic models of both zero-retention caching kinds');
+}
+
+export const ANTHROPIC_ZERO_RETENTION_CACHEABLE_MODEL_ID = zeroRetentionCacheableModel.id;
+export const ANTHROPIC_ZERO_RETENTION_UNCACHEABLE_MODEL_ID = zeroRetentionUncacheableModel.id;
