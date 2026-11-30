@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  hasKey: vi.fn(),
-  allowed: vi.fn(),
+  admit: vi.fn(),
   slotModel: vi.fn(),
   metadata: vi.fn(),
   recordCost: vi.fn(),
@@ -19,10 +18,9 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   buildServerProviderAdapter: () => {
     throw new Error('tests inject the adapter');
   },
-  hasServerProviderKey: (...args: unknown[]) => mocks.hasKey(...args),
 }));
-vi.mock('@/lib/server/side-call-training-policy', () => ({
-  sideCallProviderAllowed: (...args: unknown[]) => mocks.allowed(...args),
+vi.mock('@/lib/server/managed-cloud-routing/admission', () => ({
+  admitManagedCloudRoute: (...args: unknown[]) => mocks.admit(...args),
 }));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   recordSettledProviderCost: (...args: unknown[]) => mocks.recordCost(...args),
@@ -71,6 +69,20 @@ const SLOT_MODELS: Record<string, { id: string; provider: string }> = {
   vision_fast: { id: 'fast-vision', provider: 'gamma' },
 };
 
+function admitted(slot: keyof typeof SLOT_MODELS) {
+  const model = SLOT_MODELS[slot]!;
+  return {
+    status: 'admitted',
+    route: {
+      routeId: `${model.provider}/${model.id}`,
+      modelKey: model.id,
+      provider: model.provider,
+      providerModelId: `${model.id}-api`,
+    },
+    dispatchProvider: model.provider,
+  };
+}
+
 function streamOf(...chunks: unknown[]) {
   return vi.fn(async function* (_request: unknown, _signal?: AbortSignal) {
     for (const chunk of chunks) yield chunk;
@@ -87,6 +99,7 @@ function screen(
     stream,
     result: screenImageRequest({
       userId: 'user-1',
+      organizationId: 'org-1',
       db: null,
       prompt: 'a red fox reading a book',
       operation: 'generate',
@@ -98,8 +111,7 @@ function screen(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.hasKey.mockReturnValue(true);
-  mocks.allowed.mockResolvedValue(true);
+  mocks.admit.mockResolvedValue(admitted('general_fast'));
   mocks.slotModel.mockImplementation((slot: string) => SLOT_MODELS[slot]!.id);
   mocks.metadata.mockImplementation((id: string) => {
     const entry = Object.values(SLOT_MODELS).find((model) => model.id === id);
@@ -192,34 +204,55 @@ describe('screenImageRequest', () => {
     expect(request.messages[0]!.content.some((part) => part.type === 'image')).toBe(true);
   });
 
-  it('prefers a classifier on the image provider so the prompt goes nowhere new', async () => {
+  it('admits the classifier as a utility call under the workspace rules and dispatches on the admitted route', async () => {
+    const { result, adapterFor, stream } = screen({ conversationId: 'conversation-1' });
+    await result;
+    expect(mocks.admit).toHaveBeenCalledWith({
+      kind: 'utility',
+      account: {
+        db: null,
+        userId: 'user-1',
+        organizationId: 'org-1',
+        conversationId: 'conversation-1',
+      },
+      need: {},
+    });
+    expect(adapterFor).toHaveBeenCalledWith('alpha');
+    expect(stream.mock.calls[0]![0]).toMatchObject({ model: 'fast-text-api' });
+  });
+
+  it('asks for a classifier that reads images when an edit carries one', async () => {
+    await screen({
+      operation: 'edit',
+      images: [{ bytes: new Uint8Array([1]), mimeType: 'image/png' }],
+    }).result;
+    expect(mocks.admit.mock.calls[0]![0]).toMatchObject({
+      need: { requiredCapabilities: ['imageInput'] },
+    });
+  });
+
+  it('prefers the classifier slot on the image provider, as a preference only', async () => {
+    mocks.admit.mockResolvedValue(admitted('vision_fast'));
     const { result, adapterFor } = screen({ preferProvider: 'gamma' });
     await result;
+    expect(mocks.admit.mock.calls[0]![0]).toMatchObject({
+      need: { preferSlots: ['vision_fast'] },
+    });
     expect(adapterFor).toHaveBeenCalledWith('gamma');
   });
 
-  it('skips a classifier provider the user may not send side calls to', async () => {
-    mocks.allowed.mockImplementation(async (_db, _user, provider: string) => provider === 'beta');
-    const { result, adapterFor } = screen({});
-    await result;
-    expect(adapterFor).toHaveBeenCalledWith('beta');
-  });
-
   describe('fails closed', () => {
-    it('when no classifier provider is configured', async () => {
-      mocks.hasKey.mockReturnValue(false);
-      const { result, adapterFor } = screen({});
-      expect(await result).toEqual({
-        allowed: false,
-        reason: 'unavailable',
-        refusal: IMAGE_SAFETY_CHECK_UNAVAILABLE,
-      });
-      expect(adapterFor).not.toHaveBeenCalled();
-    });
-
-    it('when the training policy rules out every classifier', async () => {
-      mocks.allowed.mockResolvedValue(false);
-      expect((await screen({}).result).allowed).toBe(false);
+    it('when admission refuses every classifier route', async () => {
+      for (const reason of ['no_route', 'no_training_route', 'policy_unreadable']) {
+        mocks.admit.mockResolvedValue({ status: 'refused', reason, code: null });
+        const { result, adapterFor } = screen({});
+        expect(await result).toEqual({
+          allowed: false,
+          reason: 'unavailable',
+          refusal: IMAGE_SAFETY_CHECK_UNAVAILABLE,
+        });
+        expect(adapterFor).not.toHaveBeenCalled();
+      }
     });
 
     it('when the classifier call throws', async () => {
@@ -245,18 +278,6 @@ describe('screenImageRequest', () => {
       });
       expect(await result).toMatchObject({ allowed: false, reason: 'unavailable' });
       expect(adapterFor).not.toHaveBeenCalled();
-    });
-
-    it('when an edit needs image input and no classifier reads images', async () => {
-      mocks.metadata.mockImplementation((id: string) => {
-        const entry = Object.values(SLOT_MODELS).find((model) => model.id === id);
-        return entry ? { id: entry.id, provider: entry.provider, inputModalities: ['text'] } : null;
-      });
-      const verdict = await screen({
-        operation: 'edit',
-        images: [{ bytes: new Uint8Array([1]), mimeType: 'image/png' }],
-      }).result;
-      expect(verdict).toMatchObject({ allowed: false, reason: 'unavailable' });
     });
   });
 });

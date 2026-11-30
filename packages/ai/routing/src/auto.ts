@@ -57,12 +57,21 @@ export type ModelCapabilityName = RegistryCapabilityName;
 interface RegistryModel {
   identity: { key: string; provider: string; providerModelId: string; developer?: string | null };
   lifecycle: { availability: string; deprecated: boolean; deprecationDate?: string | null };
-  /**
-   * Regions this model may be processed in, projected from its serving
-   * provider's governance record. `null` records an unverified fact, which is
-   * why a pinned workspace refuses it and the home region does not.
-   */
-  residencyRegions?: readonly string[] | null;
+}
+
+export type RouteQualificationStatus = 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+
+/**
+ * Whether managed traffic may use a route on privacy, legal, security and
+ * operational grounds, compiled as the strictest of the route's own finding
+ * and every operator it can reach. Separate from `commercialStatus`, which is
+ * commercial terms only.
+ */
+export interface RouteQualification {
+  status: RouteQualificationStatus;
+  reasons: readonly string[];
+  reviewedOn: string | null;
+  source: string | null;
 }
 
 export type RouteCacheClass =
@@ -122,6 +131,7 @@ interface RegistryRoute {
   dataRetention: RouteDataRetention;
   pricing: RegistryRoutePricing;
   upstreamPin?: RouteUpstreamPinView;
+  qualification?: RouteQualification;
 }
 
 interface RegistryHarnessFeature {
@@ -1154,6 +1164,7 @@ export function routeCostsAboveCreditPrice(routeId: string, now: Date = new Date
 }
 
 const EXCLUDED_TRANSPORT_REASON = 'dispatches through an excluded transport';
+const QUALIFIED_ROUTE_STATUS: RouteQualificationStatus = 'qualified';
 
 function isRegionRefusal(reason: string): boolean {
   return reason.endsWith(EXCLUDED_TRANSPORT_REASON) || reason.includes(NOT_RUN_IN_REGION_REASON);
@@ -1180,8 +1191,10 @@ function routeAdmissionRejections(
   if (request.excludedRouteHosts?.has(route.provider)) {
     reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
   }
+  // A route is judged by where its own transport runs. A model has no location
+  // of its own: an independently hosted model never inherits the developer's
+  // direct-API residency.
   const transportRegions = registry.governance?.[route.provider]?.residencyRegions;
-  const modelRegions = registry.models[route.modelKey]?.residencyRegions;
   const homeRejection = residencyRejection({
     routeId,
     subject: 'route',
@@ -1189,16 +1202,20 @@ function routeAdmissionRejections(
     published: transportRegions,
   });
   if (homeRejection) reasons.push(homeRejection);
-  for (const subject of ['route', 'model'] as const) {
-    const pinnedRejection = strictResidencyRejection({
-      routeId,
-      subject,
-      region: request.residencyRegion,
-      published: subject === 'route' ? transportRegions : modelRegions,
-    });
-    if (pinnedRejection) reasons.push(pinnedRejection);
-  }
+  const pinnedRejection = strictResidencyRejection({
+    routeId,
+    subject: 'route',
+    region: request.residencyRegion,
+    published: transportRegions,
+  });
+  if (pinnedRejection) reasons.push(pinnedRejection);
   if (request.trustMode === MANAGED_TRUST_MODE) {
+    const qualification = route.qualification;
+    if (qualification && qualification.status !== QUALIFIED_ROUTE_STATUS) {
+      reasons.push(
+        `route ${routeId} is ${qualification.status} for managed traffic (${qualification.reasons.join(', ')})`,
+      );
+    }
     const policy = registry.policies.auto.residencyAdmission;
     const governance = registry.governance?.[route.provider];
     const harnessSendsPin = (feature: string) =>

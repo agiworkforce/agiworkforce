@@ -128,6 +128,11 @@ describe('semantic response assessment eligibility', () => {
     ['training_policy_unverified', { noTrainingOnly: true }],
     ['residency_unverified', { residencyRegion: 'eu' }],
     ['deterministic_budget', { initialBudget: { ...DEFAULT_BUDGET, source: 'explicit' as const } }],
+    [
+      'switched_off',
+      { switchedOff: { modelKeys: [], providers: ['vercel_gateway'], routeIds: [] } },
+    ],
+    ['switched_off', { switchedOff: { modelKeys: [], providers: ['typesafe-ai'], routeIds: [] } }],
   ])('skips %s', (reason, overrides) => {
     expect(
       semanticResponseAssessmentSkipReason(

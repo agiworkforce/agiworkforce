@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NON_US_VENDOR_TRANSPORTS } from '@agiworkforce/compliance';
 import { modelRegistry, providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
-import type { AutoRoutingRequest } from '@agiworkforce/routing';
+import { explainRouteAdmission, type AutoRoutingRequest } from '@agiworkforce/routing';
 
 import { inMemoryPolicySource, type InMemoryPolicy } from './in-memory-policy-source';
 
@@ -84,6 +84,18 @@ function lastRequest(): AutoRoutingRequest {
   return request;
 }
 
+/**
+ * The endpoints model vendors run themselves from a country of concern are
+ * refused by the registry, by their recorded operator jurisdiction (the legal
+ * exclusion) or a qualification hold, never by a second list in this app.
+ */
+function expectVendorOwnTransportsRefused(request: AutoRoutingRequest): void {
+  for (const [routeId, route] of Object.entries(modelRegistry.routes)) {
+    if (!(NON_US_VENDOR_TRANSPORTS as readonly string[]).includes(route.provider)) continue;
+    expect(explainRouteAdmission(routeId, request), routeId).not.toEqual([]);
+  }
+}
+
 beforeEach(() => {
   resolvedRequests.length = 0;
   dispatchThrough = null;
@@ -95,9 +107,7 @@ describe.each(Object.entries(CALLS))('a %s call', (_kind, call) => {
 
     expect(admission.status).toBe('admitted');
     const request = lastRequest();
-    for (const transport of NON_US_VENDOR_TRANSPORTS) {
-      expect(request.excludedRouteHosts?.has(transport)).toBe(true);
-    }
+    expectVendorOwnTransportsRefused(request);
     expect(request.retiredModelKeys).toBeDefined();
     expect(request).toMatchObject({ trustMode: 'managed_cloud', region: 'us' });
   });
@@ -444,7 +454,7 @@ describe('a support answer (platform, pinned family model)', async () => {
     expect(admission).toMatchObject({ status: 'admitted', route: { modelKey: SUPPORT_MODEL } });
     const request = lastRequest();
     expect(request).toMatchObject({ trustMode: 'managed_cloud', region: 'us' });
-    expect(request.excludedRouteHosts?.size).toBeGreaterThan(0);
+    expectVendorOwnTransportsRefused(request);
     expect(request).not.toHaveProperty('noTrainingOnly');
     expect(request).not.toHaveProperty('organizationPolicy');
   });
@@ -489,7 +499,7 @@ describe('a platform call for a visitor with no account', () => {
     const request = lastRequest();
     expect(request).not.toHaveProperty('noTrainingOnly');
     expect(request).not.toHaveProperty('usOnly');
-    expect(request.excludedRouteHosts?.size).toBeGreaterThan(0);
+    expectVendorOwnTransportsRefused(request);
   });
 });
 

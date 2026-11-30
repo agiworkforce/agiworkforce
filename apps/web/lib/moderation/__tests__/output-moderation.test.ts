@@ -20,10 +20,8 @@ vi.mock('@/lib/services/provider-adapter-service', () => ({
   hasServerProviderKey: (...args: unknown[]) => hasKeyMock(...args),
   listAvailableManagedProviderIds: () => new Set<string>(),
 }));
-vi.mock('@/lib/server/side-call-training-policy', () => ({
-  sideCallProviderAllowed: (...args: unknown[]) => providerAllowedMock(...args),
-  sideCallTrainingOptOut: vi.fn(),
-  noTrainingProviderIds: vi.fn(),
+vi.mock('@/lib/server/managed-cloud-routing/admission', () => ({
+  admitManagedCloudRoute: (...args: unknown[]) => providerAllowedMock(...args),
 }));
 vi.mock('@/lib/services/cogs-ledger-service', () => ({
   recordProviderCostEvent: (...args: unknown[]) => costEventMock(...args),
@@ -73,7 +71,7 @@ beforeEach(() => {
   streamMock.mockReset();
   metadataMock.mockReset();
   hasKeyMock.mockReset().mockReturnValue(true);
-  providerAllowedMock.mockReset().mockResolvedValue(true);
+  providerAllowedMock.mockReset().mockResolvedValue({ status: 'admitted' });
   loggerMock.error.mockReset();
   loggerMock.warn.mockReset();
 });
@@ -179,26 +177,33 @@ describe('moderateGeneratedMedia', () => {
     );
   });
 
-  it('sends nothing to a classifier whose provider the user keeps their content away from', async () => {
+  it('sends nothing to a classifier managed admission refuses for the account', async () => {
     process.env['MEDIA_OUTPUT_MODERATION_MODEL'] = 'vision-classifier';
     metadataMock.mockReturnValue({
       id: 'vision-classifier',
       provider: 'openai',
       inputModalities: ['text', 'image'],
     });
-    providerAllowedMock.mockResolvedValue(false);
+    for (const reason of ['no_training_route', 'no_route', 'policy_unreadable']) {
+      providerAllowedMock.mockReset().mockResolvedValue({ status: 'refused', reason, code: null });
 
-    const verdict = await moderateGeneratedMedia({
-      userId: 'user_1',
-      media: 'image',
-      operation: 'edit',
-      bytes: PNG_1X1,
-      mimeType: 'image/png',
-    });
+      const verdict = await moderateGeneratedMedia({
+        userId: 'user_1',
+        organizationId: 'org_1',
+        media: 'image',
+        operation: 'edit',
+        bytes: PNG_1X1,
+        mimeType: 'image/png',
+      });
 
-    expect(providerAllowedMock).toHaveBeenCalledWith(null, 'user_1', 'openai');
-    expect(streamMock).not.toHaveBeenCalled();
-    expect(verdict.allowed).toBe(true);
+      expect(providerAllowedMock).toHaveBeenCalledWith({
+        kind: 'fixed_model',
+        account: { db: null, userId: 'user_1', organizationId: 'org_1' },
+        need: { modelKey: 'vision-classifier', provider: 'openai' },
+      });
+      expect(streamMock).not.toHaveBeenCalled();
+      expect(verdict.allowed).toBe(true);
+    }
   });
 
   it('ignores a configured classifier model that cannot read images', async () => {

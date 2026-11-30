@@ -15,7 +15,6 @@ interface RegistryView {
     {
       identity: { provider: string };
       lifecycle: { availability: string; deprecated: boolean };
-      residencyRegions: readonly string[] | null;
     }
   >;
   routes: Record<
@@ -142,9 +141,6 @@ function admissionFaults(routeId: string, request: AutoRoutingRequest): string[]
   if (request.residencyRegion) {
     if (!transportRegions?.includes(request.residencyRegion)) {
       faults.push('transport does not publish the pinned region');
-    }
-    if (!model.residencyRegions?.includes(request.residencyRegion)) {
-      faults.push('model does not publish the pinned region');
     }
   }
 

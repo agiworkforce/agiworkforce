@@ -18,8 +18,8 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import {
   managedCloudSurfaceRefusal,
   resolveAuthenticatedSurface,
@@ -532,7 +532,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
 
   // Checked on the RESOLVED catalog model, not on `model` above, which is the
   // provider-facing id. The policy is written against catalog ids.
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(selectedModel.provider), modelId: selectedModel.id },

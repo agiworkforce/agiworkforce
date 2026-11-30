@@ -80,6 +80,15 @@ vi.mock('@/lib/cors', async () => ({
   getCorsHeaders: vi.fn(() => ({})),
   getSecurityHeaders: vi.fn(() => ({})),
 }));
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  // The route gate adds managed admission to the model policy; its own test covers that half.
+  const gate = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      ...args: Parameters<typeof gate.buildModelPolicyGateResponse>
+    ) => gate.buildModelPolicyGateResponse(...args),
+  };
+});
 vi.mock('@/lib/managed-compute-gate', async () => ({
   ...(await vi.importActual<ManagedComputeGateModule>('@/lib/managed-compute-gate')),
 

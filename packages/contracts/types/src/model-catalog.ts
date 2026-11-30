@@ -150,6 +150,18 @@ export interface RegistryRoute {
   isDefault: boolean;
   commercialStatus: RouteCommercialStatus;
   responseFormats?: readonly HarnessResponseFormat[];
+  /** Privacy, legal, security and operational standing, apart from commercial terms. */
+  qualification: {
+    status: 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+    reasons: readonly string[];
+  };
+  /** Who developed the model, who operates its inference and which gateway carries it. */
+  developer: string | null;
+  operator: string | null;
+  gateway: string | null;
+  downstream: { mode: 'pinned' | 'unconstrained'; operators: readonly string[] } | null;
+  processingLocations: readonly string[] | null;
+  storageLocations: readonly string[] | null;
 }
 
 export function getRegistryRoute(routeId: string): RegistryRoute | null {
@@ -1957,7 +1969,6 @@ export interface ModelRegistryFacts {
   releasedOn: string | null;
   stage: string | null;
   replacedBy: string | null;
-  residencyRegions: readonly string[] | null;
   capabilities: NormalizedModelCapabilities;
 }
 
@@ -1970,7 +1981,6 @@ interface RegistryModelRecord {
     aliases?: string[];
   };
   lifecycle: { releasedOn?: string | null; stage?: string | null; replacedBy?: string | null };
-  residencyRegions?: string[] | null;
 }
 
 export function getModelRegistryFacts(modelId: string): ModelRegistryFacts | null {
@@ -1991,7 +2001,6 @@ export function getModelRegistryFacts(modelId: string): ModelRegistryFacts | nul
     releasedOn: entry.lifecycle.releasedOn ?? null,
     stage: entry.lifecycle.stage ?? null,
     replacedBy: entry.lifecycle.replacedBy ?? null,
-    residencyRegions: entry.residencyRegions ? Object.freeze([...entry.residencyRegions]) : null,
     capabilities: capabilities ?? {},
   };
 }
@@ -2207,6 +2216,7 @@ interface RegistryRouteRecord {
   isDefault: boolean;
   commercialStatus: string;
   dataRetention: string;
+  qualification?: { status: string };
 }
 
 export interface ManagedModelRoute {
@@ -2219,12 +2229,16 @@ export interface ManagedModelRoute {
 }
 
 const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
+const QUALIFIED_ROUTE_STATUS = 'qualified';
 
 function routePermitsManagedTraffic(route: RegistryRouteRecord): boolean {
   return (
     route.selectable &&
     route.trustModes.includes(MANAGED_CLOUD_TRUST_MODE) &&
-    MANAGED_TRAFFIC_COMMERCIAL_STATUSES.has(route.commercialStatus)
+    MANAGED_TRAFFIC_COMMERCIAL_STATUSES.has(route.commercialStatus) &&
+    // Commercial terms and qualification are separate records; a route held
+    // on privacy, legal or operational grounds carries no managed traffic.
+    (route.qualification?.status ?? QUALIFIED_ROUTE_STATUS) === QUALIFIED_ROUTE_STATUS
   );
 }
 

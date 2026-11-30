@@ -12,10 +12,8 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
-import {
-  buildManagedComputeGateResponse,
-  buildModelPolicyGateResponse,
-} from '@/lib/managed-compute-gate';
+import { buildManagedComputeGateResponse } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import {
   getModelMetadataById,
@@ -112,7 +110,7 @@ async function handleSpeech(request: NextRequest) {
       'model_may_train',
     );
   }
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(model.provider), modelId: model.id },

@@ -1,12 +1,6 @@
 import 'server-only';
 
-import {
-  DATA_REGIONS,
-  DEFAULT_DATA_REGION,
-  NON_US_VENDOR_TRANSPORTS,
-  allowedDeveloperJurisdictions,
-  excludedTransportsFor,
-} from '@agiworkforce/compliance';
+import { DEFAULT_DATA_REGION, allowedDeveloperJurisdictions } from '@agiworkforce/compliance';
 import { listManagedRoutesForModel } from '@agiworkforce/types';
 import {
   explainRouteAdmission,
@@ -33,28 +27,6 @@ import type { ManagedCloudPolicySnapshot } from './admission';
 
 export const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
 export const MANAGED_CLOUD_RUNTIME_PROFILE_ID = 'web/cloud-chat';
-
-/**
- * Transports managed routing will not dispatch through.
- *
- * Not a vendor boycott, and not a rule that managed inference must run in the
- * United States (owner direction of 2026-11-29). These are the endpoints the
- * model vendors run themselves from a country of concern; the registry's
- * `auto.residencyAdmission` legal exclusion refuses the same transports from
- * their recorded operatorJurisdiction. A region is enforced only when an
- * account's policy names one. Most of these models are also carried by
- * gateways that re-host them.
- *
- * This is the home region's answer, which `DATA_REGIONS.us` states as an
- * exclusion set in `@agiworkforce/compliance`. A region that pins processing
- * inside its own territory states an ALLOW set instead, because a transport
- * whose processing location is unpublished cannot be assumed to sit inside it;
- * no such region is provisioned, so nothing selects one here yet.
- */
-const EXCLUDED_ROUTE_HOSTS: ReadonlySet<string> = excludedTransportsFor(
-  { mode: DATA_REGIONS.us.inferenceRouteSetMode, transports: new Set(NON_US_VENDOR_TRANSPORTS) },
-  NON_US_VENDOR_TRANSPORTS,
-);
 
 export interface RouteUsageEstimate {
   budgetRemainingCents?: number;
@@ -161,7 +133,6 @@ export function buildManagedCloudRoutingRequest(
     ...(fields.organizationPolicy ? { organizationPolicy: fields.organizationPolicy } : {}),
     ...(fields.usOnly ? { usOnly: true } : {}),
     ...(residencyRegion ? { residencyRegion } : {}),
-    excludedRouteHosts: EXCLUDED_ROUTE_HOSTS,
     ...(developerJurisdictions ? { allowedDeveloperJurisdictions: developerJurisdictions } : {}),
     ...(!rollout && homeRegion ? { region: homeRegion } : {}),
     ...(rollout

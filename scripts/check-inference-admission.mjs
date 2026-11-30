@@ -25,6 +25,9 @@ export const PROVIDER_FACTORY =
 
 export const ADMISSION_ENTRY_POINTS = Object.freeze([
   'admitManagedCloudRoute',
+  // A route handler's gate for a call that is not a chat completion; it admits
+  // through admitManagedCloudRoute's fixed-model kind on the exact route.
+  'buildManagedRouteGateResponse',
   'buildWebCloudAutoRoutingRequest',
   'resolveWebCloudModelRoute',
 ]);
@@ -47,18 +50,10 @@ export const KNOWN_UNADMITTED = Object.freeze({
     'Reads a managed harness credential for the sandbox; no model call is made here.',
   'apps/web/lib/guest-chat/guest-chat-service.ts':
     'Visitor chat with no account: no workspace policy exists, and the guest router and caps admit it.',
-  'apps/web/lib/moderation/output-moderation.ts':
-    'Platform safety classifier on generated output; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01.',
-  'apps/web/app/api/llm/v1/embeddings/route.ts':
-    'Embeddings API; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01 (policy plan phase 3).',
-  'apps/web/lib/services/retrieval-embedding-service.ts':
-    'Retrieval embeddings; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01 (policy plan phase 3).',
   'apps/web/app/api/media/image/lib/image-generation-provider.ts':
-    'Image generation; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01 (policy plan phase 3).',
-  'apps/web/app/api/media/video/generate/route.ts':
-    'Video generation; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01 (policy plan phase 3).',
+    'Image provider calls; each job attempt is admitted on its route in image-job-executor.ts, and the request in the image route and chat tool.',
   'apps/web/lib/services/model-rollout/semantic-response-assessment-service.ts':
-    'Response-budget decision call; owed admission under WEB-KILL-SWITCH-NON-CHAT-PATHS-01.',
+    'Response-budget evaluator outside the route registry; it reads the turn snapshot and its provider switches, and skips under any retention, training, region or workspace rule.',
   'apps/web/app/api/code/sessions/[sessionId]/provider-proxy/[...path]/route.ts':
     'Reads the managed key for the session provider; every metered call is admitted on that route by evaluateProviderProxyModelAccess before it is forwarded.',
 });
