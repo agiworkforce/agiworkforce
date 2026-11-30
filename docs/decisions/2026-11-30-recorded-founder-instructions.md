@@ -195,7 +195,10 @@ instructions create is in `audit/` (rows named below); calls still waiting on th
   design. Scope: persistent agents, private or shared inside a workspace; no public GPT-style
   store, directory or marketplace (D-2026-11-30-16 amended). The spec is
   `docs/specs/agi-agents/README.md`; the cloud computer (D-2026-11-30-24) is one of its execution
-  environments, and its open calls are the spec's section 10.
+  environments, and its open calls are the spec's section 10. Build order, from the founder the same
+  day: "compare what everyone offers, and we will build which is common in everyone first". What
+  all five named products offer is built first, then what four of five offer, then the rest; the
+  tiers are in the spec's section 2. The cloud computer is in the first tier.
 
 ## Spending safety and product scope (2026-11-28)
 
