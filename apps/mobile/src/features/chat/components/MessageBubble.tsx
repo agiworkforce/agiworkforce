@@ -160,7 +160,7 @@ import { getManagedModelPresentationLabel } from '@agiworkforce/unified-chat/mod
 import {
   reconcileCitationMarkersFromSourceList,
   stripTrailingCitationOnlyBlock,
-  stripTrailingSourceList,
+  withoutDuplicateSourceList,
 } from '@agiworkforce/unified-chat/report-sources';
 import {
   WEB_SEARCH_NOTICE_ACTION,
@@ -1993,20 +1993,21 @@ export const MessageBubble = memo(function MessageBubble({
     [isAssistant, metadataSearchResults, metadataCitations],
   );
   const hasResearch = Boolean(research);
+  const sourceListAsked = message.metadata?.['sourceListAskedInText'] === true;
   const turnHasSources =
     (metadataSources?.searchSources.length ?? 0) > 0 || (message.citations?.length ?? 0) > 0;
   const preparedAnswer = useMemo(() => {
     if (isUser) return { markdown: bodyContent, canLinkNumericCitations: true };
     const reconciled = reconcileCitationMarkersFromSourceList(bodyContent, inlineCitations ?? []);
-    const withoutDuplicateSources =
-      hasResearch || turnHasSources
-        ? stripTrailingSourceList(reconciled.markdown)
-        : reconciled.markdown;
+    const withoutDuplicateSources = withoutDuplicateSourceList(reconciled.markdown, {
+      hasSources: hasResearch || turnHasSources,
+      sourceListAsked,
+    });
     return {
       markdown: stripTrailingCitationOnlyBlock(withoutDuplicateSources),
       canLinkNumericCitations: reconciled.canLinkNumericCitations,
     };
-  }, [isUser, bodyContent, inlineCitations, hasResearch, turnHasSources]);
+  }, [isUser, bodyContent, inlineCitations, hasResearch, turnHasSources, sourceListAsked]);
   const answerCitations = preparedAnswer.canLinkNumericCitations ? inlineCitations : undefined;
   const answerShowsCitations = (answerCitations?.length ?? 0) > 0;
   const handleToggleReadAloud = useCallback(() => {
