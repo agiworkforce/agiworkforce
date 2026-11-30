@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9062,
+      "files": 9076,
       "roles": {
         "asset": 51,
         "config": 108,
         "doc": 51,
         "generated": 2,
-        "migration": 804,
+        "migration": 810,
         "other": 36,
-        "source": 3737,
+        "source": 3740,
         "style": 37,
-        "test": 4236
+        "test": 4241
       }
     },
     {
@@ -2678,14 +2678,14 @@
       "lanes": [
         "rust-runtime-protocol"
       ],
-      "files": 854,
+      "files": 855,
       "roles": {
         "config": 13,
         "doc": 5,
         "generated": 4,
         "other": 1,
         "source": 792,
-        "test": 39
+        "test": 40
       }
     },
     {
@@ -3786,12 +3786,12 @@
       "lanes": [
         "provider-routing"
       ],
-      "files": 98,
+      "files": 102,
       "roles": {
         "config": 3,
         "doc": 1,
         "source": 34,
-        "test": 60
+        "test": 64
       }
     },
     {
@@ -4302,12 +4302,12 @@
       "lanes": [
         "contracts-types"
       ],
-      "files": 1028,
+      "files": 1029,
       "roles": {
         "config": 29,
         "generated": 656,
         "source": 186,
-        "test": 157
+        "test": 158
       }
     },
     {

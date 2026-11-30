@@ -18125,6 +18125,9 @@
     "catalogFor": [
       "apps/extension-vscode/src/l10n/index.ts"
     ],
+    "catalogMandatorySubjects": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
     "CatalogModel": [
       "apps/web/features/workspace-console/hooks/use-model-policy.ts",
       "packages/ai/routing/src/pricing.ts"
@@ -35699,6 +35702,9 @@
     "createManagedUsageErrorBody": [
       "apps/web/lib/services/managed-usage-request-service.ts"
     ],
+    "createMandatoryRestrictionReader": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
     "createManualScheduleRun": [
       "apps/web/lib/services/schedule-service.ts"
     ],
@@ -40095,6 +40101,7 @@
       "apps/web/app/api/admin/feature-flags/[key]/overrides/route.ts",
       "apps/web/app/api/admin/feature-flags/[key]/route.ts",
       "apps/web/app/api/admin/feature-flags/kill-switches/route.ts",
+      "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
       "apps/web/app/api/admin/sso/route.ts",
       "apps/web/app/api/admin/upgrade-access/codes/route.ts",
       "apps/web/app/api/artifacts/[artifactId]/comments/[commentId]/route.ts",
@@ -44602,6 +44609,9 @@
     "direct_page_ws_url": [
       "apps/desktop/src-tauri/src/automation/browser/playwright_bridge.rs"
     ],
+    "DIRECT_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
     "DirectApiProvider": [
       "apps/desktop/src-tauri/src/core/llm/providers/direct_api_provider.rs",
       "apps/desktop/src-tauri/src/core/llm/providers/mod.rs"
@@ -47325,6 +47335,15 @@
     ],
     "DsarSupplementalLocalData": [
       "apps/mobile/services/dsarExport.ts"
+    ],
+    "DUAL_GATEWAY": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
+    "DUAL_GATEWAY_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
+    "DUAL_MODEL": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
     ],
     "DUE_ON_RECEIPT_DAYS": [
       "packages/contracts/types/src/enterprise/invoice-terms.ts"
@@ -50325,6 +50344,9 @@
     "evaluate_plugin_signature": [
       "apps/cli/src/features/plugins/plugins.rs"
     ],
+    "evaluate_route_access": [
+      "crates/agiworkforce-model-registry/src/lib.rs"
+    ],
     "evaluateAccountAge": [
       "packages/contracts/types/src/account-eligibility.ts"
     ],
@@ -50471,6 +50493,11 @@
     "evaluateRelevanceFloor": [
       "apps/web/lib/support/agent/index.ts",
       "apps/web/lib/support/agent/policy/relevance-floor.ts"
+    ],
+    "evaluateRouteAccess": [
+      "apps/web/lib/services/model-policy-evaluator.ts",
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
     ],
     "evaluateRouteRateBudget": [
       "packages/ai/routing/src/index.ts",
@@ -59541,6 +59568,7 @@
       "apps/web/app/api/admin/economics/route.ts",
       "apps/web/app/api/admin/feature-flags/[key]/route.ts",
       "apps/web/app/api/admin/feature-flags/kill-switches/route.ts",
+      "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
       "apps/web/app/api/admin/feature-flags/route.ts",
       "apps/web/app/api/admin/feature-flags/stale/route.ts",
       "apps/web/app/api/admin/model-rollout/route.ts",
@@ -63098,6 +63126,9 @@
     ],
     "global_recorder": [
       "apps/desktop/src-tauri/src/automation/recorder.rs"
+    ],
+    "GLOBAL_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
     ],
     "GLOBAL_SEARCH_CATEGORIES": [
       "apps/web/features/chat/lib/global-search-categories.ts"
@@ -68011,6 +68042,9 @@
       "apps/mobile/src/features/memory/services/memoryImport.ts",
       "packages/contracts/types/src/memory-import.ts"
     ],
+    "imposeMandatoryRestriction": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
     "improve_description": [
       "packages/tools/skills/reference-bundles/skill-creator/scripts/improve_description.py"
     ],
@@ -68283,8 +68317,17 @@
     "infer_provider_from_model": [
       "apps/desktop/src-tauri/src/core/llm/llm_router.rs"
     ],
+    "INFERENCE_ALLOW_KEYS": [
+      "packages/contracts/types/src/enterprise/workspace-controls.ts"
+    ],
+    "INFERENCE_BLOCK_KEYS": [
+      "packages/contracts/types/src/enterprise/workspace-controls.ts"
+    ],
     "INFERENCE_KILL_SWITCH_PREFIXES": [
       "apps/web/lib/feature-flags/kill-switches.ts"
+    ],
+    "InferenceControlsPatchSchema": [
+      "apps/web/app/api/settings/organization/policy/controls-schema.ts"
     ],
     "inferenceFamilies": [
       "scripts/check-client-inference.mjs"
@@ -68303,6 +68346,19 @@
     ],
     "inferenceRegionRejection": [
       "packages/ai/routing/src/route-ranking.ts"
+    ],
+    "InferenceRestrictionKey": [
+      "packages/contracts/types/src/enterprise/workspace-controls.ts"
+    ],
+    "inferenceRestrictsAnything": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
+    ],
+    "InferenceRouteRestrictions": [
+      "crates/agiworkforce-model-registry/src/lib.rs",
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts",
+      "packages/contracts/types/src/enterprise/workspace-controls.ts"
     ],
     "InferenceRouteSet": [
       "packages/contracts/compliance/src/data-residency.ts",
@@ -72789,6 +72845,9 @@
     "isManagedComputePrivateBetaEnabled": [
       "apps/web/lib/managed-compute-gate.ts"
     ],
+    "isManagedLive": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
     "isManagedMediaIdempotencyKey": [
       "packages/platform/utils/src/index.ts",
       "packages/platform/utils/src/managedMediaIdempotency.ts"
@@ -76804,6 +76863,9 @@
     ],
     "lifecycleTransitionEmitsEvent": [
       "packages/contracts/types/src/lifecycle-status.ts"
+    ],
+    "liftMandatoryRestriction": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
     ],
     "liftTenantLockdown": [
       "apps/web/lib/feature-flags/tenant-lockdown.ts"
@@ -84671,6 +84733,27 @@
     ],
     "MandatoryCapableScope": [
       "packages/contracts/types/src/settings-scopes.ts"
+    ],
+    "MandatoryRestrictionChange": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
+    "MandatoryRestrictionRead": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
+    "MandatoryRestrictionReader": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
+    "MandatoryRestrictionSet": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
+    "MandatoryRestrictionStore": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
+    "MandatorySubject": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
+    "MandatorySubjectKind": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
     ],
     "manifest": [
       "apps/cli/src/repo/setup.rs",
@@ -93144,6 +93227,9 @@
     "NarrowedResearchDomainPolicy": [
       "apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts"
     ],
+    "narrowInferenceRestrictions": [
+      "packages/contracts/types/src/enterprise/workspace-controls.ts"
+    ],
     "narrowResearchDomainPolicy": [
       "apps/web/app/api/llm/v1/chat/completions/lib/research-sources.ts"
     ],
@@ -99231,8 +99317,17 @@
     "other_fixture_passphrase": [
       "apps/desktop/src-tauri/src/sys/security/master_password.rs"
     ],
+    "OTHER_MODEL": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
     "OTHER_ORG": [
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx"
+    ],
+    "OTHER_PINNED_OPERATOR": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
+    "OTHER_PINNED_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
     ],
     "OTHER_USAGE_LABEL": [
       "apps/web/lib/billing/usage-labels.ts"
@@ -101227,6 +101322,9 @@
     ],
     "parseImportedMemoryText": [
       "packages/contracts/types/src/memory-import.ts"
+    ],
+    "parseInferenceRestrictions": [
+      "apps/web/lib/services/organization-policy-service.ts"
     ],
     "parseInlineMarkdown": [
       "apps/mobile/src/features/chat/utils/markdownInlineSyntax.ts"
@@ -107128,6 +107226,7 @@
       "apps/web/app/api/admin/directory-sync/route.ts",
       "apps/web/app/api/admin/directory-sync/tokens/route.ts",
       "apps/web/app/api/admin/feature-flags/kill-switches/route.ts",
+      "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
       "apps/web/app/api/admin/feature-flags/route.ts",
       "apps/web/app/api/admin/feature-flags/stale/route.ts",
       "apps/web/app/api/admin/plugin-submissions/[id]/route.ts",
@@ -114767,6 +114866,9 @@
     "readManagedUsageTurnCost": [
       "apps/web/lib/services/account-usage-history-service.ts"
     ],
+    "readMandatoryRestrictions": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
     "readMarketingEmailUnsubscribeToken": [
       "apps/web/lib/services/billing-notice-service.ts"
     ],
@@ -114778,6 +114880,9 @@
     ],
     "readMcpAuthRequired": [
       "apps/extension-vscode/src/integrations/localRuntimeClient.ts"
+    ],
+    "readMemberInferenceRestrictions": [
+      "apps/web/lib/services/organization-policy-gate.ts"
     ],
     "readMembers": [
       "scripts/check-registry-references.mjs"
@@ -115384,6 +115489,9 @@
     ],
     "readRoute": [
       "scripts/check-cron-contract.mjs"
+    ],
+    "readRouteAccessPolicy": [
+      "apps/web/lib/services/route-access-policy-service.ts"
     ],
     "readRouteEconomics": [
       "apps/web/features/admin/services/route-economics.ts"
@@ -127434,6 +127542,27 @@
     "route_with_retry": [
       "apps/desktop/src-tauri/src/core/llm/llm_router.rs"
     ],
+    "RouteAccessAsk": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
+    ],
+    "RouteAccessDecision": [
+      "crates/agiworkforce-model-registry/src/lib.rs"
+    ],
+    "RouteAccessDimension": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
+    ],
+    "RouteAccessPolicy": [
+      "apps/web/lib/services/model-policy-evaluator.ts",
+      "crates/agiworkforce-model-registry/src/lib.rs",
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
+    ],
+    "routeAccessRefusalFor": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
+    ],
     "routeAffinityTtlMs": [
       "apps/web/lib/services/free-lane/runtime-state-service.ts"
     ],
@@ -127519,6 +127648,14 @@
     ],
     "routeDesktopDeepLink": [
       "apps/desktop/src/lib/desktopDeepLinkRouter.ts"
+    ],
+    "RouteDimensions": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
+    ],
+    "routeDimensionsOf": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
     ],
     "RouteDiscountRecord": [
       "packages/ai/model-registry/generated/registry.ts"
@@ -127823,6 +127960,14 @@
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/route-health-store.ts"
     ],
+    "routeRestrictionVocabulary": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
+    ],
+    "RouteRestrictionVocabulary": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
+    ],
     "RouterPreferences": [
       "apps/desktop/src-tauri/src/core/llm/llm_router.rs",
       "apps/desktop/src-tauri/src/core/llm/mod.rs"
@@ -127834,6 +127979,9 @@
     ],
     "RouterSuggestionPayload": [
       "apps/desktop/src-tauri/src/sys/commands/llm.rs"
+    ],
+    "routes": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
     ],
     "ROUTES": [
       "apps/web/features/marketing/components/landing/landing-content.ts"
@@ -127877,6 +128025,9 @@
     ],
     "RouteUsageEstimate": [
       "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
+    ],
+    "RouteView": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
     ],
     "routeVisualRequest": [
       "apps/web/features/chat/components/artifacts/structuredVisualArtifact.ts"
@@ -128881,6 +129032,7 @@
       "apps/web/app/api/admin/feature-flags/[key]/overrides/route.ts",
       "apps/web/app/api/admin/feature-flags/[key]/route.ts",
       "apps/web/app/api/admin/feature-flags/kill-switches/route.ts",
+      "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
       "apps/web/app/api/admin/feature-flags/route.ts",
       "apps/web/app/api/admin/feature-flags/stale/route.ts",
       "apps/web/app/api/admin/model-rollout/route.ts",
@@ -141255,6 +141407,15 @@
     "solarizedLight": [
       "apps/desktop/src/themes/presets/solarized-light.ts"
     ],
+    "SOLE_PINNED": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
+    "SOLE_PINNED_OPERATOR": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
+    "SOLE_PINNED_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
     "SolutionsPage": [
       "apps/web/app/solutions/page.tsx"
     ],
@@ -142099,6 +142260,9 @@
     "SQLiteDatabase": [
       "apps/mobile/types/expo-sqlite.d.ts"
     ],
+    "sqlMandatoryRestrictionStore": [
+      "apps/web/lib/feature-flags/mandatory-restrictions.ts"
+    ],
     "sqlPredicateCode": [
       "scripts/lib/sql-constant-expansion.mjs"
     ],
@@ -142129,6 +142293,10 @@
     ],
     "squash": [
       "knowledge-base/70-qa/tools/build_plans.py"
+    ],
+    "squashRegistryId": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-policy.ts"
     ],
     "sse": [
       "apps/cli/src/mcp/mod.rs",
@@ -154944,6 +155112,9 @@
     "UNCONSTRAINED_DOWNSTREAM_REASON": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
+    "UNCONSTRAINED_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
+    ],
     "unconstrainedGatewayRejection": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
@@ -156915,6 +157086,9 @@
     ],
     "US_ONLY_ROUTING_TIERS": [
       "packages/contracts/types/src/model-catalog.ts"
+    ],
+    "US_ROUTE": [
+      "packages/ai/routing/src/__tests__/route-access-subjects.ts"
     ],
     "usableAllowance": [
       "apps/web/lib/free-quota-authorization.ts"
@@ -164668,6 +164842,9 @@
     ],
     "withManagedTurnSlot": [
       "apps/web/app/api/llm/v1/chat/completions/lib/turn-slot.ts"
+    ],
+    "withMandatory": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
     ],
     "withMediaAttemptSpan": [
       "apps/web/lib/observability/media-telemetry.ts"
