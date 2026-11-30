@@ -280,6 +280,16 @@
       "file": "apps/web/lib/services/memory-commands.ts",
       "migration": 454,
       "reason": "Remember and forget commands scope their match to the agent with user_memories.agent_id. Apply 0454 before this code reaches production, or every remember and forget command fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/agent-notification-service.ts",
+      "migration": 454,
+      "reason": "Titles an agent notification from the cloud_agent_runs row's agent_id and the notification's agent_id. Apply 0454 before this code reaches production, or the agent run lookup fails on the missing cloud_agent_runs.agent_id column and agent notifications cannot be built. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/notification-service.ts",
+      "migration": 454,
+      "reason": "Notification inserts write notifications.agent_id, and the list joins user_agent_threads and user_agents.kind to open an agent's thread. Apply 0454 before this code reaches production, or every notification insert fails on the missing notifications.agent_id column, so no notification of any kind is stored, and the list fails on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
     }
   ]
 }
