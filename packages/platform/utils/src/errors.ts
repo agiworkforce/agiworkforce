@@ -12,7 +12,12 @@ import type {
   ApiError as ApiErrorType,
   FriendlyError as FriendlyErrorType,
 } from '@agiworkforce/types';
-import { ERROR_CODE_TO_HTTP_STATUS, ErrorCode, type ErrorCodeValue } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+  ERROR_CODE_TO_HTTP_STATUS,
+  ErrorCode,
+  type ErrorCodeValue,
+} from '@agiworkforce/types';
 
 export type ApiError = ApiErrorType;
 export type FriendlyError = FriendlyErrorType;
@@ -145,6 +150,13 @@ export const createError = {
 
   paymentRequired: (message = 'Payment required'): AppError =>
     appError(ErrorCode.PAYMENT_REQUIRED, message),
+
+  /**
+   * The stored plan key is not in the billing catalog. The message is the fixed
+   * support line and never the key itself.
+   */
+  billingPlanUnrecognized: (): AppError =>
+    appError(ErrorCode.BILLING_PLAN_UNRECOGNIZED, BILLING_PLAN_UNRECOGNIZED_MESSAGE).asUserSafe(),
 };
 
 /**
@@ -212,6 +224,12 @@ const ERROR_CODE_MESSAGES: Record<ErrorCodeValue, FriendlyError> = {
     message: 'This account cannot be used right now.',
     suggestion: 'Sign in on the web to see why and what to do next.',
     icon: 'auth',
+  },
+  [ErrorCode.BILLING_PLAN_UNRECOGNIZED]: {
+    title: 'Plan Not Recognised',
+    message: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+    suggestion: 'Contact support; nothing on your account has changed.',
+    icon: 'payment',
   },
   [ErrorCode.VALIDATION_ERROR]: {
     title: 'Invalid Input',

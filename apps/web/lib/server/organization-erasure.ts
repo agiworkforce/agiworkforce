@@ -86,6 +86,7 @@ export const ORGANIZATION_SCOPED_TABLES: ReadonlyArray<{ table: string; column: 
   { table: 'organization_domain_retention_sweeps', column: 'organization_id' },
   { table: 'organization_admin_api_keys', column: 'organization_id' },
   { table: 'organization_spend_alerts', column: 'organization_id' },
+  { table: 'organization_spend_ceiling_alerts', column: 'organization_id' },
   { table: 'retrieval_chunks', column: 'organization_id' },
   { table: 'retrieval_documents', column: 'organization_id' },
   { table: 'organization_billing_contracts', column: 'organization_id' },

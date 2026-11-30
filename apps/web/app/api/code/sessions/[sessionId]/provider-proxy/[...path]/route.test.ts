@@ -87,6 +87,11 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mockRateLimit }));
+const mockRecordAuditEvent = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  recordAuditEvent: mockRecordAuditEvent,
+}));
 vi.mock('@/lib/e2b/session-store', () => ({
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   getE2BSession: mockGetE2BSession,
@@ -419,6 +424,30 @@ describe('provider-proxy route', () => {
     });
     const response = await DELETE(req, context);
     expect(response.status).toBe(204);
+
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses an upstream path outside the allowlist and records the egress refusal', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { req, context } = request({
+      headers: { 'x-api-key': token() },
+      path: ['v1', 'organizations', 'keys'],
+    });
+    const response = await POST(req, context);
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockRecordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'provider_egress_refused',
+        userId: USER_ID,
+        outcome: 'denied',
+        detail: expect.objectContaining({ reason: 'path_not_allowed' }),
+      }),
+    );
 
     vi.unstubAllGlobals();
   });

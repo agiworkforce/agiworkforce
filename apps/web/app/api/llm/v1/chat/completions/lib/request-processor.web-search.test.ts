@@ -1,4 +1,8 @@
-import { BILLING_PLAN_PRICING, PRODUCT_NAMES } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_PRICING,
+  BILLING_PLAN_UNRECOGNIZED_CODE,
+  PRODUCT_NAMES,
+} from '@agiworkforce/types';
 import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
@@ -163,16 +167,20 @@ describe('applyWorkMode', () => {
 });
 
 describe('getWorkModeEntitlementError', () => {
-  it.each(['free', 'basic', 'local-only', 'byok', 'not-a-plan'])(
-    'rejects AGI Work for %s',
-    (planTier) => {
-      expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
-        code: 'agi_work_plan_required',
-        message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
-        requiredTier: 'pro',
-      });
-    },
-  );
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses AGI Work for an unrecognised plan key without reading it as any plan', () => {
+    expect(() => getWorkModeEntitlementError('agiwork', 'not-a-plan')).toThrow(
+      expect.objectContaining({ code: BILLING_PLAN_UNRECOGNIZED_CODE, raw: 'not-a-plan' }),
+    );
+  });
+
+  it.each(['free', 'basic', 'local-only', 'byok'])('rejects AGI Work for %s', (planTier) => {
+    expect(getWorkModeEntitlementError('agiwork', planTier)).toEqual({
+      code: 'agi_work_plan_required',
+      message: `${PRODUCT_NAMES.work} requires ${BILLING_PLAN_PRICING.pro.label} or higher.`,
+      requiredTier: 'pro',
+    });
+  });
 
   it.each(['pro', 'max', 'max_15x', 'team', 'enterprise'])('admits AGI Work for %s', (planTier) => {
     expect(getWorkModeEntitlementError('agiwork', planTier)).toBeNull();

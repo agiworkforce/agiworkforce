@@ -43,6 +43,15 @@ export function normalizeUIPlanTier(
   return parsed.plan === 'local-only' ? 'local' : parsed.plan;
 }
 
+/**
+ * The billing plan key behind a UI tier, for the catalog readers, which take
+ * only billing keys. The UI names local-only `local`, which the catalog does
+ * not, so passing a UI tier straight through refuses it as unrecognised.
+ */
+export function billingPlanTierOfUITier(tier: UIPlanTier): BillingPlanTier {
+  return tier === 'local' ? 'local-only' : tier;
+}
+
 export function isFreePlan(tier: UIPlanTier): boolean {
   return tier === 'local' || tier === 'byok' || tier === 'free';
 }

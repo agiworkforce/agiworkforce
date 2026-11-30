@@ -24,6 +24,11 @@ vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mockRateLimit }));
+const mockRecordAuditEvent = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  recordAuditEvent: mockRecordAuditEvent,
+}));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mockCsrf }));
 vi.mock('@/lib/e2b/gate', () => ({ e2bProvisioningReady: mockE2bReady }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mockGetUserScopedDb }));
@@ -153,6 +158,7 @@ function postRequest(body: unknown): NextRequest {
 }
 
 beforeEach(() => {
+  mockRecordAuditEvent.mockClear();
   mockCsrf.mockResolvedValue(null);
   mockRateLimit.mockResolvedValue(null);
   mockE2bReady.mockReturnValue(true);
@@ -230,6 +236,7 @@ describe('POST refuses an undecidable approval and does not leave it pending', (
     expect(response.status).toBe(409);
     const body = (await response.json()) as { error?: { message?: string } };
     expect(JSON.stringify(body)).toContain('not waiting for an approval');
+    expect(mockRecordAuditEvent).not.toHaveBeenCalled();
     expect(mockExecute).not.toHaveBeenCalled();
     expect(mockExecutePersisted).not.toHaveBeenCalled();
     expect(harness.approval.state).toBe('expired');
@@ -251,5 +258,11 @@ describe('POST refuses an undecidable approval and does not leave it pending', (
     expect(mockExecute.mock.calls[0]?.[0]).not.toHaveProperty('signal');
     expect(mockExecutePersisted).not.toHaveBeenCalled();
     expect(harness.turn.state).toBe('running');
+    expect(mockRecordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'tool_approval_decided',
+        detail: expect.objectContaining({ resourceId: SESSION_ID, status: 'approve' }),
+      }),
+    );
   });
 });

@@ -286,6 +286,23 @@ describe('Credits Balance API', () => {
     });
 
     describe('Error Handling', () => {
+      it('refuses an unrecognised stored plan as unrecognised, never as Free or unavailable', async () => {
+        vi.mocked(SubscriptionService.getSubscription).mockResolvedValue({
+          plan_tier: 'business_legacy',
+          status: 'active',
+        } as never);
+
+        const request = new NextRequest('http://localhost/api/llm/v1/credits/balance', {
+          headers: { Authorization: 'Bearer valid-token' },
+        });
+
+        const response = await GET(request);
+        expect(response.status).toBe(409);
+        const body = await response.json();
+        expect(body.error.code).toBe('billing_plan_unrecognized');
+        expect(JSON.stringify(body)).not.toContain('business_legacy');
+      });
+
       it('answers unavailable, never forbidden, when the subscription service fails', async () => {
         vi.mocked(SubscriptionService.getSubscription).mockRejectedValue(
           new Error('Service error'),

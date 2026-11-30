@@ -191,6 +191,13 @@
       "suggestedAction": "revise_request",
       "codes": ["SAFETY_BLOCKED"]
     },
+    "billing_record": {
+      "why": "the account's stored plan is not one the billing catalog names, so nothing is granted until support reconciles it",
+      "retryable": false,
+      "providerDetail": "hidden",
+      "suggestedAction": "contact_support",
+      "codes": ["BILLING_PLAN_UNRECOGNIZED"]
+    },
     "internal": {
       "why": "a defect on our side that the reader can do nothing about",
       "retryable": true,

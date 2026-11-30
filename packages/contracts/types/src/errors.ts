@@ -56,6 +56,14 @@ export const ErrorCode = {
   SUBSCRIPTION_REQUIRED: 'SUBSCRIPTION_REQUIRED',
   ORG_TRANSFER_ENTITLEMENT_REQUIRED: 'ORG_TRANSFER_ENTITLEMENT_REQUIRED',
   STEP_UP_REQUIRED: 'STEP_UP_REQUIRED',
+  /**
+   * The account's stored plan key is not one the billing catalog names. It is
+   * never read as Free or as any paid plan, so nothing is granted until
+   * support reconciles the record; repeating the request cannot help. The
+   * OpenAI-shaped gateway carries it as `billing_plan_unrecognized`
+   * (BILLING_PLAN_UNRECOGNIZED_CODE), as the Rust readers do.
+   */
+  BILLING_PLAN_UNRECOGNIZED: 'BILLING_PLAN_UNRECOGNIZED',
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -188,6 +196,7 @@ export const ERROR_CODE_TO_HTTP_STATUS: Record<ErrorCodeValue, number> = {
   [ErrorCode.INVALID_INPUT]: 400,
   [ErrorCode.NOT_FOUND]: 404,
   [ErrorCode.CONFLICT]: 409,
+  [ErrorCode.BILLING_PLAN_UNRECOGNIZED]: 409,
   [ErrorCode.INTERNAL_ERROR]: 500,
   [ErrorCode.SERVICE_UNAVAILABLE]: 503,
   [ErrorCode.CAPABILITY_UNAVAILABLE]: 503,

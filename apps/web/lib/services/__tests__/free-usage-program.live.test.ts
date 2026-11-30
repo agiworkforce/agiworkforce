@@ -41,6 +41,7 @@ const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-sc
 const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
 const { recordFreeVoiceSpend } = await import('@/lib/voice/free-voice-program');
 const { withPlanBreakerAllowance } = await import('@/lib/server/plan-spend-breaker');
+const { USER_SCOPED_TABLES } = await import('@/lib/server/account-erasure');
 
 const { FREE_TRIAL_MODEL } = await import('@/lib/free-trial-config');
 const { getModelMetadataById } = await import('@agiworkforce/types');
@@ -592,6 +593,63 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
     await expect(recordFreeVoiceSpend(spend)).resolves.toBeNull();
     const day = (await counters())['early_access_all_day'];
     expect(day?.spent).toBe(900);
+  });
+
+  it('erases an account’s cohort seat, Free voice spend and breaker rows, and the Free budget keeps the spend', async () => {
+    const WEEKLY = 2_500_000;
+    expect((await begin(OLD_ACCOUNT, 'erase-enrol-0001', 5_000)).ok).toBe(true);
+    await expect(
+      recordFreeVoiceSpend({
+        userId: OLD_ACCOUNT,
+        provider: PROVIDER,
+        providerCostMicrousd: 700,
+        sourceRef: `free_voice_allowance:${OLD_ACCOUNT}:erase-1`,
+      }),
+    ).resolves.toBe('early_access');
+    const [payer] = await payingAccounts('ea-erase', 1);
+    expect(await admitPaid(payer!, `erase-${payer}`, WEEKLY, WEEKLY)).toEqual([]);
+
+    const tables = [
+      'early_access_cohort_members',
+      'free_usage_external_spend',
+      'managed_usage_plan_breaker_holds',
+      'managed_usage_plan_daily_accounts',
+    ];
+    const rowsFor = async (userId: string) =>
+      Object.fromEntries(
+        await Promise.all(
+          tables.map(async (table) => {
+            const [row] = await serviceDb.query<{ n: number }>(
+              `select count(*)::int as n from public.${table} where user_id = $1`,
+              [userId],
+            );
+            return [table, row?.n ?? 0] as const;
+          }),
+        ),
+      );
+    expect(await rowsFor(OLD_ACCOUNT)).toMatchObject({
+      early_access_cohort_members: 1,
+      free_usage_external_spend: 1,
+    });
+    expect(await rowsFor(payer!)).toMatchObject({
+      managed_usage_plan_breaker_holds: 1,
+      managed_usage_plan_daily_accounts: 1,
+    });
+    const spentBefore = (await counters())['early_access_all_day']?.spent ?? 0;
+
+    // The statement account erasure issues for each inventory entry.
+    for (const userId of [OLD_ACCOUNT, payer!]) {
+      for (const { table, column } of USER_SCOPED_TABLES.filter((entry) =>
+        tables.includes(entry.table),
+      )) {
+        await serviceDb.execute(`delete from public.${table} where ${column} = $1`, [userId]);
+      }
+    }
+
+    for (const userId of [OLD_ACCOUNT, payer!]) {
+      expect(Object.values(await rowsFor(userId)).every((n) => n === 0)).toBe(true);
+    }
+    expect((await counters())['early_access_all_day']?.spent).toBe(spentBefore);
   });
 
   it('rejects a feature switch the program does not know', async () => {

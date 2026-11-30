@@ -22,11 +22,10 @@ vi.mock('@/lib/server/render-cache', async (importOriginal) => ({
 
 const stripeMocks = vi.hoisted(() => ({
   listProducts: vi.fn(),
-  retrievePrice: vi.fn(),
-}));
-
-const priceMocks = vi.hoisted(() => ({
-  isGrandfathered: vi.fn((_priceId?: string) => false),
+  // be483f0bbf: the check reads the account's prices into the lookup-key
+  // registry with prices.list, active and archived, instead of retrieving
+  // configured price ids.
+  listPrices: vi.fn((_params: { active: boolean }): readonly StripePriceLike[] => []),
 }));
 
 const originalEnv = { ...process.env };
@@ -46,11 +45,6 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   },
 }));
 
-vi.mock('@/lib/price-tier-mapping', async (importOriginal) => ({
-  ...(await importOriginal<ImportedModule5>()),
-  getConfiguredStripePriceIds: vi.fn(() => ['price_configured']),
-  isGrandfatheredPriceId: priceMocks.isGrandfathered,
-}));
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule4>()),
   getIdentityProvider: () => ({
@@ -65,7 +59,10 @@ vi.mock('stripe', () => ({
       list: stripeMocks.listProducts,
     };
     prices = {
-      retrieve: stripeMocks.retrievePrice,
+      list: (params: { active: boolean }) =>
+        (async function* () {
+          yield* stripeMocks.listPrices(params);
+        })(),
     };
   },
 }));
@@ -116,6 +113,16 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 import { GET, redactPublicCapabilityCheck } from '@/app/api/health/route';
 import { READINESS_REFRESH_TIMEOUT_MS, type HealthCheckResult } from '@/lib/server/health-check';
 import { LIVE_SIGNAL_STALE_AFTER_SECONDS } from '@/lib/server/render-cache';
+import {
+  installStripePriceRegistrySnapshot,
+  type StripePriceLike,
+} from '@/lib/stripe-price-registry';
+import { catalogStripePrice, retiredStripePrice } from '@/test/stripe-catalog-prices';
+import { CATALOG_PRICE_POINTS } from '@agiworkforce/types';
+
+const CATALOG_PRICES: readonly StripePriceLike[] = CATALOG_PRICE_POINTS.map((point, index) =>
+  catalogStripePrice(point.key, `price_fixture_${index}`),
+);
 
 describe('Health Check API', () => {
   beforeEach(() => {
@@ -127,15 +134,11 @@ describe('Health Check API', () => {
     process.env['NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY'] = 'pk_test_health';
     process.env['CLERK_SECRET_KEY'] = 'sk_test_health';
     process.env['STRIPE_SECRET_KEY'] = 'sk_test_123';
-    priceMocks.isGrandfathered.mockReturnValue(false);
+    installStripePriceRegistrySnapshot(null);
     stripeMocks.listProducts.mockResolvedValue({ data: [] });
     process.env['RESEND_API_KEY'] = 're_test_key';
     process.env['AGI_NOTIFICATIONS_FROM_EMAIL'] = 'notices@agiworkforce.com';
-    stripeMocks.retrievePrice.mockResolvedValue({
-      active: true,
-      type: 'recurring',
-      recurring: { interval: 'month' },
-    });
+    stripeMocks.listPrices.mockImplementation(({ active }) => (active ? CATALOG_PRICES : []));
     mockNeonQuery.mockImplementation(async (sql: string) =>
       sql.includes('missing_relations')
         ? [
@@ -220,33 +223,41 @@ describe('Health Check API', () => {
       );
     });
 
-    it('reports Stripe degraded when a configured Price is unreachable under the key', async () => {
-      stripeMocks.retrievePrice.mockRejectedValueOnce(
-        new Error('Configured Price is not available to this Stripe account or mode'),
-      );
-
-      const request = new NextRequest('http://localhost/api/health', {
-        method: 'GET',
+    it('reports Stripe degraded when the price list cannot be read', async () => {
+      stripeMocks.listPrices.mockImplementation(() => {
+        throw new Error('No such price list for this Stripe account or mode');
       });
-      const response = await GET(request);
+
+      const response = await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }));
       const data = await response.json();
 
       expect(response.status).toBe(200);
       expect(data.status).toBe('degraded');
       expect(data.checks.stripe).toEqual({ status: 'unhealthy', message: 'unavailable' });
+      expect(JSON.stringify(data)).not.toContain('No such price');
       expect(logger.error).toHaveBeenCalledWith(
-        expect.objectContaining({ step: 'prices.retrieve' }),
+        expect.objectContaining({ step: 'prices.list' }),
         'Stripe health check failed',
       );
     });
 
-    it('treats an inactive Price for a withdrawn interval as healthy', async () => {
-      priceMocks.isGrandfathered.mockReturnValue(true);
-      stripeMocks.retrievePrice.mockResolvedValue({
-        active: false,
-        type: 'recurring',
-        recurring: { interval: 'year' },
+    it('reports Stripe degraded when the read fails after an earlier one succeeded', async () => {
+      await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }));
+      stripeMocks.listPrices.mockImplementation(() => {
+        throw new Error('stripe down');
       });
+
+      const data = await (
+        await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }))
+      ).json();
+
+      expect(data.checks.stripe).toEqual({ status: 'unhealthy', message: 'unavailable' });
+    });
+
+    it('treats an archived earlier price beside a sellable catalog as healthy', async () => {
+      stripeMocks.listPrices.mockImplementation(({ active }) =>
+        active ? CATALOG_PRICES : [retiredStripePrice('price_retired_yearly', 'pro', 'yearly')],
+      );
 
       const data = await (
         await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }))
@@ -255,49 +266,34 @@ describe('Health Check API', () => {
       expect(data.checks.stripe).toEqual({ status: 'healthy' });
     });
 
-    it('reports unhealthy when an inactive Price is still on sale', async () => {
-      stripeMocks.retrievePrice.mockResolvedValue({
-        active: false,
-        type: 'recurring',
-        recurring: { interval: 'month' },
-      });
+    it('reports unhealthy when a catalog point carries a price that cannot be sold', async () => {
+      const [first, ...rest] = CATALOG_PRICES;
+      stripeMocks.listPrices.mockImplementation(({ active }) =>
+        active ? [{ ...first!, unit_amount: (first!.unit_amount ?? 0) + 1 }, ...rest] : [],
+      );
 
       const response = await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }));
       const data = await response.json();
 
       expect(data.checks.stripe).toEqual({ status: 'unhealthy', message: 'unavailable' });
-      expect(JSON.stringify(data)).not.toMatch(/sk_|price_|not usable/);
+      expect(JSON.stringify(data)).not.toMatch(/sk_|price_|charges/);
       expect(logger.error).toHaveBeenCalledWith(
         expect.objectContaining({ step: 'price.usable' }),
         'Stripe health check failed',
       );
     });
 
-    it('reports unhealthy when a withdrawn-interval Price is not recurring', async () => {
-      priceMocks.isGrandfathered.mockReturnValue(true);
-      stripeMocks.retrievePrice.mockResolvedValue({
-        active: false,
-        type: 'one_time',
-        recurring: null,
-      });
+    it('reports unhealthy when a catalog point carries a price that does not recur', async () => {
+      const [first, ...rest] = CATALOG_PRICES;
+      stripeMocks.listPrices.mockImplementation(({ active }) =>
+        active ? [{ ...first!, type: 'one_time', recurring: null }, ...rest] : [],
+      );
 
       const data = await (
         await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }))
       ).json();
 
       expect(data.checks.stripe).toEqual({ status: 'unhealthy', message: 'unavailable' });
-    });
-
-    it('reports unhealthy when a withdrawn-interval Price cannot be retrieved', async () => {
-      priceMocks.isGrandfathered.mockReturnValue(true);
-      stripeMocks.retrievePrice.mockRejectedValueOnce(new Error('No such price: price_secret_x'));
-
-      const response = await GET(new NextRequest('http://localhost/api/health', { method: 'GET' }));
-      const body = JSON.stringify(await response.json());
-
-      expect(body).toContain('unavailable');
-      expect(body).not.toContain('No such price');
-      expect(body).not.toContain('price_secret_x');
     });
 
     it('should return unhealthy status when environment variables are missing', async () => {
@@ -576,7 +572,6 @@ describe('public health route load shape', () => {
 
 type ImportedModule7 = typeof import('@/lib/rate-limit');
 type ImportedModule6 = typeof import('@/lib/logger');
-type ImportedModule5 = typeof import('@/lib/price-tier-mapping');
 type ImportedModule4 = typeof import('@/lib/server/identity');
 type ImportedModule3 = typeof import('@/lib/services/provider-adapter-service');
 type ImportedModule2 = typeof import('@/lib/services/provider-availability-service');

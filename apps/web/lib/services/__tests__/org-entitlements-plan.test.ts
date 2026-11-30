@@ -13,6 +13,7 @@ vi.mock('@/lib/server/neon-db', () => ({ getNeonDb }));
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { createDatabaseAdapterFake } from '@/test/database-adapter-fake';
+import { BILLING_PLAN_UNRECOGNIZED_CODE } from '@agiworkforce/types';
 import {
   resolveOrganizationEntitlementPlan,
   resolveUserPersonalPlanTier,
@@ -111,11 +112,20 @@ describe('resolveOrganizationEntitlementPlan', () => {
     ['team', 'incomplete_expired', 'free'],
     ['team', 'unpaid', 'free'],
     ['pro', 'active', 'pro'],
-    ['unknown-tier', 'active', 'free'],
   ])('normalizes %s/%s to %s', async (planTier, status, expected) => {
     dbWith([{ user_id: 'owner-1', plan_tier: planTier, status }]);
     getSubscription.mockResolvedValue({ plan_tier: planTier, status });
     await expect(resolveOrganizationEntitlementPlan(ORG_A)).resolves.toBe(expected);
+  });
+
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unrecognised owner plan key instead of reading it as Free', async () => {
+    dbWith([{ user_id: 'owner-1', plan_tier: 'unknown-tier', status: 'active' }]);
+    getSubscription.mockResolvedValue({ plan_tier: 'unknown-tier', status: 'active' });
+    await expect(resolveOrganizationEntitlementPlan(ORG_A)).rejects.toMatchObject({
+      code: BILLING_PLAN_UNRECOGNIZED_CODE,
+      raw: 'unknown-tier',
+    });
   });
 
   it('fails closed when the organization or its billing anchor cannot be resolved', async () => {
@@ -166,7 +176,6 @@ describe('resolveUserPersonalPlanTier', () => {
     ['team', 'active', 'team'],
     ['enterprise', 'trialing', 'enterprise'],
     ['team', 'canceled', 'free'],
-    ['unknown-tier', 'active', 'free'],
   ])(
     'normalizes %s/%s to %s through the same pipeline the organization resolver uses',
     async (planTier, status, expected) => {
@@ -177,6 +186,17 @@ describe('resolveUserPersonalPlanTier', () => {
       expect(getSubscription).toHaveBeenCalledWith(db, 'some-user');
     },
   );
+
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unrecognised personal plan key through the same pipeline', async () => {
+    const db = { query: vi.fn() } as unknown as DatabaseAdapter;
+    getSubscription.mockResolvedValue({ plan_tier: 'unknown-tier', status: 'active' });
+
+    await expect(resolveUserPersonalPlanTier(db, 'some-user')).rejects.toMatchObject({
+      code: BILLING_PLAN_UNRECOGNIZED_CODE,
+      raw: 'unknown-tier',
+    });
+  });
 
   it('returns free when the user has no subscription row', async () => {
     const db = { query: vi.fn() } as unknown as DatabaseAdapter;

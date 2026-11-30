@@ -4,6 +4,8 @@ import { requireProviderDefaultModel } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/tier-unit-quota-service');
 
 const CHAT_MODEL = requireProviderDefaultModel('openai');
+// e7bf5888bd: the route answers not found for an address that is not a UUID.
+const CONVERSATION_ID = '0b9c3f2e-5d4a-4c1b-8e7f-6a5b4c3d2e1f';
 
 vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: vi.fn(() => null),
@@ -69,14 +71,14 @@ import { CreditService } from '@/lib/services/credit-service';
 
 describe('Chat Messages API', () => {
   const mockConversation = {
-    id: 'conv-1',
+    id: CONVERSATION_ID,
     model: 'auto',
     active_leaf_message_id: null,
   };
 
   const mockUserMessage = {
     id: 'msg-1',
-    conversation_id: 'conv-1',
+    conversation_id: CONVERSATION_ID,
     role: 'user',
     content: 'Hello, AI!',
     model: null,
@@ -90,7 +92,7 @@ describe('Chat Messages API', () => {
 
   const mockAssistantMessage = {
     id: 'msg-2',
-    conversation_id: 'conv-1',
+    conversation_id: CONVERSATION_ID,
     role: 'assistant',
     content: 'Hello! How can I help you?',
     model: CHAT_MODEL,
@@ -102,7 +104,7 @@ describe('Chat Messages API', () => {
     metadata: null,
   };
 
-  const mockContext = { params: Promise.resolve({ id: 'conv-1' }) };
+  const mockContext = { params: Promise.resolve({ id: CONVERSATION_ID }) };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -139,11 +141,14 @@ describe('Chat Messages API', () => {
         const { createError } = await import('@/lib/errors');
         mockGetUserScopedDb.mockRejectedValueOnce(createError.unauthorized());
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content: 'Hello' }),
-        });
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: 'Hello' }),
+          },
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(401);
@@ -154,14 +159,17 @@ describe('Chat Messages API', () => {
       it('should return 400 if message content is empty', async () => {
         mockQuery.mockResolvedValueOnce([mockConversation]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: '' }),
           },
-          body: JSON.stringify({ content: '' }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(400);
@@ -170,14 +178,17 @@ describe('Chat Messages API', () => {
       it('should return 400 if message content is whitespace only', async () => {
         mockQuery.mockResolvedValueOnce([mockConversation]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: '   ' }),
           },
-          body: JSON.stringify({ content: '   ' }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(400);
@@ -188,14 +199,17 @@ describe('Chat Messages API', () => {
       it('should return 404 if conversation not found', async () => {
         mockQuery.mockResolvedValueOnce([]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello' }),
           },
-          body: JSON.stringify({ content: 'Hello' }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(404);
@@ -208,34 +222,40 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello', skipLlm: true }),
-        });
+        );
         await POST(request, mockContext);
 
         expect(mockQuery).toHaveBeenNthCalledWith(
           1,
           expect.stringMatching(/user_id = \$2[\s\S]*organization_id is not distinct from \$3/),
-          ['conv-1', 'user-123', null],
+          [CONVERSATION_ID, 'user-123', null],
         );
       });
 
       it('should return 404 when trying to message a conversation owned by another user', async () => {
         mockQuery.mockResolvedValueOnce([]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello' }),
           },
-          body: JSON.stringify({ content: 'Hello' }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(404);
@@ -247,17 +267,20 @@ describe('Chat Messages API', () => {
         const content = 'Filled 7 fields from your saved profile without submitting.';
         mockQuery.mockResolvedValueOnce([mockConversation]);
         mockQuery.mockResolvedValueOnce([{ ...mockAssistantMessage, content, model: null }]);
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: 'assistant', content, skipLlm: true }),
-        });
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'assistant', content, skipLlm: true }),
+          },
+        );
         const response = await POST(request, mockContext);
         expect(response.status).toBe(200);
         expect(mockQuery).toHaveBeenNthCalledWith(
           2,
           expect.stringContaining('insert into web_messages'),
-          [null, 'conv-1', 'assistant', content, null, '{}', null],
+          [null, CONVERSATION_ID, 'assistant', content, null, '{}', null],
         );
         expect((await response.json()).message.model).toBeNull();
         expect(mockFetch).not.toHaveBeenCalled();
@@ -268,14 +291,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello, AI!', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello, AI!', skipLlm: true }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(200);
@@ -290,14 +316,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello, AI!', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello, AI!', skipLlm: true }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(200);
@@ -310,14 +339,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockConversation]);
         mockAssertFreeDailyAllowance.mockRejectedValueOnce(freeDailyLimitError('message_writes'));
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello, AI!', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello, AI!', skipLlm: true }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(429);
@@ -335,14 +367,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello', model: CHAT_MODEL, skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello', model: CHAT_MODEL, skipLlm: true }),
-        });
+        );
         await POST(request, mockContext);
 
         expect(mockFetch).not.toHaveBeenCalled();
@@ -352,14 +387,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockConversation]);
         mockQuery.mockRejectedValueOnce(new Error('DB error'));
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello', skipLlm: true }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(500);
@@ -370,14 +408,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello' }), // skipLlm omitted (defaults to false)
           },
-          body: JSON.stringify({ content: 'Hello' }), // skipLlm omitted (defaults to false)
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(200);
@@ -391,14 +432,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockExecute.mockResolvedValue(1);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'What is the weather today?', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'What is the weather today?', skipLlm: true }),
-        });
+        );
         await POST(request, mockContext);
 
         expect(mockExecute).toHaveBeenCalledWith(
@@ -415,14 +459,17 @@ describe('Chat Messages API', () => {
         const longMessage =
           'This is a very long message that should be truncated when used as the conversation title because it exceeds fifty characters';
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: longMessage, skipLlm: true }),
           },
-          body: JSON.stringify({ content: longMessage, skipLlm: true }),
-        });
+        );
         await POST(request, mockContext);
 
         expect(mockExecute).toHaveBeenCalledWith(
@@ -438,19 +485,22 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockAssistantMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              content: 'I can help!',
+              role: 'assistant',
+              model: CHAT_MODEL,
+              skipLlm: true,
+            }),
           },
-          body: JSON.stringify({
-            content: 'I can help!',
-            role: 'assistant',
-            model: CHAT_MODEL,
-            skipLlm: true,
-          }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(200);
@@ -468,18 +518,21 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockConversation]);
         mockAssertFreeDailyAllowance.mockRejectedValueOnce(freeDailyLimitError('message_writes'));
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              content: 'I can help!',
+              role: 'assistant',
+              skipLlm: true,
+            }),
           },
-          body: JSON.stringify({
-            content: 'I can help!',
-            role: 'assistant',
-            skipLlm: true,
-          }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(429);
@@ -504,15 +557,18 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer valid-token', 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: '11111111-1111-4111-8111-111111111111',
-            content: 'Hello',
-            skipLlm: true,
-          }),
-        });
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: { Authorization: 'Bearer valid-token', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: '11111111-1111-4111-8111-111111111111',
+              content: 'Hello',
+              skipLlm: true,
+            }),
+          },
+        );
         await POST(request, mockContext);
 
         const sql = getInsertSql().toLowerCase();
@@ -524,15 +580,18 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer valid-token', 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: '11111111-1111-4111-8111-111111111111',
-            content: 'Hello',
-            skipLlm: true,
-          }),
-        });
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: { Authorization: 'Bearer valid-token', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: '11111111-1111-4111-8111-111111111111',
+              content: 'Hello',
+              skipLlm: true,
+            }),
+          },
+        );
         await POST(request, mockContext);
 
         const sql = getInsertSql().toLowerCase().replace(/\s+/g, ' ');
@@ -546,14 +605,17 @@ describe('Chat Messages API', () => {
         mockQuery.mockResolvedValueOnce([mockUserMessage]);
         mockQuery.mockResolvedValueOnce([{ count: '5' }]);
 
-        const request = new NextRequest('http://localhost/api/chat/conversations/conv-1/messages', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer valid-token',
-            'Content-Type': 'application/json',
+        const request = new NextRequest(
+          `http://localhost/api/chat/conversations/${CONVERSATION_ID}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer valid-token',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content: 'Hello', skipLlm: true }),
           },
-          body: JSON.stringify({ content: 'Hello', skipLlm: true }),
-        });
+        );
         const response = await POST(request, mockContext);
 
         expect(response.status).toBe(200);
