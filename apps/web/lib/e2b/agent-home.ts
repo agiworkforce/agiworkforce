@@ -15,7 +15,7 @@
  */
 import 'server-only';
 
-import { SANDBOX_MINIMUM_FUNDED_RUN_MS } from '@agiworkforce/types';
+import { getPlanMaxSandboxes, SANDBOX_MINIMUM_FUNDED_RUN_MS } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 
 import {
@@ -37,6 +37,7 @@ import {
   withUserSandboxLock,
   type E2BSession,
 } from './session-store';
+import { clearAgentHomeControl } from './agent-home-control';
 
 export const AGENT_HOME_DISPLAY = ':0';
 export const AGENT_HOME_SCREEN = { width: 1280, height: 800 } as const;
@@ -142,7 +143,7 @@ export interface AgentHomeStatus {
 }
 
 export type AgentHomeUnavailable =
-  'not-configured' | 'busy' | 'over-quota' | 'billing' | 'provider-error';
+  'not-configured' | 'busy' | 'over-quota' | 'no-capacity' | 'billing' | 'provider-error';
 
 export type AgentHomeWake =
   | { ok: true; sandbox: AgentHomeSandbox; created: boolean }
@@ -159,6 +160,8 @@ const UNAVAILABLE_MESSAGES: Readonly<Record<AgentHomeUnavailable, string>> = {
   'not-configured': 'The cloud computer is not available on this server.',
   busy: 'The cloud computer is starting for another request. Try again in a moment.',
   'over-quota': 'Your usage limit does not cover cloud computer time right now.',
+  'no-capacity':
+    "Your plan's sandboxes are all in use. Close a running Code session or computer and try again.",
   billing: 'Cloud computer time could not be reserved. Try again shortly.',
   'provider-error': 'The cloud computer could not be started. Try again shortly.',
 };
@@ -332,6 +335,13 @@ async function findUnmappedHome(
   return null;
 }
 
+async function countUserSandboxes(Sandbox: DesktopSandboxStatics, userId: string): Promise<number> {
+  const paginator = Sandbox.list({ query: { metadata: { userId }, state: ['running', 'paused'] } });
+  let count = 0;
+  while (paginator.hasNext) count += (await paginator.nextItems()).length;
+  return count;
+}
+
 /**
  * Wakes the home, creating it on first use. Runs under the person's sandbox
  * lock so two turns never create two homes. On success the home is running,
@@ -418,6 +428,14 @@ export async function wakeAgentHome(
       if (session) {
         sandbox = await Sandbox.connect(session.sandboxId, { timeoutMs: AGENT_HOME_IDLE_MS });
       } else {
+        // A new home takes one of the plan's sandbox slots like any sandbox,
+        // and is never evicted for another, so the slot is checked here.
+        if (
+          (await countUserSandboxes(Sandbox, owner.userId)) >= getPlanMaxSandboxes(owner.planTier)
+        ) {
+          await abandon('agent_home_no_capacity');
+          return unavailable('no-capacity');
+        }
         sandbox = await Sandbox.create(template, {
           resolution: [AGENT_HOME_SCREEN.width, AGENT_HOME_SCREEN.height],
           timeoutMs: AGENT_HOME_IDLE_MS,
@@ -545,4 +563,47 @@ export async function recreateAgentHome(
     await deleteE2BSession(scope);
   }
   return wakeAgentHome(owner, nowMs);
+}
+
+/**
+ * Destroys the home for good: kills the sandbox, settles its open time and
+ * forgets the mapping and the control lock. Called when the agent is deleted or
+ * retired, or its environment leaves `computer`; the sign-ins and files in the
+ * home are gone, so the caller has named that loss to the person.
+ */
+export async function destroyAgentHome(
+  owner: Pick<AgentHomeOwner, 'userId' | 'agentId'>,
+  nowMs: () => number = Date.now,
+): Promise<boolean> {
+  const Sandbox = await importDesktopSandbox();
+  if (!Sandbox) return false;
+  const scope = managedCloudAgentHomeScope(owner.userId, owner.agentId);
+  const session = (await getE2BSession(scope)) as AgentHomeSession | null;
+  if (!session) return true;
+  let running = false;
+  try {
+    running = (await Sandbox.getInfo(session.sandboxId)).state === 'running';
+  } catch {
+    running = false;
+  }
+  try {
+    await Sandbox.kill(session.sandboxId);
+  } catch (err) {
+    logger.warn(
+      { err, ...owner },
+      '[agent-home] home could not be killed; the reclaim sweep keeps trying',
+    );
+    return false;
+  }
+  if (typeof session.activeSinceMs === 'number') {
+    await settleOpenInterval(
+      owner,
+      session,
+      agentHomeIntervalEndMs(session, running, nowMs()),
+      'kill',
+    );
+  }
+  await deleteE2BSession(scope);
+  await clearAgentHomeControl(owner.userId, owner.agentId);
+  return true;
 }

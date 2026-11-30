@@ -79,7 +79,7 @@ describe('the cloud host for a turn', () => {
   it('never reaches a BYOK, Local or Free route, even with the override on', async () => {
     overrideOn();
     for (const plan of ['byok', 'local-only', 'free', 'pro']) {
-      const { db } = dbReturning([
+      const { db, query } = dbReturning([
         { agent_id: 'agent-1', environment: 'computer', status: 'active' },
       ]);
       expect(
@@ -91,6 +91,7 @@ describe('the cloud host for a turn', () => {
         }),
         plan,
       ).toBeNull();
+      expect(query, plan).not.toHaveBeenCalled();
     }
   });
 

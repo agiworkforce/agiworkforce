@@ -65,6 +65,7 @@ let holder: 'agent' | 'person' = 'agent';
 let epoch = 0;
 vi.mock('../agent-home-control', () => ({
   readAgentHomeControl: async () => ({ ok: true, control: { holder, epoch, sinceMs: 0 } }),
+  clearAgentHomeControl: async () => undefined,
 }));
 vi.mock('@/lib/feature-flags/cloud-computer-gate', () => ({ readCloudComputerAllowed: vi.fn() }));
 

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { canUseCloudComputer } from '@agiworkforce/types';
 import {
   DEVICE_STEP_DEFINITIONS,
   type DesktopHostDeclaration,
@@ -68,6 +69,8 @@ export async function resolveCloudHostForTurn(
   const { db, userId, conversationId, planTier } = input;
   if (!conversationId || !UUID_PATTERN.test(conversationId) || !planTier) return null;
   if (!(input.available ?? agentHomeAvailable)()) return null;
+  // Most turns are on plans that never get a computer; they cost no query.
+  if (!canUseCloudComputer(planTier)) return null;
 
   let row: ThreadAgentRow | undefined;
   try {
