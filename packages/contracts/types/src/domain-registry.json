@@ -379,6 +379,7 @@
         "cloud_agent_runs",
         "user_agent_access",
         "user_agent_files",
+        "user_agent_threads",
         "user_agent_versions",
         "user_agents"
       ]

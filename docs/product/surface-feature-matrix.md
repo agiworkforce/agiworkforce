@@ -105,6 +105,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | Filesystem | general_availability | Absent | Present | Absent | Unverified | Unverified | Absent | Absent |
 | Updater | not in the feature registry | Absent | Present | Unverified | Present | Absent | Absent | Present |
 | Scheduled tasks | general_availability | Present | Present | Present | Present | Present | Present | Present |
+| Agents | not in the feature registry | Present | Present | Present | Absent | Absent | Absent | Present |
 | Hooks | beta | Absent | Present | Absent | Present | Unverified | Absent | Absent |
 | Remote control | experimental | Present | Present | Present | Absent | Present | Absent | Present |
 | Event triggers | beta | Present | Present | Absent | Unverified | Absent | Absent | Present |
@@ -124,7 +125,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-21 of 53 rows name no feature in
+22 of 54 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -142,6 +143,7 @@ this document.
 - Local runtime
 - BYOK
 - Updater
+- Agents
 - SSO
 - Policy effects
 - Model restrictions
@@ -572,6 +574,16 @@ this document.
 - **vscode**: present. `apps/extension-vscode/src/features/schedules/schedulesTree.ts`, reached by `apps/extension-vscode/src/features/schedules/index.ts` (import). Ledger: 4 mapped (1 done, 3 n/a). Verified: no record.
 - **chrome**: present. `apps/extension/src/features/side-panel/schedulesSection.ts`, reached by `apps/extension/src/options.ts` (import). Ledger: 4 mapped (1 done, 3 missing). Verified: no record.
 - **api**: present. `apps/web/lib/services/schedule-service.ts`, reached by `apps/web/app/api/schedules/route.ts` (import). Ledger: 4 mapped (4 n/a). Verified: no record.
+
+### Agents
+
+- **web**: present. `apps/web/app/chat/agents/page.tsx`, reached by `apps/web/app/chat/layout.tsx` (route). Ledger: 2 mapped (2 missing). Verified: no record.
+- **desktop**: present. `apps/web/app/chat/agents/page.tsx`, reached by `apps/web/app/chat/layout.tsx` (route). Ledger: 2 mapped (2 missing). Verified: no record.
+- **mobile**: present. `apps/mobile/app/(app)/agents/index.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 2 mapped (2 missing). Verified: no record.
+- **cli**: absent. Nothing under apps/cli/src lists or talks to an account agent; phase 3 of docs/specs/agi-agents adds agi agents. Ledger: 2 mapped (1 done, 1 missing). Verified: no record.
+- **vscode**: absent. Nothing under apps/extension-vscode/src shows an account agent; phase 3 of docs/specs/agi-agents adds the Agents tree. Ledger: 2 mapped (2 missing). Verified: no record.
+- **chrome**: absent. Nothing under apps/extension/src shows an account agent; phase 3 of docs/specs/agi-agents adds the side-panel agents. Ledger: 2 mapped (2 missing). Verified: no record.
+- **api**: present. `apps/web/app/api/custom-agents/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 2 mapped (2 n/a). Verified: no record.
 
 ### Hooks
 

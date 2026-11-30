@@ -165,6 +165,26 @@
       "file": "apps/web/lib/feature-flags/mandatory-restrictions.ts",
       "migration": 453,
       "reason": "The mandatory restriction store reads and writes mandatory_inference_restrictions, and the inference policy refuses managed traffic when it cannot read the store. Apply 0453 before this code serves, per the single db:migrate apply for 0426 onward, or every cold instance refuses all managed inference until the table exists."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 454,
+      "reason": "The data export reads user_agent_threads and the new identity columns of user_agents (kind, template_id, approval_policy, environment). Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the agents and agent_threads sections fail and the export records them as unavailable."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 454,
+      "reason": "Account erasure deletes the person's user_agent_threads rows, and the guard also matches user_agents.kind from the agent tables it names. Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the erasure step for user_agent_threads fails on a missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 454,
+      "reason": "Names user_agent_threads in the retention inventory; it queries nothing, so nothing here breaks without 0454. Listed because the guard matches the table name and the kind column name in one file. Apply 0454 before the erasure code that shares the inventory reaches production, per the single db:migrate apply for 0426 onward."
+    },
+    {
+      "file": "apps/web/lib/services/schedule-service.ts",
+      "migration": 454,
+      "reason": "False match: it reads and writes scheduled_tasks.agent_id (0370) and writes notification kinds by name; it never reads or writes notifications.agent_id, so it does not depend on 0454."
     }
   ]
 }
