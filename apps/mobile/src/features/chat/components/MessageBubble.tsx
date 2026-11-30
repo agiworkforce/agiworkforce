@@ -850,6 +850,8 @@ interface MessageBubbleProps {
     attachments?: MessageAttachment[],
   ) => boolean;
   editAttachmentsSupported?: boolean;
+  /** The account's "Show model name under responses" choice; off by default. */
+  showModelName?: boolean;
   onReaction?: (messageId: string, reaction: ReactionType) => void;
   onSubmitRatingDetails?: (messageId: string, details: ResponseRatingDetailsInput) => Promise<void>;
   onResolveToolApproval?: (
@@ -930,6 +932,7 @@ export const MessageBubble = memo(function MessageBubble({
   onSwitchModel,
   onEditMessage,
   editAttachmentsSupported = false,
+  showModelName = false,
   onReaction,
   onSubmitRatingDetails,
   onResolveToolApproval,
@@ -3005,7 +3008,7 @@ export const MessageBubble = memo(function MessageBubble({
               </PressableBox>
             ) : null}
 
-            {provenance && (
+            {provenance && showModelName && (
               <ProvenanceFooter provider={provenance.provider} model={provenance.model} />
             )}
 
