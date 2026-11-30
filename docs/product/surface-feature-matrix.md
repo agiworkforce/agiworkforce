@@ -155,7 +155,7 @@ this document.
 
 ### Chat
 
-- **web**: unverified. Settled by: apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 184 mapped (149 done, 3 partial, 17 missing, 12 n/a, 3 unverified). Verified: no record.
+- **web**: unverified. Settled by: apps/web/features/chat/pages/WebChatPage.tsx exists, and nothing under this surface's roots was found importing it or declaring it as a module. The file that mounts it, or a spec that reaches it through the shell, would settle this. Ledger: 184 mapped (149 done, 3 partial, 17 missing, 12 n/a, 3 unverified). Verified: pass on 2026-11-30 at b3d286b10b.
 - **desktop**: present. `apps/desktop/src/features/v3/DesktopShellV3.tsx`, reached by `apps/desktop/src/features/v3/index.ts` (import). Ledger: 184 mapped (151 done, 3 partial, 16 missing, 11 n/a, 3 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/chat/[id].tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 184 mapped (131 done, 40 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/tui/tui_app.rs`, reached by `apps/cli/src/tui/mod.rs` (module). Ledger: 184 mapped (105 done, 66 missing, 13 n/a). Verified: no record.
@@ -205,7 +205,7 @@ this document.
 
 ### Memory
 
-- **web**: present. `apps/web/lib/services/memory-write-service.ts`, reached by `apps/web/app/api/memory/route.ts` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: pass on 2026-11-28 at 8c944dbac4.
+- **web**: present. `apps/web/lib/services/memory-write-service.ts`, reached by `apps/web/app/api/memory/route.ts` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: partial on 2026-11-30 at b3d286b10b.
 - **desktop**: present. `apps/desktop/src/api/cloudMemory.ts`, reached by `apps/desktop/src/features/settings/tabs/Memory.tsx` (import). Ledger: 62 mapped (50 done, 12 missing). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/settings/memory.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 62 mapped (42 done, 17 missing, 3 n/a). Verified: no record.
 - **cli**: present. `apps/cli/src/cloud/memory.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Ledger: 62 mapped (42 done, 20 missing). Verified: no record.
@@ -315,7 +315,7 @@ this document.
 
 ### Analyze
 
-- **web**: unverified. Settled by: An entry point that names an analyze mode. The checklist names it as a feature; the interaction-mode registry has no analyze member, so either the registry is missing one or the row names a capability that was folded into chat. Ledger: 40 mapped (10 done, 24 missing, 6 n/a). Verified: pass on 2026-11-28 at f056551c42.
+- **web**: unverified. Settled by: An entry point that names an analyze mode. The checklist names it as a feature; the interaction-mode registry has no analyze member, so either the registry is missing one or the row names a capability that was folded into chat. Ledger: 40 mapped (10 done, 24 missing, 6 n/a). Verified: pass on 2026-11-30 at b3d286b10b.
 - **desktop**: unverified. Settled by: The same registry answer as web. Ledger: 40 mapped (10 done, 24 missing, 6 n/a). Verified: no record.
 - **mobile**: unverified. Settled by: The same registry answer as web. Ledger: 40 mapped (3 done, 25 missing, 12 n/a). Verified: no record.
 - **cli**: unverified. Settled by: The same registry answer as web. Ledger: 40 mapped (38 missing, 2 n/a). Verified: no record.
@@ -345,7 +345,7 @@ this document.
 
 ### Voice
 
-- **web**: present. `apps/web/features/chat/components/Composer/VoiceEntryButton.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 71 mapped (36 done, 1 partial, 25 missing, 6 n/a, 3 unverified). Verified: no record.
+- **web**: present. `apps/web/features/chat/components/Composer/VoiceEntryButton.tsx`, reached by `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (import). Ledger: 71 mapped (36 done, 1 partial, 25 missing, 6 n/a, 3 unverified). Verified: partial on 2026-11-30 at b3d286b10b.
 - **desktop**: present. `apps/desktop/electron/voiceDictation.ts`, reached by `apps/desktop/electron/main.ts` (import). Ledger: 71 mapped (36 done, 1 partial, 26 missing, 5 n/a, 3 unverified). Verified: no record.
 - **mobile**: present. `apps/mobile/app/(app)/voice.tsx`, reached by `apps/mobile/app/(app)/_layout.tsx` (route). Ledger: 71 mapped (34 done, 1 partial, 23 missing, 11 n/a, 2 unverified). Verified: no record.
 - **cli**: present. `apps/cli/src/voice.rs`, reached by `apps/cli/src/lib.rs` (module). Ledger: 71 mapped (25 done, 19 missing, 27 n/a). Verified: no record.
