@@ -2,7 +2,11 @@
 // The injection escalation below is a mitigation, not a proof.
 
 import { isDeviceStepTool } from '@agiworkforce/local-runtime-contract';
-import { cloudHostStepRunsUnasked } from '@/lib/device-steps/cloud-host-steps';
+import type { CloudComputerDisposition } from '@agiworkforce/cloud-contracts';
+import {
+  cloudHostStepNeedsAssessment,
+  cloudHostStepRunsUnasked,
+} from '@/lib/device-steps/cloud-host-steps';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { ToolAnnotations } from './tool-metadata';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
@@ -27,6 +31,8 @@ export const TOOL_CALL_GATE_REASONS = [
   'lethal_trifecta',
   'cloud_computer_requires_approval',
   'cloud_computer_screen_step',
+  'cloud_computer_blocked',
+  'cloud_computer_takeover',
 ] as const;
 
 export type ToolCallGateReason = (typeof TOOL_CALL_GATE_REASONS)[number];
@@ -65,6 +71,12 @@ export interface ToolCallGateRequest {
   batchIntroducesUntrustedContent: boolean;
   annotations?: ToolAnnotations;
   args?: Readonly<Record<string, unknown>>;
+  /**
+   * What the cloud computer's safety plane read for this step from the page
+   * in front (`cloud-host-safety.ts`). Absent for a step that needs one, it
+   * reads as a page that could not be read: the step asks.
+   */
+  cloudComputerDisposition?: CloudComputerDisposition;
 }
 
 export type ToolCallGateSubject = ToolCallGateContext &
@@ -88,49 +100,73 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
     applies: (subject) => subject.savedLevel === 'deny',
   },
   // A cloud-computer turn decides every device step here, before the paired
-  // device rank below can allow it: commands, file writes, review-flagged steps
-  // and anything unlisted ask; screen, navigation and read steps run.
+  // device rank below can allow it. A step the person's rules forbid, or that
+  // reaches a blocked address, is refused; a password, card or CAPTCHA step is
+  // handed to the person and never runs; commands, file writes, review-flagged
+  // steps, unlisted steps and screen steps that submit, send, pay or change an
+  // account ask; reading, browsing and ordinary input run.
   {
     rank: 2,
-    reason: 'cloud_computer_requires_approval',
-    outcome: 'ask',
+    reason: 'cloud_computer_blocked',
+    outcome: 'deny',
     applies: (subject) =>
       subject.cloudHostPresent &&
       isDeviceStepTool(subject.qualifiedName) &&
-      !cloudHostStepRunsUnasked(subject.qualifiedName, subject.args),
+      subject.cloudComputerDisposition === 'never',
   },
   {
     rank: 3,
+    reason: 'cloud_computer_takeover',
+    outcome: 'deny',
+    applies: (subject) =>
+      subject.cloudHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      subject.cloudComputerDisposition === 'take_over',
+  },
+  {
+    rank: 4,
+    reason: 'cloud_computer_requires_approval',
+    outcome: 'escalate',
+    applies: (subject) =>
+      subject.cloudHostPresent &&
+      isDeviceStepTool(subject.qualifiedName) &&
+      (!cloudHostStepRunsUnasked(subject.qualifiedName, subject.args) ||
+        subject.cloudComputerDisposition === 'ask' ||
+        (cloudHostStepNeedsAssessment(subject.qualifiedName) &&
+          subject.cloudComputerDisposition === undefined)),
+  },
+  {
+    rank: 5,
     reason: 'cloud_computer_screen_step',
     outcome: 'allow',
     applies: (subject) => subject.cloudHostPresent && isDeviceStepTool(subject.qualifiedName),
   },
   {
-    rank: 4,
+    rank: 6,
     reason: 'auto_approval_mode',
     outcome: 'allow',
     applies: (subject) => subject.deviceHostPresent && isDeviceStepTool(subject.qualifiedName),
   },
   {
-    rank: 5,
+    rank: 7,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
     applies: (subject) => subject.savedLevel === 'allow' && subject.trifecta,
   },
   {
-    rank: 6,
+    rank: 8,
     reason: 'always_allow',
     outcome: 'allow',
     applies: (subject) => subject.savedLevel === 'allow',
   },
   {
-    rank: 7,
+    rank: 9,
     reason: 'user_requires_approval',
     outcome: 'ask',
     applies: (subject) => subject.savedLevel === 'ask',
   },
   {
-    rank: 8,
+    rank: 10,
     reason: 'account_default_read_only',
     outcome: 'allow',
     applies: (subject) =>
@@ -143,19 +179,19 @@ export const TOOL_CALL_GATE_RANKS: readonly ToolCallGateRank[] = Object.freeze([
       ),
   },
   {
-    rank: 9,
+    rank: 11,
     reason: 'manual_approval_mode',
     outcome: 'ask',
     applies: (subject) => subject.approvalMode === 'manual',
   },
   {
-    rank: 10,
+    rank: 12,
     reason: 'lethal_trifecta',
     outcome: 'escalate',
     applies: (subject) => subject.trifecta,
   },
   {
-    rank: 11,
+    rank: 13,
     reason: 'auto_approval_mode',
     outcome: 'allow',
     applies: () => true,

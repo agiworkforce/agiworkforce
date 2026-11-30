@@ -27,7 +27,11 @@ import {
   CLOUD_HOST_ROOTS,
   type CloudHostDeclaration,
 } from './cloud-host';
-import { isCloudHostStepTool } from './cloud-host-steps';
+import type { CloudComputerActionClass } from '@agiworkforce/cloud-contracts';
+
+import { inspectCloudHostPage } from './cloud-host-inspect';
+import { assessCloudHostStepOn, type CloudHostSafetyContext } from './cloud-host-safety';
+import { cloudHostStepNeedsAssessment, isCloudHostStepTool } from './cloud-host-steps';
 
 /**
  * Carries out one device step on the agent's cloud computer, inline in the tool
@@ -53,6 +57,13 @@ export interface CloudHostStepDeps {
   readControl: (host: CloudHostDeclaration) => Promise<AgentHomeControlRead>;
   touch: (host: CloudHostDeclaration, sandbox: AgentHomeSandbox) => Promise<void>;
   sleep: (ms: number) => Promise<void>;
+  inspect: typeof inspectCloudHostPage;
+}
+
+/** What the executor re-checks a screen step against, just before it acts. */
+export interface CloudHostStepSafety extends CloudHostSafetyContext {
+  /** The class the person approved this step as, when it ran through an approval. */
+  approvedAction?: CloudComputerActionClass;
 }
 
 const defaultDeps: CloudHostStepDeps = {
@@ -66,12 +77,15 @@ const defaultDeps: CloudHostStepDeps = {
   readControl: (host) => readAgentHomeControl(host.userId, host.agentId),
   touch: (host, sandbox) => touchAgentHome(host, sandbox),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  inspect: inspectCloudHostPage,
 };
 
 export const PERSON_HOLDS_CONTROL_MESSAGE =
   'The person has taken over the cloud computer, so this step did not run. Stop here and tell them you will continue when they hand control back.';
 const CONTROL_UNAVAILABLE_MESSAGE =
   "The cloud computer's control state could not be read, so this step did not run. Try again in a moment.";
+const PAGE_CHANGED_MESSAGE =
+  'The page changed since this step was checked, so it did not run. Take a screenshot and try again.';
 const CONTROL_CHANGED_MESSAGE =
   'The person took over the cloud computer while this step ran, so its result was discarded. Stop here until they hand control back.';
 
@@ -290,12 +304,16 @@ async function runStep(
 /**
  * Runs one step. The control lock is read before the computer is woken and
  * again after the step: a step never starts while the person holds control,
- * and one the person interrupted by taking over returns no screen.
+ * and one the person interrupted by taking over returns no screen. A step
+ * whose effect depends on the page is read again against the page in front
+ * just before it acts, whatever the gate decided earlier: it runs only if it
+ * still runs unasked, or still reads as the class the person approved.
  */
 export async function executeCloudHostStep(
   host: CloudHostDeclaration,
   call: { qualifiedName: string; args: Record<string, unknown> },
   deps: CloudHostStepDeps = defaultDeps,
+  safety: CloudHostStepSafety,
 ): Promise<CloudHostStepResult> {
   if (!isCloudHostStepTool(call.qualifiedName)) {
     return { content: `${call.qualifiedName} does not run on the cloud computer.`, isError: true };
@@ -315,6 +333,16 @@ export async function executeCloudHostStep(
 
   const woken = await deps.wake(host);
   if (!woken.ok) return { content: woken.message, isError: true };
+
+  if (cloudHostStepNeedsAssessment(step.tool)) {
+    const assessment = await assessCloudHostStepOn(woken.sandbox, host, step, safety, deps.inspect);
+    if (assessment.disposition === 'never' || assessment.disposition === 'take_over') {
+      return { content: assessment.message ?? PAGE_CHANGED_MESSAGE, isError: true };
+    }
+    if (assessment.disposition === 'ask' && safety.approvedAction !== assessment.actionClass) {
+      return { content: PAGE_CHANGED_MESSAGE, isError: true };
+    }
+  }
 
   let result: CloudHostStepResult;
   try {

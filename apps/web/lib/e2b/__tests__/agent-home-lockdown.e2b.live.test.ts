@@ -122,6 +122,10 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
     expect((await fetch(`${pageBase}/checkout.html`)).status).toBe(200);
   }, 60_000);
 
+  let inspectCloudHostPage: typeof import('@/lib/device-steps/cloud-host-inspect').inspectCloudHostPage;
+  beforeAll(async () => {
+    ({ inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect'));
+  });
   const deps = () => ({
     wake: async () => ({ ok: true as const, sandbox, created: false }),
     readControl: async () => ({
@@ -130,12 +134,14 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
     }),
     touch: async () => undefined,
     sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    inspect: inspectCloudHostPage,
   });
   const HOST = {
     userId: 'live-user',
     agentId: 'live-agent',
     conversationId: '00000000-0000-4000-8000-0000000011ee',
     planTier: 'max',
+    rules: {},
   };
 
   async function open(url: string) {
@@ -144,6 +150,7 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
       HOST,
       { qualifiedName: 'device_browser_navigate', args: { url } },
       deps(),
+      { toolApprovalPolicy: 'autonomous' },
     );
     expect(opened.isError).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 3_000));
