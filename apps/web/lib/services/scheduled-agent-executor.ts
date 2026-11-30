@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-approval';
 import { SCHEDULED_RUN_LEASE_SECONDS } from '@/lib/deadline-policy';
 import { connectorsAllowedWithoutRequest } from '@/lib/connectors/connector-capability';
 import { createPostgresContextManifestStore, resolveContext } from '@agiworkforce/context-engine';
@@ -687,12 +688,16 @@ export async function runScheduledToolLoop(input: {
       : {}),
     ...(resume
       ? {
-          resume: {
-            approvals: resume.checkpoint.pendingToolCalls.map((call) => ({
+          resume: (() => {
+            const approvals = resume.checkpoint.pendingToolCalls.map((call) => ({
               toolCallId: call.id,
               decision: resume.decision,
-            })),
-          },
+            }));
+            return {
+              approvals,
+              ...cloudComputerActionsFor(resume.checkpoint.pendingToolCalls, approvals),
+            };
+          })(),
           eventSessionId: resume.checkpoint.sessionId,
           eventTurnId: resume.checkpoint.turnId,
           initialEventSequence: resume.checkpoint.nextEventSequence,

@@ -55,8 +55,8 @@ import {
   CloudAgentApprovalCheckpointNotFoundError,
   CloudAgentApprovalDecisionError,
   type ClaimedCloudAgentApprovalCheckpoint,
-  type CloudAgentPendingToolCall,
 } from '@/lib/services/cloud-agent-run-service';
+import { cloudComputerActionsFor } from '@/lib/device-steps/cloud-computer-approval';
 import { runCloudAgentTurn } from '@/lib/workflows/start-cloud-agent-workflow';
 import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
 import { SSE_RESPONSE_HEADERS, withSseHeartbeat } from '../lib/sse-heartbeat';
@@ -104,31 +104,6 @@ const SECRET_IN_GUIDANCE_MESSAGE =
 
 // Same tool loop as route.ts, same limit; a literal because Next reads it statically.
 export const maxDuration = 300;
-
-/**
- * The class each approved cloud-computer step asked as, from the server's own
- * checkpoint. The executor runs the step only while the page still reads as
- * that class, so the approval binds what the click acts on.
- */
-function cloudComputerActionsFor(
-  pending: readonly CloudAgentPendingToolCall[],
-  approvals: readonly { toolCallId: string; decision: string }[],
-): {
-  cloudComputerActions?: Record<
-    string,
-    NonNullable<CloudAgentPendingToolCall['cloudComputerAction']>
-  >;
-} {
-  const approved = new Set(
-    approvals.filter((approval) => approval.decision === 'approved').map((a) => a.toolCallId),
-  );
-  const actions: Record<string, NonNullable<CloudAgentPendingToolCall['cloudComputerAction']>> = {};
-  for (const call of pending) {
-    if (call.cloudComputerAction && approved.has(call.id))
-      actions[call.id] = call.cloudComputerAction;
-  }
-  return Object.keys(actions).length > 0 ? { cloudComputerActions: actions } : {};
-}
 
 function jsonError(message: string, status: number, code = 'tool_approval_invalid'): NextResponse {
   return NextResponse.json(

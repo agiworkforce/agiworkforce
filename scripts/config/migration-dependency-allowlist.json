@@ -193,6 +193,11 @@
     },
     {
       "file": "apps/web/lib/services/agent-computer-rules-service.ts",
+      "migration": 454,
+      "reason": "Reads and writes the person's row in user_agent_threads for the computer rules route. Apply 0454 before this code reaches production, per the single db:migrate apply for 0426 onward, or the rules route fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/agent-computer-rules-service.ts",
       "migration": 455,
       "reason": "Reads and writes user_agent_threads.computer_rules for the computer rules route. Apply 0455 before this code reaches production, per the single db:migrate apply for 0426 onward, or the rules route fails."
     },
