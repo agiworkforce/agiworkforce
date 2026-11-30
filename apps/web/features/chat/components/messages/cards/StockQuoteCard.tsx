@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { STOCK_QUOTE_CHART_PATH } from '@agiworkforce/cloud-contracts';
 import {
   STOCK_QUOTE_CHART_RANGES,
   type StockQuoteCardBody,
@@ -8,8 +9,6 @@ import {
   type StockQuoteChartRange,
 } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
-
-export const STOCK_CHART_ENDPOINT = '/api/finance/stock-chart';
 
 const DEFAULT_W = 640;
 const PAD_TOP = 14;
@@ -363,7 +362,7 @@ export interface StockQuoteCardProps {
 }
 
 async function defaultFetchChart(symbol: string, range: StockQuoteChartRange) {
-  const url = `${STOCK_CHART_ENDPOINT}?symbol=${encodeURIComponent(symbol)}&range=${range}`;
+  const url = `${STOCK_QUOTE_CHART_PATH}?symbol=${encodeURIComponent(symbol)}&range=${range}`;
   const response = await fetch(url, { credentials: 'same-origin' });
   if (!response.ok) return null;
   const json = (await response.json()) as { chart?: StockQuoteChart | null };
