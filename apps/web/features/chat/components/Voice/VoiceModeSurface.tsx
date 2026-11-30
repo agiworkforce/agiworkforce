@@ -63,6 +63,7 @@ const LABEL = {
   rejoin: 'Continue that session',
   startFresh: 'Use my settings',
   resume: 'Resume',
+  standbyHint: 'Standing by. Speak to pick up where you left off.',
   pausedHint:
     'Paused. The call is closed and nothing is being used. Resume to pick up this conversation.',
 } as const;
@@ -212,6 +213,7 @@ export function VoiceModeSurface({
   const usageLimited = useVoiceSessionStore((store) => store.usageLimited);
   const playbackBlocked = useVoiceSessionStore((store) => store.playbackBlocked);
   const providerNotice = useVoiceSessionStore((store) => store.providerNotice);
+  const standby = useVoiceSessionStore((store) => store.standby);
 
   const [typed, setTyped] = useState('');
   const dockTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -389,6 +391,10 @@ export function VoiceModeSurface({
         {LABEL.resume}
       </button>
     </div>
+  ) : standby && !muted && status === VOICE_SESSION_STATUS.listening ? (
+    <p data-testid="voice-standby-hint" className="text-sm text-[var(--chat-text-muted)]">
+      {LABEL.standbyHint}
+    </p>
   ) : muted && status === VOICE_SESSION_STATUS.muted ? (
     <p data-testid="voice-muted-hint" className="text-sm text-[var(--chat-text-muted)]">
       {session.mutedHint}
