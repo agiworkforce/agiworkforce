@@ -38,6 +38,16 @@ describe('StyleSelector trigger', () => {
     expect(trigger.className).not.toMatch(/text-amber-/);
   });
 
+  // Project and Auto beside it step from text-xs to sm:text-sm, so the chip
+  // that stayed at 12 px looked smaller than its neighbours on a desktop.
+  it('steps its label up with the composer row beside it', () => {
+    render(<StyleSelector />);
+
+    const classes = screen.getByRole('button', { name: 'Response style' }).classList;
+    expect(classes).toContain('text-xs');
+    expect(classes).toContain('sm:text-sm');
+  });
+
   // Default defers to the saved response style, so an untouched composer must
   // not look like the user has overridden something.
   it('does not paint the chip active while still on the shipped default', () => {
