@@ -446,6 +446,7 @@ export function buildManagedAgentStream(
           cacheReadInputTokens: input.usage.cacheReadTokens,
           cacheCreationInputTokens: input.usage.cacheWriteTokens,
           cacheCreation1hInputTokens: input.usage.cacheWrite1hTokens,
+          cacheCreation12hInputTokens: input.usage.cacheWrite12hTokens,
         },
       });
       await recordRunUsage(null, input.processed.freeTrial.requestId);

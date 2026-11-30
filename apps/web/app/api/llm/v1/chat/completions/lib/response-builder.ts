@@ -61,6 +61,7 @@ export async function buildNonStreamResponse(
     reasoningOutputTokens?: number;
     cacheCreationInputTokens?: number;
     cacheCreation1hInputTokens?: number;
+    cacheCreation12hInputTokens?: number;
     cachedInputTokens?: number;
     webSearchRequests?: number;
     webFetchRequests?: number;
@@ -98,6 +99,7 @@ export async function buildNonStreamResponse(
     cacheReadInputTokens: llmResponse.cachedInputTokens,
     cacheCreationInputTokens: llmResponse.cacheCreationInputTokens,
     cacheCreation1hInputTokens: llmResponse.cacheCreation1hInputTokens,
+    cacheCreation12hInputTokens: llmResponse.cacheCreation12hInputTokens,
     speed: llmResponse.speed,
   };
   const hostedCodeExecution = hostedCodeExecutionEvidence(provider, {
@@ -153,6 +155,7 @@ export async function buildNonStreamResponse(
         cacheReadTokens: llmResponse.cachedInputTokens,
         cacheWriteTokens: llmResponse.cacheCreationInputTokens,
         cacheWrite1hTokens: llmResponse.cacheCreation1hInputTokens,
+        cacheWrite12hTokens: llmResponse.cacheCreation12hInputTokens,
         ...(llmResponse.speed === 'fast' ? { speed: 'fast' as const } : {}),
         ...(llmResponse.webSearchRequests
           ? { webSearchRequests: llmResponse.webSearchRequests }
@@ -218,6 +221,7 @@ export async function buildNonStreamResponse(
       cacheReadInputTokens: llmResponse.cachedInputTokens,
       cacheCreationInputTokens: llmResponse.cacheCreationInputTokens,
       cacheCreation1hInputTokens: llmResponse.cacheCreation1hInputTokens,
+      cacheCreation12hInputTokens: llmResponse.cacheCreation12hInputTokens,
     };
     logger.info(
       {
@@ -253,6 +257,7 @@ export async function buildNonStreamResponse(
         cacheReadInputTokens: llmResponse.cachedInputTokens,
         cacheCreationInputTokens: llmResponse.cacheCreationInputTokens,
         cacheCreation1hInputTokens: llmResponse.cacheCreation1hInputTokens,
+        cacheCreation12hInputTokens: llmResponse.cacheCreation12hInputTokens,
       },
     });
   }
