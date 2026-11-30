@@ -10,8 +10,7 @@ const curation = JSON.parse(
 );
 
 // https://platform.claude.com/docs/en/build-with-claude/effort-per-message, read 2026-11-30: on the
-// Claude API the mid-conversation effort message works on Claude Fable 5.2 and 5.1, Opus 5.5,
-// Sonnet 5.5 and Haiku 5.5, so the Anthropic request path may rely on it for every current row.
+// Claude API the mid-conversation effort message works on every current Claude row, so the Anthropic request path may rely on it for every current row.
 const claudeRows = Object.entries(curation.models).filter(
   ([, model]) => model.provider === 'anthropic',
 );

@@ -5,6 +5,7 @@ import {
   getModelMetadataById,
   getRoutingSlotModel,
   MICROUSD_PER_USD,
+  modelIdAliases,
 } from '@agiworkforce/types';
 
 import {
@@ -22,6 +23,15 @@ const SECONDS_PER_MINUTE = 60;
 
 const liveModelId = getRoutingSlotModel(LIVE_SLOT);
 const usdPerMinute = getModelMetadataById(liveModelId)?.sessionPerMinuteCost as number;
+
+// The id a session opened before the live model was replaced still carries: an alias of the live model
+// that is neither its key nor its provider id.
+const retiredLiveId = Object.entries(modelIdAliases).find(
+  ([alias, target]) =>
+    target === liveModelId &&
+    alias !== liveModelId &&
+    alias !== getModelMetadataById(liveModelId)?.apiModelId,
+)?.[0] as string;
 
 function providerMicrousd(seconds: number): number {
   return Math.ceil((seconds / SECONDS_PER_MINUTE) * usdPerMinute * MICROUSD_PER_USD);
@@ -49,8 +59,9 @@ describe('live voice session pricing', () => {
   });
 
   it('settles a session opened on the retired live model at the current live rate', () => {
-    expect(liveSessionProviderCostMicrousd(600, 'gpt-live-1')).toBe(providerMicrousd(600));
-    expect(liveSessionChargeMicrousd(90, 'gpt-live-1')).toBe(
+    expect(retiredLiveId).toBeTruthy();
+    expect(liveSessionProviderCostMicrousd(600, retiredLiveId)).toBe(providerMicrousd(600));
+    expect(liveSessionChargeMicrousd(90, retiredLiveId)).toBe(
       liveSessionChargeMicrousd(90, liveModelId),
     );
   });

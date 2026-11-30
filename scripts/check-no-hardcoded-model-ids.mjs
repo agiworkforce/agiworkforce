@@ -68,6 +68,10 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   // admission rule, which answers an account setting the Rust resolver has no
   // reader of, so the crate does not replay it.
   'packages/ai/routing/src/__tests__/fixtures/auto-route-no-training.json',
+  // Route tests pin one route's governance or cache facts on one named model, the way the fixtures
+  // above pin decisions: the pin belongs to that route and model, so the test has to name them.
+  'packages/ai/model-registry/tests/route-dimensions.test.mjs',
+  'packages/ai/model-registry/tests/model-routes.test.mjs',
   'crates/agiworkforce-model-registry/src/generated/model_registry.json',
   'crates/agiworkforce-model-registry/src/generated/model_registry.rs',
   'crates/agiworkforce-protocol/src/generated/model_registry.json',
