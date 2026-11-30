@@ -311,8 +311,12 @@ async function auditOverride(
 // Naming an account here is the whole operator action, so the definition it
 // needs is created off on first use: a deployment nobody has prepared would
 // otherwise report the account allowed while every purchase was still refused.
+// Switches an operator opens for one account before anyone flipped them for
+// everyone; each is created in its closed state, so the override is the only
+// thing it admits.
 const STANDING_OVERRIDE_DEFINITIONS: Readonly<Record<string, () => FlagDefinitionInput>> = {
   [STORE_TEST_PURCHASES_FLAG_KEY]: storeTestPurchasesDefinition,
+  [BILLING_UPGRADES_OPEN_FLAG_KEY]: () => billingUpgradesOpenDefinition(false),
 };
 
 export async function setFlagOverride(

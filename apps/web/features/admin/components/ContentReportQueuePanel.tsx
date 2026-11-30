@@ -14,7 +14,7 @@ import {
 } from '../services/content-report-queue-client';
 import { toUserMessage } from '@/lib/user-error-message';
 
-const CONTENT_TAKEDOWN_HREF = '/operator#content';
+const CONTENT_TAKEDOWN_HREF = '/admin#safety';
 
 const OPEN_STATUSES: readonly ContentReportStatus[] = ['received', 'in_review'];
 const RESOLVED_STATUSES: readonly ContentReportStatus[] = ['actioned', 'dismissed'];

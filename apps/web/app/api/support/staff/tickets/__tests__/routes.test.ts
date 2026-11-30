@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   listStaffTickets: vi.fn(),
   readTicketForStaff: vi.fn(),
   replyToTicketAsStaff: vi.fn(),
+  moveTicketForStaff: vi.fn(),
 }));
 
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
@@ -47,13 +48,14 @@ vi.mock('@/lib/support/tickets/service', async (importOriginal) => ({
   listStaffTickets: mocks.listStaffTickets,
   readTicketForStaff: mocks.readTicketForStaff,
   replyToTicketAsStaff: mocks.replyToTicketAsStaff,
+  moveTicketForStaff: mocks.moveTicketForStaff,
 }));
 
 import { NextRequest } from 'next/server';
 import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
 import { TicketClosedError } from '@/lib/support/tickets/service';
 import { GET as listRoute } from '../route';
-import { GET as readRoute, POST as replyRoute } from '../[ticketId]/route';
+import { GET as readRoute, PATCH as moveRoute, POST as replyRoute } from '../[ticketId]/route';
 
 const OPERATOR = 'user_operator';
 const CUSTOMER = 'user_customer';
@@ -264,5 +266,71 @@ describe('staff support ticket routes', () => {
 
     expect(response.status).toBe(400);
     expect(JSON.stringify(body)).toContain('This ticket is closed, so it takes no more replies.');
+  });
+});
+
+describe('staff ticket status', () => {
+  const previous = process.env[PLATFORM_ADMIN_ENV_VAR];
+
+  beforeEach(() => {
+    process.env[PLATFORM_ADMIN_ENV_VAR] = OPERATOR;
+    mocks.caller.current = { userId: OPERATOR };
+    mocks.moveTicketForStaff.mockReset();
+    mocks.recordAuditEvent.mockClear();
+  });
+
+  afterEach(() => {
+    if (previous === undefined) delete process.env[PLATFORM_ADMIN_ENV_VAR];
+    else process.env[PLATFORM_ADMIN_ENV_VAR] = previous;
+  });
+
+  function move(body: unknown): NextRequest {
+    return new NextRequest(`${BASE}/${TICKET_ID}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it('moves a ticket as the operator and audits the old and new status', async () => {
+    mocks.moveTicketForStaff.mockResolvedValue({
+      previous: 'in_progress',
+      thread: { ...THREAD, ticket: { ...TICKET, status: 'closed' } },
+    });
+
+    const response = await moveRoute(move({ to: 'closed' }), context());
+
+    expect(response.status).toBe(200);
+    expect(mocks.moveTicketForStaff).toHaveBeenCalledWith({
+      ticketId: TICKET_ID,
+      staffUserId: OPERATOR,
+      to: 'closed',
+    });
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: OPERATOR,
+        eventType: 'admin_policy_changed',
+        detail: expect.objectContaining({
+          resourceType: 'support_ticket',
+          resourceId: TICKET_ID,
+          targetUserId: CUSTOMER,
+          changesBefore: ['in_progress'],
+          changesAfter: ['closed'],
+        }),
+      }),
+    );
+  });
+
+  it('refuses a status the ticket model does not have', async () => {
+    const response = await moveRoute(move({ to: 'archived' }), context());
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(mocks.moveTicketForStaff).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 to anyone who is not a platform operator', async () => {
+    mocks.caller.current = { userId: CUSTOMER };
+    const response = await moveRoute(move({ to: 'closed' }), context());
+    expect(response.status).toBe(404);
+    expect(mocks.moveTicketForStaff).not.toHaveBeenCalled();
   });
 });

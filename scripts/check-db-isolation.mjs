@@ -916,6 +916,15 @@ const ALLOWLIST = [
       "single user's data",
   },
   {
+    match: /features\/admin\/services\/founder-feedback\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by app/api/operator/route.ts, which calls requirePlatformAdmin() before ' +
+      "every write. Setting a feedback item's triage status and linking the ticket opened from " +
+      'it is the founder console acting on a report a member sent to the platform, by its id, ' +
+      'with an audit event carrying the old and new value.',
+  },
+  {
     match: /features\/admin\/services\/operator-waitlist\.ts$/,
     tables: ['cloud_managed_waitlist', 'waitlist', 'consent_records'],
     reason:
