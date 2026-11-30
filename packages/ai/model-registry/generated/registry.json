@@ -13298,7 +13298,7 @@
       "isDefault": false,
       "cacheClass": "gateway_prompt_cache",
       "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
+      "dataRetention": "provider_default",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
@@ -13306,6 +13306,12 @@
         "outputPerMillion": 50,
         "cacheReadPerMillion": 0.25,
         "cacheWritePerMillion": 12.5
+      },
+      "upstreamPin": {
+        "endpoints": ["anthropic"],
+        "operatorJurisdiction": "US",
+        "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.1/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "cheaperinference_anthropic/claude-fable-5-1": {
@@ -13703,6 +13709,12 @@
         "outputPerMillion": 2.5,
         "cacheReadPerMillion": 0.03,
         "cacheWritePerMillion": 0
+      },
+      "upstreamPin": {
+        "endpoints": ["google", "vertex"],
+        "operatorJurisdiction": "US",
+        "source": "https://ai-gateway.vercel.sh/v1/models/google/gemini-3.5-flash-lite/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "cheaperinference/gemini-3.5-flash-lite": {
@@ -15381,6 +15393,12 @@
         "outputPerMillion": 6,
         "cacheReadPerMillion": 0.5,
         "cacheWritePerMillion": 0
+      },
+      "upstreamPin": {
+        "endpoints": ["xai"],
+        "operatorJurisdiction": "US",
+        "source": "https://ai-gateway.vercel.sh/v1/models/spacexai/grok-4.7/endpoints",
+        "verifiedOn": "2026-11-29"
       }
     },
     "google/veo-3.1": {

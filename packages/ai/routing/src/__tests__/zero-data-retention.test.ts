@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
-import { resolveAutoRoute } from '../auto';
+import { explainRouteAdmission, resolveAutoRoute } from '../auto';
 
 const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
 const ZERO_RETENTION = 'zero_retention';
@@ -40,6 +40,20 @@ function findEligibleRoute(predicate: (route: RegistryRoute) => boolean): Regist
   );
   if (!route) throw new Error('no compiled route matches the case under test');
   return route;
+}
+
+/** The route passes every other managed rule, so only the retention requirement is under test. */
+function admittedWithoutTheRequirement(route: RegistryRoute): boolean {
+  const routeId = Object.entries(modelRegistry.routes).find(([, entry]) => entry === route)?.[0];
+  return (
+    routeId !== undefined &&
+    explainRouteAdmission(routeId, {
+      selection: route.modelKey,
+      taskType: 'coding',
+      subscriptionTier: 'max',
+      trustMode: MANAGED_CLOUD_TRUST_MODE,
+    }).length === 0
+  );
 }
 
 function routesForModel(modelKey: string): RegistryRoute[] {
@@ -84,7 +98,9 @@ describe('zero data retention routing policy', () => {
   it('admits a conditional route when its harness declares it honours the requirement per request', () => {
     const route = findEligibleRoute(
       (candidate) =>
-        candidate.dataRetention === CONDITIONAL && honoursRequirementPerRequest(candidate),
+        candidate.dataRetention === CONDITIONAL &&
+        honoursRequirementPerRequest(candidate) &&
+        admittedWithoutTheRequirement(candidate),
     );
 
     const result = resolveAutoRoute({

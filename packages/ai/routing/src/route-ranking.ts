@@ -173,6 +173,44 @@ export function legalExclusionRejection(input: LegalExclusionAdmission): string 
   return null;
 }
 
+export interface ConstrainedGatewayAdmission {
+  routeId: string;
+  transport: string;
+  policy: ResidencyAdmissionPolicyView | undefined;
+  location: TransportInferenceLocation | null | undefined;
+  pin: RouteUpstreamPinView | null | undefined;
+  harnessSendsPin: (feature: string) => boolean;
+}
+
+/** What a refusal of an unconstrained gateway route says, so callers can tell it apart. */
+export const UNCONSTRAINED_DOWNSTREAM_REASON =
+  'has no endpoint pin, so its downstream operator is unconstrained';
+
+/**
+ * A gateway route is qualified for managed traffic only when it is held to
+ * named downstream endpoints (phase 1g of the policy plan). A gateway is a
+ * transport whose location depends on the upstream it picks (`route_pin`); with
+ * no endpoint list on the wire it can hand the request to any operator,
+ * including one the legal list excludes, and the legal check could judge it on
+ * the gateway's own record only. A region-only pin narrows where, not who, so
+ * it does not qualify the route. An exempt route keeps today's behaviour.
+ */
+export function unconstrainedGatewayRejection(input: ConstrainedGatewayAdmission): string | null {
+  if (input.location?.scope !== 'route_pin') return null;
+  if (input.policy?.exemptRoutes.some((exemption) => exemption.routeId === input.routeId)) {
+    return null;
+  }
+  const pin = input.pin;
+  if (
+    pin?.endpoints &&
+    pin.endpoints.length > 0 &&
+    input.harnessSendsPin(UPSTREAM_ENDPOINT_PIN_FEATURE)
+  ) {
+    return null;
+  }
+  return `route ${input.routeId} goes through gateway ${input.transport} and ${UNCONSTRAINED_DOWNSTREAM_REASON}`;
+}
+
 /**
  * The region pin, applied only when an account's policy names a region (or the
  * region is in enforcedRegions, which is empty by default): inference must be

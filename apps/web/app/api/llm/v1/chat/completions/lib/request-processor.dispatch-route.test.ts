@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { isModelLive, listCanonicalModels } from '@agiworkforce/types';
-import { modelRegistry } from '@agiworkforce/model-registry';
+import { resolveAutoRoute } from '@agiworkforce/routing';
 type ScanModule0 = typeof import('@/lib/server/neon-db');
 type ScanModule1 = typeof import('@/lib/server/rls-db');
 type ScanModule2 = typeof import('@/lib/services/managed-content-safety-service');
@@ -65,29 +65,37 @@ import { processRequest } from './request-processor';
  */
 
 const NON_CHAT = new Set(['image', 'video', 'audio', 'embedding', 'tts', 'stt']);
-const managedProvidersOf = (modelKey: string) => [
-  ...new Set(
-    Object.values(modelRegistry.routes)
-      .filter(
-        (route) =>
-          route.modelKey === modelKey &&
-          route.trustModes.includes('managed_cloud') &&
-          route.selectable &&
-          route.availability === 'live' &&
-          route.commercialStatus !== 'blocked' &&
-          route.commercialStatus !== 'experimental_only',
-      )
-      .map((route) => route.provider),
-  ),
-];
+/** The providers of every route managed admission admits for the model, primary and fallbacks. */
+const managedProvidersOf = (modelKey: string) => {
+  const decision = resolveAutoRoute({
+    selection: modelKey,
+    taskType: 'general',
+    subscriptionTier: 'max',
+    trustMode: 'managed_cloud',
+    region: 'us',
+  });
+  if (decision.status !== 'selected' || decision.modelKey !== modelKey) return [];
+  return [
+    ...new Set(
+      [decision, ...decision.fallbacks]
+        .filter((route) => route.modelKey === modelKey)
+        .map((route) => route.provider),
+    ),
+  ];
+};
 const SINGLE_PROVIDER_MODEL = listCanonicalModels().find(
   (model) =>
     !NON_CHAT.has(model.modelType) &&
     isModelLive(model) &&
     model.provider === 'anthropic' &&
-    managedProvidersOf(model.id).join() === 'anthropic',
+    managedProvidersOf(model.id)[0] === 'anthropic' &&
+    !managedProvidersOf(model.id).includes('open_router'),
 );
-if (!SINGLE_PROVIDER_MODEL) throw new Error('The catalogue must hold a model served only directly');
+if (!SINGLE_PROVIDER_MODEL) {
+  throw new Error(
+    'The catalogue must hold a model served directly and never admitted on OpenRouter',
+  );
+}
 const MODEL_ID = SINGLE_PROVIDER_MODEL.id;
 
 function run() {

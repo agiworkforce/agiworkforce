@@ -1200,6 +1200,46 @@ fn legal_exclusion_rejection(
         .and_then(|concern| refusal(format!("runs inference in {concern}, a country of concern")))
 }
 
+/// Mirrors `unconstrainedGatewayRejection` in `packages/ai/routing/src/route-ranking.ts`,
+/// reason text included: a managed route through a gateway (a transport whose
+/// location is `route_pin`) is qualified only when its harness sends an
+/// endpoint pin, so the downstream operator is named. A region-only pin does not
+/// qualify it. An exempt route keeps today's behaviour.
+fn unconstrained_gateway_rejection(
+    registry: &Registry,
+    route_id: &str,
+    route: &RegistryRoute,
+) -> Option<String> {
+    let location = registry
+        .governance
+        .get(&route.provider)
+        .and_then(|governance| governance.inference_location.as_ref())?;
+    if location.scope != "route_pin" {
+        return None;
+    }
+    if registry
+        .policies
+        .auto
+        .residency_admission
+        .exempt_routes
+        .iter()
+        .any(|exemption| exemption.route_id == route_id)
+    {
+        return None;
+    }
+    if sent_pin(registry, route).is_some_and(|pin| {
+        pin.endpoints
+            .as_ref()
+            .is_some_and(|endpoints| !endpoints.is_empty())
+    }) {
+        return None;
+    }
+    Some(format!(
+        "route {route_id} goes through gateway {} and has no endpoint pin, so its downstream operator is unconstrained",
+        route.provider
+    ))
+}
+
 /// Mirrors `inferenceRegionRejection` in `packages/ai/routing/src/route-ranking.ts`,
 /// reason text included: for a region listed in `enforcedRegions` (empty by
 /// default), a managed route is admitted only where its transport's fixed
@@ -1320,6 +1360,9 @@ fn route_admission_rejections(
     }
     if request.trust_mode == TrustMode::ManagedCloud {
         if let Some(rejection) = legal_exclusion_rejection(registry, route_id, route) {
+            reasons.push(rejection);
+        }
+        if let Some(rejection) = unconstrained_gateway_rejection(registry, route_id, route) {
             reasons.push(rejection);
         }
         if let Some(region) = request.region
@@ -2437,6 +2480,47 @@ mod tests {
             });
         assert_eq!(
             legal_exclusion_rejection(&exempt, "gateway/m", &unpinned),
+            None
+        );
+    }
+
+    #[test]
+    fn an_unconstrained_gateway_route_is_refused_like_the_typescript_rule() {
+        let features = [UPSTREAM_REGION_PIN_FEATURE, UPSTREAM_ENDPOINT_PIN_FEATURE];
+        let gateway = residency_registry("route_pin", &["global"], &features, &[], None);
+        let refusal = Some(
+            "route gateway/m goes through gateway gateway and has no endpoint pin, so its downstream operator is unconstrained"
+                .to_owned(),
+        );
+        assert_eq!(
+            unconstrained_gateway_rejection(&gateway, "gateway/m", &gateway_route(None)),
+            refusal
+        );
+        assert_eq!(
+            unconstrained_gateway_rejection(
+                &gateway,
+                "gateway/m",
+                &gateway_route(Some(r#"{ "region": "us" }"#))
+            ),
+            refusal,
+            "a region-only pin narrows where, not who"
+        );
+        let held = gateway_route(Some(
+            r#"{ "endpoints": ["host"], "operatorJurisdiction": "US" }"#,
+        ));
+        assert_eq!(
+            unconstrained_gateway_rejection(&gateway, "gateway/m", &held),
+            None
+        );
+        let unsent = residency_registry("route_pin", &["global"], &[], &[], None);
+        assert_eq!(
+            unconstrained_gateway_rejection(&unsent, "gateway/m", &held),
+            refusal,
+            "a pin the harness never sends holds nothing"
+        );
+        let direct = residency_registry("fixed", &["us"], &features, &[], None);
+        assert_eq!(
+            unconstrained_gateway_rejection(&direct, "gateway/m", &gateway_route(None)),
             None
         );
     }

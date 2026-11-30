@@ -229,16 +229,22 @@ test('a declared additional route compiles to a second priced route on the same 
   }
 });
 
-test('every route takes its data retention from its provider governance record', () => {
+test('every route takes its data retention from its provider governance record, narrowed only by an endpoint pin', () => {
   const routes = Object.entries(registry.routes);
   assert.ok(routes.length > 0, 'the catalog must exercise at least one route');
   for (const [routeId, route] of routes) {
     const entry = registry.governance[route.provider];
     assert.ok(entry, `${routeId} provider ${route.provider} has no governance record`);
-    assert.equal(
-      route.dataRetention,
-      entry.dataRetentionClass,
-      `${routeId} must carry the retention class its provider declares`,
+    if (route.dataRetention === entry.dataRetentionClass) continue;
+    // A route held to named endpoints may state their stricter-to-admit class,
+    // never a looser one.
+    assert.ok(
+      ['provider_default', 'unknown'].includes(route.dataRetention),
+      `${routeId} must carry the retention class its provider declares, or narrow it`,
+    );
+    assert.ok(
+      route.upstreamPin?.endpoints?.length > 0,
+      `${routeId} narrows its retention class without an endpoint pin`,
     );
   }
 });

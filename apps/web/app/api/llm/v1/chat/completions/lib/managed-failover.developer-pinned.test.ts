@@ -118,7 +118,7 @@ function namedPick(first: Route, fallback: Route): ProcessedRequest {
       messages: [{ role: 'user', content: 'hi' }],
       max_tokens: 100,
     } as unknown as ProcessedRequest['llmRequest'],
-  } as ProcessedRequest;
+  } as unknown as ProcessedRequest;
 }
 
 function next(processed: ProcessedRequest, error: Error) {
@@ -163,6 +163,16 @@ describe('E2E-35: a named GPT model whose first route is out of funds', () => {
       model: DIRECT.modelKey,
       provider: PINNED.provider,
     });
+  });
+});
+
+describe('E2E-55: a gateway hop asks for what the turn reserved', () => {
+  it('keeps the reserved output budget as max_tokens, never the model maximum', () => {
+    const turn = namedPick(DIRECT, PINNED);
+    const attempt = next(turn, outOfFunds());
+
+    expect(attempt?.provider).toBe(PINNED.provider);
+    expect(attempt?.processed.llmRequest.max_tokens).toBe(turn.maxTokens);
   });
 });
 

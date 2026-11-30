@@ -136,3 +136,28 @@ describe('a pinned managed OpenRouter route never reaches an unlisted operator',
     },
   );
 });
+
+describe('a pinned managed Vercel route never reaches an unlisted operator', () => {
+  const pinnedRoutes = Object.entries(routes).filter(
+    ([, route]) =>
+      route.harnessId === 'vercel_gateway/chat-completions' &&
+      (route.upstreamPin?.endpoints?.length ?? 0) > 0,
+  );
+
+  it('covers the developer-pinned Vercel routes', () => {
+    expect(pinnedRoutes.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(pinnedRoutes)(
+    '%s sends only its pinned providers, and a region only when the pin names one',
+    (_, route) => {
+      const chatRequest = toCanonicalChatRequest(processed(route.modelKey, 'vercel_gateway'));
+      const wire = params(route.modelKey);
+      applyVercelGatewayProviderOptions(wire, { sort: 'cost' }, chatRequest.metadata, false);
+      const gateway = (wire as unknown as { providerOptions: { gateway: Record<string, unknown> } })
+        .providerOptions.gateway;
+      expect(gateway['only']).toEqual(route.upstreamPin?.endpoints);
+      expect('inferenceRegion' in gateway).toBe(route.upstreamPin?.region !== undefined);
+    },
+  );
+});

@@ -58,7 +58,19 @@ function required<T>(value: T | undefined, what: string): T {
   return value;
 }
 
-/** A model served directly by its developer and also through the Vercel gateway. */
+/**
+ * A managed gateway route is admitted only when it is held to named endpoints
+ * (phase 1g), so the gateway routes these fixtures rotate onto are pinned ones.
+ */
+function isPinnedGatewayRoute(route: Route): boolean {
+  return (
+    (route.provider === 'vercel_gateway' || route.provider === 'open_router') &&
+    ((route as { upstreamPin?: { endpoints?: readonly string[] } }).upstreamPin?.endpoints
+      ?.length ?? 0) > 0
+  );
+}
+
+/** A model served directly by its developer and also through a pinned gateway route. */
 const DIRECT = required(
   managedRoutes.find((route) => {
     const model = getModelMetadataById(route.modelKey);
@@ -68,23 +80,21 @@ const DIRECT = required(
       route.provider === model.provider &&
       !EXCLUDED_HOSTS.has(route.provider) &&
       managedRoutes.some(
-        (other) => other.modelKey === route.modelKey && other.provider === 'vercel_gateway',
+        (other) => other.modelKey === route.modelKey && isPinnedGatewayRoute(other),
       )
     );
   }),
-  'a model served directly and through the Vercel gateway',
+  'a model served directly and through a pinned gateway route',
 );
 const GATEWAY = required(
-  managedRoutes.find(
-    (route) => route.modelKey === DIRECT.modelKey && route.provider === 'vercel_gateway',
-  ),
+  managedRoutes.find((route) => route.modelKey === DIRECT.modelKey && isPinnedGatewayRoute(route)),
   'the gateway route of that model',
 );
 const OTHER_MODEL = required(
   managedRoutes.find(
     (route) =>
       route.modelKey !== DIRECT.modelKey &&
-      route.provider === 'vercel_gateway' &&
+      isPinnedGatewayRoute(route) &&
       !routeCostsAboveCreditPrice(route.routeId),
   ),
   'a second model on an ordinary route',

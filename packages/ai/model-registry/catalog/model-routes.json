@@ -58,6 +58,13 @@
             "outputPerMillion": 2.5,
             "cacheReadPerMillion": 0.03,
             "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned with Vercel only to google and vertex, both Google's own endpoints (headquarters US, has_no_training; vertex has_zdr) per https://ai-gateway.vercel.sh/v1/models/google/gemini-3.5-flash-lite/endpoints, read 2026-11-29, at the listed 0.30/2.50/0.03. No inferenceRegion is sent, since no policy names one. A zero-retention request is held by Vercel to vertex. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["google", "vertex"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/google/gemini-3.5-flash-lite/endpoints",
+            "verifiedOn": "2026-11-29"
           }
         },
         {
@@ -824,11 +831,19 @@
           "upstreamModelId": "anthropic/claude-fable-5.1",
           "cacheClass": "gateway_prompt_cache",
           "commercialStatus": "authorized_marketplace",
+          "dataRetention": "provider_default",
           "pricing": {
             "inputPerMillion": 10,
             "outputPerMillion": 50,
             "cacheReadPerMillion": 0.25,
             "cacheWritePerMillion": 12.5
+          },
+          "pricingNote": "Pinned with Vercel only to anthropic, Anthropic's own endpoint (headquarters US) per https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.1/endpoints, read 2026-11-29, at the listed 10/50/0.25. No inferenceRegion is sent. The endpoint does not have zero data retention there, so the route declares provider_default and a zero-retention workspace is never sent here. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["anthropic"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.1/endpoints",
+            "verifiedOn": "2026-11-29"
           }
         },
         {
@@ -906,6 +921,13 @@
             "outputPerMillion": 6,
             "cacheReadPerMillion": 0.5,
             "cacheWritePerMillion": 0
+          },
+          "pricingNote": "Pinned with Vercel only to xai, xAI's own endpoint (headquarters US, has_zdr) per https://ai-gateway.vercel.sh/v1/models/spacexai/grok-4.7/endpoints, read 2026-11-29, at the listed 2/6/0.50. No inferenceRegion is sent. Qualification condition: Vercel terms s12(i): written confirmation that serving a paid product is permitted pending (owner action).",
+          "upstreamPin": {
+            "endpoints": ["xai"],
+            "operatorJurisdiction": "US",
+            "source": "https://ai-gateway.vercel.sh/v1/models/spacexai/grok-4.7/endpoints",
+            "verifiedOn": "2026-11-29"
           }
         }
       ]

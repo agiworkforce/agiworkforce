@@ -24,6 +24,7 @@ import {
   NOT_RUN_IN_REGION_REASON,
   inferenceRegionRejection,
   legalExclusionRejection,
+  unconstrainedGatewayRejection,
   residencyRejection,
   routeKeepsCache,
   strictResidencyRejection,
@@ -1212,6 +1213,15 @@ function routeAdmissionRejections(
       harnessSendsPin,
     });
     if (legalRejection) reasons.push(legalRejection);
+    const gatewayRejection = unconstrainedGatewayRejection({
+      routeId,
+      transport: route.provider,
+      policy,
+      location: governance?.inferenceLocation,
+      pin: route.upstreamPin,
+      harnessSendsPin,
+    });
+    if (gatewayRejection) reasons.push(gatewayRejection);
     // An account's policy names a region through residencyRegion; the home
     // region is governed only when the registry lists it, which it does not.
     const namedRegion = request.residencyRegion;
