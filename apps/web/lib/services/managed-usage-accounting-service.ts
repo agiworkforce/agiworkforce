@@ -586,6 +586,21 @@ export function finalizeObservedManagedUsage(
   const actualCostMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
   const providerCostMicrousd =
     observedProviderUsageLedgerMicrousd(input.usage, pricing) + serverTools.providerMicrousd;
+  // Provider-hosted searches stay in this one row (E2E-95); the count and
+  // their part of the provider cost are named so analytics can read them.
+  const searchCalls = nonNegative(input.usage.webSearchRequests);
+  const hostedSearch =
+    searchCalls > 0
+      ? {
+          searchCalls,
+          searchCostMicrousd:
+            searchCalls *
+            nativeServerToolMicrousdPerRequest(
+              normalizeProviderId(input.provider) ?? '',
+              'web_search',
+            ),
+        }
+      : {};
 
   return finalizeManagedUsageRequest({
     ...input.reservation,
@@ -599,6 +614,7 @@ export function finalizeObservedManagedUsage(
       reason: input.reason,
       ...input.usage,
       totalTokens,
+      ...hostedSearch,
       ...input.cpst,
     },
   });
