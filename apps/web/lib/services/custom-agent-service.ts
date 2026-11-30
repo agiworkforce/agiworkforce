@@ -889,7 +889,10 @@ async function readThreadRow(
   const [row] = await db.query<AgentThreadRow>(
     `select ${THREAD_COLUMNS}, (c.deleted_at is not null) as conversation_deleted
        from public.user_agent_threads t
-       join public.web_conversations c on c.id = t.conversation_id
+       join public.user_agents a on a.id = t.agent_id
+       join public.web_conversations c
+         on c.id = t.conversation_id
+        and c.organization_id is not distinct from a.organization_id
       where t.agent_id = $1 and t.user_id = $2
       limit 1`,
     [agentId, userId],
@@ -937,7 +940,11 @@ export async function listAgentThreadConversationIds(
   const rows = await db.query<{ agent_id: string; conversation_id: string }>(
     `select t.agent_id, t.conversation_id
        from public.user_agent_threads t
-       join public.web_conversations c on c.id = t.conversation_id and c.deleted_at is null
+       join public.user_agents a on a.id = t.agent_id
+       join public.web_conversations c
+         on c.id = t.conversation_id
+        and c.organization_id is not distinct from a.organization_id
+        and c.deleted_at is null
       where t.user_id = $1 and t.agent_id = any($2::uuid[])`,
     [userId, [...agentIds]],
   );
