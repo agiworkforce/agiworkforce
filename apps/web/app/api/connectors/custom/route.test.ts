@@ -141,7 +141,11 @@ vi.mock('@agiworkforce/mcp', () => ({ connectMcpServer: mocks.connect }));
 
 import { DELETE, GET, POST } from './route';
 import { getCustomRemoteMcpLimit } from '@/lib/services/free-plan-entitlements';
-import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+  ErrorCode,
+  billingPlanCapabilityUpgradeMessage,
+} from '@agiworkforce/types';
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type ApiAuthModule = typeof import('@/lib/api-auth');
@@ -225,21 +229,36 @@ describe('POST /api/connectors/custom free-plan entitlement', () => {
     expect(insert![1]).toContain(getCustomRemoteMcpLimit('pro'));
   });
 
-  it.each([
-    ['an unrecognised tier', { plan_tier: 'starter', status: 'active' }],
-    ['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }],
-  ])('holds %s to the Free plan, which has no connectors', async (_label, subscription) => {
-    mocks.getSubscription.mockResolvedValue(subscription);
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unrecognised tier as unrecognised, connecting nothing', async () => {
+    mocks.getSubscription.mockResolvedValue({ plan_tier: 'starter', status: 'active' });
     mocks.query.mockImplementation(async () => []);
 
     const response = await POST(request());
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(409);
     expect(mocks.connect).not.toHaveBeenCalled();
-    expect((await response.json()).error.message).toBe(
-      billingPlanCapabilityUpgradeMessage('connectors'),
-    );
+    const body = await response.json();
+    expect(body.error.code).toBe(ErrorCode.BILLING_PLAN_UNRECOGNIZED);
+    expect(body.error.message).toBe(BILLING_PLAN_UNRECOGNIZED_MESSAGE);
+    expect(JSON.stringify(body)).not.toContain('starter');
   });
+
+  it.each([['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }]])(
+    'holds %s to the Free plan, which has no connectors',
+    async (_label, subscription) => {
+      mocks.getSubscription.mockResolvedValue(subscription);
+      mocks.query.mockImplementation(async () => []);
+
+      const response = await POST(request());
+
+      expect(response.status).toBe(403);
+      expect(mocks.connect).not.toHaveBeenCalled();
+      expect((await response.json()).error.message).toBe(
+        billingPlanCapabilityUpgradeMessage('connectors'),
+      );
+    },
+  );
 });
 
 describe('GET /api/connectors/custom directory linkage', () => {

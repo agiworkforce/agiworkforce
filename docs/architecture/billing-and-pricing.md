@@ -50,7 +50,12 @@ a plan. A trusted read (a stored row, a resolved entitlement, the routing tier)
 uses `requireBillingPlanTier`: no plan is Free, an unrecognised key throws
 `UnrecognizedBillingPlanError` (code `billing_plan_unrecognized`), and
 entitlement resolution logs it with `reconcile: billing_plan_unrecognized`
-instead of serving the account as Free. `normalizeBillingPlanTier` is only for
+instead of serving the account as Free. A web route answers it with 409 and
+`ErrorCode.BILLING_PLAN_UNRECOGNIZED`, the chat gateway with 409 and
+`billing_plan_unrecognized`; both send only the fixed support line
+(`BILLING_PLAN_UNRECOGNIZED_MESSAGE`), never the stored key, and log the
+refusal at error level with the `reconcile` tag
+(`apps/web/lib/billing/unrecognized-plan.ts`). `normalizeBillingPlanTier` is only for
 input nothing is granted on. Access tier, product tier and routing tier are
 exhaustive `Record<BillingPlanTier, ...>` tables, so a new plan is a compile
 error. Retired spellings (`hobby`, `pro_plus`, `pro+`, `max-15x`, `max15x`,

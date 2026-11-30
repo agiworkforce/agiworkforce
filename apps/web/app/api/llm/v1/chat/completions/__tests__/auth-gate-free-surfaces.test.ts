@@ -34,7 +34,11 @@ vi.mock('@/lib/services/subscription-service', () => ({
 
 import { runAuthGate } from '../lib/auth-gate';
 import { CURRENT_TERMS_VERSION, forgetTermsStanding } from '@/lib/server/terms';
-import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
+import {
+  BILLING_PLAN_UNRECOGNIZED_CODE,
+  BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+  billingPlanCapabilityUpgradeMessage,
+} from '@agiworkforce/types';
 
 function request(surface?: string, token = 'clerk-session-token'): NextRequest {
   const headers: Record<string, string> = {
@@ -205,7 +209,26 @@ describe('runAuthGate managed cloud surface entitlements', () => {
     }
   });
 
-  it.each(['local-only', 'byok', 'not-a-plan'])(
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unrecognised plan key in the gateway shape, never as Free chat', async () => {
+    mocks.getClerkAuthUser.mockResolvedValue(credential('web'));
+    mocks.getSubscription.mockResolvedValue(subscription('not-a-plan'));
+    const result = await runAuthGate(request('web'));
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(409);
+      await expect(result.response.json()).resolves.toEqual({
+        error: {
+          code: BILLING_PLAN_UNRECOGNIZED_CODE,
+          message: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+          type: 'invalid_request_error',
+        },
+      });
+    }
+  });
+
+  it.each(['local-only', 'byok'])(
     'does not cross the %s trust boundary into Managed Cloud chat',
     async (plan) => {
       mocks.getClerkAuthUser.mockResolvedValue(credential('web'));

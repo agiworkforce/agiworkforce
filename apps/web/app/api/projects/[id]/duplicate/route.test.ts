@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
@@ -214,17 +215,21 @@ describe('POST /api/projects/[id]/duplicate', () => {
     expect(insertParams.at(-1)).toBe(getProjectLimit('pro'));
   });
 
-  it('holds an unrecognised tier to the Free project limit rather than lifting it', async () => {
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unrecognised tier as unrecognised and creates no copy', async () => {
     mocks.getSubscription.mockResolvedValue({ plan_tier: 'unknown-tier', status: 'active' });
     mocks.query
       .mockResolvedValueOnce([SOURCE])
       .mockResolvedValueOnce([{ id: 'proj-2', name: 'Q3 Analysis (copy)' }])
       .mockResolvedValueOnce([]);
 
-    await call();
+    const res = await call();
 
-    const [, insertParams] = mocks.query.mock.calls[1] as [string, unknown[]];
-    expect(insertParams.at(-1)).toBe(getProjectLimit('free'));
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe(ErrorCode.BILLING_PLAN_UNRECOGNIZED);
+    expect(body.error.message).toBe(BILLING_PLAN_UNRECOGNIZED_MESSAGE);
+    expect(mocks.query.mock.calls.some(([sql]) => /insert into/i.test(String(sql)))).toBe(false);
   });
 
   it('fails the whole duplicate instead of returning a copy without its files', async () => {
