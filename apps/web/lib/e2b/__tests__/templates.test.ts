@@ -16,6 +16,7 @@ import {
   harnessProxyBaseUrlEnv,
   harnessProxyConfigFile,
   knownHarnessCommandIds,
+  agentHomeComputeShape,
   listCloudCodeRuntimes,
   templateComputeShape,
 } from '../templates';
@@ -134,6 +135,22 @@ describe('E2B template catalogue', () => {
     expect((fetchMock as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![0]).toBe(
       'https://api.e2b.example/templates',
     );
+  });
+
+  it('keeps the agent home template out of the Code runtimes, and still prices it', async () => {
+    process.env['AGI_E2B_AGENT_HOME_TEMPLATE'] = 'agi-agent-home';
+    vi.stubGlobal(
+      'fetch',
+      respondWith([
+        template({ templateID: 'tpl-home', names: ['agi-agent-home'], aliases: [], public: false }),
+        template({ templateID: 'tpl-office', names: ['agi-office'], aliases: [] }),
+      ]),
+    );
+
+    const ids = (await listCloudCodeRuntimes()).map((runtime) => runtime.id);
+    expect(ids).toContain('tpl-office');
+    expect(ids).not.toContain('tpl-home');
+    expect(await agentHomeComputeShape()).toEqual({ vcpuCount: 2, memoryGib: 4 });
   });
 
   it('drops templates that cannot be spawned', async () => {

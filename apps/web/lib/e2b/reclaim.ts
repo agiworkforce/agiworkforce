@@ -39,11 +39,12 @@ function scopeFromMetadata(metadata: Record<string, string>): E2BSessionScope | 
   const conversationId = metadata['conversationId'];
   const codeSessionId = metadata['codeSessionId'];
   if (!userId) return null;
-  if (metadata[AGENT_HOME_METADATA_KEY] === userId) {
+  const agentHomeId = metadata[AGENT_HOME_METADATA_KEY];
+  if (agentHomeId) {
     return {
       tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
       userId,
-      resource: { kind: 'agent_home', id: userId },
+      resource: { kind: 'agent_home', id: agentHomeId },
     };
   }
   if (conversationId) {

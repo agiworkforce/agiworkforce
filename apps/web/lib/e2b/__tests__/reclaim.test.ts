@@ -112,13 +112,13 @@ describe('reclaimAbandonedE2BSandboxes', () => {
   });
 
   it('retains the paused agent home long past both age caps', async () => {
-    sessions.set('user-home', { sandboxId: 'sbx-home' });
+    sessions.set('agent-1', { sandboxId: 'sbx-home' });
     listedSandboxes = [
       {
         sandboxId: 'sbx-home',
         startedAt: new Date(0),
         state: 'paused',
-        metadata: { userId: 'user-home', agentHome: 'user-home' },
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
       },
     ];
 
@@ -134,13 +134,13 @@ describe('reclaimAbandonedE2BSandboxes', () => {
   });
 
   it('kills an agent home that the mapping no longer points at', async () => {
-    sessions.set('user-home', { sandboxId: 'sbx-current' });
+    sessions.set('agent-1', { sandboxId: 'sbx-current' });
     listedSandboxes = [
       {
         sandboxId: 'sbx-replaced',
         startedAt: new Date(0),
         state: 'paused',
-        metadata: { userId: 'user-home', agentHome: 'user-home' },
+        metadata: { userId: 'user-home', agentHome: 'agent-1' },
       },
     ];
 
