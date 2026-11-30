@@ -431,13 +431,13 @@ export default function TermsPage() {
                     <strong>Cloud providers.</strong> To provide inference, we send prompts and
                     attached content to the provider serving the model you select and receive its
                     response; for routed models, the request passes through OpenRouter. On the Free
-                    plan, a chat on the default model goes to a provider AGI chooses, not one you
-                    pick: Alibaba Cloud Model Studio, on AGI&rsquo;s own key at its international
-                    endpoint in Singapore, or OpenAI. Which one answers depends on what is available
-                    for that turn, and the reply shows the model that answered. Those third parties
-                    handle that content under their applicable terms and data-use policies. Our
-                    statement that AGI does not train AGI-owned models is not a promise about a
-                    third party&rsquo;s handling. The current provider list is published at{' '}
+                    plan, a chat on the default model goes to OpenAI. A free model you choose by
+                    name from the free models list is served by Alibaba Cloud Model Studio, on
+                    AGI&rsquo;s own key at its international endpoint in Singapore. The reply shows
+                    the model that answered. Those third parties handle that content under their
+                    applicable terms and data-use policies. Our statement that AGI does not train
+                    AGI-owned models is not a promise about a third party&rsquo;s handling. The
+                    current provider list is published at{' '}
                     <PageLink href="/subprocessors" className="agi-ds-link">
                       /subprocessors
                     </PageLink>
@@ -459,26 +459,6 @@ export default function TermsPage() {
                       </li>
                     ))}
                   </ul>
-                  <Prose>
-                    <strong>Experiential Labs promotional routes.</strong> If you select a free
-                    Experiential Labs model, your prompt and the model response pass through
-                    Experiential Labs and its serving model provider. On the Experiential Labs Free
-                    organization plan, prompt and response capture is on by default. Its published
-                    policy says captured content is kept for up to 30 days and may be used to
-                    develop, evaluate and improve its services and hosted models. Its no-training
-                    routing setting restricts which upstream providers may serve a request; it does
-                    not turn off Experiential Labs&rsquo; own content capture. The provider&rsquo;s
-                    private mode requires an eligible paid or grandfathered organization. See our{' '}
-                    <PageLink href="/privacy" className="agi-ds-link">
-                      privacy policy
-                    </PageLink>{' '}
-                    and its{' '}
-                    <a href="https://platform.experientiallabs.ai/privacy" className="agi-ds-link">
-                      current platform privacy policy
-                    </a>
-                    . Do not select this route for content you cannot allow that provider to handle
-                    under those terms.
-                  </Prose>
                   <Prose>
                     <strong>Feedback.</strong> If you send us suggestions or feedback, we may use
                     them without restriction or obligation to you. You are not required to send
