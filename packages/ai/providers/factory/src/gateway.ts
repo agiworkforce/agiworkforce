@@ -1,6 +1,7 @@
 import { createAnthropicAdapter } from '@agiworkforce/providers-anthropic';
 import { createOpenAICompatAdapter } from '@agiworkforce/providers-openai';
 import type { ModelInfo, Provider, ProviderAdapter } from '@agiworkforce/types';
+import { withNormalizedConversation } from './conversation-sequence';
 
 export type GatewayProtocol = 'openai_chat_completions' | 'anthropic_messages';
 
@@ -91,7 +92,7 @@ export interface GatewayAdapterOptions {
   anthropicCache?: { enableCacheControl: boolean; cacheRetention: 'short' | 'long' | 'none' };
 }
 
-export function createGatewayAdapter(
+function createGatewayLeafAdapter(
   gateway: GatewayEndpointDefinition,
   env: GatewayEnvSource,
   options: GatewayAdapterOptions = {},
@@ -132,4 +133,12 @@ export function createGatewayAdapter(
       throw new Error(`Gateway "${gateway.id}" declares unknown protocol "${String(exhaustive)}"`);
     }
   }
+}
+
+export function createGatewayAdapter(
+  gateway: GatewayEndpointDefinition,
+  env: GatewayEnvSource,
+  options: GatewayAdapterOptions = {},
+): ProviderAdapter {
+  return withNormalizedConversation(createGatewayLeafAdapter(gateway, env, options));
 }
