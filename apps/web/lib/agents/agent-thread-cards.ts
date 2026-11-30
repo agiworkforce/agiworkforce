@@ -2,7 +2,11 @@ import 'server-only';
 
 import { createHash } from 'node:crypto';
 
-import { AgentThreadCardSchema, type AgentThreadCard } from '@agiworkforce/cloud-contracts';
+import {
+  AGENT_THREAD_CARD_METADATA_KEY,
+  AgentThreadCardSchema,
+  type AgentThreadCard,
+} from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import {
@@ -13,7 +17,6 @@ import {
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { isAppError } from '@/lib/errors';
 import { getOrCreateAgentThread } from '@/lib/services/custom-agent-service';
-import { AGENT_THREAD_CARD_METADATA_KEY } from './agent-thread-card-metadata';
 
 export interface PostAgentThreadCardInput {
   agentId: string;
@@ -58,6 +61,48 @@ const INSERT_CARD_SQL = `
   on conflict (id) do nothing
   returning id`;
 
+/**
+ * The question at the end of the visible path when a turn of this thread is
+ * streaming its answer. The answer will hang off that question, so a card
+ * appended after it would end up beside the answer, off the path the person
+ * reads; the card goes before the question instead. Only when the question has
+ * no siblings (an edited question's variants share its parent), and only while
+ * a run of the conversation has not ended, which is how a streaming turn is
+ * told from a question that was never answered.
+ */
+async function streamingQuestion(
+  tx: DatabaseAdapter,
+  scope: { conversationId: string; userId: string; organizationId: string | null },
+  leafId: string,
+): Promise<{ id: string; parentId: string | null } | null> {
+  const [leaf] = await tx.query<{ id: string; role: string; parent_id: string | null }>(
+    `select id, role, parent_id
+       from web_messages
+      where id = $1 and conversation_id = $2 and deleted_at is null
+      limit 1`,
+    [leafId, scope.conversationId],
+  );
+  if (!leaf || leaf.role !== 'user') return null;
+  const [running] = await tx.query<{ id: string }>(
+    `select id
+       from cloud_agent_runs
+      where conversation_id = $1
+        and user_id = $2
+        and organization_id is not distinct from $3::uuid
+        and completed_at is null
+      limit 1`,
+    [scope.conversationId, scope.userId, scope.organizationId],
+  );
+  if (!running) return null;
+  const [siblings] = await tx.query<{ total: string }>(
+    `select count(*) as total
+       from web_messages
+      where conversation_id = $1 and deleted_at is null and parent_id is not distinct from $2::uuid`,
+    [scope.conversationId, leaf.parent_id],
+  );
+  return Number(siblings?.total) === 1 ? { id: leaf.id, parentId: leaf.parent_id } : null;
+}
+
 async function threadOf(
   db: DatabaseAdapter,
   agentId: string,
@@ -89,8 +134,7 @@ async function threadOf(
  * opens its own. A caller that settles its own transaction (a schedule run)
  * calls this after the commit. A card goes after the thread's last message and
  * becomes the end of the visible path; one that lands while a turn of the same
- * thread is streaming can end up beside that turn's answer, as an alternative,
- * instead of before it.
+ * thread is streaming goes before that turn's question instead.
  */
 export async function postAgentThreadCard(
   db: DatabaseAdapter,
@@ -127,28 +171,34 @@ export async function postAgentThreadCard(
     );
     if (written) return { status: 'duplicate' as const, conversationId, messageId };
 
-    let parentId = conversation.active_leaf_message_id;
-    if (parentId === null && (await conversationIsUnbranched(tx, conversationId))) {
+    const scope = {
+      conversationId,
+      userId: input.userId,
+      organizationId: conversation.organization_id,
+    };
+    let leafId = conversation.active_leaf_message_id;
+    if (leafId === null && (await conversationIsUnbranched(tx, conversationId))) {
       await stampLinearParents(tx, conversationId);
-      parentId = await resolveLinearTail(tx, conversationId);
+      leafId = await resolveLinearTail(tx, conversationId);
     }
+    const streaming = leafId ? await streamingQuestion(tx, scope, leafId) : null;
     const [inserted] = await tx.query<{ id: string }>(INSERT_CARD_SQL, [
       messageId,
       conversationId,
       cardText(card),
       JSON.stringify({ [AGENT_THREAD_CARD_METADATA_KEY]: card }),
-      parentId,
+      streaming ? streaming.parentId : leafId,
     ]);
     if (!inserted) return { status: 'duplicate' as const, conversationId, messageId };
-    await setActiveLeaf(
-      tx,
-      {
-        conversationId,
-        userId: input.userId,
-        organizationId: conversation.organization_id,
-      },
-      messageId,
-    );
+    if (streaming) {
+      // The question stays the end of the path, so its answer still hangs off it.
+      await tx.execute(
+        `update web_messages set parent_id = $1 where id = $2 and conversation_id = $3`,
+        [messageId, streaming.id, conversationId],
+      );
+    } else {
+      await setActiveLeaf(tx, scope, messageId);
+    }
     return { status: 'posted' as const, conversationId, messageId };
   });
 }

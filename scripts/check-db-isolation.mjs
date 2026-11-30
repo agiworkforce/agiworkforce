@@ -147,6 +147,13 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'predicate cannot change which row answers',
   },
   {
+    match: /lib\/device-steps\/cloud-host\.ts$/,
+    reason:
+      "the cloud computer lookup reads one of the person's own conversations by primary key and " +
+      'owner to find the agent it belongs to; a conversation belongs to exactly one workspace ' +
+      'and its agent travels with it, so a workspace predicate cannot change which row answers',
+  },
+  {
     match: /lib\/agents\/agent-stop\.ts$/,
     reason:
       'stopping a deleted agent must reach every run bound to it, whichever workspace the run ' +

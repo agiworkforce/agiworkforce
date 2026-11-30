@@ -1,23 +1,14 @@
-export type ComputerHolder = 'agent' | 'person';
+import type {
+  AgentComputerContinuation,
+  AgentComputerStream,
+  AgentComputerViewResponse,
+} from '@agiworkforce/cloud-contracts';
 
-export interface ComputerStream {
-  websocketUrl: string;
-  password: string;
-  viewOnly: boolean;
-}
-
-/**
- * What the server did about the run that waits for control to come back, when
- * a response follows a return. `started` and `resuming` mean the agent is
- * carrying on; `not-started` means it is not and the person must write to it.
- */
-export type ServerContinuation = 'none' | 'started' | 'resuming' | 'not-started';
-
-export interface ComputerView {
-  control: { holder: ComputerHolder; epoch: number };
-  stream: ComputerStream;
-  continuation?: ServerContinuation;
-}
+export type ComputerHolder = AgentComputerViewResponse['control']['holder'];
+export type ComputerStream = AgentComputerStream;
+export type ServerContinuation = AgentComputerContinuation;
+/** What the routes answer to opening the view, to a take over and to a return. */
+export type ComputerView = AgentComputerViewResponse;
 
 export interface AgentComputerApi {
   open(): Promise<ComputerView>;

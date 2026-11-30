@@ -226,6 +226,15 @@ describe('/api/custom-agents/[id]/computer/control', () => {
     });
   });
 
+  it('enforces the shared control schema before anything moves', async () => {
+    for (const body of [{ action: 'give' }, { action: 'take', extra: true }, {}]) {
+      const response = await POST(agentRequest(PATH, 'POST', body), agentContext());
+      expect(response.status).toBe(400);
+    }
+    expect(mocks.setControl).not.toHaveBeenCalled();
+    expect(mocks.wake).not.toHaveBeenCalled();
+  });
+
   it('changes nothing when the lock cannot be recorded', async () => {
     mocks.setControl.mockResolvedValue(null);
     const response = await POST(agentRequest(PATH, 'POST', { action: 'take' }), agentContext());
