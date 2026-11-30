@@ -103,18 +103,51 @@ describe('0454 agent memory tombstone', () => {
     expect(assignments(down)).toBe(collapse(DELETED_MEMORY_ASSIGNMENTS));
   });
 
+  it('also deletes the agent’s schedules and moves every thread conversation to Recently deleted, as the product does', () => {
+    const body =
+      /function public\.clean_up_deleted_agent\(\)[\s\S]*?\$\$;/.exec(migration)?.[0] ?? '';
+    expect(body).toContain('delete from public.scheduled_tasks');
+    expect(body).toContain('update public.scheduled_task_shares');
+    expect(body).toContain('delete from public.shared_sessions');
+    expect(body).toContain('delete from public.published_artifacts');
+    const soft = collapse(
+      /update public\.web_conversations\s+set ([\s\S]*?)\s+where id in/.exec(body)?.[1] ?? '',
+    );
+    // The product's soft delete: DELETE_CONVERSATION_SQL in /api/chat/conversations/[id].
+    expect(soft).toBe(
+      'deleted_at = now(), updated_at = now(), compaction_summary = null, compaction_summary_through_message_id = null, compaction_summary_digest = null',
+    );
+  });
+
+  it('asks every active run of the agent to stop, for exactly the states that are not ended', async () => {
+    const { EXECUTOR_HELD_TASK_STATES, HUMAN_HELD_TASK_STATES } =
+      await import('@/lib/services/cloud-agent-run-service');
+    const body =
+      /function public\.clean_up_deleted_agent\(\)[\s\S]*?\$\$;/.exec(migration)?.[0] ?? '';
+    const update = /update public\.cloud_agent_runs([\s\S]*?);/.exec(body)?.[1] ?? '';
+    expect(collapse(update)).toContain(
+      'set cancellation_requested_at = coalesce(cancellation_requested_at, now()), updated_at = now() where agent_id = old.id',
+    );
+    const states = [
+      ...(/state in \(([^)]*)\)/.exec(update)?.[1] ?? '').matchAll(/'([a-z_]+)'/g),
+    ].map((match) => match[1]);
+    expect([...states].sort()).toEqual(
+      [...EXECUTOR_HELD_TASK_STATES, ...HUMAN_HELD_TASK_STATES].sort(),
+    );
+  });
+
   it('runs before the delete, for every row of the agent, as the definer with a fixed search path', () => {
     expect(migration).toMatch(
-      /create or replace function public\.tombstone_deleted_agent_memories\(\)\s+returns trigger[\s\S]*?security definer\s+set search_path = public, pg_temp/,
+      /create or replace function public\.clean_up_deleted_agent\(\)\s+returns trigger[\s\S]*?security definer\s+set search_path = public, pg_temp/,
     );
     expect(migration).toMatch(
-      /create trigger user_agents_tombstone_memories\s+before delete on public\.user_agents\s+for each row execute function public\.tombstone_deleted_agent_memories\(\)/,
+      /create trigger user_agents_clean_up\s+before delete on public\.user_agents\s+for each row execute function public\.clean_up_deleted_agent\(\)/,
     );
     expect(migration).toMatch(
-      /revoke all on function public\.tombstone_deleted_agent_memories\(\) from public/,
+      /revoke all on function public\.clean_up_deleted_agent\(\) from public/,
     );
-    expect(down).toContain('drop trigger if exists user_agents_tombstone_memories');
-    expect(down).toContain('drop function if exists public.tombstone_deleted_agent_memories()');
+    expect(down).toContain('drop trigger if exists user_agents_clean_up');
+    expect(down).toContain('drop function if exists public.clean_up_deleted_agent()');
   });
 });
 

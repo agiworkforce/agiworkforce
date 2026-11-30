@@ -238,8 +238,12 @@ describe('resolveInteractiveTurnContext: past chats', () => {
 
     await resolveInteractiveTurnContext({ query }, recallInput());
 
-    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    // The turn first asks which agent owns the conversation, so the recall
+    // statement is found by what it reads rather than by its position.
+    const recall = query.mock.calls.find(([text]) => String(text).includes('from web_messages'));
+    const [sql, params] = recall as [string, unknown[]];
     expect(sql).toContain('c.user_id = $1');
+    expect(sql).toContain('c.agent_id is null');
     expect(sql).toContain('($3::uuid is null or c.id <> $3::uuid)');
     expect(params[0]).toBe('user-1');
     expect(params[2]).toBe('conversation-current');

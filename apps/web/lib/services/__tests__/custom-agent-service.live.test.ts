@@ -294,7 +294,7 @@ run('deleting an agent', () => {
       [BOB],
     );
 
-    await agents.deleteAgent(owner, ALICE, agentId);
+    await agents.deleteAgent(owner, ALICE, agentId, service);
 
     const leaked = await service.query<{ content: string }>(
       `select content from public.user_memories
@@ -329,15 +329,134 @@ run('deleting an agent', () => {
     expect(Number(threads?.total)).toBe(0);
   });
 
+  it('removes the agent’s schedules and moves every person’s thread to Recently deleted, keeping side chats', async () => {
+    const agentId = await publishedWorkspaceAgent(ALICE);
+    const owner = scopeAs(ALICE, organizationId);
+    const member = scopeAs(BOB, organizationId);
+    const aliceThread = await agents.getOrCreateAgentThread(owner, agentId, ALICE);
+    const bobThread = await agents.getOrCreateAgentThread(member, agentId, BOB);
+    const row = await agents.requireReadableAgent(member, agentId);
+    const sideChat = await agents.createAgentConversation(member, BOB, organizationId, row);
+    const [task] = await service.query<{ id: string }>(
+      `insert into public.scheduled_tasks
+         (user_id, organization_id, name, schedule_type, interval_ms, action_type, prompt, agent_id,
+          next_execution_at)
+       values ($1, $2, 'Member routine', 'interval', 900000, 'agent', 'Post the time', $3, now())
+       returning id`,
+      [BOB, organizationId, agentId],
+    );
+
+    await agents.deleteAgent(owner, ALICE, agentId, service);
+
+    const chats = await service.query<{ id: string; deleted: boolean; agent_id: string | null }>(
+      `select id, deleted_at is not null as deleted, agent_id
+         from public.web_conversations where id = any($1::uuid[])`,
+      [[aliceThread.conversationId, bobThread.conversationId, sideChat]],
+    );
+    const byId = new Map(chats.map((chat) => [chat.id, chat]));
+    expect(byId.get(aliceThread.conversationId)).toMatchObject({ deleted: true, agent_id: null });
+    expect(byId.get(bobThread.conversationId)).toMatchObject({ deleted: true, agent_id: null });
+    expect(byId.get(sideChat)).toMatchObject({ deleted: false, agent_id: null });
+    const [due] = await service.query<{ total: string }>(
+      `select count(*) as total from public.scheduled_tasks where id = $1`,
+      [task?.id],
+    );
+    expect(Number(due?.total)).toBe(0);
+  });
+
+  it('stops every person’s active run of the agent before it goes, and no step of one runs after', async () => {
+    const agentId = await publishedWorkspaceAgent(ALICE);
+    const owner = scopeAs(ALICE, organizationId);
+    const runs = await import('@/lib/services/cloud-agent-run-service');
+    const insertRun = async (userId: string, key: string, state: string) => {
+      const [row] = await service.query<{ id: string }>(
+        `insert into public.cloud_agent_runs
+           (user_id, organization_id, request_id, origin_surface, work_mode, provider, model,
+            agent_id, state)
+         values ($1, $2, $3, 'web', 'chat', 'openai', 'fixture-model', $4, $5)
+         returning id`,
+        [userId, organizationId, `${key}-${SUFFIX}`, agentId, state],
+      );
+      return row?.id as string;
+    };
+    const working = await insertRun(BOB, 'stop-working', 'running');
+    const parked = await insertRun(BOB, 'stop-parked', 'awaiting_approval');
+    const ownersOwn = await insertRun(ALICE, 'stop-owner', 'queued');
+    const finished = await insertRun(BOB, 'stop-finished', 'completed');
+    const [task] = await service.query<{ id: string }>(
+      `insert into public.scheduled_tasks
+         (user_id, organization_id, name, schedule_type, interval_ms, action_type, prompt, agent_id)
+       values ($1, $2, 'Routine', 'interval', 900000, 'agent', 'Post the time', $3)
+       returning id`,
+      [BOB, organizationId, agentId],
+    );
+    await service.execute(
+      `insert into public.scheduled_task_runs (task_id, status, idempotency_key)
+       values ($1, 'awaiting_approval', $2)`,
+      [task?.id, `schedule-run-${SUFFIX}`],
+    );
+
+    await agents.deleteAgent(owner, ALICE, agentId, service);
+
+    const stateOf = async (runId: string) => {
+      const [row] = await service.query<{
+        state: string;
+        stop: boolean;
+        agent_id: string | null;
+      }>(
+        `select state, cancellation_requested_at is not null as stop, agent_id
+           from public.cloud_agent_runs where id = $1`,
+        [runId],
+      );
+      return row;
+    };
+    expect(await stateOf(parked)).toEqual({ state: 'cancelled', stop: true, agent_id: null });
+    expect(await stateOf(working)).toMatchObject({ stop: true, agent_id: null });
+    expect(await stateOf(ownersOwn)).toMatchObject({ stop: true, agent_id: null });
+    expect(await stateOf(finished)).toEqual({ state: 'completed', stop: false, agent_id: null });
+    // The check every durable step makes before it starts the next one.
+    for (const [userId, runId] of [
+      [BOB, working],
+      [ALICE, ownersOwn],
+    ] as const) {
+      await expect(
+        runs.cloudAgentWorkflowStopRequested(service, {
+          userId,
+          organizationId,
+          runId,
+          workflowRunId: null,
+        }),
+      ).resolves.toBe('cancelled');
+    }
+  });
+
+  it('keeps the agent when one of its runs cannot be stopped', async () => {
+    const agentId = await publishedWorkspaceAgent(ALICE);
+    const failing = {
+      query: async () => {
+        throw new Error('database unavailable');
+      },
+      execute: async () => 0,
+    } as unknown as DatabaseAdapter;
+    await expect(
+      agents.deleteAgent(scopeAs(ALICE, organizationId), ALICE, agentId, failing),
+    ).rejects.toThrow('database unavailable');
+    const [kept] = await service.query<{ total: string }>(
+      `select count(*) as total from public.user_agents where id = $1`,
+      [agentId],
+    );
+    expect(Number(kept?.total)).toBe(1);
+  });
+
   it('leaves everything when a member, not the owner, tries it', async () => {
     const agentId = await publishedWorkspaceAgent(ALICE);
     await service.execute(
       `insert into public.user_memories (user_id, content, agent_id) values ($1, 'kept note', $2)`,
       [BOB, agentId],
     );
-    await expect(agents.deleteAgent(scopeAs(BOB, organizationId), BOB, agentId)).rejects.toThrow(
-      'Only the agent’s owner can change it.',
-    );
+    await expect(
+      agents.deleteAgent(scopeAs(BOB, organizationId), BOB, agentId, service),
+    ).rejects.toThrow('Only the agent’s owner can change it.');
     const [still] = await service.query<{ content: string; agent_id: string }>(
       `select content, agent_id from public.user_memories where user_id = $1 and content = 'kept note'`,
       [BOB],

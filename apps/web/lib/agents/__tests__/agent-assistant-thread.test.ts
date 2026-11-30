@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   DEFAULT_AGENT_THREAD_SETTINGS,
@@ -24,6 +25,11 @@ import {
   updateAgentThreadSettings,
 } from '@/lib/services/custom-agent-service';
 import { AGENT_ID, OWNER, TEAMMATE, agentConfig, agentRow } from './agent-fixtures';
+
+const stops = vi.hoisted(() => ({ stopActiveAgentRuns: vi.fn() }));
+vi.mock('@/lib/agents/agent-stop', () => ({
+  stopActiveAgentRuns: stops.stopActiveAgentRuns,
+}));
 
 const CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000c1';
 const OTHER_CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000c2';
@@ -152,8 +158,6 @@ describe('createAssistant', () => {
     template_id: PERSONAL_ASSISTANT_TEMPLATE_ID,
     name: PERSONAL_ASSISTANT_ENTRY.name,
   });
-  const existing: Handler = (sql) =>
-    sql.includes("a.kind = 'assistant'") ? [assistant] : undefined;
   const inserted: Handler = (sql) =>
     sql.includes('insert into public.user_agents') ? [{ id: AGENT_ID }] : undefined;
 
@@ -445,9 +449,20 @@ describe('thread settings', () => {
 });
 
 describe('deleteAgent', () => {
-  it('deletes the row inside one transaction and leaves the memory to the database trigger', async () => {
-    const { calls, db } = scripted(reads(agentRow()));
-    await deleteAgent(db, OWNER, AGENT_ID);
+  it('stops every active run first, then deletes the row inside one transaction', async () => {
+    const order: string[] = [];
+    stops.stopActiveAgentRuns.mockImplementation(async () => {
+      order.push('stop');
+      return { cloudRuns: 0, scheduleRuns: 0 };
+    });
+    const { calls, db } = scripted(reads(agentRow()), (sql) => {
+      if (sql.includes('delete from public.user_agents')) order.push('delete');
+      return undefined;
+    });
+    const service = scripted();
+    await deleteAgent(db, OWNER, AGENT_ID, service.db);
+    expect(order).toEqual(['stop', 'delete']);
+    expect(stops.stopActiveAgentRuns).toHaveBeenCalledWith(service.db, AGENT_ID);
     const sqls = calls.map((call) => call.sql);
     const remove = sqls.findIndex((sql) => sql.includes('delete from public.user_agents'));
     expect(sqls.indexOf('begin')).toBeLessThan(remove);
@@ -456,10 +471,21 @@ describe('deleteAgent', () => {
     expect(sqls.some((sql) => sql.includes('user_memories'))).toBe(false);
   });
 
-  it('deletes nothing when the caller does not own the agent', async () => {
+  it('deletes nothing and stops nothing when the caller does not own the agent', async () => {
+    stops.stopActiveAgentRuns.mockClear();
     const { calls, db } = scripted(reads(agentRow()));
-    await expect(deleteAgent(db, TEAMMATE, AGENT_ID)).rejects.toThrow(
+    await expect(deleteAgent(db, TEAMMATE, AGENT_ID, scripted().db)).rejects.toThrow(
       'Only the agent’s owner can change it.',
+    );
+    expect(calls.some((call) => call.sql.includes('delete from'))).toBe(false);
+    expect(stops.stopActiveAgentRuns).not.toHaveBeenCalled();
+  });
+
+  it('does not delete the agent when its runs could not be stopped', async () => {
+    stops.stopActiveAgentRuns.mockRejectedValueOnce(new Error('database unavailable'));
+    const { calls, db } = scripted(reads(agentRow()));
+    await expect(deleteAgent(db, OWNER, AGENT_ID, scripted().db)).rejects.toThrow(
+      'database unavailable',
     );
     expect(calls.some((call) => call.sql.includes('delete from'))).toBe(false);
   });
