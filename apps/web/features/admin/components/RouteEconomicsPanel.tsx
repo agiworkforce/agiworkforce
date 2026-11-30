@@ -32,10 +32,10 @@ const TABLE_WRAP_CLASS = 'overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
 const GHOST_BUTTON_CLASS =
-  'rounded-full border border-border px-3 py-1 text-xs transition-colors hover:border-foreground/30 disabled:opacity-50';
-const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-xs text-muted-foreground';
+  'rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-sm text-muted-foreground';
 const TOGGLE_LABEL_CLASS =
-  'flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs';
+  'flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm';
 const CELL_CLASS = 'p-3 align-top';
 const NUMERIC_CELL_CLASS = 'p-3 align-top tabular-nums';
 const HEADER_CELL_CLASS = 'p-3 font-medium';
@@ -213,8 +213,8 @@ function numberOrUnknown(
 function DetailItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-xs">{value}</dd>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-sm">{value}</dd>
     </div>
   );
 }
@@ -362,7 +362,7 @@ export default function RouteEconomicsPanel() {
         <h2 id="route-economics-title" className="text-h5">
           Routes
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Every route the registry declares, with what it lists, what it actually costs after a
           negotiated discount, what it is allowed to serve, and whether a managed credential exists
           for it. A field the registry does not answer reads Unknown rather than a default.
@@ -468,7 +468,7 @@ export default function RouteEconomicsPanel() {
               ))}
             </div>
 
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {formatCount(visible.length)} of {formatCount(rows.length)} routes match. Showing{' '}
               {formatCount(Math.min(visibleCount, visible.length))}.
             </p>
@@ -531,7 +531,7 @@ export default function RouteEconomicsPanel() {
                       <tr className="border-t border-border">
                         <td className={CELL_CLASS}>
                           <div>{row.modelName}</div>
-                          <div className="font-mono text-xs text-muted-foreground">
+                          <div className="font-mono text-sm text-muted-foreground">
                             {row.routeId}
                           </div>
                         </td>
@@ -540,7 +540,7 @@ export default function RouteEconomicsPanel() {
                         <td className={NUMERIC_CELL_CLASS}>
                           {formatUnitPrice(row.effectiveInputPerMillion)}
                           {row.discountPercent === null ? null : (
-                            <div className="text-xs text-muted-foreground line-through">
+                            <div className="text-sm text-muted-foreground line-through">
                               {formatUnitPrice(row.listInputPerMillion)}
                             </div>
                           )}
@@ -548,7 +548,7 @@ export default function RouteEconomicsPanel() {
                         <td className={NUMERIC_CELL_CLASS}>
                           {formatUnitPrice(row.effectiveOutputPerMillion)}
                           {row.discountPercent === null ? null : (
-                            <div className="text-xs text-muted-foreground line-through">
+                            <div className="text-sm text-muted-foreground line-through">
                               {formatUnitPrice(row.listOutputPerMillion)}
                             </div>
                           )}
@@ -564,14 +564,14 @@ export default function RouteEconomicsPanel() {
                         <td className={NUMERIC_CELL_CLASS}>
                           {formatTokenCount(row.contextTokens)}
                         </td>
-                        <td className={`${CELL_CLASS} text-xs`}>{modalitySummary(row.modality)}</td>
+                        <td className={`${CELL_CLASS} text-sm`}>{modalitySummary(row.modality)}</td>
                         <td className={CELL_CLASS}>
                           {row.health === null ? (
                             UNKNOWN
                           ) : (
                             <div className="flex flex-col items-start gap-1">
                               <BreakerStateBadge state={row.health.state} />
-                              <span className="text-xs text-muted-foreground tabular-nums">
+                              <span className="text-sm text-muted-foreground tabular-nums">
                                 {numberOrUnknown(row.health.observations.successRate, formatRate)}
                                 {' · '}
                                 {numberOrUnknown(
@@ -582,7 +582,7 @@ export default function RouteEconomicsPanel() {
                             </div>
                           )}
                         </td>
-                        <td className={`${CELL_CLASS} text-xs`}>
+                        <td className={`${CELL_CLASS} text-sm`}>
                           {FREE_STATUS_LABEL[row.free.status]}
                           {row.free.expiresAt === null ? null : (
                             <div className="text-muted-foreground">
@@ -590,7 +590,7 @@ export default function RouteEconomicsPanel() {
                             </div>
                           )}
                         </td>
-                        <td className={`${CELL_CLASS} text-xs`}>
+                        <td className={`${CELL_CLASS} text-sm`}>
                           {row.credentialConfigured ? (
                             'Configured'
                           ) : (

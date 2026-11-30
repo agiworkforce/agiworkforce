@@ -182,6 +182,40 @@ describe('account actions in the founder console', () => {
     );
   });
 
+  it('gives exactly the credits typed, odd and half credits included, never rounded to a cent', async () => {
+    const card = await openAccount();
+    const creditsRow = within(card).getByRole('button', { name: 'Give credits' })
+      .parentElement as HTMLElement;
+    for (const [typed, microusd] of [
+      ['5', 25_000],
+      ['0.5', 2_500],
+    ] as const) {
+      fireEvent.change(within(creditsRow).getByLabelText('Credits'), { target: { value: typed } });
+      fireEvent.change(within(creditsRow).getByLabelText('Reason'), {
+        target: { value: 'Goodwill' },
+      });
+      fireEvent.click(within(creditsRow).getByRole('button', { name: 'Give credits' }));
+      fireEvent.click(
+        within(await screen.findByRole('alertdialog')).getByRole('button', {
+          name: 'Give credits',
+        }),
+      );
+      await waitFor(() =>
+        expect(writes()).toContainEqual({
+          url: '/api/operator',
+          method: 'POST',
+          body: {
+            action: 'grant-credits',
+            userId: 'user_1',
+            amountMicrousd: microusd,
+            reason: 'Goodwill',
+          },
+        }),
+      );
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    }
+  });
+
   it('links the refund to the refunds page for this account', async () => {
     const card = await openAccount();
     expect(within(card).getByRole('link', { name: 'Refund a payment' }).getAttribute('href')).toBe(

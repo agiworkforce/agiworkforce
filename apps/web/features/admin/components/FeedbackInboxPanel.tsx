@@ -38,7 +38,7 @@ function ReportContext({ context }: { context: FeedbackRow['context'] }) {
   return (
     <dl
       aria-label="Reporter-supplied context"
-      className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-muted-foreground"
+      className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm text-muted-foreground"
     >
       {entries.map(({ field, label, value }) => (
         <div key={field} className="contents">
@@ -52,6 +52,37 @@ function ReportContext({ context }: { context: FeedbackRow['context'] }) {
 
 function screenshotUrl(key: string): string {
   return `/api/operator?view=feedback-screenshot&key=${encodeURIComponent(key)}`;
+}
+
+/**
+ * The screenshot through the admin-gated read. When it cannot be loaded (the
+ * file was cleaned up, or storage is unreachable) the inbox says so in one line
+ * instead of a broken image, and keeps the cause out of view.
+ */
+function ScreenshotPreview({ storageKey }: { storageKey: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <p data-testid="screenshot-unavailable" className="mt-3 text-sm text-muted-foreground">
+        Screenshot unavailable
+      </p>
+    );
+  }
+  return (
+    <a
+      href={screenshotUrl(storageKey)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-3 block max-w-md overflow-hidden rounded-lg border border-border"
+    >
+      <img
+        src={screenshotUrl(storageKey)}
+        alt="Screenshot attached to this feedback"
+        className="block w-full"
+        onError={() => setFailed(true)}
+      />
+    </a>
+  );
 }
 
 /**
@@ -182,11 +213,11 @@ export default function FeedbackInboxPanel() {
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-sm font-medium">{row.subject || 'No subject'}</span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   {STATUS_LABEL[row.triageStatus]} · {formatDateTime(row.createdAt)}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {row.email ?? row.userId ?? 'Sent signed out'}
                 {row.userId ? (
                   <>
@@ -201,24 +232,11 @@ export default function FeedbackInboxPanel() {
                 ) : null}
               </p>
               {row.pagePath ? (
-                <p className="mt-1 font-mono text-xs text-muted-foreground">{row.pagePath}</p>
+                <p className="mt-1 font-mono text-sm text-muted-foreground">{row.pagePath}</p>
               ) : null}
               <p className="mt-2 whitespace-pre-wrap text-sm">{row.message}</p>
               <ReportContext context={row.context} />
-              {row.screenshotKey ? (
-                <a
-                  href={screenshotUrl(row.screenshotKey)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 block max-w-md overflow-hidden rounded-lg border border-border"
-                >
-                  <img
-                    src={screenshotUrl(row.screenshotKey)}
-                    alt="Screenshot attached to this feedback"
-                    className="block w-full"
-                  />
-                </a>
-              ) : null}
+              {row.screenshotKey ? <ScreenshotPreview storageKey={row.screenshotKey} /> : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 {FEEDBACK_TRIAGE_STATUSES.filter((status) => status !== row.triageStatus).map(
                   (status) => (
