@@ -1197,19 +1197,19 @@
       "residencyRegions": ["us", "eu", "ae"],
       "evidenceRefs": []
     },
-    "gpt-live-1": {
+    "gpt-live-1.1": {
       "identity": {
-        "key": "gpt-live-1",
-        "displayName": "GPT Live 1",
+        "key": "gpt-live-1.1",
+        "displayName": "GPT Live 1.1",
         "provider": "openai",
         "developer": "openai",
-        "providerModelId": "gpt-live-1",
+        "providerModelId": "gpt-live-1.1",
         "kind": "audio",
         "openWeight": false,
         "license": "proprietary",
         "aliases": [],
         "family": "live",
-        "version": "1"
+        "version": "1.1"
       },
       "lifecycle": {
         "status": "active",
@@ -1219,7 +1219,7 @@
         "releasedOn": null,
         "deprecatedOn": null,
         "stage": "promoted",
-        "stagedOn": "2026-09-10",
+        "stagedOn": "2026-11-29",
         "stageSource": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.voice_live",
         "replacedBy": null
       },
@@ -12653,7 +12653,7 @@
       "gpt-image-2.6-flare",
       "gpt-4o-mini-tts",
       "gpt-4o-transcribe",
-      "gpt-live-1",
+      "gpt-live-1.1",
       "gpt-4o-mini-transcribe"
     ],
     "anthropic": [
@@ -15534,10 +15534,10 @@
         "outputPerMillion": 10
       }
     },
-    "openai/gpt-live-1": {
-      "modelKey": "gpt-live-1",
+    "openai/gpt-live-1.1": {
+      "modelKey": "gpt-live-1.1",
       "provider": "openai",
-      "providerModelId": "gpt-live-1",
+      "providerModelId": "gpt-live-1.1",
       "harnessId": "openai/media",
       "trustModes": ["managed_cloud", "byok"],
       "availability": "live",
@@ -25079,7 +25079,7 @@
       "codeExecution": false,
       "promptCaching": false
     },
-    "gpt-live-1": {
+    "gpt-live-1.1": {
       "textInput": true,
       "imageInput": false,
       "audioInput": true,
@@ -34773,7 +34773,7 @@
       "inputPerMillion": 2.5,
       "outputPerMillion": 10
     },
-    "gpt-live-1": {
+    "gpt-live-1.1": {
       "currency": "USD",
       "unit": "per_session_minute",
       "inputPerMillion": 0,
@@ -37765,7 +37765,7 @@
       }
     },
     "gpt-4o-transcribe": { "contextTokens": 16000 },
-    "gpt-live-1": { "contextTokens": 128000, "knowledgeCutoff": "2025-07-31" },
+    "gpt-live-1.1": { "contextTokens": 128000 },
     "gpt-4o-mini-transcribe": { "contextTokens": 16000 },
     "minimax-m3": { "contextTokens": 1000000, "maxOutputTokens": 524288 },
     "veo-3.1-lite": {
@@ -38338,7 +38338,7 @@
     "veo-3.1": {},
     "veo-3.1-fast": {},
     "gpt-4o-transcribe": {},
-    "gpt-live-1": {},
+    "gpt-live-1.1": {},
     "gpt-4o-mini-transcribe": {},
     "minimax-m3": {},
     "veo-3.1-lite": {},
@@ -39469,6 +39469,13 @@
       "verifiedBy": "owner-direction-2026-11-27",
       "status": "ROSTER",
       "notes": "On the owner's instruction of 2026-11-27 to remove the Experiential Labs free models, the five experientiallabs-free-* provider offerings leave providerOfferings, with the Free-only route that served them. The experientiallabs provider, its gateway, harnesses and model routes stay, because paid managed routing still uses them when gateway routing is configured. No model, slot, tier, route or price changed, and no provider call was made."
+    },
+    {
+      "id": "verification/2026-11-29/111",
+      "date": "2026-11-29",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
+      "status": "ADDITION",
+      "notes": "Under the newest-version rule, gpt-live-1.1 takes the openai/live slot and gpt-live-1 is retired with replacedBy gpt-live-1.1; the slot records gpt-live-1 as previous with an empty fallback chain, as the gpt-frontier slot does for gpt-6-astra. Read on 2026-11-29 from https://developers.openai.com/api/docs/models/gpt-live-1.1 and https://developers.openai.com/api/docs/guides/live: model id gpt-live-1.1 as its own and only snapshot, endpoint v1/live/sessions only, audio and text in, audio and text out, streaming and function calling supported, structured outputs unsupported, $0.05 per minute active and $0.02 per minute standby (the lower rate applies to WebRTC sessions while inference is paused), backend model and tool usage billed separately, and separate concurrent-session limits from gpt-live-1. Neither the 1.1 page nor the gpt-live-1 page states a context window, and the 1.1 page states no knowledge cutoff or default voice: the 128,000-token window is carried from the gpt-live-1 row because the slot requires it and a live row may not carry contextWindowUnpublished, and the knowledge cutoff is left unset rather than carried. The standby rate is recorded in the pricingNote and is not modelled; every session second is still metered at the active rate. The lead reported that the account's key opened 1.1 sessions on 2026-11-29; this change made no live call and did not run the eval gate. Registries and routing fixtures regenerated: the fixture changes are the gpt-live-1 keys renamed to gpt-live-1.1, and every explicit selection of the live model still reads explicit_model_ineligible."
     }
   ],
   "retiredModels": {
@@ -40312,6 +40319,39 @@
       "metadataSource": "catalog/models.curation.json#gpt-image-2.5-sunburst",
       "metadataPreserved": true
     },
+    "gpt-live-1": {
+      "id": "gpt-live-1",
+      "displayName": "GPT Live 1",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "audio",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": true,
+        "videoInput": false,
+        "textOutput": false,
+        "imageOutput": false,
+        "audioOutput": true,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": false,
+        "functionCalling": true,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": null,
+      "retiredOn": "2026-11-29",
+      "replacedBy": "gpt-live-1.1",
+      "metadataSource": "catalog/models.curation.json#gpt-live-1",
+      "metadataPreserved": true
+    },
     "gpt-oss-120b": {
       "id": "gpt-oss-120b",
       "displayName": "GPT-OSS 120B",
@@ -40986,13 +41026,13 @@
       "canonicalFamily": "live",
       "tier": "balanced",
       "lifecyclePolicy": "stable",
-      "activeModelKey": "gpt-live-1",
-      "activeGeneration": "1",
+      "activeModelKey": "gpt-live-1.1",
+      "activeGeneration": "1.1",
       "activeLifecycle": "stable",
-      "previousModelKey": null,
+      "previousModelKey": "gpt-live-1",
       "fallbackChain": [],
-      "promotedAt": "2026-09-10",
-      "promotionReason": "registered from the GPT-Live 1 model page on 2026-09-10"
+      "promotedAt": "2026-11-29",
+      "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the owner's account opened 1.1 sessions on 2026-11-29; the eval gate was not run and no live call was made here"
     },
     "anthropic/claude-fable": {
       "provider": "anthropic",
@@ -41834,7 +41874,7 @@
           "description": "Shared voice transcription route. Model and provider are selected by the canonical registry."
         },
         "voice_live": {
-          "modelKey": "gpt-live-1",
+          "modelKey": "gpt-live-1.1",
           "label": "Voice Live",
           "description": "Shared voice live route. Model and provider are selected by the canonical registry."
         },

@@ -67,7 +67,8 @@
     "gpt-6.1-sol",
     "gpt-image-2.5-sunburst",
     "gpt-image-2.5-flare",
-    "gpt-6-astra"
+    "gpt-6-astra",
+    "gpt-live-1"
   ],
   "retiredModels": [
     {
@@ -1401,6 +1402,38 @@
       "retiredOn": "2026-11-29",
       "replacedBy": "gpt-6.2-astra",
       "metadataSource": "catalog/models.curation.json#gpt-6-astra"
+    },
+    {
+      "id": "gpt-live-1",
+      "displayName": "GPT Live 1",
+      "provider": "openai",
+      "developer": "openai",
+      "modelType": "audio",
+      "contextWindow": 128000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": false,
+        "audioInput": true,
+        "videoInput": false,
+        "textOutput": false,
+        "imageOutput": false,
+        "audioOutput": true,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": false,
+        "functionCalling": true,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": null,
+      "retiredOn": "2026-11-29",
+      "replacedBy": "gpt-live-1.1",
+      "metadataSource": "catalog/models.curation.json#gpt-live-1"
     }
   ],
   "grandfatheredWithoutMetadata": [

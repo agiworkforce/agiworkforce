@@ -661,6 +661,12 @@
       "verifiedBy": "owner-direction-2026-11-27",
       "status": "ROSTER",
       "notes": "On the owner's instruction of 2026-11-27 to remove the Experiential Labs free models, the five experientiallabs-free-* provider offerings leave providerOfferings, with the Free-only route that served them. The experientiallabs provider, its gateway, harnesses and model routes stay, because paid managed routing still uses them when gateway routing is configured. No model, slot, tier, route or price changed, and no provider call was made."
+    },
+    {
+      "date": "2026-11-29",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
+      "status": "ADDITION",
+      "notes": "Under the newest-version rule, gpt-live-1.1 takes the openai/live slot and gpt-live-1 is retired with replacedBy gpt-live-1.1; the slot records gpt-live-1 as previous with an empty fallback chain, as the gpt-frontier slot does for gpt-6-astra. Read on 2026-11-29 from https://developers.openai.com/api/docs/models/gpt-live-1.1 and https://developers.openai.com/api/docs/guides/live: model id gpt-live-1.1 as its own and only snapshot, endpoint v1/live/sessions only, audio and text in, audio and text out, streaming and function calling supported, structured outputs unsupported, $0.05 per minute active and $0.02 per minute standby (the lower rate applies to WebRTC sessions while inference is paused), backend model and tool usage billed separately, and separate concurrent-session limits from gpt-live-1. Neither the 1.1 page nor the gpt-live-1 page states a context window, and the 1.1 page states no knowledge cutoff or default voice: the 128,000-token window is carried from the gpt-live-1 row because the slot requires it and a live row may not carry contextWindowUnpublished, and the knowledge cutoff is left unset rather than carried. The standby rate is recorded in the pricingNote and is not modelled; every session second is still metered at the active rate. The lead reported that the account's key opened 1.1 sessions on 2026-11-29; this change made no live call and did not run the eval gate. Registries and routing fixtures regenerated: the fixture changes are the gpt-live-1 keys renamed to gpt-live-1.1, and every explicit selection of the live model still reads explicit_model_ineligible."
     }
   ],
   "providers": {
@@ -3692,10 +3698,10 @@
         "source": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.voice_transcription"
       }
     },
-    "gpt-live-1": {
-      "id": "gpt-live-1",
-      "apiModelId": "gpt-live-1",
-      "name": "GPT Live 1",
+    "gpt-live-1.1": {
+      "id": "gpt-live-1.1",
+      "apiModelId": "gpt-live-1.1",
+      "name": "GPT Live 1.1",
       "provider": "openai",
       "developer": "openai",
       "modelType": "audio",
@@ -3726,15 +3732,14 @@
       "description": "Live, two-way voice conversation.",
       "deprecation_date": null,
       "sessionPerMinuteCost": 0.05,
-      "pricingNote": "Priced per minute of session rather than per token: sessionPerMinuteCost is the published $0.05 per minute of voice session, billed per second, so the per-token fields on this entry are zero rather than a rate. The delegated backend model and any tool usage are billed separately. Only v1/live/sessions serves this model and it is not offered on OpenRouter. Audio and text in, audio out with the transcript delivered as session events, with streaming and function calling; image and video are unsupported. Default voice marin. Knowledge cutoff 2025-07-31. Verified against https://developers.openai.com/api/docs/models/gpt-live-1 and https://developers.openai.com/api/docs/guides/live on 2026-09-10.",
+      "pricingNote": "Priced per minute of session rather than per token: sessionPerMinuteCost is the published $0.05 per minute of active voice session, so the per-token fields on this entry are zero rather than a rate. The page also publishes a standby rate of $0.02 per minute, which applies to WebRTC sessions while inference is paused; it is recorded here as data and is not modelled, so every second is metered at the active rate. The delegated backend model and tool usage are billed separately. Only v1/live/sessions serves this model and it is not offered on OpenRouter. Audio and text in, audio out with the transcript delivered as session events, with streaming and function calling; image, video and structured outputs are unsupported. The page states no context window, knowledge cutoff or default voice: the 128,000-token window is carried from the gpt-live-1 row, which the family slot requires and neither page states, and the knowledge cutoff and default voice are left unset. Read on 2026-11-29 from https://developers.openai.com/api/docs/models/gpt-live-1.1 and https://developers.openai.com/api/docs/guides/live, which names gpt-live-1.1 as the session model.",
       "openWeight": false,
       "license": "proprietary",
-      "knowledgeCutoff": "2025-07-31",
       "reasoning": { "capable": false, "control": "none" },
       "endpoints": ["v1/live/sessions"],
       "lifecycle": {
         "stage": "promoted",
-        "stagedOn": "2026-09-10",
+        "stagedOn": "2026-11-29",
         "source": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.voice_live"
       }
     },
