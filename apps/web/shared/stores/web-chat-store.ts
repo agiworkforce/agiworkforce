@@ -384,6 +384,8 @@ export interface MessageMetadata {
   isExecutingCode?: boolean;
   /** Tool activity timeline rendered below assistant messages. */
   tools?: MessageToolEntry[];
+  /** What a voice answer said aloud; the content keeps the written answer. */
+  voiceCaption?: string;
   /**
    * Canonical Cloud agent-run activity projected from validated
    * `delta.x_agent_event` envelopes. New clients render this one inline spine;

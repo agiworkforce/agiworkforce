@@ -294,6 +294,7 @@ export {
   SPEECH_LEVEL_THRESHOLD,
   UTTERANCE_CANCEL_WINDOW_MS,
   voiceSessionReducer,
+  VOICE_MICROPHONE,
   VOICE_SESSION_EVENT,
   VOICE_SESSION_STATUS,
 } from './voice/voice-session-machine';
@@ -303,6 +304,7 @@ export type {
   SpeechWindowResult,
   SpeechWindowState,
   VoiceCallClock,
+  VoiceMicrophone,
   VoiceSessionEvent,
   VoiceSessionState,
   VoiceSessionStatus,
