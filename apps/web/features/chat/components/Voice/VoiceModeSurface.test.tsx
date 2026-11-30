@@ -283,14 +283,7 @@ describe('VoiceModeSurface call notices', () => {
 });
 
 describe('VoiceModeSurface cards', () => {
-  afterEach(() => {
-    useVoiceSessionStore.setState({ sources: [] });
-  });
-
-  it('shows cited sources with the chat sources control and tool results with the chat timeline', async () => {
-    useVoiceSessionStore.setState({
-      sources: [{ url: 'https://example.com/hours', title: 'Opening hours' }],
-    });
+  it('shows tool results with the chat timeline and leaves sources to the answer they belong to', async () => {
     controller.current = session({
       state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
       toolOutcomes: [
@@ -305,7 +298,7 @@ describe('VoiceModeSurface cards', () => {
     });
     renderSurface();
 
-    expect(screen.getByTestId('voice-sources').textContent).toContain('Sources');
+    expect(screen.queryByTestId('voice-sources')).toBeNull();
     const results = screen.getByTestId('voice-tool-results');
     expect(results.textContent).toContain('Tool run complete');
     await act(async () => {
@@ -495,12 +488,12 @@ describe('VoiceModeSurface live camera', () => {
 describe('VoiceModeSurface call clock and agent status', () => {
   const live = { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening };
 
-  it('shows the elapsed call time once the call is connected', () => {
+  it('shows the elapsed call time, labelled, once the call is connected', () => {
     controller.current = session({ state: live, callElapsedMs: 83_000 });
     renderSurface();
 
     const timer = screen.getByRole('timer');
-    expect(timer.textContent).toBe('1:23');
+    expect(timer.textContent).toBe('Call time 1:23');
     expect(timer).toHaveAccessibleName('Call time 1:23');
   });
 
