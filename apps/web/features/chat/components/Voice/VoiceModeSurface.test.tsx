@@ -308,6 +308,23 @@ describe('VoiceModeSurface cards', () => {
   });
 });
 
+describe('VoiceModeSurface standby', () => {
+  afterEach(() => {
+    useVoiceSessionStore.setState({ standby: false });
+  });
+
+  it('says in one line that a quiet call is standing by until someone speaks', () => {
+    useVoiceSessionStore.setState({ standby: true });
+    controller.current = session({
+      state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
+    });
+    renderSurface();
+    expect(screen.getByTestId('voice-standby-hint').textContent).toBe(
+      'Standing by. Speak to pick up where you left off.',
+    );
+  });
+});
+
 describe('VoiceModeSurface usage limit', () => {
   afterEach(() => {
     useVoiceSessionStore.setState({ usageLimited: false });

@@ -10,12 +10,11 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { logger } from '@/lib/logger';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
-import { getVoiceLiveBackendModel } from '@agiworkforce/types';
 import { getUserScopedDb } from '@/lib/server/rls-db';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { voiceJsonError } from '../../lib/voice-session-budget';
 import { settleVoiceSession } from '@/app/api/voice/live/sessions/lib/voice-session-settlement';
 import { scheduleVoiceSessionFinish } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
+import { voiceSessionSettlementBackend } from '@/app/api/voice/live/sessions/lib/voice-session-backend';
 import {
   closeVoiceSession,
   getVoiceSessionByProviderId,
@@ -45,21 +44,6 @@ const CloseLiveSessionSchema = z.object({
     })
     .optional(),
 });
-
-async function resolveSessionBackendModel(
-  db: Parameters<typeof resolveEntitlementBundle>[0],
-  userId: string,
-): Promise<string> {
-  try {
-    return getVoiceLiveBackendModel((await resolveEntitlementBundle(db, userId)).plan);
-  } catch (error) {
-    logger.error(
-      { error, userId },
-      'Live voice plan could not be read at close; the backend is priced at the free-tier model',
-    );
-    return getVoiceLiveBackendModel(null);
-  }
-}
 
 async function handleCloseLiveSession(
   request: NextRequest,
@@ -149,7 +133,7 @@ async function handleCloseLiveSession(
   const settlement = await settleVoiceSession({
     db: scoped.db,
     record: closedRecord,
-    backendModelId: await resolveSessionBackendModel(scoped.db, userId),
+    backendModelId: await voiceSessionSettlementBackend(scoped.db, closedRecord),
     reason: body.reason ?? 'close_requested',
     reportedSeconds,
     backend: body.backend ?? null,

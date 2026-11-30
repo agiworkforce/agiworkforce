@@ -3,17 +3,16 @@ import 'server-only';
 import { setTimeout as delay } from 'node:timers/promises';
 import { after } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { getVoiceLiveBackendModel } from '@agiworkforce/types';
 import type { JobHandlerContext } from '@/lib/jobs/job-drain';
 import { enqueueJob, PermanentJobError } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import {
   reconcileVoiceSessions,
   voiceSessionFundedDeadlineMs,
   type VoiceReconcileSummary,
 } from './voice-session-reconcile';
+import { voiceSessionSettlementBackend } from './voice-session-backend';
 import type { VoiceSessionRecord } from './voice-session-store';
 
 export const VOICE_FUNDING_CHECK_JOB = 'voice.funding-check' as const;
@@ -26,18 +25,6 @@ export const VOICE_FUNDING_CHECK_JOB = 'voice.funding-check' as const;
  */
 const IN_PROCESS_CHECK_LIMIT_MS = 100_000;
 
-async function backendModelFor(db: DatabaseAdapter, record: VoiceSessionRecord): Promise<string> {
-  try {
-    return getVoiceLiveBackendModel((await resolveEntitlementBundle(db, record.userId)).plan);
-  } catch (error) {
-    logger.error(
-      { error, userId: record.userId, voiceSessionId: record.id },
-      'Live voice plan could not be read while finishing a session; the backend is priced at the free-tier model',
-    );
-    return getVoiceLiveBackendModel(null);
-  }
-}
-
 /** Ends and settles one session if it is past its funded time or closed and unfinished. */
 export function checkVoiceSessionFunding(input: {
   db: DatabaseAdapter;
@@ -49,7 +36,7 @@ export function checkVoiceSessionFunding(input: {
     userId: input.userId,
     voiceSessionId: input.voiceSessionId,
     claimOwner: true,
-    backendModelFor: (record) => backendModelFor(input.db, record),
+    backendModelFor: (record) => voiceSessionSettlementBackend(input.db, record),
   });
 }
 

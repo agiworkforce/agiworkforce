@@ -981,6 +981,42 @@ describe('LiveVoiceSession', () => {
     }
   });
 
+  it('reports standby and asks the host to end a call that stays quiet past its idle limit', async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sessionId: 'live_1',
+            sdp: 'answer-sdp',
+            settlement: { ceilingSeconds: 600 },
+            settings: { voice: 'marin', language: null, pace: 1, idleEndSeconds: 60 },
+          }),
+          { status: 201 },
+        ),
+      );
+      const cb = { ...callbacks(), onStandby: vi.fn(), onIdleEnded: vi.fn() };
+      await startSession(cb);
+      peer.channel.receive({ type: 'session.started', event_id: 'e1' });
+
+      peer.channel.receive({ type: 'session.paused' });
+      expect(cb.onStandby).toHaveBeenLastCalledWith(true);
+      await vi.advanceTimersByTimeAsync(30_000);
+      peer.channel.receive({ type: 'session.resumed' });
+      expect(cb.onStandby).toHaveBeenLastCalledWith(false);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(cb.onIdleEnded).not.toHaveBeenCalled();
+
+      peer.channel.receive({ type: 'session.paused' });
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(cb.onIdleEnded).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(cb.onIdleEnded).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('speaks the written answer of a typed turn as a caption, not a second answer', async () => {
     vi.useFakeTimers();
     try {

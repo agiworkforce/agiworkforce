@@ -130,6 +130,11 @@
       "file": "apps/web/lib/services/deletion-manifest.ts",
       "migration": 441,
       "reason": "The deletion manifest declares managed_usage_plan_breaker_holds and managed_usage_plan_daily_accounts as erased and exported personal data. Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 447,
+      "reason": "Live voice sessions record the backend they delegate to and the backend they are priced at on voice_sessions. Apply 0447 before this code reaches production, or every voice session create, extend, close and sweep fails on the missing columns."
     }
   ]
 }

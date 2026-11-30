@@ -49,6 +49,10 @@ interface VoiceSessionStoreState {
   voice: string;
   pace: number;
   backendBusy: boolean;
+  /** The model the running call delegates searches, tools and thinking to. */
+  backendModel: string | null;
+  /** The call is in standby: quiet, billed at the lower rate, waiting for speech. */
+  standby: boolean;
   toolActivity: readonly LiveVoiceToolActivity[];
   toolApprovals: readonly LiveVoicePendingApproval[];
   toolOutcomes: readonly LiveVoiceToolOutcome[];
@@ -75,6 +79,8 @@ interface VoiceSessionStoreActions {
   dispatch: (event: VoiceSessionEvent) => void;
   setVoice: (voice: string) => void;
   setBackendBusy: (backendBusy: boolean) => void;
+  setBackendModel: (backendModel: string | null) => void;
+  setStandby: (standby: boolean) => void;
   setToolActivity: (toolActivity: readonly LiveVoiceToolActivity[]) => void;
   setToolApprovals: (toolApprovals: readonly LiveVoicePendingApproval[]) => void;
   addToolOutcome: (outcome: LiveVoiceToolOutcome) => void;
@@ -111,6 +117,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
       voice: LIVE_DEFAULT_VOICE,
       pace: VOICE_PACE_DEFAULT,
       backendBusy: false,
+      backendModel: null,
+      standby: false,
       toolActivity: [],
       toolApprovals: [],
       toolOutcomes: [],
@@ -129,6 +137,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
           voice: LIVE_DEFAULT_VOICE,
           pace: VOICE_PACE_DEFAULT,
           backendBusy: false,
+          backendModel: null,
+          standby: false,
           toolActivity: [],
           toolApprovals: [],
           toolOutcomes: [],
@@ -153,6 +163,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
                 playbackBlocked: false,
                 providerNotice: null,
                 backendBusy: false,
+                backendModel: null,
+                standby: false,
                 toolActivity: [],
                 toolApprovals: [],
                 toolOutcomes: [],
@@ -164,6 +176,8 @@ export const useVoiceSessionStore = create<VoiceSessionStoreState & VoiceSession
       },
       setVoice: (voice) => set({ voice: isLiveVoice(voice) ? voice : LIVE_DEFAULT_VOICE }),
       setBackendBusy: (backendBusy) => set({ backendBusy }),
+      setBackendModel: (backendModel) => set({ backendModel }),
+      setStandby: (standby) => set({ standby }),
       setToolActivity: (toolActivity) => set({ toolActivity }),
       setToolApprovals: (toolApprovals) => set({ toolApprovals }),
       setPaused: (paused) => set({ paused }),

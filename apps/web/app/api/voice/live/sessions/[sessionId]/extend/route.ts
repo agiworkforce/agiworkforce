@@ -7,7 +7,8 @@ export const runtime = 'nodejs';
  */
 export const maxDuration = 120;
 
-import { getVoiceLiveBackendModel, isFlagshipModel } from '@agiworkforce/types';
+import { isFlagshipModel } from '@agiworkforce/types';
+import { liveVoiceSessionPriceModel } from '@/lib/voice/live-voice-backend';
 import {
   GOOGLE_USER_DATA_VOICE_MESSAGE,
   storedConversationCarriesGoogleUserData,
@@ -257,7 +258,7 @@ async function handleExtendLiveSession(
     return billingUnavailable(request);
   }
   const planTier = entitlement.plan;
-  const backendModelId = getVoiceLiveBackendModel(planTier);
+  const backendModelId = liveVoiceSessionPriceModel(record, planTier);
   if (!(
     modelKeepsInputsOutOfTraining(record.modelId) && modelKeepsInputsOutOfTraining(backendModelId)
   )) {

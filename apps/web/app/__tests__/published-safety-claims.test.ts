@@ -631,7 +631,16 @@ describe('where a Free plan chat on the default model is sent', () => {
     ),
   ) as {
     governance: Record<string, { trainsOnInputs?: string }>;
-    routes: Record<string, { modelKey: string; provider: string; trustModes: string[] }>;
+    routes: Record<
+      string,
+      {
+        modelKey: string;
+        provider: string;
+        trustModes: string[];
+        upstreamPin?: { endpoints?: string[] };
+        training?: { trainsOnInputs: string; sources: string[]; verifiedOn: string };
+      }
+    >;
     policies: {
       auto: {
         tierAllowedSlots: Record<string, string[]>;
@@ -674,9 +683,16 @@ describe('where a Free plan chat on the default model is sent', () => {
     );
     expect(managedRoutes.length).toBeGreaterThan(0);
     for (const route of managedRoutes) {
-      expect(['never', 'opt_in'], `${route.modelKey} on ${route.provider}`).toContain(
-        registry.governance[route.provider]?.trainsOnInputs,
-      );
+      // A gateway route pinned to one operator's own endpoint records that
+      // endpoint's posture, cited from the gateway's and the operator's terms.
+      const posture =
+        route.training?.trainsOnInputs ?? registry.governance[route.provider]?.trainsOnInputs;
+      expect(['never', 'opt_in'], `${route.modelKey} on ${route.provider}`).toContain(posture);
+      if (route.training) {
+        expect(route.upstreamPin?.endpoints?.length).toBe(1);
+        expect(route.training.sources).toContain('https://openrouter.ai/privacy');
+        expect(route.training.sources.length).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
