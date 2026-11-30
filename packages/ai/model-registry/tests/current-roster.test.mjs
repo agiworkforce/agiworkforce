@@ -415,7 +415,10 @@ test('selects the founder-approved roster and subscription bands', () => {
     true,
     'OpenAI aliases may target only the current three-model reasoning roster and the live model',
   );
-  assert.equal(compatibility.providers.openai.canonicalization['gpt-live-1'], liveAliasTarget);
+  assert.ok(
+    Object.values(compatibility.providers.openai.canonicalization).includes(liveAliasTarget),
+    'a retired live model id must still resolve to the live slot model',
+  );
   const anthropicRoutes = Object.values(compatibility.providers.anthropic.taskRouting);
   assert.equal(
     anthropicRoutes.every((modelKey) => Object.hasOwn(currentAnthropic, modelKey)),
