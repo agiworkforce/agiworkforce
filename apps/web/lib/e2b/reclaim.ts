@@ -6,6 +6,7 @@ import { meterSandboxComputeInterval } from './compute-metering';
 import { PAUSED_SANDBOX_MAX_AGE_MS, SANDBOX_MAX_AGE_MS } from './reclaim-schedule';
 import { templateComputeShape } from './templates';
 import {
+  AGENT_HOME_METADATA_KEY,
   MANAGED_CLOUD_E2B_TENANT_ID,
   getE2BSession,
   deleteE2BSession,
@@ -38,6 +39,13 @@ function scopeFromMetadata(metadata: Record<string, string>): E2BSessionScope | 
   const conversationId = metadata['conversationId'];
   const codeSessionId = metadata['codeSessionId'];
   if (!userId) return null;
+  if (metadata[AGENT_HOME_METADATA_KEY] === userId) {
+    return {
+      tenantId: MANAGED_CLOUD_E2B_TENANT_ID,
+      userId,
+      resource: { kind: 'agent_home', id: userId },
+    };
+  }
   if (conversationId) {
     return { tenantId: MANAGED_CLOUD_E2B_TENANT_ID, userId, conversationId };
   }
@@ -110,11 +118,20 @@ export async function reclaimAbandonedE2BSandboxes(
       const ageMs = nowMs - info.startedAt.getTime();
       const scope = scopeFromMetadata(info.metadata ?? {});
       const ageLimitMs = info.state === 'paused' ? pausedMaxAgeMs : maxAgeMs;
-      const expired = ageMs >= ageLimitMs;
+      // An agent home is the user's computer, not a cache: age never reclaims
+      // it. Its running time is bounded by its own pause-on-timeout lifecycle.
+      const isAgentHome = scope?.resource?.kind === 'agent_home';
+      const expired = !isAgentHome && ageMs >= ageLimitMs;
 
       const session = scope ? await getE2BSession(scope) : null;
       const isCurrentMapping = session?.sandboxId === info.sandboxId;
-      const orphaned = scope ? !isCurrentMapping : false;
+      // A home with no mapping at all is re-adopted by the user's next wake, so
+      // only one that a newer home has replaced is an orphan.
+      const orphaned = scope
+        ? isAgentHome
+          ? session !== null && !isCurrentMapping
+          : !isCurrentMapping
+        : false;
 
       if (!expired && !orphaned) {
         report.retained += 1;

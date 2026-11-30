@@ -37,6 +37,7 @@ const getE2BSession = vi.fn(
 );
 const deleteE2BSession = vi.fn(async (_scope?: unknown) => {});
 vi.mock('../session-store', () => ({
+  AGENT_HOME_METADATA_KEY: 'agentHome',
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   getE2BSession: (scope: unknown) =>
     getE2BSession(scope as { userId: string; resource?: { id: string } }),
@@ -108,6 +109,47 @@ describe('reclaimAbandonedE2BSandboxes', () => {
       }),
     );
     expect(deleteE2BSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains the paused agent home long past both age caps', async () => {
+    sessions.set('user-home', { sandboxId: 'sbx-home' });
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-home',
+        startedAt: new Date(0),
+        state: 'paused',
+        metadata: { userId: 'user-home', agentHome: 'user-home' },
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const { SANDBOX_MAX_AGE_MS } = await import('../reclaim-schedule');
+    const report = await reclaimAbandonedE2BSandboxes({
+      now: new Date(SANDBOX_MAX_AGE_MS * 30),
+    });
+
+    expect(kill).not.toHaveBeenCalled();
+    expect(report.retained).toBe(1);
+    expect(deleteE2BSession).not.toHaveBeenCalled();
+  });
+
+  it('kills an agent home that the mapping no longer points at', async () => {
+    sessions.set('user-home', { sandboxId: 'sbx-current' });
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-replaced',
+        startedAt: new Date(0),
+        state: 'paused',
+        metadata: { userId: 'user-home', agentHome: 'user-home' },
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now: new Date(1_000) });
+
+    expect(kill).toHaveBeenCalledWith('sbx-replaced');
+    expect(report.reclaimed).toBe(1);
+    expect(deleteE2BSession).not.toHaveBeenCalled();
   });
 
   it('retains a sandbox that is neither expired nor orphaned', async () => {
