@@ -6364,7 +6364,11 @@ export async function* runToolLoop(
       processed.toolExecutionObserved = true;
       declinedWithNothingRunSince = false;
     }
-    const runsInCallOrder = sandboxReadsWaitForWrites(calls);
+    const sandboxOrder = sandboxReadsWaitForWrites(calls);
+    // Every step on the cloud computer acts on one screen, so a capture asked
+    // for after a click must see the click: they run one at a time, in order.
+    const runsInCallOrder = (tc: Pick<PendingToolCall, 'qualifiedName'>): boolean =>
+      sandboxOrder(tc) || (processed.cloudHost !== undefined && isDeviceStepTool(tc.qualifiedName));
     const readOnly = calls.filter((tc) => isReadOnlyTool(tc.qualifiedName) && !runsInCallOrder(tc));
     const mutating = calls.filter((tc) => !isReadOnlyTool(tc.qualifiedName) || runsInCallOrder(tc));
     const servingHarnessId = getRegistryRoute(
