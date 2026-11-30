@@ -487,7 +487,7 @@ function selectSkill(
  * report a failed tool and a product limit that may not exist.
  */
 export const SKILL_UNAVAILABLE_TRUTH_NOTE =
-  'Nothing ran, so do not say a tool failed or that files of this kind cannot be made. Answer the request as well as you can without this skill, and if something it needs is missing here, name it in one short line.';
+  'Nothing ran, so do not say a tool failed or that this product cannot do it. Answer the request as well as you can without this skill, and if something it needs is missing here, name it in one short line.';
 
 type SkillToolRequest =
   | { kind: 'result'; result: SkillToolResult }

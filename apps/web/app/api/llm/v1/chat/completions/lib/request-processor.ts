@@ -1248,7 +1248,7 @@ export type ImplicitManagedSkillOffer = {
   indexText: string;
   preloaded: string[];
   turnMessage: ChatCompletionRequest['messages'][number] | null;
-  /** An indexed skill declares create_office_file, so the index can lead to a file. */
+  /** A skill the index can lead to declares create_office_file. */
   indexNeedsOfficeFileTool: boolean;
 };
 
@@ -1310,7 +1310,9 @@ export async function applyImplicitManagedSkillOffer(
     indexText: index.text,
     preloaded: preloaded.map((entry) => entry.skill.name),
     turnMessage,
-    indexNeedsOfficeFileTool: index.listed.some((skill) =>
+    // The whole catalogue, not only the listed lines: a skill the index budget
+    // left out can still be found with action=list and loaded.
+    indexNeedsOfficeFileTool: catalog.some((skill) =>
       skillRequiredTools(skill).includes(MANAGED_OFFICE_FILE_TOOL_NAME),
     ),
   };
