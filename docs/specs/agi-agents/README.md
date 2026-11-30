@@ -34,70 +34,132 @@ account (`docs/standards/working-method.md`).
 
 | ID  | Requirement                                                                                                                               | Acceptance check                                                                                                                                                     | Phase |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| R1  | Capability, continuity, autonomy and ease comparable to dots, Grok Bot, Muse, Duet, agentes.chat and comparable products                  | Every row of the baseline matrix (section 2) is Have on at least web and desktop                                                                                     | 1-5   |
+| R1  | Capability, continuity, autonomy and ease comparable to dots, Grok Bot, Muse, Duet, agentes.chat and comparable products                  | Every tier 1 and tier 2 row of the matrix (section 2) is ✓ for AGI on web, desktop and mobile                                                                        | 1-4   |
 | R2  | Agents are persistent personal assistants and team assistants                                                                             | A personal agent and a workspace-shared agent both survive sign-out, a new device and a model change, with thread and memory intact                                  | 1, 3  |
 | R3  | An agent understands the user's context                                                                                                   | A fact saved in account memory and one in the agent's memory both shape the agent's next answer; a plain chat sees only the account fact                             | 1     |
-| R4  | An agent takes ownership of tasks and follows through over time                                                                           | A task given on day 1 that needs a reply on day 2 produces a follow-up on day 2 without a new message                                                                | 1     |
+| R4  | An agent takes ownership of tasks and follows through over time                                                                           | A task given on day 1 that needs a reply on day 2 produces a follow-up on day 2 without a new message                                                                | 2     |
 | R5  | Users create and name an agent                                                                                                            | Create, rename and change the avatar from web and desktop                                                                                                            | 1     |
-| R6  | Users give it a role and ongoing responsibilities                                                                                         | Role and responsibilities saved, shown on the agent's profile, and present in its system prompt                                                                      | 1     |
+| R6  | Users give it a role and ongoing responsibilities                                                                                         | Role and responsibilities saved, shown on the agent's profile, and present in its system prompt                                                                      | 2     |
 | R7  | Users configure instructions, connected tools, permissions and model preference                                                           | Each field saved and enforced: a removed connector is not offered; a stricter permission asks; a named model runs                                                    | 1     |
-| R8  | The agent remembers preferences, decisions, previous work and unfinished tasks across conversations                                       | A decision made in the thread and an unfinished task both appear in the next run's context after a new session                                                       | 1     |
-| R9  | Users control what the agent remembers                                                                                                    | View, edit, delete, pin and switch off agent memory; a deleted item is never used again                                                                              | 1     |
+| R8  | The agent remembers preferences, decisions, previous work and unfinished tasks across conversations                                       | A decision made in the thread and an unfinished task both appear in the next run's context after a new session                                                       | 1, 2  |
+| R9  | Users control what the agent remembers                                                                                                    | View, edit, delete, pin and switch off agent memory; a deleted item is never used again                                                                              | 1, 2  |
 | R10 | Users control what is shared with other agents and team members                                                                           | Agent memory is invisible to other agents until promoted; a team member never sees another member's private agent memory                                             | 1, 3  |
 | R11 | Agents plan and complete multi-step tasks                                                                                                 | A three-step task (search, write a file, summarise) completes in one run with a visible plan                                                                         | 1     |
 | R12 | Agents use connected apps and websites                                                                                                    | A released connector tool and a web fetch both run inside an agent run                                                                                               | 1     |
 | R13 | Agents work with files                                                                                                                    | An uploaded file is read and a generated file appears in the agent's Outputs                                                                                         | 1     |
-| R14 | Agents reach the browser or computing environment the job needs                                                                           | A paired desktop runs a device step for the agent (Phase 1); the agent's cloud computer opens a page (Phase 4)                                                       | 1, 4  |
+| R14 | Agents reach the browser or computing environment the job needs                                                                           | The agent's cloud computer opens a page (Phase 1); a paired desktop runs a device step for the agent (Phase 2)                                                       | 1, 2  |
 | R15 | Background work                                                                                                                           | A run continues and finishes with every client closed                                                                                                                | 1     |
 | R16 | Recurring schedules                                                                                                                       | An agent-bound schedule runs as the agent, with its instructions and memory, and posts to its thread                                                                 | 1     |
-| R17 | Monitoring                                                                                                                                | A monitor checks a source on a cadence and notifies only when its condition holds                                                                                    | 2     |
+| R17 | Monitoring                                                                                                                                | A monitor checks a source on a cadence and notifies only when its condition holds                                                                                    | 1     |
 | R18 | Actions triggered by relevant events                                                                                                      | A GitHub event trigger bound to an agent starts a run of that agent                                                                                                  | 2     |
-| R19 | Agents follow up on unfinished work                                                                                                       | An open task with no activity gets a follow-up at the time the agent set, visible in Upcoming                                                                        | 1     |
-| R20 | Agents bring back completed results, meaningful updates and decisions that need the user                                                  | Each kind appears in the Inbox with the right group and notification                                                                                                 | 1     |
+| R19 | Agents follow up on unfinished work                                                                                                       | An open task with no activity gets a follow-up at the time the agent set, visible in Upcoming                                                                        | 2     |
+| R20 | Agents bring back completed results, meaningful updates and decisions that need the user                                                  | Each kind appears in the Inbox with the right group and notification                                                                                                 | 1, 2  |
 | R21 | Easy to see what each agent is working on, has completed and is blocked on                                                                | The Agents page shows each agent's status, current task, last result and blocker in one view                                                                         | 1     |
 | R22 | Users pause, resume, redirect or stop an agent                                                                                            | Each control works on an active run and its child runs; Pause also holds schedules until Resume                                                                      | 1, 2  |
 | R23 | Agents proceed independently within granted permissions                                                                                   | An allowed action in an unattended run executes without a prompt                                                                                                     | 1     |
 | R24 | Agents ask for input when they need a decision, missing information or more authorization                                                 | Each of the three produces a Needs input item that resumes the run when answered                                                                                     | 1     |
 | R25 | A general personal assistant                                                                                                              | Every account can create exactly one assistant per workspace; it is the default agent                                                                                | 1     |
-| R26 | Specialist agents for research, coding, operations and sales                                                                              | Four templates create working specialists                                                                                                                            | 2     |
-| R27 | Specialists delegate and coordinate with clear ownership of tasks                                                                         | A delegated task has one owning agent, shows in both threads and returns its result to the delegator                                                                 | 2     |
-| R28 | Appropriate boundaries around shared information between agents                                                                           | A child run receives only its brief and its own agent's memory; a test proves the parent's agent memory is absent                                                    | 2     |
+| R26 | Specialist agents for research, coding, operations and sales                                                                              | Four templates create working specialists                                                                                                                            | 3     |
+| R27 | Specialists delegate and coordinate with clear ownership of tasks                                                                         | A delegated task has one owning agent, shows in both threads and returns its result to the delegator                                                                 | 3     |
+| R28 | Appropriate boundaries around shared information between agents                                                                           | A child run receives only its brief and its own agent's memory; a test proves the parent's agent memory is absent                                                    | 3     |
 | R29 | Fits the model-, provider- and inference-provider-agnostic architecture                                                                   | Agent model choice resolves only through the registry and routing; no model or provider literal in agent code (`check:model-id-literals`)                            | 1     |
 | R30 | Identity, memory, instructions and task history stay consistent across model or provider changes                                          | Switching an agent from Auto to a named model and back keeps its thread, memory, runs and instructions; a test switches mid-thread                                   | 1     |
-| R31 | The experience stays connected across the supported apps                                                                                  | The same agent, status and inbox appear on each app in the phase table (section 8); differences are recorded in the feature-surface map                              | 1-5   |
-| R32 | Execution is designed around local, BYOK and managed cloud                                                                                | Section 7 holds per data path; `check:trust-boundaries` passes; a Local or BYOK session never reads or writes an account agent's cloud data without an explicit fork | 1, 5  |
-| R33 | The shared capabilities are the baseline, the strongest ideas are adopted, and everything is adapted to AGI's existing product and design | Sections 2 and 3; every new screen passes the `agiworkforce-design` pipeline                                                                                         | 1-5   |
+| R31 | The experience stays connected across the supported apps                                                                                  | The same agent, status and inbox appear on each app in the phase table (section 8); differences are recorded in the feature-surface map                              | 1-3   |
+| R32 | Execution is designed around local, BYOK and managed cloud                                                                                | Section 7 holds per data path; `check:trust-boundaries` passes; a Local or BYOK session never reads or writes an account agent's cloud data without an explicit fork | 1, 3  |
+| R33 | The shared capabilities are the baseline, the strongest ideas are adopted, and everything is adapted to AGI's existing product and design | Sections 2 and 3; every new screen passes the `agiworkforce-design` pipeline                                                                                         | 1-4   |
 
-## 2. Baseline
+## 2. Baseline and build order
 
-What the products share (`docs/research/agent-products-2026-11-30.md`, "Patterns the products
-share") and where AGI stands. "Have" means built and reachable today; "Partial" names what is
-missing.
+The founder's rule (2026-11-30, D-2026-11-30-31): compare what everyone offers and build what is
+common to everyone first. The matrix is the same as in `docs/research/agent-products-2026-11-30.md`,
+which holds the sources: ✓ documented, ◐ partial or limited, ✗ not offered, ? unknown (no source in
+the research). The five named products are the first five columns; Perplexity Teammates, Gemini
+Tasks and Manus Cue are comparables and do not set the tiers. "AGI today" is main at dbd4b74bcf.
 
-| Capability                          | What the leaders do                                      | AGI today                                                                                                                                                | Phase |
-| ----------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Named agent with instructions       | Name, avatar, instructions; some add a role              | Have: `user_agents` (migration 0370) with name, icon, colour, instructions, starters, tools, model, effort, limits; `/chat/agents`; versions and sharing | 1     |
-| Role and standing responsibilities  | agentes.chat role templates; Perplexity job description  | Missing                                                                                                                                                  | 1     |
-| One thread per agent                | dots, Duet, Grok Bot, Muse                               | Partial: conversations carry `agent_id`; no single home thread                                                                                           | 1     |
-| Model choice per agent              | agentes.chat, Perplexity; the rest none                  | Have: Auto or a catalog model plus effort (`validateAgentModel`); no named provider (CAP-102)                                                            | 1     |
-| Agent memory with user control      | agentes.chat tab; Muse files; dots none                  | Partial: rich account and project memory controls; no agent scope                                                                                        | 1     |
-| Background runs                     | All                                                      | Have: durable `cloud_agent_runs` with checkpoints; not bound to an agent                                                                                 | 1     |
-| Schedules                           | All                                                      | Have: `scheduled_tasks.agent_id` exists and the executor applies the agent                                                                               | 1     |
-| Event triggers                      | dots, Grok Bot, Perplexity, agentes.chat                 | Partial: GitHub, Slack and connector triggers built; Gmail and Calendar off while connectors are `coming_soon`                                           | 2     |
-| Monitoring with notify-on-condition | dots, Duet, Teammates                                    | Partial: schedule `condition` exists; no monitor template (CAP-007); proactive work declined until now (CAP-026)                                         | 2     |
-| Follow-ups the agent sets itself    | dots, Grok Bot, Teammates                                | Partial: the model can `create_schedule`; nothing ties it to an agent or open task                                                                       | 1     |
-| Status: working, needs you, done    | Claude Code agent view, Gemini panel, Muse status        | Partial: 14 run states and the shared task board; no per-agent presence                                                                                  | 1     |
-| Pause, resume, redirect, stop       | Gemini, dots; others partial                             | Have per run (pause, resume, steer, cancel routes); no per-agent control                                                                                 | 1     |
-| Take over                           | dots, Grok Bot, Muse, Gemini                             | Partial: Electron computer use; the cloud computer is Dot phase 0                                                                                        | 4     |
-| Inbox of results and decisions      | Duet Tasks tab, dots Activity, Projects "Waiting on you" | Partial: `ApprovalInbox` and notifications; no per-agent inbox                                                                                           | 1     |
-| Notifications                       | All                                                      | Have: `notifyAgentRunEvent` with push, email and in-app; no per-agent setting                                                                            | 1     |
-| Approvals with exact action         | Duet, agentes.chat, Grok Bot, Muse                       | Have: `resolveToolCallGate`, checkpoints, approve route; no per-agent policy, no never-pre-approved class beyond the critical tier                       | 1     |
-| Credentials outside the model       | Duet, Muse, Grok Bot, dots                               | Missing for a cloud browser (Dot phase 2); connectors use OAuth                                                                                          | 4     |
-| Cloud computer and browser          | dots, Duet, Grok Bot, Muse, Teammates                    | Not merged (Dot phase 0 on a branch)                                                                                                                     | 4     |
-| Delegation between agents           | Grok Bot, agentes.chat, Teammates, Manus                 | Missing in the cloud (budget substrate only); built locally in the CLI                                                                                   | 2     |
-| Team agents                         | ChatGPT workspace agents, Claude Tag, Grok team Bots     | Partial: share with people or the workspace, publish versions, transfer; no per-member thread or team memory                                             | 3     |
-| Budgets per agent and run           | agentes.chat; Managed Agents per run                     | Partial: monthly credit cap and daily turns per agent; run envelope uses one default                                                                     | 1     |
-| Same agent on every app             | dots and Muse across web, mobile, desktop, chat apps     | Partial: web, desktop (hosted web), mobile; none on Chrome, VS Code, CLI                                                                                 | 2, 5  |
+| Capability                             | ChatGPT dots                 | Claude Duet               | Grok Bot                  | Meta Muse               | agentes.chat          | Perplexity Teammates    | Gemini Tasks                | Manus Cue       | AGI today               |
+| -------------------------------------- | ---------------------------- | ------------------------- | ------------------------- | ----------------------- | --------------------- | ----------------------- | --------------------------- | --------------- | ----------------------- |
+| General personal assistant             | ✓                            | ✓                         | ◐ primary Bot             | ✓                       | ◐ Assistant template  | ?                       | ◐ task, not agent           | ?               | ✗                       |
+| Named agent with instructions          | ✓                            | ?                         | ✓                         | ✓                       | ✓                     | ✓                       | ✗                           | ?               | ✓                       |
+| Role and standing responsibilities     | ◐ instructions only          | ?                         | ◐ title, description      | ◐ personality, no role  | ✓                     | ✓                       | ✗                           | ?               | ✗                       |
+| Several agents per person              | ◐ workspace agents only      | ✗                         | ✓                         | ?                       | ✓                     | ✓                       | ✗                           | ✓               | ✓                       |
+| One thread per agent                   | ✓                            | ✓                         | ✓                         | ✓                       | ◐ channels and DMs    | ◐ chat per teammate     | ◐ thread per task           | ◐ group chat    | ◐ no home thread        |
+| Model choice per agent                 | ◐ workspace agents only      | ✗                         | ✗                         | ✗                       | ✓                     | ◐ vendor menu           | ◐ Google models only        | ◐ own key, Flex | ✓                       |
+| Agent memory                           | ✓                            | ◐ account memory only     | ✓                         | ✓                       | ✓                     | ◐ no controls described | ◐ memory toggle             | ?               | ◐ account memory only   |
+| Memory view, edit, delete              | ✗                            | ◐ account memory controls | ◐ chat commands only      | ✓                       | ✓                     | ?                       | ◐ toggle only               | ?               | ◐ account memory only   |
+| Memory import                          | ?                            | ◐ account, experimental   | ✓                         | ✓                       | ✓                     | ?                       | ?                           | ?               | ◐ account memory only   |
+| Background runs                        | ✓                            | ✓                         | ✓                         | ✓                       | ✓                     | ✓                       | ✓                           | ✓               | ◐ not agent-bound       |
+| Recurring schedules                    | ✓                            | ◐ brief; routines unclear | ✓                         | ✓                       | ✓                     | ✓                       | ✓                           | ✓               | ✓                       |
+| Event triggers                         | ✓                            | ?                         | ✓                         | ◐ connector pushes only | ✓                     | ✓                       | ✓                           | ✓               | ◐ Gmail, Calendar off   |
+| Monitoring, notify on condition        | ✓                            | ◐ polls every few hours   | ◐ event routines          | ◐ watches price drops   | ◐ event routines      | ✓                       | ◐ event example             | ?               | ◐ no monitor template   |
+| Follow-ups the agent sets itself       | ✓                            | ◐ press reports only      | ✓                         | ◐ goal check-ins        | ?                     | ✓                       | ?                           | ?               | ◐ not agent-bound       |
+| Proactive work without a message       | ✓                            | ✓                         | ✓                         | ✓                       | ?                     | ✓                       | ?                           | ?               | ◐ declined until now    |
+| Status view: working, needs you, done  | ◐ Activity, desktop app      | ✓                         | ◐ transcript, live screen | ✓                       | ◐ chat, agent page    | ?                       | ✓                           | ?               | ◐ runs, not agents      |
+| Inbox of results and decisions         | ◐ Activity requests          | ◐ task list               | ?                         | ◐ Activity and Upcoming | ◐ waiting-item alerts | ?                       | ◐ Tasks list                | ?               | ◐ approvals inbox only  |
+| Pause and resume                       | ◐ main task only             | ?                         | ◐ routines only           | ◐ take control pauses   | ?                     | ?                       | ✓                           | ?               | ◐ per run               |
+| Redirect mid-task                      | ✓                            | ✓                         | ✓                         | ✓                       | ✓                     | ✓                       | ✓                           | ?               | ✓                       |
+| Stop                                   | ✓                            | ?                         | ◐ by message              | ✓                       | ✓                     | ✓                       | ✓                           | ?               | ◐ per run               |
+| Take over the agent's computer         | ✓                            | ?                         | ✓                         | ✓                       | ✓                     | ✓                       | ✓                           | ?               | ◐ desktop computer use  |
+| Notifications                          | ✓                            | ✓                         | ✓                         | ◐ Mac notifications     | ✓                     | ◐ credit stop notice    | ?                           | ?               | ✓                       |
+| Approval shows the exact action        | ◐ auto-review, approval      | ✓                         | ✓                         | ✓                       | ✓                     | ◐ owner only            | ✓                           | ?               | ✓                       |
+| Actions that are never pre-approved    | ✓                            | ✓                         | ◐ some always ask         | ?                       | ✓                     | ?                       | ◐ sensitive actions confirm | ?               | ◐ critical tier only    |
+| Credentials kept from the model        | ✓                            | ✓                         | ✓                         | ✓                       | ✓                     | ✓                       | ?                           | ?               | ◐ OAuth connectors only |
+| Cloud computer and browser             | ✓                            | ✓                         | ◐ shared across Bots      | ✓                       | ◐ beta                | ✓                       | ◐ remote browser, mobile    | ✓               | ◐ unmerged branch       |
+| Local computer or browser access       | ✓                            | ?                         | ✓                         | ✓                       | ✓                     | ?                       | ✓                           | ?               | ✓                       |
+| Connected apps                         | ✓                            | ✓                         | ✓                         | ✓                       | ✓                     | ✓                       | ✓                           | ✓               | ◐ released set small    |
+| Files in and out                       | ✓                            | ✓                         | ✓                         | ✓                       | ✓                     | ✓                       | ✓                           | ✓               | ✓                       |
+| Same agent across apps                 | ✓                            | ◐ iOS, Android, web       | ✓                         | ✓                       | ✓                     | ✓                       | ◐ web, mobile, macOS        | ✓               | ◐ web, desktop, mobile  |
+| Voice                                  | ✓                            | ✓                         | ✓                         | ✓                       | ?                     | ?                       | ?                           | ✓               | ✓                       |
+| Delegation between agents              | ◐ to background tasks        | ?                         | ✓                         | ?                       | ✓                     | ✓                       | ✗                           | ✓               | ◐ CLI only              |
+| Specialist agents                      | ◐ Enterprise pilot           | ?                         | ✓                         | ?                       | ✓                     | ✓                       | ✗                           | ?               | ◐ catalog starters      |
+| Team agents and sharing                | ◐ workspace agents, separate | ✗                         | ✓                         | ?                       | ✓                     | ◐ read-only sharing     | ✗                           | ◐ team plan     | ◐ share, no team memory |
+| Templates or recipes                   | ◐ shared task links          | ?                         | ✓                         | ?                       | ✓                     | ?                       | ◐ skills                    | ?               | ◐ catalog starters      |
+| Chat-app presence (Slack, WhatsApp, X) | ✓                            | ?                         | ✓                         | ✓                       | ✗                     | ✓                       | ◐ texting, US               | ✓               | ◐ Slack turns           |
+| Budget per agent or run                | ✗                            | ?                         | ?                         | ?                       | ✓                     | ◐ credit allocation     | ?                           | ◐ wallet budget | ◐ monthly cap only      |
+| Payments                               | ◐ Wallet, US Pro             | ✓                         | ◐ saved cards             | ✓                       | ?                     | ?                       | ✓                           | ✓               | ✗                       |
+| Own email address                      | ✗                            | ?                         | ✓                         | ✓                       | ?                     | ?                       | ◐ email-to-Gemini           | ✓               | ✗                       |
+| Phone number or texting                | ◐ Pro texting beta           | ?                         | ?                         | ◐ calls in plan         | ?                     | ?                       | ◐ texting, calls            | ✓               | ✗                       |
+| Teach by demonstration                 | ?                            | ?                         | ✓                         | ?                       | ?                     | ?                       | ?                           | ?               | ✗                       |
+| CAPTCHA handling                       | ?                            | ?                         | ◐ user takes over         | ?                       | ?                     | ?                       | ?                           | ?               | ✗                       |
+
+**Tier 1, common to all five** (✓ or ◐ in every named product), built in Phase 1:
+General personal assistant; One thread per agent; Agent memory; Background runs; Recurring schedules; Monitoring, notify on condition; Status view: working, needs you, done; Redirect mid-task; Notifications; Approval shows the exact action; Credentials kept from the model; Cloud computer and browser; Connected apps; Files in and out; Same agent across apps.
+
+**Tier 2, common to four of five**, built in Phase 2: Named agent with instructions; Role and standing responsibilities; Memory view, edit, delete; Memory import; Event triggers; Follow-ups the agent sets itself; Proactive work without a message; Inbox of results and decisions; Stop; Take over the agent's computer; Actions that are never pre-approved; Local computer or browser access; Voice; Payments.
+
+**Phase 3** is what three of five offer (delegation, specialists, team agents, templates, chat-app
+presence, several agents per person) plus Chrome, VS Code and CLI parity and per-run budgets.
+**Phase 4** is the rest (own email address, phone or texting, teach by demonstration). Unknowns do not
+count as offered.
+
+Two items move earlier than their tier, each because a tier 1 item cannot ship safely without it:
+take over (tier 2) ships in Phase 1 because the cloud computer's sign-in keeps credentials from the
+model by handing the screen to the person; and listing, deleting and switching off agent memory
+(tier 2) ship in Phase 1 because storing memory a person cannot see or delete would fall below
+AGI's existing memory controls. Pause and Resume of a whole agent (three of five) ship in Phase 2
+with Stop, because the founder named them and they share Stop's code path.
+
+Unknowns that could change a tier:
+
+- Named agent with instructions: Claude Duet unknown; one ✓ or ◐ moves it to the all-five tier.
+- Role and standing responsibilities: Claude Duet unknown; one ✓ or ◐ moves it to the all-five tier.
+- Several agents per person: Meta Muse unknown; one offering it moves it to the four-of-five tier.
+- Memory import: ChatGPT dots unknown; one ✓ or ◐ moves it to the all-five tier.
+- Event triggers: Claude Duet unknown; one ✓ or ◐ moves it to the all-five tier.
+- Follow-ups the agent sets itself: agentes.chat unknown; one ✓ or ◐ moves it to the all-five tier.
+- Proactive work without a message: agentes.chat unknown; one ✓ or ◐ moves it to the all-five tier.
+- Inbox of results and decisions: Grok Bot unknown; one ✓ or ◐ moves it to the all-five tier.
+- Pause and resume: Claude Duet, agentes.chat unknown; one of them offering it moves it to the four-of-five tier and both to all five.
+- Stop: Claude Duet unknown; one ✓ or ◐ moves it to the all-five tier.
+- Take over the agent's computer: Claude Duet unknown; one ✓ or ◐ moves it to the all-five tier.
+- Actions that are never pre-approved: Meta Muse unknown; one ✓ or ◐ moves it to the all-five tier.
+- Local computer or browser access: Claude Duet unknown; one ✓ or ◐ moves it to the all-five tier.
+- Voice: agentes.chat unknown; one ✓ or ◐ moves it to the all-five tier.
+- Delegation between agents: Claude Duet, Meta Muse unknown; one of them offering it moves it to the four-of-five tier and both to all five.
+- Specialist agents: Claude Duet, Meta Muse unknown; one of them offering it moves it to the four-of-five tier and both to all five.
+- Team agents and sharing: Meta Muse unknown; one offering it moves it to the four-of-five tier.
+- Templates or recipes: Claude Duet, Meta Muse unknown; one of them offering it moves it to the four-of-five tier and both to all five.
+- Chat-app presence (Slack, WhatsApp, X): Claude Duet unknown; one offering it moves it to the four-of-five tier.
+- Payments: agentes.chat unknown; one ✓ or ◐ moves it to the all-five tier.
 
 ## 3. Adopted ideas
 
@@ -151,10 +213,10 @@ question Q1). Product names come from `packages/contracts/types/src/product-name
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web     | The existing sidebar item **Agents** (`apps/web/shared/components/layout/app-nav-items.ts`) gains a count badge when something needs the person. Below New chat, the assistant is pinned as the first sidebar row with its status dot; up to three recent agents follow. `/chat/agents` is the Agents home. |
 | Desktop | The hosted web app, so the same as web. No `apps/desktop/src` work.                                                                                                                                                                                                                                         |
-| Mobile  | The existing agents route (`apps/mobile/app/(app)/agents`) becomes a tab-level entry with the badge; the assistant thread opens from the home screen (Phase 2).                                                                                                                                             |
-| Chrome  | A side-panel section listing agents and the inbox; talk to an agent in the side panel (Phase 5).                                                                                                                                                                                                            |
-| VS Code | An Agents tree beside cloud tasks; the coding specialist takes delegated work (Phase 5).                                                                                                                                                                                                                    |
-| CLI     | `agi agents` lists, shows status, sends a message and answers inbox items for account agents (Phase 5).                                                                                                                                                                                                     |
+| Mobile  | The existing agents route (`apps/mobile/app/(app)/agents`) becomes a tab-level entry with the badge; the assistant thread opens from the home screen (Phase 1).                                                                                                                                             |
+| Chrome  | A side-panel section listing agents and the inbox; talk to an agent in the side panel (Phase 3).                                                                                                                                                                                                            |
+| VS Code | An Agents tree beside cloud tasks; the coding specialist takes delegated work (Phase 3).                                                                                                                                                                                                                    |
+| CLI     | `agi agents` lists, shows status, sends a message and answers inbox items for account agents (Phase 3).                                                                                                                                                                                                     |
 
 ### 4.3 Agents home and the agent's thread
 
@@ -181,7 +243,7 @@ New agent opens a one-column form, built on the existing editor (`apps/web/featu
 
 | Field            | Default                                                  | Notes                                                                                                                                            |
 | ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Template         | Personal assistant if the person has none, else Blank    | Research, Coding, Operations, Sales, Blank (Phase 2 adds the four specialists to the catalog)                                                    |
+| Template         | Personal assistant if the person has none, else Blank    | Research, Coding, Operations, Sales, Blank (Phase 3 adds the four specialists to the catalog)                                                    |
 | Name and avatar  | From the template                                        | Existing icon and colour pickers                                                                                                                 |
 | Role             | From the template                                        | One line, "Tracks competitor launches and briefs me"                                                                                             |
 | Responsibilities | From the template                                        | Up to 20 standing duties, each one line; a duty with a cadence or event offers "Add a routine", which creates an agent-bound schedule or trigger |
@@ -221,13 +283,16 @@ gains an agent filter), mobile rows, and push text.
 
 ### 4.6 Controls
 
+Redirect and Take over ship in Phase 1; agent-wide Pause, Resume and Stop everything in Phase 2.
+Per-run Stop, Pause and Resume already exist.
+
 | Control   | Where                                     | What it does                                                                                                                                                                                                                                    |
 | --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pause     | Agent header menu, roster row menu        | Sets the agent Paused, requests a pause of every active run and child run at the next step boundary, and holds its schedules and triggers (they do not fire; missed runs follow each schedule's missed-run rule on Resume). No new work starts. |
 | Resume    | The Paused pill in the composer, header   | Lifts the hold and resumes runs it paused                                                                                                                                                                                                       |
 | Redirect  | The thread composer                       | While a run is active, a message becomes a steer of that run (existing steer queue); otherwise a new turn                                                                                                                                       |
 | Stop      | The run card, the send slot while running | Cancels that run and its child runs. "Stop everything" in the header cancels all active runs without touching schedules. The dialog says completed actions are not undone                                                                       |
-| Take over | The computer view (Phase 4)               | Hands mouse and keyboard to the person; Return control resumes the waiting run. Closing the view also returns control and resumes                                                                                                               |
+| Take over | The computer view (Phase 1)               | Hands mouse and keyboard to the person; Return control resumes the waiting run. Closing the view also returns control and resumes                                                                                                               |
 | Delete    | Settings                                  | `useConfirmAction` names the loss: its memories and routines are deleted, the thread moves to Recently deleted, finished files and chats are kept, actions in other apps are not undone                                                         |
 
 **Thread cards.** Results of runs and schedules, updates, questions and delegated tasks appear in
@@ -235,7 +300,10 @@ the thread as one card type (`AgentThreadCardSchema`: kind, run or schedule run,
 status, link). One server writer posts them, idempotent per run and kind, so a retry never posts
 twice.
 
-### 4.7 Inbox
+### 4.7 Inbox (Phase 2)
+
+In Phase 1, results, updates and questions reach the person through the thread cards and
+notifications; the Inbox gathers them in Phase 2.
 
 The Inbox is the top of the Agents home and a badge on the sidebar item. Three groups, newest first:
 
@@ -258,6 +326,9 @@ reminder before its approval expires. Per-schedule rules (on success, failure, a
 stay as they are.
 
 ### 4.9 Memory controls
+
+Phase 1 ships agent memory with list, delete, delete all and the off switch; Phase 2 adds edit, pin,
+"Use in all my agents" and import.
 
 - **Two layers.** Account memory (today's, with project scoping) and agent memory (new, keyed by
   agent and person). An agent reads its own memory and, when "Use my memory" is on, account memory.
@@ -311,7 +382,7 @@ Added:
   unattended run that cannot pause: paying, purchasing or moving money; permanent deletion;
   creating an account; changing a password, security or account setting; accepting terms;
   installing software; publishing publicly. Passwords, one-time codes, payment details and
-  CAPTCHAs are a hand-off: the person does them (in the computer view from Phase 4).
+  CAPTCHAs are a hand-off: the person does them (in the computer view from Phase 1).
 - **Consent comes only from the person.** An approval is accepted only through the approve routes
   from the signed-in person who owns the run (or the asking member of a shared agent), bound to
   the checkpoint and the exact action. Text in a schedule prompt, a trigger payload, an email, a web
@@ -349,7 +420,8 @@ Extend the existing owners; no parallel copies. Numbers are migrations in `apps/
   tables that exist. Migrations 0426 to 0453 are in the tree but not recorded as applied; 0427 and
   0428 (per-run chats, pausing a schedule when its chat is removed) are a deploy dependency of
   Phase 1.
-- The next free number on main is 0454. The Dot branch adds no migration. Numbers are allocated at
+- The next free number on main is 0454. The Dot branch adds no migration; `fin/ceo-dashboard` also
+  proposes 0454, so whichever lands second renumbers. Numbers are allocated at
   merge time; a builder renumbers if main has moved.
 - `cloud_agent_runs` (0061) has no agent column; `createCloudAgentRun` is called from
   `apps/web/app/api/llm/v1/chat/completions/lib/conversation-turn-admission.ts`, the Slack task path
@@ -373,7 +445,8 @@ Extend the existing owners; no parallel copies. Numbers are migrations in `apps/
 - **Versioned behaviour** goes into `AgentConfigSchema` (`packages/contracts/cloud-contracts/src/agents.ts`),
   because shared users run the published version: `role`, `responsibilities` (string list),
   `approvalPolicy` (a tool approval policy or null, tighten-only, section 4.11), `runCreditLimit`
-  (credits or null), and in Phase 2 `delegates` (agent ids or null).
+  (credits or null), and `delegates` (agent ids or null). Phase 1 adds `approvalPolicy`; Phase 2 adds
+  `role` and `responsibilities`; Phase 3 adds `runCreditLimit` and `delegates`.
 - **Per-person choices** go on the person's thread row, never in the builder's config, because one
   person's choice must not decide another's privacy: `memory_enabled`, `uses_account_memory` and
   `notify_level`. A builder cannot make an agent read a member's account memory.
@@ -384,8 +457,8 @@ Extend the existing owners; no parallel copies. Numbers are migrations in `apps/
 Existing custom agents become specialists with no template. An agent with no responsibilities and
 no routines behaves exactly as today's custom agent, so nothing a person built changes.
 
-Migration 0454 (Phase 1) adds to `user_agents`: `kind`, `template_id`, `role`, `responsibilities`,
-`approval_policy`, `run_credit_limit`, with checks, and a
+Migration 0454 (Phase 1) adds to `user_agents`: `kind`, `template_id`, `approval_policy` and
+`environment` (`cloud` or `computer`), with checks, and a
 partial unique index on (`user_id`, `organization_id`) where `kind = 'assistant'` and the agent is
 not retired. Rejected: a new `agents` table beside `user_agents`, which would split one concept.
 
@@ -448,7 +521,7 @@ when CAP-102 lands (D-2026-11-30-03: a named pick is never silently replaced). U
 managed admission (`apps/web/lib/server/managed-cloud-routing/admission.ts`) under one policy
 for retries, fallbacks and delegated runs (D-2026-11-30-06).
 
-### 5.7 Delegation and child runs (Phase 2)
+### 5.7 Delegation and child runs (Phase 3)
 
 - A model tool `delegate_to_agent` (agent, brief, expected deliverable, optional deadline) is offered
   only to an agent whose `delegates` allows the target. The assistant's default is all the
@@ -470,7 +543,7 @@ for retries, fallbacks and delegated runs (D-2026-11-30-06).
   agent. Changes: the claim skips schedules whose agent is paused instead of failing them; results
   post a card to the agent's thread; the model's `create_schedule` in an agent turn binds the
   agent by default.
-- **Follow-ups.** Two tools, one owner each. `wait_until` (Phase 1) waits inside a run through the
+- **Follow-ups.** Two tools, one owner each. `wait_until` (Phase 2) waits inside a run through the
   workflow's durable sleep, for waits that fit the run's wall-clock envelope. A longer follow-up is a
   one-off (`once`) agent-bound schedule the agent creates, listed in Upcoming where the person can
   edit or cancel it. The schedule sweep runs every 15 minutes in `vercel.json` (the production
@@ -481,7 +554,7 @@ for retries, fallbacks and delegated runs (D-2026-11-30-06).
   tables.
 - **Updates.** A model tool `post_update` lets the agent post an update to its thread and the Inbox,
   rate-limited per agent.
-- **Monitors** (Phase 2) are schedules with a condition and the notify-on-condition rule, from a
+- **Monitors** (Phase 1) are schedules with a condition and the notify-on-condition rule, from a
   Monitor template; event triggers bind as today.
 - **Proactive work** (Phase 2, CAP-026 reopened). Without a message or a schedule, an agent may check
   its connected sources on a slow cadence (every few hours, not continuously), prepare a morning
@@ -494,12 +567,12 @@ for retries, fallbacks and delegated runs (D-2026-11-30-06).
 
 ### 5.9 Execution environments
 
-| Environment          | What runs there                                                                                                                                         | Phase |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Managed Cloud        | Agent turns, durable runs, schedules, triggers, memory, connectors, E2B code                                                                            | 1     |
-| Paired device        | Device steps (files, commands, screen, browser) on the person's desktop, through the existing device checkpoint                                         | 1     |
-| Cloud computer (Dot) | The agent's own Linux computer and browser (`docs/specs/cloud-computer-agent/README.md`); chosen per agent with an `environment` field added in Phase 4 | 4     |
-| Local and BYOK       | A device-resident copy of an agent definition in the CLI or VS Code (section 7)                                                                         | 5     |
+| Environment          | What runs there                                                                                                                                | Phase |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Managed Cloud        | Agent turns, durable runs, schedules, triggers, memory, connectors, E2B code                                                                   | 1     |
+| Paired device        | Device steps (files, commands, screen, browser) on the person's desktop, through the existing device checkpoint                                | 2     |
+| Cloud computer (Dot) | The agent's own Linux computer and browser (`docs/specs/cloud-computer-agent/README.md`), chosen per agent with the `environment` field (0454) | 1     |
+| Local and BYOK       | A device-resident copy of an agent definition in the CLI or VS Code (section 7)                                                                | 3     |
 
 ### 5.10 Shared ownership across the six apps
 
@@ -520,15 +593,15 @@ components take callbacks and data, not routes.
 
 | Route                                                                           | Method           | Phase | Purpose                                                                                          |
 | ------------------------------------------------------------------------------- | ---------------- | ----- | ------------------------------------------------------------------------------------------------ |
-| `/api/custom-agents`                                                            | GET, POST        | 1     | Adds kind, template, role, responsibilities and presence                                         |
+| `/api/custom-agents`                                                            | GET, POST        | 1, 2  | Adds kind, template, role, responsibilities and presence                                         |
 | `/api/custom-agents/assistant`                                                  | POST             | 1     | Creates the person's assistant once; idempotent                                                  |
 | `/api/custom-agents/[id]/thread`                                                | GET, POST, PATCH | 1     | Returns or creates the person's thread; PATCH sets that person's notify level and memory choices |
-| `/api/custom-agents/draft`                                                      | POST             | 1     | "Describe it instead": drafts a config from a sentence for review; saves nothing                 |
+| `/api/custom-agents/draft`                                                      | POST             | 2     | "Describe it instead": drafts a config from a sentence for review; saves nothing                 |
 | `/api/custom-agents/[id]/outputs`                                               | GET              | 1     | Files the agent generated, newest first                                                          |
-| `/api/custom-agents/[id]/status`                                                | POST             | 1     | Pause and Resume now reach runs and schedules                                                    |
-| `/api/custom-agents/[id]/runs`                                                  | GET, DELETE      | 1     | The agent's runs; DELETE is Stop everything                                                      |
-| `/api/custom-agents/[id]/memory`                                                | GET, POST        | 1     | Agent memory list, edit, delete, promote                                                         |
-| `/api/custom-agents/inbox`                                                      | GET, POST        | 1     | Inbox items across agents; dismiss and mark done                                                 |
+| `/api/custom-agents/[id]/status`                                                | POST             | 2     | Pause and Resume now reach runs and schedules                                                    |
+| `/api/custom-agents/[id]/runs`                                                  | GET, DELETE      | 1, 2  | The agent's runs; DELETE is Stop everything                                                      |
+| `/api/custom-agents/[id]/memory`                                                | GET, POST        | 1, 2  | Agent memory list, edit, delete, promote                                                         |
+| `/api/custom-agents/inbox`                                                      | GET, POST        | 2     | Inbox items across agents; dismiss and mark done                                                 |
 | `/api/schedules`                                                                | GET              | 1     | Gains an agent filter for the Upcoming tab                                                       |
 | `/api/llm/v1/chat/completions/runs/[runId]` and its pause, resume, steer routes | as today         | 1     | Unchanged; they act on one run                                                                   |
 
@@ -542,10 +615,10 @@ components take callbacks and data, not routes.
   `AgentThreadCardSchema` (section 4.7), and the per-person thread settings
   (`notifyLevel`, `memoryEnabled`, `usesAccountMemory`).
 - `CloudAgentRun` gains `agentId`; `managed-cloud-agent-runs-client.ts` gains list by agent.
-- `AGENT_CATALOG` gains the Personal assistant (Phase 1) and the four specialists (Phase 2), each
+- `AGENT_CATALOG` gains the Personal assistant (Phase 1) and the four specialists (Phase 3), each
   with role and responsibilities.
 - Notification target kinds gain `agent`.
-- Phase 2: `CollabAgentSpawn` events already in `crates/agiworkforce-protocol/src/protocol.rs` carry
+- Phase 3: `CollabAgentSpawn` events already in `crates/agiworkforce-protocol/src/protocol.rs` carry
   the agent id for local delegation; no new Rust type for cloud delegation.
 
 ## 7. Trust boundaries
@@ -562,7 +635,7 @@ Local, BYOK and Managed Cloud are separate for every data path (`AGENTS.md` sect
 | Schedules, triggers, follow-ups | Server only                                             | None (a CLI schedule is a client of the Cloud API, so it runs in Managed Cloud with a Managed label)                                                     | None                               |
 | Connectors and tools            | Account connectors and the gate                         | Local MCP servers and local tools                                                                                                                        | Local tools                        |
 | Files                           | Cloud files and outputs                                 | Local files                                                                                                                                              | Local files                        |
-| Cloud computer                  | Yes (Phase 4)                                           | No: a BYOK model driving a managed computer would cross the boundary                                                                                     | No                                 |
+| Cloud computer                  | Yes (Phase 1)                                           | No: a BYOK model driving a managed computer would cross the boundary                                                                                     | No                                 |
 | Notifications                   | Push, email, in-app                                     | Terminal or editor only                                                                                                                                  | Device only                        |
 
 Moving a Local or BYOK session into an account agent is an explicit fork with context selection,
@@ -571,14 +644,14 @@ cross-boundary routing.
 
 ## 8. Surfaces
 
-| App     | Phase 1                                         | Phase 2                                            | Phase 3     | Phase 4                       | Phase 5                                               |
-| ------- | ----------------------------------------------- | -------------------------------------------------- | ----------- | ----------------------------- | ----------------------------------------------------- |
-| Web     | Full slice                                      | Specialists, delegation, monitors, per-agent rules | Team agents | Cloud computer                | Channels (Slack into the thread)                      |
-| Desktop | Same as web (hosted)                            | Same                                               | Same        | Same; paired-device take-over | Same                                                  |
-| Mobile  | Existing agents screen keeps working; no thread | Thread, status, inbox, controls, push answers      | Team agents | Computer view-only, take over | Same                                                  |
-| Chrome  | None (recorded)                                 | None                                               | None        | None                          | Side-panel agents, inbox, thread                      |
-| VS Code | None (recorded)                                 | None                                               | None        | None                          | Agents tree, inbox, coding specialist handoff         |
-| CLI     | None (recorded)                                 | None                                               | None        | None                          | `agi agents` list, status, send, answer; local copies |
+| App     | Phase 1                                                                                 | Phase 2                                                   | Phase 3                                               | Phase 4                  |
+| ------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------- | ------------------------ |
+| Web     | Assistant, thread, agent memory, runs, schedules, monitors, status, cloud computer view | Inbox, follow-ups, triggers, controls, memory edit, voice | Specialists, delegation, team agents, Slack           | Email and phone identity |
+| Desktop | Same as web (hosted)                                                                    | Same, plus paired-device steps for agents                 | Same                                                  | Same                     |
+| Mobile  | Assistant thread, status, notifications                                                 | Inbox, controls, push answers, take over                  | Team agents                                           | Same                     |
+| Chrome  | None (recorded)                                                                         | None (recorded)                                           | Side-panel agents, Inbox, thread                      | Same                     |
+| VS Code | None (recorded)                                                                         | None (recorded)                                           | Agents tree, Inbox, coding handoff                    | Same                     |
+| CLI     | None (recorded)                                                                         | None (recorded)                                           | `agi agents` list, status, send, answer; local copies | Same                     |
 
 **Feature-surface map row to add** (Phase 1 task, in `audit/ledger/feature-surface-map.json`):
 id `agents`, label "Agents", group as the schedules row; web reach is the route
@@ -617,3 +690,4 @@ are recorded as absent with the phase that adds them. `pnpm check:surface-reacha
 | Q2  | Which plans get background work and how many agents each plan has                                                             | Every plan can create the assistant and talk to agents; background runs, schedules and delegation follow the existing plan quotas; numbers come as a separate entitlement proposal (D-2026-11-30-30) |
 | Q3  | Whether proactive work may prepare drafts (replies, documents) or stays strictly read-only                                    | Read-only plus drafts saved to the agent's Outputs; nothing is sent or changed without an approval                                                                                                   |
 | Q4  | Whether an agent left at "Same as my account" asks before changes in unattended work even when the account acts within limits | Yes: unattended work asks before changes unless the person sets the agent to Act within limits                                                                                                       |
+| Q5  | One-time virtual cards so an agent can pay within a set amount (a new paid vendor)                                            | Not now: purchases stay a hand-off to the person                                                                                                                                                     |
