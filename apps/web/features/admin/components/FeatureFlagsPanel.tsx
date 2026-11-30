@@ -7,6 +7,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import type { FlagDefinition, FlagOverride } from '@/lib/feature-flags/flag-definition';
 import { STORE_TEST_PURCHASES_FLAG_KEY } from '@/lib/feature-flags/store-test-purchases';
+import { isPlatformLeverKey } from '@/lib/feature-flags/platform-lever-key';
 import { formatDateTime, NONE } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 
@@ -339,39 +340,45 @@ export default function FeatureFlagsPanel() {
                   </td>
                   <td className="p-3 tabular-nums">{flag.version}</td>
                   <td className="p-3">
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        className={ACTION_CLASS}
-                        disabled={busy}
-                        onClick={() => {
-                          setForm(formFor(flag));
-                          setEditingVersion(flag.version);
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className={ACTION_CLASS}
-                        disabled={busy}
-                        onClick={() => void toggleKillSwitch(flag)}
-                      >
-                        {flag.killSwitch ? 'Restore' : 'Kill'}
-                      </button>
-                      <button
-                        className={ACTION_CLASS}
-                        disabled={busy}
-                        onClick={() => void openOverrides(flag.key)}
-                      >
-                        Overrides
-                      </button>
-                      <button
-                        className={DESTRUCTIVE_CLASS}
-                        disabled={busy}
-                        onClick={() => void archive(flag)}
-                      >
-                        Archive
-                      </button>
-                    </div>
+                    {isPlatformLeverKey(flag.key) ? (
+                      <p className="text-sm text-muted-foreground">
+                        Change it under Platform levers.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => {
+                            setForm(formFor(flag));
+                            setEditingVersion(flag.version);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => void toggleKillSwitch(flag)}
+                        >
+                          {flag.killSwitch ? 'Restore' : 'Kill'}
+                        </button>
+                        <button
+                          className={ACTION_CLASS}
+                          disabled={busy}
+                          onClick={() => void openOverrides(flag.key)}
+                        >
+                          Overrides
+                        </button>
+                        <button
+                          className={DESTRUCTIVE_CLASS}
+                          disabled={busy}
+                          onClick={() => void archive(flag)}
+                        >
+                          Archive
+                        </button>
+                      </div>
+                    )}
                     {openFlag === flag.key ? (
                       <div className="mt-3 border-t border-border pt-3">
                         {overrides === null ? (

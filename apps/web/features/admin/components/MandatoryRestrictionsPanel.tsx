@@ -146,47 +146,52 @@ export default function MandatoryRestrictionsPanel() {
           {subjects.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing is restricted.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border">
-              {subjects.map((subject) => {
-                const key = `${subject.kind}:${subject.id}`;
-                const phrase = restrictionLiftConfirmation(subject.kind, subject.id);
-                return (
-                  <li key={key} className="flex flex-col gap-2 py-3">
-                    <p className="text-sm font-medium">
-                      {subject.id} <span className="text-muted-foreground">· {subject.kind}</span>
-                    </p>
-                    <p className="text-sm text-muted-foreground">{subject.reason}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {subject.lastChange
-                        ? `Changed by ${subject.lastChange.actorId ?? 'an unknown operator'} on ${formatDateTime(subject.lastChange.at)} (${subject.lastChange.status ?? 'change'}).`
-                        : 'Held by the catalog; no console change recorded.'}
-                    </p>
-                    <div className="flex flex-wrap items-end gap-2">
-                      <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-                        Type {phrase} to lift
-                        <input
-                          value={liftTyped[key] ?? ''}
-                          onChange={(event) =>
-                            setLiftTyped((prev) => ({ ...prev, [key]: event.target.value }))
-                          }
-                          placeholder={phrase}
-                          autoComplete="off"
-                          className={FIELD_CLASS}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        disabled={busy || (liftTyped[key] ?? '').trim() !== phrase}
-                        onClick={() => lift(subject)}
-                        className={ACTION_CLASS}
-                      >
-                        Lift
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">
+                {subjects.length} restricted · show each with its reason and lift
+              </summary>
+              <ul className="mt-2 flex flex-col divide-y divide-border">
+                {subjects.map((subject) => {
+                  const key = `${subject.kind}:${subject.id}`;
+                  const phrase = restrictionLiftConfirmation(subject.kind, subject.id);
+                  return (
+                    <li key={key} className="flex flex-col gap-2 py-3">
+                      <p className="text-sm font-medium">
+                        {subject.id} <span className="text-muted-foreground">· {subject.kind}</span>
+                      </p>
+                      <p className="text-sm text-muted-foreground">{subject.reason}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {subject.lastChange
+                          ? `Changed by ${subject.lastChange.actorId ?? 'an unknown operator'} on ${formatDateTime(subject.lastChange.at)} (${subject.lastChange.status ?? 'change'}).`
+                          : 'Held by the catalog; no console change recorded.'}
+                      </p>
+                      <div className="flex flex-wrap items-end gap-2">
+                        <label className="flex flex-col gap-1 text-sm text-muted-foreground">
+                          Type {phrase} to lift
+                          <input
+                            value={liftTyped[key] ?? ''}
+                            onChange={(event) =>
+                              setLiftTyped((prev) => ({ ...prev, [key]: event.target.value }))
+                            }
+                            placeholder={phrase}
+                            autoComplete="off"
+                            className={FIELD_CLASS}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={busy || (liftTyped[key] ?? '').trim() !== phrase}
+                          onClick={() => lift(subject)}
+                          className={ACTION_CLASS}
+                        >
+                          Lift
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
           )}
         </div>
       ) : null}

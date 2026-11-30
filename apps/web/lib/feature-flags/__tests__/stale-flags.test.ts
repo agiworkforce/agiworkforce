@@ -156,4 +156,23 @@ describe('feature flag configuration schema', () => {
     expect(readFeatureFlagConfig({ FEATURE_FLAG_STALE_AFTER_DAYS: 'soon' })).toEqual(CONFIG);
     expect(readFeatureFlagConfig({ FEATURE_FLAG_STALE_AFTER_DAYS: '0' })).toEqual(CONFIG);
   });
+
+  it('never archives a platform lever, since an archived lever falls back to its deployment variable', () => {
+    const stale = findStaleFlags(
+      [
+        definition('platform.soft_deleted_purge', {
+          killSwitch: false,
+          defaultVariant: 'on',
+          rules: [],
+          updatedAt: daysAgo(400),
+          createdAt: daysAgo(400),
+        }),
+      ],
+      NOW,
+      CONFIG,
+    );
+
+    expect(stale.map((flag) => flag.key)).toEqual(['platform.soft_deleted_purge']);
+    expect(archivableStaleFlags(stale, CONFIG).map((flag) => flag.key)).toEqual([]);
+  });
 });

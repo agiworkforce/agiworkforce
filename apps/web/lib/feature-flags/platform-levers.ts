@@ -13,7 +13,7 @@ import {
 } from './flag-definition';
 import { getFlagDefinition } from './flag-store';
 
-export const PLATFORM_LEVER_PREFIX = 'platform.';
+export { PLATFORM_LEVER_PREFIX } from './platform-lever-key';
 
 export const SOFT_DELETED_PURGE_LEVER = 'platform.soft_deleted_purge';
 export const CHECKOUT_LEVER = 'platform.checkout';

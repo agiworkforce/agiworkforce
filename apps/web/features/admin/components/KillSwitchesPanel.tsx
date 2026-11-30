@@ -127,6 +127,8 @@ export default function KillSwitchesPanel() {
     [confirm, load],
   );
 
+  // Other flags read off too (a lever set off, a closed gate); they have their own controls.
+  const active = list?.active.filter((entry) => isScope(entry.scope)) ?? [];
   const trimmedSubject = subject.trim();
   const engagePhrase = killSwitchConfirmation(trimmedSubject);
   const engageTyped = typed['__engage'] ?? '';
@@ -178,10 +180,13 @@ export default function KillSwitchesPanel() {
               ))}
             </select>
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
-            {scope === 'capability' ? 'Capability' : `The ${scope} id from the catalog`}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <label htmlFor="kill-switch-subject" className="text-sm text-muted-foreground">
+              {scope === 'capability' ? 'Capability' : `The ${scope} id from the catalog`}
+            </label>
             {scope === 'capability' ? (
               <select
+                id="kill-switch-subject"
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
                 className={FIELD_CLASS}
@@ -195,13 +200,14 @@ export default function KillSwitchesPanel() {
               </select>
             ) : (
               <input
+                id="kill-switch-subject"
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
                 autoComplete="off"
                 className={FIELD_CLASS}
               />
             )}
-          </label>
+          </div>
         </div>
         {trimmedSubject ? (
           <label className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -227,11 +233,11 @@ export default function KillSwitchesPanel() {
       {list ? (
         <div className={CARD_CLASS}>
           <p className="text-base font-medium">Switched off now</p>
-          {list.active.length === 0 ? (
+          {active.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">Nothing is switched off.</p>
           ) : (
             <ul className="mt-2 flex flex-col divide-y divide-border">
-              {list.active.map((entry) => (
+              {active.map((entry) => (
                 <li
                   key={entry.key}
                   role="group"

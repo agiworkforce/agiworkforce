@@ -27,6 +27,7 @@ import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
 import FounderKpiRow from '../components/FounderKpiRow';
 import FlagMaintenancePanel from '../components/FlagMaintenancePanel';
+import FreeProgramPanel from '../components/FreeProgramPanel';
 import KillSwitchesPanel from '../components/KillSwitchesPanel';
 import MandatoryRestrictionsPanel from '../components/MandatoryRestrictionsPanel';
 import OperationsControlsPanel from '../components/OperationsControlsPanel';
@@ -431,6 +432,7 @@ export function OperatorDashboardPage() {
       {tab === 'models' ? <ModelRolloutPanel /> : null}
       {tab === 'models' ? <FreeQuotaAttestationPanel /> : null}
 
+      {tab === 'plans' ? <FreeProgramPanel /> : null}
       {tab === 'plans' ? <UpgradeAccessPanel /> : null}
       {tab === 'plans' ? <WaitlistPanel /> : null}
 
