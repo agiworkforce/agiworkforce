@@ -20,8 +20,13 @@ function liveVoiceModelName(): string | null {
 export function VoiceHeaderLabel() {
   const setSettingsOpen = useVoiceSessionStore((store) => store.setSettingsOpen);
   const voiceUri = useVoiceSessionStore((store) => store.voice);
+  const backendModel = useVoiceSessionStore((store) => store.backendModel);
   const voiceName = LIVE_VOICES.find((voice) => voice.voiceURI === voiceUri)?.name ?? null;
-  const detail = [voiceName, liveVoiceModelName()].filter(Boolean).join(' · ');
+  // During a call the header names the model its searches, tools and
+  // thinking run on, as the server applied it; before one, the voice model.
+  const modelName =
+    (backendModel ? modelDisplayNameById(backendModel) : null) ?? liveVoiceModelName();
+  const detail = [voiceName, modelName].filter(Boolean).join(' · ');
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">

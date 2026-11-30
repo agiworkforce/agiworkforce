@@ -1,7 +1,18 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
+import {
+  canAccessModelForSubscriptionTier,
+  getModelMetadataById,
+  getRoutingSlotModel,
+  isModelLive,
+  listChatModels,
+} from '@agiworkforce/types';
+import {
+  buildManagedComputeGateResponse,
+  buildModelPolicyGateResponse,
+  buildOrganizationPolicyGateResponse,
+} from '@/lib/managed-compute-gate';
 import {
   describeDelegationTools,
   resolveLiveVoiceDelegationTools,
@@ -537,7 +548,7 @@ describe('POST /api/voice/live/sessions', () => {
       expect(mocks.settleFree).not.toHaveBeenCalled();
     });
 
-    it('settles abandoned calls before the allowance is read, as the owner on the plan backend', async () => {
+    it('settles abandoned calls before the allowance is read, each at the backend it recorded', async () => {
       providerAnswers('live_s');
 
       await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID }));
@@ -547,10 +558,15 @@ describe('POST /api/voice/live/sessions', () => {
       );
       const sweep = mocks.sweep.mock.calls[0]![0] as {
         userId: string;
-        backendModelFor: () => Promise<string>;
+        backendModelFor: (record: { backendPriceModelId: string | null }) => Promise<string>;
       };
       expect(sweep.userId).toBe('user-1');
-      expect(await sweep.backendModelFor()).toBe(getRoutingSlotModel('voice_live_backend_free'));
+      expect(await sweep.backendModelFor({ backendPriceModelId: null })).toBe(
+        getRoutingSlotModel('voice_live_backend_free'),
+      );
+      expect(await sweep.backendModelFor({ backendPriceModelId: BACKEND_MODEL.id })).toBe(
+        BACKEND_MODEL.id,
+      );
     });
 
     it('still grants when the sweep of abandoned calls fails', async () => {
@@ -704,6 +720,91 @@ describe('POST /api/voice/live/sessions', () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
+  describe('the delegate picked in the voice model picker', () => {
+    const TOP = 'max';
+    const picked = listChatModels().find(
+      (model) =>
+        isModelLive(model) &&
+        String(model.provider) === String(BACKEND_MODEL.provider) &&
+        model.capabilities.tools &&
+        model.id !== BACKEND_MODEL.id &&
+        canAccessModelForSubscriptionTier(model.id, TOP),
+    )!;
+    const answered = () =>
+      mocks.fetch.mockResolvedValue(
+        new Response(
+          JSON.stringify({ session: { id: 'live_pick' }, transport: { type: 'webrtc', sdp: 'a' } }),
+          { status: 201 },
+        ),
+      );
+    const insertParams = async () =>
+      (
+        (await mocks.userScopedDb.mock.results[0]!.value) as {
+          db: { query: { mock: { calls: [string, unknown[]][] } } };
+        }
+      ).db.query.mock.calls.find(([sql]) => sql.includes('insert into public.voice_sessions'))?.[1];
+
+    beforeEach(() => {
+      mocks.entitlement.mockResolvedValue({ plan: TOP, catalogVersion: null, subscription: null });
+    });
+
+    it('delegates to it after the managed compute, organization and model policy gates', async () => {
+      answered();
+      const response = await POST(
+        request({ sdp: OFFER, conversationId: CONVERSATION_ID, backendModel: picked.id }),
+      );
+
+      expect(response.status).toBe(201);
+      const sent = JSON.parse(
+        String((mocks.fetch.mock.calls[0] as [string, RequestInit])[1].body),
+      ) as { session: { delegation: { responses: { model: string } } } };
+      expect(sent.session.delegation.responses.model).toBe(picked.apiModelId ?? picked.id);
+      for (const gate of [buildManagedComputeGateResponse, buildOrganizationPolicyGateResponse]) {
+        expect(
+          vi.mocked(gate).mock.calls.some((call) => JSON.stringify(call).includes(picked.id)),
+        ).toBe(true);
+      }
+      expect(vi.mocked(buildModelPolicyGateResponse)).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { provider: String(picked.provider), modelId: picked.id },
+        expect.anything(),
+      );
+      expect((await insertParams())?.[13]).toBe(picked.id);
+      const body = (await response.json()) as { settings: { backendModel: string } };
+      expect(body.settings.backendModel).toBe(picked.id);
+    });
+
+    it('starts no session when the workspace refuses the picked model', async () => {
+      answered();
+      vi.mocked(buildModelPolicyGateResponse).mockImplementation(async (_user, _req, target) =>
+        target.modelId === picked.id
+          ? (new Response(null, { status: 403 }) as unknown as Awaited<
+              ReturnType<typeof buildModelPolicyGateResponse>
+            >)
+          : null,
+      );
+      try {
+        const response = await POST(
+          request({ sdp: OFFER, conversationId: CONVERSATION_ID, backendModel: picked.id }),
+        );
+        expect(response.status).toBe(403);
+        expect(mocks.fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.mocked(buildModelPolicyGateResponse).mockImplementation(async () => null);
+      }
+    });
+
+    it('reserves the first block at the picked model rather than the plan default', async () => {
+      answered();
+      await POST(request({ sdp: OFFER, conversationId: CONVERSATION_ID, backendModel: picked.id }));
+      const reserved = mocks.reserve.mock.calls[0]![0] as { estimatedCostMicrousd: number };
+      expect(reserved.estimatedCostMicrousd).toBe(
+        liveVoiceBlockChargeMicrousd(LIVE_MODEL.id, picked.id),
+      );
+    });
+  });
+
   it('delegates a free plan session to the free backend slot rather than the paid one', async () => {
     mocks.entitlement.mockResolvedValue({ plan: 'free', catalogVersion: null, subscription: null });
     mocks.freeAllowanceSeconds.mockReturnValue(FREE_ALLOWANCE_SECONDS);
@@ -769,6 +870,7 @@ describe('POST /api/voice/live/sessions', () => {
       language: 'es',
       pace: 1.25,
       reasoning: 'instant',
+      backendModel: BACKEND_MODEL.id,
     });
 
     const sent = JSON.parse(

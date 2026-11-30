@@ -39,6 +39,10 @@ export interface VoiceSessionRecord {
   providerEndAttempts: number;
   billedSeconds: number | null;
   settledAt: string | null;
+  /** The backend the session delegates to now; null before 0447. */
+  backendModelId: string | null;
+  /** The costliest backend it has delegated to, which prices it; null before 0447. */
+  backendPriceModelId: string | null;
 }
 
 export type VoiceProviderEndResult =
@@ -61,6 +65,8 @@ export interface CreateVoiceSessionInput {
   activeTools: readonly string[];
   /** The time the first block covers, recorded so the server can end the session when it runs out. */
   fundedSeconds: number;
+  /** The backend the session delegates to; it also prices the session until a costlier one. */
+  backendModelId: string;
 }
 
 export interface UpdateVoiceSessionInput {
@@ -99,13 +105,16 @@ interface VoiceSessionRow {
   provider_end_attempts: number | string | null;
   billed_seconds: number | string | null;
   settled_at: string | null;
+  backend_model_id: string | null;
+  backend_price_model_id: string | null;
 }
 
 const COLUMNS = `id, user_id, organization_id, conversation_id, provider, provider_session_id,
                  model_id, surface, voice, language, pace, active_tools, last_turn_id, status,
                  close_reason, started_at, last_seen_at, closed_at, funded_seconds,
                  provider_ended_at, provider_end_result, provider_usage_seconds,
-                 provider_end_attempts, billed_seconds, settled_at`;
+                 provider_end_attempts, billed_seconds, settled_at, backend_model_id,
+                 backend_price_model_id`;
 
 function wholeOrNull(value: number | string | null): number | null {
   if (value === null) return null;
@@ -145,6 +154,8 @@ function toRecord(row: VoiceSessionRow): VoiceSessionRecord {
     providerEndAttempts: wholeOrNull(row.provider_end_attempts) ?? 0,
     billedSeconds: wholeOrNull(row.billed_seconds),
     settledAt: row.settled_at,
+    backendModelId: row.backend_model_id,
+    backendPriceModelId: row.backend_price_model_id,
   };
 }
 
@@ -154,8 +165,9 @@ export async function createVoiceSession(
   const [row] = await input.db.query<VoiceSessionRow>(
     `insert into public.voice_sessions
        (id, user_id, organization_id, conversation_id, provider, provider_session_id, model_id,
-        surface, voice, language, pace, active_tools, funded_seconds)
-     values ($12, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $13)
+        surface, voice, language, pace, active_tools, funded_seconds, backend_model_id,
+        backend_price_model_id)
+     values ($12, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $13, $14, $14)
      on conflict (provider, provider_session_id) do nothing
      returning ${COLUMNS}`,
     [
@@ -172,7 +184,31 @@ export async function createVoiceSession(
       JSON.stringify([...input.activeTools]),
       input.id,
       Math.max(1, Math.trunc(input.fundedSeconds)),
+      input.backendModelId,
     ],
+  );
+  return row ? toRecord(row) : null;
+}
+
+/**
+ * Moves an open session to another backend. The price model only rises: when
+ * the new backend is costlier it becomes the one the session is priced at.
+ */
+export async function updateVoiceSessionBackend(input: {
+  db: VoiceSessionDb;
+  userId: string;
+  providerSessionId: string;
+  backendModelId: string;
+  priceModelId: string;
+}): Promise<VoiceSessionRecord | null> {
+  const [row] = await input.db.query<VoiceSessionRow>(
+    `update public.voice_sessions
+        set backend_model_id = $3,
+            backend_price_model_id = $4,
+            last_seen_at = now()
+      where user_id = $1 and provider_session_id = $2 and status = 'active'
+      returning ${COLUMNS}`,
+    [input.userId, input.providerSessionId, input.backendModelId, input.priceModelId],
   );
   return row ? toRecord(row) : null;
 }

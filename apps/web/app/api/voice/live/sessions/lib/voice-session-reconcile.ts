@@ -270,7 +270,9 @@ async function finishVoiceSession(input: {
       const settlement = await settleVoiceSession({
         db: input.db,
         record,
-        backendModelId: await input.backendModelFor(record),
+        // A session records the backend it was priced at (0447); only a row
+        // from before that falls back to what the caller derives from the plan.
+        backendModelId: record.backendPriceModelId ?? (await input.backendModelFor(record)),
         reason: record.closeReason ?? 'expired',
       });
       record = {

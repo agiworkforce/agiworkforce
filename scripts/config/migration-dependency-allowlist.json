@@ -65,6 +65,11 @@
       "file": "apps/web/lib/services/cloud-agent-run-service.ts",
       "migration": 443,
       "reason": "The durable step reads cloud_agent_runs.superseded_workflow_run_id to stop when the request-scoped transport took its turn over. Apply 0443 before this code reaches production, or the step's stop check fails and the turn cannot run durably."
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 447,
+      "reason": "Live voice sessions record the backend they delegate to and the backend they are priced at on voice_sessions. Apply 0447 before this code reaches production, or every voice session create, extend, close and sweep fails on the missing columns."
     }
   ]
 }
