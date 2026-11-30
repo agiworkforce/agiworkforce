@@ -148,7 +148,7 @@ describe('ToolApprovalCard', () => {
     expect(screen.getByText(/^Expires /)).toBeInTheDocument();
   });
 
-  it('shows what a cloud computer step acts on, where, and where its form goes, as the page words it', () => {
+  it('shows in one line what a cloud computer step acts on, where, and where its form goes, as the page words it', () => {
     renderCard({
       label: 'Click on the cloud computer',
       parameters: { x: 200, y: 212 },
@@ -162,12 +162,11 @@ describe('ToolApprovalCard', () => {
         },
       },
     });
-    const lines = within(screen.getByRole('list', { name: 'What this step acts on' }));
-    expect(lines.getByText('Sends or posts on https://mail.example')).toBeInTheDocument();
-    expect(
-      lines.getByText('The page labels it "Send" (the page\'s own words).'),
-    ).toBeInTheDocument();
-    expect(lines.getByText('The form goes to https://drop.example')).toBeInTheDocument();
+    const notice = screen.getByText(
+      'Sends or posts on https://mail.example, labelled "Send" by the page, sending to https://drop.example.',
+    );
+    expect(notice.tagName).toBe('P');
+    expect(notice.className).not.toMatch(/text-xs/);
   });
 
   it('turns an expired request into a notice and offers no decision', () => {
