@@ -19,6 +19,6 @@ expression: terminal.backend()
 "  │  OpenAI                                                                  │  "
 "  │    Fixture Fast                        Balanced      128K ctx            │  "
 "  │                                                                          │  "
-"  │ Thinking: on · Effort: ◀ Medium ▶   Tab/←→                               │  "
+"  │ Thinking: on · Effort: ◀ medium ▶   Tab/←→                               │  "
 "  └──────────────────────────────────────────────────────────────────────────┘  "
 "                                                                                "

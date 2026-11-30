@@ -3432,7 +3432,7 @@ mod tests {
             .expect("a catalog model that takes an effort setting");
         session.model = model.id.clone();
         session.provider = crate::models::Provider::Anthropic;
-        assert_eq!(set_effort(&mut session, "high"), "Effort set to High");
+        assert_eq!(set_effort(&mut session, "high"), "Effort set to high");
     }
 
     #[test]
@@ -3443,8 +3443,8 @@ mod tests {
         let reply = set_effort(&mut session, "high");
 
         assert_eq!(session.effort, Some(crate::design_system::Effort::High));
-        assert!(reply.starts_with("Effort set to High"), "{reply}");
-        assert!(set_effort(&mut session, "").contains("Effort is High"));
+        assert!(reply.starts_with("Effort set to high"), "{reply}");
+        assert!(set_effort(&mut session, "").contains("Effort is high"));
         assert!(set_effort(&mut session, "extreme").starts_with("Unknown effort level"));
         assert!(set_effort(&mut session, "extreme")
             .contains("none | minimal | low | medium | high | xhigh | max"));
