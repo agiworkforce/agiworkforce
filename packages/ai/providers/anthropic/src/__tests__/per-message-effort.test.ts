@@ -1,7 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ChatRequest, ProviderMessage, StreamChunk } from '@agiworkforce/types';
 
-const EFFORT_BY_MESSAGE_MODEL = 'claude-opus-5-5';
+const { EFFORT_BY_MESSAGE_MODEL, OTHER_MODEL } = await vi.hoisted(async () => {
+  const types = await import('@agiworkforce/types');
+  const anthropic = types.getModelsForProvider('anthropic');
+  const chosen = anthropic.find(
+    (model) =>
+      model.reasoning?.thinkingDefault === 'adaptive' &&
+      model.reasoning.canDisableThinking === false &&
+      model.reasoning.defaultEffort === 'medium',
+  );
+  const other = anthropic.find((model) => model.id !== chosen?.id);
+  if (!chosen || !other) throw new Error('The catalog must hold two Anthropic models');
+  return { EFFORT_BY_MESSAGE_MODEL: chosen.id, OTHER_MODEL: other.id };
+});
 
 vi.mock('@agiworkforce/types', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@agiworkforce/types')>();
@@ -25,11 +37,13 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
 });
 
 const { ANTHROPIC_PER_MESSAGE_EFFORT_BETA, createAnthropicAdapter } = await import('../index');
-const { translateChatRequest } = await import('../translate');
+const { translateChatRequest: translate } = await import('../translate');
 
 const TOOL = { name: 'web_search', description: 'search', inputSchema: { type: 'object' } };
 const EFFORT_LOW = { role: 'system', content: [], output_config: { effort: 'low' } };
 const EFFORT_HIGH = { role: 'system', content: [], output_config: { effort: 'high' } };
+
+const translateChatRequest = (req: ChatRequest) => translate(req, { firstPartyHost: true });
 
 function turn(messages: ProviderMessage[], overrides: Partial<ChatRequest> = {}): ChatRequest {
   return { model: EFFORT_BY_MESSAGE_MODEL, messages, tools: [TOOL], ...overrides };
@@ -144,7 +158,7 @@ describe('effort sent by message on a model whose registry row allows it', () =>
 
   it('keeps the top-level effort on a model whose row does not allow it', () => {
     const translated = translateChatRequest({
-      model: 'claude-sonnet-5-5',
+      model: OTHER_MODEL,
       messages: [{ role: 'user', content: 'hi' }],
       effort: 'low',
     });
@@ -205,5 +219,14 @@ describe('effort sent by message on a model whose registry row allows it', () =>
       content: [{ type: 'text', text: 'quick question', cache_control: { type: 'ephemeral' } }],
     });
     expect(body.messages[1]).toEqual(EFFORT_LOW);
+  });
+
+  it('keeps the top-level effort on a host that speaks the Messages dialect', () => {
+    const translated = translate(
+      turn([{ role: 'user', content: 'quick question' }], { effort: 'low' }),
+    );
+
+    expect(translated.output_config?.effort).toBe('low');
+    expect(translated.messages.map((message) => message.role)).toEqual(['user']);
   });
 });

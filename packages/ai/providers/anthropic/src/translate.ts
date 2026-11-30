@@ -439,6 +439,12 @@ export interface TranslateChatRequestOptions {
    * it decides; absent, a zero-retention turn is not cached.
    */
   zeroRetentionCaching?: boolean;
+  /**
+   * The request goes to Anthropic's own API. Per-message effort is a beta of
+   * the Claude API; a host that speaks the Messages dialect keeps the
+   * top-level effort.
+   */
+  firstPartyHost?: boolean;
 }
 
 export function translateChatRequest(
@@ -492,6 +498,7 @@ export function translateChatRequest(
   const thinking = withThinkingDisplay(requestedThinking, reasoning);
   const effortByMessage =
     req.effort !== undefined &&
+    options.firstPartyHost === true &&
     metadata?.cachePolicy?.effortUpdates === true &&
     thinksOnThisTurn(thinking, reasoning) &&
     everyReplyRecordsEffort(req.messages) &&

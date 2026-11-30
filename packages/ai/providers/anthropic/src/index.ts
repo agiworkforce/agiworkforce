@@ -89,9 +89,9 @@ function isFirstPartyHost(baseUrl: string | undefined): boolean {
  */
 function cachesUnderZeroRetention(model: string, baseUrl: string | undefined): boolean {
   if (!isFirstPartyHost(baseUrl)) return false;
-  const metadata: object | undefined = getModelMetadataById(model);
+  const metadata: object | null = getModelMetadataById(model);
   return (
-    metadata !== undefined &&
+    metadata !== null &&
     'zeroRetentionPromptCache' in metadata &&
     metadata.zeroRetentionPromptCache === true
   );
@@ -144,6 +144,7 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
     async *stream(req: ChatRequest, signal: AbortSignal): AsyncIterable<StreamChunk> {
       const cacheOptions = {
         zeroRetentionCaching: cachesUnderZeroRetention(req.model, config.baseUrl),
+        firstPartyHost: isFirstPartyHost(config.baseUrl),
       };
       const translated = translateChatRequest(req, cacheOptions);
 
