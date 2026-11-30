@@ -138,7 +138,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "1.0.0",
-      "computedHash": "sha256-tree-v1:a38936c5b208a2119459d436caac4653aa1827c95702b71dccd0b2bf8275c20a"
+      "computedHash": "sha256-tree-v1:d6e27f3f4e079e0104346a2f148d7bc9e525184ae7cde5897e438dd7dd07cc04"
     },
     "aso": {
       "path": ".agents/skills/aso",
