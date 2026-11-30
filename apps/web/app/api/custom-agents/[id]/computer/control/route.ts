@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
+import { AgentComputerControlRequestSchema } from '@agiworkforce/cloud-contracts';
 
 import { readAgentBody, type AgentRouteContext } from '@/lib/agents/agent-route';
 import { NO_STORE_HEADERS, openComputerAgent } from '@/lib/agents/computer-route';
@@ -10,8 +10,6 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 
 export const runtime = 'nodejs';
-
-const ControlActionSchema = z.object({ action: z.enum(['take', 'return']) }).strict();
 
 async function handleGet(request: NextRequest, context: AgentRouteContext) {
   const opened = await openComputerAgent(request, context, 'read');
@@ -34,7 +32,7 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
   const opened = await openComputerAgent(request, context, 'write');
   if ('limited' in opened) return opened.limited;
   const { owner } = opened;
-  const { action } = await readAgentBody(request, ControlActionSchema);
+  const { action } = await readAgentBody(request, AgentComputerControlRequestSchema);
   const holder = action === 'take' ? 'person' : 'agent';
 
   const control = await setAgentHomeControl(owner.userId, owner.agentId, holder);

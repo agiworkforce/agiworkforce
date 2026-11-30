@@ -74,6 +74,60 @@
       ]
     },
     {
+      "id": "cloud-computer-steps-decided-before-paired-device-rank",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "Ranks 2 and 3 decide every device step on a turn that drives the user's cloud computer (the agent home, `lib/device-steps/cloud-host-steps.ts`), so none of them reaches rank 4, which trusts a paired device's own grant.",
+      "implementation": [
+        "apps/web/lib/device-steps/cloud-host-steps.ts#cloudHostStepRunsUnasked",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "fails closed: no device step reaches the rank that trusts a paired device"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a command or a file write, even under autonomous"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks before a step the model marked for review"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "asks for a device step the cloud computer does not list"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "runs screen, navigation and read steps without asking"
+        }
+      ]
+    },
+    {
+      "id": "cloud-computer-steps-skip-trifecta",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "The trifecta does not escalate those: a screenshot is both untrusted and private, so it would escalate every click after the first capture.",
+      "implementation": [
+        "apps/web/lib/device-steps/cloud-host-steps.ts#cloudHostStepRunsUnasked",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.ts#resolveToolCallGate"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-call-gate.test.ts",
+          "name": "does not escalate a screen step to the trifecta after untrusted and private content"
+        }
+      ]
+    },
+    {
       "id": "workspace-only-tools-rated-medium",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "prose",
@@ -692,7 +746,7 @@
       "id": "oauth-registry-ships-no-providers",
       "section": "1.8 Known gaps this file deliberately records rather than papers over",
       "kind": "prose",
-      "sentence": "**A connector that needs an operator OAuth client can only be connected where the operator configured it.** The hosted broker exists end to end (`/api/connectors/oauth/start` \u2192 `/api/connectors/oauth/callback`, grants in `apps/web/lib/connectors/oauth-store.ts`), and `apps/web/lib/connectors/oauth-registry.ts` ships **zero** descriptor providers on purpose, so such a provider becomes connectable only when an operator supplies its endpoints and client credentials, while a self-registered MCP endpoint or a directory-discovered server needs no operator client.",
+      "sentence": "**A connector that needs an operator OAuth client can only be connected where the operator configured it.** The hosted broker exists end to end (`/api/connectors/oauth/start` → `/api/connectors/oauth/callback`, grants in `apps/web/lib/connectors/oauth-store.ts`), and `apps/web/lib/connectors/oauth-registry.ts` ships **zero** descriptor providers on purpose, so such a provider becomes connectable only when an operator supplies its endpoints and client credentials, while a self-registered MCP endpoint or a directory-discovered server needs no operator client.",
       "implementation": [
         "apps/web/lib/connectors/oauth-registry.ts",
         "apps/web/lib/connectors/mcp-endpoints.ts#isSelfServiceConnector"
@@ -1200,7 +1254,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext belongs to one tenant and one key version"
+          "name": "envelope · a ciphertext belongs to one tenant and one key version"
         },
         {
           "kind": "test",
@@ -1219,7 +1273,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 every corruption fails closed"
+          "name": "envelope · every corruption fails closed"
         },
         {
           "kind": "guard",
@@ -1237,7 +1291,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext with no associated data"
+          "name": "envelope · a ciphertext with no associated data"
         }
       ]
     },
@@ -1255,7 +1309,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/crypto/envelope.properties.test.ts",
-          "name": "envelope \u00b7 a ciphertext with no associated data"
+          "name": "envelope · a ciphertext with no associated data"
         }
       ]
     },
@@ -1626,7 +1680,7 @@
       "id": "approval-precedence-and-tool-table",
       "section": "1.1 Managed Cloud, default tool authority",
       "kind": "rows",
-      "rows": 94,
+      "rows": 96,
       "implementation": [
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts",
         "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts"
@@ -2206,7 +2260,7 @@
         {
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/managed-usage-request-service.artifact-cap.test.ts",
-          "name": "rechecks the app\u2019s ceiling on every later provider step"
+          "name": "rechecks the app’s ceiling on every later provider step"
         },
         {
           "kind": "test",
@@ -2288,12 +2342,12 @@
         {
           "kind": "test",
           "file": "apps/web/app/api/artifacts/runtime/[token]/storage/__tests__/route.handler.test.ts",
-          "name": "refuses a viewer\u2019s write to data the publisher can read, without writing"
+          "name": "refuses a viewer’s write to data the publisher can read, without writing"
         },
         {
           "kind": "test",
           "file": "apps/web/app/api/artifacts/runtime/[token]/complete/__tests__/route.test.ts",
-          "name": "refuses a viewer\u2019s connected apps before any gate or billing"
+          "name": "refuses a viewer’s connected apps before any gate or billing"
         }
       ]
     },
