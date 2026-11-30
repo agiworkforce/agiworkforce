@@ -56,6 +56,8 @@ Very little, and you should know that before you rely on it.
   it says depends on how the model was trained, and a small model can get this
   wrong.
 
+## The Reduce sensitive content setting
+
 One setting touches this subject. **Reduce sensitive content**, in Settings under
 Safety, is off unless you turn it on. When it is on, AGI refuses a short list of
 explicit or harmful how-to prompts before they reach a Managed Cloud model, and

@@ -43,9 +43,12 @@ describe('/privacy discloses microphone audio', () => {
   it('keeps the disclosure tied to the routes that send the audio', () => {
     const dictation = read('app/api/llm/v1/audio/transcriptions/route.ts');
     const live = read('app/api/voice/live/sessions/route.ts');
+    // e7302d6bf3 moved the provider key names to the live voice provider session.
+    const liveKeys = read('lib/voice/live-voice-provider-session.ts');
 
     expect(dictation).toContain("providerApiUrl('openai', 'audio/transcriptions')");
-    expect(live).toContain("OPENAI_KEY_ENV = 'OPENAI_API_KEY'");
+    expect(live).toContain('OPENAI_KEY_ENV = LIVE_VOICE_PROVIDER_KEY_ENV.openai');
+    expect(liveKeys).toContain("openai: 'OPENAI_API_KEY'");
   });
 
   it('keeps the no-stored-audio claim tied to the session table that holds no audio', () => {

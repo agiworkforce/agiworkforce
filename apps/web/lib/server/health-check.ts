@@ -26,7 +26,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getKeyValueStore } from '@/lib/server/key-value';
 import { logger } from '@/lib/logger';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
-import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
+import { currentStripePriceRegistry, loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { isNotificationEmailConfigured } from '@/lib/services/notification-email-service';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { getProviderAvailabilityMap } from '@/lib/services/provider-availability-service';
@@ -306,8 +306,11 @@ async function checkStripe(): Promise<HealthCheckResult['checks']['stripe']> {
     step = 'products.list';
     await stripe.products.list({ limit: 1 });
     step = 'prices.list';
+    // A failed read hands back the previous snapshot, which would let a probe
+    // report Stripe healthy from data it did not read. Only this read counts.
+    const previous = currentStripePriceRegistry();
     const registry = await loadStripePriceRegistry(stripe, { force: true });
-    if (!registry) {
+    if (!registry || registry === previous) {
       logger.error({ step }, 'Stripe health check failed');
       return { status: 'unhealthy', message: 'unavailable', blocksBilling: true };
     }

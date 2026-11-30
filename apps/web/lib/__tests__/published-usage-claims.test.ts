@@ -3,7 +3,9 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BILLING_PLAN_PRICING,
+  MANAGED_USAGE_BASELINES,
   MANAGED_USAGE_LIMITS,
+  compareManagedUsage,
   managedUsageComparisonLabel,
   managedUsageMultiplier,
   managedUsageMultipliers,
@@ -29,7 +31,14 @@ describe('published usage multipliers are derived, not asserted', () => {
     expect(MANAGED_USAGE_LIMITS.max_15x.fiveHourCredits).toBeNull();
     expect(managedUsageMultipliers('max_15x', 'pro')).toBeNull();
     expect(managedUsageMultiplier('team', 'pro')).toBe(1);
-    expect(managedUsageMultiplier('enterprise', 'pro')).toBeNull();
+  });
+
+  // 1287befb0f gave Enterprise a finite allowance (the Team Premium seat's), so
+  // a ratio against Pro now exists. It is a placeholder the contract ceiling
+  // overrides, so Enterprise has no published baseline and no surface compares it.
+  it('publishes no usage comparison for Enterprise', () => {
+    expect(MANAGED_USAGE_BASELINES.enterprise).toBeUndefined();
+    expect(compareManagedUsage('enterprise')).toBeNull();
   });
 
   it('names no plan for a multiple, since the multiple is derived from the table', () => {
@@ -85,6 +94,5 @@ describe('published usage multipliers are derived, not asserted', () => {
       `${weeklyMultiple}x more weekly usage than Pro`,
     );
     expect(managedUsageComparisonLabel('team', 'pro', 'Pro')).toBe('Same usage as Pro');
-    expect(managedUsageComparisonLabel('enterprise', 'pro', 'Pro')).toBeNull();
   });
 });

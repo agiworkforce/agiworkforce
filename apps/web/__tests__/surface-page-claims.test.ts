@@ -1339,13 +1339,10 @@ describe('/changelog, desktop signing is a pipeline and is dated as one', () => 
 
 describe('/contact-sales, capacity matches the pool Enterprise is actually given', () => {
   it('reads Enterprise off the same shared managed pool as every other plan', () => {
-    expect(MANAGED_USAGE_LIMITS.enterprise).toEqual({
-      monthlyCredits: 0,
-      weeklyCredits: 0,
-      fiveHourCredits: 0,
-      dailyCredits: 0,
-      unlimited: true,
-    });
+    // 1287befb0f: Enterprise has a finite allowance, the Team Premium seat's,
+    // drawn from the same managed pool; nothing is reserved for it.
+    expect(MANAGED_USAGE_LIMITS.enterprise).toEqual(MANAGED_USAGE_LIMITS.team_premium);
+    expect(MANAGED_USAGE_LIMITS.enterprise.unlimited).not.toBe(true);
     expect(collapsed('app/faq/page.tsx')).toMatch(/What is NOT built: dedicated capacity/u);
   });
 

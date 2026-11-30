@@ -20,10 +20,11 @@ that hold them, as a property of those vendors' platforms and not a layer AGI
 adds. AGI does not sell your
 data, and does not use customer conversation content to train AGI-owned models.
 On the {{PLAN.free}} plan, the default model runs on its developer's own route.
-On every plan a turn that fails can be retried through OpenRouter, and some
-providers' terms may allow training on what you send; to keep your chats out of
-training, turn on **Only use models that do not train on your chats** in
-Settings, Privacy.
+If a turn fails, AGI retries it only on a route that serves the same model, or
+under Auto on another model. A retry goes through OpenRouter only on a route
+pinned to the providers that run the model. Some providers' terms may allow
+training on what you send; to keep your chats out of training, turn on **Only
+use models that do not train on your chats** in Settings, Privacy.
 
 ## Diagnostics
 

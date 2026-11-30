@@ -4,6 +4,7 @@ import {
   ProjectsSyncPullResponseSchema,
   ProjectsSyncPushResponseSchema,
 } from '@agiworkforce/cloud-contracts';
+import { BILLING_PLAN_UNRECOGNIZED_MESSAGE, ErrorCode } from '@agiworkforce/types';
 
 vi.mock('server-only', () => ({}));
 
@@ -271,29 +272,52 @@ describe('POST /api/projects/sync, shared cloud contract', () => {
     expect(updateClause).not.toContain('uses_global_memory');
   });
 
-  it.each([
-    ['an unrecognised tier', { plan_tier: 'starter', status: 'active' }],
-    ['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }],
-  ])('holds %s to the Free project limit the database enforces', async (_label, subscription) => {
-    mockGetSubscription.mockResolvedValue(subscription);
-    mockQuery.mockResolvedValueOnce([
-      { kind: 'applied', id: PROJ_ID, server_version: '5', current: null },
-    ]);
+  // fecbc03ffa: an unrecognised stored plan key is refused as billing_plan_unrecognized, never read as Free.
+  it('refuses an unrecognised tier as unrecognised and writes nothing', async () => {
+    mockGetSubscription.mockResolvedValue({ plan_tier: 'starter', status: 'active' });
 
     const res = await POST(
       new Request('http://localhost:3000/api/projects/sync', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          projects: [{ id: PROJ_ID, name: 'Held to Free', baseVersion: '0' }],
+          projects: [{ id: PROJ_ID, name: 'Unrecognised plan', baseVersion: '0' }],
         }),
       }) as never,
     );
 
-    expect(res.status).toBe(200);
-    const [, params] = mockQuery.mock.calls[0] as [string, unknown[]];
-    expect(params[2]).toBe(getProjectLimit('free'));
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: { code: string; message: string } };
+    expect(body.error).toEqual({
+      code: ErrorCode.BILLING_PLAN_UNRECOGNIZED,
+      message: BILLING_PLAN_UNRECOGNIZED_MESSAGE,
+    });
+    expect(mockQuery).not.toHaveBeenCalled();
   });
+
+  it.each([['a lapsed Pro subscription', { plan_tier: 'pro', status: 'canceled' }]])(
+    'holds %s to the Free project limit the database enforces',
+    async (_label, subscription) => {
+      mockGetSubscription.mockResolvedValue(subscription);
+      mockQuery.mockResolvedValueOnce([
+        { kind: 'applied', id: PROJ_ID, server_version: '5', current: null },
+      ]);
+
+      const res = await POST(
+        new Request('http://localhost:3000/api/projects/sync', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            projects: [{ id: PROJ_ID, name: 'Held to Free', baseVersion: '0' }],
+          }),
+        }) as never,
+      );
+
+      expect(res.status).toBe(200);
+      const [, params] = mockQuery.mock.calls[0] as [string, unknown[]];
+      expect(params[2]).toBe(getProjectLimit('free'));
+    },
+  );
 
   it('passes an active Pro subscription its own project limit', async () => {
     mockGetSubscription.mockResolvedValue({ plan_tier: 'pro', status: 'active' });

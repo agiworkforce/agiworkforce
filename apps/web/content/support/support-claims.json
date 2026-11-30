@@ -6654,20 +6654,64 @@
       ]
     },
     {
+      "id": "privacy-failed-turn-retries-same-model",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "If a turn fails, AGI retries it only on a route that serves the same model, or under Auto on another model.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#export function createFailoverPlan"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts",
+          "name": "keeps the turn on the model the user picked, whichever route serves it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts",
+          "name": "walks the whole auto ladder once on quota exhaustion, then stops"
+        }
+      ]
+    },
+    {
+      "id": "privacy-openrouter-retry-pinned",
+      "doc": "privacy-controls",
+      "section": "What is stored where",
+      "kind": "prose",
+      "sentence": "A retry goes through OpenRouter only on a route pinned to the providers that run the model.",
+      "implementation": [
+        "packages/ai/routing/src/route-ranking.ts#export function unconstrainedGatewayRejection"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/ai/routing/src/__tests__/inference-region-admission.test.ts",
+          "name": "refuses an unpinned gateway route"
+        }
+      ]
+    },
+    {
       "id": "privacy-providers-may-train",
       "doc": "privacy-controls",
       "section": "What is stored where",
       "kind": "prose",
-      "sentence": "On every plan a turn that fails can be retried through OpenRouter, and some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
+      "sentence": "Some providers' terms may allow training on what you send; to keep your chats out of training, turn on **Only use models that do not train on your chats** in Settings, Privacy.",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#const routeRetryAttempt",
-        "apps/web/features/settings/sections/PrivacySection.tsx"
+        "apps/web/features/settings/sections/PrivacySection.tsx",
+        "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts#export function createFailoverPlan"
       ],
       "proof": [
         {
           "kind": "copy",
           "file": "apps/web/features/settings/sections/PrivacySection.tsx",
           "text": "Only use models that do not train on your chats"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.training-opt-out.test.ts",
+          "name": "skips a planned model whose provider may train and serves one that does not"
         }
       ]
     },
@@ -7164,7 +7208,7 @@
     {
       "id": "crisis-reduce-sensitive-content-refuses-methods",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "When it is on, AGI refuses a short list of explicit or harmful how-to prompts before they reach a Managed Cloud model, and requests for a method, means or dose of suicide or self-harm are on that list.",
       "implementation": [
@@ -7187,7 +7231,7 @@
     {
       "id": "crisis-reduce-sensitive-content-lets-help-through",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "A message about how you feel, or a request for help for yourself or someone else, is not refused.",
       "implementation": ["packages/contracts/types/src/content-safety.ts"],
@@ -7230,7 +7274,7 @@
     {
       "id": "crisis-phone-refusal-adds-helpline",
       "doc": "crisis-resources",
-      "section": "What AGI does when a message is about self-harm",
+      "section": "The Reduce sensitive content setting",
       "kind": "prose",
       "sentence": "In the AGI Mobile app the same check runs on the phone before a chat message you type or dictate reaches any model, in Local mode as well, and when it refuses a request about suicide or self-harm, the pop-up that says so adds a note that points to a crisis line and your local emergency number.",
       "implementation": [

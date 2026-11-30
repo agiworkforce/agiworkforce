@@ -73,6 +73,11 @@ describe('recording a turn that produced nothing', () => {
           inputTokens: 0,
           outputTokens: 0,
           finishReason: null,
+          // 71178bc9c8: stored as the failure it was, so a reload shows Retry.
+          streamError: {
+            code: 'turn_failed',
+            message: 'This answer could not be completed. Try again, or choose another model.',
+          },
         },
       }),
     );

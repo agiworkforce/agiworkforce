@@ -25,6 +25,7 @@ import {
   evaluateManagedComputeAccess,
 } from '@/lib/services/managed-compute-access';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
+import { recordAuditEvent } from '@/lib/security-audit';
 
 export const runtime = 'nodejs';
 
@@ -115,6 +116,17 @@ async function handleDecideApproval(request: NextRequest, context: RouteContext)
       stepIndex,
       decision,
       planTier,
+    });
+    await recordAuditEvent({
+      userId,
+      organizationId,
+      request,
+      eventType: 'tool_approval_decided',
+      detail: {
+        resourceType: 'tool',
+        resourceId: sessionId,
+        status: decision,
+      },
     });
     const decided: CloudCodeAgentTurnReply = result;
     return NextResponse.json(decided);

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   type UIPlanTier,
+  billingPlanTierOfUITier,
   canAccessAutoRoutingProfileForTier,
   canSwitchProviderInThread,
   getDefaultModelFor,
@@ -24,8 +25,9 @@ interface TierState {
 function reconcileSelectionWithTier(tier: UIPlanTier): void {
   const { selectedModelId, selectModel } = useModelStore.getState();
   if (!isAutoModeModelId(selectedModelId)) return;
-  if (canAccessAutoRoutingProfileForTier(selectedModelId, tier)) return;
-  selectModel(getDefaultModelFor(tier, 'chat'));
+  const plan = billingPlanTierOfUITier(tier);
+  if (canAccessAutoRoutingProfileForTier(selectedModelId, plan)) return;
+  selectModel(getDefaultModelFor(plan, 'chat'));
 }
 
 export const useTierStore = create<TierState>()((set) => ({

@@ -13,6 +13,7 @@ import {
   billingPlanCapabilityUpgradeMessage,
   connectorReleased,
   connectorsReleased,
+  isUnrecognizedBillingPlanError,
 } from '@agiworkforce/types';
 
 import { readPrimaryEmailState, UNCONFIRMED_EMAIL_MESSAGE } from '@/lib/auth/email-confirmation';
@@ -172,6 +173,8 @@ export async function evaluateConnectorPolicyForUser(
   }
   const planTier = await resolveEntitledPlanTier(params.db, params.userId).catch(
     (error: unknown) => {
+      // An unrecognised stored plan is refused as itself, not as an outage.
+      if (isUnrecognizedBillingPlanError(error)) throw error;
       logger.error({ error, userId: params.userId }, '[connector-policy] plan unreadable');
       return null;
     },
