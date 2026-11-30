@@ -124,11 +124,13 @@ export function readToolApprovalRequestContext(raw: unknown): ToolApprovalReques
   const reason = shape.reason.safeParse(record['reason']);
   const expiresAt = shape.expires_at.safeParse(record['expires_at']);
   const agent = shape.agent.safeParse(record['agent']);
+  const taskScope = shape.task_scope.safeParse(record['task_scope']);
   return {
     ...(actionHash.success && actionHash.data ? { actionHash: actionHash.data } : {}),
     ...(reason.success && reason.data ? { reason: reason.data } : {}),
     ...(expiresAt.success && expiresAt.data ? { expiresAt: expiresAt.data } : {}),
     ...(agent.success && agent.data ? { agent: agent.data } : {}),
+    ...(taskScope.success && taskScope.data ? { taskScope: true as const } : {}),
   };
 }
 
@@ -151,6 +153,19 @@ export function toolApprovalReasonText(
 }
 
 export const TOOL_APPROVAL_EXPIRED = 'This request expired. Ask again to run it.';
+
+export const TOOL_APPROVAL_TASK_SCOPE_LABEL = TOOL_APPROVAL_ACTION_LABELS.allowForTask;
+
+export function toolApprovalTaskScopeConfirmation(label: string): ToolApprovalScopeConfirmation {
+  return {
+    title: `Allow ${label} for the rest of this task?`,
+    message:
+      `Every later call to ${label} in this task will run without asking. It can change or ` +
+      'delete data that cannot be recovered, and nothing it does can be undone from here. ' +
+      'The permission ends when this task ends.',
+    confirmLabel: TOOL_APPROVAL_TASK_SCOPE_LABEL,
+  };
+}
 
 export interface ToolApprovalRecipient {
   field: string;

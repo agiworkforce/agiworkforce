@@ -2643,12 +2643,148 @@
       ]
     },
     {
+      "id": "slack-approval-generation-is-action-hashes",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "A Slack approval carries a generation built from the action hash of every waiting call (`slackApprovalGeneration` in `slack-runs.ts`), on the Slack button and in Settings, and an approval without a matching one is refused.",
+      "implementation": ["apps/web/lib/slack/slack-runs.ts#slackApprovalGeneration"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/slack/slack-runs.approval-generation.test.ts",
+          "name": "refuses an approval for a different action with the same call id"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/slack/slack-runs.approval-generation.test.ts",
+          "name": "refuses an approval that does not name the actions it answers"
+        }
+      ]
+    },
+    {
+      "id": "approval-claim-refuses-a-stopping-run",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "It also refuses a run whose cancellation was requested, such as one whose agent was deleted.",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-service.ts#claimCloudAgentApprovalCheckpoint"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-approval-claim.live.test.ts",
+          "name": "refuses to approve a run whose cancellation was requested"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-offered-only-within-the-agent-level",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "**Allow for this task.** An attended approval request offers it when the agent-capped level asked for the call (`runTaskGrantEligible` in `tool-approval-action.ts`): never at `ask_every_time`, never for a critical tool, a step on the person's own computer or a browser command, and never in an unattended run.",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-action.ts#runTaskGrantEligible",
+        "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts#runTaskGrantEligible"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "offers Allow for this task at %s for %s: %s"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.exact-action-approval.test.ts",
+          "name": "never offers Allow for this task in an unattended run"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "never widens past Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "never covers a critical tool"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-rechecked-and-saved-on-the-run",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "`/approve` rechecks that, refuses it for a tool with a saved choice, and saves the tool on the run (`cloud_agent_runs.task_tool_grants`, `cloud-agent-run-task-grants.ts`).",
+      "implementation": [
+        "apps/web/app/api/llm/v1/chat/completions/approve/route.ts#saveRunTaskToolGrants",
+        "apps/web/lib/services/cloud-agent-run-task-grants.ts#saveRunTaskToolGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "remembers Allow for this task on the run and lets the resumed leg run that tool"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses Allow for this task when the agent-capped level is Ask every time"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses Allow for this task for a tool that spends money"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-keeps-critical-and-escalation",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "Later calls of that tool in the same run then pass at the saved-allow rank, so a critical tool still asks every call and an injection escalation still asks.",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-task-grants.ts#withRunTaskToolGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "lets a later call of the granted tool in the run go ahead"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/cloud-agent-run-task-grants.test.ts",
+          "name": "leaves a saved Block, a saved Ask and an injection escalation in force"
+        }
+      ]
+    },
+    {
+      "id": "task-scope-ends-with-the-run",
+      "section": "1.1d Agent approval level and exact-action consent",
+      "kind": "prose",
+      "sentence": "The grant is read only while the run has not ended and no cancellation was requested, so it ends with the run.",
+      "implementation": [
+        "apps/web/lib/services/cloud-agent-run-task-grants.ts#loadRunTaskToolGrants"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/db/neon/agent-run-task-grants-migration.live.test.ts",
+          "name": "holds no grant once the run has ended or its cancellation was requested"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/approve/route.exact-action.test.ts",
+          "name": "refuses Allow for this task once the run has ended"
+        }
+      ]
+    },
+    {
       "id": "approval-card-shows-the-exact-action",
       "section": "1.1d Agent approval level and exact-action consent",
       "kind": "prose",
-      "sentence": "**The card.** `ToolApprovalCard` shows the agent, why the call asks (from the gate reason and risk tier), every recipient or destination field (`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full, the full subject and body of a send, any amount with its currency, every other parameter untruncated, and when the request expires (24 hours after it was made, `APPROVAL_CHECKPOINT_TTL_HOURS`).",
+      "sentence": "**The card.** `ToolApprovalCard` and the approvals inbox both render `ToolApprovalActionDetails`: every recipient or destination field (`to`, `cc`, `bcc`, attendees, channel, URL and the like) one per row in full, the full subject and body of a send, any amount with its currency, and every other parameter untruncated, with the agent and why the call asks (from the gate reason and risk tier).",
       "implementation": [
-        "apps/web/features/chat/components/approvals/ToolApprovalCard.tsx#toolApprovalActionView",
+        "apps/web/features/chat/components/approvals/ToolApprovalActionDetails.tsx#toolApprovalActionView",
         "packages/contracts/cloud-contracts/src/tool-approval-presentation.ts#toolApprovalActionView"
       ],
       "proof": [
@@ -2671,6 +2807,11 @@
           "kind": "test",
           "file": "apps/web/features/chat/components/approvals/ToolApprovalCard.test.tsx",
           "name": "turns an expired request into a notice and offers no decision"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/components/approvals/ApprovalInbox.test.tsx",
+          "name": "shows every recipient and the whole message, the way the card does"
         }
       ]
     }

@@ -60,7 +60,11 @@ import {
   scopeConnectorPermissionsToTurn,
 } from '../../../lib/connector-tool-permissions';
 import { managedConversationGrantScope } from '../../../lib/connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from '../../../lib/tool-approval-policy';
+import {
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  turnToolApprovalPolicy,
+} from '../../../lib/tool-approval-policy';
 import {
   checkpointRequestForResume,
   checkpointTurnToolProhibition,
@@ -312,8 +316,12 @@ async function handlePausedRunResume(
     }
   }
 
-  const toolApprovalPolicy =
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
+  // The person pressed Resume on their own run, so the turn is attended.
+  const toolApprovalPolicy = turnToolApprovalPolicy(
+    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+    processed.agentTurn,
+    'attended',
+  );
 
   // The checkpoint froze the client's pre-substitution tool list, so a native
   // search the first leg withdrew returns unless it is withdrawn again here.

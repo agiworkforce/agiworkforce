@@ -12,6 +12,7 @@ import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import { z } from 'zod';
 
 import { logger } from '@/lib/logger';
+import { toolApprovalActionHash } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-action';
 import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
 import type {
   ScheduledRunApproval,
@@ -45,6 +46,8 @@ export interface SlackPendingApproval {
   requestedAt: string;
   expiresAt: string;
   toolCalls: ManagedCloudScheduleRunApprovalToolCall[];
+  /** Binds a decision to exactly these actions; see `slackApprovalGeneration`. */
+  generation: string;
 }
 
 export interface ParkedSlackTask {
@@ -299,10 +302,11 @@ export async function listPendingSlackApprovals(
     surface: SlackAssistantSurface;
     agent_run_id: string | null;
     approval_request: unknown;
+    approval_checkpoint: unknown;
     approval_expires_at: string | Date;
   }>(
     `select run.id, installation.team_name, run.surface, run.agent_run_id, run.approval_request,
-            run.approval_expires_at
+            run.approval_checkpoint, run.approval_expires_at
        from slack_assistant_runs as run
        join slack_installations as installation on installation.id = run.installation_id
       where run.user_id = $1
@@ -313,9 +317,11 @@ export async function listPendingSlackApprovals(
   );
   return rows.flatMap((row) => {
     const request = ApprovalRequestSchema.safeParse(row.approval_request);
-    if (!request.success) return [];
+    const checkpoint = checkpointOf(row.approval_checkpoint);
+    if (!request.success || !checkpoint) return [];
     return [
       {
+        generation: slackApprovalGeneration(checkpoint),
         runId: row.id,
         teamName: row.team_name,
         surface: row.surface,
@@ -328,23 +334,23 @@ export async function listPendingSlackApprovals(
   });
 }
 
+// The card's answer covers exactly the actions it showed: the action hash of
+// every waiting call (pause point, call id, tool name, arguments), the same
+// binding /approve checks.
 export function slackApprovalGeneration(
   checkpoint: Pick<
     ScheduledRunApprovalCheckpoint,
-    'turnId' | 'nextEventSequence' | 'completedSteps' | 'pendingToolCalls'
+    'sessionId' | 'turnId' | 'nextEventSequence' | 'completedSteps' | 'pendingToolCalls'
   >,
 ): string {
   return createHash('sha256')
     .update(
       JSON.stringify([
-        checkpoint.turnId,
         checkpoint.nextEventSequence,
-        checkpoint.completedSteps,
-        checkpoint.pendingToolCalls.map((call) => call.id).sort(),
+        checkpoint.pendingToolCalls.map((call) => toolApprovalActionHash(checkpoint, call)).sort(),
       ]),
     )
-    .digest('hex')
-    .slice(0, 24);
+    .digest('hex');
 }
 
 export async function claimSlackRunApproval(
@@ -387,9 +393,12 @@ export async function claimSlackRunApproval(
     if (!checkpoint) {
       throw new SlackRunApprovalError('This request can no longer be resumed', 'stale');
     }
+    // A Deny authorises nothing, so only an approval must name what it approves.
+    const unnamedApproval =
+      input.generation === undefined && input.approval.decision === 'approved';
     if (
-      input.generation !== undefined &&
-      input.generation !== slackApprovalGeneration(checkpoint)
+      unnamedApproval ||
+      (input.generation !== undefined && input.generation !== slackApprovalGeneration(checkpoint))
     ) {
       throw new SlackRunApprovalError(
         'This approval card is out of date. Review the current request in AGI.',

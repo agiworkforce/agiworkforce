@@ -171,7 +171,7 @@ describe('the agent level only tightens the account level', () => {
 
 describe('a policy the turn already loaded', () => {
   it('is capped by the agent bound to the turn', () => {
-    const agentTurn = { config: { approvalPolicy: 'ask_every_time' as const } };
+    const agentTurn = { approvalPolicy: 'ask_every_time' as const };
 
     expect(
       withAgentToolApprovalLevel('autonomous', agentToolApprovalContext(agentTurn, 'attended')),
@@ -188,7 +188,7 @@ describe('a policy the turn already loaded', () => {
     expect(
       withAgentToolApprovalLevel(
         'autonomous',
-        agentToolApprovalContext({ config: {} }, 'unattended'),
+        agentToolApprovalContext({ approvalPolicy: null }, 'unattended'),
       ),
     ).toBe('auto_approve_read_only');
   });
