@@ -392,3 +392,24 @@ test('OpenRouter routes cache the way the endpoint they pin does', () => {
 test('Kimi bills its 5-minute cache write on the Messages route', () => {
   assert.equal(registry.routes['moonshot_anthropic/kimi-k3'].pricing.cacheWritePerMillion, 3);
 });
+
+test('a route publishes the storage and processing location only where its operator documents one', () => {
+  // Anthropic's data residency page: workspace geo, where data is stored at rest, is us only.
+  // Groq's data page: all customer data sits in US Google Cloud buckets, with no inference region.
+  // DeepInfra's privacy policy names the United States as the one place it processes and stores.
+  const routesOf = (provider) =>
+    Object.values(registry.routes).filter((route) => route.provider === provider);
+  for (const route of routesOf('anthropic')) assert.deepEqual(route.storageLocations, ['us']);
+  for (const route of routesOf('groq')) {
+    assert.deepEqual(route.storageLocations, ['us']);
+    assert.equal(route.processingLocations, null);
+  }
+  for (const route of routesOf('deepinfra')) {
+    assert.deepEqual(route.storageLocations, ['us']);
+    assert.deepEqual(route.processingLocations, ['us']);
+  }
+  // A provider that documents nothing stays unknown, which a restriction refuses.
+  for (const provider of ['openai', 'google', 'xai', 'workers_ai', 'together']) {
+    for (const route of routesOf(provider)) assert.equal(route.storageLocations, null, provider);
+  }
+});
