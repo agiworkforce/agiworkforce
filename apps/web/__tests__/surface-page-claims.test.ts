@@ -572,25 +572,35 @@ describe('a notify action lands on the form that takes the address', () => {
 });
 
 describe('surface pages take their status label from the registry', () => {
-  it('reads SURFACE_STATUS in the hero and the closing section', () => {
-    for (const [file, surface] of [
-      ['app/vscode-extension/page.tsx', 'vscode'],
-      ['app/chrome-extension/page.tsx', 'chrome'],
-    ] as const) {
-      const page = collapsed(file);
-      expect(page, file).toContain(`· {SURFACE_STATUS.${surface}}</p>`);
-      expect(page, file).toContain(`eyebrow={SURFACE_STATUS.${surface}}`);
-      expect(page, file).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
-    }
+  it('reads VS Code status in the hero and the closing section', () => {
+    const vscode = collapsed('app/vscode-extension/page.tsx');
+    expect(vscode).toContain('· {SURFACE_STATUS.vscode}</p>');
+    expect(vscode).toContain('eyebrow={SURFACE_STATUS.vscode}');
+    expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
 
-  it('uses the Chrome Store install action in the hero and closing section', () => {
+  it('shows a visible Chrome heading with one registry-owned install action', () => {
     const chrome = collapsed('app/chrome-extension/page.tsx');
     expect(chrome).toContain("const chromeCta = surfaceCta('chrome');");
-    expect(chrome).toContain('href={chromeCta.href}');
-    expect(chrome).toContain('{chromeCta.label}');
-    expect(chrome).toMatch(/ctas=\{\[ chromeCta,/u);
-    expect(chrome).not.toContain('NOTIFY_CTA');
+    expect(chrome).toMatch(
+      /<h1 id="agi-fl-chrome-hero-title" className="agi-fl-h1"> \{PRODUCT_COPYRIGHT_NAME\} for Chrome <\/h1>/u,
+    );
+    expect(chrome.match(/href=\{chromeCta\.href\}/gu)).toHaveLength(1);
+    expect(chrome).toMatch(
+      /<Link href=\{chromeCta\.href\} className="agi-fl-cta agi-fl-cta--primary"> \{chromeCta\.label\}/u,
+    );
+    expect(chrome).not.toMatch(/See Desktop|Get Started|NOTIFY_CTA|Coming soon/u);
+  });
+
+  it('leads with an install, open and pin sequence when Chrome is available', () => {
+    const chrome = collapsed('app/chrome-extension/page.tsx');
+    expect(chrome).toContain("{isReleased('chrome') && (");
+    expect(chrome).toMatch(
+      /const INSTALL_STEPS = \[[^\]]*Install the extension[^\]]*Open the side panel[^\]]*Pin it for later/u,
+    );
+    const install = chrome.indexOf('aria-labelledby="agi-fl-chrome-install-title"');
+    expect(install).toBeGreaterThan(0);
+    expect(install).toBeLessThan(chrome.indexOf('aria-labelledby="agi-fl-chrome-arch-title"'));
   });
 
   it('heads no closing section with the launch-date label beside a registry status', () => {

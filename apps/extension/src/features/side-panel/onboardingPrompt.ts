@@ -44,7 +44,7 @@ export function mountOnboardingPrompt(
     class: 'sp-composer-notice',
     role: 'note',
   });
-  const text = el('span', {});
+  const text = el('span', { 'aria-live': 'polite' });
   const action = el('button', { class: 'sp-composer-notice-action', type: 'button' });
   const dismiss = el(
     'button',
@@ -63,25 +63,30 @@ export function mountOnboardingPrompt(
     else if (kind === 'tour') dependencies.finishTour?.();
     close();
   });
-  let tourStep = 0;
-  const showTourStep = async (): Promise<void> => {
-    action.textContent = tourStep === 0 ? t('obTourNext') : t('obTourFinish');
-    if (tourStep === 0) {
-      text.textContent = t('obTourTabsText');
-      return;
+  let tourStep: 'intro' | 'reading-shortcuts' | 'shortcuts' = 'intro';
+  const showTourShortcuts = async (): Promise<void> => {
+    tourStep = 'reading-shortcuts';
+    action.setAttribute('aria-disabled', 'true');
+    const keys = await dependencies.shortcuts?.().catch(() => undefined);
+    if (keys?.open && keys.capture) {
+      text.textContent = t('obTourShortcutsText', [keys.open, keys.capture]);
+    } else if (keys?.open) {
+      text.textContent = t('obTourOpenShortcut', [keys.open]);
+    } else if (keys?.capture) {
+      text.textContent = t('obTourCaptureShortcut', [keys.capture]);
+    } else {
+      text.textContent = t('obTourShortcutsUnset');
     }
-    const keys = await (dependencies.shortcuts?.() ?? Promise.resolve({ open: '', capture: '' }));
-    text.textContent =
-      keys.open && keys.capture
-        ? t('obTourShortcutsText', [keys.open, keys.capture])
-        : t('obTourShortcutsUnset');
+    tourStep = 'shortcuts';
+    action.textContent = t('obTourFinish');
+    action.removeAttribute('aria-disabled');
   };
   action.addEventListener('click', () => {
     const kind = element.dataset['kind'];
     if (kind === 'tour') {
-      if (tourStep === 0) {
-        tourStep = 1;
-        void showTourStep();
+      if (tourStep === 'reading-shortcuts') return;
+      if (tourStep === 'intro') {
+        void showTourShortcuts();
         return;
       }
       dependencies.finishTour?.();
@@ -90,7 +95,7 @@ export function mountOnboardingPrompt(
     close();
   });
   element.addEventListener('keydown', (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || dismiss.hidden) return;
     event.preventDefault();
     dismiss.click();
   });
@@ -102,9 +107,10 @@ export function mountOnboardingPrompt(
       if (!kind) return null;
       element.dataset['kind'] = kind;
       if (kind === 'tour') {
-        dismiss.hidden = true;
+        dismiss.textContent = t('obTourSkip');
         element.setAttribute('aria-label', t('obTourLabel'));
-        void showTourStep();
+        text.textContent = t('obTourTabsText');
+        action.textContent = t('obTourNext');
       } else if (kind === 'review') {
         text.textContent = t('obReviewText');
         action.textContent = t('obReviewAction');

@@ -330,7 +330,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-foreground">Key Name</FormLabel>
-                          <FormControl>
+                          <FormControl hasDescription>
                             <Input
                               {...field}
                               placeholder="e.g., Production API"
@@ -349,38 +349,44 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                       name="scopes"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-foreground">Scopes</FormLabel>
-                          <FormDescription className="text-xs">
-                            Choose only the public API capabilities this key needs.
-                          </FormDescription>
-                          <div className="space-y-3 rounded-md border border-border p-3">
-                            {API_KEY_SCOPE_OPTIONS.map((option) => (
-                              <label
-                                key={option.value}
-                                className="flex cursor-pointer items-start gap-3"
-                              >
-                                <Checkbox
-                                  checked={field.value.includes(option.value)}
-                                  onCheckedChange={(checked) => {
-                                    field.onChange(
-                                      checked === true
-                                        ? [...field.value, option.value]
-                                        : field.value.filter((scope) => scope !== option.value),
-                                    );
-                                  }}
-                                />
-                                <span>
-                                  <span className="block text-sm font-medium text-foreground">
-                                    {option.label}
-                                  </span>
-                                  <span className="block text-xs text-muted-foreground">
-                                    {option.description}
-                                  </span>
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                          <FormMessage />
+                          <FormControl hasDescription>
+                            <fieldset className="min-w-0 space-y-2">
+                              <legend className="text-sm font-medium text-foreground">
+                                Scopes
+                              </legend>
+                              <FormDescription className="text-xs">
+                                Choose only the public API capabilities this key needs.
+                              </FormDescription>
+                              <div className="space-y-3 rounded-md border border-border p-3">
+                                {API_KEY_SCOPE_OPTIONS.map((option) => (
+                                  <label
+                                    key={option.value}
+                                    className="flex cursor-pointer items-start gap-3"
+                                  >
+                                    <Checkbox
+                                      checked={field.value.includes(option.value)}
+                                      onCheckedChange={(checked) => {
+                                        field.onChange(
+                                          checked === true
+                                            ? [...field.value, option.value]
+                                            : field.value.filter((scope) => scope !== option.value),
+                                        );
+                                      }}
+                                    />
+                                    <span>
+                                      <span className="block text-sm font-medium text-foreground">
+                                        {option.label}
+                                      </span>
+                                      <span className="block text-xs text-muted-foreground">
+                                        {option.description}
+                                      </span>
+                                    </span>
+                                  </label>
+                                ))}
+                              </div>
+                              <FormMessage role="alert" />
+                            </fieldset>
+                          </FormControl>
                         </FormItem>
                       )}
                     />
@@ -390,7 +396,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-foreground">Project</FormLabel>
-                          <FormControl>
+                          <FormControl hasDescription>
                             <select
                               value={field.value ?? ''}
                               onChange={(event) => field.onChange(event.target.value || null)}
@@ -417,7 +423,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-foreground">Expires</FormLabel>
-                          <FormControl>
+                          <FormControl hasDescription>
                             <select
                               value={field.value ?? 'never'}
                               onChange={(event) => field.onChange(event.target.value)}

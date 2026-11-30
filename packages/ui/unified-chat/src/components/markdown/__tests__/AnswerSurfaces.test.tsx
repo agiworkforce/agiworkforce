@@ -80,6 +80,21 @@ describe('answer surfaces', () => {
     expect(screen.getByText('$250')).toBeTruthy();
   });
 
+  it('keeps fractional amounts and announces the same formatted value as the readout', () => {
+    render(
+      <MarkdownContent
+        content={fence('slider', 'label: Adjustment\nmin: -0.5\nmax: 1.5\nvalue: 0.25\nprefix: $')}
+      />,
+    );
+
+    const slider = screen.getByRole('slider', { name: 'Adjustment' });
+    expect(slider.getAttribute('step')).toBe('0.01');
+    expect(slider.getAttribute('aria-valuetext')).toBe('$0.25');
+    fireEvent.change(slider, { target: { value: '0.26' } });
+    expect(slider.getAttribute('aria-valuetext')).toBe('$0.26');
+    expect(screen.getByText('$0.26')).toBeTruthy();
+  });
+
   it('updates a checkbox summary and keeps checklist labels spaced', () => {
     render(
       <MarkdownContent

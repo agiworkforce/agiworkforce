@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Upload, FileText, HardDrive, X, ExternalLink, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
@@ -9,7 +9,7 @@ import {
   connectorsReleased,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
-import { useDialogKeyboard } from '@agiworkforce/ui';
+import { Dialog, DialogContent, DialogTitle } from '@agiworkforce/ui';
 
 interface Props {
   open: boolean;
@@ -33,8 +33,9 @@ export function AddSourcesModal({
   const router = useRouter();
   const driveReleased = connectorsReleased();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const textActionRef = useRef<HTMLButtonElement>(null);
   const textInputRef = useRef<HTMLTextAreaElement>(null);
+  const restoreTextActionFocus = useRef(false);
 
   const [view, setView] = useState<'main' | 'text-input'>('main');
   const [textTitle, setTextTitle] = useState('');
@@ -43,15 +44,9 @@ export function AddSourcesModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const dismissOrBack = useCallback(() => {
-    if (view === 'text-input') setView('main');
-    else onClose();
-  }, [onClose, view]);
-
-  useDialogKeyboard({ open, onClose: dismissOrBack, panelRef: dialogRef });
-
   useEffect(() => {
     if (open) {
+      restoreTextActionFocus.current = false;
       setView('main');
       setTextTitle('');
       setTextContent('');
@@ -62,21 +57,18 @@ export function AddSourcesModal({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (view === 'text-input' && textInputRef.current) {
-      textInputRef.current.focus();
+    if (view === 'text-input') {
+      textInputRef.current?.focus();
+    } else if (restoreTextActionFocus.current) {
+      restoreTextActionFocus.current = false;
+      textActionRef.current?.focus();
     }
   }, [view]);
 
-  if (!open) return null;
+  function backToSources() {
+    restoreTextActionFocus.current = true;
+    setView('main');
+  }
 
   async function submitFile(file: File) {
     setIsSubmitting(true);
@@ -144,35 +136,27 @@ export function AddSourcesModal({
   }
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Add sources"
-      data-testid="add-sources-modal"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 'var(--z-modal)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.6)',
-        padding: 'var(--space-4)',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        data-design="agi"
+        data-testid="add-sources-modal"
+        className="agi-modal-scope block gap-0 p-0 backdrop-blur-none"
+        aria-describedby={undefined}
+        disableAnimation
+        hideCloseButton
+        overlayProps={{ className: 'backdrop-blur-none', style: { background: 'rgba(0,0,0,0.6)' } }}
+        onEscapeKeyDown={(event) => {
+          if (view === 'text-input') {
+            event.preventDefault();
+            backToSources();
+          }
+        }}
         style={{
-          position: 'relative',
-          width: '100%',
+          width: 'calc(100% - 2 * var(--space-4))',
           maxWidth: 520,
           background: 'var(--agi-bg)',
           border: '1px solid var(--agi-rule-strong)',
           borderRadius: 'var(--corner-panel)',
-          overflow: 'hidden',
           boxShadow: '0 8px 40px rgba(0,0,0,0.32)',
         }}
       >
@@ -186,7 +170,7 @@ export function AddSourcesModal({
             borderBottom: '1px solid var(--agi-rule)',
           }}
         >
-          <h2
+          <DialogTitle
             style={{
               fontSize: 16,
               fontWeight: 600,
@@ -195,10 +179,11 @@ export function AddSourcesModal({
             }}
           >
             {view === 'text-input' ? 'Add text' : 'Add sources'}
-          </h2>
+          </DialogTitle>
           <button
             type="button"
             aria-label="Close"
+            className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             onClick={onClose}
             style={{
               width: 30,
@@ -271,13 +256,7 @@ export function AddSourcesModal({
               </div>
 
               {/* Source-type buttons row */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: 'var(--space-3)',
-                }}
-              >
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {/* Upload */}
                 <SourceButton
                   icon={<Upload style={{ width: 20, height: 20 }} aria-hidden="true" />}
@@ -289,6 +268,7 @@ export function AddSourcesModal({
 
                 {/* Text input */}
                 <SourceButton
+                  ref={textActionRef}
                   icon={<FileText style={{ width: 20, height: 20 }} aria-hidden="true" />}
                   label="Text input"
                   description="Paste or type text"
@@ -399,6 +379,7 @@ export function AddSourcesModal({
                 <input
                   id="add-sources-text-title"
                   type="text"
+                  className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   value={textTitle}
                   onChange={(e) => setTextTitle(e.target.value)}
                   placeholder="e.g. Project notes"
@@ -411,7 +392,6 @@ export function AddSourcesModal({
                     background: 'var(--agi-bg-2)',
                     color: 'var(--agi-ink)',
                     fontSize: 13,
-                    outline: 'none',
                     boxSizing: 'border-box',
                   }}
                 />
@@ -433,6 +413,7 @@ export function AddSourcesModal({
                 <textarea
                   id="add-sources-text-content"
                   ref={textInputRef}
+                  className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   value={textContent}
                   onChange={(e) => setTextContent(e.target.value)}
                   placeholder="Paste or type text to add as a source..."
@@ -447,7 +428,6 @@ export function AddSourcesModal({
                     fontSize: 13,
                     fontFamily: 'inherit',
                     resize: 'vertical',
-                    outline: 'none',
                     boxSizing: 'border-box',
                     lineHeight: 1.55,
                   }}
@@ -457,7 +437,7 @@ export function AddSourcesModal({
               <div style={{ display: 'flex', gap: 'var(--space-2)', justifyContent: 'flex-end' }}>
                 <button
                   type="button"
-                  onClick={() => setView('main')}
+                  onClick={backToSources}
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
                     borderRadius: 'var(--corner-pill)',
@@ -510,12 +490,13 @@ export function AddSourcesModal({
             </>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 interface SourceButtonProps {
+  ref?: React.Ref<HTMLButtonElement>;
   icon: React.ReactNode;
   label: string;
   description: string;
@@ -566,11 +547,20 @@ function ComingSoonSourceButton({ icon, label }: { icon: React.ReactNode; label:
   );
 }
 
-function SourceButton({ icon, label, description, badge, onClick, disabled }: SourceButtonProps) {
+function SourceButton({
+  ref,
+  icon,
+  label,
+  description,
+  badge,
+  onClick,
+  disabled,
+}: SourceButtonProps) {
   const [hovered, setHovered] = useState(false);
 
   return (
     <button
+      ref={ref}
       type="button"
       disabled={disabled}
       onClick={onClick}

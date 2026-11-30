@@ -68,7 +68,7 @@ export const TwoFactorPanel: React.FC<TwoFactorPanelProps> = ({
                   value={field.value.toString()}
                   onValueChange={(value) => field.onChange(parseInt(value))}
                 >
-                  <FormControl>
+                  <FormControl hasDescription>
                     <SelectTrigger className="border-border bg-background text-foreground">
                       <SelectValue />
                     </SelectTrigger>
@@ -182,8 +182,8 @@ export function PasswordPanel({
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-sm text-muted-foreground">New Password</FormLabel>
-                <FormControl>
-                  <div className="relative">
+                <div className="relative">
+                  <FormControl hasDescription>
                     <Input
                       {...field}
                       disabled={isChangePasswordPending || blocked}
@@ -192,22 +192,18 @@ export function PasswordPanel({
                       className="border-border bg-background pe-10 text-foreground"
                       placeholder="Enter new password"
                     />
-                    <button
-                      type="button"
-                      disabled={isChangePasswordPending || blocked}
-                      onClick={onToggleShowNewPassword}
-                      aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                      aria-pressed={showNewPassword}
-                      className="absolute end-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:end-0 pointer-coarse:h-11 pointer-coarse:w-11"
-                    >
-                      {showNewPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <button
+                    type="button"
+                    disabled={isChangePasswordPending || blocked}
+                    onClick={onToggleShowNewPassword}
+                    aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                    aria-pressed={showNewPassword}
+                    className="absolute end-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:end-0 pointer-coarse:h-11 pointer-coarse:w-11"
+                  >
+                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 <FormDescription className="text-xs">
                   Min 8 characters with uppercase, lowercase, number, and special character
                 </FormDescription>
@@ -222,8 +218,8 @@ export function PasswordPanel({
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-sm text-muted-foreground">Confirm Password</FormLabel>
-                <FormControl>
-                  <div className="relative">
+                <div className="relative">
+                  <FormControl>
                     <Input
                       {...field}
                       disabled={isChangePasswordPending || blocked}
@@ -232,24 +228,24 @@ export function PasswordPanel({
                       className="border-border bg-background pe-10 text-foreground"
                       placeholder="Confirm new password"
                     />
-                    <button
-                      type="button"
-                      disabled={isChangePasswordPending || blocked}
-                      onClick={onToggleShowConfirmPassword}
-                      aria-label={
-                        showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'
-                      }
-                      aria-pressed={showConfirmPassword}
-                      className="absolute end-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:end-0 pointer-coarse:h-11 pointer-coarse:w-11"
-                    >
-                      {showConfirmPassword ? (
-                        <EyeOff className="h-4 w-4" />
-                      ) : (
-                        <Eye className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <button
+                    type="button"
+                    disabled={isChangePasswordPending || blocked}
+                    onClick={onToggleShowConfirmPassword}
+                    aria-label={
+                      showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'
+                    }
+                    aria-pressed={showConfirmPassword}
+                    className="absolute end-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground pointer-coarse:end-0 pointer-coarse:h-11 pointer-coarse:w-11"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
                 <FormMessage />
               </FormItem>
             )}

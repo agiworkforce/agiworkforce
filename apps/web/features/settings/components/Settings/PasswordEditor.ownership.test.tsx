@@ -180,6 +180,17 @@ afterEach(() => {
 });
 
 describe('password editor admission and lifetime', () => {
+  it('associates labels and help with the password inputs', async () => {
+    mount();
+
+    expect(await screen.findByLabelText('New Password')).toHaveAccessibleDescription(
+      'Min 8 characters with uppercase, lowercase, number, and special character',
+    );
+    const confirm = screen.getByLabelText('Confirm Password');
+    expect(confirm).toHaveAttribute('type', 'password');
+    expect(confirm).not.toHaveAttribute('aria-describedby');
+  });
+
   it('admits one submission before deferred validation even under StrictMode and synchronous native subscription', async () => {
     render(
       <StrictMode>

@@ -650,6 +650,7 @@ function RadioCard({ spec }: { spec: NonNullable<ReturnType<typeof parseRadio>> 
 
 function SliderCard({ spec }: { spec: NonNullable<ReturnType<typeof parseSlider>> }) {
   const [value, setValue] = useState(spec.value);
+  const shown = `${spec.prefix}${value}`;
   const id = useId();
   return (
     <section className={PANEL_CLASS} data-answer-surface="slider" aria-label={spec.label}>
@@ -658,8 +659,7 @@ function SliderCard({ spec }: { spec: NonNullable<ReturnType<typeof parseSlider>
           {spec.label}
         </label>
         <span className="text-lg font-medium" data-slider-value="">
-          {spec.prefix}
-          {value}
+          {shown}
         </span>
       </div>
       <input
@@ -668,7 +668,9 @@ function SliderCard({ spec }: { spec: NonNullable<ReturnType<typeof parseSlider>
         type="range"
         min={spec.min}
         max={spec.max}
+        step={spec.step}
         value={value}
+        aria-valuetext={shown}
         onChange={(event) => setValue(Number(event.target.value))}
       />
     </section>

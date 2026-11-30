@@ -135,6 +135,74 @@ describe('side panel tour', () => {
     expect(prompt.element.classList.contains('visible')).toBe(false);
   });
 
+  it('lets users skip the optional tour with its visible control or Escape', async () => {
+    for (const withEscape of [false, true]) {
+      chromeWith({});
+      const finishTour = vi.fn();
+      const prompt = mountOnboardingPrompt(document.createElement('div'), {
+        kind: async () => 'tour',
+        openWelcome: vi.fn(),
+        dismissPin: vi.fn(),
+        finishTour,
+      });
+      await prompt.shown;
+      const [action, skip] = prompt.element.querySelectorAll('button');
+      expect(skip!.hidden).toBe(false);
+      expect(skip!.textContent).toBe('obTourSkip');
+      if (withEscape) {
+        action!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      } else {
+        skip!.click();
+      }
+      expect(finishTour).toHaveBeenCalledOnce();
+      expect(prompt.element.classList.contains('visible')).toBe(false);
+    }
+  });
+
+  it.each([
+    [{ open: 'Alt+K', capture: '' }, 'obTourOpenShortcut'],
+    [{ open: '', capture: 'Alt+Y' }, 'obTourCaptureShortcut'],
+    [{ open: '', capture: '' }, 'obTourShortcutsUnset'],
+  ])('accurately shows the available shortcuts %#', async (keys, expectedCopy) => {
+    chromeWith({});
+    const prompt = mountOnboardingPrompt(document.createElement('div'), {
+      kind: async () => 'tour',
+      openWelcome: vi.fn(),
+      dismissPin: vi.fn(),
+      shortcuts: async () => keys,
+    });
+    await prompt.shown;
+    prompt.element.querySelector('button')!.click();
+    await flush();
+    expect(prompt.element.querySelector('span')!.textContent).toBe(expectedCopy);
+  });
+
+  it('keeps the next action from finishing until the keyboard instructions arrive', async () => {
+    chromeWith({});
+    const finishTour = vi.fn();
+    let answerShortcuts!: (shortcuts: { open: string; capture: string }) => void;
+    const prompt = mountOnboardingPrompt(document.createElement('div'), {
+      kind: async () => 'tour',
+      openWelcome: vi.fn(),
+      dismissPin: vi.fn(),
+      finishTour,
+      shortcuts: () =>
+        new Promise((resolve) => {
+          answerShortcuts = resolve;
+        }),
+    });
+    await prompt.shown;
+    const action = prompt.element.querySelector('button')!;
+    action.click();
+    expect(action.getAttribute('aria-disabled')).toBe('true');
+    action.click();
+    expect(finishTour).not.toHaveBeenCalled();
+    answerShortcuts({ open: 'Alt+K', capture: '' });
+    await flush();
+    expect(action.getAttribute('aria-disabled')).toBeNull();
+    expect(action.textContent).toBe('obTourFinish');
+  });
+
   it('reads the real shortcuts from Chrome and tolerates their absence', async () => {
     vi.stubGlobal('chrome', {
       commands: {
@@ -176,6 +244,8 @@ describe('slim onboarding prompt', () => {
     expect(prompt.element.classList.contains('visible')).toBe(true);
     const [action, dismiss] = prompt.element.querySelectorAll('button');
     expect(dismiss!.hidden).toBe(true);
+    action!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(prompt.element.classList.contains('visible')).toBe(true);
     action!.click();
     expect(openWelcome).toHaveBeenCalledOnce();
     expect(prompt.element.classList.contains('visible')).toBe(false);
@@ -218,7 +288,8 @@ describe('welcome page', () => {
       signIn: vi.fn(async () => undefined),
       isPinned: async () => false,
       openSidePanel: vi.fn(async () => undefined),
-      openSettings: vi.fn(),
+      openSettings: vi.fn(async () => undefined),
+      copyText: vi.fn(async () => undefined),
       acknowledge: vi.fn(),
       ...overrides,
     };
@@ -270,6 +341,78 @@ describe('welcome page', () => {
     expect(page.element.querySelector<HTMLAnchorElement>('.wl-warning a')!.href).toMatch(
       /\/security$/,
     );
+  });
+
+  it('keeps opening the side panel primary while signed out', async () => {
+    const page = buildWelcomePage(deps());
+    await page.loaded;
+    expect(page.element.querySelector('.wl-action-primary')?.id).toBe('wl-open');
+    expect(page.element.querySelector<HTMLImageElement>('.wl-bar img')?.alt).toBe('');
+  });
+
+  it('copies the example on request and reports it', async () => {
+    const copyText = vi.fn(async () => undefined);
+    const page = buildWelcomePage(deps({ copyText }));
+    await page.loaded;
+    const copy = page.element.querySelector<HTMLButtonElement>('.wl-copy')!;
+    expect(copyText).not.toHaveBeenCalled();
+    copy.click();
+    await flush();
+    expect(copyText).toHaveBeenCalledWith('welcomeExamplePrompt');
+    expect(page.element.querySelector('.wl-example [role=status]')?.textContent).toBe(
+      'welcomeCopied',
+    );
+  });
+
+  it('reports a Settings failure and allows retrying it', async () => {
+    const openSettings = vi.fn(async () => {
+      throw new Error('could not open');
+    });
+    const page = buildWelcomePage(deps({ openSettings }));
+    await page.loaded;
+    const settings = page.element.querySelector<HTMLButtonElement>('.wl-settings')!;
+    settings.click();
+    expect(settings.disabled).toBe(true);
+    await flush();
+    expect(settings.disabled).toBe(false);
+    expect(page.element.querySelector('.wl-settings-status')?.textContent).toBe(
+      'welcomeSettingsFailed',
+    );
+    settings.click();
+    expect(openSettings).toHaveBeenCalledTimes(2);
+    await flush();
+  });
+
+  it('updates pin instructions before sign-in resolves and ignores stale reads', async () => {
+    let settleFirstRead!: (signedIn: boolean) => void;
+    let settleSecondRead!: (signedIn: boolean) => void;
+    const firstRead = new Promise<boolean>((resolveAuth) => {
+      settleFirstRead = resolveAuth;
+    });
+    const secondRead = new Promise<boolean>((resolveAuth) => {
+      settleSecondRead = resolveAuth;
+    });
+    const isSignedIn = vi.fn().mockReturnValueOnce(firstRead).mockReturnValue(secondRead);
+    const page = buildWelcomePage(deps({ isSignedIn, isPinned: async () => true }));
+    await flush();
+    expect(page.element.querySelector<HTMLElement>('.wl-pin-status')!.hidden).toBe(false);
+
+    window.dispatchEvent(new Event('focus'));
+    settleSecondRead(false);
+    await flush();
+    settleFirstRead(true);
+    await page.loaded;
+    expect(page.element.querySelector<HTMLButtonElement>('#wl-login')!.hidden).toBe(false);
+  });
+
+  it('keeps feedback when sign-in opens and the person returns still signed out', async () => {
+    const page = buildWelcomePage(deps());
+    await page.loaded;
+    page.element.querySelector<HTMLButtonElement>('#wl-login')!.click();
+    await flush();
+    window.dispatchEvent(new Event('focus'));
+    await flush();
+    expect(page.element.textContent).toContain('welcomeSignInOpened');
   });
 });
 

@@ -31,8 +31,8 @@ function runFor(job: string, step: string): string {
 }
 
 /**
- * A spec belongs here only when its size, not its result, keeps it off the
- * push gate. Each entry says how large it is.
+ * A spec belongs here only when its size or need for the observed production
+ * image puts it outside the push gate.
  */
 const ON_DEMAND_MATRIX = [
   // Every public route x 8 widths x 2 themes, about 3,200 cases.
@@ -40,6 +40,8 @@ const ON_DEMAND_MATRIX = [
   // Three footer callers x 8 widths x 2 themes with native strip capture: 48
   // cases at about 42 seconds each, more than the push step's whole budget.
   'public-footer-measured.spec.ts',
+  // 12 first views captured against the same observed image as the public matrix.
+  'public-frontend-baseline.spec.ts',
   // Cold image, process, database and V8 observations are produced once for all widths.
   'public-runtime-proof.spec.ts',
 ];
@@ -140,7 +142,7 @@ describe('web CI runs every browser spec that does not need an account', () => {
  * matrix signed-out, and keeps a workflow that actually runs it.
  */
 describe('the on-demand matrix is a named exception, not a place to park specs', () => {
-  it('holds exactly the specs listed as too large for a push', () => {
+  it('holds exactly the specs assigned to the on-demand matrix', () => {
     expect(specs(matrixDir)).toEqual([...ON_DEMAND_MATRIX].sort());
   });
 
