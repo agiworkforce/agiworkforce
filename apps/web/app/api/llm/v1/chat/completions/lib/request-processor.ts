@@ -87,7 +87,12 @@ import {
   type FreeModelPromotion,
 } from '@/lib/server/free-model-promotion';
 import { demoteLowConfidencePremiumSelection } from './route-selection';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from './tool-approval-policy';
+import {
+  agentToolApprovalContext,
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  type ToolApprovalAttendance,
+} from './tool-approval-policy';
 import {
   loadConnectorToolPermissions,
   readLockdown,
@@ -4093,6 +4098,12 @@ export interface ProcessRequestOptions {
   scopedDbPromise?: Promise<UserScopedDb>;
   turnToolProhibition?: TurnToolProhibition | null;
   resumedCheckpoint?: { guidance?: string };
+  /**
+   * Whether a person is in the chat. Every caller today is attended; an
+   * unattended caller says so, and an agent with no level of its own then asks
+   * before changes whatever the account allows.
+   */
+  attendance?: ToolApprovalAttendance;
 }
 
 /**
@@ -6370,7 +6381,13 @@ async function processAdmittedRequest(
       ? await timePhase(CHAT_TURN_PHASE.toolPermissions, async () => {
           const { db } = await scopedDbPromise;
           return Promise.all([
-            loadToolApprovalPolicy(db, userId),
+            // The effective level: the strictest of the agent's, the account's
+            // and the workspace's, so an agent can tighten the native choice.
+            loadToolApprovalPolicy(
+              db,
+              userId,
+              agentToolApprovalContext(ownership.agentTurn, options.attendance ?? 'attended'),
+            ),
             readAccountLockdown().then((lockdown) => lockdown !== false),
           ]);
         })
