@@ -46,7 +46,13 @@ const EFFORT_HIGH = { role: 'system', content: [], output_config: { effort: 'hig
 const translateChatRequest = (req: ChatRequest) => translate(req, { firstPartyHost: true });
 
 function turn(messages: ProviderMessage[], overrides: Partial<ChatRequest> = {}): ChatRequest {
-  return { model: EFFORT_BY_MESSAGE_MODEL, messages, tools: [TOOL], ...overrides };
+  return {
+    model: EFFORT_BY_MESSAGE_MODEL,
+    messages,
+    tools: [TOOL],
+    promptCache: { repliesRecordEffort: true },
+    ...overrides,
+  };
 }
 
 function withoutMarkers(value: unknown): unknown {
@@ -224,6 +230,15 @@ describe('effort sent by message on a model whose registry row allows it', () =>
   it('keeps the top-level effort on a host that speaks the Messages dialect', () => {
     const translated = translate(
       turn([{ role: 'user', content: 'quick question' }], { effort: 'low' }),
+    );
+
+    expect(translated.output_config?.effort).toBe('low');
+    expect(translated.messages.map((message) => message.role)).toEqual(['user']);
+  });
+
+  it('keeps the top-level effort for a client that does not resend reply effort', () => {
+    const translated = translateChatRequest(
+      turn([{ role: 'user', content: 'quick question' }], { effort: 'low', promptCache: {} }),
     );
 
     expect(translated.output_config?.effort).toBe('low');

@@ -99,7 +99,7 @@ import {
   managedMemoryLocalTurnContext,
   resolveThinkingSendPolicy,
   resolveModelEffort,
-  isEffort,
+  replayedReplyEffort,
   WEB_SEARCH_CITATION_DELTA_KEY,
   WEB_SEARCH_CITATION_KIND,
   AGI_WORK_MODE,
@@ -987,14 +987,8 @@ type ApiMessage = {
   effort?: Effort;
 };
 
-/**
- * A reply's own effort travels back with it: a provider that changes effort by
- * message rebuilds the earlier changes from these at the same places every
- * turn, so a change of effort never rewrites the cached history.
- */
 function replyEffort(message: Message): Pick<ApiMessage, 'effort'> {
-  const applied = message.metadata?.appliedEffort;
-  return message.role === 'assistant' && isEffort(applied) ? { effort: applied } : {};
+  return replayedReplyEffort(message.role, message.metadata?.appliedEffort);
 }
 
 interface PendingApprovalCall {
@@ -5174,6 +5168,7 @@ export function useChatStream(
                   : undefined,
               client_timezone: getBrowserTimeZone(),
               use_prompt_cache: true,
+              replays_reply_effort: true,
             }),
             signal: abortController.signal,
           });
@@ -5554,6 +5549,7 @@ export function useChatStream(
               thinking_mode: thinkingPolicy.thinkingEnabled,
               effort: thinkingPolicy.effort,
               use_prompt_cache: true,
+              replays_reply_effort: true,
               ...turnPrivacyRequestFields(
                 {
                   disabledConnectorIds: store.getDisabledConnectorIds(conversationId),

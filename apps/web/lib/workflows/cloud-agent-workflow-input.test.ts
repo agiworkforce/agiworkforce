@@ -618,6 +618,7 @@ describe('cloud agent workflow input', () => {
       reuse: 'conversation',
       promptVersion: 'prompt-2026-09-01',
       recentSessions: { personal: 3, shared: 1 },
+      repliesRecordEffort: true,
     };
     processed.llmRequest.usePromptCache = false;
     processed.llmRequest.promptCacheScope = promptCacheScope;

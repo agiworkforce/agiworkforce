@@ -60,6 +60,7 @@ function wire(messages: Processed['llmRequest']['messages'], effort: string) {
       max_tokens: 1024,
       effort,
       tools: TOOLS,
+      promptCacheScope: { userId: 'u1', repliesRecordEffort: true },
     },
   } as Processed;
   const body = translateChatRequest(buildAnthropicChatRequest(processed), {
@@ -94,6 +95,13 @@ describe('a reply carries its effort back, so a change of effort keeps the cache
       ],
     });
     expect(parsed.messages[1]).toMatchObject({ effort: 'low' });
+    expect(
+      ChatCompletionRequestSchema.parse({
+        model: EFFORT_BY_MESSAGE_MODEL,
+        messages: [{ role: 'user', content: 'hi' }],
+        replays_reply_effort: true,
+      }).replays_reply_effort,
+    ).toBe(true);
     expect(() =>
       ChatCompletionRequestSchema.parse({
         model: EFFORT_BY_MESSAGE_MODEL,

@@ -921,6 +921,8 @@ export const ChatCompletionRequestSchema = z
     effort: z.string().optional(),
     speed: z.enum(['standard', 'fast']).optional(),
     use_prompt_cache: z.boolean().optional(),
+    // The client resends each reply's applied effort on its assistant messages.
+    replays_reply_effort: z.literal(true).optional(),
     client_timezone: z
       .string()
       .trim()
@@ -7826,6 +7828,9 @@ async function processAdmittedRequest(
       userId,
     }),
   };
+  if (llmRequest.promptCacheScope && chatRequest.replays_reply_effort) {
+    llmRequest.promptCacheScope = { ...llmRequest.promptCacheScope, repliesRecordEffort: true };
+  }
   const cacheDialect = promptCacheLifetimeDialect(chatRequest.model);
   if (llmRequest.usePromptCache && llmRequest.promptCacheScope && cacheDialect) {
     const recentSessions = await readPromptCacheReuse({

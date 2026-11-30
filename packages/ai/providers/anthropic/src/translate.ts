@@ -506,6 +506,7 @@ export function translateChatRequest(
     options.firstPartyHost === true &&
     metadata?.cachePolicy?.effortUpdates === true &&
     thinksOnThisTurn(thinking, reasoning) &&
+    req.promptCache?.repliesRecordEffort === true &&
     everyReplyRecordsEffort(req.messages) &&
     anthropicPromptCachePlan(req, options).cacheable &&
     req.promptCache?.reuse !== 'single_use';
