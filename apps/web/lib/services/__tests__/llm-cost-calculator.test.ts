@@ -457,7 +457,8 @@ describe('LLMCostCalculator, cache-write billing', () => {
       },
       PRICED_ON,
     );
-    expect(cents).toBe(208);
+    // Exactly $2.07. 208 was the float noise in 2.0700000000000003 rounded up.
+    expect(cents).toBe(207);
   });
 
   it('adds nothing for a cache write when the model declares no write price', () => {
