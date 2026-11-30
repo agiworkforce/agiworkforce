@@ -44,6 +44,10 @@
       "serves": "platform_only",
       "reason": "The kill switch register."
     },
+    "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts": {
+      "serves": "platform_only",
+      "reason": "The inference restrictions no deploy rollback can reopen, and their audited imposition and lift."
+    },
     "apps/web/app/api/admin/feature-flags/route.ts": {
       "serves": "platform_only",
       "reason": "The flag register."

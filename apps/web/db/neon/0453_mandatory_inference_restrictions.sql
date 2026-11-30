@@ -34,7 +34,7 @@ begin;
 create sequence public.mandatory_inference_restriction_revision as bigint;
 
 create table public.mandatory_inference_restrictions (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   subject_kind text not null check (
     subject_kind in ('route', 'model', 'developer', 'operator', 'gateway')
   ),

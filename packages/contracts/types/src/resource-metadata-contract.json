@@ -202,6 +202,10 @@
     "managed_usage_plan_breaker_alerts": {
       "createdAt": "crossed_at"
     },
+    "mandatory_inference_restrictions": {
+      "createdAt": "imposed_at",
+      "updatedAt": "lifted_at"
+    },
     "mcp_discovery_cache": {
       "createdAt": "updated_at"
     },
