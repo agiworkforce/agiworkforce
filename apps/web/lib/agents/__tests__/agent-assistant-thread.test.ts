@@ -152,8 +152,6 @@ describe('createAssistant', () => {
     template_id: PERSONAL_ASSISTANT_TEMPLATE_ID,
     name: PERSONAL_ASSISTANT_ENTRY.name,
   });
-  const existing: Handler = (sql) =>
-    sql.includes("a.kind = 'assistant'") ? [assistant] : undefined;
   const inserted: Handler = (sql) =>
     sql.includes('insert into public.user_agents') ? [{ id: AGENT_ID }] : undefined;
 
