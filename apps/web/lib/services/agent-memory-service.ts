@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { AGENT_MEMORY_MAX_PAGE_SIZE } from '@agiworkforce/cloud-contracts';
+
 import {
   DELETED_MEMORY_ASSIGNMENTS,
   activeMemoryPredicate,
@@ -13,8 +15,6 @@ import {
  * changes only rows that carry that agent, so account memory and every other
  * agent's memory are out of reach of this module by construction.
  */
-
-export const AGENT_MEMORY_MAX_PAGE_SIZE = 100;
 
 export interface AgentMemoryEntry {
   id: string;
