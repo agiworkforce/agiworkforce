@@ -28,12 +28,11 @@ import { z } from 'zod';
 import { NOTEBOOK_TEMPLATE_ID, type CloudCodeRuntime } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
 import { hasServerProviderKey } from '@/lib/services/provider-adapter-service';
+import { e2bDomain } from './domain';
 import { E2B_API_KEY_ENV, e2bExecutionEnabled } from './gate';
 import { selectHarnessRunner } from './harnesses';
 
-const E2B_DOMAIN_ENV = 'E2B_DOMAIN';
 const E2B_API_URL_ENV = 'E2B_API_URL';
-const DEFAULT_E2B_DOMAIN = 'e2b.app';
 const CATALOGUE_TTL_MS = 5 * 60_000;
 const CATALOGUE_TIMEOUT_MS = 5_000;
 
@@ -309,8 +308,7 @@ export function knownHarnessCommandIds(): ReadonlySet<string> {
 function apiBaseUrl(): string {
   const explicit = process.env[E2B_API_URL_ENV]?.trim();
   if (explicit) return explicit.replace(/\/+$/, '');
-  const domain = process.env[E2B_DOMAIN_ENV]?.trim() || DEFAULT_E2B_DOMAIN;
-  return `https://api.${domain}`;
+  return `https://api.${e2bDomain()}`;
 }
 
 /**
