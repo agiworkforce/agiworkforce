@@ -160,6 +160,11 @@
       "file": "apps/web/lib/services/prompt-cache-reuse.ts",
       "migration": 451,
       "reason": "Reads provider_cost_events occurred_at and filters web_conversations by updated_at; it never touches provider_cost_events.updated_at. Apply 0451 before this code reaches production, per the single db:migrate apply for 0426 onward. It is listed because the guard matches the table name and the column name in one file."
+    },
+    {
+      "file": "apps/web/lib/feature-flags/mandatory-restrictions.ts",
+      "migration": 453,
+      "reason": "The mandatory restriction store reads and writes mandatory_inference_restrictions, and the inference policy refuses managed traffic when it cannot read the store. Apply 0453 before this code serves, per the single db:migrate apply for 0426 onward, or every cold instance refuses all managed inference until the table exists."
     }
   ]
 }
