@@ -503,7 +503,11 @@ describe('VoiceModeSurface live camera', () => {
 });
 
 describe('VoiceModeSurface call clock and agent status', () => {
-  const live = { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening };
+  const live = {
+    ...INITIAL_VOICE_SESSION_STATE,
+    status: VOICE_SESSION_STATUS.listening,
+    connected: true,
+  };
 
   it('shows the elapsed call time, labelled, once the call is connected', () => {
     controller.current = session({ state: live, callElapsedMs: 83_000 });
@@ -512,6 +516,16 @@ describe('VoiceModeSurface call clock and agent status', () => {
     const timer = screen.getByRole('timer');
     expect(timer.textContent).toBe('Call time 1:23');
     expect(timer).toHaveAccessibleName('Call time 1:23');
+  });
+
+  it('shows no clock when no call started, even once a typed turn leaves the view listening', () => {
+    controller.current = session({
+      state: { ...INITIAL_VOICE_SESSION_STATE, status: VOICE_SESSION_STATUS.listening },
+      callElapsedMs: 18_000,
+    });
+    renderSurface();
+
+    expect(screen.queryByTestId('voice-call-time')).toBeNull();
   });
 
   it('shows no clock while the call is still connecting', () => {

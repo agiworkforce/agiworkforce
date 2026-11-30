@@ -821,7 +821,7 @@ export function useVoiceSession({
   const { status, muted } = state;
   const active = isVoiceSessionActive(status);
   const callEnded = status === VOICE_SESSION_STATUS.exited;
-  const callRunning = voiceCallClockRunning(status, paused);
+  const callRunning = voiceCallClockRunning(status, paused, state.connected);
 
   const captureSession = useSessionSnapshot();
   const surface = useRef({});
@@ -854,7 +854,17 @@ export function useVoiceSession({
       if (!closing.identity.isCurrent()) session.dispose();
     }
     const owner = controller.owner;
-    if (owner && !destinationIsCurrent(owner)) exitVoiceSession();
+    if (owner && !destinationIsCurrent(owner)) {
+      // An attempt that never got a session (a refused microphone, say) holds
+      // no call to protect: when a typed turn gives the chat its address, the
+      // voice view follows it, and a retry starts on that chat (E2E-97).
+      if (owner.session === null && controller.starting === null && !reconnectState.active) {
+        controller.owner = null;
+        owner.authority.retire();
+      } else {
+        exitVoiceSession();
+      }
+    }
     if (!managed) useVoiceSessionStore.getState().setRejoinOffer(null);
   });
 
