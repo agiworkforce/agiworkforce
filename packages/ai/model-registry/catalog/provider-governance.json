@@ -107,7 +107,8 @@
         "source": "https://openrouter.ai/docs/guides/privacy/provider-logging",
         "verifiedOn": "2026-11-29",
         "note": "The zdr filter and the data_collection deny policy are per-request settings. The adapter sends them only for a workspace that requires zero data retention and for router models, not on every managed request, so a plain managed request narrows nothing."
-      }
+      },
+      "kind": "gateway"
     },
     "vercel_gateway": {
       "dataRetentionClass": "conditional",
@@ -130,7 +131,8 @@
         "source": "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr",
         "verifiedOn": "2026-09-06",
         "note": "Per-request zeroDataRetention is a Pro and Enterprise feature, and the adapter sends it only for a workspace that requires zero data retention, never on every managed request."
-      }
+      },
+      "kind": "gateway"
     },
     "cheaperinference": {
       "dataRetentionClass": "conditional",
@@ -152,6 +154,14 @@
         "source": "https://platform.cheaperinference.com/legal/privacy",
         "verifiedOn": "2026-10-22",
         "note": "The public catalog flags zero-data-retention hosts per model but the API has no request-level control that restricts routing to them."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["location", "retention", "terms", "funds"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.cheaperinference.com/legal/privacy",
+        "note": "Retains request content by default (policy effective 2026-11-17), names no primary upstream operator and documents no processing location; resale is barred unless permitted in writing; the account is out of funds. Held, not removed, until each upstream operator is named and a DPA is signed (program provider-terms, read 2026-11-29)."
       }
     },
     "cheaperinference_anthropic": {
@@ -177,6 +187,14 @@
         "source": "https://platform.cheaperinference.com/legal/privacy",
         "verifiedOn": "2026-10-22",
         "note": "The public catalog flags zero-data-retention hosts per model but the API has no request-level control that restricts routing to them."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["location", "retention", "terms", "funds"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.cheaperinference.com/legal/privacy",
+        "note": "Retains request content by default (policy effective 2026-11-17), names no primary upstream operator and documents no processing location; resale is barred unless permitted in writing; the account is out of funds. Held, not removed, until each upstream operator is named and a DPA is signed (program provider-terms, read 2026-11-29)."
       }
     },
     "xai": {
@@ -241,7 +259,14 @@
       "source": "https://www.alibabacloud.com/help/en/model-studio/privacy-notice",
       "verifiedOn": "2026-09-28",
       "note": "Training: the Model Studio privacy notice (Security certifications and privacy, last updated 2026-09-28) states \"Alibaba Cloud strictly protects your data privacy and will never use your data for model training.\", and the QwenCloud account FAQ (https://docs.qwencloud.com/resources/faq-account, read 2026-09-28) states \"We strictly protect data privacy and never use your data for model training.\" Retention stays unknown: the notice says \"Alibaba Cloud Model Studio stores data generated from model and application calls.\" with no period and no zero-retention option, and neither page names a processing region. Qwen is served through the Alibaba Cloud Model Studio (DashScope) account behind this provider id. Earlier reads failed at https://www.alibabacloud.com/help/en/model-studio/user-privacy-protection (404), https://www.alibabacloud.com/help/en/model-studio/data-security (404) and https://qwen.ai/privacy (client-rendered). Operator not classified for the legal exclusion list on 2026-11-29: Alibaba Cloud is a subsidiary of Alibaba Group, a Chinese company founded in Hangzhou (https://en.wikipedia.org/wiki/Alibaba_Cloud, read 2026-11-29), while OpenRouter lists the Alibaba host's headquarters as SG with datacenters in SG and CN (https://openrouter.ai/api/v1/providers, read 2026-11-29). Whether it is a covered operator under 28 CFR 202.211 is for counsel; setting operatorJurisdiction to CN here, and on the two alibaba/us-east-1 pins in model-routes.json, refuses it for every managed request. The request builder's excluded-transport list still keeps this endpoint out of managed traffic.",
-      "cacheTokenBillingClass": "unknown"
+      "cacheTokenBillingClass": "unknown",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["legal_pending"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.alibabacloud.com/help/en/legal/latest/alibaba-cloud-international-website-product-terms-of-service",
+        "note": "The contracting entity and parent of Alibaba Cloud Model Studio (international) are not named on the page read, and a Hong Kong region is in its zero-retention scope, which 28 CFR 202.208 counts as China. Held pending counsel, without guessing a country; this replaces the hardcoded web exclusion list that refused these routes until 2026-11-29."
+      }
     },
     "moonshot": {
       "dataRetentionClass": "unknown",
@@ -477,6 +502,14 @@
         "source": "https://platform.experientiallabs.ai/llms.txt",
         "verifiedOn": "2026-09-06",
         "note": "An organisation-level require-ZDR policy exists in the gateway's settings, but the adapter sends no per-request zero-data-retention control."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["training", "location", "retention"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.experientiallabs.ai/terms",
+        "note": "Free-plan content enters a Data Licensing Program that sells de-identified prompts and outputs for training (Terms s7.4); per-rung operators and retention are unread. Held, not removed, until a paid plan with require_zdr and a data-licensing opt-out is in place (program provider-terms, read 2026-11-29)."
       }
     },
     "experientiallabs_anthropic": {
@@ -502,7 +535,20 @@
         "source": "https://platform.experientiallabs.ai/llms.txt",
         "verifiedOn": "2026-09-06",
         "note": "An organisation-level require-ZDR policy exists in the gateway's settings, but the adapter sends no per-request zero-data-retention control."
+      },
+      "kind": "gateway",
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["training", "location", "retention"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.experientiallabs.ai/terms",
+        "note": "Free-plan content enters a Data Licensing Program that sells de-identified prompts and outputs for training (Terms s7.4); per-rung operators and retention are unread. Held, not removed, until a paid plan with require_zdr and a data-licensing opt-out is in place (program provider-terms, read 2026-11-29)."
       }
     }
+  },
+  "endpointOperators": {
+    "google-ai-studio": "google",
+    "vertex": "google",
+    "inference-net": "inference_net"
   }
 }

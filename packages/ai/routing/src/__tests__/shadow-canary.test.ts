@@ -362,7 +362,6 @@ describe('shadow mirroring under a workspace privacy constraint', () => {
           governance[registry.routes[id].provider] = { residencyRegions: [PINNED_REGION] };
         }
         registry.governance = governance;
-        registry.models[PROMOTED_MODEL_KEY].residencyRegions = [PINNED_REGION];
       },
     );
 

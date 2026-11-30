@@ -1220,13 +1220,8 @@ describe('getModelRegistryFacts version, replacement and region', () => {
   type RegistryEntry = {
     identity: { provider: string; family: string | null; version: string | null };
     lifecycle: { deprecated: boolean; replacedBy: string | null };
-    residencyRegions: string[] | null;
   };
   const entries = Object.entries(modelRegistry.models as unknown as Record<string, RegistryEntry>);
-  const governance = modelRegistry.governance as unknown as Record<
-    string,
-    { residencyRegions: string[] | null }
-  >;
 
   it('gives every family member a dotted version and no family-less model one', () => {
     const versioned = entries.filter(([, entry]) => entry.identity.version !== null);
@@ -1258,11 +1253,10 @@ describe('getModelRegistryFacts version, replacement and region', () => {
     }
   });
 
-  it("projects each model's residency regions from its serving provider's governance", () => {
-    for (const [modelId, entry] of entries) {
-      const expected = governance[entry.identity.provider]?.residencyRegions ?? null;
-      expect(getModelRegistryFacts(modelId)?.residencyRegions ?? null, modelId).toEqual(expected);
+  it('gives a model no location of its own, so no host inherits its developer API residency', () => {
+    for (const [modelId] of entries) {
+      expect(getModelRegistryFacts(modelId), modelId).not.toHaveProperty('residencyRegions');
     }
-    expect(entries.some(([, entry]) => Array.isArray(entry.residencyRegions))).toBe(true);
+    for (const [, entry] of entries) expect(entry).not.toHaveProperty('residencyRegions');
   });
 });

@@ -42,6 +42,22 @@ what follows; this section is the prose contract over them, and
 [`execution-plan-contract.md`](execution-plan-contract.md) holds the staged
 rollout.
 
+Every compiled route carries its dimensions separately: `developer` (who built
+the model), `operator` (who runs inference: the transport, or the single pinned
+downstream operator of a gateway route), `gateway` (null when direct),
+`downstream` (`pinned` with the operators a gateway route is held to, or
+`unconstrained`), `processingLocations` and `storageLocations` (null when
+unpublished). A transport is a gateway when `provider-governance.json` gives it
+`kind: gateway`; `endpointOperators` there maps a pinned endpoint slug to its
+operator id. Each route also carries `qualification` (`qualified`, `restricted`,
+`unreviewed` or `disabled`, with reason codes, review day and source), the
+strictest of its own record and every operator it can reach; managed admission
+requires `qualified` in TypeScript, Rust and `validateRouteSelection`, and BYOK
+is never held by it. `commercialStatus` means commercial terms only. The
+endpoints model vendors run from a country of concern are refused by their
+recorded `operatorJurisdiction` (the legal exclusion) or a qualification hold
+(`qwen`, `legal_pending`), not by a list in the web app.
+
 A canonical model (`models.curation.json`) has one developer, resolved from
 `catalog/developers.json`, and one or more serving routes compiled from
 `model-routes.json`, `harnesses.json` and `gateways.json`. The developer answers
@@ -136,8 +152,10 @@ Region is an admission input, not a ranking one. `region` is the residency
 region this deployment processes in, read from the catalog's own governance
 record for managed cloud, and a route whose transport publishes a region list
 without it is refused. A transport that publishes nothing is admitted: an
-unpublished region is an evidence gap rather than a known violation, and the
-caller that must be strict about that gap says so with `excludedRouteHosts`.
+unpublished region is an evidence gap rather than a known violation, and an
+account that pins a region is strict about that gap (`residencyRegion`). A
+model has no region of its own: a route is judged by its own transport, so an
+independently hosted model never inherits its developer's direct-API location.
 
 Canary membership is the request-id hash against the slot's `trafficFraction`
 unless a `routing.canary.<slot>` flag exists, in which case that flag's

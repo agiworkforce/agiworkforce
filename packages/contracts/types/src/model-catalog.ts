@@ -150,6 +150,18 @@ export interface RegistryRoute {
   isDefault: boolean;
   commercialStatus: RouteCommercialStatus;
   responseFormats?: readonly HarnessResponseFormat[];
+  /** Privacy, legal, security and operational standing, apart from commercial terms. */
+  qualification: {
+    status: 'qualified' | 'restricted' | 'unreviewed' | 'disabled';
+    reasons: readonly string[];
+  };
+  /** Who developed the model, who operates its inference and which gateway carries it. */
+  developer: string | null;
+  operator: string | null;
+  gateway: string | null;
+  downstream: { mode: 'pinned' | 'unconstrained'; operators: readonly string[] } | null;
+  processingLocations: readonly string[] | null;
+  storageLocations: readonly string[] | null;
 }
 
 export function getRegistryRoute(routeId: string): RegistryRoute | null {
@@ -1957,7 +1969,6 @@ export interface ModelRegistryFacts {
   releasedOn: string | null;
   stage: string | null;
   replacedBy: string | null;
-  residencyRegions: readonly string[] | null;
   capabilities: NormalizedModelCapabilities;
 }
 
@@ -1970,7 +1981,6 @@ interface RegistryModelRecord {
     aliases?: string[];
   };
   lifecycle: { releasedOn?: string | null; stage?: string | null; replacedBy?: string | null };
-  residencyRegions?: string[] | null;
 }
 
 export function getModelRegistryFacts(modelId: string): ModelRegistryFacts | null {
@@ -1991,7 +2001,6 @@ export function getModelRegistryFacts(modelId: string): ModelRegistryFacts | nul
     releasedOn: entry.lifecycle.releasedOn ?? null,
     stage: entry.lifecycle.stage ?? null,
     replacedBy: entry.lifecycle.replacedBy ?? null,
-    residencyRegions: entry.residencyRegions ? Object.freeze([...entry.residencyRegions]) : null,
     capabilities: capabilities ?? {},
   };
 }

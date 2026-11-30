@@ -204,6 +204,30 @@ function serveExperimentalFixtureRoute(): void {
 }
 
 describe('validateRouteSelection', () => {
+  it('refuses managed traffic on a route held on qualification, whatever its commercial status', () => {
+    const held = Object.entries(
+      modelRegistry.routes as unknown as Record<
+        string,
+        { modelKey: string; commercialStatus: string; qualification: { status: string } }
+      >,
+    ).filter(
+      ([, route]) =>
+        route.qualification.status !== 'qualified' &&
+        route.commercialStatus !== 'experimental_only',
+    );
+    expect(held.length).toBeGreaterThan(0);
+    for (const [routeId, route] of held) {
+      expect(
+        validateRouteSelection(routeId, {
+          modelId: route.modelKey,
+          trustMode: 'managed_cloud',
+          hasUserProviderKey: false,
+        }),
+        routeId,
+      ).toEqual({ ok: false, reason: 'not_qualified' });
+    }
+  });
+
   afterEach(() => {
     routeOverrides.clear();
   });

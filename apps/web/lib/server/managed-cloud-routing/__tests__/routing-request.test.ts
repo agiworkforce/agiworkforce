@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NON_US_VENDOR_TRANSPORTS } from '@agiworkforce/compliance';
-import { modelsPastDeprecationDate } from '@agiworkforce/routing';
+import { modelRegistry } from '@agiworkforce/model-registry';
+import { explainRouteAdmission, modelsPastDeprecationDate } from '@agiworkforce/routing';
 
 type ComplianceModule = typeof import('@agiworkforce/compliance');
 type GatewayRoutingModule = typeof import('@/lib/services/gateway-routing');
@@ -99,10 +100,12 @@ describe.each([
   ['a chat turn', () => chatTurnRequest({ region: 'us' })],
   ['a route preview', previewRequest],
 ])('the always-on rules on %s', (_kind, build) => {
-  it('refuses every non-US vendor transport', () => {
+  it('refuses every route on a vendor-own transport through the registry, not a second list', () => {
     const request = build();
-    for (const transport of NON_US_VENDOR_TRANSPORTS) {
-      expect(request.excludedRouteHosts?.has(transport)).toBe(true);
+    expect(request).not.toHaveProperty('excludedRouteHosts');
+    for (const [routeId, route] of Object.entries(modelRegistry.routes)) {
+      if (!(NON_US_VENDOR_TRANSPORTS as readonly string[]).includes(route.provider)) continue;
+      expect(explainRouteAdmission(routeId, request), routeId).not.toEqual([]);
     }
   });
 

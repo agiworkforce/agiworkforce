@@ -696,6 +696,9 @@ const CACHE_TOKEN_BILLING_CLASSES = new Set([
 const REASONING_TOKEN_BILLING_CLASSES = new Set(['included_in_output', 'additional_to_output']);
 const UNKNOWN_GOVERNANCE_VALUE = 'unknown';
 const GOVERNANCE_FIELDS = [
+  'kind',
+  'qualification',
+  'storageLocations',
   'dataRetentionClass',
   'zeroDataRetentionAvailability',
   'trainsOnInputs',
@@ -812,6 +815,80 @@ function validateOperatorJurisdiction(label, operator) {
   );
 }
 
+// Whether a transport runs inference itself or resells other operators' endpoints.
+const GOVERNANCE_KINDS = new Set(['operator', 'gateway']);
+const OPERATOR_KIND = 'operator';
+const GATEWAY_KIND = 'gateway';
+
+// Qualification is whether managed traffic may use an operator or a route on
+// privacy, legal, security and operational grounds. It is separate from
+// commercialStatus, which records commercial terms only. Order is restrictiveness.
+const QUALIFICATION_STATUSES = ['qualified', 'restricted', 'unreviewed', 'disabled'];
+const QUALIFICATION_REASONS = new Set([
+  'terms',
+  'retention',
+  'training',
+  'location',
+  'legal_pending',
+  'funds',
+  'security',
+  'quality',
+]);
+const QUALIFICATION_FIELDS = ['status', 'reasons', 'reviewedOn', 'source', 'note'];
+const QUALIFIED = 'qualified';
+const UNREVIEWED_QUALIFICATION = Object.freeze({
+  status: QUALIFIED,
+  reasons: [],
+  reviewedOn: null,
+  source: null,
+});
+const STORAGE_LOCATION_FIELDS = ['regions', 'source', 'verifiedOn', 'note'];
+
+function validateQualification(label, qualification) {
+  if (qualification === undefined) return undefined;
+  assert.equal(typeof qualification, 'object', `${label} qualification must be an object`);
+  const unsupported = Object.keys(qualification).filter(
+    (key) => !QUALIFICATION_FIELDS.includes(key),
+  );
+  assert.deepEqual(
+    unsupported,
+    [],
+    `${label} qualification has unsupported keys: ${unsupported.join(', ')}`,
+  );
+  assert.ok(
+    QUALIFICATION_STATUSES.includes(qualification.status),
+    `${label} qualification.status ${String(qualification.status)} is not a known status`,
+  );
+  assert.ok(
+    Array.isArray(qualification.reasons) &&
+      qualification.reasons.every((reason) => QUALIFICATION_REASONS.has(reason)),
+    `${label} qualification.reasons must list known reason codes`,
+  );
+  assert.ok(
+    qualification.status === QUALIFIED || qualification.reasons.length > 0,
+    `${label} a qualification other than qualified must give its reasons`,
+  );
+  assert.ok(
+    typeof qualification.source === 'string' &&
+      qualification.source.startsWith(GOVERNANCE_SOURCE_URL_PREFIX),
+    `${label} qualification must cite the https page its finding rests on`,
+  );
+  assert.ok(
+    typeof qualification.reviewedOn === 'string' && ISO_DATE_PATTERN.test(qualification.reviewedOn),
+    `${label} qualification must carry the calendar day it was reviewed`,
+  );
+  return defined({ ...qualification, reasons: [...qualification.reasons] });
+}
+
+function validateStorageLocations(label, storage) {
+  if (storage === undefined) return;
+  validateSourcedRecord(label, 'storageLocations', storage, STORAGE_LOCATION_FIELDS);
+  assert.ok(
+    Array.isArray(storage.regions) && storage.regions.length > 0,
+    `${label} storageLocations must name the regions content is stored in`,
+  );
+}
+
 function validateTransportZeroDataRetention(label, retention) {
   if (retention === undefined) return;
   validateSourcedRecord(label, 'zeroDataRetention', retention, ZERO_DATA_RETENTION_FIELDS);
@@ -856,6 +933,12 @@ function normalizeProviderGovernance(governanceCatalog) {
     validateInferenceLocation(label, entry.inferenceLocation);
     validateOperatorJurisdiction(label, entry.operatorJurisdiction);
     validateTransportZeroDataRetention(label, entry.zeroDataRetention);
+    validateQualification(label, entry.qualification);
+    validateStorageLocations(label, entry.storageLocations);
+    assert.ok(
+      entry.kind === undefined || GOVERNANCE_KINDS.has(entry.kind),
+      `${label} kind ${String(entry.kind)} is not operator or gateway`,
+    );
     if (governanceIsEntirelyUnknown(entry)) {
       assert.equal(
         entry.source,
@@ -1048,6 +1131,7 @@ const ROUTE_PRICING_FIELDS = [
 ];
 const ADDITIONAL_ROUTE_FIELDS = [
   'provider',
+  'qualification',
   'harnessId',
   'upstreamModelId',
   'cacheClass',
@@ -1699,11 +1783,88 @@ function buildModelRoutes({
         ),
         quantization: normalizeQuantization(label, additional.quantization),
         training: normalizeRouteTraining(label, additional, governance),
+        qualification: validateQualification(label, additional.qualification),
       }),
     ]);
   }
 
   return entries;
+}
+
+function mostRestrictiveQualification(records) {
+  const present = records.filter(Boolean);
+  if (present.length === 0) return { ...UNREVIEWED_QUALIFICATION };
+  const rank = (record) => QUALIFICATION_STATUSES.indexOf(record.status);
+  const strictest = present.reduce((worst, record) =>
+    rank(record) > rank(worst) ? record : worst,
+  );
+  const reasons = [
+    ...new Set(present.filter((record) => record.status !== QUALIFIED).flatMap((r) => r.reasons)),
+  ].sort();
+  return {
+    status: strictest.status,
+    reasons,
+    reviewedOn: strictest.reviewedOn ?? null,
+    source: strictest.source ?? null,
+  };
+}
+
+function endpointOperator(endpoint, aliases) {
+  const prefix = endpoint.split('/')[0];
+  return aliases[prefix] ?? aliases[endpoint] ?? prefix.replace(/-/g, '_');
+}
+
+/**
+ * The separate dimensions an organisation policy and admission judge a route
+ * by, which one provider id used to stand for: who developed the model, who
+ * operates the inference, which gateway (if any) carries it and which
+ * downstream operators the gateway may reach, where it processes and where
+ * the operator stores content. A gateway route held to named endpoints with
+ * fallbacks off is pinned; any other gateway route is unconstrained. Its
+ * qualification is the strictest of the route's own record and those of every
+ * operator it can reach.
+ */
+function decorateRouteDimensions(routes, models, governance, harnessCatalog, governanceCatalog) {
+  const aliases = governanceCatalog.endpointOperators ?? {};
+  for (const [id, route] of Object.entries(routes)) {
+    const transport = governance[route.provider];
+    const isGateway = (transport?.kind ?? OPERATOR_KIND) === GATEWAY_KIND;
+    const pin = route.upstreamPin;
+    const harness = harnessCatalog.harnesses[route.harnessId];
+    const sendsEndpointPin =
+      Boolean(harness) && harnessImplementsFeature(harness, UPSTREAM_ENDPOINT_PIN_FEATURE);
+    const downstreamOperators = isGateway
+      ? [...new Set((pin?.endpoints ?? []).map((endpoint) => endpointOperator(endpoint, aliases)))]
+      : [];
+    const pinned = isGateway && downstreamOperators.length > 0 && sendsEndpointPin;
+    const operator = isGateway
+      ? pinned && downstreamOperators.length === 1
+        ? downstreamOperators[0]
+        : null
+      : route.provider;
+    const location = transport?.inferenceLocation;
+    const processingLocations = pin?.region
+      ? [pin.region]
+      : !isGateway && location?.scope === 'fixed'
+        ? [...location.regions]
+        : null;
+    const storage = operator ? governance[operator]?.storageLocations : undefined;
+    const reached = isGateway ? (pinned ? downstreamOperators : []) : [];
+    route.developer = models[route.modelKey]?.identity.developer ?? null;
+    route.operator = operator;
+    route.gateway = isGateway ? route.provider : null;
+    route.downstream = isGateway
+      ? { mode: pinned ? 'pinned' : 'unconstrained', operators: pinned ? downstreamOperators : [] }
+      : null;
+    route.processingLocations = processingLocations;
+    route.storageLocations = storage ? [...storage.regions] : null;
+    route.qualification = mostRestrictiveQualification([
+      route.qualification,
+      transport?.qualification,
+      ...reached.map((downstream) => governance[downstream]?.qualification),
+    ]);
+    assert.ok(route.qualification, `${id} has no qualification`);
+  }
 }
 
 function resolveHarnessId(model) {
@@ -1771,7 +1932,6 @@ function assertIsoDateOrUnknown(label, value) {
 const UNKNOWN_FAMILY = null;
 const UNKNOWN_VERSION = null;
 const UNKNOWN_REPLACEMENT = null;
-const UNKNOWN_RESIDENCY_REGIONS = null;
 
 function resolveModelKeyForTarget(catalog, target) {
   if (catalog.models[target]) return target;
@@ -3194,7 +3354,6 @@ function buildNormalizedRegistry(
         ? { transientSameRouteRetries: model.transientSameRouteRetries }
         : {}),
       ...(model.speed ? { speed: model.speed } : {}),
-      residencyRegions: governance[model.provider]?.residencyRegions ?? UNKNOWN_RESIDENCY_REGIONS,
       evidenceRefs: Array.isArray(model.evidenceRefs) ? model.evidenceRefs : [],
     };
     (providerModelKeys[model.provider] ??= []).push(modelKey);
@@ -3280,6 +3439,7 @@ function buildNormalizedRegistry(
     catalog,
   );
   validateAutoPolicy(resolvedAutoPolicy, models, capabilities, harnessCatalog);
+  decorateRouteDimensions(routes, models, governance, harnessCatalog, governanceCatalog);
   validateManagedRouteCostGuard(resolvedAutoPolicy.managedRouteCostGuard, routes);
   validateResidencyAdmission(resolvedAutoPolicy.residencyAdmission, routes, governance);
   const autoPolicy = normalizeAutoPolicy(resolvedAutoPolicy);

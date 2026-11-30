@@ -81,7 +81,7 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "google/gemini-3.5-flash-lite",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
           "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
@@ -90,7 +90,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "gemini-3.5-flash-lite",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 0.3,
             "outputPerMillion": 2.5,
@@ -121,7 +121,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "gemini-3.8-flash",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 1.5,
             "outputPerMillion": 7.5,
@@ -208,7 +208,7 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "deepseek-v4-pro",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
           "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
@@ -284,7 +284,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "deepseek-v4-pro",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 1.74,
             "outputPerMillion": 3.48,
@@ -414,7 +414,7 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "glm-5.3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
           "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
@@ -478,7 +478,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "glm-5.3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 1.4,
             "outputPerMillion": 4.4,
@@ -541,7 +541,7 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "glm-5.3-flash",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
           "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
@@ -604,7 +604,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "glm-5.3-flash",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 0.15,
             "outputPerMillion": 0.5,
@@ -666,7 +666,7 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
           "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
@@ -742,7 +742,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "kimi-k3",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 3.3,
             "outputPerMillion": 16.5,
@@ -869,7 +869,7 @@
           "harnessId": "cheaperinference-anthropic/messages",
           "upstreamModelId": "claude-fable-5.1",
           "cacheClass": "provider_explicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 10,
             "outputPerMillion": 50,
@@ -883,7 +883,7 @@
           "harnessId": "experientiallabs-anthropic/messages",
           "upstreamModelId": "claude-fable-5.1",
           "cacheClass": "provider_explicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 10.0,
             "outputPerMillion": 50.0,
@@ -1007,7 +1007,7 @@
           "harnessId": "experientiallabs/chat-completions",
           "upstreamModelId": "qwen3.8-27b",
           "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "pricing": {
             "inputPerMillion": 0.99,
             "outputPerMillion": 3.2,
@@ -1020,7 +1020,7 @@
           "harnessId": "cheaperinference/chat-completions",
           "upstreamModelId": "qwen-3-8-27b",
           "cacheClass": "no_provider_cache",
-          "commercialStatus": "experimental_only",
+          "commercialStatus": "authorized_marketplace",
           "discount": "gateway",
           "pricingNote": "Priced at the canonical list price reduced by the gateway's minimum discount policy; Cheaper Inference publishes its own, often lower, list price through GET /v1/models, so the effective bill can only be at or below this ceiling. Disabled for managed traffic on 2026-11-29, not removed: the gateway documents no processing location and offers no request-level zero-data-retention control (provider-governance.json), and its account is out of funds, so turns hang and fail with provider_billing_exhausted. Re-qualify it before it serves again."
         },
