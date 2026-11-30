@@ -195,8 +195,11 @@ export async function listNotifications(
               to_char(created_at at time zone 'utc', ${MICROSECOND_SORT_KEY_FORMAT}) as page_sort_key,
               (select thread.conversation_id
                  from public.user_agent_threads as thread
+                 join public.user_agents as agent
+                   on agent.id = thread.agent_id
                  join public.web_conversations as conversation
                    on conversation.id = thread.conversation_id
+                  and conversation.organization_id is not distinct from agent.organization_id
                   and conversation.deleted_at is null
                 where notifications.target_kind = 'agent'
                   and thread.agent_id::text = notifications.target_id
