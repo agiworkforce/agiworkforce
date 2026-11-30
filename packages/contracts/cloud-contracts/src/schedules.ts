@@ -431,6 +431,7 @@ export interface ManagedCloudSchedulesPageInput {
   limit: number;
   offset: number;
   projectId?: string | null;
+  agentId?: string | null;
   signal?: AbortSignal;
 }
 
@@ -600,9 +601,10 @@ export function createManagedCloudSchedulesClient(
   }
 
   return {
-    async listSchedules({ limit, offset, projectId, signal }) {
+    async listSchedules({ limit, offset, projectId, agentId, signal }) {
       const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
       if (projectId) query.set('projectId', projectId);
+      if (agentId) query.set('agentId', agentId);
       const result = await request(
         `${MANAGED_CLOUD_SCHEDULES_PATH}?${query.toString()}`,
         'GET',

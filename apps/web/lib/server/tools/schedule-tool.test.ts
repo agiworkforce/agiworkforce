@@ -114,4 +114,51 @@ describe('native schedule cancellation admission', () => {
   });
 });
 
+describe('a schedule created from an agent turn', () => {
+  const AGENT = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+  it('binds the agent, so the schedule runs as it and posts to its thread', async () => {
+    const { context } = harness();
+    const result = await executeScheduleTool(args, { ...context, agentId: AGENT });
+    expect(JSON.parse(result.content)).toMatchObject({ created: true });
+    expect(createSchedule).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      expect.objectContaining({ agentId: AGENT }),
+      expect.anything(),
+    );
+  });
+
+  it('leaves a schedule from a plain chat with no agent', async () => {
+    const { context } = harness();
+    await executeScheduleTool(args, context);
+    const input = vi.mocked(createSchedule).mock.calls[0]?.[2];
+    expect(input).not.toHaveProperty('agentId');
+  });
+
+  it('repeats every few minutes, so "post the time every 15 minutes" is one schedule', async () => {
+    const { context } = harness();
+    await executeScheduleTool(
+      { name: 'UTC clock', prompt: 'Post the UTC time', recurrence: 'interval', everyMinutes: 15 },
+      { ...context, agentId: AGENT },
+    );
+    expect(createSchedule).toHaveBeenCalledWith(
+      expect.anything(),
+      'user-1',
+      expect.objectContaining({ recurrence: 'interval', intervalMs: 900_000, agentId: AGENT }),
+      expect.anything(),
+    );
+  });
+
+  it('refuses a repeating schedule that says no interval', async () => {
+    const { context } = harness();
+    const result = await executeScheduleTool(
+      { name: 'UTC clock', prompt: 'Post the UTC time', recurrence: 'interval' },
+      context,
+    );
+    expect(result.isError).toBe(true);
+    expect(createSchedule).not.toHaveBeenCalled();
+  });
+});
+
 type MockedModule0 = typeof import('@/lib/services/schedule-service');

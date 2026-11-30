@@ -947,28 +947,21 @@ export async function assertScheduleAgent(
 export async function listSchedules(
   db: DatabaseAdapter,
   userId: string,
-  page: { limit: number; offset: number; projectId?: string | null },
+  page: { limit: number; offset: number; projectId?: string | null; agentId?: string | null },
 ): Promise<ScheduleTask[]> {
-  const rows = page.projectId
-    ? await db.query<TaskRow>(
-        `select task.*, ${CREDITS_USED_SQL} from scheduled_tasks task
-         where user_id = $1 and project_id = $2
-         order by task.created_at desc, task.id desc
-         limit $3 offset $4`,
-        [
-          userId,
-          page.projectId,
-          clampInteger(page.limit, 1, MAX_PAGE_SIZE),
-          clampInteger(page.offset, 0, 10_000),
-        ],
-      )
-    : await db.query<TaskRow>(
-        `select task.*, ${CREDITS_USED_SQL} from scheduled_tasks task
-         where user_id = $1
-         order by task.created_at desc, task.id desc
-         limit $2 offset $3`,
-        [userId, clampInteger(page.limit, 1, MAX_PAGE_SIZE), clampInteger(page.offset, 0, 10_000)],
-      );
+  const params: unknown[] = [userId];
+  const filters: string[] = [];
+  if (page.projectId) filters.push(` and project_id = $${params.push(page.projectId)}`);
+  if (page.agentId) filters.push(` and agent_id = $${params.push(page.agentId)}`);
+  const limit = `$${params.push(clampInteger(page.limit, 1, MAX_PAGE_SIZE))}`;
+  const offset = `$${params.push(clampInteger(page.offset, 0, 10_000))}`;
+  const rows = await db.query<TaskRow>(
+    `select task.*, ${CREDITS_USED_SQL} from scheduled_tasks task
+     where user_id = $1${filters.join('')}
+     order by task.created_at desc, task.id desc
+     limit ${limit} offset ${offset}`,
+    params,
+  );
   return rows.map(mapScheduleTask);
 }
 
