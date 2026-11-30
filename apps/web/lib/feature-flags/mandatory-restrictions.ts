@@ -14,7 +14,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
  * be held only by the compiled catalog, so a rollback to an older catalog
  * served it again. The effective set is now the running catalog's own
  * restrictions plus every active row of `mandatory_inference_restrictions`
- * (migration 0452), and every catalog restriction is promoted into that table
+ * (migration 0453), and every catalog restriction is promoted into that table
  * the first time an instance runs the catalog that holds it. An older catalog
  * can only add restrictions, never remove one.
  *

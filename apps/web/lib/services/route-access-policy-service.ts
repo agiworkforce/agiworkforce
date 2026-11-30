@@ -3,6 +3,8 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { RouteAccessPolicy } from '@agiworkforce/routing';
 
+import { getNeonDb } from '@/lib/server/neon-db';
+
 import { readModelPolicy } from './model-policy-service';
 import { readMemberInferenceRestrictions } from './organization-policy-gate';
 
@@ -21,6 +23,12 @@ const NO_MODEL_LISTS: RouteAccessPolicy = {
  * and the downgrade, because all of them carry this object in the turn's
  * policy snapshot.
  *
+ * The inference block is read on the service connection with the
+ * organisation and member named explicitly, as the effective-policy route
+ * does: row-level security shows a member only the overrides written about
+ * them personally, so a scoped read would drop every role and group layer and
+ * leave the member less restricted than their administrator set.
+ *
  * `null` means ungoverned: no model policy row and no inference restriction.
  * Either read failing throws, so the caller refuses the request.
  */
@@ -31,7 +39,7 @@ export async function readRouteAccessPolicy(
 ): Promise<RouteAccessPolicy | null> {
   const [modelPolicy, inference] = await Promise.all([
     readModelPolicy(db, organizationId),
-    readMemberInferenceRestrictions(db, organizationId, userId),
+    readMemberInferenceRestrictions(getNeonDb(), organizationId, userId),
   ]);
   if (!modelPolicy && !inference) return null;
   return { ...(modelPolicy ?? NO_MODEL_LISTS), inference };

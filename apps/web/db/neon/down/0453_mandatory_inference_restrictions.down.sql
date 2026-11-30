@@ -1,4 +1,4 @@
--- Reversal of 0452: the mandatory inference restriction store goes away.
+-- Reversal of 0453: the mandatory inference restriction store goes away.
 --
 -- WHAT THIS COSTS: every restriction an operator imposed and every catalog
 -- hold the store remembered is lost, so a later rollback to an older catalog
@@ -17,6 +17,6 @@ drop table if exists public.mandatory_inference_restrictions;
 drop sequence if exists public.mandatory_inference_restriction_revision;
 
 delete from public.schema_migrations
- where filename = '0452_mandatory_inference_restrictions.sql';
+ where filename = '0453_mandatory_inference_restrictions.sql';
 
 commit;
