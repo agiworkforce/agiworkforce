@@ -10,6 +10,7 @@ import {
 } from '@agiworkforce/types';
 
 import { GATEWAY_URL_ALLOWLIST_EXACT } from '../src/background/policy';
+import { SLASH_COMMANDS } from '../src/features/side-panel/pageCommands';
 import { ARTIFACT_SANDBOX_ORIGIN } from '../src/lib/webOrigin';
 import { ADMIN_SITE_POLICY_STORAGE_KEY } from '../src/features/site-policy/store';
 
@@ -51,6 +52,12 @@ function listingShortDescription(): string {
   const quoted = lines.slice(heading + 1).find((line) => line.trim() !== '');
   expect(quoted?.startsWith('> '), 'the short description must be one quoted line').toBe(true);
   return (quoted ?? '').slice(2).trim();
+}
+
+function listingDetailedDescription(listing: string): string {
+  const detail = /^\*\*Detailed description\*\*\n\n```text\n([\s\S]+?)\n```$/m.exec(listing)?.[1];
+  expect(detail, 'the listing has no plain-text detailed description').toBeTruthy();
+  return detail ?? '';
 }
 
 const EXPECTED_HOST_PERMISSIONS = [
@@ -153,6 +160,15 @@ describe('Chrome manifest trust contract', () => {
     expect(manifest['description']).toBe(summary);
     expect(packageJson.description).toBe(summary);
     expect(summary).not.toMatch(/for AGI Desktop/i);
+  });
+
+  it('keeps page slash-command keywords out of public descriptions after Yellow Argon', () => {
+    const listing = readFileSync(join(APP_ROOT, 'docs/chrome-web-store-listing.md'), 'utf8');
+    const descriptions = `${listingShortDescription()}\n${listingDetailedDescription(listing)}`;
+    const slashTokens = descriptions.toLowerCase().match(/(?<![\w/])\/[\w-]+/g) ?? [];
+    const pageCommands = slashTokens.filter((token) => Object.hasOwn(SLASH_COMMANDS, token));
+
+    expect(pageCommands).toEqual([]);
   });
 
   it('names every gateway origin exactly, with no agiworkforce.com wildcard', () => {
@@ -286,7 +302,8 @@ describe('context menu entries and their store justification', () => {
   });
 
   it('describes the rewrite and local-app entries in the detailed description', () => {
-    expect(listing).toContain('Rewrite selection');
-    expect(listing).toContain('Send selected text to a local app');
+    const detail = listingDetailedDescription(listing);
+    expect(detail).toContain('Rewrite selection');
+    expect(detail).toContain('Send selected text to a local app');
   });
 });

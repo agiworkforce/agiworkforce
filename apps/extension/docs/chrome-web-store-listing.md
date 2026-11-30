@@ -1,6 +1,6 @@
 # Chrome Web Store listing, source of truth
 
-Last updated: 2026-11-12
+Last updated: 2026-11-30
 
 Everything a reviewer reads in the Developer Dashboard is written here first and
 copied there verbatim. The dashboard has no version history and no diff; this
@@ -31,7 +31,10 @@ browser, and the optional link to the AGI Desktop app.
 
 Copy each block below into the Store listing tab as written. The Dashboard
 strips formatting from the description, so the detailed description is plain
-text with capitalised headings.
+text with capitalised headings. Before submitting, reopen the saved English
+description in the Dashboard and compare it to this block. Keep slash-command
+names in the side panel. Chrome rejected their enumeration in the public
+description under [Yellow Argon](https://developer.chrome.com/docs/webstore/troubleshooting/#keyword-stuffing).
 
 ### Listing fields
 
@@ -98,11 +101,12 @@ Help and contact: https://agiworkforce.com/support
 
 Each sentence of the detailed description was checked against the code on
 2026-11-11, and the sections on recorded and scheduled tasks, the AGI tab group
-and form fields on 2026-11-12. Change the description and this table together.
+and form fields on 2026-11-12. The page-sharing wording was checked on
+2026-11-30. Change the description and this table together.
 
 | Sentence                                                        | Where it holds                                                                                                                                                                                                                        |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One-click page attach and the six slash commands                | `SLASH_COMMANDS` in `src/features/side-panel/pageCommands.ts`                                                                                                                                                                         |
+| Attach the current page on request and show any read failure    | The `sp-context-item` click handler captures the current page and passes the result to `attachPageCapture` in `src/side_panel.ts`. A failed capture sets the message shown by the composer.                                           |
 | Three supervision modes, Auto the default                       | `DEFAULT_BROWSER_PERMISSION_MODE` and `actionNeedsApproval` in `src/features/computer-use/askBeforeActing.ts`; the mode wording is `spAutonomy*` in `_locales/en/messages.json`                                                       |
 | Closing a tab always asks                                       | `tab_management` maps to `destructive` in `src/features/computer-use/crucialActions.ts`, so Auto asks; `approvalRequirement` in `src/features/computer-use/approvalPolicy.ts` returns `alwaysAsk` for `close_tab` in the other modes  |
 | Auto asks before a tool the website supplies                    | `site_tool` maps to `unverified_effect` in `src/features/computer-use/crucialActions.ts`                                                                                                                                              |
