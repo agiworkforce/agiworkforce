@@ -41,6 +41,7 @@ vi.mock('@/lib/services/agent-notification-service', () => ({
   trackAgentRunOutcome: vi.fn(),
 }));
 vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
+  markCloudAgentProviderOperationAbsorbed: vi.fn(async () => undefined),
   getCloudAgentExecutionUsage: mocks.usage,
   summarizeCloudAgentRunOutcome: mocks.summarize,
 }));

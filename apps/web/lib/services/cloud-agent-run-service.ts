@@ -1210,6 +1210,31 @@ export async function isCloudAgentRunCancellationRequested(
   return row.cancellation_requested;
 }
 
+export type CloudAgentWorkflowStop = 'cancelled' | 'superseded';
+
+/**
+ * Why a durable step must stop, or null: the user asked to stop the run, or
+ * the run was handed to the request-scoped transport and this workflow no
+ * longer owns it.
+ */
+export async function cloudAgentWorkflowStopRequested(
+  db: DatabaseAdapter,
+  input: { userId: string; runId: string; workflowRunId: string | null },
+): Promise<CloudAgentWorkflowStop | null> {
+  const rows = await db.query<{ cancellation_requested: boolean; superseded: boolean }>(
+    `select cancellation_requested_at is not null as cancellation_requested,
+            ($3::text is not null and superseded_workflow_run_id = $3) as superseded
+       from public.cloud_agent_runs
+      where id = $1 and user_id = $2
+      limit 1`,
+    [input.runId, input.userId, input.workflowRunId],
+  );
+  const row = rows[0];
+  if (!row) throw new CloudAgentRunNotFoundError();
+  if (row.superseded) return 'superseded';
+  return row.cancellation_requested ? 'cancelled' : null;
+}
+
 function withLegacyTaskStates(envelope: AgentEventEnvelope): AgentEventEnvelope {
   if (envelope.event.type !== 'task-state-changed') return envelope;
   const { previousState, ...event } = envelope.event;

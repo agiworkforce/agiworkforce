@@ -83,6 +83,10 @@ export async function cloudAgentWorkflow(rawInput: CloudAgentWorkflowInput): Pro
         input = result.input;
         continue;
       }
+      if (result.kind === 'superseded') {
+        await closeCloudAgentWorkflowStream(input.runId);
+        return;
+      }
       if (input.processed.chatRequest.work_mode === 'agiwork') {
         await settleWorkPlanForRun(input, result.outcome);
       }

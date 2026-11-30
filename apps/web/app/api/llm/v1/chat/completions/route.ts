@@ -79,7 +79,10 @@ import {
   PROVIDER_STREAM_DEADLINE_MS,
   nestedDeadlineMs,
 } from '@/lib/deadline-policy';
-import { startCloudAgentWorkflowExecution } from '@/lib/workflows/start-cloud-agent-workflow';
+import {
+  handOverStalledCloudAgentWorkflow,
+  startCloudAgentWorkflowExecution,
+} from '@/lib/workflows/start-cloud-agent-workflow';
 import { CloudAgentCapabilityRefusedError } from '@/lib/workflows/cloud-agent-capability-refusal';
 import { boundDurableTurnStream } from '@/lib/workflows/durable-stream-bounds';
 import {
@@ -668,13 +671,17 @@ async function dispatchChatCompletions(
               },
             }),
           );
-          const live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
+          let live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
             claimLiveDurableStream(workflow.readable),
           );
-          if (!live) {
-            await workflow.cancel().catch(() => undefined);
-            throw new DurableStreamStalledError(false);
+          if (
+            !live &&
+            !(await handOverStalledCloudAgentWorkflow(runDb, { userId, runId: run.id, workflow }))
+          ) {
+            // The durable research run could not be told to stop; follow it.
+            live = await claimLiveDurableStream(workflow.readable);
           }
+          if (!live) throw new DurableStreamStalledError(false);
           const durableResearchHeaders: Record<string, string> = {
             ...SSE_RESPONSE_HEADERS,
             'X-AGI-Research-Loop': 'active',
@@ -990,22 +997,29 @@ async function dispatchChatCompletions(
             }),
           );
           markTurnTiming(TURN_TIMING_SEGMENT.durableStart);
-          const live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
+          let live = await timePhase(CHAT_TURN_PHASE.durableFirstEvent, () =>
             durableBudgetApplies
               ? claimDurableStreamWithinBudget(workflow.readable, durableFirstEventBudgetMs)
               : claimLiveDurableStream(workflow.readable),
           );
           markTurnTiming(TURN_TIMING_SEGMENT.durableOpen);
           if (!live) {
-            // Correctness: the inline turn below must not start until this
-            // cancel is issued, or the same turn runs twice and settles twice.
-            if (durableBudgetApplies) {
-              await timePhase(CHAT_TURN_PHASE.durableBudgetFallback, () =>
-                workflow.cancel().catch(() => undefined),
-              );
-            } else {
-              await workflow.cancel().catch(() => undefined);
+            // Correctness: the inline turn below must not start until the
+            // durable run is told the turn is no longer its own, or the same
+            // turn runs twice and settles twice. A workflow cancel does not
+            // stop a step that is already running; the supersede mark does.
+            const handOver = () =>
+              handOverStalledCloudAgentWorkflow(runDb, { userId, runId: run.id, workflow });
+            const handedOver = durableBudgetApplies
+              ? await timePhase(CHAT_TURN_PHASE.durableBudgetFallback, handOver)
+              : await handOver();
+            if (!handedOver) {
+              // The durable step may still be running and cannot be told to
+              // stop, so the turn is followed there rather than run twice.
+              live = await claimLiveDurableStream(workflow.readable);
             }
+          }
+          if (!live) {
             throw new DurableStreamStalledError(durableBudgetApplies);
           }
           const durableHeaders = baseAgentHeaders();

@@ -44,7 +44,10 @@ import {
 } from '@/lib/services/cloud-agent-run-service';
 import { makeUserConnectorExecutor } from '@/lib/user-connector-tools';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
-import { attachCloudAgentWorkflow } from '@/lib/services/cloud-agent-execution-service';
+import {
+  attachCloudAgentWorkflow,
+  supersedeCloudAgentWorkflow,
+} from '@/lib/services/cloud-agent-execution-service';
 import { cloudAgentWorkflow } from './cloud-agent-workflow';
 import {
   buildCloudAgentWorkflowInput,
@@ -184,6 +187,44 @@ async function enqueueCloudAgentWorkflow(
     readable: workflowRun.getReadable<Uint8Array>(),
     cancel,
   };
+}
+
+/**
+ * Takes a stalled durable turn back so it can be served request-scoped. A
+ * workflow cancel only records an event and never stops the step already
+ * running, so the run is first marked as no longer this workflow's; the step
+ * polls that mark and stops without settling or charging anything more.
+ * False when the mark could not be written: the step may still be running, so
+ * the caller must follow the durable run instead of starting the turn again.
+ */
+export async function handOverStalledCloudAgentWorkflow(
+  db: DatabaseAdapter,
+  input: {
+    userId: string;
+    runId: string;
+    workflow: { workflowRunId: string; cancel: () => Promise<void> };
+  },
+): Promise<boolean> {
+  try {
+    await supersedeCloudAgentWorkflow(db, {
+      userId: input.userId,
+      runId: input.runId,
+      workflowRunId: input.workflow.workflowRunId,
+    });
+  } catch (error) {
+    logger.error(
+      { error, runId: input.runId, workflowRunId: input.workflow.workflowRunId },
+      'A stalled durable turn could not be handed over; it stays durable',
+    );
+    return false;
+  }
+  await input.workflow.cancel().catch((error: unknown) => {
+    logger.warn(
+      { error, runId: input.runId, workflowRunId: input.workflow.workflowRunId },
+      'Cancelling a handed-over durable agent turn failed; its step stops on the handover mark',
+    );
+  });
+  return true;
 }
 
 export type CloudAgentTransportKind = 'durable' | 'inline';
@@ -344,16 +385,11 @@ export async function runCloudAgentTurn(
       readable: live,
     };
   }
-  const stopped = await workflow.cancel().then(
-    () => true,
-    (error: unknown) => {
-      logger.warn(
-        { error, runId: input.runId, workflowRunId: workflow.workflowRunId },
-        'Cancelling a stalled durable agent turn failed',
-      );
-      return false;
-    },
-  );
+  const stopped = await handOverStalledCloudAgentWorkflow(input.db, {
+    userId: input.userId,
+    runId: input.runId,
+    workflow,
+  });
   if (!stopped) {
     return handOffToAdmittedWorkflow(workflow.workflowRunId, 'workflow_stream_stalled');
   }

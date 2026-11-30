@@ -55,6 +55,16 @@
       "file": "apps/web/lib/server/account-erasure.ts",
       "migration": 441,
       "reason": "Account erasure deletes the plan breaker's per-account rows (managed_usage_plan_breaker_holds, managed_usage_plan_daily_accounts). Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing tables."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-execution-service.ts",
+      "migration": 443,
+      "reason": "A stalled durable turn is handed over by writing cloud_agent_runs.superseded_workflow_run_id. Apply 0443 before this code reaches production; until then the write fails, the route follows the durable run instead of serving the turn request-scoped, and no turn runs twice."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-run-service.ts",
+      "migration": 443,
+      "reason": "The durable step reads cloud_agent_runs.superseded_workflow_run_id to stop when the request-scoped transport took its turn over. Apply 0443 before this code reaches production, or the step's stop check fails and the turn cannot run durably."
     }
   ]
 }

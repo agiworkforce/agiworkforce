@@ -20,6 +20,8 @@ import type { GenerationAttempt } from '@/lib/services/generation-attempt';
 import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
+  recordAbsorbedManagedUsage,
+  type AbsorbedManagedUsageReason,
   type ManagedUsageFinalization,
   type ManagedUsageRequestReservation,
 } from '@/lib/services/managed-usage-request-service';
@@ -527,7 +529,10 @@ export interface FinalizeObservedManagedUsageInput {
   model: string;
   usage: ObservedProviderUsage;
   reason: string;
+  /** Any end short of completion, a failure included: with no observed usage the hold is released. */
   cancelled?: boolean;
+  /** The user stopped the turn; its charged cost is recorded as stopped, not delivered. */
+  stopped?: boolean;
   cpst?: CpstUsageFields;
   attempt?: GenerationAttempt | null;
 }
@@ -585,6 +590,7 @@ export function finalizeObservedManagedUsage(
   return finalizeManagedUsageRequest({
     ...input.reservation,
     ...(input.attempt !== undefined ? { attempt: input.attempt } : {}),
+    ...(input.stopped === true ? { stopped: true } : {}),
     outcome: 'completed',
     actualCostMicrousd,
     providerCostMicrousd,
@@ -596,4 +602,133 @@ export function finalizeObservedManagedUsage(
       ...input.cpst,
     },
   });
+}
+
+/** What observed usage cost the company at the served route's price, tokens plus provider server tools. */
+export function observedProviderCostMicrousd(
+  usage: ObservedProviderUsage,
+  pricing: ProviderUsagePricingContext,
+): number {
+  if (!hasObservedProviderUsage(usage)) return 0;
+  return (
+    observedProviderUsageLedgerMicrousd(usage, pricing) +
+    priceServerToolUsage({
+      provider: pricing.provider,
+      webSearchRequests: usage.webSearchRequests,
+      webFetchRequests: usage.webFetchRequests,
+      hostedCodeExecution: usage.hostedCodeExecution,
+    }).providerMicrousd
+  );
+}
+
+interface PendingAbsorbedAttempt {
+  attemptRef: string;
+  reason: AbsorbedManagedUsageReason;
+  usage: ObservedProviderUsage;
+  pricing: ProviderUsagePricingContext;
+}
+
+/**
+ * Provider attempts of one turn whose spend the company pays and the customer
+ * never sees charged: an attempt retried or rotated away from, or one timed out
+ * or abandoned. They are held apart from the turn's billed usage and booked as
+ * absorbed rows, each capped by the turn's hold in the ledger (0444), so no
+ * number of retries can make one turn absorb more than it was admitted for.
+ */
+export interface AbsorbedAttemptAccumulator {
+  /** Holds an attempt's usage apart from the billed total. Noting one reference twice keeps the first. */
+  note(
+    attemptRef: string,
+    reason: AbsorbedManagedUsageReason,
+    usage: ObservedProviderUsage,
+    pricing: ProviderUsagePricingContext,
+  ): void;
+  /** What the noted attempts cost the company, before any cap. */
+  pendingMicrousd(): number;
+  /** Books every noted attempt against the turn; returns what the ledger granted in total. */
+  flush(reservation: ManagedUsageRequestReservation): Promise<number>;
+}
+
+export function createAbsorbedAttemptAccumulator(): AbsorbedAttemptAccumulator {
+  const pending = new Map<string, PendingAbsorbedAttempt>();
+  return {
+    note(attemptRef, reason, usage, pricing) {
+      if (pending.has(attemptRef) || !hasObservedProviderUsage(usage)) return;
+      const copy = createObservedProviderUsage();
+      mergeObservedProviderUsage(copy, usage);
+      pending.set(attemptRef, { attemptRef, reason, usage: copy, pricing });
+    },
+    pendingMicrousd() {
+      let total = 0;
+      for (const attempt of pending.values()) {
+        total += observedProviderCostMicrousd(attempt.usage, attempt.pricing);
+      }
+      return total;
+    },
+    async flush(reservation) {
+      let granted = 0;
+      const attempts = [...pending.values()];
+      pending.clear();
+      for (const attempt of attempts) {
+        const booking = await recordAbsorbedManagedUsage({
+          reservation,
+          attemptRef: attempt.attemptRef,
+          reason: attempt.reason,
+          providerCostMicrousd: observedProviderCostMicrousd(attempt.usage, attempt.pricing),
+          provider: attempt.pricing.provider,
+          model: attempt.pricing.model,
+          usage: {
+            accounting: 'absorbed_provider_attempt',
+            ...attempt.usage,
+            totalTokens: attempt.usage.inputTokens + attempt.usage.outputTokens,
+          },
+        });
+        granted += booking?.grantedMicrousd ?? 0;
+      }
+      return granted;
+    },
+  };
+}
+
+/**
+ * Errors that mean AGI walked away from an attempt the provider had already
+ * accepted: our own first-token or stream deadline, or the run being stopped.
+ * The provider can bill the prompt it processed even though nothing came back.
+ * A provider refusal (an HTTP error) is not one: an unprocessed request is not
+ * billed.
+ */
+const ABANDONED_ATTEMPT_ERROR_NAMES: ReadonlySet<string> = new Set([
+  'ProviderFirstTokenDeadlineError',
+  'ProviderStreamDeadlineError',
+  'AbortError',
+  'TimeoutError',
+]);
+
+export function providerAttemptWasAbandoned(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  return error instanceof Error && ABANDONED_ATTEMPT_ERROR_NAMES.has(error.name);
+}
+
+/**
+ * Records an attempt abandoned before the provider reported any usage as
+ * absorbed spend: its prompt, estimated, at the served route's price. Never a
+ * customer charge, and capped with the turn's other absorbed spend by its hold.
+ */
+export async function recordAbandonedProviderAttempt(input: {
+  reservation: ManagedUsageRequestReservation;
+  attemptRef: string;
+  promptTokens: number;
+  pricing: ProviderUsagePricingContext;
+}): Promise<void> {
+  const promptTokens = Math.max(0, Math.round(input.promptTokens));
+  if (promptTokens <= 0) return;
+  const usage = createObservedProviderUsage();
+  accumulateObservedProviderUsage(
+    usage,
+    { inputTokens: promptTokens, outputTokens: 0, tokenSource: 'estimated' },
+    input.pricing,
+  );
+  const accumulator = createAbsorbedAttemptAccumulator();
+  accumulator.note(input.attemptRef, 'attempt_abandoned', usage, input.pricing);
+  await accumulator.flush(input.reservation);
 }

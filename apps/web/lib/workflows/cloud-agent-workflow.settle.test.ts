@@ -42,6 +42,7 @@ vi.mock('@/lib/services/research-report-settlement', () => ({
   recordResearchRunSettledCost: vi.fn(async () => true),
 }));
 vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
+  markCloudAgentProviderOperationAbsorbed: vi.fn(async () => undefined),
   getCloudAgentExecutionUsage: mocks.usage,
   summarizeCloudAgentRunOutcome: mocks.summarize,
   OPERATION_LEASE_RENEWAL_INTERVAL_SECONDS: 30,
@@ -75,6 +76,7 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   completeCloudAgentApprovalCheckpoint: mocks.completeCheckpoint,
   getCloudAgentRun: vi.fn(),
   isCloudAgentRunCancellationRequested: vi.fn(),
+  cloudAgentWorkflowStopRequested: vi.fn(async () => null),
   isCloudAgentRunPauseRequested: vi.fn(async () => false),
   saveCloudAgentPauseCheckpoint: vi.fn(),
   readCloudAgentRunAssistantText: mocks.assistantText,
