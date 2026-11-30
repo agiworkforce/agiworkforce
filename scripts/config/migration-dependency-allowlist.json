@@ -65,6 +65,71 @@
       "file": "apps/web/lib/services/cloud-agent-run-service.ts",
       "migration": 443,
       "reason": "The durable step reads cloud_agent_runs.superseded_workflow_run_id to stop when the request-scoped transport took its turn over. Apply 0443 before this code reaches production, or the step's stop check fails and the turn cannot run durably."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 434,
+      "reason": "Account export reads live_voice_admissions. Apply 0434 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every export fails on the missing table."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 440,
+      "reason": "Account export reads free_usage_external_spend. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every export fails on the missing table."
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 441,
+      "reason": "Account export reads managed_usage_plan_breaker_holds and managed_usage_plan_daily_accounts. Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every export fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 434,
+      "reason": "Account erasure deletes from live_voice_admissions. Apply 0434 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 439,
+      "reason": "Account erasure deletes from early_access_cohort_members. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 440,
+      "reason": "Account erasure deletes from free_usage_external_spend. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every account erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/organization-erasure.ts",
+      "migration": 436,
+      "reason": "Organization erasure deletes from organization_spend_ceiling_alerts. Apply 0436 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every organization erasure fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/server/restricted-user-export-reader.ts",
+      "migration": 439,
+      "reason": "The restricted export reader reads early_access_cohort_members. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward; without it every restricted export fails on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 434,
+      "reason": "The deletion manifest declares live_voice_admissions as erased and exported personal data. Apply 0434 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 436,
+      "reason": "The deletion manifest declares organization_spend_ceiling_alerts as erased and exported personal data. Apply 0436 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 439,
+      "reason": "The deletion manifest declares early_access_cohort_members as erased and exported personal data. Apply 0439 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 440,
+      "reason": "The deletion manifest declares free_usage_external_spend as erased and exported personal data. Apply 0440 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 441,
+      "reason": "The deletion manifest declares managed_usage_plan_breaker_holds and managed_usage_plan_daily_accounts as erased and exported personal data. Apply 0441 before this code reaches production, per the single db:migrate apply for 0426 onward; without it the erasure and export paths built on the manifest fail on the missing table."
     }
   ]
 }
