@@ -78,6 +78,10 @@ import {
 } from '@features/chat/lib/live-voices';
 import { resolveLiveVoiceReasoning } from '@/lib/voice/live-voice-reasoning';
 import {
+  liveVoiceStandbyPolicy,
+  liveVoiceStandbySessionFields,
+} from '@/lib/voice/live-voice-standby';
+import {
   liveVoiceSessionPriceModel,
   resolveLiveVoiceBackend,
 } from '@/lib/voice/live-voice-backend';
@@ -591,6 +595,7 @@ async function handleCreateLiveSession(request: NextRequest) {
   const withheldNotice = formatWithheldLiveVoiceTools(delegation.withheld, toolApprovalPolicy);
   let functionTools = await functionToolsLoad;
 
+  const standby = liveVoiceStandbyPolicy();
   const requestProviderSession = (offered: LiveVoiceFunctionTools): Promise<Response> => {
     const toolNotice =
       [
@@ -612,6 +617,7 @@ async function handleCreateLiveSession(request: NextRequest) {
             toolNotice,
           }),
           audio: { output: { voice } },
+          ...liveVoiceStandbySessionFields(standby),
           delegation: {
             type: 'responses',
             responses: {
@@ -813,6 +819,7 @@ async function handleCreateLiveSession(request: NextRequest) {
         pace,
         reasoning: reasoning.level,
         backendModel: backendModel.id,
+        idleEndSeconds: standby.idleEndSeconds,
       },
       tools: describeLiveVoiceTools(offeredToolIds),
       settlement: { ceilingSeconds: LIVE_VOICE_BLOCK_SECONDS },

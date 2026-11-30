@@ -702,6 +702,17 @@ function startLiveVoiceSession(settings: LiveVoiceStartSettings): Promise<LiveVo
             reportClientFailure({ failure: 'voice_provider_error', detail: 'rejected' });
             showVoiceNotice(LIVE_SESSION_MESSAGE.providerError);
           },
+          onStandby: (standby) => {
+            if (current()) store.setStandby(standby);
+          },
+          onIdleEnded: () => {
+            if (!current()) return;
+            endLiveVoiceSession('idle_timeout');
+            store.dispatch({
+              type: VOICE_SESSION_EVENT.fail,
+              message: LIVE_SESSION_MESSAGE.idleEnded,
+            });
+          },
           onPlaybackBlocked: () => {
             if (!current()) return;
             reportClientFailure({ failure: 'voice_audio_blocked', detail: 'permission_denied' });

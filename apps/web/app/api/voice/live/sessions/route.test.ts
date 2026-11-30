@@ -871,6 +871,7 @@ describe('POST /api/voice/live/sessions', () => {
       pace: 1.25,
       reasoning: 'instant',
       backendModel: BACKEND_MODEL.id,
+      idleEndSeconds: 300,
     });
 
     const sent = JSON.parse(
@@ -882,6 +883,8 @@ describe('POST /api/voice/live/sessions', () => {
       };
     };
     expect(sent.session.audio).toEqual({ output: { voice: 'quartz' } });
+    // Quiet time bills at GPT-Live's standby rate rather than the active one.
+    expect(sent.session).toMatchObject({ wake_policy: { type: 'speech' }, idle_timeout_s: 10 });
     expect(sent.session.instructions).toContain('Speak and transcribe in es.');
     expect(sent.session.instructions).toContain(
       'Speak at about 1.25 times your natural speaking pace.',
