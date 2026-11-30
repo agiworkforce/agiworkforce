@@ -856,7 +856,7 @@
       "owner": "apps/web/lib/feature-flags",
       "capabilities": [],
       "concepts": ["feature-release"],
-      "tables": ["feature_flag_definitions", "feature_flags"]
+      "tables": ["feature_flag_definitions", "feature_flags", "mandatory_inference_restrictions"]
     },
     {
       "name": "release-management",
