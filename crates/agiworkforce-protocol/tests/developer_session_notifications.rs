@@ -8,7 +8,11 @@ use serde_json::json;
 fn approval_notifications_keep_the_existing_flat_wire_shape_and_structured_questions() {
     for question in [
         None,
-        Some(json!({"prompt":"Choose a target","choices":["preview","local"]})),
+        Some(json!({
+            "question":"Choose a target",
+            "options":["preview","local"],
+            "optionDetails":[{"label":"preview","description":"A throwaway copy"},{"label":"local"}],
+        })),
     ] {
         let wire = json!({
             "threadId":"thread", "turnId":"turn", "requestId":"approval",
