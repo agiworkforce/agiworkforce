@@ -126,13 +126,10 @@ export async function reclaimAbandonedE2BSandboxes(
 
       const session = scope ? await getE2BSession(scope) : null;
       const isCurrentMapping = session?.sandboxId === info.sandboxId;
-      // A home with no mapping at all is re-adopted by the user's next wake, so
-      // only one that a newer home has replaced is an orphan.
-      const orphaned = scope
-        ? isAgentHome
-          ? session !== null && !isCurrentMapping
-          : !isCurrentMapping
-        : false;
+      // A home whose mapping is gone is an orphan like any other sandbox: the
+      // mapping goes when the account is erased, and a home left running would
+      // keep that person's sign-ins. Only its age never reclaims it.
+      const orphaned = scope ? !isCurrentMapping : false;
 
       if (!expired && !orphaned) {
         report.retained += 1;

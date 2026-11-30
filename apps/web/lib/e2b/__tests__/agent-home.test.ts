@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../gate', () => ({ e2bExecutionEnabled: () => true }));
+vi.mock('../agent-home-control', () => ({ clearAgentHomeControl: vi.fn(async () => undefined) }));
 vi.mock('../templates', () => ({
   AGENT_HOME_TEMPLATE_ENV: 'AGI_E2B_AGENT_HOME_TEMPLATE',
   agentHomeComputeShape: async () => ({ vcpuCount: 2, memoryGib: 4 }),
@@ -56,7 +57,13 @@ const desktop = vi.hoisted(() => ({
 }));
 vi.mock('@e2b/desktop', () => ({ Sandbox: desktop }));
 
-import { AGENT_HOME_IDLE_MS, agentHomeStatus, wakeAgentHome } from '../agent-home';
+import {
+  AGENT_HOME_IDLE_MS,
+  agentHomeStatus,
+  destroyAgentHome,
+  wakeAgentHome,
+} from '../agent-home';
+import { getPlanMaxSandboxes } from '@agiworkforce/types';
 
 const OWNER = { userId: 'user-1', agentId: 'agent-1', planTier: 'max', conversationId: 'conv-1' };
 const RESERVATION = {
@@ -170,5 +177,50 @@ describe('waking the agent home', () => {
       expect.objectContaining({ endedAtMs: AGENT_HOME_IDLE_MS }),
     );
     expect(sessions.get('agent-1')?.['activeSinceMs']).toBeUndefined();
+  });
+
+  it("does not create a home past the plan's sandbox allowance", async () => {
+    const live = Array.from({ length: getPlanMaxSandboxes('max') }, (_, index) => ({
+      sandboxId: `sbx-${index}`,
+      state: 'running',
+    }));
+    desktop.list.mockImplementation((opts: { query: { metadata?: Record<string, string> } }) =>
+      opts.query.metadata?.['agentHome']
+        ? { hasNext: false, nextItems: async () => [] }
+        : (() => {
+            let served = false;
+            return {
+              get hasNext() {
+                return !served;
+              },
+              nextItems: async () => {
+                served = true;
+                return live;
+              },
+            };
+          })(),
+    );
+    const woken = await wakeAgentHome(OWNER);
+    expect(woken).toMatchObject({ ok: false, reason: 'no-capacity' });
+    expect(desktop.create).not.toHaveBeenCalled();
+    expect(metering.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('destroys the home: kills it, settles its time and forgets it', async () => {
+    sessions.set('agent-1', {
+      sandboxId: 'sbx-old',
+      contexts: {},
+      activeSinceMs: 0,
+      lastActivityMs: 0,
+      computeMicrousdPerSecond: 46,
+      computeReservation: RESERVATION,
+    });
+    desktop.getInfo.mockResolvedValue({ sandboxId: 'sbx-old', state: 'running' });
+    expect(await destroyAgentHome(OWNER, () => 10_000)).toBe(true);
+    expect(desktop.kill).toHaveBeenCalledWith('sbx-old');
+    expect(metering.meter).toHaveBeenCalledWith(
+      expect.objectContaining({ endedAtMs: 10_000, reason: 'kill' }),
+    );
+    expect(sessions.has('agent-1')).toBe(false);
   });
 });

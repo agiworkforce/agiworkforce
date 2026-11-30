@@ -133,6 +133,23 @@ describe('reclaimAbandonedE2BSandboxes', () => {
     expect(deleteE2BSession).not.toHaveBeenCalled();
   });
 
+  it('kills an agent home whose mapping is gone, as after account erasure', async () => {
+    listedSandboxes = [
+      {
+        sandboxId: 'sbx-erased',
+        startedAt: new Date(0),
+        state: 'paused',
+        metadata: { userId: 'user-erased', agentHome: 'agent-9' },
+      },
+    ];
+
+    const { reclaimAbandonedE2BSandboxes } = await import('../reclaim');
+    const report = await reclaimAbandonedE2BSandboxes({ now: new Date(1_000) });
+
+    expect(kill).toHaveBeenCalledWith('sbx-erased');
+    expect(report.reclaimed).toBe(1);
+  });
+
   it('kills an agent home that the mapping no longer points at', async () => {
     sessions.set('agent-1', { sandboxId: 'sbx-current' });
     listedSandboxes = [
