@@ -1121,12 +1121,12 @@ export default function PrivacyPage() {
                   </Prose>
                   <Prose size="sm">
                     <strong>Hosted AI providers we may route requests to (Cloud):</strong>{' '}
-                    Anthropic, OpenAI, Google, xAI, DeepSeek, Perplexity and Moonshot directly; Qwen
-                    and Zhipu through OpenRouter, which therefore also handles those requests,
-                    unless AGI holds its own key for that provider, in which case the request goes
-                    to it directly. MiniMax models receive nothing from Cloud and are reachable only
-                    with your own key. Which one depends on the model you select, with one
-                    exception.{' '}
+                    Anthropic, OpenAI, Google and xAI directly, and Alibaba Cloud for Qwen models.
+                    DeepSeek, Moonshot and Zhipu models go through OpenRouter, to hosts named on
+                    /subprocessors. Cloud sends nothing to those three developers&rsquo; own
+                    services today, because their operators are in a country on our exclusion list.
+                    MiniMax models receive nothing from Cloud and are reachable only with your own
+                    key. Which one depends on the model you select, with one exception.{' '}
                     <strong>
                       On the Free plan, a chat on the default model goes to a provider AGI chooses,
                       not one you pick
@@ -1141,12 +1141,13 @@ export default function PrivacyPage() {
                     training; we rely on that statement and cannot verify it. A Free account may
                     also pick a model from Anthropic, and a chat on it goes to Anthropic.{' '}
                     <strong>
-                      OpenRouter is additionally the failover for every other chat model in the
-                      catalogue
+                      OpenRouter carries a Cloud request only on a route that names the hosts
+                      allowed to serve it
                     </strong>
-                    , so if a direct route fails, prompt content for a model from any provider can
-                    pass through it. We would rather say that than let the two named families imply
-                    a narrower answer. The full current list with regions is at{' '}
+                    . For some OpenAI, Anthropic and Google models it is a failover route held to
+                    the developer&rsquo;s own service. Seedance video generation is the one
+                    exception, and goes through OpenRouter with no named host. The full current list
+                    with regions is at{' '}
                     <PageLink href="/subprocessors" className="agi-ds-link">
                       /subprocessors
                     </PageLink>
