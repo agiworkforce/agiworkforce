@@ -871,6 +871,64 @@
       "minContextTokens": 1000000,
       "minMaxOutputTokens": 128000,
       "active": {
+        "modelKey": "claude-fable-5-2",
+        "generation": "5-2",
+        "lifecycle": "stable",
+        "promotedAt": "2026-11-30",
+        "promotionReason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the eval gate was not run (the family has no measured baseline or run) and the probe did not go through the adapter",
+        "evaluation": {
+          "gates": {
+            "providerAvailability": "configured on anthropic",
+            "familyIdentity": "matches claude-fable at tier frontier",
+            "lifecycleEligibility": "lifecycle stable is allowed",
+            "capabilityCoverage": "covers 7 capabilities",
+            "regressionThresholds": "no shared benchmarks published"
+          },
+          "seeded": false
+        },
+        "availability": "live",
+        "pricingSnapshot": {
+          "currency": "USD",
+          "unit": "per_million_tokens",
+          "inputPerMillion": 8,
+          "outputPerMillion": 40,
+          "cacheReadPerMillion": 0.2,
+          "cacheWritePerMillion": 10,
+          "cacheWrite1hPerMillion": 16
+        },
+        "capabilitySnapshot": {
+          "textInput": true,
+          "imageInput": true,
+          "audioInput": false,
+          "videoInput": false,
+          "textOutput": true,
+          "imageOutput": false,
+          "audioOutput": false,
+          "videoOutput": false,
+          "streaming": true,
+          "structuredOutput": true,
+          "functionCalling": true,
+          "reasoning": true,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": true,
+          "agentic": true,
+          "webSearch": true,
+          "deepResearch": true,
+          "codeExecution": true,
+          "promptCaching": true
+        },
+        "limitSnapshot": {
+          "contextTokens": 1000000,
+          "maxInputTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "knowledgeCutoff": "2026-06"
+        },
+        "benchmarkSnapshot": {}
+      },
+      "previous": {
         "modelKey": "claude-fable-5-1",
         "generation": "5-1",
         "lifecycle": "stable",
@@ -918,46 +976,6 @@
         },
         "benchmarkSnapshot": {}
       },
-      "previous": {
-        "modelKey": "claude-fable-5",
-        "generation": "5",
-        "lifecycle": "stable",
-        "promotedAt": "2026-08-18",
-        "promotionReason": "seeded from the authored catalog roster when family slots were introduced",
-        "evaluation": {
-          "gates": {},
-          "seeded": true
-        },
-        "availability": "live",
-        "pricingSnapshot": {
-          "currency": "USD",
-          "unit": "per_million_tokens",
-          "inputPerMillion": 10,
-          "outputPerMillion": 50,
-          "cacheReadPerMillion": 1,
-          "cacheWritePerMillion": 12.5
-        },
-        "capabilitySnapshot": {
-          "textInput": true,
-          "imageInput": true,
-          "audioInput": false,
-          "videoInput": false,
-          "textOutput": true,
-          "imageOutput": false,
-          "audioOutput": false,
-          "videoOutput": false,
-          "streaming": true,
-          "structuredOutput": true,
-          "functionCalling": true,
-          "reasoning": true
-        },
-        "limitSnapshot": {
-          "contextTokens": 1000000,
-          "maxOutputTokens": 128000,
-          "knowledgeCutoff": "2026-01"
-        },
-        "benchmarkSnapshot": {}
-      },
       "fallbackChain": [],
       "history": [
         {
@@ -965,6 +983,12 @@
           "from": "claude-fable-5",
           "to": "claude-fable-5-1",
           "reason": "automatic family upgrade from claude-fable-5 to claude-fable-5-1"
+        },
+        {
+          "promotedAt": "2026-11-30",
+          "from": "claude-fable-5-1",
+          "to": "claude-fable-5-2",
+          "reason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the eval gate was not run (the family has no measured baseline or run) and the probe did not go through the adapter"
         }
       ]
     },

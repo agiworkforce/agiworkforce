@@ -55,11 +55,11 @@ const anthropicComplexModelKey = anthropicProvider.taskRouting.complex_reasoning
 const anthropicPremiumModelKey = registry.policies.auto.slots.flagship_coding.modelKey;
 const currentAnthropic = {
   [anthropicComplexModelKey]: {
-    input: 10,
+    input: 8,
     cacheRead: curation.models[anthropicComplexModelKey].costOverride.cached_input,
-    cacheWrite5m: 12.5,
-    cacheWrite1h: 20,
-    output: 50,
+    cacheWrite5m: 10,
+    cacheWrite1h: 16,
+    output: 40,
     context: 1_000_000,
     maxOutput: 128_000,
   },

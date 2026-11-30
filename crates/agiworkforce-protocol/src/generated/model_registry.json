@@ -133,38 +133,6 @@
       "speed": "medium",
       "evidenceRefs": []
     },
-    "claude-fable-5-1": {
-      "identity": {
-        "key": "claude-fable-5-1",
-        "displayName": "Claude Fable 5.1",
-        "provider": "anthropic",
-        "developer": "anthropic",
-        "providerModelId": "claude-fable-5-1",
-        "openRouterSlug": "anthropic/claude-fable-5.1",
-        "kind": "reasoning",
-        "familyPartner": "claude-sonnet-5-5",
-        "openWeight": false,
-        "license": "proprietary",
-        "aliases": ["anthropic/claude-fable-5.1"],
-        "family": "claude-fable",
-        "version": "5.1"
-      },
-      "lifecycle": {
-        "status": "active",
-        "availability": "live",
-        "released": "September 1, 2026",
-        "deprecationDate": null,
-        "deprecated": false,
-        "releasedOn": "2026-09-01",
-        "deprecatedOn": null,
-        "stage": "registered",
-        "stagedOn": "2026-09-05",
-        "stageSource": "packages/ai/model-registry/catalog/models.curation.json#verificationLog",
-        "replacedBy": null
-      },
-      "speed": "slow",
-      "evidenceRefs": []
-    },
     "claude-fable-5-2": {
       "identity": {
         "key": "claude-fable-5-2",
@@ -183,16 +151,15 @@
       },
       "lifecycle": {
         "status": "active",
-        "availability": "coming_soon",
-        "unavailableReason": "Anthropic released Claude Fable 5.2 on 2026-11-09, but no routing slot or tier list serves it yet, so it stays out of every routable reference until the owner promotes it over Fable 5.1.",
+        "availability": "live",
         "released": "November 9, 2026",
         "deprecationDate": null,
         "deprecated": false,
         "releasedOn": "2026-11-09",
         "deprecatedOn": null,
-        "stage": "registered",
-        "stagedOn": "2026-11-28",
-        "stageSource": "packages/ai/model-registry/catalog/models.curation.json#verificationLog",
+        "stage": "probed",
+        "stagedOn": "2026-11-30",
+        "stageSource": "packages/ai/model-registry/catalog/probes.json#claude-fable-5-2",
         "replacedBy": null
       },
       "speed": "slow",
@@ -12230,13 +12197,7 @@
       "gpt-live-1.1",
       "gpt-4o-mini-transcribe"
     ],
-    "anthropic": [
-      "claude-fable-5-1",
-      "claude-fable-5-2",
-      "claude-opus-5-5",
-      "claude-sonnet-5-5",
-      "claude-haiku-5-5"
-    ],
+    "anthropic": ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
     "google": [
       "gemini-embedding-2",
       "gemini-4-argon",
@@ -12893,172 +12854,14 @@
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
     },
-    "anthropic/claude-fable-5-1": {
-      "modelKey": "claude-fable-5-1",
-      "provider": "anthropic",
-      "providerModelId": "claude-fable-5-1",
-      "harnessId": "anthropic/messages",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": true,
-      "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "agi_direct",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 0.25,
-        "cacheWritePerMillion": 12.5,
-        "cacheWrite1hPerMillion": 20
-      },
-      "developer": "anthropic",
-      "operator": "anthropic",
-      "gateway": null,
-      "downstream": null,
-      "processingLocations": ["global"],
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "open_router/claude-fable-5-1": {
-      "modelKey": "claude-fable-5-1",
-      "provider": "open_router",
-      "providerModelId": "anthropic/claude-fable-5.1",
-      "harnessId": "open-router/chat-completions",
-      "trustModes": ["byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "gateway_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 0.25,
-        "cacheWritePerMillion": 12.5,
-        "cacheWrite1hPerMillion": 20
-      },
-      "developer": "anthropic",
-      "operator": null,
-      "gateway": "open_router",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "vercel_gateway/claude-fable-5-1": {
-      "modelKey": "claude-fable-5-1",
-      "provider": "vercel_gateway",
-      "providerModelId": "anthropic/claude-fable-5.1",
-      "harnessId": "vercel_gateway/chat-completions",
-      "trustModes": ["managed_cloud", "byok"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "gateway_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "provider_default",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 0.25,
-        "cacheWritePerMillion": 12.5
-      },
-      "upstreamPin": {
-        "endpoints": ["anthropic"],
-        "operatorJurisdiction": "US",
-        "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.1/endpoints",
-        "verifiedOn": "2026-11-29"
-      },
-      "developer": "anthropic",
-      "operator": "anthropic",
-      "gateway": "vercel_gateway",
-      "downstream": { "mode": "pinned", "operators": ["anthropic"] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
-    },
-    "cheaperinference_anthropic/claude-fable-5-1": {
-      "modelKey": "claude-fable-5-1",
-      "provider": "cheaperinference_anthropic",
-      "providerModelId": "claude-fable-5.1",
-      "harnessId": "cheaperinference-anthropic/messages",
-      "trustModes": ["managed_cloud"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 0.25,
-        "cacheWritePerMillion": 12.5
-      },
-      "developer": "anthropic",
-      "operator": null,
-      "gateway": "cheaperinference_anthropic",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": {
-        "status": "disabled",
-        "reasons": ["funds", "location", "retention", "terms"],
-        "reviewedOn": "2026-11-29",
-        "source": "https://www.cheaperinference.com/legal/privacy"
-      }
-    },
-    "experientiallabs_anthropic/claude-fable-5-1": {
-      "modelKey": "claude-fable-5-1",
-      "provider": "experientiallabs_anthropic",
-      "providerModelId": "claude-fable-5.1",
-      "harnessId": "experientiallabs-anthropic/messages",
-      "trustModes": ["managed_cloud"],
-      "availability": "live",
-      "selectable": true,
-      "isDefault": false,
-      "cacheClass": "provider_explicit_prompt_cache",
-      "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
-      "pricing": {
-        "currency": "USD",
-        "unit": "per_million_tokens",
-        "inputPerMillion": 10,
-        "outputPerMillion": 50,
-        "cacheReadPerMillion": 0.25,
-        "cacheWritePerMillion": 12.5
-      },
-      "developer": "anthropic",
-      "operator": null,
-      "gateway": "experientiallabs_anthropic",
-      "downstream": { "mode": "unconstrained", "operators": [] },
-      "processingLocations": null,
-      "storageLocations": null,
-      "qualification": {
-        "status": "disabled",
-        "reasons": ["location", "retention", "training"],
-        "reviewedOn": "2026-11-29",
-        "source": "https://www.experientiallabs.ai/terms"
-      }
-    },
     "anthropic/claude-fable-5-2": {
       "modelKey": "claude-fable-5-2",
       "provider": "anthropic",
       "providerModelId": "claude-fable-5-2",
       "harnessId": "anthropic/messages",
       "trustModes": ["managed_cloud", "byok"],
-      "availability": "coming_soon",
-      "selectable": false,
+      "availability": "live",
+      "selectable": true,
       "isDefault": true,
       "cacheClass": "provider_explicit_prompt_cache",
       "commercialStatus": "agi_direct",
@@ -13086,8 +12889,8 @@
       "providerModelId": "anthropic/claude-fable-5.2",
       "harnessId": "open-router/chat-completions",
       "trustModes": ["byok"],
-      "availability": "coming_soon",
-      "selectable": false,
+      "availability": "live",
+      "selectable": true,
       "isDefault": false,
       "cacheClass": "gateway_prompt_cache",
       "commercialStatus": "authorized_marketplace",
@@ -13108,6 +12911,106 @@
       "processingLocations": null,
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
+    },
+    "vercel_gateway/claude-fable-5-2": {
+      "modelKey": "claude-fable-5-2",
+      "provider": "vercel_gateway",
+      "providerModelId": "anthropic/claude-fable-5.2",
+      "harnessId": "vercel_gateway/chat-completions",
+      "trustModes": ["managed_cloud", "byok"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "gateway_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "provider_default",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 8,
+        "outputPerMillion": 40,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 10
+      },
+      "upstreamPin": {
+        "endpoints": ["anthropic"],
+        "operatorJurisdiction": "US",
+        "source": "https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints",
+        "verifiedOn": "2026-11-30"
+      },
+      "developer": "anthropic",
+      "operator": "anthropic",
+      "gateway": "vercel_gateway",
+      "downstream": { "mode": "pinned", "operators": ["anthropic"] },
+      "processingLocations": null,
+      "storageLocations": null,
+      "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }
+    },
+    "cheaperinference_anthropic/claude-fable-5-2": {
+      "modelKey": "claude-fable-5-2",
+      "provider": "cheaperinference_anthropic",
+      "providerModelId": "claude-fable-5.2",
+      "harnessId": "cheaperinference-anthropic/messages",
+      "trustModes": ["managed_cloud"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_explicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "conditional",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 8,
+        "outputPerMillion": 40,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 10
+      },
+      "developer": "anthropic",
+      "operator": null,
+      "gateway": "cheaperinference_anthropic",
+      "downstream": { "mode": "unconstrained", "operators": [] },
+      "processingLocations": null,
+      "storageLocations": null,
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["funds", "location", "retention", "terms"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.cheaperinference.com/legal/privacy"
+      }
+    },
+    "experientiallabs_anthropic/claude-fable-5-2": {
+      "modelKey": "claude-fable-5-2",
+      "provider": "experientiallabs_anthropic",
+      "providerModelId": "claude-fable-5.2",
+      "harnessId": "experientiallabs-anthropic/messages",
+      "trustModes": ["managed_cloud"],
+      "availability": "live",
+      "selectable": true,
+      "isDefault": false,
+      "cacheClass": "provider_explicit_prompt_cache",
+      "commercialStatus": "authorized_marketplace",
+      "dataRetention": "conditional",
+      "pricing": {
+        "currency": "USD",
+        "unit": "per_million_tokens",
+        "inputPerMillion": 8,
+        "outputPerMillion": 40,
+        "cacheReadPerMillion": 0.2,
+        "cacheWritePerMillion": 10
+      },
+      "developer": "anthropic",
+      "operator": null,
+      "gateway": "experientiallabs_anthropic",
+      "downstream": { "mode": "unconstrained", "operators": [] },
+      "processingLocations": null,
+      "storageLocations": null,
+      "qualification": {
+        "status": "disabled",
+        "reasons": ["location", "retention", "training"],
+        "reviewedOn": "2026-11-29",
+        "source": "https://www.experientiallabs.ai/terms"
+      }
     },
     "anthropic/claude-opus-5-5": {
       "modelKey": "claude-opus-5-5",
@@ -27188,30 +27091,6 @@
       "codeExecution": true,
       "promptCaching": true
     },
-    "claude-fable-5-1": {
-      "textInput": true,
-      "imageInput": true,
-      "audioInput": false,
-      "videoInput": false,
-      "textOutput": true,
-      "imageOutput": false,
-      "audioOutput": false,
-      "videoOutput": false,
-      "streaming": true,
-      "structuredOutput": true,
-      "functionCalling": true,
-      "reasoning": true,
-      "imageEditing": null,
-      "realtime": null,
-      "reranking": null,
-      "toolSchemaSupport": null,
-      "computerUse": true,
-      "agentic": true,
-      "webSearch": true,
-      "deepResearch": true,
-      "codeExecution": true,
-      "promptCaching": true
-    },
     "claude-fable-5-2": {
       "textInput": true,
       "imageInput": true,
@@ -37414,15 +37293,6 @@
         }
       ]
     },
-    "claude-fable-5-1": {
-      "currency": "USD",
-      "unit": "per_million_tokens",
-      "inputPerMillion": 10,
-      "outputPerMillion": 50,
-      "cacheReadPerMillion": 0.25,
-      "cacheWritePerMillion": 12.5,
-      "cacheWrite1hPerMillion": 20
-    },
     "claude-fable-5-2": {
       "currency": "USD",
       "unit": "per_million_tokens",
@@ -40494,12 +40364,6 @@
       "maxOutputTokens": 128000,
       "knowledgeCutoff": "2026-05-18"
     },
-    "claude-fable-5-1": {
-      "contextTokens": 1000000,
-      "maxInputTokens": 1000000,
-      "maxOutputTokens": 128000,
-      "knowledgeCutoff": "2026-06"
-    },
     "claude-fable-5-2": {
       "contextTokens": 1000000,
       "maxInputTokens": 1000000,
@@ -41139,7 +41003,6 @@
     "gpt-6.2-sol": {},
     "gpt-6.1-terra": {},
     "gpt-6-luna": {},
-    "claude-fable-5-1": {},
     "claude-fable-5-2": {},
     "claude-opus-5-5": {},
     "claude-sonnet-5-5": {},
@@ -42433,6 +42296,13 @@
       "verifiedBy": "wave-d-catalog-worker-2026-11-30-no-live-call",
       "status": "ROSTER",
       "notes": "qwen-3.5-flash is retired with replacedBy qwen-3.8-flash under the owner's rule of 2026-11-30 to keep only the newest model of a family. Alibaba Model Studio's Context Cache page (https://www.alibabacloud.com/help/en/model-studio/context-cache, last updated 2026-11-24, read 2026-11-29) and its model pricing page list qwen3.8-flash as the current Qwen Flash model beside qwen3.5-flash; the qwen/qwen-flash slot has served 3.8 since its promotion. The row was already deprecated since 2026-09-06. Its two routes (OpenRouter and Vercel), its free-pool entry and the slot's fallback chain are removed with it. The QwenCloud providerOfferings are untouched, and the free pool for qwen-3.8-flash already exists. No live call was made."
+    },
+    {
+      "id": "verification/2026-11-30/119",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-d-catalog-worker-2026-11-30-one-raw-anthropic-call",
+      "status": "ROSTER",
+      "notes": "claude-fable-5-2 takes the anthropic/claude-fable slot and claude-fable-5-1 is retired with replacedBy claude-fable-5-2, on the owner's rule of 2026-11-30. Read 2026-11-30: https://platform.claude.com/docs/en/models/fable-5-2/overview lists 5.2 as Active (latest), released 2026-11-09, 1M context, 128K output, $8/$40, 5m write $10, 1h write $16, read $0.20, adaptive thinking always on, default effort high, knowledge cutoff Jun 2026, and says it requires 30-day data retention and is not available under legacy zero data retention, so zeroRetentionPromptCache stays false. The prompt caching guide (https://platform.claude.com/docs/en/build-with-claude/prompt-caching) gives a 512-token minimum and 0.025x reads for 5.2; the thinking guide says display defaults to omitted on Claude 5 and later and a request opts in with summarized. Routes follow the host's own page: Vercel https://ai-gateway.vercel.sh/v1/models/anthropic/claude-fable-5.2/endpoints (anthropic endpoint pinned, $8/$40/$0.20/$10), Cheaper Inference https://www.cheaperinference.com/models (listed at $8/$40), Experiential Labs https://api.experientiallabs.ai/api/models/claude-fable-5.2 (anthropic rung only); OpenRouter was already routed. The three gateway routes inherit their provider-level disabled-for-managed state. The row is at stage probed: one raw Messages API call to the Anthropic direct route on 2026-11-30 answered HTTP 200 with the model id echoed, not through the adapter. The eval gate was not run (no measured baseline or run exists for the family), so the slot record states that and the promotion tool was not used."
     }
   ],
   "retiredModels": {
@@ -42461,6 +42331,39 @@
       "released": "June 9, 2026",
       "retiredOn": "2026-09-04",
       "metadataSource": "packages/contracts/types/src/models.json@22fa072c3",
+      "metadataPreserved": true
+    },
+    "claude-fable-5-1": {
+      "id": "claude-fable-5-1",
+      "displayName": "Claude Fable 5.1",
+      "provider": "anthropic",
+      "developer": "anthropic",
+      "modelType": "reasoning",
+      "contextWindow": 1000000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": true,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 1, 2026",
+      "retiredOn": "2026-11-30",
+      "replacedBy": "claude-fable-5-2",
+      "metadataSource": "catalog/models.curation.json#claude-fable-5-1",
       "metadataPreserved": true
     },
     "claude-haiku-4-5": {
@@ -44062,13 +43965,13 @@
       "canonicalFamily": "claude-fable",
       "tier": "frontier",
       "lifecyclePolicy": "stable",
-      "activeModelKey": "claude-fable-5-1",
-      "activeGeneration": "5-1",
+      "activeModelKey": "claude-fable-5-2",
+      "activeGeneration": "5-2",
       "activeLifecycle": "stable",
-      "previousModelKey": "claude-fable-5",
+      "previousModelKey": "claude-fable-5-1",
       "fallbackChain": [],
-      "promotedAt": "2026-09-05",
-      "promotionReason": "automatic family upgrade from claude-fable-5 to claude-fable-5-1"
+      "promotedAt": "2026-11-30",
+      "promotionReason": "newest-version rule, owner direction of 2026-11-30: Anthropic's model page lists Claude Fable 5.2 as the latest Fable (released 2026-11-09) at $8/$40, and one short raw Messages API call on 2026-11-30 answered with the model id echoed; the eval gate was not run (the family has no measured baseline or run) and the probe did not go through the adapter"
     },
     "anthropic/claude-opus": {
       "provider": "anthropic",
@@ -44981,7 +44884,7 @@
         "glm-5.3",
         "kimi-k3"
       ],
-      "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-1", "claude-opus-5-5", "grok-4.7"]
+      "flagship_additions": ["gpt-6.2-astra", "claude-fable-5-2", "claude-opus-5-5", "grok-4.7"]
     },
     "release": { "policyVersion": 60 }
   }

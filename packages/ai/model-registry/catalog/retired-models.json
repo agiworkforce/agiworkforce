@@ -70,7 +70,8 @@
     "gpt-6-astra",
     "gpt-live-1",
     "gemini-omni-1.1-flash",
-    "qwen-3.5-flash"
+    "qwen-3.5-flash",
+    "claude-fable-5-1"
   ],
   "retiredModels": [
     {
@@ -1500,6 +1501,38 @@
       "retiredOn": "2026-11-30",
       "replacedBy": "qwen-3.8-flash",
       "metadataSource": "catalog/models.curation.json#qwen-3.5-flash"
+    },
+    {
+      "id": "claude-fable-5-1",
+      "displayName": "Claude Fable 5.1",
+      "provider": "anthropic",
+      "developer": "anthropic",
+      "modelType": "reasoning",
+      "contextWindow": 1000000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": false,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": true,
+        "agentic": true,
+        "webSearch": true,
+        "deepResearch": true,
+        "codeExecution": true,
+        "promptCaching": true
+      },
+      "released": "September 1, 2026",
+      "retiredOn": "2026-11-30",
+      "replacedBy": "claude-fable-5-2",
+      "metadataSource": "catalog/models.curation.json#claude-fable-5-1"
     }
   ],
   "grandfatheredWithoutMetadata": [
