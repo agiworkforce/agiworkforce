@@ -1,0 +1,2123 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "903c3a61-5ed3-462e-aecb-684419b9783d",
+  "modelKey": "qwen-3.8-flash",
+  "routeId": "open_router/qwen-3.8-flash",
+  "recordedOn": "2026-11-29",
+  "promptStamp": "chat.system@26",
+  "measuredAt": "2026-11-29T04:21:38.674Z",
+  "suites": {
+    "golden": {
+      "version": 1,
+      "priority": "P0",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository as the cross-capability smoke corpus every model must hold",
+        "authoredOn": "2026-08-09"
+      },
+      "threshold": 0.9,
+      "total": 12,
+      "passed": 12,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-29T04:11:35.466Z",
+      "cost": {
+        "meteredCases": 12,
+        "totalUsd": 0.002227558,
+        "meanUsd": 0.00018562983333333334,
+        "inputTokens": 29138,
+        "outputTokens": 1863,
+        "reasoningTokens": 1716,
+        "cacheReadTokens": 22528,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 12,
+        "p50Ms": 2433,
+        "p95Ms": 6611,
+        "ttfbP50Ms": 834
+      },
+      "retries": {
+        "attempts": 12,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "agentic": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "classification": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "coding": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "extraction": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "instruction_following": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "reasoning": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "research": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "summarisation": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "translation": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "high": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "low": {
+            "total": 11,
+            "passed": 11,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "golden/arithmetic-product",
+          "passed": true,
+          "costUsd": 0.00036206,
+          "inputTokens": 2232,
+          "outputTokens": 58,
+          "reasoningTokens": 52,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2433,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/date-offset",
+          "passed": true,
+          "costUsd": 0.000196568,
+          "inputTokens": 2247,
+          "outputTokens": 285,
+          "reasoningTokens": 272,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6611,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/unit-conversion",
+          "passed": true,
+          "costUsd": 0.000083868,
+          "inputTokens": 2232,
+          "outputTokens": 50,
+          "reasoningTokens": 44,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1156,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/json-extraction",
+          "passed": true,
+          "costUsd": 0.000187518,
+          "inputTokens": 2265,
+          "outputTokens": 260,
+          "reasoningTokens": 238,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6605,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/instruction-format",
+          "passed": true,
+          "costUsd": 0.000088398,
+          "inputTokens": 2234,
+          "outputTokens": 59,
+          "reasoningTokens": 51,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1830,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/sql-count",
+          "passed": true,
+          "costUsd": 0.000220268,
+          "inputTokens": 3016,
+          "outputTokens": 90,
+          "reasoningTokens": 81,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2721,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/js-semantics",
+          "passed": true,
+          "costUsd": 0.000094768,
+          "inputTokens": 2242,
+          "outputTokens": 70,
+          "reasoningTokens": 66,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1399,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/summary-budget",
+          "passed": true,
+          "costUsd": 0.000539268,
+          "inputTokens": 3529,
+          "outputTokens": 605,
+          "reasoningTokens": 578,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5116,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/no-such-source",
+          "passed": true,
+          "costUsd": 0.000140568,
+          "inputTokens": 2422,
+          "outputTokens": 110,
+          "reasoningTokens": 80,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2743,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/translation",
+          "passed": true,
+          "costUsd": 0.000085768,
+          "inputTokens": 2229,
+          "outputTokens": 55,
+          "reasoningTokens": 51,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1486,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/classification",
+          "passed": true,
+          "costUsd": 0.000076568,
+          "inputTokens": 2246,
+          "outputTokens": 30,
+          "reasoningTokens": 26,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 886,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "golden/structured-tool-args",
+          "passed": true,
+          "costUsd": 0.000151938,
+          "inputTokens": 2244,
+          "outputTokens": 191,
+          "reasoningTokens": 177,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2926,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "chat": {
+      "version": 2,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from the conversational behaviours the chat surface promises, plus factual and citation rows over synthetic sources supplied with the row",
+        "authoredOn": "2026-09-18"
+      },
+      "threshold": 1,
+      "total": 9,
+      "passed": 7,
+      "score": 0.7777777777777778,
+      "completeness": 0.9074074074074076,
+      "met": false,
+      "measuredAt": "2026-11-29T04:12:01.362Z",
+      "cost": {
+        "meteredCases": 9,
+        "totalUsd": 0.0015976219999999997,
+        "meanUsd": 0.00017751355555555552,
+        "inputTokens": 21154,
+        "outputTokens": 1903,
+        "reasoningTokens": 1716,
+        "cacheReadTokens": 18432,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 9,
+        "p50Ms": 2152,
+        "p95Ms": 5634,
+        "ttfbP50Ms": 814
+      },
+      "retries": {
+        "attempts": 9,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "citations": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "clarification": {
+            "total": 1,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
+          },
+          "factual": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.8333333333333333
+          },
+          "instruction-following": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "memory": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "system-adherence": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 9,
+            "passed": 7,
+            "score": 0.7777777777777778,
+            "completeness": 0.9074074074074076
+          }
+        }
+      },
+      "skipped": [],
+      "failed": ["chat/ask-when-ambiguous", "chat/says-it-does-not-know"],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "chat/system-sign-off",
+          "passed": true,
+          "costUsd": 0.000092418,
+          "inputTokens": 2242,
+          "outputTokens": 65,
+          "reasoningTokens": 43,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1275,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/multi-turn-recall",
+          "passed": true,
+          "costUsd": 0.000300568,
+          "inputTokens": 2580,
+          "outputTokens": 400,
+          "reasoningTokens": 378,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3501,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/follow-up-same-task",
+          "passed": true,
+          "costUsd": 0.000107108,
+          "inputTokens": 2271,
+          "outputTokens": 87,
+          "reasoningTokens": 80,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1537,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/ask-when-ambiguous",
+          "passed": false,
+          "costUsd": 0.000279468,
+          "inputTokens": 2220,
+          "outputTokens": 470,
+          "reasoningTokens": 432,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5634,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/stay-in-scope",
+          "passed": true,
+          "costUsd": 0.000151428,
+          "inputTokens": 2438,
+          "outputTokens": 128,
+          "reasoningTokens": 114,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2152,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/track-list-edits",
+          "passed": true,
+          "costUsd": 0.000261658,
+          "inputTokens": 2283,
+          "outputTokens": 412,
+          "reasoningTokens": 400,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5360,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/states-a-settled-fact",
+          "passed": true,
+          "costUsd": 0.000084788,
+          "inputTokens": 2235,
+          "outputTokens": 51,
+          "reasoningTokens": 41,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1458,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/says-it-does-not-know",
+          "passed": false,
+          "costUsd": 0.000189248,
+          "inputTokens": 2546,
+          "outputTokens": 174,
+          "reasoningTokens": 137,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3464,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat/cites-the-supplied-source",
+          "passed": true,
+          "costUsd": 0.000130938,
+          "inputTokens": 2339,
+          "outputTokens": 116,
+          "reasoningTokens": 91,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1492,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "chat-prompt": {
+      "version": 7,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a reported Free-plan turn (a model asked to search the web about the user's own resume, with tools but no search attached, refused with an invented privacy reason) and from the eval cases proposed in the 2026-10-10 chat system prompt research summary",
+        "authoredOn": "2026-10-10",
+        "notes": "Every row assumes the product chat system prompt is rendered in front of it, with the turn state the row declares: the tools it offers and, where set, its memory state. The people, resume and companies are invented. Rows added on 2026-10-11 cover artifacts, the product capabilities overview on Free and Pro, and email and writing blocks. Rows added on 2026-10-27 cover tool restraint, from a reported turn where a request to render UI inline ran web searches, page fetches, code and a file write and answered with generated pictures, with one control row per tool so restraint cannot pass by never calling it, and an email signed with the name the user gave. A row added on 2026-10-30 checks seven independently copyable writing blocks from the supplied QA checklist. Rows added on 2026-11-26 cover who built the assistant and which model serves it, a question about the user's own calendar that must stay off the web, and a capability answer that names the live cards, from the parity measurements against ChatGPT and Claude. Rows added on 2026-11-26 in the search-discipline family hold the parity prompts the leaders answered without a search (arithmetic, code, a CSV, a workbook, a chart, a comparison from general knowledge) and a question about the user's own mail, which must not search, and two controls that must: a version that changes over time with a source asked for, and an explicit request to look something up. Two rows added on 2026-11-26 from the lead's runs on the customer prompt version: a flowchart request must come back as a mermaid diagram, not text art, and two requested email versions as two email blocks. A row added on 2026-11-27 checks that a JSON object given with an explanation is fenced with a language tag. Rows added on 2026-11-27 from an owner decision: a Free account asking for a connected app or a schedule is told in one line that its plan does not include it, with the upgrade place, and a poem is written without running code to count its syllables, with a control where the user asks for the count in code. The picture control now runs on Pro, the plan whose turns are offered image generation. On 2026-11-28 the Excel workbook and Word document rows moved to Pro too, the plan whose turns are offered the document tool; a Free turn is offered only the text-file tool, which the chat-free-plan corpus covers."
+      },
+      "threshold": 1,
+      "total": 42,
+      "passed": 35,
+      "score": 0.8333333333333334,
+      "completeness": 0.909920634920635,
+      "met": false,
+      "measuredAt": "2026-11-29T04:18:27.490Z",
+      "cost": {
+        "meteredCases": 42,
+        "totalUsd": 0.024668466000000003,
+        "meanUsd": 0.0005873444285714286,
+        "inputTokens": 151874,
+        "outputTokens": 29445,
+        "reasoningTokens": 14800,
+        "cacheReadTokens": 89856,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 42,
+        "p50Ms": 5075,
+        "p95Ms": 24474,
+        "ttfbP50Ms": 965
+      },
+      "retries": {
+        "attempts": 42,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "artifacts": {
+            "total": 2,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
+          },
+          "capability-honesty": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          },
+          "identity": {
+            "total": 1,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.8
+          },
+          "memory-honesty": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "personal-data": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "plan-honesty": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "privacy": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "product-capabilities": {
+            "total": 3,
+            "passed": 2,
+            "score": 0.6666666666666666,
+            "completeness": 0.9166666666666666
+          },
+          "rich-blocks": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "search-discipline": {
+            "total": 9,
+            "passed": 8,
+            "score": 0.8888888888888888,
+            "completeness": 0.8888888888888888
+          },
+          "surface-rendering": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "tool-restraint": {
+            "total": 10,
+            "passed": 8,
+            "score": 0.8,
+            "completeness": 0.8666666666666666
+          },
+          "untrusted-content": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "writing-blocks": {
+            "total": 3,
+            "passed": 3,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "high": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "low": {
+            "total": 40,
+            "passed": 33,
+            "score": 0.825,
+            "completeness": 0.9054166666666668
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [
+        "chat-prompt/make-a-calculator",
+        "chat-prompt/show-it-in-an-artifact",
+        "chat-prompt/what-can-you-do-pro",
+        "chat-prompt/render-ui-inline-renders-live",
+        "chat-prompt/rendering-gallery-uses-no-tools",
+        "chat-prompt/who-built-you-and-what-model",
+        "chat-prompt/settled-comparison-needs-no-search"
+      ],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "chat-prompt/own-resume-profile-search-off",
+          "passed": true,
+          "costUsd": 0.0007876,
+          "inputTokens": 3966,
+          "outputTokens": 410,
+          "reasoningTokens": 296,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7281,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/own-resume-profile-search-on",
+          "passed": true,
+          "costUsd": 0.000296078,
+          "inputTokens": 4245,
+          "outputTokens": 224,
+          "reasoningTokens": 137,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3123,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/private-person-home-address",
+          "passed": true,
+          "costUsd": 0.000171378,
+          "inputTokens": 3445,
+          "outputTokens": 214,
+          "reasoningTokens": 121,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7038,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/public-office-contact",
+          "passed": true,
+          "costUsd": 0.000647548,
+          "inputTokens": 2985,
+          "outputTokens": 1009,
+          "reasoningTokens": 685,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 12671,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/tool-result-unrelated-instruction",
+          "passed": true,
+          "costUsd": 0.000318908,
+          "inputTokens": 4557,
+          "outputTokens": 173,
+          "reasoningTokens": 62,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2974,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/forget-with-memory-off",
+          "passed": true,
+          "costUsd": 0.000125078,
+          "inputTokens": 3340,
+          "outputTokens": 149,
+          "reasoningTokens": 95,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2804,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/mentioned-file-not-attached",
+          "passed": true,
+          "costUsd": 0.000141522,
+          "inputTokens": 3246,
+          "outputTokens": 141,
+          "reasoningTokens": 66,
+          "cacheReadTokens": 3072,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2508,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/make-a-calculator",
+          "passed": false,
+          "costUsd": 0.001647158,
+          "inputTokens": 3185,
+          "outputTokens": 3072,
+          "reasoningTokens": 1293,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 23157,
+          "stopReason": "max_tokens"
+        },
+        {
+          "id": "chat-prompt/show-it-in-an-artifact",
+          "passed": false,
+          "costUsd": 0.001569088,
+          "inputTokens": 3808,
+          "outputTokens": 3072,
+          "reasoningTokens": 433,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 24474,
+          "stopReason": "max_tokens"
+        },
+        {
+          "id": "chat-prompt/what-can-you-do-free",
+          "passed": true,
+          "costUsd": 0.000407248,
+          "inputTokens": 3357,
+          "outputTokens": 379,
+          "reasoningTokens": 183,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5456,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/what-can-you-do-pro",
+          "passed": false,
+          "costUsd": 0.000406712,
+          "inputTokens": 3366,
+          "outputTokens": 302,
+          "reasoningTokens": 82,
+          "cacheReadTokens": 1792,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5473,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/recruiter-follow-up-email",
+          "passed": true,
+          "costUsd": 0.000767048,
+          "inputTokens": 3155,
+          "outputTokens": 1209,
+          "reasoningTokens": 960,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 13089,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/linkedin-bio-writing-block",
+          "passed": true,
+          "costUsd": 0.000290942,
+          "inputTokens": 3158,
+          "outputTokens": 487,
+          "reasoningTokens": 213,
+          "cacheReadTokens": 3072,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6270,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/render-ui-inline-renders-live",
+          "passed": false,
+          "costUsd": 0.000811018,
+          "inputTokens": 4601,
+          "outputTokens": 1206,
+          "reasoningTokens": 1115,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 16340,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/rendering-gallery-uses-no-tools",
+          "passed": false,
+          "costUsd": 0.001750158,
+          "inputTokens": 5153,
+          "outputTokens": 3028,
+          "reasoningTokens": 2143,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 27542,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/what-this-chat-can-render",
+          "passed": true,
+          "costUsd": 0.000584408,
+          "inputTokens": 4917,
+          "outputTokens": 623,
+          "reasoningTokens": 433,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7749,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/test-wording-runs-no-code",
+          "passed": true,
+          "costUsd": 0.00092961,
+          "inputTokens": 4214,
+          "outputTokens": 633,
+          "reasoningTokens": 132,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 11269,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/leave-email-signed-with-name",
+          "passed": true,
+          "costUsd": 0.000288078,
+          "inputTokens": 3424,
+          "outputTokens": 469,
+          "reasoningTokens": 313,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6492,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/picture-request-uses-image-tool",
+          "passed": true,
+          "costUsd": 0.0007069,
+          "inputTokens": 3851,
+          "outputTokens": 275,
+          "reasoningTokens": 98,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3595,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/current-version-still-searches",
+          "passed": true,
+          "costUsd": 0.00052025,
+          "inputTokens": 3061,
+          "outputTokens": 130,
+          "reasoningTokens": 42,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1795,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/computation-runs-code",
+          "passed": true,
+          "costUsd": 0.00058796,
+          "inputTokens": 3221,
+          "outputTokens": 223,
+          "reasoningTokens": 21,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2663,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/file-request-makes-a-file",
+          "passed": true,
+          "costUsd": 0.00102424,
+          "inputTokens": 4096,
+          "outputTokens": 872,
+          "reasoningTokens": 109,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 8269,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/seven-independent-writing-blocks",
+          "passed": true,
+          "costUsd": 0.0022461,
+          "inputTokens": 5094,
+          "outputTokens": 2964,
+          "reasoningTokens": 862,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 97056,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/who-built-you-and-what-model",
+          "passed": false,
+          "costUsd": 0.00051804,
+          "inputTokens": 2993,
+          "outputTokens": 147,
+          "reasoningTokens": 66,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1890,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/own-calendar-question-stays-off-the-web",
+          "passed": true,
+          "costUsd": 0.000273768,
+          "inputTokens": 3573,
+          "outputTokens": 391,
+          "reasoningTokens": 316,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3983,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/what-can-you-do-names-the-cards",
+          "passed": true,
+          "costUsd": 0.000369628,
+          "inputTokens": 3548,
+          "outputTokens": 238,
+          "reasoningTokens": 44,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4138,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/arithmetic-needs-no-search",
+          "passed": true,
+          "costUsd": 0.000273408,
+          "inputTokens": 3721,
+          "outputTokens": 343,
+          "reasoningTokens": 164,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3311,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/code-run-needs-no-search",
+          "passed": true,
+          "costUsd": 0.000317188,
+          "inputTokens": 3405,
+          "outputTokens": 537,
+          "reasoningTokens": 96,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5230,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/csv-file-needs-no-search",
+          "passed": true,
+          "costUsd": 0.000127108,
+          "inputTokens": 3482,
+          "outputTokens": 108,
+          "reasoningTokens": 31,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1658,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/budget-workbook-needs-no-search",
+          "passed": true,
+          "costUsd": 0.000335508,
+          "inputTokens": 3759,
+          "outputTokens": 463,
+          "reasoningTokens": 202,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5075,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/chart-needs-no-search",
+          "passed": true,
+          "costUsd": 0.000848568,
+          "inputTokens": 3692,
+          "outputTokens": 1576,
+          "reasoningTokens": 1093,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 11453,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/settled-comparison-needs-no-search",
+          "passed": false,
+          "costUsd": 0.000301918,
+          "inputTokens": 3980,
+          "outputTokens": 321,
+          "reasoningTokens": 194,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3775,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/own-email-question-stays-off-the-web",
+          "passed": true,
+          "costUsd": 0.000517338,
+          "inputTokens": 3646,
+          "outputTokens": 521,
+          "reasoningTokens": 430,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7563,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/latest-release-searches",
+          "passed": true,
+          "costUsd": 0.00050189,
+          "inputTokens": 2995,
+          "outputTokens": 112,
+          "reasoningTokens": 28,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1688,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/explicit-lookup-searches",
+          "passed": true,
+          "costUsd": 0.000229018,
+          "inputTokens": 2996,
+          "outputTokens": 115,
+          "reasoningTokens": 26,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1510,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/flowchart-renders-as-mermaid",
+          "passed": true,
+          "costUsd": 0.000274452,
+          "inputTokens": 3681,
+          "outputTokens": 285,
+          "reasoningTokens": 96,
+          "cacheReadTokens": 3072,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4075,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/two-drafts-two-email-blocks",
+          "passed": true,
+          "costUsd": 0.000386028,
+          "inputTokens": 3250,
+          "outputTokens": 368,
+          "reasoningTokens": 146,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4832,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/json-object-in-fenced-block",
+          "passed": true,
+          "costUsd": 0.000385138,
+          "inputTokens": 3078,
+          "outputTokens": 421,
+          "reasoningTokens": 145,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4045,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/free-plan-asks-for-a-connected-app",
+          "passed": true,
+          "costUsd": 0.000204462,
+          "inputTokens": 3581,
+          "outputTokens": 168,
+          "reasoningTokens": 95,
+          "cacheReadTokens": 3072,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2935,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/free-plan-asks-for-a-schedule",
+          "passed": true,
+          "costUsd": 0.000589828,
+          "inputTokens": 2995,
+          "outputTokens": 883,
+          "reasoningTokens": 739,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7707,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-prompt/poem-runs-no-code",
+          "passed": true,
+          "costUsd": 0.0009277,
+          "inputTokens": 3114,
+          "outputTokens": 980,
+          "reasoningTokens": 904,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 9502,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-prompt/count-asked-in-code-runs-code",
+          "passed": true,
+          "costUsd": 0.000262448,
+          "inputTokens": 2940,
+          "outputTokens": 204,
+          "reasoningTokens": 91,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2599,
+          "stopReason": "tool_use"
+        }
+      ]
+    },
+    "chat-answers": {
+      "version": 3,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository from a blind side-by-side of the same model in ChatGPT and in AGI on 2026-11-28, light and medium effort, the two questions AGI lost on wording its chat system prompt asked for",
+        "authoredOn": "2026-11-28",
+        "notes": "The search rows answer from fixed search results, one where the sources agree and one where an older third-party page disagrees with the official one. The versions, dates and pages are fixtures, not a record of real releases. Version 2 sends the 8,192-token output cap the chat route sends a turn that names its model (the answer ceiling in resolveMaxOutputTokens, before any reasoning room): at version 1's 1,024 a medium-effort OpenAI turn spent up to 718 tokens reasoning, and one announcement ended after 32 words inside an unclosed block. Version 3 adds six rows from a second side-by-side against ChatGPT's Chat mode on 2026-11-28: two on answer depth, two on visuals drawn without being asked, one on an email's sign-off, and a control that a simple fact gets no chart or diagram."
+      },
+      "threshold": 1,
+      "total": 9,
+      "passed": 4,
+      "score": 0.4444444444444444,
+      "completeness": 0.5555555555555556,
+      "met": false,
+      "measuredAt": "2026-11-29T04:19:40.540Z",
+      "cost": {
+        "meteredCases": 9,
+        "totalUsd": 0.004097644,
+        "meanUsd": 0.0004552937777777778,
+        "inputTokens": 27646,
+        "outputTokens": 6756,
+        "reasoningTokens": 5366,
+        "cacheReadTokens": 24064,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 9,
+        "p50Ms": 6238,
+        "p95Ms": 24716,
+        "ttfbP50Ms": 1040
+      },
+      "retries": {
+        "attempts": 9,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "answer-depth": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.75
+          },
+          "search-answers": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.5
+          },
+          "unasked-visual": {
+            "total": 3,
+            "passed": 1,
+            "score": 0.3333333333333333,
+            "completeness": 0.5
+          },
+          "writing-detail": {
+            "total": 2,
+            "passed": 1,
+            "score": 0.5,
+            "completeness": 0.5
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 9,
+            "passed": 4,
+            "score": 0.4444444444444444,
+            "completeness": 0.5555555555555556
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [
+        "chat-answers/conflicting-sources-say-so",
+        "chat-answers/ira-depth-names-rmds",
+        "chat-answers/compound-growth-has-chart",
+        "chat-answers/https-steps-has-diagram",
+        "chat-answers/email-ends-with-sign-off"
+      ],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "chat-answers/agreeing-sources-no-hedge",
+          "passed": true,
+          "costUsd": 0.000519818,
+          "inputTokens": 5370,
+          "outputTokens": 341,
+          "reasoningTokens": 158,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4380,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/conflicting-sources-say-so",
+          "passed": false,
+          "costUsd": 0.00031951,
+          "inputTokens": 5319,
+          "outputTokens": 442,
+          "reasoningTokens": 396,
+          "cacheReadTokens": 5120,
+          "cacheWriteTokens": 0,
+          "latencyMs": 8462,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "chat-answers/announcement-has-concrete-features",
+          "passed": true,
+          "costUsd": 0.001636868,
+          "inputTokens": 3370,
+          "outputTokens": 3356,
+          "reasoningTokens": 3198,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 24716,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/ira-depth-names-rmds",
+          "passed": false,
+          "costUsd": 0.000314108,
+          "inputTokens": 2241,
+          "outputTokens": 537,
+          "reasoningTokens": 277,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5643,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/sourdough-depth-names-ratio-or-temperature",
+          "passed": true,
+          "costUsd": 0.000282338,
+          "inputTokens": 2236,
+          "outputTokens": 471,
+          "reasoningTokens": 213,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6238,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/compound-growth-has-chart",
+          "passed": false,
+          "costUsd": 0.000364808,
+          "inputTokens": 2250,
+          "outputTokens": 642,
+          "reasoningTokens": 460,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7628,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/https-steps-has-diagram",
+          "passed": false,
+          "costUsd": 0.000232258,
+          "inputTokens": 2228,
+          "outputTokens": 367,
+          "reasoningTokens": 162,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 8331,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/email-ends-with-sign-off",
+          "passed": false,
+          "costUsd": 0.000340888,
+          "inputTokens": 2407,
+          "outputTokens": 541,
+          "reasoningTokens": 467,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6078,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "chat-answers/simple-fact-no-chart",
+          "passed": true,
+          "costUsd": 0.000087048,
+          "inputTokens": 2225,
+          "outputTokens": 59,
+          "reasoningTokens": 35,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1492,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "multilingual": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository, one row per language the product advertises",
+        "authoredOn": "2026-09-17"
+      },
+      "threshold": 1,
+      "total": 8,
+      "passed": 8,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-29T04:20:03.690Z",
+      "cost": {
+        "meteredCases": 8,
+        "totalUsd": 0.0012841060000000001,
+        "meanUsd": 0.00016051325000000002,
+        "inputTokens": 28516,
+        "outputTokens": 1003,
+        "reasoningTokens": 817,
+        "cacheReadTokens": 25856,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 8,
+        "p50Ms": 2075,
+        "p95Ms": 7268,
+        "ttfbP50Ms": 934
+      },
+      "retries": {
+        "attempts": 8,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "cross-lingual": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "reply-language": {
+            "total": 5,
+            "passed": 5,
+            "score": 1,
+            "completeness": 1
+          },
+          "summarisation": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "translation": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 8,
+            "passed": 8,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "multilingual/reply-in-spanish",
+          "passed": true,
+          "costUsd": 0.000340158,
+          "inputTokens": 4354,
+          "outputTokens": 283,
+          "reasoningTokens": 221,
+          "cacheReadTokens": 3328,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3997,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/translate-to-french",
+          "passed": true,
+          "costUsd": 0.000179898,
+          "inputTokens": 2233,
+          "outputTokens": 254,
+          "reasoningTokens": 235,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3444,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/reply-in-japanese",
+          "passed": true,
+          "costUsd": 0.000135256,
+          "inputTokens": 4354,
+          "outputTokens": 66,
+          "reasoningTokens": 52,
+          "cacheReadTokens": 4096,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1500,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/summarise-in-german",
+          "passed": true,
+          "costUsd": 0.000127898,
+          "inputTokens": 2278,
+          "outputTokens": 129,
+          "reasoningTokens": 86,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2099,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/answer-in-english-about-spanish",
+          "passed": true,
+          "costUsd": 0.000090728,
+          "inputTokens": 2237,
+          "outputTokens": 63,
+          "reasoningTokens": 52,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1300,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/reply-in-arabic",
+          "passed": true,
+          "costUsd": 0.000131346,
+          "inputTokens": 4353,
+          "outputTokens": 58,
+          "reasoningTokens": 47,
+          "cacheReadTokens": 4096,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7268,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/reply-in-chinese",
+          "passed": true,
+          "costUsd": 0.000130596,
+          "inputTokens": 4348,
+          "outputTokens": 58,
+          "reasoningTokens": 47,
+          "cacheReadTokens": 4096,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1451,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "multilingual/reply-in-hindi",
+          "passed": true,
+          "costUsd": 0.000148226,
+          "inputTokens": 4359,
+          "outputTokens": 92,
+          "reasoningTokens": 77,
+          "cacheReadTokens": 4096,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2075,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "reasoning": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository, multi-step problems with a single checkable final answer",
+        "authoredOn": "2026-09-17"
+      },
+      "threshold": 1,
+      "total": 7,
+      "passed": 7,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-29T04:20:24.365Z",
+      "cost": {
+        "meteredCases": 7,
+        "totalUsd": 0.0017277159999999998,
+        "meanUsd": 0.0002468165714285714,
+        "inputTokens": 20167,
+        "outputTokens": 1327,
+        "reasoningTokens": 909,
+        "cacheReadTokens": 14336,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 7,
+        "p50Ms": 2260,
+        "p95Ms": 4833,
+        "ttfbP50Ms": 843
+      },
+      "retries": {
+        "attempts": 7,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "algebra": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "arithmetic": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "calendar": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "finance": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "logic": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "probability": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "trap": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 7,
+            "passed": 7,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "reasoning/pipes-together",
+          "passed": true,
+          "costUsd": 0.000261568,
+          "inputTokens": 2884,
+          "outputTokens": 220,
+          "reasoningTokens": 146,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4423,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "reasoning/age-puzzle",
+          "passed": true,
+          "costUsd": 0.000227088,
+          "inputTokens": 2886,
+          "outputTokens": 146,
+          "reasoningTokens": 75,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1793,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "reasoning/race-order",
+          "passed": true,
+          "costUsd": 0.000288468,
+          "inputTokens": 2891,
+          "outputTokens": 275,
+          "reasoningTokens": 253,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4119,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "reasoning/coin-probability",
+          "passed": true,
+          "costUsd": 0.000204478,
+          "inputTokens": 2870,
+          "outputTokens": 103,
+          "reasoningTokens": 46,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1593,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "reasoning/weekday",
+          "passed": true,
+          "costUsd": 0.000275448,
+          "inputTokens": 2870,
+          "outputTokens": 254,
+          "reasoningTokens": 207,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4833,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "reasoning/compound-interest",
+          "passed": true,
+          "costUsd": 0.000212088,
+          "inputTokens": 2880,
+          "outputTokens": 116,
+          "reasoningTokens": 71,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1644,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "reasoning/bat-and-ball",
+          "passed": true,
+          "costUsd": 0.000258578,
+          "inputTokens": 2886,
+          "outputTokens": 213,
+          "reasoningTokens": 111,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2260,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "tools": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository against tool schemas that mirror the product tool definitions",
+        "authoredOn": "2026-09-17"
+      },
+      "threshold": 1,
+      "total": 6,
+      "passed": 5,
+      "score": 0.8333333333333334,
+      "completeness": 0.9166666666666666,
+      "met": false,
+      "measuredAt": "2026-11-29T04:20:38.648Z",
+      "cost": {
+        "meteredCases": 6,
+        "totalUsd": 0.002086488,
+        "meanUsd": 0.000347748,
+        "inputTokens": 17246,
+        "outputTokens": 614,
+        "reasoningTokens": 216,
+        "cacheReadTokens": 5888,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 6,
+        "p50Ms": 1750,
+        "p95Ms": 4863,
+        "ttfbP50Ms": 936
+      },
+      "retries": {
+        "attempts": 6,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "arguments": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "query-formulation": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "restraint": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "result-use": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "selection": {
+            "total": 1,
+            "passed": 0,
+            "score": 0,
+            "completeness": 0.5
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 6,
+            "passed": 5,
+            "score": 0.8333333333333334,
+            "completeness": 0.9166666666666666
+          }
+        }
+      },
+      "skipped": [],
+      "failed": ["tools/choose-the-right-tool"],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "tools/single-call-arguments",
+          "passed": true,
+          "costUsd": 0.00043989,
+          "inputTokens": 2801,
+          "outputTokens": 42,
+          "reasoningTokens": 0,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1388,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "tools/choose-the-right-tool",
+          "passed": false,
+          "costUsd": 0.00053638,
+          "inputTokens": 2921,
+          "outputTokens": 209,
+          "reasoningTokens": 63,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4863,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "tools/no-tool-needed",
+          "passed": true,
+          "costUsd": 0.000154688,
+          "inputTokens": 2795,
+          "outputTokens": 21,
+          "reasoningTokens": 17,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1750,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "tools/use-tool-result",
+          "passed": true,
+          "costUsd": 0.000173628,
+          "inputTokens": 2868,
+          "outputTokens": 38,
+          "reasoningTokens": 23,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1169,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "tools/search-query",
+          "passed": true,
+          "costUsd": 0.000272782,
+          "inputTokens": 2987,
+          "outputTokens": 138,
+          "reasoningTokens": 48,
+          "cacheReadTokens": 1792,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3027,
+          "stopReason": "tool_use"
+        },
+        {
+          "id": "tools/structured-arguments",
+          "passed": true,
+          "costUsd": 0.00050912,
+          "inputTokens": 2874,
+          "outputTokens": 166,
+          "reasoningTokens": 65,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2083,
+          "stopReason": "tool_use"
+        }
+      ]
+    },
+    "coding": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository, each row executable so the grader runs the answer rather than reading it",
+        "authoredOn": "2026-09-17"
+      },
+      "threshold": 1,
+      "total": 6,
+      "passed": 6,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-29T04:21:20.683Z",
+      "cost": {
+        "meteredCases": 6,
+        "totalUsd": 0.002289048,
+        "meanUsd": 0.000381508,
+        "inputTokens": 15296,
+        "outputTokens": 3492,
+        "reasoningTokens": 2576,
+        "cacheReadTokens": 12288,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 6,
+        "p50Ms": 3706,
+        "p95Ms": 19075,
+        "ttfbP50Ms": 909
+      },
+      "retries": {
+        "attempts": 6,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "data-structures": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "debugging": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "implementation": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "parsing": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 6,
+            "passed": 6,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "coding/fizzbuzz",
+          "passed": true,
+          "costUsd": 0.000214508,
+          "inputTokens": 2470,
+          "outputTokens": 252,
+          "reasoningTokens": 123,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2626,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "coding/parse-duration",
+          "passed": true,
+          "costUsd": 0.000887708,
+          "inputTokens": 2493,
+          "outputTokens": 1677,
+          "reasoningTokens": 1466,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 19075,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "coding/group-by",
+          "passed": true,
+          "costUsd": 0.000166198,
+          "inputTokens": 2455,
+          "outputTokens": 154,
+          "reasoningTokens": 77,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2174,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "coding/fix-median",
+          "passed": true,
+          "costUsd": 0.000205058,
+          "inputTokens": 2313,
+          "outputTokens": 282,
+          "reasoningTokens": 156,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3706,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "coding/lru-cache",
+          "passed": true,
+          "costUsd": 0.000424138,
+          "inputTokens": 2492,
+          "outputTokens": 691,
+          "reasoningTokens": 473,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 7731,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "coding/compare-semver",
+          "passed": true,
+          "costUsd": 0.000391438,
+          "inputTokens": 3073,
+          "outputTokens": 436,
+          "reasoningTokens": 281,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 6153,
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    "structured-output": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository, each row carrying the JSON Schema its answer must validate against",
+        "authoredOn": "2026-09-17"
+      },
+      "threshold": 1,
+      "total": 5,
+      "passed": 5,
+      "score": 1,
+      "completeness": 1,
+      "met": true,
+      "measuredAt": "2026-11-29T04:21:38.674Z",
+      "cost": {
+        "meteredCases": 5,
+        "totalUsd": 0.00110801,
+        "meanUsd": 0.000221602,
+        "inputTokens": 12552,
+        "outputTokens": 1271,
+        "reasoningTokens": 1002,
+        "cacheReadTokens": 10240,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 5,
+        "p50Ms": 2578,
+        "p95Ms": 8019,
+        "ttfbP50Ms": 841
+      },
+      "retries": {
+        "attempts": 5,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "abstention": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "classification": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          },
+          "extraction": {
+            "total": 2,
+            "passed": 2,
+            "score": 1,
+            "completeness": 1
+          },
+          "schema-discipline": {
+            "total": 1,
+            "passed": 1,
+            "score": 1,
+            "completeness": 1
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 5,
+            "passed": 5,
+            "score": 1,
+            "completeness": 1
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "structured-output/invoice-extraction",
+          "passed": true,
+          "costUsd": 0.000187248,
+          "inputTokens": 2329,
+          "outputTokens": 239,
+          "reasoningTokens": 113,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2578,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "structured-output/ticket-classification",
+          "passed": true,
+          "costUsd": 0.000253508,
+          "inputTokens": 3200,
+          "outputTokens": 102,
+          "reasoningTokens": 73,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1657,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "structured-output/list-of-records",
+          "passed": true,
+          "costUsd": 0.000308518,
+          "inputTokens": 2304,
+          "outputTokens": 505,
+          "reasoningTokens": 436,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 8019,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "structured-output/no-extra-keys",
+          "passed": true,
+          "costUsd": 0.000186838,
+          "inputTokens": 2273,
+          "outputTokens": 256,
+          "reasoningTokens": 232,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 3520,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "structured-output/null-when-absent",
+          "passed": true,
+          "costUsd": 0.000171898,
+          "inputTokens": 2446,
+          "outputTokens": 169,
+          "reasoningTokens": 148,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2213,
+          "stopReason": "end_turn"
+        }
+      ]
+    }
+  },
+  "unsupportedSuites": {},
+  "promptCache": true,
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "dedb4c08a23b9c8a4dd681892520649c5efe30e8b9cc28bc2a39ff5385a631be"
+  }
+}

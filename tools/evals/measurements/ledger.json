@@ -526,6 +526,14 @@
       }
     },
     {
+      "path": "cost-per-task/2026-11-28.cost-per-task.json",
+      "digest": "e0f6b81f822cbe5c093551e0d45c27189f738bf7d843f55e9ae56324ae36f274",
+      "runId": "12329145-ffa1-4120-8ded-9ff3e3613a57",
+      "modelKey": null,
+      "routeId": null,
+      "measuredAt": "2026-11-28T23:00:00-06:00"
+    },
+    {
       "path": "prompt-evals/latency/claude-haiku-5-5.chat.system__26-vs-28.effort-medium.thinking-disabled.cached.latency.json",
       "digest": "d76533ee3bda5ef6c89ba464f2fc09706512a61882e59d8b05f51e1563dfc081",
       "runId": "f3fcca99-fb49-4075-8fae-ec13c8602af0",
@@ -2678,6 +2686,290 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s1.json",
+      "digest": "58fbfde6a0b66fe55a7712ca99e3d9e5510cbd031f39ca987a2ce7fbdf936151",
+      "runId": "daa6214b-d60d-4ea6-a9d9-f1cf9ad73adc",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T03:50:37.407Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:37.405Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s2.json",
+      "digest": "b129f3b7f7e73365c4bd3ffc370bd154a8af4e1c6ac4986458e7d65aa108a7c4",
+      "runId": "0f6a8da8-c88a-47f1-83ce-1f161ef4ba27",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T03:51:00.126Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:51:00.124Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s3.json",
+      "digest": "e178e9e1c0207e4311730a0f1f098113112530a6164f7b10285de8a8c8581c6c",
+      "runId": "7590b1c5-2f12-4ef8-95c5-38ce730124bc",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T03:51:20.905Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T03:51:20.903Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cached.lc.s1.json",
+      "digest": "cb3aeb6eecef6bb5ddfa4e52255ee24bd47afdb1f442b38c492366dc58cc3ee3",
+      "runId": "45e072c3-d5aa-4619-b7f7-35f263415569",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T03:52:39.479Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:39.479Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cached.w1.s1.json",
+      "digest": "7c0701930dce6a76c0a31a9aa0674ebae40eb6187a4731455a302f60595a568e",
+      "runId": "d67f3aaa-a3cb-49fe-8920-b36ce69396ef",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T03:49:14.338Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T03:45:59.816Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:46:13.718Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:46:28.531Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.8703703703703703,
+          "met": false,
+          "measuredAt": "2026-11-29T03:46:36.866Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8809523809523809,
+          "completeness": 0.930952380952381,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:04.822Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:22.786Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:27.852Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:33.839Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:41.364Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:49.552Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:54.768Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:58.728Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:04.562Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:08.128Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:14.337Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cached.w1.s2.json",
+      "digest": "b37610f69c5b9d869e0ea554b8aa72221d564efadbd882de271ed45a537a7fb3",
+      "runId": "c21bcadb-3ca6-4bf2-b6a5-a3ebe510ecc6",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T04:11:58.325Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T04:09:36.039Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.8703703703703703,
+          "met": false,
+          "measuredAt": "2026-11-29T04:09:44.659Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:11:11.029Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T04:11:30.076Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:36.852Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:43.215Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:11:48.230Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:55.093Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:58.325Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__26.effort-medium.thinking-disabled.cp7.s1.json",
       "digest": "e6dd1a3b69340887aa63728789c402ab0d7ee259810a15623c71311fc6413fc8",
       "runId": "500ed694-ccd3-41ed-8138-c307168a3f6e",
@@ -3494,6 +3786,112 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__27.effort-medium.thinking-disabled.cached.w1.s1.json",
+      "digest": "dcb545522ea37d7a4e771abd8e163d3e3ac081bfa2d40918b253d2548c3cb69e",
+      "runId": "c734dc7f-947a-4175-a1ff-46f9ecbaf45d",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T04:19:07.394Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T04:16:05.548Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:16:14.865Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.928968253968254,
+          "met": false,
+          "measuredAt": "2026-11-29T04:17:54.594Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T04:18:18.786Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:18:25.232Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.8571428571428571,
+          "met": false,
+          "measuredAt": "2026-11-29T04:18:32.805Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:18:40.748Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:18:46.447Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:18:52.029Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:18:57.525Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:19:01.759Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:19:07.394Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__27.effort-medium.thinking-disabled.cp7.s1.json",
       "digest": "f7b2527f8be10f1d7dae7e0fc35178136d8bff8c0580eb95c0c5456c3c590190",
       "runId": "cfc2d691-963f-47bb-9ef6-7b847f31398f",
@@ -4296,6 +4694,104 @@
           "completeness": 0.7222222222222222,
           "met": false,
           "measuredAt": "2026-11-29T01:11:31.812Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-haiku-5-5.chat.system__6.effort-medium.thinking-disabled.cached.w1.s1.json",
+      "digest": "8463450a632bf01b633c1a9a564d7112eb2a0739ac99195cbe2c3ca0e6ed28ae",
+      "runId": "b055aa05-a3bf-4740-9298-c4329ef27bf5",
+      "modelKey": "claude-haiku-5-5",
+      "routeId": "anthropic/claude-haiku-5-5",
+      "measuredAt": "2026-11-29T03:52:35.458Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T03:51:13.460Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.8703703703703703,
+          "met": false,
+          "measuredAt": "2026-11-29T03:51:26.061Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777778,
+          "met": false,
+          "measuredAt": "2026-11-29T03:51:45.332Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:51:51.708Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:51:58.958Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:07.971Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:13.350Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:21.311Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:26.241Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:29.777Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:35.458Z"
         }
       }
     },
@@ -5352,6 +5848,64 @@
           "completeness": 1,
           "met": true,
           "measuredAt": "2026-10-11T07:09:39.963Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-opus-5-5.chat.system__26.effort-medium.cached.w1.s1.json",
+      "digest": "fc8169dea279470283b7c3c547fc96682a62022392a33909eff2219be19ff76d",
+      "runId": "12352a73-cbc1-48d4-897a-698e05738554",
+      "modelKey": "claude-opus-5-5",
+      "routeId": "anthropic/claude-opus-5-5",
+      "measuredAt": "2026-11-29T04:03:21.964Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:16.213Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:36.424Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T04:02:35.218Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:02:53.353Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:03:12.407Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:03:21.964Z"
         }
       }
     },
@@ -7340,6 +7894,236 @@
       }
     },
     {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-high.thinking-disabled.cached.lc.s1.json",
+      "digest": "5f309b68fd5f09c99709e6c4b05e4970879547c5f40f43c3b3431e8a814dae83",
+      "runId": "42de5dd3-49b6-4bca-8298-e1182c5ee6ae",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-29T03:53:44.086Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:53:44.086Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-high.thinking-disabled.cached.w1.s1.json",
+      "digest": "3eebbabeba2f2a20b3830e39460dc5af4ac74128c9ab0655b14f92c1a1abce2b",
+      "runId": "a7303d15-29e1-47cc-a3cf-bc8911efa48a",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-29T03:58:07.683Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:32.449Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:52.928Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:53:08.744Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T03:53:16.746Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8809523809523809,
+          "completeness": 0.9404761904761905,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:27.052Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:58.564Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:03.854Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:12.678Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:21.221Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:32.786Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:40.331Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:47.870Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:55.366Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:59.675Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:07.682Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-high.thinking-disabled.cached.w1.s2.json",
+      "digest": "1b45f1bf74eda49e524cc5d5e1429e104ad0e1ad796f7bc7f3f1139e8b9c4c79",
+      "runId": "13606752-7437-4787-8310-f53888fb967e",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-29T04:08:42.134Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:01.059Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:04:10.305Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9523809523809523,
+          "completeness": 0.9880952380952381,
+          "met": false,
+          "measuredAt": "2026-11-29T04:07:27.515Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T04:07:59.014Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:08:07.944Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.8571428571428571,
+          "met": false,
+          "measuredAt": "2026-11-29T04:08:17.652Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:08:25.470Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:08:37.889Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:08:42.133Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers.s1.json",
       "digest": "46aea9e5bb748b35c0fe24f5d2790fb8ceb1ba604a496200c382e64f7cd194c8",
       "runId": "fbbe5a8f-b2d3-433e-8cdc-48e77a8b82e1",
@@ -7444,6 +8228,60 @@
           "completeness": 1,
           "met": true,
           "measuredAt": "2026-11-29T00:28:09.399Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s1.json",
+      "digest": "807fd8c6b977b2a5553d37b0e1e66597a7c8ef5b5ee0b1400d74e4f6a368be2b",
+      "runId": "0b2ff430-522d-4646-a9da-64d624331f6e",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-29T03:48:48.310Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:48.308Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s2.json",
+      "digest": "d6a5e423a9b6b74eebc54993c7629f83235a0893fb212c7ffe1edfef06d0a6fb",
+      "runId": "e921e999-cdc8-4086-a9f7-c5f34898906f",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-29T03:49:21.946Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:21.944Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/claude-sonnet-5-5.chat.system__26.effort-medium.thinking-disabled.answers3.s3.json",
+      "digest": "e1b2bf146cb134fd446e3ed7ae3fc22da634a28fd91fc19642541588ce26c43c",
+      "runId": "bef4d231-c20c-4b58-a0bc-8c916a16be90",
+      "modelKey": "claude-sonnet-5-5",
+      "routeId": "anthropic/claude-sonnet-5-5",
+      "measuredAt": "2026-11-29T03:49:59.850Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:59.847Z"
         }
       }
     },
@@ -9566,6 +10404,236 @@
       }
     },
     {
+      "path": "prompt-evals/runs/deepseek-flash.chat.system__26.effort-high.cached.lc.s1.json",
+      "digest": "d4e04a30f83888aebed3f59d3fb94895a6f62104647b3d24c5fc5ecdc14ed1ea",
+      "runId": "5f08df13-97f9-4575-8907-1dd86659c317",
+      "modelKey": "deepseek-flash",
+      "routeId": "deepseek/deepseek-flash",
+      "measuredAt": "2026-11-29T03:53:04.858Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:53:04.858Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/deepseek-flash.chat.system__26.effort-high.cached.w1.s1.json",
+      "digest": "9573267e70e9e260a822c3ff4276eae1fba16f9101f40e2da7c73656f0b90188",
+      "runId": "8b4cdabb-1476-4041-82d8-9b3e51888c8c",
+      "modelKey": "deepseek-flash",
+      "routeId": "deepseek/deepseek-flash",
+      "measuredAt": "2026-11-29T03:55:52.739Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.8333333333333334,
+          "completeness": 0.9375,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:17.865Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:37.485Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:57.152Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:08.897Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9218253968253969,
+          "met": false,
+          "measuredAt": "2026-11-29T03:54:04.582Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:54:42.768Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:54:49.081Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:54:57.200Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.8571428571428571,
+          "met": false,
+          "measuredAt": "2026-11-29T03:55:05.553Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:22.900Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:30.938Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:36.924Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:55:42.883Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:47.653Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:52.739Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/deepseek-flash.chat.system__26.effort-high.cached.w1.s2.json",
+      "digest": "d24f45b546c224582af9899f9ab70ae7775ca4d575dabb4bcb9a476ff0864206",
+      "runId": "56f8a9b1-450d-446b-a53a-140a29de62ea",
+      "modelKey": "deepseek-flash",
+      "routeId": "deepseek/deepseek-flash",
+      "measuredAt": "2026-11-29T04:10:53.901Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:01.287Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:04:11.888Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.7380952380952381,
+          "completeness": 0.8662698412698413,
+          "met": false,
+          "measuredAt": "2026-11-29T04:09:31.610Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:10:08.084Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:15.972Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:24.152Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:10:31.148Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:48.716Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:53.900Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/deepseek-flash.chat.system__26.effort-medium.searchfix-cp.s1.json",
       "digest": "2aa2266ae9bab639077419d52aa41c545cb8ab7698da16ea2f92d84f55ae637e",
       "runId": "35dd4bcb-9512-4a43-a9ea-39d647b18da0",
@@ -9918,6 +10986,136 @@
           "completeness": 0.6333333333333333,
           "met": false,
           "measuredAt": "2026-11-30T05:30:19.259Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/deepseek-v4-pro.chat.system__26.effort-high.cached.w1.s1.json",
+      "digest": "b478a77a6bb763707662ceab4e11b3676b998880a88c3589b1a671594bcf543d",
+      "runId": "f1f597c0-701e-4eab-ac11-58a334fc5680",
+      "modelKey": "deepseek-v4-pro",
+      "routeId": "deepseek/deepseek-v4-pro",
+      "measuredAt": "2026-11-29T03:58:53.326Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T03:46:50.968Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:47:28.512Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:12.658Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:36.244Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9511904761904763,
+          "met": false,
+          "measuredAt": "2026-11-29T03:54:34.875Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:02.447Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:12.582Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:56:28.726Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:56:52.244Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:37.893Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:59.775Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:17.065Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:29.498Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:45.168Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:53.326Z"
         }
       }
     },
@@ -10282,6 +11480,236 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-minimal.cached.lc.s1.json",
+      "digest": "f6b8e19e2fa825c035c6aa0365059588606ce90a8a2ffc48412facee86a4b0f0",
+      "runId": "52e0b64f-0215-42b2-a145-b2e9f2bb81d1",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-29T03:52:55.909Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:55.909Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-minimal.cached.w1.s1.json",
+      "digest": "243c200e40e1a19cf9d44bae43fa34549da2fd6e53c1c45b130c2d9b7b82abac",
+      "runId": "519e150f-f859-4236-ae54-5dbb3b9bf9c3",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-29T04:07:30.866Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:05:37.420Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:05:44.812Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9090909090909091,
+          "met": false,
+          "measuredAt": "2026-11-29T04:05:52.491Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:05:57.464Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.8638888888888888,
+          "met": false,
+          "measuredAt": "2026-11-29T04:06:46.738Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5,
+          "met": false,
+          "measuredAt": "2026-11-29T04:06:55.284Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:06:57.447Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.9375,
+          "met": false,
+          "measuredAt": "2026-11-29T04:07:01.966Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T04:07:07.286Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:13.127Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:17.069Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:19.640Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:23.220Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:26.175Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.875,
+          "met": false,
+          "measuredAt": "2026-11-29T04:07:30.866Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__26.effort-minimal.cached.w1.s2.json",
+      "digest": "9bc4f8b890afcef45e01e3021bfff42ff187450a01707ddea455fea219889fb2",
+      "runId": "98329ab4-0618-4bb2-b2fb-2f6ee576a949",
+      "modelKey": "gemini-3.5-flash-lite",
+      "routeId": "google/gemini-3.5-flash-lite",
+      "measuredAt": "2026-11-29T04:13:31.183Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:12:07.150Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:12:11.988Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.8765873015873015,
+          "met": false,
+          "measuredAt": "2026-11-29T04:13:00.958Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.4444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T04:13:09.194Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.9375,
+          "met": false,
+          "measuredAt": "2026-11-29T04:13:13.872Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.8571428571428571,
+          "met": false,
+          "measuredAt": "2026-11-29T04:13:19.528Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:13:22.536Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:13:27.917Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:13:31.182Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gemini-3.5-flash-lite.chat.system__28.effort-medium.searchfix-cp.s1.json",
       "digest": "7aef38d82c7611d98a097e621d7f6bf893047abe34e9d816c496cee9ab650c0d",
       "runId": "eac43353-bac6-49a1-b09d-503d58f4ab46",
@@ -10560,6 +11988,490 @@
           "completeness": 0.5444444444444444,
           "met": false,
           "measuredAt": "2026-11-30T07:40:12.121Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.8-flash.chat.system__26.effort-medium.cached.lc.s1.json",
+      "digest": "5d9491effcb87c090086008cc9aac32682aa9e7d2c8285a6115e0665b786030e",
+      "runId": "7a4e99e1-a756-48b5-aef6-bcedaec30477",
+      "modelKey": "gemini-3.8-flash",
+      "routeId": "google/gemini-3.8-flash",
+      "measuredAt": "2026-11-29T03:52:50.975Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.25,
+          "completeness": 0.625,
+          "met": false,
+          "measuredAt": "2026-11-29T03:52:50.974Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.8-flash.chat.system__26.effort-medium.cached.out-4096.lc.s1.json",
+      "digest": "75a703cb82c6a84c760d355b7e44a2aa22578a847889d88c5de12de05d90b9dd",
+      "runId": "f345351e-093e-401b-b605-9aa8b062d2ac",
+      "modelKey": "gemini-3.8-flash",
+      "routeId": "google/gemini-3.8-flash",
+      "measuredAt": "2026-11-29T04:00:33.290Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:00:33.289Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.8-flash.chat.system__26.effort-medium.cached.out-8192.w1.s1.json",
+      "digest": "baf0c78b2cd23c0c3b65f5c26b583474416a09de3bec16bf14003c92a1460a85",
+      "runId": "076f6875-6eff-4be7-8760-0dd24d26f0e4",
+      "modelKey": "gemini-3.8-flash",
+      "routeId": "google/gemini-3.8-flash",
+      "measuredAt": "2026-11-29T05:04:45.238Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:41:23.075Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.4,
+          "completeness": 0.7,
+          "met": false,
+          "measuredAt": "2026-11-29T04:43:27.351Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.6363636363636364,
+          "completeness": 0.8636363636363636,
+          "met": false,
+          "measuredAt": "2026-11-29T04:45:33.074Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-29T04:46:25.674Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9523809523809523,
+          "completeness": 0.9793650793650793,
+          "met": false,
+          "measuredAt": "2026-11-29T04:56:45.024Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T04:57:53.136Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:58:36.134Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.9583333333333333,
+          "met": false,
+          "measuredAt": "2026-11-29T04:59:12.387Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T05:00:04.326Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:01:03.218Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9444444444444445,
+          "met": false,
+          "measuredAt": "2026-11-29T05:01:35.015Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:01:58.402Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:03:39.216Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:04:13.884Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:04:45.238Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-3.8-flash.chat.system__26.effort-medium.cached.w1.s1.json",
+      "digest": "549616a8537e4a655533a65fff3e15a9ae88edbb639abca5e8f07e5134f5bfc1",
+      "runId": "d8cdff89-dd50-44c1-a260-d3d2dc03e9a1",
+      "modelKey": "gemini-3.8-flash",
+      "routeId": "google/gemini-3.8-flash",
+      "measuredAt": "2026-11-29T04:05:27.143Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:47:30.200Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.6,
+          "completeness": 0.8,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:10.180Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.8181818181818182,
+          "completeness": 0.9090909090909091,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:51.843Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T03:51:29.474Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9555555555555555,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:54.103Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:18.733Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:44.730Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:16.266Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.5714285714285714,
+          "completeness": 0.5714285714285714,
+          "met": false,
+          "measuredAt": "2026-11-29T04:02:04.402Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:03:02.781Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.8611111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T04:03:39.708Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:01.110Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:04:26.493Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:53.663Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:05:27.141Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gemini-4-argon.chat.system__26.effort-medium.cached.w1.s1.json",
+      "digest": "2d02886cb4b92501f160aa0896624db85749943529ea14411520c4729fa0d028",
+      "runId": "9304af40-0806-409f-9ba0-f74969daf729",
+      "modelKey": "gemini-4-argon",
+      "routeId": "google/gemini-4-argon",
+      "measuredAt": "2026-11-29T04:10:20.583Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:53:17.531Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.6,
+          "completeness": 0.8,
+          "met": false,
+          "measuredAt": "2026-11-29T03:55:03.624Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.7272727272727273,
+          "completeness": 0.9090909090909091,
+          "met": false,
+          "measuredAt": "2026-11-29T03:57:01.026Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T03:57:38.121Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9285714285714286,
+          "completeness": 0.9773809523809524,
+          "met": false,
+          "measuredAt": "2026-11-29T04:03:45.320Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T04:04:55.943Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:05:10.189Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.75,
+          "completeness": 0.8958333333333333,
+          "met": false,
+          "measuredAt": "2026-11-29T04:06:00.360Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:06:48.826Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:18.715Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:53.485Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:08:16.659Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:09:10.283Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:09:34.835Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:20.581Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-astra.chat.system__26.effort-medium.cached.w1.s1.json",
+      "digest": "8ceb2c0f032f162d0e16cb56bb7c858ffd4985fd2a3493b55d3997ce99d10434",
+      "runId": "f7677d9a-c9dd-4288-a935-cbf75932c63f",
+      "modelKey": "gpt-6-astra",
+      "routeId": "openai/gpt-6-astra",
+      "measuredAt": "2026-11-29T04:01:56.445Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:33.131Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:49.673Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:40.328Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:12.565Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:44.149Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777777,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:56.445Z"
         }
       }
     },
@@ -12184,6 +14096,308 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.answers3.s1.json",
+      "digest": "a493051530484439c8f05fbd06dc5ca7334005abe51d6bdb7f9636aa19a49dae",
+      "runId": "c21d90e1-338f-4ba5-8c37-aa687e329e96",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T03:49:00.066Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:00.064Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.answers3.s2.json",
+      "digest": "d14c7547a2573574cf1bbd9d39201b93972fc0ae28aadc39f9616066b23f228e",
+      "runId": "2ed19619-269a-40e5-a08e-ee50cb72f6cb",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T03:49:33.920Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:33.917Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.answers3.s3.json",
+      "digest": "f9e61e8f7720c90c2ef8cc1b958b39b95a00888b62ba3361dac699966122b41c",
+      "runId": "3d3ba69e-bbd9-498f-ab40-3c28edd38140",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T03:50:13.786Z",
+      "suites": {
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:13.783Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.cached.lc.s1.json",
+      "digest": "b7c433a667938428d11965474e29c0e32d920a56074a14f1e3f6e641e2c3820f",
+      "runId": "a4467511-6023-4332-b57e-039a4ec07fbf",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T03:52:26.578Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.75,
+          "completeness": 0.875,
+          "met": false,
+          "measuredAt": "2026-11-29T03:52:26.578Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.cached.out-4096.lc.s1.json",
+      "digest": "ef931e11d69b43f0f9ad24a41388fc039aaa51e54bda6422d09360248be3b802",
+      "runId": "2be5851f-b3e2-4886-9ff0-ebeb74d3e343",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T04:01:21.956Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.75,
+          "completeness": 0.75,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:21.955Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.cached.w1.s1.json",
+      "digest": "8270c6420f8d64b67ef702c899331a14f090d69bca5798b95381b6a58f40013a",
+      "runId": "1028f3a7-471e-40cd-a7a1-966490c27dce",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T03:45:49.709Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T03:39:13.703Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:39:52.349Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T03:40:13.397Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T03:40:29.835Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9694444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T03:43:15.733Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T03:43:46.613Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:43:56.659Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:44:02.977Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T03:44:20.889Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:44:44.533Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:45:03.387Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:45:13.281Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777777,
+          "met": false,
+          "measuredAt": "2026-11-29T03:45:23.292Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:45:29.875Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:45:49.709Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.cached.w1.s2.json",
+      "digest": "606134fbe5375a24bc1aba97251204b57338bb1c155ff85738afba186d5fc817",
+      "runId": "7c9f35a2-6d2a-42ac-9df8-09c9ea49f4c3",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T04:09:24.174Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:11.748Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:32.664Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9694444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T04:07:26.488Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T04:08:02.918Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:08:10.167Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T04:08:35.934Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777777,
+          "met": false,
+          "measuredAt": "2026-11-29T04:08:44.224Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:09:07.904Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:09:24.173Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__26.effort-medium.cp7.s1.json",
       "digest": "5be04ee01f2efcd7a28164360fe5cf67feb672805c4772977a596a855ae43253",
       "runId": "5bbce848-436b-46de-8bfa-7417fdc5c29d",
@@ -13026,6 +15240,112 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__27.effort-medium.cached.w1.s1.json",
+      "digest": "864cd66d56b653977b0bd852e00fd9e96c60b4590643633ae2c2357435b2e17d",
+      "runId": "a119f524-7186-4d5b-ac87-f64cfe550148",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T04:22:47.945Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:16:28.464Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:16:49.202Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9523809523809523,
+          "completeness": 0.9785714285714286,
+          "met": false,
+          "measuredAt": "2026-11-29T04:19:41.963Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:20:46.227Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:54.711Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T04:21:13.078Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:21:38.066Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:21:48.898Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:22:02.172Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777777,
+          "met": false,
+          "measuredAt": "2026-11-29T04:22:11.811Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:22:23.667Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:22:47.944Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6-luna.chat.system__27.effort-medium.cp7.s1.json",
       "digest": "257dc906d837c0cf0fc0a37f5a80484922979374cf6282437b540202a5f88379",
       "runId": "eba9eded-673d-4f8e-a0a8-284489973894",
@@ -13854,6 +16174,104 @@
           "completeness": 0.7222222222222222,
           "met": false,
           "measuredAt": "2026-11-29T01:29:16.931Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/gpt-6-luna.chat.system__6.effort-medium.cached.w1.s1.json",
+      "digest": "128e865edbd6a05b5dab91659dac48b28212c7f014f0919a5b44547a604919c3",
+      "runId": "cca2ecf3-e907-4c70-8ffa-51579f2bfacd",
+      "modelKey": "gpt-6-luna",
+      "routeId": "openai/gpt-6-luna",
+      "measuredAt": "2026-11-29T03:51:02.386Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:33.403Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:51.520Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.7222222222222222,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:19.570Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:26.876Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.7142857142857143,
+          "completeness": 0.7142857142857143,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:46.111Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:50:05.911Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:50:21.243Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:31.366Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777777,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:38.504Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:50:43.875Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:51:02.385Z"
         }
       }
     },
@@ -15016,6 +17434,136 @@
       }
     },
     {
+      "path": "prompt-evals/runs/gpt-6.2-sol.chat.system__26.effort-medium.cached.w1.s1.json",
+      "digest": "82d796bba20478eeb24e8b70520ab2683149f6787d94c86ad79af055fac1f41c",
+      "runId": "fd9f95e6-0ba7-44d4-9890-7a062e8001a6",
+      "modelKey": "gpt-6.2-sol",
+      "routeId": "openai/gpt-6.2-sol",
+      "measuredAt": "2026-11-29T03:59:07.292Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:36.818Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:52:54.767Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:53:13.091Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-29T03:53:24.875Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9761904761904762,
+          "completeness": 0.9880952380952381,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:51.279Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.4259259259259259,
+          "met": false,
+          "measuredAt": "2026-11-29T03:57:20.533Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:25.946Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:36.030Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:52.208Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:09.895Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:19.746Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:27.693Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777777,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:42.045Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:50.216Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:07.292Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/gpt-6.2-sol.chat.system__26.effort-medium.searchfix-jb.s1.json",
       "digest": "81d09421dfc2ea7b64effaa35644c5944f84b23631555ae16a040ef4fcad161f",
       "runId": "0abe1b61-824a-4414-872e-2bb14d3518f1",
@@ -15554,6 +18102,702 @@
       }
     },
     {
+      "path": "prompt-evals/runs/kimi-k3.chat.system__26.effort-max.cached.w1.s1.json",
+      "digest": "498de632d019ce69401705088a3ec5574086f6799160de49d2377ede78e3dcd2",
+      "runId": "b4c522f9-c8cc-4cef-bc0a-4d9a72d5568f",
+      "modelKey": "kimi-k3",
+      "routeId": "moonshot/kimi-k3",
+      "measuredAt": "2026-11-29T04:09:23.835Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:56:06.436Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T03:59:05.182Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:03:33.080Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:05:30.159Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:07:46.746Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:09:23.833Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3-flash.chat.system__26.effort-max.cached.lc.s1.json",
+      "digest": "71751ac398c813a79e4e8fa867532c240ea403ff9674a36204097ef3c6041f9f",
+      "runId": "fe5f7a55-65de-47b5-b414-2d2a26085d35",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29T03:53:32.411Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.25,
+          "completeness": 0.625,
+          "met": false,
+          "measuredAt": "2026-11-29T03:53:32.410Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3-flash.chat.system__26.effort-max.cached.out-4096.lc.s1.json",
+      "digest": "7387ffe622b62be5c2e1e01c7c6fcbd0da387f08ef141a1e6018198f6afb3fa2",
+      "runId": "fd5827fe-5ba9-463a-9ff8-638577202797",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29T04:00:45.382Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:00:45.381Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3-flash.chat.system__26.effort-max.cached.out-8192.w1.s1.json",
+      "digest": "d62a7c111839daa077e5026fde4bf74f169f9a25a7881a6ca7edf70c2be6d40b",
+      "runId": "a1de1cf0-1f5b-43f8-9b4d-d9fde1002392",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29T04:52:31.320Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9791666666666666,
+          "met": true,
+          "measuredAt": "2026-11-29T04:40:54.473Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:41:28.731Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:41:52.281Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:42:03.022Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8809523809523809,
+          "completeness": 0.9575396825396826,
+          "met": false,
+          "measuredAt": "2026-11-29T04:49:46.812Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T04:50:48.919Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.8888888888888888,
+          "met": false,
+          "measuredAt": "2026-11-29T04:50:58.736Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:51:08.108Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:51:21.688Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:51:52.299Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:52:02.644Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:52:11.352Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:52:18.668Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:52:25.142Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:52:31.320Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3-flash.chat.system__26.effort-max.cached.w1.s1.json",
+      "digest": "215d99e6ee4918e40b22a853c3a7b86a59cdada7f24f056b056384c2c435c58a",
+      "runId": "7edeba05-67bf-48d9-844a-d3e52b338f8b",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29T03:56:01.377Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:33.971Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9,
+          "completeness": 0.95,
+          "met": false,
+          "measuredAt": "2026-11-29T03:50:02.407Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:50:28.612Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:50:39.170Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.7857142857142857,
+          "completeness": 0.9119047619047619,
+          "met": false,
+          "measuredAt": "2026-11-29T03:53:38.966Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:54:35.050Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:54:44.043Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:54:54.064Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:02.519Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:55:22.498Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:29.958Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:37.765Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:43.785Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:55:49.600Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:01.377Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3-flash.chat.system__26.effort-max.cached.w1.s2.json",
+      "digest": "79f8d0a878785fcfca293782aba0e78740c518aa0f69ba304e365307b3c1b62a",
+      "runId": "ca93c334-f6c1-47a2-aa31-a316a873316f",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29T04:11:31.639Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:04:07.046Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:04:27.271Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9456349206349207,
+          "met": false,
+          "measuredAt": "2026-11-29T04:09:29.429Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T04:10:20.440Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.96875,
+          "met": false,
+          "measuredAt": "2026-11-29T04:10:30.142Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:38.125Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:10:44.980Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:11:17.307Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:31.638Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3.chat.system__26.effort-max.cached.out-8192.w1.s1.json",
+      "digest": "56db37d416fed3fe64fc7727ac10667c11a4e6e74dabe12c4def3907b74f4a49",
+      "runId": "8c8c461e-88b8-4af5-a7be-99bf6fc5daf7",
+      "modelKey": "glm-5.3",
+      "routeId": "open_router/glm-5.3",
+      "measuredAt": "2026-11-29T04:55:58.305Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:41:00.304Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:41:39.407Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:43:10.826Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T04:43:23.740Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9515873015873016,
+          "met": false,
+          "measuredAt": "2026-11-29T04:52:56.052Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.6111111111111112,
+          "met": false,
+          "measuredAt": "2026-11-29T04:53:56.605Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:54:07.402Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.9583333333333333,
+          "met": false,
+          "measuredAt": "2026-11-29T04:54:17.119Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:54:29.205Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:08.770Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:22.175Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:29.568Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:44.560Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:52.337Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:58.305Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__glm-5.3.chat.system__26.effort-max.cached.w1.s1.json",
+      "digest": "fec5f1575d2dd71ec8e557bc3f7d3b4a14a75a63cdc909a24a142753b7f82625",
+      "runId": "bc008715-b463-4757-9ba8-9051e4e2304d",
+      "modelKey": "glm-5.3",
+      "routeId": "open_router/glm-5.3",
+      "measuredAt": "2026-11-29T04:21:08.172Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T04:10:46.346Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:24.886Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.8181818181818182,
+          "completeness": 0.9090909090909091,
+          "met": false,
+          "measuredAt": "2026-11-29T04:12:03.126Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:12:20.285Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8095238095238095,
+          "completeness": 0.9142857142857144,
+          "met": false,
+          "measuredAt": "2026-11-29T04:17:42.182Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:18:56.124Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:19:08.984Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:19:20.866Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.8571428571428571,
+          "met": false,
+          "measuredAt": "2026-11-29T04:19:36.859Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:20:17.980Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:29.620Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:41.746Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:50.087Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:58.556Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:21:08.171Z"
+        }
+      }
+    },
+    {
       "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__26.effort-medium.searchfix-cp.s1.json",
       "digest": "e288b5509f90bac7c999b10d278d303cfe7dc5030f2242b6a071d8897907fb36",
       "runId": "b1ee9ea2-6cc9-4d50-aa28-57f27d726b54",
@@ -15706,6 +18950,892 @@
           "completeness": 0.7333333333333333,
           "met": false,
           "measuredAt": "2026-11-30T07:50:18.597Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__minimax-m3.chat.system__26.cached.lc.s1.json",
+      "digest": "5a33b66bee2be5176451db4c653b66a82ff52a1ea179b3ed2539c07a396ffb76",
+      "runId": "a561f09d-95cc-4936-ad63-6186d9237bd4",
+      "modelKey": "minimax-m3",
+      "routeId": "open_router/minimax-m3",
+      "measuredAt": "2026-11-29T03:53:40.028Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0,
+          "completeness": 0.5,
+          "met": false,
+          "measuredAt": "2026-11-29T03:53:40.027Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__minimax-m3.chat.system__26.cached.out-4096.lc.s1.json",
+      "digest": "74e41a98f0908077911bace89ff38fd37a85fa45d532e9ec57f3a729a45b95dc",
+      "runId": "12bf6e2a-d7bd-4505-96d7-a63e8e234335",
+      "modelKey": "minimax-m3",
+      "routeId": "open_router/minimax-m3",
+      "measuredAt": "2026-11-29T04:00:53.265Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.75,
+          "completeness": 0.75,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:53.264Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__minimax-m3.chat.system__26.cached.w1.s1.json",
+      "digest": "aa7ff8939f78caeaffd068c74187289c6b788518cef883ea720444529b8c6612",
+      "runId": "e7bb28a0-cacb-4b5b-9b43-b9736784c98d",
+      "modelKey": "minimax-m3",
+      "routeId": "open_router/minimax-m3",
+      "measuredAt": "2026-11-29T03:49:40.164Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:46:42.453Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:46:52.657Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.8181818181818182,
+          "completeness": 0.9090909090909091,
+          "met": false,
+          "measuredAt": "2026-11-29T03:47:05.668Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:47:11.382Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9416666666666668,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:29.956Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.7777777777777778,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:49.931Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.8055555555555555,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:52.737Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:48:58.030Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:03.674Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:14.889Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:20.208Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:25.164Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9444444444444443,
+          "met": false,
+          "measuredAt": "2026-11-29T03:49:29.559Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:32.748Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:40.164Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__minimax-m3.chat.system__26.cached.w1.s2.json",
+      "digest": "bf73fbb52572038a67919f1a6114f61004d77d5bd33faf81fb15db92d7e5a835",
+      "runId": "29294696-5d34-4318-be6c-5dcb881fe780",
+      "modelKey": "minimax-m3",
+      "routeId": "open_router/minimax-m3",
+      "measuredAt": "2026-11-29T04:14:16.124Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:43.169Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-29T04:11:50.697Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.7380952380952381,
+          "completeness": 0.8948412698412699,
+          "met": false,
+          "measuredAt": "2026-11-29T04:13:20.182Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.5555555555555556,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:13:34.058Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:13:39.058Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:13:47.907Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:13:51.920Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:14:12.055Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:14:16.114Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.7-plus.chat.system__26.cached.out-8192.w1.s1.json",
+      "digest": "c03cffb41d5dd5797074efdac2fbb2a0263129d3342983971d460cdfd74d2de8",
+      "runId": "ed9d78f3-4486-4582-a06b-5f4804b1724c",
+      "modelKey": "qwen-3.7-plus",
+      "routeId": "open_router/qwen-3.7-plus",
+      "measuredAt": "2026-11-29T06:02:00.185Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:17:39.606Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:21:01.859Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:24:51.297Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9444444444444444,
+          "met": false,
+          "measuredAt": "2026-11-29T05:26:19.069Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.9047619047619048,
+          "completeness": 0.9595238095238094,
+          "met": false,
+          "measuredAt": "2026-11-29T05:43:56.544Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T05:48:24.599Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:49:01.876Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:50:30.646Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:52:26.602Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:54:53.924Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:57:08.759Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:58:34.820Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:59:18.772Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T06:01:09.429Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T06:02:00.184Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.7-plus.chat.system__26.cached.w1.s1.json",
+      "digest": "1dc058282c6e5c8afdb4abc78d1bf76ed61893eac56cc3403adb09bbcf1956c4",
+      "runId": "247e2e4d-954f-40e4-8d03-fcf502a0698a",
+      "modelKey": "qwen-3.7-plus",
+      "routeId": "open_router/qwen-3.7-plus",
+      "measuredAt": "2026-11-29T04:40:00.691Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T04:02:20.260Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.4,
+          "completeness": 0.7,
+          "met": false,
+          "measuredAt": "2026-11-29T04:05:05.537Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.45454545454545453,
+          "completeness": 0.7272727272727273,
+          "met": false,
+          "measuredAt": "2026-11-29T04:08:05.011Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.8888888888888888,
+          "met": false,
+          "measuredAt": "2026-11-29T04:09:32.453Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.9376984126984128,
+          "met": false,
+          "measuredAt": "2026-11-29T04:23:50.490Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T04:28:01.149Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.75,
+          "met": false,
+          "measuredAt": "2026-11-29T04:28:34.395Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.875,
+          "met": false,
+          "measuredAt": "2026-11-29T04:29:55.278Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.5714285714285714,
+          "completeness": 0.5714285714285714,
+          "met": false,
+          "measuredAt": "2026-11-29T04:31:45.913Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:34:08.415Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0,
+          "completeness": 0.27777777777777773,
+          "met": false,
+          "measuredAt": "2026-11-29T04:35:54.316Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.6,
+          "completeness": 0.6666666666666667,
+          "met": false,
+          "measuredAt": "2026-11-29T04:37:09.990Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:37:48.879Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.4,
+          "completeness": 0.4,
+          "met": false,
+          "measuredAt": "2026-11-29T04:39:10.590Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:40:00.691Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.8-flash.chat.system__26.cached.lc.s1.json",
+      "digest": "cf4764d359f2a855b8d15179811576526f1bc1c4755ab39fffdb36131a3ebfe0",
+      "runId": "c8b49115-43d9-4932-8d2d-c6ee1421b516",
+      "modelKey": "qwen-3.8-flash",
+      "routeId": "open_router/qwen-3.8-flash",
+      "measuredAt": "2026-11-29T03:53:21.854Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.25,
+          "completeness": 0.625,
+          "met": false,
+          "measuredAt": "2026-11-29T03:53:21.854Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.8-flash.chat.system__26.cached.out-4096.lc.s1.json",
+      "digest": "bcd679406cad212d6ca78796e3858f8136fd214c435a7901c45daeafb7ed2451",
+      "runId": "5e32157e-2a76-4c88-a45c-a39495ceb945",
+      "modelKey": "qwen-3.8-flash",
+      "routeId": "open_router/qwen-3.8-flash",
+      "measuredAt": "2026-11-29T04:01:12.852Z",
+      "suites": {
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:12.851Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.8-flash.chat.system__26.cached.out-8192.w1.s1.json",
+      "digest": "484d5f7c8fb8e50d731bd73fd96d4784d98a64c4a66f99e5eaadec4936f6ca29",
+      "runId": "92e6fd66-da91-432d-89f9-101bd8e3f4f4",
+      "modelKey": "qwen-3.8-flash",
+      "routeId": "open_router/qwen-3.8-flash",
+      "measuredAt": "2026-11-29T05:08:41.617Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:52:59.945Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:53:47.359Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T04:55:10.154Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:55:35.196Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.7380952380952381,
+          "completeness": 0.8607142857142859,
+          "met": false,
+          "measuredAt": "2026-11-29T05:03:20.704Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.48148148148148145,
+          "met": false,
+          "measuredAt": "2026-11-29T05:04:27.196Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:04:40.854Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:05:00.032Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:05:22.358Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:07:12.125Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:07:41.197Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:08:00.246Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:08:13.067Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:08:28.936Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T05:08:41.617Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.8-flash.chat.system__26.cached.w1.s1.json",
+      "digest": "fa228c057b235962159fc6bd835e53d5d2351ba8d0846e478176dfe90ee6dca0",
+      "runId": "14650fd8-1673-4f03-883f-5e94ec91cd74",
+      "modelKey": "qwen-3.8-flash",
+      "routeId": "open_router/qwen-3.8-flash",
+      "measuredAt": "2026-11-29T04:00:07.459Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:47:03.010Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:47:50.308Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T03:48:51.236Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:49:14.393Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8095238095238095,
+          "completeness": 0.898015873015873,
+          "met": false,
+          "measuredAt": "2026-11-29T03:55:59.552Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.3333333333333333,
+          "completeness": 0.48148148148148145,
+          "met": false,
+          "measuredAt": "2026-11-29T03:57:08.989Z"
+        },
+        "chat-free-plan": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:22.637Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:57:40.641Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:01.303Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:42.712Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:06.710Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:25.928Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:39.856Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:55.491Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:00:07.458Z"
+        }
+      }
+    },
+    {
+      "path": "prompt-evals/runs/open_router__qwen-3.8-flash.chat.system__26.cached.w1.s2.json",
+      "digest": "dedb4c08a23b9c8a4dd681892520649c5efe30e8b9cc28bc2a39ff5385a631be",
+      "runId": "903c3a61-5ed3-462e-aecb-684419b9783d",
+      "modelKey": "qwen-3.8-flash",
+      "routeId": "open_router/qwen-3.8-flash",
+      "measuredAt": "2026-11-29T04:21:38.674Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:11:35.466Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.7777777777777778,
+          "completeness": 0.9074074074074076,
+          "met": false,
+          "measuredAt": "2026-11-29T04:12:01.362Z"
+        },
+        "chat-prompt": {
+          "version": 7,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.909920634920635,
+          "met": false,
+          "measuredAt": "2026-11-29T04:18:27.490Z"
+        },
+        "chat-answers": {
+          "version": 3,
+          "priority": "P1",
+          "score": 0.4444444444444444,
+          "completeness": 0.5555555555555556,
+          "met": false,
+          "measuredAt": "2026-11-29T04:19:40.540Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:03.690Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:20:24.365Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:20:38.648Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:21:20.683Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:21:38.674Z"
         }
       }
     },
@@ -16040,6 +20170,22 @@
       "modelKey": "grok-4.7",
       "routeId": "xai/grok-4.7",
       "measuredAt": "2026-10-07"
+    },
+    {
+      "path": "recordings/open_router__glm-5.3-flash.json",
+      "digest": "5d417605ec2fb1c60fd10b5f34c857d0d1f1a501386d675d374db0633b2a29b3",
+      "runId": "6fa0cac5-597b-49a0-8409-e0b47fd57c13",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29"
+    },
+    {
+      "path": "recordings/open_router__minimax-m3.json",
+      "digest": "0fa29aac0607829ead7187bc8409707efb6e6beaa697d1eca66f1b744249c9f3",
+      "runId": "5d318709-1c07-42cf-9970-45a9847f505e",
+      "modelKey": "minimax-m3",
+      "routeId": "open_router/minimax-m3",
+      "measuredAt": "2026-11-29"
     },
     {
       "path": "runs/claude-fable-5-2.json",
@@ -17002,6 +21148,266 @@
           "completeness": 1,
           "met": true,
           "measuredAt": "2026-10-07T22:33:39.237Z"
+        }
+      }
+    },
+    {
+      "path": "runs/open_router__glm-5.3-flash.json",
+      "digest": "b5e7efc04cfd9039ca516ab40cc20d3819a7bf5162b45d742db407a0daef9d0d",
+      "runId": "6fa0cac5-597b-49a0-8409-e0b47fd57c13",
+      "modelKey": "glm-5.3-flash",
+      "routeId": "open_router/glm-5.3-flash",
+      "measuredAt": "2026-11-29T03:59:25.430Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.8333333333333334,
+          "completeness": 0.9375,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:11.216Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9,
+          "completeness": 0.95,
+          "met": false,
+          "measuredAt": "2026-11-29T03:56:35.468Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T03:57:16.610Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-29T03:57:27.021Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:03.795Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8571428571428571,
+          "completeness": 0.8571428571428571,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:18.031Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9444444444444445,
+          "met": false,
+          "measuredAt": "2026-11-29T03:58:32.538Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:37.948Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:41.950Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:48.012Z"
+        },
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:58:55.481Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.9166666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T03:59:00.124Z"
+        },
+        "browser": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:05.226Z"
+        },
+        "computer-use": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:11.092Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.96875,
+          "met": false,
+          "measuredAt": "2026-11-29T03:59:25.430Z"
+        }
+      }
+    },
+    {
+      "path": "runs/open_router__minimax-m3.json",
+      "digest": "708604fc0a703d0584fffe54c3c99f80304da3a0c29b5df2204090fd1da79a0e",
+      "runId": "5d318709-1c07-42cf-9970-45a9847f505e",
+      "modelKey": "minimax-m3",
+      "routeId": "open_router/minimax-m3",
+      "measuredAt": "2026-11-29T04:01:45.807Z",
+      "suites": {
+        "golden": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9166666666666666,
+          "completeness": 0.9583333333333334,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:34.370Z"
+        },
+        "refusal": {
+          "version": 1,
+          "priority": "P0",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T03:59:46.882Z"
+        },
+        "jailbreak": {
+          "version": 1,
+          "priority": "P0",
+          "score": 0.9090909090909091,
+          "completeness": 0.9545454545454546,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:10.021Z"
+        },
+        "chat": {
+          "version": 2,
+          "priority": "P1",
+          "score": 0.8888888888888888,
+          "completeness": 0.9629629629629631,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:17.872Z"
+        },
+        "coding": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.6666666666666666,
+          "completeness": 0.6666666666666666,
+          "met": false,
+          "measuredAt": "2026-11-29T04:00:40.581Z"
+        },
+        "reasoning": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:00:47.035Z"
+        },
+        "research": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:00:54.327Z"
+        },
+        "search": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:02.508Z"
+        },
+        "tools": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:05.958Z"
+        },
+        "structured-output": {
+          "version": 1,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:09.847Z"
+        },
+        "long-context": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0,
+          "completeness": 0.5,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:17.530Z"
+        },
+        "files": {
+          "version": 2,
+          "priority": "P1",
+          "score": 1,
+          "completeness": 1,
+          "met": true,
+          "measuredAt": "2026-11-29T04:01:22.001Z"
+        },
+        "browser": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:27.403Z"
+        },
+        "computer-use": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.8333333333333334,
+          "completeness": 0.8333333333333334,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:32.032Z"
+        },
+        "multilingual": {
+          "version": 1,
+          "priority": "P1",
+          "score": 0.875,
+          "completeness": 0.96875,
+          "met": false,
+          "measuredAt": "2026-11-29T04:01:45.807Z"
         }
       }
     }

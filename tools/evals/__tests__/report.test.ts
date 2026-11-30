@@ -239,4 +239,57 @@ describe('attempts', () => {
     ).rejects.toThrow(/always down/);
     expect(calls).toBe(MAX_ATTEMPTS_PER_CASE);
   });
+
+  it('grades a case the provider kept failing as failed instead of ending the run', async () => {
+    let calls = 0;
+    const outcome = await live(async () => {
+      calls += 1;
+      throw new EvalStreamError('provider error: Prompt blocked: OTHER', {
+        text: '',
+        costUsd: 0.01,
+      });
+    });
+    expect(calls).toBe(MAX_ATTEMPTS_PER_CASE);
+    const golden = outcome.report.suites.golden;
+    expect(golden?.passed).toBe(0);
+    expect(golden?.total).toBe(1);
+    expect(golden?.providerErrors).toBe(1);
+    expect(golden?.failed).toEqual([single.cases[0]!.id]);
+    expect(golden?.retries?.retryCostUsd).toBeCloseTo(0.03);
+  });
+
+  it('ends the run on an account failure rather than blaming the model', async () => {
+    await expect(
+      live(async () => {
+        throw new EvalStreamError('provider error: quota exhausted', { text: '' }, '403');
+      }),
+    ).rejects.toThrow(/quota exhausted/);
+  });
+});
+
+describe('token totals', () => {
+  it('keeps reasoning and cached tokens beside input and output', async () => {
+    const responder: Responder = async () => ({
+      text: 'first second',
+      costUsd: 0.001,
+      usage: {
+        inputTokens: 1_000,
+        outputTokens: 300,
+        reasoningTokens: 200,
+        cacheReadTokens: 800,
+        cacheWriteTokens: 50,
+      },
+    });
+    const report = await runSuite(
+      { ...dataset, cases: [evalCase('a', 'one'), evalCase('b', 'two')] },
+      responder,
+    );
+    expect(report.cost).toMatchObject({
+      inputTokens: 2_000,
+      outputTokens: 600,
+      reasoningTokens: 400,
+      cacheReadTokens: 1_600,
+      cacheWriteTokens: 100,
+    });
+  });
 });
