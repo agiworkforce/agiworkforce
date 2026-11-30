@@ -23,6 +23,7 @@ import {
 } from '@/lib/web-search/search-provider';
 import { sourceDeliveryLabel, type SearchSource } from '@agiworkforce/types';
 import { webHostnameOf } from '@agiworkforce/cloud-contracts';
+import { resolveSearchLanguage, urlDeclaredLanguage } from '@agiworkforce/search';
 import {
   researchDomainAllowed,
   type ResearchDomainPolicy,
@@ -95,25 +96,15 @@ export function webSearchToolDef(): {
           language: {
             type: 'string',
             description:
-              'ISO 639-1 code of the language the results should be in: the language the ' +
-              'user writes in, such as en or fr, unless the best sources are published only ' +
-              'in another language.',
+              'Leave it out: the search runs in the language the user writes in. Set it, as an ' +
+              'ISO 639-1 code such as de, only when the user asks for sources in another ' +
+              'language.',
           },
         },
-        // Required because the model never sent it while optional (0 of 50 calls).
-        required: ['query', 'language'],
+        required: ['query'],
       },
     },
   };
-}
-
-const LANGUAGE_CODE = /^[a-z]{2}$/;
-
-/** The two-letter language the call asked for, or none when it named no valid code. */
-function requestedLanguage(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const code = value.trim().toLowerCase();
-  return LANGUAGE_CODE.test(code) ? code : undefined;
 }
 
 export interface WebSearchResultItem {
@@ -167,6 +158,11 @@ export interface WebSearchOverrides {
   defaultResults?: number;
   domainPolicy?: ResearchDomainPolicy | null;
   signal?: AbortSignal;
+  /**
+   * The user's message for the turn. The search runs in the language it is
+   * written in, or one it names for the sources, whatever the call passed.
+   */
+  userMessage?: string;
 }
 
 const PROVIDER_DOMAIN_FILTER_LIMIT = 20;
@@ -470,7 +466,11 @@ export async function executeWebSearch(
   );
 
   const domainFilter = providerDomainFilter(overrides.domainPolicy);
-  const language = requestedLanguage(args['language']);
+  const language =
+    resolveSearchLanguage({
+      userMessage: overrides.userMessage ?? '',
+      modelLanguage: args['language'],
+    }).language ?? undefined;
   let lastFailure: Extract<WebSearchOutcome, { ok: false }> | null = null;
   let billableCalls = 0;
   for (const provider of providers) {
@@ -503,6 +503,12 @@ export async function executeWebSearch(
       retrievedAt: new Date().toISOString(),
       results: outcome.items
         .filter((item) => researchDomainAllowed(overrides.domainPolicy, item.url))
+        // The backend's language filter reads the page text; an edition whose
+        // own address names another language is dropped here as well.
+        .filter((item) => {
+          const declared = language ? urlDeclaredLanguage(item.url) : null;
+          return declared === null || declared === language;
+        })
         .map((item) => ({
           url: item.url,
           title: item.title,

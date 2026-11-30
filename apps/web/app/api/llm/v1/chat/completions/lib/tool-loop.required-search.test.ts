@@ -267,6 +267,28 @@ describe('runToolLoop, required web search', () => {
     expect(requests[1]?.['tool_choice']).toBe('auto');
   });
 
+  it("hands the search the user's message, so it runs in the user's language", async () => {
+    mockBuildToolLoopStream.mockResolvedValueOnce(searchToolCallStep());
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Here is the headline.'));
+
+    await drain(
+      runToolLoop(
+        makeProcessed({
+          enforcement: {
+            mode: 'tool-choice',
+            toolChoice: SEARCH_TOOL_CHOICE as never,
+            attachedTool: 'generic-function',
+          },
+          toolChoice: SEARCH_TOOL_CHOICE,
+        }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    const overrides = mockExecuteWebSearch.mock.calls[0]?.[1] as { userMessage?: string };
+    expect(overrides.userMessage).toBe("today's top headline");
+  });
+
   it('discards a memory answer and asks once more when search can only be requested', async () => {
     mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('From what I recall, ...'));
     mockBuildToolLoopStream.mockResolvedValueOnce(groundedAnswerStep('Per Reuters, ...'));
