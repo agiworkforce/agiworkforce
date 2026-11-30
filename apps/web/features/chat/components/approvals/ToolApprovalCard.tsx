@@ -126,7 +126,7 @@ export function ToolApprovalCard({
         <ul aria-label="Recipients and destinations" className="mt-3 space-y-1 text-xs">
           {view.recipients.map(({ field, value }, index) => (
             <li key={`${field}:${index}`} className="flex gap-3">
-              <span className="w-12 shrink-0 font-mono text-muted-foreground">{field}</span>
+              <span className="min-w-12 shrink-0 font-mono text-muted-foreground">{field}</span>
               <span className="min-w-0 break-all text-foreground">{value}</span>
             </li>
           ))}
