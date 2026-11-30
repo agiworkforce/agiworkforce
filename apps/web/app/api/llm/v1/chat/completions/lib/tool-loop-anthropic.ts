@@ -115,7 +115,6 @@ export function anthropicPromptCacheTtls(
     }),
     {
       hasTools: (chatRequest.tools?.length ?? 0) + (chatRequest.rawVendorTools?.length ?? 0) > 0,
-      hasAssistantTurn: chatRequest.messages.some((message) => message.role === 'assistant'),
     },
   );
   return { system: breakpointTtl(plan.system), conversation: breakpointTtl(plan.conversation) };

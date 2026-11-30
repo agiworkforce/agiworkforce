@@ -30,6 +30,7 @@ export interface AnthropicPayloadPolicy {
 }
 
 export interface AnthropicCacheBreakpointPlan {
+  tools: AnthropicEphemeralCacheControl | undefined;
   system: AnthropicEphemeralCacheControl | undefined;
   conversation: AnthropicEphemeralCacheControl | undefined;
 }
@@ -37,42 +38,35 @@ export interface AnthropicCacheBreakpointPlan {
 const CONVERSATION_CACHE_CONTROL: AnthropicEphemeralCacheControl = { type: 'ephemeral' };
 
 /**
- * The stable system prefix is the one entry every later turn reads, so it alone
- * takes the policy's TTL, an hour when the turn carries tools. The conversation
- * entry is read only by the next request of a live exchange, seconds or minutes
- * later, so a five-minute write (1.25x input) beats an hour-long one (2x); the
- * ordering rule that an hour-long entry precede every five-minute one holds
- * because the system renders first. A request with no tools and no prior reply
- * ends the exchange, so its conversation entry could never be read.
+ * The stable system prefix is the one entry every later turn reads, so it
+ * takes the policy's TTL, an hour when the turn carries tools. The toolset
+ * renders ahead of it and is the same bytes for every conversation that
+ * declares the same tools, while the system prefix carries one user's own
+ * instructions; a marker on the last tool lets any conversation of the
+ * workspace read the toolset, and costs nothing, since a write bills the tokens
+ * written, not the markers. The conversation entry is read by the next request
+ * of a live exchange, seconds or minutes later, so a five-minute write (1.25x
+ * input) beats an hour-long one (2x); the ordering rule that an hour-long entry
+ * precede every five-minute one holds because tools and system render first.
+ * A first turn without tools still writes it: a reply within five minutes reads
+ * it. A request nothing repeats (a title, a summary) is marked single-use and
+ * the adapter sends it no breakpoint at all.
  */
 export function planAnthropicCacheBreakpoints(
   policy: Pick<AnthropicPayloadPolicy, 'cacheControl'>,
-  request: { hasTools: boolean; hasAssistantTurn: boolean },
+  request: { hasTools: boolean },
 ): AnthropicCacheBreakpointPlan {
-  if (!policy.cacheControl) return { system: undefined, conversation: undefined };
+  if (!policy.cacheControl) return { tools: undefined, system: undefined, conversation: undefined };
   return {
+    tools: request.hasTools ? policy.cacheControl : undefined,
     system: policy.cacheControl,
-    conversation:
-      request.hasTools || request.hasAssistantTurn ? CONVERSATION_CACHE_CONTROL : undefined,
+    conversation: CONVERSATION_CACHE_CONTROL,
   };
 }
 
 function payloadHasTools(payloadObj: Record<string, unknown>): boolean {
   const tools = payloadObj['tools'];
   return Array.isArray(tools) && tools.length > 0;
-}
-
-function payloadHasAssistantTurn(payloadObj: Record<string, unknown>): boolean {
-  const messages = payloadObj['messages'];
-  return (
-    Array.isArray(messages) &&
-    messages.some(
-      (message: unknown) =>
-        !!message &&
-        typeof message === 'object' &&
-        (message as Record<string, unknown>)['role'] === 'assistant',
-    )
-  );
 }
 
 function resolveBaseUrlHostname(baseUrl: string): string | undefined {
@@ -121,13 +115,22 @@ function resolveAnthropicEphemeralCacheControl(
   if (retention === 'none') {
     return undefined;
   }
+  // The hour-long TTL is Anthropic's; a host that speaks its Messages dialect
+  // documents its own lifetimes, and the registry says which accept `ttl`. No
+  // base URL is the SDK's default, Anthropic's own API.
   const ttl =
-    retention === 'long' && (cacheRetention === 'long' || isLongTtlEligibleEndpoint(baseUrl))
+    retention === 'long' && (baseUrl === undefined || isLongTtlEligibleEndpoint(baseUrl))
       ? '1h'
       : undefined;
   return { type: 'ephemeral', ...(ttl ? { ttl } : {}) };
 }
 
+/**
+ * One breakpoint caches everything before it, so the system prompt takes one:
+ * on the last block of its stable part. Text after the cache boundary holds for
+ * this turn only and is split into a block of its own after the marker. A
+ * block the caller already marked keeps its marker and the policy adds none.
+ */
 function applyAnthropicCacheControlToSystem(
   system: unknown,
   cacheControl: AnthropicEphemeralCacheControl,
@@ -137,25 +140,28 @@ function applyAnthropicCacheControlToSystem(
   }
 
   const normalizedBlocks: Array<unknown> = [];
+  let stableEnd = -1;
+  let callerMarked = false;
+  let boundaryReached = false;
   for (const block of system) {
     if (!block || typeof block !== 'object') {
       normalizedBlocks.push(block);
       continue;
     }
     const record = block as Record<string, unknown>;
+    if (record['cache_control'] !== undefined) callerMarked = true;
     if (record['type'] !== 'text' || typeof record['text'] !== 'string') {
       normalizedBlocks.push(block);
       continue;
     }
-    const split = splitSystemPromptCacheBoundary(record['text']);
+    const split = boundaryReached ? undefined : splitSystemPromptCacheBoundary(record['text']);
     if (!split) {
-      if (record['cache_control'] === undefined) {
-        record['cache_control'] = cacheControl;
-      }
       normalizedBlocks.push(record);
+      if (!boundaryReached) stableEnd = normalizedBlocks.length - 1;
       continue;
     }
 
+    boundaryReached = true;
     const { cache_control: existingCacheControl, ...rest } = record as Record<string, unknown> & {
       cache_control?: unknown;
     };
@@ -163,8 +169,9 @@ function applyAnthropicCacheControlToSystem(
       normalizedBlocks.push({
         ...rest,
         text: split.stablePrefix,
-        cache_control: existingCacheControl ?? cacheControl,
+        ...(existingCacheControl !== undefined ? { cache_control: existingCacheControl } : {}),
       });
+      stableEnd = normalizedBlocks.length - 1;
     }
     if (split.dynamicSuffix) {
       normalizedBlocks.push({
@@ -174,6 +181,10 @@ function applyAnthropicCacheControlToSystem(
     }
   }
 
+  const stableBlock = stableEnd >= 0 ? normalizedBlocks[stableEnd] : undefined;
+  if (!callerMarked && stableBlock && typeof stableBlock === 'object') {
+    (stableBlock as Record<string, unknown>)['cache_control'] = cacheControl;
+  }
   system.splice(0, system.length, ...normalizedBlocks);
 }
 
@@ -203,6 +214,48 @@ function isTurnContextBlock(block: unknown): boolean {
   return record['type'] === 'text' && isTurnContextText(record['text']);
 }
 
+function isPersonTurnBlock(block: unknown): boolean {
+  if (typeof block === 'string') return !isTurnContextText(block);
+  if (!block || typeof block !== 'object') return false;
+  const type = (block as Record<string, unknown>)['type'];
+  return (type === 'text' || type === 'image') && !isTurnContextBlock(block);
+}
+
+/**
+ * The anchor: the last block a person wrote before the conversation
+ * breakpoint, in an earlier message. Later requests repeat it byte for byte,
+ * but not what follows it: the turn context that joins a turn is gone from the
+ * history the next turn sends, so every entry a tool loop wrote after it is
+ * unreadable then, and a breakpoint walks back only twenty positions, which a
+ * loop of a few steps outgrows. A marker kept on the person's message is read
+ * on every step of the loop, which keeps it alive, and is the entry the next
+ * turn reads when its own breakpoint cannot reach that far.
+ */
+function anchorPersonTurn(
+  messages: unknown[],
+  before: number,
+  cacheControl: AnthropicEphemeralCacheControl,
+): void {
+  for (let index = before - 1; index >= 0; index -= 1) {
+    const record = messages[index] as Record<string, unknown> | null;
+    if (record?.['role'] !== 'user') continue;
+    const content = record['content'];
+    if (typeof content === 'string') {
+      if (!isPersonTurnBlock(content)) continue;
+      record['content'] = [{ type: 'text', text: content, cache_control: cacheControl }];
+      return;
+    }
+    if (!Array.isArray(content)) continue;
+    for (let blockIndex = content.length - 1; blockIndex >= 0; blockIndex -= 1) {
+      const block: unknown = content[blockIndex];
+      if (!isPersonTurnBlock(block)) continue;
+      const blockRecord = block as Record<string, unknown>;
+      if (blockRecord['cache_control'] === undefined) blockRecord['cache_control'] = cacheControl;
+      return;
+    }
+  }
+}
+
 /**
  * The breakpoint goes on the last block of the conversation itself, ahead of
  * any turn context: the next request carries the same history without this
@@ -224,6 +277,7 @@ function applyAnthropicCacheControlToMessages(
     if (typeof content === 'string') {
       if (isTurnContextText(content)) continue;
       record['content'] = [{ type: 'text', text: content, cache_control: cacheControl }];
+      anchorPersonTurn(messages, index, cacheControl);
       return;
     }
     if (!Array.isArray(content)) return;
@@ -235,10 +289,22 @@ function applyAnthropicCacheControlToMessages(
       const blockRecord = block as Record<string, unknown>;
       if (acceptsMessageBreakpoint(blockRecord['type'])) {
         blockRecord['cache_control'] = cacheControl;
+        anchorPersonTurn(messages, index, cacheControl);
       }
       return;
     }
   }
+}
+
+function applyAnthropicCacheControlToTools(
+  tools: unknown,
+  cacheControl: AnthropicEphemeralCacheControl,
+): void {
+  if (!Array.isArray(tools) || tools.length === 0) return;
+  if (tools.some((tool) => (tool as Record<string, unknown> | null)?.['cache_control'])) return;
+  const last: unknown = tools[tools.length - 1];
+  if (!last || typeof last !== 'object') return;
+  (last as Record<string, unknown>)['cache_control'] = cacheControl;
 }
 
 export function resolveAnthropicPayloadPolicy(
@@ -279,8 +345,10 @@ export function applyAnthropicPayloadPolicyToParams(
 
   const plan = planAnthropicCacheBreakpoints(policy, {
     hasTools: payloadHasTools(payloadObj),
-    hasAssistantTurn: payloadHasAssistantTurn(payloadObj),
   });
+  if (plan.tools) {
+    applyAnthropicCacheControlToTools(payloadObj['tools'], plan.tools);
+  }
   if (plan.system) {
     applyAnthropicCacheControlToSystem(payloadObj['system'], plan.system);
   }
