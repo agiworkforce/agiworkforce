@@ -101,4 +101,60 @@ describe('ToolApprovalCard', () => {
     const { decisions } = renderCard({ decided: true });
     for (const button of decisions.getAllByRole('button')) expect(button).toBeDisabled();
   });
+
+  it('lists every recipient of a send to three addresses and the full body', () => {
+    const body = `Hello all,\n${'Quarterly detail. '.repeat(60)}`;
+    renderCard({
+      label: 'Gmail · Send email',
+      parameters: {
+        to: 'ana@example.com, ben@example.com',
+        cc: ['carla.longname@subdomain.example.com'],
+        subject: 'Numbers',
+        body,
+      },
+    });
+    const recipients = within(screen.getByRole('list', { name: 'Recipients and destinations' }));
+    expect(recipients.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'toana@example.com',
+      'toben@example.com',
+      'cccarla.longname@subdomain.example.com',
+    ]);
+    expect(screen.getByText('Numbers')).toBeInTheDocument();
+    expect(
+      screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === body),
+    ).toBeInTheDocument();
+  });
+
+  it('shows any amount in full with its currency', () => {
+    renderCard({ parameters: { amount: 125.5, currency: 'USD', merchant: 'Example Store' } });
+    expect(screen.getByText('125.5 USD')).toBeInTheDocument();
+    expect(screen.getByText('Example Store')).toBeInTheDocument();
+  });
+
+  it('names the agent, the reason it asks and when the request expires', () => {
+    renderCard({
+      request: {
+        agent: { id: 'agent-1', name: 'Inbox helper' },
+        reason: 'approval_level',
+        expiresAt: '2099-12-01T12:00:00.000Z',
+      },
+    });
+    expect(screen.getByText('Inbox helper')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The approval level of Inbox helper or of your account asks before this action.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Expires /)).toBeInTheDocument();
+  });
+
+  it('turns an expired request into a notice and offers no decision', () => {
+    renderCard({ request: { expiresAt: '2000-01-01T00:00:00.000Z' } });
+    expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();
+    for (const button of screen
+      .getByRole('group', { name: /decision for/i })
+      .querySelectorAll('button')) {
+      expect(button).toBeDisabled();
+    }
+  });
 });
