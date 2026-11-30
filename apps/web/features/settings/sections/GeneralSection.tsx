@@ -24,11 +24,7 @@ import {
 import { useThinkingStore, type EffortLevel } from '@shared/stores/thinking-store';
 import { APP_NAV_DESTINATIONS } from '@shared/components/layout/app-nav-items';
 import { useTranslation } from 'react-i18next';
-import {
-  getModelReasoning,
-  isModelAllowedForTier,
-  splitEffortsByEntitlement,
-} from '@shared/config/llm';
+import { isModelAllowedForTier } from '@shared/config/llm';
 import { useSettingsStore, type FollowUpBehavior } from '@shared/stores/web-settings-store';
 import { CustomCommandsSettings } from '@/features/settings/components/CustomCommandsSettings';
 import { MediaModelPreferenceRow } from '@/features/settings/components/MediaModelPreferenceRow';
@@ -48,6 +44,7 @@ import {
   MAX_AVATAR_BYTES,
   PLAN_LABEL,
   getMinimumRequiredTier,
+  getEffortLadder,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -449,13 +446,22 @@ function DefaultModelRow() {
   );
 }
 
-const EFFORT_LEVELS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
+/** The stops offered when the picked model has no ladder of its own, such as Auto. */
+const DEFAULT_EFFORT_STOPS: readonly EffortLevel[] = [
+  'none',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+];
 
 /**
- * Split by entitlement exactly as the composer's effort picker is
- * (ComposerFooter, via splitEffortsByEntitlement). The server clamps anything
- * above the plan's cap in resolveRequestEffort, so an ungated "Max" would
- * silently produce the default while Settings kept displaying Max.
+ * The stops are the picked model's effort ladder, the one the composer's effort
+ * control draws (getEffortLadder), with the API's own words for them. The
+ * server clamps anything above the plan's cap in resolveRequestEffort, so an
+ * ungated "Max" would silently produce the default while Settings kept
+ * displaying Max.
  *
  * Gated levels stay VISIBLE and disabled rather than being hidden: a level that
  * vanishes reads as unsupported by the product, which is a different and wrong
@@ -473,11 +479,18 @@ function ReasoningEffortRow() {
   // Until billing has loaded we do not know the tier, and guessing would either
   // gate a paying customer or promise a level the server will clamp. Offer
   // everything and let the composer's own gate speak once it knows.
-  const gatedEfforts = useMemo(() => {
-    if (!billingReady || tier === null) return new Set<string>();
-    const { gated } = splitEffortsByEntitlement(getModelReasoning(selectedModelId), tier);
-    return new Set<string>(gated);
-  }, [billingReady, selectedModelId, tier]);
+  const ladder = useMemo(
+    () => getEffortLadder(selectedModelId, billingReady ? tier : null),
+    [billingReady, selectedModelId, tier],
+  );
+  const gatedEfforts = useMemo(() => new Set<string>(ladder.gated), [ladder]);
+  const stops = useMemo(() => {
+    const offered = ladder.levels.length > 0 ? ladder.levels : DEFAULT_EFFORT_STOPS;
+    const withOff = offered.includes('none') ? offered : (['none', ...offered] as const);
+    return enabled && !withOff.includes(effort) && !gatedEfforts.has(effort)
+      ? [...withOff, effort]
+      : withOff;
+  }, [enabled, effort, gatedEfforts, ladder.levels]);
   const freePlan = isFreeBillingPlanTier(tier);
 
   return (
@@ -499,17 +512,16 @@ function ReasoningEffortRow() {
     >
       <div className="flex flex-col items-stretch gap-1 sm:items-end">
         <select
-          value={enabled ? effort : 'off'}
+          value={enabled ? effort : 'none'}
           onChange={(event) => {
-            const next = event.target.value;
-            if (next === 'off') setEnabled(false);
-            else if (!gatedEfforts.has(next)) setEffort(next as EffortLevel);
+            const next = event.target.value as EffortLevel;
+            if (next === 'none') setEnabled(false);
+            else if (!gatedEfforts.has(next)) setEffort(next);
           }}
           aria-label="Reasoning effort"
           className={SETTINGS_SELECT_CLASS}
         >
-          <option value="off">Off</option>
-          {EFFORT_LEVELS.map((level) => {
+          {[...stops, ...ladder.gated].map((level) => {
             const gated = gatedEfforts.has(level);
             return (
               <option key={level} value={level} disabled={gated}>
