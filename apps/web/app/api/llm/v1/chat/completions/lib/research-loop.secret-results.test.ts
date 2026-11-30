@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 type ScanModule0 = typeof import('undici');
+type OriginalModule7 = typeof import('@/lib/logger');
+type OriginalModule6 = typeof import('./tool-loop-anthropic');
+type OriginalModule5 = typeof import('@/lib/services/credit-service');
+type OriginalModule4 = typeof import('@/lib/services/llm-cost-calculator');
+type OriginalModule3 = typeof import('@/lib/server/neon-db');
+type OriginalModule2 = typeof import('@/lib/security-audit');
+type OriginalModule1 = typeof import('@/lib/services/organization-policy-gate');
 
 const dnsMocks = vi.hoisted(() => ({ lookup: vi.fn() }));
 const mocks = vi.hoisted(() => ({
@@ -21,14 +28,17 @@ vi.mock('node:dns/promises', () => ({
   lookup: dnsMocks.lookup,
 }));
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule7>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('./tool-loop-anthropic', () => ({
+vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule6>()),
   buildToolLoopStream: vi.fn(),
   buildServingRouteId: vi.fn(),
 }));
-vi.mock('@/lib/services/credit-service', () => ({
+vi.mock('@/lib/services/credit-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule5>()),
   MICROUSD_PER_LEDGER_CENT: 10_000,
   microusdFromLedgerCents: (cents: number) => Math.round(cents) * 10_000,
   ledgerCentsFromMicrousd: (microusd: number) => Math.floor((microusd + 5_000) / 10_000),
@@ -39,7 +49,8 @@ vi.mock('@/lib/services/credit-service', () => ({
   },
   CreditSettlementUnavailableError: class extends Error {},
 }));
-vi.mock('@/lib/services/llm-cost-calculator', () => ({
+vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule4>()),
   LLMCostCalculator: {
     calculateListCost: vi.fn(() => null),
     calculateListCostMicrousd: vi.fn(() => null),
@@ -52,13 +63,18 @@ vi.mock('@/lib/services/llm-cost-calculator', () => ({
   normalizeProviderId: (provider: string | null | undefined) =>
     typeof provider === 'string' ? provider.toLowerCase() : null,
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn(() => ({})) }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
+  getNeonDb: vi.fn(() => ({})),
+}));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   logRateLimitExceeded: vi.fn(async () => undefined),
   recordAuditEvent: mocks.recordAuditEvent,
   BLOCK_APPEAL_PATH: '/support',
 }));
-vi.mock('@/lib/services/organization-policy-gate', () => ({
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   evaluateActiveWorkspacePolicy: vi.fn(async () => ({ allowed: true, organizationId: null })),
   evaluateWorkspacePolicyFor: vi.fn(async () => ({ allowed: true, organizationId: null })),
   resolveEffectiveWorkspaceControls: vi.fn(async () => null),

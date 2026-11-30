@@ -5,6 +5,7 @@ type ScanModule2 = typeof import('@/lib/services/llm-cost-calculator');
 type ScanModule3 = typeof import('@agiworkforce/provider-protocol');
 type ScanModule4 = typeof import('@/app/api/llm/v1/chat/completions/lib/capability-preamble');
 type ScanModule5 = typeof import('@/lib/services/organization-policy-gate');
+type OriginalModule1 = typeof import('@/lib/services/spend-limit-service');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@agiworkforce/routing', async (importOriginal) => {
@@ -27,7 +28,8 @@ vi.mock('@agiworkforce/types', async (importOriginal) => {
 // spend state cannot be read. The executor reads it through the privileged
 // adapter, which a unit test must never reach, so each test states the answer.
 const spendLimit = vi.hoisted(() => ({ evaluateSpendLimit: vi.fn() }));
-vi.mock('@/lib/services/spend-limit-service', () => ({
+vi.mock('@/lib/services/spend-limit-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   evaluateSpendLimit: spendLimit.evaluateSpendLimit,
 }));
 vi.mock('@/lib/services/subscription-service', () => ({

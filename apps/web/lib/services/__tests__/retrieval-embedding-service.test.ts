@@ -6,6 +6,7 @@ import {
 } from '@agiworkforce/types';
 import { RETRIEVAL_EMBEDDING_DIMENSIONS } from '@agiworkforce/data-layer/search';
 type ScanModule0 = typeof import('@/lib/server/side-call-training-policy');
+type OriginalModule1 = typeof import('@/lib/server/managed-cloud-routing/admission');
 
 const mocks = vi.hoisted(() => ({
   reserve: vi.fn(),
@@ -19,7 +20,8 @@ const mocks = vi.hoisted(() => ({
   admit: vi.fn(),
 }));
 
-vi.mock('@/lib/server/managed-cloud-routing/admission', () => ({
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   admitManagedCloudRoute: (...args: unknown[]) => mocks.admit(...args),
 }));
 

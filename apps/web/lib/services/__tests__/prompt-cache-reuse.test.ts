@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+type OriginalModule1 = typeof import('@/lib/server/neon-db');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => undefined }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
+  getNeonDb: () => undefined,
+}));
 
 const { readPromptCacheReuse } = await import('../prompt-cache-reuse');
 

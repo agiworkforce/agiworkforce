@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type OriginalModule5 = typeof import('./tool-loop-anthropic');
+type OriginalModule4 = typeof import('@/lib/e2b/runtime');
+type OriginalModule3 = typeof import('@/lib/server/neon-db');
+type OriginalModule2 = typeof import('@/lib/security-audit');
+type OriginalModule1 = typeof import('@/lib/services/organization-policy-gate');
 
 const mocks = vi.hoisted(() => ({
   streamRequest: vi.fn(),
@@ -6,21 +11,28 @@ const mocks = vi.hoisted(() => ({
   recordAuditEvent: vi.fn(async (_event: unknown) => undefined),
 }));
 
-vi.mock('./tool-loop-anthropic', () => ({
+vi.mock('./tool-loop-anthropic', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule5>()),
   buildToolLoopStream: mocks.streamRequest,
   buildServingRouteId: (...args: unknown[]) => args.join(':'),
 }));
-vi.mock('@/lib/e2b/runtime', () => ({
+vi.mock('@/lib/e2b/runtime', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule4>()),
   getE2BExecutor: vi.fn().mockResolvedValue(null),
   pauseE2BSession: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: vi.fn(() => ({})) }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
+  getNeonDb: vi.fn(() => ({})),
+}));
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   recordAuditEvent: mocks.recordAuditEvent,
   logRateLimitExceeded: vi.fn(async () => undefined),
   BLOCK_APPEAL_PATH: '/support',
 }));
-vi.mock('@/lib/services/organization-policy-gate', () => ({
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   evaluateActiveWorkspacePolicy: vi.fn(async () => ({ allowed: true, organizationId: null })),
   evaluateWorkspacePolicyFor: vi.fn(async () => ({ allowed: true, organizationId: null })),
   resolveEffectiveWorkspaceControls: vi.fn(async () => null),

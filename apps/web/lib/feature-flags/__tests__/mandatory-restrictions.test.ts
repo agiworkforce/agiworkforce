@@ -12,13 +12,21 @@ import {
   routeDimensionsOf,
   type AutoRoutingRequest,
 } from '@agiworkforce/routing';
+type OriginalModule3 = typeof import('@/lib/logger');
+type OriginalModule2 = typeof import('@/lib/security-audit');
+type OriginalModule1 = typeof import('@/lib/server/neon-db');
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/security-audit', () => ({ recordAuditEvent: vi.fn() }));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/security-audit', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
+  recordAuditEvent: vi.fn(),
+}));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   getNeonDb: () => {
     throw new Error('no database in this test');
   },

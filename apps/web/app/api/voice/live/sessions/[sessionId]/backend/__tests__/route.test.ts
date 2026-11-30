@@ -6,6 +6,15 @@ import {
   isModelLive,
   listChatModels,
 } from '@agiworkforce/types';
+type OriginalModule9 = typeof import('@/lib/api-auth');
+type OriginalModule8 = typeof import('@/lib/csrf');
+type OriginalModule7 = typeof import('@/lib/rate-limit');
+type OriginalModule6 = typeof import('@/lib/server/rls-db');
+type OriginalModule5 = typeof import('@/lib/services/entitlement-resolution');
+type OriginalModule4 = typeof import('@/lib/managed-compute-gate');
+type OriginalModule3 = typeof import('@/lib/server/side-call-training-policy');
+type OriginalModule2 = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy');
+type OriginalModule1 = typeof import('@/lib/services/connector-policy-service');
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -24,29 +33,46 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/api-auth', () => ({ getClerkAuthUser: mocks.auth }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.rateLimit }));
-vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.userScopedDb }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/api-auth', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule9>()),
+  getClerkAuthUser: mocks.auth,
+}));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule8>()),
+  requireCsrfToken: mocks.csrf,
+}));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule7>()),
+  withRateLimit: mocks.rateLimit,
+}));
+vi.mock('@/lib/server/rls-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule6>()),
+  getUserScopedDb: mocks.userScopedDb,
+}));
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule5>()),
   resolveEntitlementBundle: mocks.entitlement,
 }));
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule4>()),
   buildManagedComputeGateResponse: mocks.managedGate,
   buildOrganizationPolicyGateResponse: mocks.orgPolicy,
   buildModelPolicyGateResponse: mocks.modelPolicy,
 }));
-vi.mock('@/lib/server/side-call-training-policy', () => ({
+vi.mock('@/lib/server/side-call-training-policy', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
   sideCallTrainingOptOut: mocks.trainingOptOut,
 }));
 vi.mock('@/lib/connectors/google-user-data', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   storedConversationCarriesGoogleUserData: vi.fn(async () => false),
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy', () => ({
+vi.mock('@/app/api/llm/v1/chat/completions/lib/tool-approval-policy', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   loadToolApprovalPolicy: vi.fn(async () => ({ mode: 'auto', overrides: {} })),
 }));
-vi.mock('@/lib/services/connector-policy-service', () => ({
+vi.mock('@/lib/services/connector-policy-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   readWorkspaceWebDomainPolicy: vi.fn(async () => null),
 }));
 vi.mock('@/lib/voice/live-voice-provider-session', async (importOriginal) => ({

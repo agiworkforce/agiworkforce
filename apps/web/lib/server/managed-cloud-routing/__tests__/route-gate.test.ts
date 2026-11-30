@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse, type NextRequest } from 'next/server';
 import { modelRegistry } from '@agiworkforce/model-registry';
+type OriginalModule3 = typeof import('@/lib/managed-compute-gate');
+type OriginalModule2 = typeof import('@/lib/services/active-workspace-service');
+type OriginalModule1 = typeof import('@/lib/server/neon-db');
 
 vi.mock('server-only', () => ({}));
 
@@ -9,13 +12,18 @@ const mocks = vi.hoisted(() => ({
   activeOrganization: vi.fn(),
 }));
 
-vi.mock('@/lib/managed-compute-gate', () => ({
+vi.mock('@/lib/managed-compute-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
   buildModelPolicyGateResponse: (...args: unknown[]) => mocks.modelPolicyGate(...args),
 }));
-vi.mock('@/lib/services/active-workspace-service', () => ({
+vi.mock('@/lib/services/active-workspace-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   resolveActiveOrganizationId: (...args: unknown[]) => mocks.activeOrganization(...args),
 }));
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({}) }));
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
+  getNeonDb: () => ({}),
+}));
 
 import { buildManagedRouteGateResponse } from '../route-gate';
 import { inMemoryPolicySource, type InMemoryPolicy } from './in-memory-policy-source';

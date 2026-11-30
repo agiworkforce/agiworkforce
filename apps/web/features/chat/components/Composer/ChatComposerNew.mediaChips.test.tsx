@@ -4,12 +4,15 @@ import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useModelStore } from '@shared/stores/model-store';
 import { useBillingStore } from '@shared/stores/web-auth-store';
+type OriginalModule2 = typeof import('@features/settings/components/SettingsModalProvider');
+type OriginalModule1 = typeof import('@features/connectors/hooks/use-connectors');
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
 }));
 
-vi.mock('@features/settings/components/SettingsModalProvider', () => ({
+vi.mock('@features/settings/components/SettingsModalProvider', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   useSettingsModal: () => ({ isOpen: false, openSettings: vi.fn(), closeSettings: vi.fn() }),
 }));
 
@@ -26,7 +29,8 @@ vi.mock('@features/chat/hooks/use-media-model-availability', () => ({
   }),
 }));
 
-vi.mock('@features/connectors/hooks/use-connectors', () => ({
+vi.mock('@features/connectors/hooks/use-connectors', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   useConnectors: () => ({
     connectedIds: new Set<string>(),
     sources: {} as Record<string, string>,

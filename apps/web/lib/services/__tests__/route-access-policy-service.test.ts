@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+type OriginalModule3 = typeof import('@/lib/server/neon-db');
+type OriginalModule2 = typeof import('@/lib/services/model-policy-service');
+type OriginalModule1 = typeof import('@/lib/services/organization-policy-gate');
 
 vi.mock('server-only', () => ({}));
 
@@ -8,9 +11,16 @@ const mocks = vi.hoisted(() => ({
   readMemberInferenceRestrictions: vi.fn(),
 }));
 
-vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => mocks.serviceDb }));
-vi.mock('@/lib/services/model-policy-service', () => ({ readModelPolicy: mocks.readModelPolicy }));
-vi.mock('@/lib/services/organization-policy-gate', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
+  getNeonDb: () => mocks.serviceDb,
+}));
+vi.mock('@/lib/services/model-policy-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
+  readModelPolicy: mocks.readModelPolicy,
+}));
+vi.mock('@/lib/services/organization-policy-gate', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   readMemberInferenceRestrictions: mocks.readMemberInferenceRestrictions,
 }));
 

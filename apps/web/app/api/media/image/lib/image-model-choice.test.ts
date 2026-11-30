@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getModels, type ExecutableImageModel } from '@agiworkforce/types';
+type OriginalModule1 = typeof import('./image-generation-provider');
 
 vi.mock('server-only', () => ({}));
 
 const automaticImageModel = vi.fn();
-vi.mock('./image-generation-provider', () => ({
+vi.mock('./image-generation-provider', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   automaticImageModel: (options?: unknown) => automaticImageModel(options),
   isProviderAvailable: () => true,
   resolveImageCatalogModel: () => null,

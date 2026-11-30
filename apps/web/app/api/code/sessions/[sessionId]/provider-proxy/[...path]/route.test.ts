@@ -78,21 +78,34 @@ const {
     }
   },
 }));
+type OriginalModule8 = typeof import('@/lib/logger');
+type OriginalModule7 = typeof import('@/lib/rate-limit');
+type OriginalModule6 = typeof import('@/lib/e2b/session-store');
+type OriginalModule5 = typeof import('@/lib/services/provider-adapter-service');
+type OriginalModule4 = typeof import('@/lib/server/neon-db');
+type OriginalModule3 = typeof import('@/lib/services/managed-compute-access');
+type OriginalModule2 = typeof import('@/lib/services/cogs-ledger-service');
+type OriginalModule1 = typeof import('@/lib/services/managed-usage-request-service');
 
 vi.mock('next/server', async (importOriginal) => {
   const actual = await importOriginal<ScanModule0>();
   return { ...actual, after: mockAfter };
 });
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule8>()),
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mockRateLimit }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule7>()),
+  withRateLimit: mockRateLimit,
+}));
 const mockRecordAuditEvent = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordAuditEvent: mockRecordAuditEvent,
 }));
-vi.mock('@/lib/e2b/session-store', () => ({
+vi.mock('@/lib/e2b/session-store', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule6>()),
   MANAGED_CLOUD_E2B_TENANT_ID: 'managed-cloud',
   getE2BSession: mockGetE2BSession,
   managedCloudCodeSessionScope: vi.fn(),
@@ -109,23 +122,27 @@ vi.mock('@/lib/e2b/provider-proxy-model-access', () => ({
   PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE: 'policy_unavailable',
   evaluateProviderProxyModelAccess: modelAccess.evaluate,
 }));
-vi.mock('@/lib/services/provider-adapter-service', () => ({
+vi.mock('@/lib/services/provider-adapter-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule5>()),
   buildServerProviderAdapter: mockBuildAdapter,
 }));
-vi.mock('@/lib/server/neon-db', () => ({
+vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule4>()),
   getNeonDb: () => ({ query: mockDbQuery }),
 }));
 vi.mock('@/lib/services/subscription-service', () => ({
   SubscriptionService: { getSubscription: mockGetSubscription },
 }));
-vi.mock('@/lib/services/managed-compute-access', () => ({
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule3>()),
   evaluateManagedComputeAccess: mockEvaluateManagedComputeAccess,
 }));
 vi.mock('@/lib/services/cloud-code-session-service', async (importOriginal) => ({
   ...(await importOriginal<ImportedModule1>()),
   resolveCloudCodeSessionOwnerOrganizationId: mockResolveSessionOrganizationId,
 }));
-vi.mock('@/lib/services/cogs-ledger-service', () => ({
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule2>()),
   recordSettledProviderCost: mockRecordSettledProviderCost,
   getOrganizationMonthToDateSpendCents: mockGetOrganizationMonthToDateSpendCents,
 }));
@@ -143,7 +160,8 @@ vi.mock('@/lib/services/llm-cost-calculator', async (importOriginal) => ({
     calculateCostMicrousd: mockCalculateCostMicrousd,
   },
 }));
-vi.mock('@/lib/services/managed-usage-request-service', () => ({
+vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
+  ...(await importOriginal<OriginalModule1>()),
   estimateMicrousdOf: (source: { estimatedCostMicrousd?: number; estimatedCostCents: number }) =>
     source.estimatedCostMicrousd ?? Math.round(source.estimatedCostCents) * 10_000,
 
