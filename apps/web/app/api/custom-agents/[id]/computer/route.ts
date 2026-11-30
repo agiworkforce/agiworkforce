@@ -9,7 +9,7 @@ import {
   sleepAgentHome,
   wakeAgentHome,
 } from '@/lib/e2b/agent-home';
-import { clearAgentHomeControl } from '@/lib/e2b/agent-home-control';
+import { clearAgentHomeControl, renewControlLease } from '@/lib/e2b/agent-home-control';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 
@@ -37,6 +37,9 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
       body.action === 'wake' ? await wakeAgentHome(owner) : await recreateAgentHome(owner);
     if (!woken.ok) throw createError.serviceUnavailable(woken.message);
     if (body.action === 'recreate') await clearAgentHomeControl(owner.userId, owner.agentId);
+    // The page wakes on a timer for as long as the person holds control, and each wake renews
+    // the lease that returns control to the agent if the person goes away.
+    if (body.action === 'wake') await renewControlLease(owner.userId, owner.agentId);
   }
   return NextResponse.json(
     { computer: await agentHomeStatus(owner) },

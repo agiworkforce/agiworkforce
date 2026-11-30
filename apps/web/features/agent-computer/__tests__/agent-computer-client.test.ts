@@ -82,7 +82,7 @@ describe('createAgentComputerApi', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({ action: 'wake' });
   });
 
-  it('sends a closing release in the same tick from the headers of the last request', async () => {
+  it('sends a closing release in the same tick, with the session cookie and no old sign-in token', async () => {
     const { api, fetchMock, mutationHeaders } = harness(
       reply(viewBody('person', 'Fullpw23')),
       reply(viewBody('agent', 'Viewpw23')),
@@ -92,7 +92,13 @@ describe('createAgentComputerApi', () => {
     const releasing = api.giveBack({ keepalive: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(mutationHeaders).not.toHaveBeenCalled();
-    expect(fetchMock.mock.calls[1]![1]).toMatchObject({ keepalive: true });
+    expect(fetchMock.mock.calls[1]![1]).toMatchObject({
+      keepalive: true,
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-Token': 'csrf' },
+    });
+    const sent = fetchMock.mock.calls[1]![1]!.headers as Record<string, string>;
+    expect(Object.keys(sent).map((name) => name.toLowerCase())).not.toContain('authorization');
     await releasing;
   });
 
