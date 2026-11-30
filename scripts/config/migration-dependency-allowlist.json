@@ -185,6 +185,11 @@
       "file": "apps/web/lib/services/schedule-service.ts",
       "migration": 454,
       "reason": "False match: it reads and writes scheduled_tasks.agent_id (0370) and writes notification kinds by name; it never reads or writes notifications.agent_id, so it does not depend on 0454."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-run-task-grants.ts",
+      "migration": 456,
+      "reason": "Reads and writes cloud_agent_runs.task_tool_grants for Allow for this task. Apply 0456 (renumbered at merge) before this code reaches production, or every resumed approval fails when it reads the run's grants."
     }
   ]
 }

@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import { NextRequest, NextResponse, after } from 'next/server';
 import {
+  TOOL_APPROVAL_TASK_DECISION,
   ToolApprovalResumeRequestSchema,
   isApprovingToolDecision,
 } from '@agiworkforce/cloud-contracts';
@@ -78,8 +79,16 @@ import {
 } from '../lib/tool-approval-policy';
 import {
   checkToolApprovalActions,
+  runTaskGrantEligible,
   type ToolApprovalActionCheck,
 } from '../lib/tool-approval-action';
+import { toolRiskTier } from '../lib/tool-metadata';
+import {
+  RunTaskGrantRefusedError,
+  loadRunTaskToolGrants,
+  saveRunTaskToolGrants,
+  withRunTaskToolGrants,
+} from '@/lib/services/cloud-agent-run-task-grants';
 import { applySecretHandlingToTexts } from '../lib/secret-handling-gate';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
@@ -533,6 +542,66 @@ async function handleToolApproval(
     }
   }
 
+  // The person is answering in the run they started, so the turn is attended.
+  const toolApprovalPolicy = turnToolApprovalPolicy(
+    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+    processed.agentTurn,
+    'attended',
+  );
+
+  // Allow for this task: the run remembers the tool until it ends. It is taken
+  // only where the agent-capped level could let it run at all, and only for a
+  // tool the person made no saved choice for.
+  const taskToolNames: string[] = [];
+  let taskToolGrants: ReadonlySet<string> = new Set();
+  for (const approval of resumeFields.tool_approvals) {
+    if (approval.decision !== TOOL_APPROVAL_TASK_DECISION) continue;
+    const call = claim.checkpoint.pendingToolCalls.find(
+      (pending) => pending.id === approval.tool_call_id,
+    );
+    const annotations = mcpTools.find(
+      (tool) => tool.qualifiedName === call?.qualifiedName,
+    )?.annotations;
+    if (
+      !call ||
+      !runTaskGrantEligible(
+        call.qualifiedName,
+        toolRiskTier(call.qualifiedName, annotations),
+        toolApprovalPolicy,
+      ) ||
+      connectorPermissions.isDenied(call.qualifiedName) ||
+      connectorPermissions.levelFor(call.qualifiedName) !== undefined
+    ) {
+      return rejectScopedDecision(
+        'This tool must be approved once under the current approval level.',
+        400,
+      );
+    }
+    taskToolNames.push(call.qualifiedName);
+  }
+  try {
+    if (taskToolNames.length > 0) {
+      await saveRunTaskToolGrants(db, {
+        userId,
+        runId: claim.checkpoint.runId,
+        toolNames: taskToolNames,
+      });
+    }
+    taskToolGrants = await loadRunTaskToolGrants(db, { userId, runId: claim.checkpoint.runId });
+    connectorPermissions = withRunTaskToolGrants(
+      connectorPermissions,
+      taskToolGrants,
+      toolApprovalPolicy,
+    );
+  } catch (error) {
+    if (error instanceof RunTaskGrantRefusedError) return rejectScopedDecision(error.message, 409);
+    logger.warn({ error, userId, runId: claim.checkpoint.runId }, 'Task grant could not be saved');
+    return rejectScopedDecision(
+      'This task permission could not be saved. Approve this call once instead.',
+      503,
+    );
+  }
+
   if (processed.managedUsage) {
     try {
       await markManagedUsageProviderStarted(processed.managedUsage);
@@ -587,13 +656,6 @@ async function handleToolApproval(
     );
   }
 
-  // The person is answering in the run they started, so the turn is attended.
-  const toolApprovalPolicy = turnToolApprovalPolicy(
-    processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
-    processed.agentTurn,
-    'attended',
-  );
-
   // The checkpoint froze the client's pre-substitution tool list, so a native
   // search the first leg withdrew returns unless it is withdrawn again here.
   processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
@@ -623,6 +685,7 @@ async function handleToolApproval(
       approvalMode: 'manual',
       toolApprovalPolicy,
       connectorPermissions,
+      ...(taskToolGrants.size > 0 ? { taskToolGrants: [...taskToolGrants] } : {}),
       onDurableUnavailable: 'inline',
       signal: resumeFields.detached ? new AbortController().signal : request.signal,
       completionReason: 'tool_loop_resume_completed',

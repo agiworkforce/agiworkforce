@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Button, useConfirmAction } from '@agiworkforce/ui';
 import {
   TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
@@ -9,6 +9,9 @@ import {
   TOOL_APPROVAL_SCOPE_DECISIONS,
   TOOL_APPROVAL_SCOPE_LABELS,
   TOOL_APPROVAL_SESSION_SCOPE_NOTE,
+  TOOL_APPROVAL_TASK_DECISION,
+  TOOL_APPROVAL_TASK_SCOPE_LABEL,
+  toolApprovalTaskScopeConfirmation,
   effectiveToolApprovalReview,
   toolApprovalRawParameters,
   toolApprovalReasonText,
@@ -69,6 +72,18 @@ export function ToolApprovalCard({
   const agentName = request?.agent?.name;
 
   const decide = (decision: ToolApprovalDecision) => onDecide(toolCallId, decision);
+
+  const allowForTask = () => {
+    if (!effective.destructive) return decide(TOOL_APPROVAL_TASK_DECISION);
+    const confirmation = toolApprovalTaskScopeConfirmation(label);
+    confirm({
+      title: confirmation.title,
+      description: confirmation.message,
+      confirmLabel: confirmation.confirmLabel,
+      destructive: true,
+      onConfirm: () => decide(TOOL_APPROVAL_TASK_DECISION),
+    });
+  };
 
   const allow = (scope: ToolApprovalScope) => {
     if (scope !== 'once' && effective.destructive) {
@@ -137,16 +152,28 @@ export function ToolApprovalCard({
         className="mt-3 flex flex-wrap items-center gap-2"
       >
         {effective.scopes.map((scope) => (
-          <Button
-            key={scope}
-            type="button"
-            size="sm"
-            variant={scope === 'once' ? 'default' : 'outline'}
-            disabled={closed}
-            onClick={() => allow(scope)}
-          >
-            {TOOL_APPROVAL_SCOPE_LABELS[scope]}
-          </Button>
+          <Fragment key={scope}>
+            <Button
+              type="button"
+              size="sm"
+              variant={scope === 'once' ? 'default' : 'outline'}
+              disabled={closed}
+              onClick={() => allow(scope)}
+            >
+              {TOOL_APPROVAL_SCOPE_LABELS[scope]}
+            </Button>
+            {scope === 'once' && request?.taskScope ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={closed}
+                onClick={allowForTask}
+              >
+                {TOOL_APPROVAL_TASK_SCOPE_LABEL}
+              </Button>
+            ) : null}
+          </Fragment>
         ))}
         <Button
           type="button"

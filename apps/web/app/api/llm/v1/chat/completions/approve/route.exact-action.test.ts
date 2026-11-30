@@ -418,5 +418,62 @@ describe('POST /approve accepts consent only for the exact action from the run o
       expect.objectContaining({ toolApprovalPolicy: 'ask_every_time' }),
     );
   });
+
+  it('remembers Allow for this task on the run and lets the resumed leg run that tool', async () => {
+    db.query.mockImplementation(async (sql: string) =>
+      sql.includes('task_tool_grants') ? [{ task_tool_grants: [SEND_CALL.qualifiedName] }] : [],
+    );
+
+    const response = await POST(makeRequest(decide(SEND_HASH, 'approved-for-task')));
+
+    expect(response.status).toBe(200);
+    await response.text();
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('set task_tool_grants'),
+      expect.arrayContaining([RUN_ID, 'user-1', [SEND_CALL.qualifiedName]]),
+    );
+    const [turn] = workflowMocks.start.mock.calls[0]!;
+    expect(turn.connectorPermissions.levelFor(SEND_CALL.qualifiedName)).toBe('allow');
+    expect(turn.taskToolGrants).toEqual([SEND_CALL.qualifiedName]);
+  });
+
+  it('refuses Allow for this task when the agent-capped level is Ask every time', async () => {
+    mockProcessRequest.mockResolvedValue(agentProcessed('ask_every_time'));
+
+    const response = await POST(makeRequest(decide(SEND_HASH, 'approved-for-task')));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'tool_approval_scope_refused' },
+    });
+    expect(checkpointMocks.release).toHaveBeenCalledOnce();
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+  });
+
+  it('refuses Allow for this task for a tool that spends money', async () => {
+    const purchase = { ...SEND_CALL, qualifiedName: 'mcp__shop__purchase_item' };
+    const checkpoint = {
+      ...claimedCheckpoint,
+      checkpoint: { ...claimedCheckpoint.checkpoint, pendingToolCalls: [purchase] },
+    };
+    checkpointMocks.claim.mockResolvedValue(checkpoint);
+
+    const response = await POST(
+      makeRequest(
+        decide(toolApprovalActionHash(checkpoint.checkpoint, purchase), 'approved-for-task'),
+      ),
+    );
+
+    expect(response.status).toBe(400);
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+  });
+
+  it('refuses Allow for this task once the run has ended', async () => {
+    const response = await POST(makeRequest(decide(SEND_HASH, 'approved-for-task')));
+
+    expect(response.status).toBe(409);
+    expect(workflowMocks.start).not.toHaveBeenCalled();
+  });
 });
+
 type ImportedModule0 = typeof import('@/lib/workflows/start-cloud-agent-workflow');

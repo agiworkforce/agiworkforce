@@ -44,6 +44,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/turn-timing';
 import { reportStepTiming } from '@/app/api/llm/v1/chat/completions/lib/turn-timing-report';
 import { DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
+import { withRunTaskToolGrants } from '@/lib/services/cloud-agent-run-task-grants';
 import {
   createFailoverPlan,
   retargetMessagesToModel,
@@ -647,7 +648,13 @@ async function runCloudAgentWorkflowInvocation(
       code: CONTEXT_POLICY_RESTART_CODE,
     });
   }
-  const currentConnectorPermissions = await connectorPermissionsLoaded;
+  // The run's Allow for this task grants, as the approve route read them for
+  // this leg, laid over the verdicts this step just reloaded.
+  const currentConnectorPermissions = withRunTaskToolGrants(
+    await connectorPermissionsLoaded,
+    new Set(input.taskToolGrants ?? []),
+    input.toolApprovalPolicy ?? DEFAULT_TOOL_APPROVAL_POLICY,
+  );
   markTurnTiming(TURN_TIMING_SEGMENT.stepPolicy);
   const billingLedgerKey = cloudAgentWorkflowBillingKey(input.billing);
   const connectorExecutor = input.mcpTools.some((tool) => tool.origin === 'connector')
