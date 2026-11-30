@@ -50,7 +50,12 @@ import {
   scopeConnectorPermissionsToTurn,
 } from './connector-tool-permissions';
 import { managedConversationGrantScope } from './connector-tool-session-grants';
-import { hostedToolRunsUnasked, loadToolApprovalPolicy } from './tool-approval-policy';
+import {
+  agentToolApprovalContext,
+  hostedToolRunsUnasked,
+  loadToolApprovalPolicy,
+  withAgentToolApprovalLevel,
+} from './tool-approval-policy';
 import { substituteGatedWebSearchTool } from '@/lib/web-search/required-search';
 import { WEB_SEARCH_TOOL, webSearchBackendConfigured } from '@/lib/web-search/web-search-tool';
 import {
@@ -310,8 +315,10 @@ export async function continueToolResultResume(input: {
     }
 
     const { mcpTools, permissions: connectorPermissions } = discovery;
-    const toolApprovalPolicy =
-      processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId));
+    const toolApprovalPolicy = withAgentToolApprovalLevel(
+      processed.toolApprovalPolicy ?? (await loadToolApprovalPolicy(db, userId)),
+      agentToolApprovalContext(processed.agentTurn, 'attended'),
+    );
     processed.llmRequest.tools = substituteGatedWebSearchTool(processed.llmRequest.tools, {
       approvalRequired: !hostedToolRunsUnasked(
         toolApprovalPolicy,

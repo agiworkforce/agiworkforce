@@ -14,6 +14,7 @@ import {
   organizationPermitsAutonomousToolApprovals,
   parseToolApprovalPolicy,
   resolveEffectiveToolApprovalPolicy,
+  TOOL_APPROVAL_POLICIES,
   type ToolApprovalPolicy,
 } from '@shared/types/toolApprovalPolicy';
 import { policyAutoApprovesTool } from './tool-metadata';
@@ -43,9 +44,70 @@ async function permitsAutonomous(db: DatabaseAdapter, userId: string): Promise<b
   return policies.every((policy) => organizationPermitsAutonomousToolApprovals(policy?.metadata));
 }
 
+export type ToolApprovalAttendance = 'attended' | 'unattended';
+
+/** The agent a turn runs as. A turn with no agent passes no context. */
+export interface AgentToolApprovalContext {
+  /** The agent's own level; null or absent is "Same as my account". */
+  agentPolicy: ToolApprovalPolicy | null | undefined;
+  attendance: ToolApprovalAttendance;
+}
+
+// Spec 4.11 and Q4: unattended work under an agent with no level of its own
+// asks before changes, whatever the account allows.
+export const UNATTENDED_UNSET_AGENT_TOOL_APPROVAL_POLICY: ToolApprovalPolicy =
+  'auto_approve_read_only';
+
+// TOOL_APPROVAL_POLICIES is ordered strictest first.
+export function strictestToolApprovalPolicy(
+  first: ToolApprovalPolicy,
+  ...rest: ToolApprovalPolicy[]
+): ToolApprovalPolicy {
+  return rest.reduce(
+    (strictest, policy) =>
+      TOOL_APPROVAL_POLICIES.indexOf(policy) < TOOL_APPROVAL_POLICIES.indexOf(strictest)
+        ? policy
+        : strictest,
+    first,
+  );
+}
+
+/**
+ * The account policy, already resolved against the workspace ceiling, capped by
+ * the agent's level. The agent can only tighten it, so a shared agent never
+ * makes a member's turn more permissive than that member's own account.
+ */
+export function withAgentToolApprovalLevel(
+  accountPolicy: ToolApprovalPolicy,
+  agent: AgentToolApprovalContext | null,
+): ToolApprovalPolicy {
+  if (!agent) return accountPolicy;
+  const agentPolicy =
+    agent.agentPolicy ??
+    (agent.attendance === 'unattended'
+      ? UNATTENDED_UNSET_AGENT_TOOL_APPROVAL_POLICY
+      : accountPolicy);
+  return strictestToolApprovalPolicy(accountPolicy, agentPolicy);
+}
+
+export function agentToolApprovalContext(
+  agentTurn: { config: { approvalPolicy?: ToolApprovalPolicy | null } } | null | undefined,
+  attendance: ToolApprovalAttendance,
+): AgentToolApprovalContext | null {
+  return agentTurn ? { agentPolicy: agentTurn.config.approvalPolicy, attendance } : null;
+}
+
 // Read fresh per request and per resume, and resolved against the workspace
 // permission here so no caller can see an unresolved stored value.
 export async function loadToolApprovalPolicy(
+  db: DatabaseAdapter,
+  userId: string,
+  agent: AgentToolApprovalContext | null = null,
+): Promise<ToolApprovalPolicy> {
+  return withAgentToolApprovalLevel(await loadAccountToolApprovalPolicy(db, userId), agent);
+}
+
+async function loadAccountToolApprovalPolicy(
   db: DatabaseAdapter,
   userId: string,
 ): Promise<ToolApprovalPolicy> {

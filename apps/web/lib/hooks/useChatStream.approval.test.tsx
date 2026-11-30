@@ -1413,6 +1413,49 @@ describe('useChatStream, approval scopes and connector input', () => {
     expect(assistantMessage()?.content).toContain('Done.');
   });
 
+  it('returns the action hash it was shown and keeps the agent, reason and expiry', async () => {
+    const actionHash = 'b'.repeat(64);
+    mockSseStream([
+      {
+        choices: [
+          {
+            delta: {
+              x_tool_approval_request: {
+                ...reviewedApproval.choices[0]!.delta.x_tool_approval_request,
+                action_hash: actionHash,
+                reason: 'approval_level',
+                expires_at: '2099-12-01T12:00:00.000Z',
+                agent: { id: 'agent-1', name: 'Inbox helper' },
+              },
+            },
+          },
+        ],
+      },
+    ]);
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('send it', { conversationId: TEMP_CONVERSATION.id });
+    });
+    const entry = assistantMessage()?.metadata?.tools?.find((t) => t.toolCallId === 'call_1');
+    expect(entry?.approvalRequest).toEqual({
+      actionHash,
+      reason: 'approval_level',
+      expiresAt: '2099-12-01T12:00:00.000Z',
+      agent: { id: 'agent-1', name: 'Inbox helper' },
+    });
+
+    mockSseStream([{ choices: [{ delta: { content: 'Done.' } }] }]);
+    await act(async () => {
+      await result.current.resolveToolApproval(assistantMessage()!.id, 'call_1', 'approved');
+    });
+    const approveCall = vi
+      .mocked(fetch)
+      .mock.calls.find((c) => String(c[0]).includes('/api/llm/v1/chat/completions/approve'));
+    expect(JSON.parse((approveCall![1] as RequestInit).body as string).tool_approvals).toEqual([
+      { tool_call_id: 'call_1', decision: 'approved', action_hash: actionHash },
+    ]);
+  });
+
   it('pauses on a connector input request and resumes through resume-input with the answers', async () => {
     mockSseStream([inputEvent]);
     const { result } = renderHook(() => useChatStream());
