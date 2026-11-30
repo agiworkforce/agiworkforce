@@ -263,6 +263,7 @@ import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
+import { readRouteAccessPolicy } from '@/lib/services/route-access-policy-service';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import { modelPolicyRefusalInit } from '@/lib/services/model-policy-gate';
 import { resolveZeroDataRetentionPolicy } from '@/lib/services/organization-policy-gate';
@@ -343,8 +344,10 @@ import {
   planResponseBudget,
   buildRoutingDecisionTrace,
   developerJurisdictionAllowed,
+  evaluateRouteAccess,
   resolveAutoRoute,
   resolveManagedAvailability,
+  routeDimensionsOf,
   runtimeProfileImplementsTask,
   speedFirstSlots,
   taskFamilyRoutingStageEnabled,
@@ -356,6 +359,7 @@ import type {
   RoutingRuntimeState,
   RoutingTaskType,
   ResponseBudgetPlan,
+  RouteAccessPolicy,
   SelectedAutoRoute,
   TaskFamily,
   TaskFamilySignals,
@@ -2122,7 +2126,7 @@ export type ProcessedRequest = {
    * answers to the same row. `null` means UNGOVERNED, matching the evaluator's
    * contract: personal scope or no policy row.
    */
-  modelPolicy?: ModelAccessPolicy | null;
+  modelPolicy?: RouteAccessPolicy | null;
   zeroDataRetentionOnly?: boolean;
   noTrainingOnly?: boolean;
   /**
@@ -3376,7 +3380,7 @@ function candidateRouteIdsForSelection(selection: string): readonly string[] {
  * absent `routeHealthSnapshots` entry as the only signal it has.
  */
 type WorkspaceModelPolicyRead =
-  { readable: true; policy: ModelAccessPolicy | null } | { readable: false };
+  { readable: true; policy: RouteAccessPolicy | null } | { readable: false };
 
 /**
  * The model policy that binds this turn: the active workspace's, or in personal
@@ -3389,11 +3393,15 @@ async function readWorkspaceModelPolicy(
   scoped: { db: Parameters<typeof readModelPolicy>[0]; organizationId: string | null },
   requestId: string,
   fundingOrganizationId: string | null,
+  userId: string,
 ): Promise<WorkspaceModelPolicyRead> {
   const organizationId = scoped.organizationId ?? fundingOrganizationId;
   if (!organizationId) return { readable: true, policy: null };
   try {
-    return { readable: true, policy: await readModelPolicy(scoped.db, organizationId) };
+    return {
+      readable: true,
+      policy: await readRouteAccessPolicy(scoped.db, organizationId, userId),
+    };
   } catch (error) {
     logger.error(
       { error, requestId, organizationId },
@@ -3666,10 +3674,11 @@ function workspacePolicyRefusalFor(
   if (!policy) return null;
   const ungoverned = resolveAutoRoute({ ...request, organizationPolicy: null });
   if (ungoverned.status !== 'selected') return evaluateCandidateModelAccess(policy, model);
-  return evaluateModelAccess(policy, {
+  return evaluateRouteAccess(policy, {
     provider: getModelMetadataById(ungoverned.modelKey)?.provider ?? null,
     transportProvider: ungoverned.provider,
     modelId: ungoverned.modelKey,
+    route: routeDimensionsOf(ungoverned.routeId),
   });
 }
 
@@ -5565,6 +5574,7 @@ async function processAdmittedRequest(
           scoped,
           requestId,
           subscription.seat_source?.organizationId ?? null,
+          userId,
         ),
       ),
       // Joins the block rather than adding a round trip of its own: it is
@@ -5967,10 +5977,11 @@ async function processAdmittedRequest(
   // with the plan by reading a row that changed in between. An explicit model
   // selection the resolver admitted for other reasons still stops here.
   const primaryIdentities = resolveProviderIdentities(chatRequest.model, routeDecision.routeId);
-  const modelAccess = evaluateModelAccess(workspaceModelPolicy, {
+  const modelAccess = evaluateRouteAccess(workspaceModelPolicy, {
     provider: primaryIdentities.vendor,
     transportProvider: primaryIdentities.transport,
     modelId: chatRequest.model,
+    route: routeDecision.routeId ? routeDimensionsOf(routeDecision.routeId) : null,
   });
   if (!modelAccess.allowed) {
     logger.info(
@@ -7076,7 +7087,11 @@ async function processAdmittedRequest(
           economyCostMicrousd,
         );
         const decision = forbidden
-          ? evaluateCandidateModelAccess(workspaceModelPolicy, forbidden.modelKey)
+          ? evaluateRouteAccess(workspaceModelPolicy, {
+              ...modelAccessAskFor(forbidden.modelKey),
+              transportProvider: forbidden.provider,
+              route: routeDimensionsOf(forbidden.routeId),
+            })
           : null;
         if (decision && !decision.allowed) {
           return { ok: false, response: modelPolicyDenialResponse(decision) };

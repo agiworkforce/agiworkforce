@@ -77,7 +77,7 @@ describe('workspace model policy covers every model-serving route', () => {
       const text = source(file);
 
       expect(
-        /buildModelPolicyGateResponse|buildManagedRouteGateResponse|evaluateModelAccess(For(Request|Organization))?\(/.test(
+        /buildModelPolicyGateResponse|buildManagedRouteGateResponse|evaluateRouteAccess\(|evaluateModelAccess(For(Request|Organization))?\(/.test(
           text,
         ),
         `${file} never asks the model policy, so a blocked model reaches the provider through it`,
@@ -91,7 +91,7 @@ describe('workspace model policy covers every model-serving route', () => {
     // picker filtering closes.
     const text = source('app/api/llm/v1/chat/completions/lib/request-processor.ts');
     const resolution = text.indexOf('chatRequest.model = routeDecision.modelKey');
-    const gate = text.indexOf('const modelAccess = evaluateModelAccess(');
+    const gate = text.indexOf('const modelAccess = evaluateRouteAccess(');
 
     expect(resolution).toBeGreaterThan(-1);
     expect(gate).toBeGreaterThan(-1);
@@ -147,7 +147,7 @@ describe('workspace model policy covers every model-serving route', () => {
               'ModelPolicyGateResponse(',
               'ManagedRouteGateResponse(',
               'evaluateModelAccessForOrganization(',
-              'const modelAccess = evaluateModelAccess(',
+              'const modelAccess = evaluateRouteAccess(',
             ]
       )
         .map((needle) => text.indexOf(needle))

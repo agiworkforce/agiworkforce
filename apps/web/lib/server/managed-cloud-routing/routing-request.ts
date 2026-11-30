@@ -8,6 +8,7 @@ import {
   observedRouteHealthFromSnapshots,
   resolveAutoRoute,
   type AutoRoutingRequest,
+  type RouteAccessPolicy,
   type RoutingRuntimeState,
   type RoutingTaskType,
   type TaskFamily,
@@ -20,7 +21,7 @@ import { managedCloudDataRegion } from '@/lib/server/data-region';
 import { dispatchProviderForRoute } from '@/lib/services/aggregator-routing';
 import { admittedHarnessIds } from '@/lib/services/gateway-routing';
 import { resolveZeroDataRetentionProviderOverrides } from '@/lib/services/zero-data-retention-provider-overrides';
-import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+
 import type { WebCloudRolloutInputs } from '@/lib/services/model-rollout/rollout-routing-inputs';
 import type { UserRoutingPreferences } from '@/lib/services/user-routing-preferences';
 import type { ManagedCloudPolicySnapshot } from './admission';
@@ -61,7 +62,7 @@ export interface ManagedCloudRequestFields {
   availableProviderIds?: ReadonlySet<string>;
   zeroDataRetentionOnly?: boolean;
   zeroDataRetentionProviders?: ReadonlySet<string>;
-  organizationPolicy?: ModelAccessPolicy | null;
+  organizationPolicy?: RouteAccessPolicy | null;
   usOnly?: boolean;
   rollout?: WebCloudRolloutInputs;
   /** The region this deployment processes in, for a call that carries no rollout inputs. */
@@ -162,7 +163,7 @@ export function buildWebCloudAutoRoutingRequest(
   availableProviderIds?: ReadonlySet<string>,
   zeroDataRetentionOnly?: boolean,
   zeroDataRetentionProviders?: ReadonlySet<string>,
-  organizationPolicy?: ModelAccessPolicy | null,
+  organizationPolicy?: RouteAccessPolicy | null,
   userRoutingPreferences?: UserRoutingPreferences | null,
   rollout?: WebCloudRolloutInputs,
   residencyRegion?: string | null,
@@ -215,7 +216,7 @@ export function resolveWebCloudModelRoute(
   availableProviderIds?: ReadonlySet<string>,
   zeroDataRetentionOnly?: boolean,
   zeroDataRetentionProviders?: ReadonlySet<string>,
-  organizationPolicy?: ModelAccessPolicy | null,
+  organizationPolicy?: RouteAccessPolicy | null,
   userRoutingPreferences?: UserRoutingPreferences | null,
   rollout?: WebCloudRolloutInputs,
   residencyRegion?: string | null,

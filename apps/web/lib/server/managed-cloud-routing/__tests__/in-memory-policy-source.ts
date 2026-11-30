@@ -1,12 +1,12 @@
 import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
-import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import type { RouteAccessPolicy } from '@/lib/services/model-policy-evaluator';
 import type { ManagedCloudPolicySource } from '../policy-source';
 
 export interface InMemoryPolicy {
   trainingOptOut?: boolean;
   conversationKeepsOutOfTraining?: boolean;
   zeroDataRetentionRequired?: boolean | Error;
-  workspaceModelPolicy?: ModelAccessPolicy | null | Error;
+  workspaceModelPolicy?: RouteAccessPolicy | null | Error;
   workspaceRegion?: string | null | Error;
   usOnly?: boolean;
   /** Partial lists are filled with nothing; `'unverifiable'` is a store that cannot answer. */
