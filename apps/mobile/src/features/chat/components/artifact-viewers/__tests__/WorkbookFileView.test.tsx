@@ -45,7 +45,7 @@ jest.mock('lucide-react-native', () => {
 });
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { strToU8, zipSync } from 'fflate';
 import { MAX_FILE_TEXT_CHARS } from '@agiworkforce/types';
 import { ApiHttpError } from '@/services/apiErrors';
@@ -107,6 +107,49 @@ function workbookSource(): FileViewerSource {
     fileName: 'q3.xlsx',
     mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     url: `https://files.example.test/api/files/workbook-${sequence}`,
+  };
+}
+
+const STYLED_STYLES = `<styleSheet xmlns="${MAIN_NS}">
+<fonts count="2"><font><name val="Calibri"/><sz val="11"/></font><font><b val="1"/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0"/></cellXfs>
+<dxfs count="1"><dxf><font><b val="1"/><color rgb="FF9C0006"/></font><fill><patternFill patternType="solid"><fgColor rgb="FFFFC7CE"/><bgColor rgb="FFFFC7CE"/></patternFill></fill></dxf></dxfs>
+</styleSheet>`;
+
+/** A header in the file's own fill, and a rule that tints the rows whose Net is below zero. */
+function styledWorkbook(): Uint8Array {
+  const text = (ref: string, value: string, style = 0) =>
+    `<c r="${ref}" s="${style}" t="inlineStr"><is><t>${value}</t></is></c>`;
+  const sheet = `<worksheet xmlns="${MAIN_NS}"><dimension ref="A1:B3"/><sheetData>
+<row r="1">${text('A1', 'Month', 1)}${text('B1', 'Net', 1)}</row>
+<row r="2">${text('A2', 'Jan')}<c r="B2" t="n"><v>-120</v></c></row>
+<row r="3">${text('A3', 'Feb')}<c r="B3" t="n"><v>50</v></c></row>
+</sheetData><conditionalFormatting sqref="A2:B3"><cfRule type="expression" priority="1" dxfId="0"><formula>$B2&lt;0</formula></cfRule></conditionalFormatting></worksheet>`;
+  return zipSync({
+    'xl/workbook.xml': strToU8(
+      `<workbook xmlns="${MAIN_NS}" xmlns:r="${REL_NS}"><sheets><sheet name="Summary" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    ),
+    'xl/_rels/workbook.xml.rels': strToU8(
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL_NS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL_NS}/styles" Target="styles.xml"/></Relationships>`,
+    ),
+    'xl/styles.xml': strToU8(STYLED_STYLES),
+    'xl/worksheets/sheet1.xml': strToU8(sheet),
+  });
+}
+
+function boxStyle(testID: string) {
+  return StyleSheet.flatten(screen.getByTestId(testID).props.style as never) as {
+    backgroundColor?: string;
+  };
+}
+
+function inkStyle(label: string) {
+  return StyleSheet.flatten(screen.getByText(label).props.style as never) as {
+    color?: string;
+    fontWeight?: string;
   };
 }
 
@@ -246,5 +289,32 @@ describe('WorkbookFileView', () => {
     expect(await screen.findByTestId('workbook-file-failed')).toBeTruthy();
     expect(screen.getByText('This file is too large to open on this device.')).toBeTruthy();
     expect(screen.queryByText('Retry')).toBeNull();
+  });
+
+  it('draws the fills and fonts the file sets and the conditional formatting it carries', async () => {
+    mockFileBytes.mockResolvedValue(styledWorkbook());
+    render(<WorkbookFileView source={workbookSource()} />);
+
+    expect(await screen.findByTestId('tabular-grid')).toBeTruthy();
+    expect(boxStyle('tabular-header-0').backgroundColor).toBe('#1F4E78');
+    expect(inkStyle('Month')).toMatchObject({ color: '#FFFFFF', fontWeight: '700' });
+    expect(boxStyle('tabular-cell-0-0').backgroundColor).toBe('#FFC7CE');
+    expect(boxStyle('tabular-cell-0-1').backgroundColor).toBe('#FFC7CE');
+    expect(inkStyle('Jan')).toMatchObject({ color: '#9C0006', fontWeight: '700' });
+    expect(boxStyle('tabular-cell-1-0').backgroundColor).not.toBe('#FFC7CE');
+  });
+
+  it('keeps each row with its own look when the grid is sorted', async () => {
+    mockFileBytes.mockResolvedValue(styledWorkbook());
+    render(<WorkbookFileView source={workbookSource()} />);
+    await screen.findByTestId('tabular-grid');
+
+    fireEvent.press(screen.getByTestId('tabular-header-1'));
+    fireEvent.press(screen.getByTestId('tabular-header-1'));
+
+    expect(screen.getByTestId('tabular-cell-0-0')).toHaveTextContent('Feb');
+    expect(boxStyle('tabular-cell-0-0').backgroundColor).not.toBe('#FFC7CE');
+    expect(screen.getByTestId('tabular-cell-1-0')).toHaveTextContent('Jan');
+    expect(boxStyle('tabular-cell-1-0').backgroundColor).toBe('#FFC7CE');
   });
 });

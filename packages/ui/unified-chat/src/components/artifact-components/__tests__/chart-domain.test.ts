@@ -19,18 +19,20 @@ describe('lineChartDomain', () => {
     expect(result.domain[1]).toBeLessThanOrEqual(50);
   });
 
-  it('keeps zero as the floor for growth that is a large share of the level', () => {
-    expect(lineChartDomain(rows([1240, 1310, 1180, 1620, 1890, 2140]), ['value'])!.domain[0]).toBe(
-      0,
-    );
-    expect(lineChartDomain(rows([1000, 1300]), ['value'])!.domain[0]).toBe(0);
+  it('fits growth that is a large share of its level, since a line is read by its slope', () => {
+    const growth = lineChartDomain(rows([1240, 1310, 1180, 1620, 1890, 2140]), ['value'])!;
+    expect(growth.domain[0]).toBeGreaterThan(0);
+    expect(growth.domain[0]).toBeLessThanOrEqual(1180);
+    const doubled = lineChartDomain(rows([1000, 1300]), ['value'])!;
+    expect(doubled.domain[0]).toBeGreaterThan(0);
+    expect(doubled.domain[0]).toBeLessThanOrEqual(1000);
   });
 
-  it('fits only a series that moves by a small share of its level', () => {
+  it('fits a series that moves by a small share of its level', () => {
     expect(lineChartDomain(rows([150, 152, 155]), ['value'])!.domain[0]).toBeGreaterThan(100);
   });
 
-  it('keeps zero for data that starts near it', () => {
+  it('never pads non-negative data below zero', () => {
     expect(lineChartDomain(rows([2, 40, 90]), ['value'])!.domain[0]).toBe(0);
   });
 

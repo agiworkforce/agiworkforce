@@ -156,6 +156,14 @@ describe('VideoFeaturePage coded previews', () => {
     expect(generating?.textContent ?? '').toContain('Stop generating');
     expect(ready?.textContent ?? '').toContain('Your video is ready.');
     expect(ready?.textContent ?? '').toContain('Describe the video you want');
+    // As in the product, the card holds only the attach, mic and send controls; the mode,
+    // shape, quality, length, cost and model choices sit in the row under it.
+    const composer = ready?.querySelector('.agi-video-composer');
+    expect(composer?.querySelector('.agi-video-mode, .agi-video-choice')).toBeNull();
+    const chips = composer?.nextElementSibling;
+    expect(chips).toHaveClass('agi-video-pills');
+    expect(chips?.querySelector('.agi-video-mode')?.textContent).toBe('Video');
+    expect(chips?.querySelector('.agi-video-choice.agi-app-end')).not.toBeNull();
   });
 
   it('names the video model the catalog routes to, never a literal', () => {

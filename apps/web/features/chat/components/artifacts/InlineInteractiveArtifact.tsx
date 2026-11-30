@@ -1,13 +1,15 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { PanelRightOpen } from 'lucide-react';
 import { Spinner } from '@agiworkforce/ui';
+import type { ArtifactRuntimeError } from '@agiworkforce/types';
 import { cn } from '@shared/lib/utils';
 import { useMounted } from '@shared/hooks/useMounted';
 import { SandboxedIframe } from '../SandboxedIframe';
 import type { ArtifactData } from './ArtifactPreview';
 import { ARTIFACT_ICON_BUTTON_CLASS } from './ArtifactCard';
+import { ArtifactRuntimeErrorNotice } from './ArtifactRuntimeErrorNotice';
 import { artifactTitle } from './ArtifactLabels';
 import { buildArtifactPreviewDocument, buildArtifactRenderPayload } from './artifact-render';
 
@@ -33,6 +35,16 @@ export function InlineInteractiveArtifact({
     [mounted, artifact.type, artifact.content],
   );
 
+  const [runtimeErrorReport, setRuntimeErrorReport] = useState<{
+    payload: unknown;
+    error: ArtifactRuntimeError;
+  } | null>(null);
+  const reportRuntimeError = useCallback(
+    (error: ArtifactRuntimeError) => setRuntimeErrorReport({ payload, error }),
+    [payload],
+  );
+  const runtimeError = runtimeErrorReport?.payload === payload ? runtimeErrorReport.error : null;
+
   return (
     <figure
       data-testid="inline-interactive-artifact"
@@ -53,6 +65,7 @@ export function InlineInteractiveArtifact({
           <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
         </button>
       </figcaption>
+      {runtimeError ? <ArtifactRuntimeErrorNotice error={runtimeError} /> : null}
       <div className="h-[min(28rem,70vh)] w-full bg-white">
         {payload ? (
           <SandboxedIframe
@@ -60,6 +73,7 @@ export function InlineInteractiveArtifact({
             fallbackSrcDoc={fallbackSrcDoc}
             title={title}
             className="h-full w-full border-0"
+            onRuntimeError={reportRuntimeError}
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">

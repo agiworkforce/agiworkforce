@@ -2,6 +2,7 @@ import { DecodeUTF8, Inflate, strFromU8 } from 'fflate';
 import { MAX_FILE_TEXT_CHARS } from '@agiworkforce/types';
 import { CellFormatTable, styleIndex } from './workbook-cell-formats';
 import { displayCellNumber, type NumberFormat } from './workbook-number-formats';
+import type { ConditionalValues } from './workbook-conditional';
 import { CellLookTable, SheetLookReader, ThemePalette, type SheetLook } from './workbook-styles';
 
 export type { CellBorderEdge, CellStyle, LookMerge, SheetLook } from './workbook-styles';
@@ -536,12 +537,16 @@ function parseSheet(
       }
     },
     text(value) {
-      if (!cell) return;
+      if (!cell) {
+        look.text(value);
+        return;
+      }
       if (inValue) cell.value = (cell.value ?? '') + value;
       else if (inFormula) cell.formulaText.push(value);
       else if (inInlineText) cell.inline.push(value);
     },
     close(name) {
+      look.close(name);
       if (name === 'v') inValue = false;
       else if (name === 'f') inFormula = false;
       else if (name === 't') inInlineText = false;
@@ -621,6 +626,7 @@ function readCellStyles(archive: WorkbookArchive, path: string): CellStyles {
   const table = new CellFormatTable();
   const looks = new CellLookTable();
   let section: 'numFmts' | 'cellXfs' | null = null;
+  let cellXfsRead = false;
   try {
     readMember(archive, path, {
       open(name, attributes) {
@@ -637,14 +643,26 @@ function readCellStyles(archive: WorkbookArchive, path: string): CellStyles {
       },
       close(name) {
         looks.close(name);
-        if (name === 'cellXfs') throw new CellFormatsRead();
+        // The differential styles that conditional formatting uses come after the cell
+        // styles, so reading goes on to the end of `dxfs`, and the cell styles stand if
+        // anything after them cannot be read.
+        if (name === 'cellXfs') cellXfsRead = true;
+        if (name === 'dxfs') throw new CellFormatsRead();
         if (name === 'numFmts') section = null;
       },
     });
   } catch (error) {
-    if (error instanceof CellFormatsRead) return { formats: table.formats(), looks };
+    if (
+      error instanceof CellFormatsRead ||
+      (cellXfsRead && !(error instanceof WorkbookPreviewLimitError))
+    ) {
+      return { formats: table.formats(), looks };
+    }
+    return { formats: [], looks: new CellLookTable() };
   }
-  return { formats: [], looks: new CellLookTable() };
+  return cellXfsRead
+    ? { formats: table.formats(), looks }
+    : { formats: [], looks: new CellLookTable() };
 }
 
 function readThemePalette(archive: WorkbookArchive, path: string): ThemePalette {
@@ -713,6 +731,25 @@ function shownParts(
   if (!('stored' in value)) return value;
   const format = cellFormats.formats[value.style] ?? null;
   return [displayCellNumber(value.stored, format, cellFormats.date1904)];
+}
+
+/** What each cell of a sheet holds, by worksheet position, for the rules of conditional formatting. */
+function sheetValues(sheet: ParsedSheet, shared: Map<number, string>): ConditionalValues {
+  const rows = new Map(sheet.rows.map((row) => [row.index, row.cells]));
+  const first = sheet.firstRow - 1;
+  return {
+    at(row, column) {
+      const value = rows.get(row - first)?.get(column);
+      if (value === undefined) return null;
+      if (typeof value === 'number') return shared.get(value) ?? null;
+      if ('stored' in value) {
+        const stored = Number(value.stored);
+        return Number.isFinite(stored) ? stored : null;
+      }
+      const text = value.join('');
+      return text === '' || text === XLSX_NOT_CALCULATED ? null : text;
+    },
+  };
 }
 
 function sheetCsv(
@@ -805,6 +842,7 @@ export function readWorkbookSheets(data: Uint8Array): WorkbookSheet[] {
       { firstRow: sheet.firstRow - 1, rowCount: sheet.rowCount, width: sheet.width },
       styles.looks,
       theme,
+      sheetValues(sheet, shared),
     );
     sheets.push({
       name: sheet.name,

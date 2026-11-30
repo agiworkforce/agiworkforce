@@ -79,6 +79,8 @@ interface ImageGenerationCardProps {
   /** Bounded ISO instant before which retry remains an explicit disabled control. */
   retryAt?: string;
   previousVersions?: ImageVersion[];
+  /** The message above already says why there is no image, so the card adds no stop line of its own. */
+  reasonShown?: boolean;
   /**
    * Called when the user requests a re-generation from within the card
    * (aspect-ratio change or edit description).
@@ -1244,6 +1246,7 @@ export function ImageGenerationCard({
   modelId,
   retryAt,
   previousVersions,
+  reasonShown = false,
   onRegenerate,
 }: ImageGenerationCardProps) {
   const aspectRatio = requestedAspectRatio ?? '1:1';
@@ -1322,9 +1325,11 @@ export function ImageGenerationCard({
         aria-label="Image generation stopped"
       >
         <div>
-          <span className="text-sm text-muted-foreground">
-            Image generation stopped before a result was received.
-          </span>
+          {reasonShown ? null : (
+            <span className="text-sm text-muted-foreground">
+              Image generation stopped before a result was received.
+            </span>
+          )}
           {retryAspectRatio !== aspectRatio && (
             <p className="mt-1 text-xs text-muted-foreground">
               The saved {aspectRatio} ratio is unavailable for this model. Retry will use Auto.

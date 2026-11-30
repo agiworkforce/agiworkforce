@@ -15,10 +15,12 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableOfContents,
   TableRow,
   TextRun,
   WidthType,
 } from 'docx';
+import { estimatePageNumbers } from 'docx/layout';
 import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
 import { z } from 'zod';
@@ -352,7 +354,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'string',
             maxLength: 100_000,
             description:
-              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |.',
+              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |. In DOCX, a line [TOC] writes a real Word contents field over the headings.',
           },
           verify_render: {
             type: 'boolean',
@@ -576,8 +578,46 @@ function documentTable(rows: string[][]): Table {
   });
 }
 
-function documentParagraphs(title: string, content: string): (Paragraph | Table)[] {
-  const paragraphs: (Paragraph | Table)[] = [
+const TOC_MARKER = /^\[{1,2}toc\]{1,2}$/i;
+const TABLE_OF_CONTENTS_LINE = /^(?:#{1,3}\s+)?(?:\*\*|__)?table of contents:?(?:\*\*|__)?$/i;
+const CONTENTS_LINE = /^(?:#{1,3}\s+)?(?:\*\*|__)?contents:?(?:\*\*|__)?$/i;
+const LIST_LINE = /^(?:[-*+]\s+|\d+[.)]\s+)/;
+const HEADING_LINE = /^(#{1,3})\s+(.+)$/;
+
+function entryText(line: string): string {
+  return stripInlineMarkdown(line.replace(LIST_LINE, ''))
+    .replace(/[\s.\u00b7\u2026]+\d+$/, '')
+    .trim()
+    .toLocaleLowerCase();
+}
+
+/**
+ * The typed list under a contents label, when every entry is one of the document's own
+ * headings, so the field replaces it. A list that names anything else is the author's content.
+ */
+function typedContentsList(
+  lines: readonly string[],
+  labelAt: number,
+  headings: ReadonlySet<string>,
+): { last: number } | null {
+  let last = labelAt;
+  let entries = 0;
+  for (let index = labelAt + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? '';
+    if (line === '') continue;
+    if (!LIST_LINE.test(line)) break;
+    if (!headings.has(entryText(line))) return null;
+    entries += 1;
+    last = index;
+  }
+  return entries > 0 ? { last } : null;
+}
+
+function documentParagraphs(
+  title: string,
+  content: string,
+): (Paragraph | Table | TableOfContents)[] {
+  const paragraphs: (Paragraph | Table | TableOfContents)[] = [
     new Paragraph({
       text: title,
       heading: HeadingLevel.TITLE,
@@ -595,6 +635,13 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
   ) {
     lines.splice(0, firstLine + 1);
   }
+  const headings = new Set(
+    lines.flatMap((line) => {
+      const heading = HEADING_LINE.exec(line);
+      const text = heading ? stripInlineMarkdown(heading[2] ?? '').toLocaleLowerCase() : '';
+      return text && !CONTENTS_LINE.test(line) && !TABLE_OF_CONTENTS_LINE.test(line) ? [text] : [];
+    }),
+  );
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
 
@@ -610,6 +657,37 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
         paragraphs.push(documentTable(rows));
         paragraphs.push(new Paragraph({ text: '', spacing: { after: 120 } }));
       }
+      continue;
+    }
+
+    const marker = TOC_MARKER.test(line);
+    const explicit = TABLE_OF_CONTENTS_LINE.test(line);
+    const typed =
+      !marker && (explicit || CONTENTS_LINE.test(line))
+        ? typedContentsList(lines, index, headings)
+        : null;
+    if (marker || explicit || typed) {
+      if (!marker) {
+        // Not a Heading style, so the field does not list its own title.
+        paragraphs.push(
+          new Paragraph({
+            spacing: { before: 320, after: 160 },
+            keepNext: true,
+            children: [
+              new TextRun({
+                text: stripInlineMarkdown(line.replace(/^#+\s+/, '')),
+                bold: true,
+                size: 32,
+                color: '2E74B5',
+              }),
+            ],
+          }),
+        );
+      }
+      paragraphs.push(
+        new TableOfContents('Table of Contents', { hyperlink: true, headingStyleRange: '1-3' }),
+      );
+      if (typed) index = typed.last;
       continue;
     }
 
@@ -656,7 +734,13 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
 }
 
 async function generateDocx(input: Extract<ManagedOfficeFileInput, { format: 'docx' }>) {
+  const body = documentParagraphs(input.title, input.content ?? '');
   const document = new Document({
+    // The page numbers of a contents field are laid out as Word lays them out, and left for
+    // Word to fill in where the layout cannot be worked out.
+    ...(body.some((child) => child instanceof TableOfContents)
+      ? { pageNumbers: estimatePageNumbers }
+      : {}),
     creator: 'AGI',
     title: input.title,
     description: 'Created by AGI managed cloud',
@@ -753,7 +837,7 @@ async function generateDocx(input: Extract<ManagedOfficeFileInput, { format: 'do
             ],
           }),
         },
-        children: documentParagraphs(input.title, input.content ?? ''),
+        children: body,
       },
     ],
   });

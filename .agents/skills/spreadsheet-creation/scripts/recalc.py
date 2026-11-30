@@ -132,7 +132,7 @@ def embed_values(source, values, output):
 CHART_PART = re.compile(r"^xl/charts/chart[0-9]+\.xml$")
 _VALUE_AXIS = re.compile(r"<(?:c:)?valAx>.*?</(?:c:)?valAx>", re.DOTALL)
 _SERIES_VALUES = re.compile(r"<(?:c:)?val>\s*<(?:c:)?numRef>\s*<(?:c:)?f>(?P<ref>[^<]+)</(?:c:)?f>", re.DOTALL)
-_TREND_PLOT = re.compile(r"<(?:c:)?(?:line|area)Chart>")
+_LINE_PLOT = re.compile(r"<(?:c:)?lineChart>")
 _BAR_PLOT = re.compile(r"<(?:c:)?barChart>")
 _STACKED = re.compile(r'<(?:c:)?grouping val="(?:stacked|percentStacked)"')
 _AXIS_MINIMUM = re.compile(r"<(?:c:)?min ")
@@ -145,7 +145,7 @@ _TREND_FILL_STEPS = (1, 2, 5)
 
 
 def trend_axis_floor(numbers):
-    """Where a line or area value axis should start so a trend is not flattened against zero.
+    """Where a line chart value axis should start so a trend is not flattened against zero.
 
     The axis starts a little below the lowest point on a round step. None when the
     data touch or cross zero or hold no spread, where the automatic axis is right.
@@ -184,12 +184,12 @@ def _series_numbers(reference, lookup):
 
 
 def fit_trend_axes(path, values):
-    """Start the value axis of every line or area chart below its lowest point.
+    """Start the value axis of every line chart below its lowest point.
 
     Excel and LibreOffice keep a zero baseline whenever the data span more than a
-    sixth of the top value, which flattens a trend. Bar and column charts, stacked
-    charts and charts that already set a minimum are left as they are: bars are
-    read by length from zero. `values` holds the recalculated results of formula
+    sixth of the top value, which flattens a trend. Bar, column and area charts,
+    stacked charts and charts that already set a minimum are left as they are: bars
+    and areas are read by length from zero. `values` holds the recalculated results of formula
     cells; the cells it lacks are read from the file itself. Returns the number of
     charts changed.
     """
@@ -200,7 +200,7 @@ def fit_trend_axes(path, values):
             if not CHART_PART.match(info.filename):
                 continue
             xml = archive.read(info.filename).decode("utf-8")
-            if not _TREND_PLOT.search(xml) or _BAR_PLOT.search(xml) or _STACKED.search(xml) or _AXIS_MINIMUM.search(xml):
+            if not _LINE_PLOT.search(xml) or _BAR_PLOT.search(xml) or _STACKED.search(xml) or _AXIS_MINIMUM.search(xml):
                 continue
             if workbook is None:
                 workbook = load_workbook(path)

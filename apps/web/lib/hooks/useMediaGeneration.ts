@@ -17,6 +17,7 @@ import type {
   ManagedMediaVideoAspectRatio,
   ManagedMediaVideoResolution,
 } from '@agiworkforce/cloud-contracts';
+import type { ImageGenerationStage } from '@/features/chat/lib/media-turn';
 import type { PaywallRecoveryAction } from '@/features/chat/types/message-metadata';
 import { useMediaStore } from '@shared/stores/media-store';
 import {
@@ -98,6 +99,8 @@ const VIDEO_POLL_TIMEOUT_MS = 5 * 60_000;
 
 export interface GenerateImageOptions {
   authority?: RequestAuthority;
+  /** Told when the request is sent and when its result arrives, the two moments the client can see. */
+  onStage?: (stage: Exclude<ImageGenerationStage, 'sending'>) => void;
   aspectRatio?: ManagedMediaImageAspectRatio;
   size?: '1024x1024' | '1792x1024' | '1024x1792';
   provider?: 'google' | 'openai';
@@ -527,6 +530,7 @@ export function useMediaGeneration() {
         () => {
           active.requestStarted = true;
           deadlineTimer = setTimeout(() => deadline.abort(), IMAGE_GENERATION_FUNCTION_LIMIT_MS);
+          options.onStage?.('generating');
         },
       );
       try {
@@ -584,6 +588,7 @@ export function useMediaGeneration() {
         };
         dispatchAuthority.assertCurrent();
         if (typeof data.model_notice === 'string') toast.info(data.model_notice);
+        options.onStage?.('saving');
         const first = data.images?.[0];
         const resultUrl = first?.url ?? objectUrlFromBase64(first?.b64_json);
 
