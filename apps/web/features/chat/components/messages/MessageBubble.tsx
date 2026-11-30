@@ -3652,6 +3652,7 @@ const MessageBubbleComponent = function MessageBubble({
                 modelId={message.metadata.imageGenModel as string | undefined}
                 retryAt={message.metadata.imageRetryAt as string | undefined}
                 previousVersions={message.metadata.imageVersions}
+                reasonShown={(message.content ?? '').trim() !== ''}
                 onRegenerate={onRegenerateImage}
               />
             </div>
