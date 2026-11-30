@@ -1033,8 +1033,8 @@ describe('POST /api/media/video/generate', () => {
       expect(data.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('should return 400 when duration_secs is greater than 10', async () => {
-      const response = await POST(makeAuthedRequest({ prompt: 'a sunset', duration_secs: 11 }));
+    it('should return 400 when duration_secs is greater than the longest output the video model offers', async () => {
+      const response = await POST(makeAuthedRequest({ prompt: 'a sunset', duration_secs: 16 }));
       const data = await response.json();
 
       expect(response.status).toBe(400);

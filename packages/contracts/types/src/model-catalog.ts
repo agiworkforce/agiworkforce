@@ -682,6 +682,12 @@ export interface ModelMetadata {
   cached_input?: number;
   cached_write?: number;
   cached_write_1h?: number;
+  /**
+   * Price per million tokens of a cache write with a 12-hour lifetime (OpenAI
+   * Responses `ttl: "12h"`), a multiple of the input rate above the 30-minute
+   * `cached_write`. Absent on a model with no 12-hour retention.
+   */
+  cached_write_12h?: number;
   imagePerImageCost?: number;
   /** Published price for one minute of a live session, for models the provider bills by session duration rather than by token. */
   sessionPerMinuteCost?: number;
@@ -725,6 +731,14 @@ export interface ModelMetadata {
   requiresEnvironment?: 'e2b' | 'local-runtime';
   reasoning?: ModelReasoning;
   promptCacheMinimumTokens?: number;
+  /**
+   * Anthropic documents prompt caching as eligible for zero data retention on
+   * its own API for every model except its Covered Models, which require 30-day
+   * retention and are not available under zero retention at all. Declared on
+   * every Anthropic row, so a model added without it fails the registry test
+   * rather than inheriting a default.
+   */
+  zeroRetentionPromptCache?: boolean;
   providerCompatibility?: {
     nativeWebFetch?: boolean;
     /**
