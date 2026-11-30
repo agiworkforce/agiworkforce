@@ -18,10 +18,11 @@ vi.mock('@/lib/e2b/runtime', () => ({
   pauseE2BSession: (...args: unknown[]) => mockPauseE2BSession(...args),
 }));
 
+type ManagedUsageRequestModule = typeof import('@/lib/services/managed-usage-request-service');
 const mockRecordAbsorbedManagedUsage = vi.fn(async (..._args: unknown[]) => null);
 const mockReserveManagedUsageProviderStep = vi.fn(async (..._args: unknown[]) => undefined);
 vi.mock('@/lib/services/managed-usage-request-service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/managed-usage-request-service')>()),
+  ...(await importOriginal<ManagedUsageRequestModule>()),
   recordAbsorbedManagedUsage: (...args: unknown[]) => mockRecordAbsorbedManagedUsage(...args),
   reserveManagedUsageProviderStep: (...args: unknown[]) =>
     mockReserveManagedUsageProviderStep(...args),
