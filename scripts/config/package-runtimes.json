@@ -237,6 +237,7 @@
     "packages/ui/design-tokens": {
       ".": "universal",
       "./chat.css": "asset",
+      "./chrome-side-panel.webp": "asset",
       "./foundation.css": "asset",
       "./tailwind.css": "asset"
     },
