@@ -397,6 +397,7 @@ export async function settleStreamBilling(input: {
       ...processed.managedUsage,
       outcome: billedOutcome,
       attempt,
+      ...(input.cancelled === true ? { stopped: true } : {}),
       actualCostMicrousd: billedCostMicrousd,
       providerCostMicrousd,
       ...(absorbedProviderCostMicrousd > 0

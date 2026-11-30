@@ -413,6 +413,7 @@ export function buildManagedAgentStream(
         usage: input.usage,
         reason,
         cancelled: outcome !== 'completed',
+        stopped: outcome === 'cancelled',
         attempt,
         cpst: buildCpstUsageFields(serving, {
           billingOutcome: outcome === 'completed' ? 'completed' : 'failed',

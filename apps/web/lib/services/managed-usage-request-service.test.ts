@@ -1277,6 +1277,36 @@ describe('managed usage settlement feeds the COGS ledger', () => {
     );
   });
 
+  it('records a stopped turn that was charged as stopped, not delivered (E2E-66)', async () => {
+    recordSettledProviderCost.mockClear();
+    const db = fakeDb([
+      {
+        request_status: 'completed',
+        operation_result: 'finalized',
+        settlement_status: 'succeeded',
+        actual_cost_microusd: 60_000,
+      },
+    ]);
+
+    await finalizeManagedUsageRequest({
+      db,
+      userId: 'user_1',
+      idempotencyKey: 'agi.chat.web.turn_stopped',
+      requestHash: 'e'.repeat(64),
+      leaseToken: 'lease-1',
+      estimatedCostCents: 20,
+      provider: 'openai',
+      model: 'fixture-chat-model',
+      outcome: 'completed',
+      actualCostMicrousd: 60_000,
+      stopped: true,
+    });
+
+    expect(recordSettledProviderCost).toHaveBeenCalledWith(
+      expect.objectContaining({ taskOutcome: 'stopped', customerCanonicalMicrousd: 60_000 }),
+    );
+  });
+
   it('records what a failed turn still cost the company as absorbed, charging the user nothing', async () => {
     recordSettledProviderCost.mockClear();
     const db = fakeDb([

@@ -191,7 +191,7 @@ const LOOP_QUERY = `with scoped as (
           count(*) as events,
           count(distinct date_trunc('minute', occurred_at)) as distinct_minutes,
           coalesce(sum(provider_estimated_cost_microusd), 0) as spent_microusd,
-          count(*) filter (where task_outcome = 'delivered') as delivered_events,
+          count(*) filter (where task_outcome in ('delivered', 'stopped')) as delivered_events,
           min(occurred_at) as first_seen,
           max(occurred_at) as last_seen
      from scoped

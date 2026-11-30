@@ -5909,6 +5909,7 @@ export async function* runToolLoop(
       answered: spend.answered,
       turnRef: turnId,
       callRef,
+      ...((await shouldStopForCancellation().catch(() => false)) ? { stopped: true } : {}),
       surface: processed.chatSurface,
       attribution: processed.managedUsage?.attribution,
       db: callerScopedDb({ organizationId: processed.organizationId ?? null }, userId),

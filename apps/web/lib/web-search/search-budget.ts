@@ -340,6 +340,8 @@ export interface SearchCallSettlement {
   providerCostMicrousd: number;
   charged: boolean;
   delivered: boolean;
+  /** The turn was stopped by then: the call is charged, and recorded as stopped rather than delivered. */
+  stopped?: boolean;
   costRef: string;
   taskRef: string;
   surface?: string | null;
@@ -370,7 +372,11 @@ async function recordSearchCost(
     providerEstimatedCostMicrousd: input.providerCostMicrousd,
     customerCanonicalMicrousd: row.chargeMicrousd,
     sourceRef: row.sourceRef,
-    taskOutcome: input.delivered ? 'delivered' : 'undelivered',
+    taskOutcome: input.delivered
+      ? input.stopped === true
+        ? 'stopped'
+        : 'delivered'
+      : 'undelivered',
     taskRef: input.taskRef,
     feature: input.feature,
     surface: input.surface ?? null,

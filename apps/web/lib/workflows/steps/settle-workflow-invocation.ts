@@ -396,6 +396,7 @@ async function settleBilling(
       usage,
       reason: `cloud_agent_workflow_${outcome}`,
       cancelled: outcome === 'cancelled' || outcome === 'failed',
+      stopped: outcome === 'cancelled',
       attempt,
     });
     return {

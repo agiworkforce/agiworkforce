@@ -37,6 +37,8 @@ export interface PerplexitySearchSettlement {
   turnRef: string;
   /** The tool call's id: unique within the turn and the same on every retry of that call. */
   callRef: string;
+  /** The turn was stopped by the time the call settled. */
+  stopped?: boolean;
   surface?: string | null;
   attribution?: UsageAttribution;
   db: DatabaseAdapter;
@@ -56,6 +58,7 @@ export function settlePerplexitySearchCall(input: PerplexitySearchSettlement): P
     providerCostMicrousd: calls * perplexitySearchMicrousdPerCall(),
     charged: input.answered,
     delivered: input.answered,
+    ...(input.stopped === true ? { stopped: true } : {}),
     costRef: `${PERPLEXITY_COST_SOURCE_PREFIX}:${input.turnRef}:${input.callRef}`,
     taskRef: input.turnRef,
     surface: input.surface ?? null,
