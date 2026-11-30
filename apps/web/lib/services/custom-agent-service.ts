@@ -377,9 +377,10 @@ export async function createAgent(
   input: AgentCreateRequest,
   identity: AgentIdentity = SPECIALIST_IDENTITY,
 ): Promise<AgentRow> {
+  const { environment, ...definition } = input;
   const config: AgentConfig = {
     ...DEFAULT_AGENT_CONFIG,
-    ...normalizedConfig(input, DEFAULT_AGENT_CONFIG),
+    ...normalizedConfig(definition, DEFAULT_AGENT_CONFIG),
     name: input.name,
   };
   const [row] = await db.query<{ id: string }>(
@@ -416,7 +417,7 @@ export async function createAgent(
       config.approvalPolicy ?? null,
       identity.kind,
       identity.templateId,
-      identity.environment,
+      environment ?? identity.environment,
     ],
   );
   if (!row) throw createError.internal('The agent could not be saved.');
