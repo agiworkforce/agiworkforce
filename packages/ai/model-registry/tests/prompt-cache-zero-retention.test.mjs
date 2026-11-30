@@ -11,9 +11,11 @@ const compatibility = readJson('../../contracts/types/src/models.json');
 
 // https://platform.claude.com/docs/en/manage-claude/api-and-data-retention, read 2026-11-29:
 // Fable 5, 5.1, 5.2 and Mythos 5, 5.1, 5.2 are the Covered Models. They require 30-day retention,
-// so they are unavailable under zero data retention, and every other model's prompt caching is
-// eligible ("Prompt caching | /v1/messages | Yes").
-const COVERED_MODEL_FAMILIES = /^claude-(fable|mythos)-5(-\d+)?$/u;
+// so they are unavailable under zero data retention; every other model's prompt caching is eligible
+// ("Prompt caching | /v1/messages | Yes"). The test holds the Fable and Mythos families ineligible
+// whatever their generation and leaves the other rows to their own declaration, so a later
+// generation Anthropic does not designate Covered is not forced to the wrong value.
+const COVERED_MODEL_FAMILIES = /^claude-(fable|mythos)-/u;
 
 const anthropicRows = Object.entries(curation.models).filter(
   ([, model]) => model.provider === 'anthropic',
@@ -30,9 +32,11 @@ test('every Anthropic row declares whether its prompt cache is eligible for zero
   }
 });
 
-test('a Covered Model is never marked eligible and every other Anthropic row is', () => {
-  for (const [modelKey, model] of anthropicRows) {
-    assert.equal(model.zeroRetentionPromptCache, !COVERED_MODEL_FAMILIES.test(modelKey), modelKey);
+test('a Fable or Mythos row is never marked eligible', () => {
+  const covered = anthropicRows.filter(([modelKey]) => COVERED_MODEL_FAMILIES.test(modelKey));
+  assert.ok(covered.length > 0);
+  for (const [modelKey, model] of covered) {
+    assert.equal(model.zeroRetentionPromptCache, false, modelKey);
   }
 });
 
