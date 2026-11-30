@@ -20,10 +20,10 @@ import {
   type AutoReloadSettingsUpdate,
   type TopUpQuote,
 } from '@agiworkforce/types';
-import { getOptionalEnv } from '@shared/utils/env';
 import { grantCreditTopUp, isCreditTopUpApplied } from '@/app/api/stripe-webhook/lib/db';
 import { createError } from '@/lib/errors';
 import { escapeHtml } from '@/lib/html-escape';
+import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { logger } from '@/lib/logger';
 import { SITE_URL } from '@/lib/seo/site';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -155,16 +155,6 @@ interface ReloadCharge {
 const SETTINGS_COLUMNS = `enabled, threshold_credits, amount_usd, reload_attempt_id,
   reload_payment_intent_id, coalesce(reload_lease_expires_at <= now(), false) as lease_expired,
   last_attempt_at, last_failure_at, last_failure_reason, consent_version, consent_accepted_at`;
-
-export function topUpChargesEnabled(): boolean {
-  const value = process.env['STRIPE_CHECKOUT_ENABLED']?.trim().toLowerCase();
-  return (
-    value !== '0' &&
-    value !== 'false' &&
-    value !== 'off' &&
-    Boolean(getOptionalEnv('STRIPE_SECRET_KEY'))
-  );
-}
 
 export function isAutoReloadPaymentIntent(payment: NormalizedPayment): boolean {
   return payment.metadata['type'] === 'credit_topup' && payment.metadata['auto_reload'] === 'true';
@@ -421,7 +411,7 @@ export async function saveAutoReloadSettings(
     return { status: 'saved', settings: toAutoReloadSettings(row, instrument?.card ?? null) };
   }
 
-  if (!topUpChargesEnabled()) {
+  if (!(await checkoutChargesEnabled())) {
     throw createError.serviceUnavailable('Auto-reload is not available right now.').asUserSafe();
   }
   if (!account) {
@@ -1003,7 +993,7 @@ async function runAutoReload(userId: string): Promise<AutoReloadOutcome> {
     return row.lease_expired ? recoverReload(db, userId, row.reload_attempt_id, row) : 'in_flight';
   }
   if (!row.enabled) return 'disabled';
-  if (!topUpChargesEnabled()) return 'unavailable';
+  if (!(await checkoutChargesEnabled())) return 'unavailable';
 
   const plan = await planReload(db, userId, row);
   if (typeof plan === 'string') return plan;

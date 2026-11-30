@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { getModelRegistryFacts, getRegistryRoute, providerLabels } from '@agiworkforce/types';
 
+import { killSwitchConfirmation } from '@/features/admin/lib/operator-actions';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -56,6 +57,7 @@ const EngageSchema = z
     subject: z.string().trim().min(1).max(200),
     engaged: z.boolean(),
     range: RangeSchema.optional(),
+    confirm: z.string().max(300).optional(),
   })
   .strict();
 
@@ -158,6 +160,15 @@ async function handleEngage(request: NextRequest): Promise<NextResponse> {
   const parsed = EngageSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     throw createError.badRequest('Invalid kill switch request', parsed.error.flatten());
+  }
+  // Switching something off reaches everyone it covers, so the operator types a
+  // phrase naming the subject and the server checks it. Switching back on
+  // restores service and needs no phrase.
+  if (parsed.data.engaged) {
+    const phrase = killSwitchConfirmation(parsed.data.subject);
+    if (parsed.data.confirm?.trim() !== phrase) {
+      throw createError.validation(`Type "${phrase}" to confirm.`);
+    }
   }
   const { range } = parsed.data;
   if (range) {

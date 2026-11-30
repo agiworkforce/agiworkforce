@@ -31,18 +31,18 @@ describe('SUPPORT_AGENT_ENABLED kill switch', () => {
     else process.env['SUPPORT_AGENT_ENABLED'] = original;
   });
 
-  it('defaults to ON when unset, so the assistant answers without extra configuration', () => {
+  it('defaults to ON when unset, so the assistant answers without extra configuration', async () => {
     delete process.env['SUPPORT_AGENT_ENABLED'];
-    expect(isSupportAgentEnabled()).toBe(true);
+    await expect(isSupportAgentEnabled()).resolves.toBe(true);
   });
 
-  it.each(['0', 'false', 'off', 'no', ' OFF '])('turns off for %j', (value) => {
+  it.each(['0', 'false', 'off', 'no', ' OFF '])('turns off for %j', async (value) => {
     process.env['SUPPORT_AGENT_ENABLED'] = value;
-    expect(isSupportAgentEnabled()).toBe(false);
+    await expect(isSupportAgentEnabled()).resolves.toBe(false);
   });
 
-  it.each(['1', 'true', 'on', 'YES', ''])('stays on for %j', (value) => {
+  it.each(['1', 'true', 'on', 'YES', ''])('stays on for %j', async (value) => {
     process.env['SUPPORT_AGENT_ENABLED'] = value;
-    expect(isSupportAgentEnabled()).toBe(true);
+    await expect(isSupportAgentEnabled()).resolves.toBe(true);
   });
 });

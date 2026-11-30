@@ -16,7 +16,6 @@ import {
   isFreeBillingPlanTier,
   quoteTopUp,
 } from '@agiworkforce/types';
-import { getOptionalEnv } from '@shared/utils/env';
 import { resolveCheckoutReturnOrigin } from '@/lib/server/checkout-return-origin';
 import { buildCheckoutLocalizationParams, buildCheckoutTaxParams } from '@/lib/billing/tax-policy';
 import {
@@ -29,6 +28,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { IDEMPOTENCY_KEY_HEADER } from '@/lib/api-gateway-policy';
 import { BILLING_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
 import { createError } from '@/lib/errors';
+import { checkoutChargesEnabled } from '@/lib/billing/checkout-switch';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { assertPlanChangeAllowed } from '@/lib/services/billing-plan-change-gate';
@@ -79,22 +79,12 @@ async function resolveStoreBilledTopUpCustomer(
   }
 }
 
-function checkoutIsEnabled(): boolean {
-  const value = process.env['STRIPE_CHECKOUT_ENABLED']?.trim().toLowerCase();
-  return (
-    value !== '0' &&
-    value !== 'false' &&
-    value !== 'off' &&
-    Boolean(getOptionalEnv('STRIPE_SECRET_KEY'))
-  );
-}
-
 async function handleTopUp(request: NextRequest): Promise<NextResponse> {
   const { db, userId } = await getUserScopedDb(request);
   const csrfError = await requireCsrfToken(request, userId);
   if (csrfError) return csrfError as NextResponse;
 
-  if (!checkoutIsEnabled()) {
+  if (!(await checkoutChargesEnabled())) {
     throw createError
       .serviceUnavailable('Top-up checkout is not available right now.')
       .asUserSafe();

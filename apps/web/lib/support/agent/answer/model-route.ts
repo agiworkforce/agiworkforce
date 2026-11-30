@@ -24,8 +24,8 @@ import {
 import { resolvePrompt } from '@/lib/prompts/prompt-registry';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
 import { assertNoLeaks } from '@/lib/leak-detector';
+import { platformLeverOn, SUPPORT_AGENT_LEVER } from '@/lib/feature-flags/platform-levers';
 import { logger } from '@/lib/logger';
-import { getOptionalEnv } from '@/shared/utils/env';
 import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import type { SupportModelCallGate } from '../types';
 
@@ -69,10 +69,12 @@ export type SupportModelResult =
       route: { provider: string; modelKey: string } | null;
     };
 
-export function isSupportAgentEnabled(): boolean {
-  const raw = getOptionalEnv('SUPPORT_AGENT_ENABLED');
-  if (raw === undefined) return true;
-  return !['0', 'false', 'off', 'no'].includes(raw.trim().toLowerCase());
+/**
+ * The founder console's support agent lever, under SUPPORT_AGENT_ENABLED as its
+ * break-glass: on unless one of them says off.
+ */
+export function isSupportAgentEnabled(): Promise<boolean> {
+  return platformLeverOn(SUPPORT_AGENT_LEVER);
 }
 
 export interface SupportModelCallInput {
@@ -97,7 +99,7 @@ async function modelCallAdmitted(gate: SupportModelCallGate): Promise<boolean> {
 }
 
 export async function callSupportModel(input: SupportModelCallInput): Promise<SupportModelResult> {
-  if (!isSupportAgentEnabled()) {
+  if (!(await isSupportAgentEnabled())) {
     return { status: 'unavailable', reason: 'disabled', route: null };
   }
 
