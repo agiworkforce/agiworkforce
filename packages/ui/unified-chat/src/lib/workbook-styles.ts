@@ -1,3 +1,10 @@
+import {
+  ConditionalFormatReader,
+  conditionalOverrides,
+  type CellOverride,
+  type ConditionalValues,
+} from './workbook-conditional';
+
 const MAX_STYLE_ENTRIES = 65_490;
 const MAX_LOOK_CELLS = 60_000;
 const MAX_LOOK_ROW_HEIGHTS = 20_000;
@@ -111,6 +118,18 @@ interface RawFont {
   size: number | null;
   name: string | null;
   color: RawColour | null;
+}
+
+/** A differential style: what a conditional formatting rule changes about a cell. */
+interface RawDifferential {
+  bold: boolean | undefined;
+  italic: boolean | undefined;
+  underline: boolean | undefined;
+  strike: boolean | undefined;
+  color: RawColour | null;
+  foreground: RawColour | null;
+  background: RawColour | null;
+  solid: boolean;
 }
 
 interface RawEdge {
@@ -419,6 +438,19 @@ function isPlainStyle(style: CellStyle): boolean {
   );
 }
 
+function withOverride(style: CellStyle, override: CellOverride | undefined): CellStyle {
+  if (!override) return style;
+  return {
+    ...style,
+    fill: override.fill ?? style.fill,
+    color: override.color ?? style.color,
+    bold: override.bold ?? style.bold,
+    italic: override.italic ?? style.italic,
+    underline: override.underline ?? style.underline,
+    strike: override.strike ?? style.strike,
+  };
+}
+
 function safeFontName(name: string | null): string | null {
   const trimmed = name?.trim() ?? '';
   return SAFE_FONT_NAME.test(trimmed) ? trimmed : null;
@@ -436,7 +468,10 @@ export class CellLookTable {
   private readonly fills: (RawColour | null)[] = [];
   private readonly borders: RawBorder[] = [];
   private readonly xfs: RawXf[] = [];
-  private section: 'fonts' | 'fills' | 'borders' | 'cellXfs' | null = null;
+  private readonly differentials: RawDifferential[] = [];
+  private differential: RawDifferential | null = null;
+  private differentialPart: 'font' | 'fill' | null = null;
+  private section: 'fonts' | 'fills' | 'borders' | 'cellXfs' | 'dxfs' | null = null;
   private font: RawFont | null = null;
   private fill: { solid: boolean; colour: RawColour | null } | null = null;
   private border: RawBorder | null = null;
@@ -444,8 +479,16 @@ export class CellLookTable {
   private xf: RawXf | null = null;
 
   open(name: string, attributes: Readonly<Record<string, string>>): void {
-    if (name === 'fonts' || name === 'fills' || name === 'borders' || name === 'cellXfs') {
+    if (
+      name === 'fonts' ||
+      name === 'fills' ||
+      name === 'borders' ||
+      name === 'cellXfs' ||
+      name === 'dxfs'
+    ) {
       this.section = name;
+    } else if (this.section === 'dxfs') {
+      this.openDifferential(name, attributes);
     } else if (this.section === 'fonts') {
       this.openFont(name, attributes);
     } else if (this.section === 'fills') {
@@ -458,7 +501,9 @@ export class CellLookTable {
   }
 
   close(name: string): void {
-    if (name === 'fonts' || name === 'fills' || name === 'borders' || name === 'cellXfs') {
+    if (this.section === 'dxfs') {
+      this.closeDifferential(name);
+    } else if (name === 'fonts' || name === 'fills' || name === 'borders' || name === 'cellXfs') {
       this.section = null;
     } else if (name === 'font' && this.font) {
       if (this.fonts.length < MAX_STYLE_ENTRIES) this.fonts.push(this.font);
@@ -478,6 +523,71 @@ export class CellLookTable {
       if (this.xfs.length < MAX_STYLE_ENTRIES) this.xfs.push(this.xf);
       this.xf = null;
     }
+  }
+
+  private openDifferential(name: string, attributes: Readonly<Record<string, string>>): void {
+    if (name === 'dxf') {
+      this.differential = {
+        bold: undefined,
+        italic: undefined,
+        underline: undefined,
+        strike: undefined,
+        color: null,
+        foreground: null,
+        background: null,
+        solid: true,
+      };
+      return;
+    }
+    const dxf = this.differential;
+    if (!dxf) return;
+    if (name === 'font' || name === 'fill') this.differentialPart = name;
+    else if (this.differentialPart === 'font') {
+      if (name === 'b') dxf.bold = flag(attributes);
+      else if (name === 'i') dxf.italic = flag(attributes);
+      else if (name === 'strike') dxf.strike = flag(attributes);
+      else if (name === 'u') dxf.underline = (attributes['val'] ?? 'single') !== 'none';
+      else if (name === 'color') dxf.color = rawColour(attributes);
+    } else if (this.differentialPart === 'fill') {
+      if (name === 'patternFill') dxf.solid = (attributes['patternType'] ?? 'solid') === 'solid';
+      else if (name === 'fgColor') dxf.foreground = rawColour(attributes);
+      else if (name === 'bgColor') dxf.background = rawColour(attributes);
+    }
+  }
+
+  private closeDifferential(name: string): void {
+    if (name === 'dxfs') {
+      this.section = null;
+      this.differential = null;
+      this.differentialPart = null;
+    } else if (name === 'font' || name === 'fill') {
+      this.differentialPart = null;
+    } else if (name === 'dxf' && this.differential) {
+      if (this.differentials.length < MAX_STYLE_ENTRIES) this.differentials.push(this.differential);
+      this.differential = null;
+      this.differentialPart = null;
+    }
+  }
+
+  /**
+   * What a differential style changes, or null when it changes nothing visible. A solid fill in
+   * a differential style is its background colour, with the foreground colour as a fallback.
+   */
+  differentialLook(index: number, theme: ThemePalette): CellOverride | null {
+    const dxf = this.differentials[index];
+    if (!dxf) return null;
+    const look: CellOverride = {};
+    const fill = dxf.solid
+      ? (resolveColour(dxf.background, theme) ?? resolveColour(dxf.foreground, theme))
+      : null;
+    if (fill) look.fill = fill;
+    const color = resolveColour(dxf.color, theme);
+    if (color) look.color = color;
+    if (dxf.bold !== undefined) look.bold = dxf.bold;
+    if (dxf.italic !== undefined) look.italic = dxf.italic;
+    if (dxf.underline !== undefined) look.underline = dxf.underline;
+    if (dxf.strike !== undefined) look.strike = dxf.strike;
+    return Object.keys(look).length > 0 ? look : null;
   }
 
   private openFont(name: string, attributes: Readonly<Record<string, string>>): void {
@@ -631,6 +741,7 @@ export class SheetLookReader {
   private frozenSplitRows = 0;
   private frozenSplitColumns = 0;
   private gridlines = true;
+  private readonly conditional = new ConditionalFormatReader();
 
   cell(row: number, column: number, xfIndex: number): void {
     if (xfIndex <= 0 || column >= COLUMN_STRIDE) return;
@@ -638,7 +749,17 @@ export class SheetLookReader {
     this.cells.set(lookKey(row, column), xfIndex);
   }
 
+  /** Text inside an element the look reads, such as a conditional formatting formula. */
+  text(value: string): void {
+    this.conditional.text(value);
+  }
+
+  close(name: string): void {
+    this.conditional.close(name);
+  }
+
   open(name: string, attributes: Readonly<Record<string, string>>, row: number): void {
+    this.conditional.open(name, attributes);
     if (name === 'col') this.column(attributes);
     else if (name === 'row') this.rowHeight(row, attributes);
     else if (name === 'mergeCell') this.merge(attributes['ref']);
@@ -705,6 +826,7 @@ export class SheetLookReader {
     grid: { firstRow: number; rowCount: number; width: number },
     table: CellLookTable,
     theme: ThemePalette,
+    values?: ConditionalValues,
   ): SheetLook | undefined {
     if (grid.rowCount <= 0 || grid.width <= 0) return undefined;
     const { firstRow } = grid;
@@ -757,12 +879,21 @@ export class SheetLookReader {
     const styles: CellStyle[] = [];
     const known = new Map<string, number>();
     const cells = new Map<number, number>();
-    for (const [key, xfIndex] of this.cells) {
+    const conditional = values
+      ? conditionalOverrides({
+          blocks: this.conditional.formats,
+          grid: { top: firstRow, bottom: firstRow + rowCount - 1, columns: width },
+          values,
+          differential: (index) => table.differentialLook(index, theme),
+          colour: (attributes) => resolveColour(rawColour(attributes), theme),
+          key: lookKey,
+        })
+      : new Map<number, CellOverride>();
+    const place = (key: number, style: CellStyle) => {
       const row = Math.floor(key / COLUMN_STRIDE) - firstRow;
       const column = key % COLUMN_STRIDE;
-      if (row < 0 || row >= rowCount || column >= width) continue;
-      const style = styleOf(xfIndex);
-      if (isPlainStyle(style)) continue;
+      if (row < 0 || row >= rowCount || column >= width || isPlainStyle(style)) return;
+      if (cells.size >= MAX_LOOK_CELLS && !cells.has(lookKey(row, column))) return;
       const signature = JSON.stringify(style);
       let index = known.get(signature);
       if (index === undefined) {
@@ -771,6 +902,12 @@ export class SheetLookReader {
         known.set(signature, index);
       }
       cells.set(lookKey(row, column), index);
+    };
+    for (const [key, xfIndex] of this.cells) {
+      place(key, withOverride(styleOf(xfIndex), conditional.get(key)));
+    }
+    for (const [key, override] of conditional) {
+      if (!this.cells.has(key)) place(key, withOverride(PLAIN_STYLE, override));
     }
     const merges: LookMerge[] = [];
     for (const range of this.mergeRanges) {
