@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
-import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { NextRequest } from 'next/server';
-import pg from 'pg';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 const liveDatabaseUrl = process.env['AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -48,21 +47,28 @@ const accountSync = await import('@/app/api/memory/sync/route');
 const accountItem = await import('@/app/api/memory/[id]/route');
 const agentMemoryRoute = await import('@/app/api/custom-agents/[id]/memory/route');
 
+class RolledBack extends Error {}
+
+// One pooled connection through the data layer; each case runs in a transaction
+// that is always rolled back, so nothing it writes survives the case.
+const liveDb: DatabaseAdapter | null = live
+  ? createDatabaseClient({ provider: 'postgres', connectionString: liveDatabaseUrl, poolSize: 1 })
+  : null;
+
+afterAll(async () => {
+  await liveDb?.dispose();
+});
+
 async function inTransaction(run: (tx: DatabaseAdapter) => Promise<void>): Promise<void> {
-  const client = new pg.Client({ connectionString: liveDatabaseUrl });
-  await client.connect();
-  try {
-    await client.query('begin');
-    const tx = {
-      query: async (sql: string, params?: unknown[]) => (await client.query(sql, params)).rows,
-      execute: async (sql: string, params?: unknown[]) =>
-        (await client.query(sql, params)).rowCount ?? 0,
-    } as unknown as DatabaseAdapter;
-    await run(tx);
-  } finally {
-    await client.query('rollback').catch(() => undefined);
-    await client.end();
-  }
+  if (!liveDb) throw new Error('The live database is not configured.');
+  await liveDb
+    .transaction(async (tx) => {
+      await run(tx);
+      throw new RolledBack();
+    })
+    .catch((error: unknown) => {
+      if (!(error instanceof RolledBack)) throw error;
+    });
 }
 
 interface World {
