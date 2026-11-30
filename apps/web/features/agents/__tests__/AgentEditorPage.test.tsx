@@ -97,7 +97,9 @@ describe('AgentEditorPage', () => {
         name: 'Draft researcher',
         skillNames: ['pdf'],
       });
-      expect(replace).toHaveBeenCalledWith('/chat/agents/0190a000-0000-7000-8000-0000000000a1');
+      expect(replace).toHaveBeenCalledWith(
+        '/chat/agents/0190a000-0000-7000-8000-0000000000a1/edit',
+      );
       await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
       expect(screen.queryByRole('alertdialog')).toBeNull();
     },
@@ -234,7 +236,7 @@ describe('AgentEditorPage', () => {
       codeExecution: false,
       webSearch: true,
     });
-    expect(replace).toHaveBeenCalledWith('/chat/agents/0190a000-0000-7000-8000-0000000000a1');
+    expect(replace).toHaveBeenCalledWith('/chat/agents/0190a000-0000-7000-8000-0000000000a1/edit');
   });
 
   it('shows the agent header with an Active pill and its description', async () => {
@@ -364,13 +366,43 @@ describe('AgentEditorPage', () => {
   it('asks before deleting and names what is lost', async () => {
     const api = fakeApi();
     render(<AgentEditorPage agentId="0190a000-0000-7000-8000-0000000000a1" api={api} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete agent' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('cannot be recovered');
+    expect(dialog).toHaveTextContent('Its memories and routines are deleted');
+    expect(dialog).toHaveTextContent('Its thread moves to Recently deleted');
+    expect(dialog).toHaveTextContent('Finished files and chats are kept');
+    expect(dialog).toHaveTextContent('Actions it already took in other apps cannot be undone');
     expect(api.remove).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete agent' }));
     await waitFor(() => expect(api.remove).toHaveBeenCalled());
     expect(push).toHaveBeenCalledWith('/chat/agents');
+  });
+
+  it('creates an agent with the chosen permission level and cloud computer', async () => {
+    const api = fakeApi();
+    render(<AgentEditorPage agentId={null} api={api} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Site checker');
+    await userEvent.selectOptions(screen.getByLabelText('When it acts'), 'auto_approve_read_only');
+    await userEvent.click(screen.getByRole('radio', { name: /Cloud computer/ }));
+    await userEvent.click(footerAction('Create agent'));
+    await waitFor(() => expect(api.create).toHaveBeenCalledOnce());
+    expect(vi.mocked(api.create).mock.calls[0]?.[0]).toMatchObject({
+      name: 'Site checker',
+      approvalPolicy: 'auto_approve_read_only',
+      environment: 'computer',
+    });
+  });
+
+  it('shows where a saved agent works without offering to change it', async () => {
+    render(
+      <AgentEditorPage
+        agentId="0190a000-0000-7000-8000-0000000000a1"
+        api={fakeApi({ get: vi.fn(async () => managedAgent({ environment: 'computer' })) })}
+      />,
+    );
+    expect(await screen.findByText('Cloud computer')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Cloud computer/ })).toBeNull();
+    expect(screen.getByText('Chosen when the agent was created.')).toBeInTheDocument();
   });
 
   it('shows a teammate a read-only agent with no owner controls', async () => {
@@ -383,7 +415,7 @@ describe('AgentEditorPage', () => {
     expect(await screen.findByText(/Ada built this agent/)).toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Delete agent' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(api.usage).not.toHaveBeenCalled();
   });
 

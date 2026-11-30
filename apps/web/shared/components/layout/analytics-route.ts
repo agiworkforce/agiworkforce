@@ -1,6 +1,7 @@
 export const DYNAMIC_PAGE_ROUTES = [
   '/chat/[sessionId]',
   '/chat/agents/[id]',
+  '/chat/agents/[id]/edit',
   '/chat/from-share/[token]',
   '/chat/projects/[id]',
   '/chat/sites/[token]',
