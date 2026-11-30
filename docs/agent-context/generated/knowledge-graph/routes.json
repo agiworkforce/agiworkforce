@@ -11757,6 +11757,17 @@
     {
       "surface": "web",
       "kind": "page",
+      "url": "/chat/computer/:agentId",
+      "file": "apps/web/app/chat/computer/[agentId]/page.tsx",
+      "segments": [
+        "chat",
+        "computer",
+        "[agentId]"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "page",
       "url": "/chat/customize",
       "file": "apps/web/app/chat/customize/page.tsx",
       "segments": [

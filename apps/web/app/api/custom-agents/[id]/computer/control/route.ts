@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
+import {
+  AgentComputerControlRequestSchema,
+  type AgentComputerContinuation,
+  type AgentComputerViewResponse,
+} from '@agiworkforce/cloud-contracts';
 
 import { readAgentBody, type AgentRouteContext } from '@/lib/agents/agent-route';
 import { NO_STORE_HEADERS, openComputerAgent } from '@/lib/agents/computer-route';
@@ -18,8 +22,6 @@ import { createError } from '@/lib/errors';
 
 export const runtime = 'nodejs';
 
-const ControlActionSchema = z.object({ action: z.enum(['take', 'return']) }).strict();
-
 async function handleGet(request: NextRequest, context: AgentRouteContext) {
   const opened = await openComputerAgent(request, context, 'read');
   if ('limited' in opened) return opened.limited;
@@ -32,7 +34,6 @@ async function handleGet(request: NextRequest, context: AgentRouteContext) {
 }
 
 /** What the server did about the run that waits for control to come back. */
-type ContinuationOutcome = 'none' | 'started' | 'resuming' | 'not-started';
 
 /**
  * Starts the turn that carries on after the person hands control back, once per
@@ -43,7 +44,7 @@ type ContinuationOutcome = 'none' | 'started' | 'resuming' | 'not-started';
 async function continueAfterReturn(
   request: NextRequest,
   owner: { userId: string; agentId: string },
-): Promise<ContinuationOutcome> {
+): Promise<AgentComputerContinuation> {
   const claim = await claimOwedContinuation(owner.userId, owner.agentId);
   if (claim === 'not-owed') return 'none';
   if (claim === 'in-progress') return 'resuming';
@@ -71,7 +72,7 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
   const opened = await openComputerAgent(request, context, 'write');
   if ('limited' in opened) return opened.limited;
   const { owner } = opened;
-  const { action } = await readAgentBody(request, ControlActionSchema);
+  const { action } = await readAgentBody(request, AgentComputerControlRequestSchema);
   const holder = action === 'take' ? 'person' : 'agent';
 
   const before = await readAgentHomeControl(owner.userId, owner.agentId);
@@ -89,7 +90,7 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
     throw createError.serviceUnavailable('Control of the computer could not be changed.');
   }
 
-  const continuation: ContinuationOutcome =
+  const continuation: AgentComputerContinuation =
     action === 'return' ? await continueAfterReturn(request, owner) : 'none';
 
   const woken = await wakeAgentHome(owner);
@@ -103,7 +104,7 @@ async function handlePost(request: NextRequest, context: AgentRouteContext) {
       control: { holder: control.holder, epoch: control.epoch },
       stream: started.stream,
       continuation,
-    },
+    } satisfies AgentComputerViewResponse,
     { headers: NO_STORE_HEADERS },
   );
 }

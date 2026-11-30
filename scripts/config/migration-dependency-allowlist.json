@@ -190,6 +190,106 @@
       "file": "apps/web/lib/services/cloud-agent-run-task-grants.ts",
       "migration": 456,
       "reason": "Reads and writes cloud_agent_runs.task_tool_grants for Allow for this task. Apply 0456 (renumbered at merge) before this code reaches production, or every resumed approval fails when it reads the run's grants."
+    },
+    {
+      "file": "apps/web/app/api/memory/[id]/restore/route.ts",
+      "migration": 454,
+      "reason": "Restoring a deleted memory keeps to account memories with agent_id is null, so an agent-scoped memory is never restored into the account list. Apply 0454 before this code reaches production, or every restore fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/[id]/route.ts",
+      "migration": 454,
+      "reason": "Reading, editing and deleting one memory is limited to account memories with agent_id is null, so it cannot touch an agent's own memory. Apply 0454 before this code reaches production, or every read, edit and delete of a single memory fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/conflicts/route.ts",
+      "migration": 454,
+      "reason": "The conflict list compares account memories only (agent_id is null on both sides of a replacement). Apply 0454 before this code reaches production, or the conflicts list fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/export/route.ts",
+      "migration": 454,
+      "reason": "The memory export selects user_memories.agent_id and joins user_agents to name the agent that owns each memory. Apply 0454 before this code reaches production, or every memory export fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/import/route.ts",
+      "migration": 454,
+      "reason": "Import counts the account's active memories against its cap with agent_id is null, so agent memories do not use the account's allowance. Apply 0454 before this code reaches production, or every memory import fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/route.ts",
+      "migration": 454,
+      "reason": "The account memory list and writes use agent_id is null so an agent's memories are not shown or edited as the account's. Apply 0454 before this code reaches production, or the memory list and every write fail on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/summary/route.ts",
+      "migration": 454,
+      "reason": "The memory summary counts only account memories (m.agent_id is null). Apply 0454 before this code reaches production, or the summary fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/app/api/memory/sync/route.ts",
+      "migration": 454,
+      "reason": "Memory sync pulls, pushes and checks conflicts against account memories only (agent_id is null). Apply 0454 before this code reaches production, or every sync pull and push fails on the missing user_memories.agent_id column, so devices stop syncing memory. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/agents/agent-stop.ts",
+      "migration": 454,
+      "reason": "Stopping a deleted agent finds its cloud_agent_runs by agent_id and stops them. Apply 0454 before this code reaches production, or the stop query fails on the missing cloud_agent_runs.agent_id column and the runs of a deleted agent are not stopped. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/agents/computer-route.ts",
+      "migration": 454,
+      "reason": "The computer routes read user_agents.environment to confirm the agent has a cloud computer. Apply 0454 before this code reaches production, or every cloud computer request fails on the missing user_agents.environment column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/device-steps/cloud-host.ts",
+      "migration": 454,
+      "reason": "Finding a thread's cloud computer joins the conversation to user_agents and reads user_agents.environment. Apply 0454 before this code reaches production, or the lookup fails on the missing column; it is caught, so a thread silently gets no cloud computer instead of an error. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/server/organization-erasure.ts",
+      "migration": 454,
+      "reason": "Organization erasure selects the organization's agents by user_agents.environment = 'computer' to destroy their cloud computers. Apply 0454 before this code reaches production, or the select fails on the missing user_agents.environment column and the organization's cloud computers are left running after erasure. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/server/tools/memory-tools.ts",
+      "migration": 454,
+      "reason": "The project forget tool matches memories with agent_id is null so it never deletes an agent's memory. Apply 0454 before this code reaches production, or every forget-by-text call in a project fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/agent-memory-service.ts",
+      "migration": 454,
+      "reason": "Lists and deletes one agent's memories by user_memories.agent_id. Apply 0454 before this code reaches production, or the agent memory list and delete fail on the missing column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/cloud-agent-run-service.ts",
+      "migration": 454,
+      "reason": "Starting a cloud agent run inserts cloud_agent_runs.agent_id bound to user_agents, and the run row reads it back. Apply 0454 before this code reaches production, or every cloud agent run start fails on the missing cloud_agent_runs.agent_id column, and every run read selects a column that does not exist. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/custom-agent-service.ts",
+      "migration": 454,
+      "reason": "The agent select reads user_agents.kind, template_id, approval_policy and environment, and the agent threads read user_agent_threads. Apply 0454 before this code reaches production, or every agent list, read and create fails on the missing columns and the agent thread queries fail on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/managed-memory-context-service.ts",
+      "migration": 454,
+      "reason": "Memory writes upsert user_memories.agent_id and the agent memory choice reads user_agent_threads. Apply 0454 before this code reaches production, or every managed memory write fails on the missing user_memories.agent_id column and the agent memory choice fails on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/memory-commands.ts",
+      "migration": 454,
+      "reason": "Remember and forget commands scope their match to the agent with user_memories.agent_id. Apply 0454 before this code reaches production, or every remember and forget command fails on the missing user_memories.agent_id column. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/agent-notification-service.ts",
+      "migration": 454,
+      "reason": "Titles an agent notification from the cloud_agent_runs row's agent_id and the notification's agent_id. Apply 0454 before this code reaches production, or the agent run lookup fails on the missing cloud_agent_runs.agent_id column and agent notifications cannot be built. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
+    },
+    {
+      "file": "apps/web/lib/services/notification-service.ts",
+      "migration": 454,
+      "reason": "Notification inserts write notifications.agent_id, and the list joins user_agent_threads and user_agents.kind to open an agent's thread. Apply 0454 before this code reaches production, or every notification insert fails on the missing notifications.agent_id column, so no notification of any kind is stored, and the list fails on the missing table. The deploy applies 0454 first, in the single db:migrate apply that ships it with this code."
     }
   ]
 }

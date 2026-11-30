@@ -1,19 +1,19 @@
-import { z } from 'zod';
+import {
+  AgentComputerActionRequestSchema,
+  AgentComputerControlRequestSchema,
+  AgentComputerViewResponseSchema,
+} from '@agiworkforce/cloud-contracts';
 
 import { getAuthToken } from '@shared/lib/get-auth-token';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 
 import type { AgentComputerApi, ComputerView } from '../lib/agent-computer-controller';
 
-const ComputerViewResponseSchema = z.object({
-  control: z.object({ holder: z.enum(['agent', 'person']), epoch: z.number().int() }),
-  stream: z.object({
-    websocketUrl: z.string().url().startsWith('wss://'),
-    password: z.string().min(1),
-    viewOnly: z.boolean(),
-  }),
-  continuation: z.enum(['none', 'started', 'resuming', 'not-started']).optional(),
-});
+// The sandbox stream is a secure websocket or nothing: the page never connects to anything else.
+const ComputerViewResponseSchema = AgentComputerViewResponseSchema.refine(
+  (view) => view.stream.websocketUrl.startsWith('wss://') && URL.canParse(view.stream.websocketUrl),
+  { message: 'The live view address is not a secure websocket.' },
+);
 
 export interface AgentComputerClientIo {
   fetch: typeof fetch;
@@ -90,18 +90,26 @@ export function createAgentComputerApi(
 
   return {
     open: async () => view(await post('view', {}, false, null)),
-    take: async () => view(await post('control', { action: 'take' }, false, null)),
+    take: async () =>
+      view(
+        await post(
+          'control',
+          AgentComputerControlRequestSchema.parse({ action: 'take' }),
+          false,
+          null,
+        ),
+      ),
     giveBack: async (options) =>
       view(
         await post(
           'control',
-          { action: 'return' },
+          AgentComputerControlRequestSchema.parse({ action: 'return' }),
           options?.keepalive === true,
           options?.keepalive === true ? latestHeaders : null,
         ),
       ),
     wake: async () => {
-      await post('', { action: 'wake' }, false, null);
+      await post('', AgentComputerActionRequestSchema.parse({ action: 'wake' }), false, null);
     },
   };
 }

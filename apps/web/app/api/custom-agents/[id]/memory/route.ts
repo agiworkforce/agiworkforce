@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
+import {
+  AGENT_MEMORY_DELETE_MESSAGE,
+  AgentMemoryDeleteQuerySchema,
+  AgentMemoryListQuerySchema,
+} from '@agiworkforce/cloud-contracts';
 
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
@@ -10,7 +14,6 @@ import {
   type AgentRouteContext,
 } from '@/lib/agents/agent-route';
 import {
-  AGENT_MEMORY_MAX_PAGE_SIZE,
   deleteAgentMemory,
   deleteAllAgentMemories,
   listAgentMemories,
@@ -24,20 +27,6 @@ export const runtime = 'nodejs';
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
-const ListQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(AGENT_MEMORY_MAX_PAGE_SIZE).default(50),
-  offset: z.coerce.number().int().min(0).max(10_000).default(0),
-});
-
-const DeleteQuerySchema = z
-  .object({
-    id: z.string().uuid().optional(),
-    all: z.literal('true').optional(),
-  })
-  .refine((query) => (query.id === undefined) !== (query.all === undefined), {
-    message: 'Name one memory with id, or every memory with all=true.',
-  });
-
 function queryOf(request: NextRequest): Record<string, string> {
   return Object.fromEntries(new URL(request.url).searchParams);
 }
@@ -48,7 +37,7 @@ async function handleList(request: NextRequest, context: AgentRouteContext) {
   if ('limited' in opened) return opened.limited;
   const { db, userId, organizationId } = opened.scope;
   await requireReadableAgent(db, agentId);
-  const query = ListQuerySchema.safeParse(queryOf(request));
+  const query = AgentMemoryListQuerySchema.safeParse(queryOf(request));
   if (!query.success) throw createError.validation('Invalid memory list request');
   const [list, choice] = await Promise.all([
     listAgentMemories(db, {
@@ -76,9 +65,9 @@ async function handleDelete(request: NextRequest, context: AgentRouteContext) {
   if ('limited' in opened) return opened.limited;
   const { db, userId, organizationId } = opened.scope;
   await requireReadableAgent(db, agentId);
-  const query = DeleteQuerySchema.safeParse(queryOf(request));
+  const query = AgentMemoryDeleteQuerySchema.safeParse(queryOf(request));
   if (!query.success) {
-    throw createError.validation('Name one memory with id, or every memory with all=true.');
+    throw createError.validation(AGENT_MEMORY_DELETE_MESSAGE);
   }
   const scope = { userId, agentId, organizationId: organizationId ?? null };
   const deleted = query.data.id
