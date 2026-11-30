@@ -456,6 +456,20 @@ class ChartAxisTests(unittest.TestCase):
         self.assertEqual(recalc.fit_trend_axes(final, values), 0)
         self.assertNotIn("<min ", chart_xml(final))
 
+    def test_an_area_chart_keeps_its_zero_baseline(self):
+        final, values = self.fitted("line")
+        with zipfile.ZipFile(final) as archive:
+            parts = {name: archive.read(name) for name in archive.namelist()}
+        parts["xl/charts/chart1.xml"] = (
+            parts["xl/charts/chart1.xml"].replace(b"<lineChart>", b"<areaChart>").replace(b"</lineChart>", b"</areaChart>")
+        )
+        with zipfile.ZipFile(final, "w") as out:
+            for name, data in parts.items():
+                out.writestr(name, data)
+        self.assertIn("<areaChart>", chart_xml(final))
+        self.assertEqual(recalc.fit_trend_axes(final, values), 0)
+        self.assertNotIn("<min ", chart_xml(final))
+
     def test_the_recalc_command_fits_a_chart_over_typed_numbers_without_an_engine(self):
         book = helpers.Book()
         ws = book.sheet("Trend")

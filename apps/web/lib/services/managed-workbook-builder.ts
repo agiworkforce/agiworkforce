@@ -1,8 +1,10 @@
 import 'server-only';
 
 import JSZip from 'jszip';
+import { barValueAxis, lineChartDomain } from '@agiworkforce/unified-chat/chart-domain';
 
 import {
+  columnIndex,
   columnLabel,
   writtenCells,
   type ColumnFormat,
@@ -164,13 +166,36 @@ function plotXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
   return `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${series}<c:gapWidth val="150"/>${axes}</c:barChart>`;
 }
 
+/**
+ * The same axis rule as the chat's chart canvas (chart-domain.ts): a line fits its data, a bar
+ * starts at zero. Excel would otherwise keep a zero baseline under any line that spans more than
+ * a sixth of its top value and flatten the trend.
+ */
+function valueAxisMinimum(sheet: WorkbookSheet, chart: WorkbookChart): number | null {
+  if (chart.type === 'pie') return null;
+  const column = columnIndex(chart.valueColumn);
+  const written = writtenCells(sheet.rows, sheet.columnFormats);
+  const rows: Array<{ value: number }> = [];
+  for (let row = chart.firstRow; row <= chart.lastRow; row += 1) {
+    const cell = written[row - 1]?.[column];
+    if (cell?.kind === 'number') rows.push({ value: cell.value });
+  }
+  const axis =
+    chart.type === 'line' ? lineChartDomain(rows, ['value']) : barValueAxis(rows, ['value']);
+  return axis ? axis.domain[0] : null;
+}
+
 function chartXml(sheet: WorkbookSheet, chart: WorkbookChart): string {
+  const minimum = valueAxisMinimum(sheet, chart);
+  const scaling = `<c:scaling><c:orientation val="minMax"/>${
+    minimum === null ? '' : `<c:min val="${minimum}"/>`
+  }</c:scaling>`;
   const axes =
     chart.type === 'pie'
       ? ''
       : [
           `<c:catAx><c:axId val="${CAT_AXIS_ID}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="${VAL_AXIS_ID}"/></c:catAx>`,
-          `<c:valAx><c:axId val="${VAL_AXIS_ID}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="${CAT_AXIS_ID}"/></c:valAx>`,
+          `<c:valAx><c:axId val="${VAL_AXIS_ID}"/>${scaling}<c:delete val="0"/><c:axPos val="l"/><c:crossAx val="${CAT_AXIS_ID}"/></c:valAx>`,
         ].join('');
 
   return [

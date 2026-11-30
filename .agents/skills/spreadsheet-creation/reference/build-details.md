@@ -41,7 +41,7 @@ Read only the part you need.
 - Financial models: blue input cells (the `input` role), black formulas, a short note row stating sources and assumptions with `role="note"`; estimates labelled as estimates.
 - Width and wrap: `fit_columns` clamps to 60 characters and wraps longer text. Put long notes in their own column.
 - A chart needs a header row above its data; `data_ref` includes the header cell (`B1:B13`) and `categories_ref` excludes it (`A2:A13`). Place it to the right of the data (`anchor="F2"`) so it covers no cell.
-- Axis: bar charts keep their zero baseline. `recalc.py` starts the value axis of a line or area chart a little below its lowest value, on a round step, so a trend is not flattened against zero; it reads the recalculated results, so charts over formula cells are covered. It leaves the axis alone when the data touch or cross zero and when a minimum is already set.
+- Axis: bar and area charts keep their zero baseline. `recalc.py` starts the value axis of a line chart a little below its lowest value, on a round step, so a trend is not flattened against zero; it reads the recalculated results, so charts over formula cells are covered. It leaves the axis alone when the data touch or cross zero and when a minimum is already set.
 - Data over about 50,000 rows: build it with `book.put_rows`, skip per-cell styling, and check the file size.
 
 ## Rendering and widths

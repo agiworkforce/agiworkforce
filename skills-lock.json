@@ -810,7 +810,7 @@
       "sourceType": "first-party",
       "audience": "product",
       "declaredVersion": "3.0.0",
-      "computedHash": "sha256-tree-v1:f4f2bd0c8d09b90072448d1f3d64be93d5bd9375736da360dcd4610220b0b435"
+      "computedHash": "sha256-tree-v1:2963bfe6466642279abaa5028e8b52d9c8071c33c19ccd564e958d394dee4561"
     },
     "supabase-postgres-best-practices": {
       "path": ".agents/skills/supabase-postgres-best-practices",
