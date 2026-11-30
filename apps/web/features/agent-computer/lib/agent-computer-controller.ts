@@ -105,6 +105,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
   let connectionId = 0;
   let wakeTimer: ReturnType<typeof setInterval> | null = null;
   let opening: Promise<void> | null = null;
+  let pending: Promise<void> | null = null;
   let closed = false;
   let closing: Promise<void> | null = null;
   let released = false;
@@ -171,6 +172,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
 
   const adopt = async (next: ComputerView): Promise<void> => {
     set({ holder: next.control.holder, viewOnly: next.stream.viewOnly, phase: 'live' });
+    if (closed) return;
     if (next.control.holder === 'person') startWaking();
     else stopWaking();
     await attach(next);
@@ -214,8 +216,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     return run;
   };
 
-  const take = async (): Promise<void> => {
-    if (state.busy || state.holder === 'person') return;
+  const takeNow = async (): Promise<void> => {
     set({ busy: true });
     clear('error');
     try {
@@ -228,8 +229,7 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     }
   };
 
-  const giveBack = async (): Promise<void> => {
-    if (state.busy || state.holder !== 'person') return;
+  const giveBackNow = async (): Promise<void> => {
     set({ busy: true });
     clear('error');
     let next: ComputerView;
@@ -249,10 +249,30 @@ export function createAgentComputerController(deps: AgentComputerControllerDeps)
     await resume();
   };
 
+  const track = (run: () => Promise<void>): Promise<void> => {
+    const started = run();
+    pending = started;
+    return started;
+  };
+
+  const take = (): Promise<void> => {
+    if (state.busy || state.holder === 'person') return Promise.resolve();
+    return track(takeNow);
+  };
+
+  const giveBack = (): Promise<void> => {
+    if (state.busy || state.holder !== 'person') return Promise.resolve();
+    return track(giveBackNow);
+  };
+
+  /**
+   * Leaving waits for an open, a take or a return that is still on the wire:
+   * what it decides is who holds control, and so whether to give it back.
+   */
   const leave = async (): Promise<void> => {
-    stopWaking();
     dropConnection();
-    if (opening) await opening.catch(() => undefined);
+    await Promise.all([opening, pending].map((work) => work?.catch(() => undefined)));
+    stopWaking();
     if (state.holder !== 'person' || released) return;
     released = true;
     try {

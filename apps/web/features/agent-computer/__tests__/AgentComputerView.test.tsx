@@ -102,6 +102,21 @@ describe('AgentComputerView', () => {
     await screen.findByText(/Send it a message in its thread/);
   });
 
+  it('offers Try again after a dropped connection even while the person holds control', async () => {
+    const user = userEvent.setup();
+    const { api, connect, view } = setup();
+    render(view);
+    const take = await screen.findByRole('button', { name: 'Take over' });
+    await waitFor(() => expect(take).toBeEnabled());
+    await user.click(take);
+    await screen.findByRole('button', { name: 'Return control' });
+
+    const options = vi.mocked(connect).mock.calls.at(-1)![1];
+    act(() => options.onDisconnect());
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(api.open).toHaveBeenCalledTimes(2));
+  });
+
   it('offers Try again when the computer cannot be opened', async () => {
     const user = userEvent.setup();
     const { api, view } = setup();

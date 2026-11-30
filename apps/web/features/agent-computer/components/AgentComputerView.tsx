@@ -96,7 +96,7 @@ export function AgentComputerView({
         {state.error ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
             <p className="min-w-0 break-words">{state.error}</p>
-            {!state.connected && !person ? (
+            {!state.connected ? (
               <Button
                 variant="outline"
                 size="sm"
