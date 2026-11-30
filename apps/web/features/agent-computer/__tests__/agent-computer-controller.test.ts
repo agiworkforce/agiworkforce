@@ -161,6 +161,47 @@ describe('closing the view', () => {
   });
 });
 
+describe('closing while a take over or a return is on the wire', () => {
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  it('gives back a take over that finished after the view closed, and never keeps the home awake', async () => {
+    const { controller, target, api, continueRun } = setup();
+    await controller.open(target);
+    const taking = deferred<ComputerView>();
+    vi.mocked(api.take).mockReturnValueOnce(taking.promise);
+    const take = controller.take();
+    const closing = controller.close();
+    await vi.advanceTimersByTimeAsync(0);
+    taking.resolve(view('person', 'LatePw23', 2));
+    await Promise.all([take, closing]);
+    expect(api.giveBack).toHaveBeenCalledTimes(1);
+    expect(continueRun).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(WAKE_INTERVAL_MS * 2);
+    expect(api.wake).not.toHaveBeenCalled();
+  });
+
+  it('does not return or resume twice when closed during a return', async () => {
+    const { controller, target, api, continueRun } = setup();
+    await controller.open(target);
+    await controller.take();
+    const returning = deferred<ComputerView>();
+    vi.mocked(api.giveBack).mockReturnValueOnce(returning.promise);
+    const giveBack = controller.giveBack();
+    const closing = controller.close();
+    await vi.advanceTimersByTimeAsync(0);
+    returning.resolve(view('agent', 'LateView23', 3));
+    await Promise.all([giveBack, closing]);
+    expect(api.giveBack).toHaveBeenCalledTimes(1);
+    expect(continueRun).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('view passwords', () => {
   it('make a new password for every open and use none from an earlier one', async () => {
     const first = setup();
