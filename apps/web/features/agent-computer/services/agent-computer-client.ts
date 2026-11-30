@@ -12,6 +12,7 @@ const ComputerViewResponseSchema = z.object({
     password: z.string().min(1),
     viewOnly: z.boolean(),
   }),
+  continuation: z.enum(['none', 'started', 'resuming', 'not-started']).optional(),
 });
 
 export interface AgentComputerClientIo {
