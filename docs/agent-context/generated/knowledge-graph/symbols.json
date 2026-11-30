@@ -9635,6 +9635,9 @@
     "asksForSchedule": [
       "apps/web/lib/server/tools/schedule-tool.ts"
     ],
+    "asksForSourceList": [
+      "packages/ai/search/src/source-list-request.ts"
+    ],
     "asksInAutoMode": [
       "apps/extension/src/features/computer-use/crucialActions.ts"
     ],
@@ -11810,6 +11813,9 @@
     "AutoLoadedFormatSkill": [
       "apps/web/app/api/llm/v1/chat/completions/lib/skill-offer.ts"
     ],
+    "automaticEditNotice": [
+      "apps/web/app/api/media/image/lib/image-model-choice.ts"
+    ],
     "automaticImageModel": [
       "apps/web/app/api/media/image/lib/image-generation-provider.ts"
     ],
@@ -13519,6 +13525,9 @@
     "BookOpen": [
       "packages/ui/icons/src/glyphs/Knowledge.tsx"
     ],
+    "bookSupersededWorkflowSpend": [
+      "apps/web/lib/workflows/superseded-workflow-spend.ts"
+    ],
     "boolean": [
       "apps/web/features/support/components/SupportLauncher.tsx"
     ],
@@ -13629,6 +13638,9 @@
     ],
     "BoundedStoredObject": [
       "apps/web/lib/server/object-storage.ts"
+    ],
+    "boundedTextFileParts": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration.ts"
     ],
     "BoundedZip": [
       "apps/web/lib/server/office-document-text.ts"
@@ -15461,6 +15473,9 @@
     ],
     "buildManagedReflectRecap": [
       "apps/web/lib/services/reflect-service.ts"
+    ],
+    "buildManagedRouteGateResponse": [
+      "apps/web/lib/server/managed-cloud-routing/route-gate.ts"
     ],
     "buildManifestRawUrl": [
       "apps/web/lib/services/plugin-marketplace-service.ts"
@@ -18241,13 +18256,19 @@
     "CellLookTable": [
       "packages/ui/unified-chat/src/lib/workbook-styles.ts"
     ],
+    "CellOverride": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
+    ],
     "cellPaint": [
+      "apps/mobile/src/features/chat/components/artifact-viewers/workbookCellLook.ts",
       "packages/ui/unified-chat/src/lib/workbook-look.ts"
     ],
     "CellPaint": [
+      "apps/mobile/src/features/chat/components/artifact-viewers/workbookCellLook.ts",
       "packages/ui/unified-chat/src/lib/workbook-look.ts"
     ],
     "CellStyle": [
+      "packages/ui/unified-chat/src/lib/tabular.ts",
       "packages/ui/unified-chat/src/lib/workbook-sheets.ts",
       "packages/ui/unified-chat/src/lib/workbook-styles.ts"
     ],
@@ -22493,6 +22514,9 @@
     ],
     "CLERK_LOAD_SETTLE_MS": [
       "apps/mobile/src/integrations/clerk.ts"
+    ],
+    "CLERK_LOAD_TIMEOUT_MS": [
+      "apps/web/app/session-expired/SessionRecovery.tsx"
     ],
     "clerk_native": [
       "apps/desktop/src-tauri/src/sys/account/mod.rs"
@@ -27782,6 +27806,9 @@
     "ColumnFormat": [
       "apps/web/lib/services/managed-workbook-cells.ts"
     ],
+    "columnIndex": [
+      "apps/web/lib/services/managed-workbook-cells.ts"
+    ],
     "columnLabel": [
       "apps/web/lib/services/managed-workbook-cells.ts"
     ],
@@ -27809,6 +27836,9 @@
     ],
     "ColumnType": [
       "apps/web/lib/server/chat-file-preparation/delimited.ts"
+    ],
+    "columnWidth": [
+      "apps/mobile/src/features/chat/components/artifact-viewers/workbookCellLook.ts"
     ],
     "combineAbortSignals": [
       "apps/mobile/lib/abortSignal.ts"
@@ -29641,6 +29671,24 @@
     ],
     "CONCURRENT_VOICE_LIMIT_CODE": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-admission.ts"
+    ],
+    "ConditionalBlock": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
+    ],
+    "ConditionalFormatReader": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
+    ],
+    "ConditionalInput": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
+    ],
+    "conditionalOverrides": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
+    ],
+    "ConditionalValue": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
+    ],
+    "ConditionalValues": [
+      "packages/ui/unified-chat/src/lib/workbook-conditional.ts"
     ],
     "conditionsMatch": [
       "apps/web/lib/feature-flags/evaluate-flags.ts"
@@ -42445,6 +42493,9 @@
     ],
     "detectTestCommand": [
       "apps/web/features/code/local-code.ts"
+    ],
+    "detectTextLanguage": [
+      "packages/ai/search/src/search-language.ts"
     ],
     "detectToolExecution": [
       "apps/desktop/e2e/fixtures/test-helpers.ts"
@@ -55587,6 +55638,12 @@
     "fixed": [
       ".agents/skills/spreadsheet-creation/scripts/xlsx_helpers.py"
     ],
+    "FIXED_MODEL_POLICY_UNREADABLE_MESSAGE": [
+      "apps/web/lib/server/managed-cloud-routing/admission.ts"
+    ],
+    "fixedModelRefusalMessage": [
+      "apps/web/lib/server/managed-cloud-routing/admission.ts"
+    ],
     "fixture": [
       "apps/web/features/settings/hooks/__tests__/OrganizationMembershipFixture.tsx"
     ],
@@ -67279,6 +67336,9 @@
     "ImageAreaEditor": [
       "apps/mobile/src/features/image/components/ImageAreaEditor.tsx"
     ],
+    "ImageAspectChoice": [
+      "apps/web/app/api/media/image/lib/image-generation-provider.ts"
+    ],
     "ImageAspectOption": [
       "apps/web/features/chat/lib/imageGenerationOptions.ts",
       "packages/contracts/types/src/model-catalog.ts"
@@ -67464,6 +67524,9 @@
     ],
     "ImageGenerationResult": [
       "apps/web/app/api/media/image/lib/image-generation-provider.ts"
+    ],
+    "ImageGenerationStage": [
+      "apps/web/features/chat/lib/media-turn.ts"
     ],
     "ImageGenerationStoppedError": [
       "apps/mobile/src/features/image/services/imagegen.ts"
@@ -68785,6 +68848,9 @@
     ],
     "inlineScriptSource": [
       "apps/mobile/src/features/chat/components/mermaidRuntime.ts"
+    ],
+    "InlineTextBudget": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration.ts"
     ],
     "InlineToolCall": [
       "packages/ui/unified-chat/src/components/InlineToolCall.tsx",
@@ -78284,6 +78350,9 @@
     "LIVE_VOICE_FEATURE": [
       "apps/web/lib/voice/live-voice-billing.ts"
     ],
+    "LIVE_VOICE_IDLE_CLOSE_REASON": [
+      "packages/contracts/cloud-contracts/src/live-voice-standby.ts"
+    ],
     "LIVE_VOICE_INSTRUCTIONS": [
       "apps/web/lib/voice/live-voice-prompts.ts"
     ],
@@ -78329,8 +78398,14 @@
     "LIVE_VOICE_SITE_RULES_NOTICE": [
       "apps/web/lib/voice/live-voice-tools.ts"
     ],
+    "LIVE_VOICE_STANDBY_COPY": [
+      "packages/contracts/cloud-contracts/src/live-voice-standby.ts"
+    ],
     "LIVE_VOICE_STANDBY_ENV": [
       "apps/web/lib/voice/live-voice-standby.ts"
+    ],
+    "LIVE_VOICE_STANDBY_EVENT": [
+      "packages/contracts/cloud-contracts/src/live-voice-standby.ts"
     ],
     "LIVE_VOICE_TOOL_ARGUMENTS_MAX_CHARS": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
@@ -78596,6 +78671,12 @@
     ],
     "LiveVoiceFunctionTools": [
       "apps/web/lib/voice/live-voice-tools.ts"
+    ],
+    "LiveVoiceIdleWatch": [
+      "packages/contracts/cloud-contracts/src/live-voice-standby.ts"
+    ],
+    "LiveVoiceIdleWatchOptions": [
+      "packages/contracts/cloud-contracts/src/live-voice-standby.ts"
     ],
     "liveVoiceLanguageInstruction": [
       "apps/web/features/chat/lib/live-voices.ts",
@@ -81273,6 +81354,7 @@
       "packages/ui/unified-chat/src/components/markdown/__fixtures__/longStreamAnswer.ts"
     ],
     "lookKey": [
+      "packages/ui/unified-chat/src/lib/tabular.ts",
       "packages/ui/unified-chat/src/lib/workbook-styles.ts"
     ],
     "LookMerge": [
@@ -82247,6 +82329,9 @@
     ],
     "managed_policy_sources": [
       "apps/cli/src/platform/policy/managed.rs"
+    ],
+    "MANAGED_ROUTE_POLICY_UNAVAILABLE_CODE": [
+      "apps/web/lib/server/managed-cloud-routing/route-gate.ts"
     ],
     "managed_routing_tier_of": [
       "apps/cli/src/tier_cache.rs"
@@ -83846,6 +83931,15 @@
       "crates/agiworkforce-protocol/src/models.rs",
       "packages/contracts/types/src/generated/protocol/ManagedFileSystemPermissions.ts"
     ],
+    "ManagedFixedModelAdmission": [
+      "apps/web/lib/server/managed-cloud-routing/admission.ts"
+    ],
+    "ManagedFixedModelAdmitted": [
+      "apps/web/lib/server/managed-cloud-routing/admission.ts"
+    ],
+    "ManagedFixedModelCall": [
+      "apps/web/lib/server/managed-cloud-routing/admission.ts"
+    ],
     "ManagedHookPolicy": [
       "apps/cli/src/features/hooks/managed.rs"
     ],
@@ -84199,6 +84293,9 @@
     ],
     "managedRouteIdForHop": [
       "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
+    ],
+    "managedRouteRefusalResponse": [
+      "apps/web/lib/server/managed-cloud-routing/route-gate.ts"
     ],
     "ManagedSandboxPolicy": [
       "apps/cli/src/features/hooks/managed.rs"
@@ -111352,6 +111449,9 @@
     "ProviderUsagePricingContext": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
+    "providerUsageSplit": [
+      "apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts"
+    ],
     "providerUsdFromCredits": [
       "apps/desktop/src/stores/billing/costSlice.ts",
       "apps/desktop/src/stores/billingUsage.ts"
@@ -113489,6 +113589,7 @@
       "packages/ui/unified-chat/src/components/markdown/markdownImageSources.ts"
     ],
     "readableInk": [
+      "packages/ui/unified-chat/src/lib/tabular.ts",
       "packages/ui/unified-chat/src/lib/workbook-look.ts"
     ],
     "readableOn": [
@@ -124519,6 +124620,9 @@
     "resolveSearchCallerKind": [
       "apps/web/lib/web-search/search-budget.ts"
     ],
+    "resolveSearchLanguage": [
+      "packages/ai/search/src/search-language.ts"
+    ],
     "resolveSeatQuantities": [
       "apps/web/lib/billing/team-seat-items.ts"
     ],
@@ -126007,6 +126111,9 @@
       "apps/web/lib/services/retrieval-embedding-service.ts"
     ],
     "RetrievalEmbeddingRoute": [
+      "apps/web/lib/services/retrieval-embedding-service.ts"
+    ],
+    "retrievalEmbeddingRouteCandidates": [
       "apps/web/lib/services/retrieval-embedding-service.ts"
     ],
     "RetrievalIndexDeps": [
@@ -127572,6 +127679,12 @@
     "RoutePricing": [
       "crates/agiworkforce-model-registry/src/lib.rs",
       "tools/evals/src/provider.ts"
+    ],
+    "RouteQualification": [
+      "packages/ai/routing/src/auto.ts"
+    ],
+    "RouteQualificationStatus": [
+      "packages/ai/routing/src/auto.ts"
     ],
     "RouteQuantization": [
       "packages/ai/model-registry/generated/registry.ts"
@@ -129578,6 +129691,9 @@
     "SANDBOX_HOOKS_ENV": [
       "apps/cli/src/sandbox.rs",
       "apps/desktop/src-tauri/src/core/mcp/sandbox.rs"
+    ],
+    "SANDBOX_INLINE_TEXT_BUDGET": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration.ts"
     ],
     "sandbox_launcher": [
       "crates/agiworkforce-sandbox-policy/src/host_path.rs",
@@ -132426,6 +132542,12 @@
       "packages/ui/ui/src/index.ts",
       "packages/ui/ui/src/primitives/index.ts",
       "packages/ui/ui/src/primitives/SearchInput.tsx"
+    ],
+    "SearchLanguage": [
+      "packages/ai/search/src/search-language.ts"
+    ],
+    "SearchLanguageSource": [
+      "packages/ai/search/src/search-language.ts"
     ],
     "searchLimitReachedMessage": [
       "apps/web/lib/web-search/web-search-tool.ts"
@@ -137652,6 +137774,7 @@
       "packages/ui/ui/src/primitives/Sheet.tsx"
     ],
     "SheetLook": [
+      "packages/ui/unified-chat/src/lib/tabular.ts",
       "packages/ui/unified-chat/src/lib/workbook-sheets.ts",
       "packages/ui/unified-chat/src/lib/workbook-styles.ts"
     ],
@@ -139690,6 +139813,9 @@
     "SKILL_TRY_IN_CHAT_LABEL": [
       "packages/ui/ui/src/directory/constants.ts"
     ],
+    "SKILL_UNAVAILABLE_TRUTH_NOTE": [
+      "packages/tools/skills/src/tool.ts"
+    ],
     "SKILL_UNINSTALL_FAILED_COPY": [
       "apps/web/features/directory/constants.ts"
     ],
@@ -141304,6 +141430,9 @@
     ],
     "sourceKey": [
       "apps/web/features/plugins/server/directory/merge.ts"
+    ],
+    "sourceLanguageNamedInRequest": [
+      "packages/ai/search/src/search-language.ts"
     ],
     "SourceObjectChangedError": [
       "apps/web/lib/server/chat-file-preparation/derived-keys.ts"
@@ -145541,6 +145670,9 @@
     "supersedeMemoryFacts": [
       "apps/mobile/storage/memory.ts"
     ],
+    "supersedeRecoveryCostEstimates": [
+      "apps/web/lib/services/cogs-ledger-service.ts"
+    ],
     "supervise": [
       "apps/cli/src/background.rs"
     ],
@@ -149116,6 +149248,9 @@
       "apps/desktop/src-tauri/src/features/speech/dictation/coordinator.rs",
       "apps/desktop/src-tauri/src/features/speech/dictation/mod.rs"
     ],
+    "TEXT_LANGUAGE_CODES": [
+      "packages/ai/search/src/search-language.ts"
+    ],
     "text_layer": [
       ".agents/skills/pdf-creation/scripts/pdftools.py"
     ],
@@ -149196,6 +149331,9 @@
     ],
     "TextInspectionCursor": [
       "apps/web/lib/server/chat-file-intake/full-inspection.ts"
+    ],
+    "TextLanguageCode": [
+      "packages/ai/search/src/search-language.ts"
     ],
     "textMarkerOf": [
       "apps/web/app/api/llm/v1/chat/completions/lib/attachment-turn-budget.ts"
@@ -156674,6 +156812,9 @@
     "UrlContextItem": [
       "packages/contracts/types/src/context.ts"
     ],
+    "urlDeclaredLanguage": [
+      "packages/ai/search/src/search-language.ts"
+    ],
     "urlFetchBudgetExhaustedMessage": [
       "apps/web/lib/url-fetch/url-fetch-tool.ts"
     ],
@@ -159251,6 +159392,10 @@
     "useShowDiffSigns": [
       "apps/mobile/src/features/settings/code/useCodeAppearance.ts"
     ],
+    "useShowModelName": [
+      "apps/desktop/src/features/v3/useShowModelName.ts",
+      "apps/mobile/src/features/chat/hooks/useShowModelName.ts"
+    ],
     "useShowTerminal": [
       "apps/web/features/code/use-show-terminal.ts"
     ],
@@ -161787,6 +161932,9 @@
     "VoiceAttachmentTarget": [
       "apps/mobile/src/features/voice/hooks/useVoiceAttachments.ts"
     ],
+    "voiceBackendNote": [
+      "apps/web/features/chat/components/Voice/voice-backend-note.ts"
+    ],
     "voiceBlockOperationKey": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-budget.ts"
     ],
@@ -163266,6 +163414,9 @@
     "webSearchBudgetExhaustedMessage": [
       "apps/web/lib/web-search/web-search-tool.ts"
     ],
+    "WebSearchCallBudget": [
+      "apps/web/lib/web-search/web-search-tool.ts"
+    ],
     "WebSearchCard": [
       "packages/ui/unified-chat/src/components/WebSearchCard.tsx",
       "packages/ui/unified-chat/src/index.ts"
@@ -164500,6 +164651,9 @@
     ],
     "withoutDraftSkills": [
       "apps/web/lib/services/skill-catalog-service.ts"
+    ],
+    "withoutDuplicateSourceList": [
+      "packages/ui/unified-chat/src/lib/report-sources.ts"
     ],
     "withoutExternalPurchaseSteering": [
       "apps/mobile/services/failureCopy.ts"
@@ -166799,6 +166953,9 @@
     ],
     "WritingDraftSurface": [
       "apps/mobile/src/features/chat/components/DraftSurfaces.tsx"
+    ],
+    "writingLabel": [
+      "packages/ui/unified-chat/src/components/markdown/assistantFence.ts"
     ],
     "WritingLineage": [
       "packages/ui/unified-chat/src/components/markdown/writingLineage.ts"
