@@ -1,5 +1,5 @@
 {
-  "placeholder": "AGI にメッセージを送る...",
+  "placeholder": "AGI に質問する",
   "thinking": "考え中...",
   "searching": "検索中...",
   "writing": "作成中...",
@@ -57,7 +57,7 @@
   "compactMode": "コンパクトモード",
   "compactModeEnabled": "コンパクトモードが有効になりました",
   "compactModeDisabled": "コンパクトモードが無効になりました",
-  "placeholderEmpty": "今日は何をお手伝いしましょうか？",
+  "placeholderEmpty": "AGI に質問する",
   "shareConversation": "会話を共有",
   "openNavigation": "ナビゲーションを開く",
   "openPanels": "パネル",
@@ -176,7 +176,6 @@
     "projectOrFolder": "プロジェクトまたはフォルダ",
     "queueHint": "メッセージをキューに追加 · 現在の応答が完了次第送信されます",
     "queueMessage": "メッセージをキューに追加",
-    "reply": "返信…",
     "searchProjects": "プロジェクトを検索",
     "selectModelToStart": "開始するモデルを選択",
     "send": "送信",
@@ -561,5 +560,16 @@
     "paused": "一時停止中",
     "callTime": "通話時間 {{time}}",
     "voiceSettings": "音声設定"
+  },
+  "effort": {
+    "description": {
+      "none": "追加の推論なし。最速です。",
+      "minimal": "推論はごくわずか。速い応答。",
+      "low": "少し推論。素早い応答。",
+      "medium": "推論と速度のバランス。",
+      "high": "推論を増やす。遅く、クレジットを多く使用。",
+      "xhigh": "推論を大幅に増やす。遅くなります。",
+      "max": "最大の推論。最も遅くなります。"
+    }
   }
 }

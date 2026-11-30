@@ -168,6 +168,8 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
     stream: false,
   });
   if (getModelEffortOptions(route.modelKey).includes('none')) chatRequest.effort = 'none';
+  // A title is asked once per conversation; caching its prompt would only add the write rate.
+  chatRequest.promptCache = { reuse: 'single_use' };
   const wireMode = resolveWireMode(dispatchProvider);
 
   const cacheFields: ExactResponseCacheKeyFields = {
@@ -222,6 +224,7 @@ async function generateAndPersistTitle(input: ScheduleTitleGenerationInput): Pro
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         leaseSeconds: 60,
         quotaFeature: CONVERSATION_TITLE_QUOTA_FEATURE,
+        attribution: { workload: 'chat', sessionId: input.conversationId },
       });
     } catch (error) {
       logger.warn(

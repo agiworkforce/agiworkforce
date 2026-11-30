@@ -87,6 +87,7 @@ import { API_URL } from '@/lib/constants';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { RunningAgentActivityTimeline } from './RunningAgentActivityTimeline';
 import {
+  describeAppliedEffort,
   explainAutoRouteReason,
   getToolDisplayLabel,
   isTerminalToolStatus,
@@ -1038,6 +1039,10 @@ export const MessageBubble = memo(function MessageBubble({
   const provenance = isAssistant && !message.isStreaming ? assistantProvenance : null;
   const routeReceipt =
     isAssistant && !message.isStreaming ? autoRouteReceipt(message.metadata) : null;
+  const appliedEffortReceipt =
+    isAssistant && !message.isStreaming
+      ? describeAppliedEffort(message.metadata?.requestedEffort, message.metadata?.appliedEffort)
+      : null;
   const [fallbackNoticeDismissed, setFallbackNoticeDismissed] = useRecyclingState(false, [
     message.id,
   ]);
@@ -3062,6 +3067,20 @@ export const MessageBubble = memo(function MessageBubble({
                 }}
               >
                 {routeReceipt}
+              </Text>
+            ) : null}
+
+            {appliedEffortReceipt ? (
+              <Text
+                testID="applied-effort-receipt"
+                style={{
+                  marginTop: 2,
+                  paddingHorizontal: 2,
+                  fontSize: typeScale.caption,
+                  color: themeColors.textMuted,
+                }}
+              >
+                {appliedEffortReceipt}
               </Text>
             ) : null}
 

@@ -69,27 +69,22 @@ describe('dispatch follows the route the resolver selected', () => {
     expect(mocks.loggerWarn).not.toHaveBeenCalled();
   });
 
-  it('falls back to the default provider resolution when the route id belongs to a different model', () => {
-    const decision = resolveWebCloudModelRoute(
-      ZHIPU_MODEL_ID,
-      PRO_SUBSCRIPTION_TIER,
-      GENERAL_TASK_TYPE,
-    );
-    expect(decision.status).toBe('selected');
-    if (decision.status !== 'selected') return;
-
-    const provider = resolveProviderFromModel(decision.modelKey, MISMATCHED_ROUTE_ID, {
-      trustMode: MANAGED_CLOUD_TRUST_MODE,
-    });
-
-    expect(provider).toBe(resolveProviderFromModel(decision.modelKey));
-    expect(mocks.loggerWarn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        routeId: MISMATCHED_ROUTE_ID,
-        model: ZHIPU_MODEL_ID,
-        reason: 'model_mismatch',
+  it('refuses a route id that belongs to a different model instead of falling back (W4)', () => {
+    expect(() =>
+      resolveProviderFromModel(ZHIPU_MODEL_ID, MISMATCHED_ROUTE_ID, {
+        trustMode: MANAGED_CLOUD_TRUST_MODE,
       }),
-      expect.stringContaining('Rejected selected route'),
-    );
+    ).toThrow(/cannot serve/);
+  });
+
+  it('never swaps a vendor with no key onto OpenRouter by itself (W4)', () => {
+    // OpenRouter's key is set and Zhipu's is not: the old dispatch layer sent the
+    // request through OpenRouter whatever admission had chosen.
+    expect(resolveProviderFromModel(ZHIPU_MODEL_ID)).toBe('zhipu');
+    expect(
+      resolveProviderFromModel(ZHIPU_MODEL_ID, `zhipu/${ZHIPU_MODEL_ID}`, {
+        trustMode: MANAGED_CLOUD_TRUST_MODE,
+      }),
+    ).toBe('zhipu');
   });
 });

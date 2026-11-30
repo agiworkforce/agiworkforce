@@ -143,7 +143,7 @@ describe('the cacheable prefix across two turns of one conversation', () => {
     expect(withoutMarkers(repeated)).toBe(withoutMarkers(written));
   });
 
-  it('OpenAI Responses: instructions, tools and the first turn repeat byte for byte', () => {
+  it('OpenAI Responses: system text, tools and the first turn repeat byte for byte', () => {
     const first = openAIPayload(managedTurn('openai', T1, FIRST));
     const second = openAIPayload(managedTurn('openai', T2, SECOND));
 
@@ -152,9 +152,11 @@ describe('the cacheable prefix across two turns of one conversation', () => {
     expect(second.prompt_cache_key).toBe(first.prompt_cache_key);
 
     const written = blocksOf((first.input[0] as { content: unknown }).content)[0];
-    const repeated = blocksOf((second.input[0] as { content: unknown }).content)[0];
     expect(written?.['prompt_cache_breakpoint']).toEqual({ mode: 'explicit' });
-    expect(withoutMarkers(repeated)).toBe(withoutMarkers(written));
+    expect(withoutMarkers(second.input[0])).toBe(withoutMarkers(first.input[0]));
+    expect(withoutMarkers(second.input[1])).toBe(withoutMarkers(first.input[1]));
+    expect((first.input[0] as { role?: string }).role).toBe('developer');
+    expect((first.input[1] as { role?: string }).role).toBe('user');
   });
 
   it('keeps the tool order of the turn as it was assembled, on both providers', () => {
@@ -177,11 +179,15 @@ describe('volatile text stays after the breakpoint that caches it', () => {
     expect(withoutMarkers(anthropic.system)).not.toContain('23:01');
 
     const openai = openAIPayload(managedTurn('openai', T2, SECOND));
-    const lastParts = blocksOf((openai.input.at(-1) as { content: unknown }).content);
-    expect(lastParts.at(-1)?.['text']).toContain('<turn_context>');
-    expect(lastParts.at(-1)?.['prompt_cache_breakpoint']).toBeUndefined();
-    expect(lastParts.at(-2)?.['prompt_cache_breakpoint']).toEqual({ mode: 'explicit' });
-    expect(openai.instructions).not.toContain('23:01');
+    const last = openai.input.at(-1) as { role?: string; content: unknown };
+    expect(last.role).toBe('developer');
+    expect(blocksOf(last.content).at(-1)?.['text']).toContain('<turn_context>');
+    expect(JSON.stringify(last)).not.toContain('prompt_cache_breakpoint');
+    expect((openai.input.at(-2) as { role?: string }).role).toBe('user');
+    expect(JSON.stringify(openai.input.at(-2))).not.toContain('<turn_context>');
+    expect(openai.instructions).toBeUndefined();
+    expect((openai.input[0] as { role?: string }).role).toBe('developer');
+    expect(JSON.stringify(openai.input[0])).not.toContain('23:01');
   });
 
   it('Anthropic: per-turn context lands in its own system block after the system breakpoint', () => {

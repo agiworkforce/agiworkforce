@@ -1186,7 +1186,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.95,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": {
@@ -1275,7 +1276,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.95,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": {
@@ -1365,7 +1367,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.95,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": {
@@ -1459,7 +1462,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.9,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": {
@@ -4554,12 +4558,12 @@
       "description": "Open-weight vision model with strict structured output.",
       "deprecation_date": null,
       "availability": "preview",
-      "pricingNote": "Groq classes this as a preview model and warns that preview models are for evaluation only and may be discontinued at short notice, so the row is not selectable. Flat rate on Groq: $0.80/1M input, $4.00/1M output. Absent from both the prompt-caching and batch pages, so no cached rate and no batch discount apply. Adds strict JSON schema and five-level reasoning_effort over qwen3.6-27b. Thinking is turned off with reasoning_effort none. Groq prints the context window as 131,042 in both its models table and the model card, where every other Groq model reads 131,072; the documented figure is carried here as the safe lower bound. Groq publishes no knowledge cutoff. Verified against console.groq.com/docs/model/qwen/qwen3.8-27b, retrieved 2026-09-04.",
+      "pricingNote": "Groq classes this as a preview model and warns that preview models are for evaluation only and may be discontinued at short notice, so the row is not selectable. Flat rate on Groq: $0.80/1M input, $4.00/1M output. Absent from both the prompt-caching and batch pages, so no cached rate and no batch discount apply. Adds strict JSON schema and five-level reasoning_effort over qwen3.6-27b. Thinking is turned off with reasoning_effort none. Groq also accepts reasoning_effort default, which is not a separate level: it selects the model default, which the API reference states is none, and returns no reasoning tokens (https://console.groq.com/docs/reasoning, read 2026-11-29), so the row lists none, low, medium and high and defaults to none. Groq prints the context window as 131,042 in both its models table and the model card, where every other Groq model reads 131,072; the documented figure is carried here as the safe lower bound. Groq publishes no knowledge cutoff. Verified against console.groq.com/docs/model/qwen/qwen3.8-27b, retrieved 2026-09-04.",
       "reasoning": {
         "capable": true,
         "control": "effort",
-        "supportedEfforts": ["none", "default", "low", "medium", "high"],
-        "defaultEffort": "default",
+        "supportedEfforts": ["none", "low", "medium", "high"],
+        "defaultEffort": "none",
         "canDisableThinking": true,
         "request": {
           "api": "chat",

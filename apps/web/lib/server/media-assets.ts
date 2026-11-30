@@ -111,6 +111,7 @@ async function insertMediaAssetRow(
       kind: p.kind,
       provider: p.provider ?? 'unknown',
       surface: p.sourceSurface ?? null,
+      sessionId: p.conversationId ?? null,
     });
   }
   return id;
@@ -462,6 +463,8 @@ export interface MediaAssetForServing {
   metadata: Record<string, unknown>;
   deletedAt: string | null;
   createdAt?: string | null;
+  /** The chat the file belongs to; null for one made outside a chat. */
+  conversationId: string | null;
 }
 
 export async function getMediaAssetById(
@@ -470,7 +473,7 @@ export async function getMediaAssetById(
 ): Promise<MediaAssetForServing | null> {
   const rows = await db.query<Record<string, unknown>>(
     `select id, user_id, organization_id, kind, mime_type, byte_size, storage_url, storage_pathname,
-            metadata, deleted_at
+            metadata, deleted_at, conversation_id
        from public.media_assets
       where id = $1
       limit 1`,
@@ -488,6 +491,7 @@ export async function getMediaAssetById(
     storageUrl: String(row['storage_url']),
     storagePathname: (row['storage_pathname'] as string | null) ?? null,
     metadata: (row['metadata'] as Record<string, unknown> | null) ?? {},
+    conversationId: (row['conversation_id'] as string | null) ?? null,
     deletedAt:
       row['deleted_at'] == null ? null : new Date(row['deleted_at'] as string).toISOString(),
   };
@@ -505,7 +509,7 @@ export async function getActiveWorkspaceMediaAssetById(
       : options.organizationId;
   const rows = await db.query<Record<string, unknown>>(
     `select id, user_id, organization_id, kind, mime_type, byte_size, storage_url, storage_pathname,
-            metadata, deleted_at, created_at
+            metadata, deleted_at, conversation_id, created_at
        from public.media_assets
       where id = $1
         and user_id = $2
@@ -532,6 +536,7 @@ export async function getActiveWorkspaceMediaAssetById(
     storageUrl: String(row['storage_url']),
     storagePathname: (row['storage_pathname'] as string | null) ?? null,
     metadata: (row['metadata'] as Record<string, unknown> | null) ?? {},
+    conversationId: (row['conversation_id'] as string | null) ?? null,
     deletedAt: null,
     createdAt:
       row['created_at'] == null ? null : new Date(row['created_at'] as string).toISOString(),
@@ -578,7 +583,7 @@ export async function getMediaAssetByContentHash(
 ): Promise<MediaAssetForServing | null> {
   const rows = await db.query<Record<string, unknown>>(
     `select id, user_id, organization_id, kind, mime_type, byte_size, storage_url, storage_pathname,
-            metadata, deleted_at
+            metadata, deleted_at, conversation_id
        from public.media_assets
       where user_id = $1
         and organization_id is not distinct from $3::uuid
@@ -607,6 +612,7 @@ export async function getMediaAssetByContentHash(
     storageUrl: String(row['storage_url']),
     storagePathname: (row['storage_pathname'] as string | null) ?? null,
     metadata: (row['metadata'] as Record<string, unknown> | null) ?? {},
+    conversationId: (row['conversation_id'] as string | null) ?? null,
     deletedAt: null,
   };
 }
@@ -620,7 +626,7 @@ export async function getMediaAssetByStoragePathname(
 ): Promise<MediaAssetForServing | null> {
   const rows = await db.query<Record<string, unknown>>(
     `select id, user_id, organization_id, kind, mime_type, byte_size, storage_url, storage_pathname,
-            metadata, deleted_at
+            metadata, deleted_at, conversation_id
        from public.media_assets
       where user_id = $1
         and organization_id is not distinct from $3::uuid
@@ -642,6 +648,7 @@ export async function getMediaAssetByStoragePathname(
     storageUrl: String(row['storage_url']),
     storagePathname: (row['storage_pathname'] as string | null) ?? null,
     metadata: (row['metadata'] as Record<string, unknown> | null) ?? {},
+    conversationId: (row['conversation_id'] as string | null) ?? null,
     deletedAt: null,
   };
 }

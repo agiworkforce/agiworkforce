@@ -197,6 +197,8 @@ async function generateCompactionSummary(params: {
     temperature: 0,
     stream: false,
   });
+  // A summary is written once; caching its prompt would only add the write rate.
+  chatRequest.promptCache = { reuse: 'single_use' };
   const wireMode = resolveWireMode(dispatchProvider);
 
   const idempotencyKey = `context-compaction:${params.conversationId}:${params.coverageDigest.slice(0, 40)}`;
@@ -222,6 +224,7 @@ async function generateCompactionSummary(params: {
     estimatedPromptTokens: estimateTokens(`${systemPrompt}\n${userContent}`, route.modelKey) + 32,
     maxOutputTokens: MAX_COMPACTION_SUMMARY_OUTPUT_TOKENS,
     leaseSeconds: 60,
+    attribution: { workload: 'chat', sessionId: params.conversationId },
   });
 
   let providerCompleted = false;

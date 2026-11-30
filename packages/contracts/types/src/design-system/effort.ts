@@ -1,17 +1,27 @@
 export type Effort = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
-export const EFFORT_LABEL: Readonly<Record<Effort, string>> = Object.freeze({
-  none: 'Direct',
-  minimal: 'Brief',
-  low: 'Quick',
-  medium: 'Balanced',
-  high: 'Deep',
-  xhigh: 'Extended',
-  max: 'Maximum',
-});
+/**
+ * Every effort value a provider's API takes, lowest first. A level is shown by
+ * this value exactly as the model's API spells it, so a person who knows the
+ * API sees the word they know and a newcomer learns it; there is no second
+ * set of friendly names to get out of step with the request.
+ */
+export const EFFORT_VALUES: readonly Effort[] = Object.freeze([
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+]);
+
+export const EFFORT_LABEL: Readonly<Record<Effort, string>> = Object.freeze(
+  Object.fromEntries(EFFORT_VALUES.map((effort) => [effort, effort])) as Record<Effort, string>,
+);
 
 export function isEffort(value: unknown): value is Effort {
-  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(EFFORT_LABEL, value);
+  return typeof value === 'string' && (EFFORT_VALUES as readonly string[]).includes(value);
 }
 
 /**
@@ -45,15 +55,21 @@ export function describeAppliedEffort(requested: unknown, applied: unknown): str
   return `Ran at ${EFFORT_LABEL[applied]}, not ${EFFORT_LABEL[requested]}.`;
 }
 
+/** One plain-language line per level; surfaces with i18n translate it by key. */
 export const EFFORT_DESCRIPTION: Readonly<Record<Effort, string>> = Object.freeze({
-  none: 'No extra reasoning for straightforward replies.',
-  minimal: 'Minimal extra reasoning for simple tasks.',
-  low: 'A short reasoning pass with less waiting.',
-  medium: 'A balance of reasoning depth and response time.',
-  high: 'More reasoning for complex tasks; may take longer.',
-  xhigh: 'Additional reasoning for difficult tasks; may take longer.',
-  max: 'The highest available reasoning setting; expect the longest wait.',
+  none: 'No extra reasoning; fastest replies.',
+  minimal: 'Very little reasoning; fast replies.',
+  low: 'Some reasoning; quick replies.',
+  medium: 'Reasoning and speed in balance.',
+  high: 'More reasoning; slower, uses more credits.',
+  xhigh: 'Much more reasoning; slower, more credits.',
+  max: 'The most reasoning; slowest, most credits.',
 });
+
+/** The i18n key under `chat` for a level's description. */
+export function effortDescriptionKey(effort: Effort): string {
+  return `effort.description.${effort}`;
+}
 
 export const ANTHROPIC_THINKING_BUDGET: Readonly<
   Record<Exclude<Effort, 'none' | 'minimal'>, number>

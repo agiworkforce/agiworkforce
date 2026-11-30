@@ -327,7 +327,7 @@ function buildPublishedCapabilityPreamble(
 ): string | null {
   const { sections } = resolveChatSystemPrompt(input.promptSelection ?? {});
   const now = roundDownToGranularity(input.now ?? new Date(), TIME_CONTEXT_GRANULARITY_MS);
-  const { body, time } = assembleChatSystemPrompt(
+  const { body, guidance, time } = assembleChatSystemPrompt(
     sections,
     {
       toolNames: extractToolNames(input.tools),
@@ -368,7 +368,9 @@ function buildPublishedCapabilityPreamble(
       localInstant: formatLocalInstant(now, input.timeZone),
     },
   );
-  return `${body}${SYSTEM_PROMPT_CACHE_BOUNDARY}${time}`;
+  // The guidance follows the wording, so it travels with the time as turn
+  // context after the conversation, where no later turn repeats it.
+  return `${body}${SYSTEM_PROMPT_CACHE_BOUNDARY}${guidance ? `${guidance}\n\n` : ''}${time}`;
 }
 
 export function retargetServingModel<T extends { role: string; content: unknown }>(

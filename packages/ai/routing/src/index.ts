@@ -63,6 +63,7 @@ export {
   canaryBucket,
   canaryRoutingEnabled,
   developerJurisdictionAllowed,
+  explainRouteAdmission,
   listProfileModelOrder,
   modelDeveloperJurisdiction,
   modelsPastDeprecationDate,
@@ -269,6 +270,7 @@ export type {
   RoutingTrustMode,
   SelectedAutoRoute,
   ShadowMirror,
+  SwitchedOffSubjects,
   UnavailableAutoRoute,
 } from './auto';
 export {

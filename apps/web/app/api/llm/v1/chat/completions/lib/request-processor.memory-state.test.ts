@@ -109,10 +109,13 @@ async function servedSystemPrompt(idempotencyKey: string): Promise<string> {
   );
   expect(result.ok).toBe(true);
   if (!result.ok) return '';
-  return result.llmRequest.messages
-    .filter((message) => message.role === 'system')
-    .map((message) => (typeof message.content === 'string' ? message.content : ''))
-    .join('\n');
+  // A section the wording asks for travels as turn context, after the history.
+  return [
+    ...result.llmRequest.messages
+      .filter((message) => message.role === 'system')
+      .map((message) => (typeof message.content === 'string' ? message.content : '')),
+    result.llmRequest.turnContext?.text ?? '',
+  ].join('\n');
 }
 
 describe('the memory line the served chat prompt carries (PC-F03)', () => {

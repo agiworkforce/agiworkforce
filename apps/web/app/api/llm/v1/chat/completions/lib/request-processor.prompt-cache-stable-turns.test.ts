@@ -259,7 +259,9 @@ function blocksOf(content: unknown): Array<Record<string, unknown>> {
 /**
  * Everything one family caches ahead of the conversation: the tool list and
  * the system text up to the cache boundary. For Claude that is the system
- * block carrying the system breakpoint; for GPT, the `instructions`.
+ * block carrying the system breakpoint; for GPT, the request-level reasoning
+ * and `instructions` (both render ahead of the input) and the opening
+ * developer message, which carries the system breakpoint.
  */
 function cachedHead(family: string, processed: ProcessedRequest): string {
   if (family === 'Claude') {
@@ -268,25 +270,29 @@ function cachedHead(family: string, processed: ProcessedRequest): string {
     return JSON.stringify({ tools: payload.tools, system: withoutMarkers(stable) });
   }
   const payload = openAIPayload(processed);
-  return JSON.stringify({ tools: payload.tools, instructions: payload.instructions });
+  const opening = inputItems(processed)[0] as { role?: string } | undefined;
+  expect(opening?.role).toBe('developer');
+  expect(JSON.stringify(opening)).toContain('prompt_cache_breakpoint');
+  return JSON.stringify({
+    tools: payload.tools,
+    reasoning: payload.reasoning,
+    instructions: payload.instructions,
+    system: withoutMarkers(opening),
+  });
 }
 
-/** GPT input up to and including the part that carries the explicit breakpoint. */
+/**
+ * GPT input up to the end of the latest user message, where the implicit
+ * breakpoint writes the turn; the turn context and the turn's own system text
+ * follow it as developer messages.
+ */
 function openAIInputBeforeBreakpoint(processed: ProcessedRequest): string {
   const items = inputItems(processed);
-  const kept: unknown[] = [];
-  for (const item of items) {
-    const content = (item as { content?: unknown }).content;
-    const parts = Array.isArray(content) ? (content as Array<Record<string, unknown>>) : [];
-    const markedAt = parts.findIndex((part) => part['prompt_cache_breakpoint'] !== undefined);
-    if (markedAt === -1) {
-      kept.push(item);
-      continue;
-    }
-    kept.push({ ...(item as object), content: parts.slice(0, markedAt + 1) });
-    break;
-  }
-  return withoutMarkers(kept);
+  const latestUser = items.findLastIndex((item) => (item as { role?: string }).role === 'user');
+  expect(latestUser).toBeGreaterThan(0);
+  expect(JSON.stringify(items.slice(latestUser + 1))).toContain('<turn_context>');
+  expect(JSON.stringify(items[latestUser])).not.toContain('<turn_context>');
+  return withoutMarkers(items.slice(0, latestUser + 1));
 }
 
 const WEATHER = 'Will it rain in Lisbon tomorrow?';
@@ -413,7 +419,9 @@ describe('a per-turn memory hit', () => {
     const conversationOnly = (items: readonly unknown[]): string =>
       withoutMarkers(items.filter((item: unknown) => role(item) !== 'developer'));
     expect(after.instructions).toBe(before.instructions);
-    expect(after.instructions).not.toContain(MEMORY);
+    expect(withoutMarkers(afterItems[0])).toBe(withoutMarkers(beforeItems[0]));
+    expect(role(afterItems[0])).toBe('developer');
+    expect(JSON.stringify(afterItems[0])).not.toContain(MEMORY);
     expect(afterItems.length).toBeGreaterThan(0);
     expect(conversationOnly(afterItems)).toBe(conversationOnly(beforeItems));
 

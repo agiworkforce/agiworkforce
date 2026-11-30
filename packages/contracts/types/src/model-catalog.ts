@@ -783,6 +783,11 @@ export interface ModelMetadata {
     readDiscount: number;
     minCacheLifeMin: number;
     explicitBreakpoints: boolean;
+    /**
+     * The provider changes reasoning effort mid-conversation with an input item
+     * (OpenAI `configuration_update`) that leaves the cached prefix intact.
+     */
+    effortUpdates?: boolean;
   };
 }
 
@@ -2743,6 +2748,28 @@ export function videoGenerationCostMicrousd(input: {
 export function getModelReasoning(modelId: string | null | undefined): ModelReasoning {
   const meta = getModelMetadataById(modelId);
   return meta?.reasoning ?? { capable: false, control: 'none' };
+}
+
+/**
+ * Where an effort sits among the efforts above a model's default, for a model
+ * that always reasons: `step` of `steps`, the top effort being the last step.
+ * Null for a model that can stop reasoning, and for an effort at or below the
+ * default, so a caller that waits longer for deeper thinking asks the model's
+ * own effort ladder instead of keeping a table of effort names.
+ */
+export function getLongReasoningEffortStep(
+  modelId: string | null | undefined,
+  effort: string | null | undefined,
+): { step: number; steps: number } | null {
+  const reasoning = getModelReasoning(modelId);
+  if (!reasoning.capable || reasoning.canDisableThinking !== false) return null;
+  const supported = reasoning.supportedEfforts ?? [];
+  const engaged = effort ?? reasoning.defaultEffort;
+  const defaultIndex = reasoning.defaultEffort ? supported.indexOf(reasoning.defaultEffort) : -1;
+  if (!engaged || !isEffort(engaged) || defaultIndex < 0) return null;
+  const above = supported.slice(defaultIndex + 1);
+  const index = above.indexOf(engaged);
+  return index < 0 ? null : { step: index + 1, steps: above.length };
 }
 
 export function getModelEffortOptions(modelId: string | null | undefined): readonly Effort[] {

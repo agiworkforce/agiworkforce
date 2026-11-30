@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { modelRegistry } from '@agiworkforce/model-registry';
-import { resolveAutoRoute } from '../auto';
+import { explainRouteAdmission, resolveAutoRoute } from '../auto';
 
 const MANAGED_CLOUD_TRUST_MODE = 'managed_cloud';
 const ZERO_RETENTION = 'zero_retention';
@@ -21,7 +21,9 @@ function isEligibleManagedRoute(route: RegistryRoute | undefined): route is Regi
   );
 }
 
+/** Mirrors admission: only a conditional route is made zero-retention by the per-request flag. */
 function honoursRequirementPerRequest(route: RegistryRoute): boolean {
+  if (route.dataRetention !== CONDITIONAL) return false;
   const harnesses = modelRegistry.harnesses as Record<
     string,
     { features: Record<string, { implementation: string } | undefined> } | undefined
@@ -38,6 +40,20 @@ function findEligibleRoute(predicate: (route: RegistryRoute) => boolean): Regist
   );
   if (!route) throw new Error('no compiled route matches the case under test');
   return route;
+}
+
+/** The route passes every other managed rule, so only the retention requirement is under test. */
+function admittedWithoutTheRequirement(route: RegistryRoute): boolean {
+  const routeId = Object.entries(modelRegistry.routes).find(([, entry]) => entry === route)?.[0];
+  return (
+    routeId !== undefined &&
+    explainRouteAdmission(routeId, {
+      selection: route.modelKey,
+      taskType: 'coding',
+      subscriptionTier: 'max',
+      trustMode: MANAGED_CLOUD_TRUST_MODE,
+    }).length === 0
+  );
 }
 
 function routesForModel(modelKey: string): RegistryRoute[] {
@@ -62,18 +78,29 @@ function findModelWithOnlyProviderDefaultRoutes(): { modelKey: string; provider:
 }
 
 describe('zero data retention routing policy', () => {
-  it('takes every route retention class straight from the provider governance record', () => {
+  it('takes every route retention class from the provider governance record, narrowed only by an endpoint pin', () => {
     const governance = modelRegistry.governance as Record<string, { dataRetentionClass: string }>;
     for (const [routeId, route] of Object.entries(modelRegistry.routes)) {
       expect(governance[route.provider], `${routeId} has no governance record`).toBeDefined();
-      expect(route.dataRetention).toBe(governance[route.provider]?.dataRetentionClass);
+      const transportClass = governance[route.provider]?.dataRetentionClass;
+      if (route.dataRetention === transportClass) continue;
+      // A pinned gateway route reaches only its named operators, so it may state
+      // their stricter-to-admit class; it may never claim a looser one.
+      expect(['provider_default', 'unknown'], routeId).toContain(route.dataRetention);
+      expect(
+        (route as { upstreamPin?: { endpoints?: readonly string[] } }).upstreamPin?.endpoints
+          ?.length,
+        `${routeId} narrows retention without an endpoint pin`,
+      ).toBeGreaterThan(0);
     }
   });
 
   it('admits a conditional route when its harness declares it honours the requirement per request', () => {
     const route = findEligibleRoute(
       (candidate) =>
-        candidate.dataRetention === CONDITIONAL && honoursRequirementPerRequest(candidate),
+        candidate.dataRetention === CONDITIONAL &&
+        honoursRequirementPerRequest(candidate) &&
+        admittedWithoutTheRequirement(candidate),
     );
 
     const result = resolveAutoRoute({

@@ -271,7 +271,7 @@ export function GeneralSection() {
               type="button"
               onClick={handleSave}
               disabled={!profileReady || displayName.trim().length === 0 || saving}
-              className="rounded-full bg-[var(--chat-accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--chat-accent-on-primary)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50 hover:opacity-90"
+              className="rounded-full bg-[var(--action-primary)] px-4 py-2 text-sm font-semibold text-[var(--action-primary-foreground)] transition-opacity disabled:cursor-not-allowed disabled:opacity-50 hover:opacity-90"
             >
               {saving ? 'Saving...' : 'Save profile'}
             </button>

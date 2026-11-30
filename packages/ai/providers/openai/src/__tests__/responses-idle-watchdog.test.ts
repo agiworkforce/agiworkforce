@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_STREAM_IDLE_TIMEOUT_MS } from '@agiworkforce/provider-runtime';
-import { getProviderDefaultModel, type ChatRequest, type StreamChunk } from '@agiworkforce/types';
+import {
+  DEFAULT_STREAM_IDLE_TIMEOUT_MS,
+  LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
+} from '@agiworkforce/provider-runtime';
+import {
+  getLongReasoningEffortStep,
+  getProviderDefaultModel,
+  listCanonicalModels,
+  type ChatRequest,
+  type StreamChunk,
+} from '@agiworkforce/types';
 
 import { createOpenAIAdapter } from '../index';
 
@@ -119,7 +128,10 @@ describe('OpenAI Responses idle watchdog', () => {
   it('still ends a stream that truly goes quiet', async () => {
     const provider = scriptedBody();
     const collected = collect(
-      adapterOver(provider.body).stream(request(), new AbortController().signal),
+      adapterOver(provider.body).stream(
+        { ...request(), effort: 'low' },
+        new AbortController().signal,
+      ),
     );
     provider.send({
       type: 'response.created',
@@ -138,5 +150,94 @@ describe('OpenAI Responses idle watchdog', () => {
       }),
     );
     expect(chunks.at(-1)).toEqual({ type: 'stop', reason: 'error' });
+  });
+});
+
+describe('OpenAI Responses idle watchdog for a long silent think', () => {
+  const SILENT_THINK_MS = 150_000;
+  const longThinker = listCanonicalModels().find(
+    (model) => model.provider === 'openai' && getLongReasoningEffortStep(model.id, 'max') !== null,
+  );
+  if (!longThinker) throw new Error('the catalogue has no OpenAI model that thinks long at max');
+
+  function longRequest(): ChatRequest {
+    return { ...request(), model: longThinker!.id, effort: 'max' };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('hands the stream on as soon as the response is created, and does not cut a 150 s silent think', async () => {
+    expect(SILENT_THINK_MS).toBeGreaterThan(DEFAULT_STREAM_IDLE_TIMEOUT_MS);
+    expect(SILENT_THINK_MS).toBeLessThan(LONG_REASONING_STREAM_IDLE_TIMEOUT_MS);
+    const provider = scriptedBody();
+    const seen: StreamChunk[] = [];
+    const collected = (async () => {
+      for await (const chunk of adapterOver(provider.body).stream(
+        longRequest(),
+        new AbortController().signal,
+      )) {
+        seen.push(chunk);
+      }
+    })();
+    provider.send({
+      type: 'response.created',
+      sequence_number: 0,
+      response: { id: 'resp_long', status: 'in_progress', model: longThinker!.id, output: [] },
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(seen[0]).toMatchObject({ type: 'response-meta', id: 'resp_long' });
+
+    await vi.advanceTimersByTimeAsync(SILENT_THINK_MS);
+    provider.send({
+      type: 'response.output_text.delta',
+      output_index: 0,
+      content_index: 0,
+      item_id: 'msg_1',
+      sequence_number: 5,
+      delta: 'Answer.',
+    });
+    provider.send({
+      type: 'response.completed',
+      sequence_number: 6,
+      response: { id: 'resp_long', status: 'completed', output: [] },
+    });
+    provider.end();
+    await vi.advanceTimersByTimeAsync(0);
+    await collected;
+
+    expect(seen.filter((chunk) => chunk.type === 'error')).toEqual([]);
+    expect(seen).toContainEqual({ type: 'text-delta', delta: 'Answer.' });
+  });
+
+  it('still ends a long-think stream that stays quiet past its longer allowance', async () => {
+    const provider = scriptedBody();
+    const collected = (async () => {
+      const chunks: StreamChunk[] = [];
+      for await (const chunk of adapterOver(provider.body).stream(
+        longRequest(),
+        new AbortController().signal,
+      )) {
+        chunks.push(chunk);
+      }
+      return chunks;
+    })();
+    provider.send({
+      type: 'response.created',
+      sequence_number: 0,
+      response: { id: 'resp_dead', status: 'in_progress', model: longThinker!.id, output: [] },
+    });
+    await vi.advanceTimersByTimeAsync(LONG_REASONING_STREAM_IDLE_TIMEOUT_MS + 1_000);
+
+    expect(await collected).toContainEqual(
+      expect.objectContaining({
+        type: 'error',
+        message: expect.stringContaining(`${LONG_REASONING_STREAM_IDLE_TIMEOUT_MS}ms`),
+      }),
+    );
   });
 });

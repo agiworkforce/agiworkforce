@@ -30,14 +30,16 @@ function readAttempts(raw: string | null): RecoveryAttempt[] {
 
 type Claim = { kind: 'claimed' } | { kind: 'wait'; ms: number } | { kind: 'exhausted' };
 
-function claimRecoveryAttempt(path: string, now: number): Claim {
+// A session that just proved itself valid has nothing to wait for, so the short
+// window is skipped; the budget still stops a route that keeps bouncing it.
+function claimRecoveryAttempt(path: string, now: number, skipWindow: boolean): Claim {
   try {
     const recent = readAttempts(window.sessionStorage.getItem(SESSION_RECOVERY_STORAGE_KEY)).filter(
       (attempt) => now - attempt.at < SESSION_RECOVERY_BUDGET_WINDOW_MS,
     );
     if (recent.length >= SESSION_RECOVERY_BUDGET) return { kind: 'exhausted' };
     const latest = recent.reduce((at, attempt) => Math.max(at, attempt.at), 0);
-    if (recent.length > 0 && now - latest < SESSION_RECOVERY_WINDOW_MS) {
+    if (!skipWindow && recent.length > 0 && now - latest < SESSION_RECOVERY_WINDOW_MS) {
       return { kind: 'wait', ms: SESSION_RECOVERY_WINDOW_MS - (now - latest) };
     }
     window.sessionStorage.setItem(
@@ -54,14 +56,18 @@ interface ClerkSessionHandle {
   session?: { getToken: (options?: { skipCache?: boolean }) => Promise<string | null> } | null;
 }
 
-async function sessionIsGone(): Promise<boolean> {
+type SessionStatus = 'valid' | 'gone' | 'unknown';
+
+// 'valid' needs the identity client loaded, a signed-in session and a refresh
+// that returned a token; no client, or a refresh that threw, proves nothing.
+async function readSessionStatus(): Promise<SessionStatus> {
   const clerk = (window as unknown as { Clerk?: ClerkSessionHandle }).Clerk;
-  if (!clerk) return false;
+  if (!clerk) return 'unknown';
   try {
-    if (!clerk.session) return true;
-    return (await clerk.session.getToken({ skipCache: true })) === null;
+    if (!clerk.session) return 'gone';
+    return (await clerk.session.getToken({ skipCache: true })) === null ? 'gone' : 'valid';
   } catch {
-    return false;
+    return 'unknown';
   }
 }
 
@@ -86,12 +92,14 @@ export function SessionRecovery({ returnPath }: { returnPath: string | null }) {
 
     const attempt = async (): Promise<void> => {
       if (cancelled) return;
-      if (await sessionIsGone()) {
+      const status = await readSessionStatus();
+      if (status === 'gone') {
         if (!cancelled) setExpired(true);
         return;
       }
+      // A cancelled run, such as the first of a double effect, claims nothing.
       if (cancelled) return;
-      const claim = claimRecoveryAttempt(returnPath, Date.now());
+      const claim = claimRecoveryAttempt(returnPath, Date.now(), status === 'valid');
       if (claim.kind === 'claimed') window.location.replace(returnPath);
       else if (claim.kind === 'wait') timer = setTimeout(() => void attempt(), claim.ms);
       else setExpired(true);

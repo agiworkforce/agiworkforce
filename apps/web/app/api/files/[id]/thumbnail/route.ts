@@ -88,6 +88,7 @@ async function handleGetThumbnail(
     surface: resolveProductAnalyticsSurface(request),
     provider: 'object_storage',
     downloadAllowanceExempt: true,
+    sessionId: asset.conversationId,
   });
 
   const claim = asset.metadata['aiAct'];

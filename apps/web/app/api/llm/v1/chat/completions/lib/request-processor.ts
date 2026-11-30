@@ -261,11 +261,7 @@ import {
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
-import { selectCheapestRequestFallback } from '@/lib/services/request-cost-fallback';
-import {
-  listAvailableManagedProviderIds,
-  resolveProviderFromModel,
-} from '@/lib/services/provider-adapter-service';
+import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { readModelPolicy } from '@/lib/services/model-policy-service';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import { modelPolicyRefusalInit } from '@/lib/services/model-policy-gate';
@@ -292,9 +288,9 @@ import {
   ANTHROPIC_THINKING_BUDGET,
   CLOUD_WORK_MODE_REQUESTS,
   type CloudWorkMode,
-  getEconomyFallbackModels,
   getModelMetadataById,
   getModelRegistryFacts,
+  listManagedRoutesForModel,
   getModelReasoning,
   clampEffortToEntitlement,
   clampReasoningEffort,
@@ -305,7 +301,6 @@ import {
   type ModelMetadata,
   getSlotForModel,
   isFlagshipModel,
-  normalizeModelId,
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
   isFreeBillingPlanTier,
@@ -435,6 +430,10 @@ import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { compactContextWindow } from './context-compaction';
 import { citationsSentAfterFit } from './reference-citations';
 import { buildInterimRoutePlanId } from '@/lib/cpst-telemetry';
+import {
+  dispatchProviderForRoute,
+  dispatchProviderForSelectedRoute,
+} from '@/lib/services/aggregator-routing';
 import type { AuthGateSuccess } from './auth-gate';
 import { resolveAuthenticatedSurface } from './request-surface';
 import { resolveChatWorkload } from '@/lib/billing/usage-attribution';
@@ -650,6 +649,11 @@ import { moderateManagedPrompt } from '@/lib/moderation';
 import { timePhase } from '@/lib/observability/phase-timer';
 import { assertCapabilityAvailable, readKillSwitchGate } from '@/lib/feature-flags/capability-gate';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
+import {
+  KILL_SWITCHES_UNVERIFIABLE,
+  readInferenceKillSwitches,
+  type InferenceSwitchedOff,
+} from '@/lib/feature-flags/inference-kill-switches';
 import {
   FAST_MODE_CAPABILITY,
   WORK_CAPABILITY,
@@ -2104,23 +2108,29 @@ export type ProcessedRequest = {
   movedReason?: string;
   fallbackModels?: string[];
   fallbackRoutes?: readonly FailoverRoute[];
+  /**
+   * The provider route the person pinned for this conversation. Failover never
+   * leaves it: when it cannot serve, that failure is the turn's answer.
+   */
+  pinnedRouteId?: string;
+  /** The route admission chose for the first attempt, which a same-route retry repeats. */
+  admittedRouteId?: string;
   servingHarnessId?: string;
   /**
    * The workspace model policy snapshot this request was admitted against,
    * read ONCE by the processor and carried on the request so every later hop
-   * answers to the same row.
-   *
-   * `managed-failover.ts`'s OpenRouter route-retry is not drawn from
-   * `fallbackModels`, so the policy filtering applied to that plan does not
-   * govern it; it needs the snapshot itself, which `route.ts` passes to
-   * `createFailoverPlan` from here.
-   *
-   * `null` means UNGOVERNED, matching the evaluator's contract: personal
-   * scope or no policy row.
+   * answers to the same row. `null` means UNGOVERNED, matching the evaluator's
+   * contract: personal scope or no policy row.
    */
   modelPolicy?: ModelAccessPolicy | null;
   zeroDataRetentionOnly?: boolean;
   noTrainingOnly?: boolean;
+  /**
+   * What an operator had switched off for this turn's subject when it was
+   * admitted. Every failover hop is judged against it and against the global
+   * switches the instance holds at that hop.
+   */
+  switchedOff?: InferenceSwitchedOff;
   /** Every per-account routing rule this turn read, for the calls that follow it. */
   routingPolicy?: ManagedCloudPolicySnapshot;
   /** Eligibility and subject facts for any semantic decision this turn schedules. */
@@ -3368,16 +3378,25 @@ function candidateRouteIdsForSelection(selection: string): readonly string[] {
 type WorkspaceModelPolicyRead =
   { readable: true; policy: ModelAccessPolicy | null } | { readable: false };
 
+/**
+ * The model policy that binds this turn: the active workspace's, or in personal
+ * scope the policy of the organization whose seat pays for it. A member whose
+ * usage an organization funds cannot step outside its model and provider rules
+ * by selecting personal scope (policy verification W5). A member on their own
+ * paid plan has no seat source and stays ungoverned in personal scope.
+ */
 async function readWorkspaceModelPolicy(
   scoped: { db: Parameters<typeof readModelPolicy>[0]; organizationId: string | null },
   requestId: string,
+  fundingOrganizationId: string | null,
 ): Promise<WorkspaceModelPolicyRead> {
-  if (!scoped.organizationId) return { readable: true, policy: null };
+  const organizationId = scoped.organizationId ?? fundingOrganizationId;
+  if (!organizationId) return { readable: true, policy: null };
   try {
-    return { readable: true, policy: await readModelPolicy(scoped.db, scoped.organizationId) };
+    return { readable: true, policy: await readModelPolicy(scoped.db, organizationId) };
   } catch (error) {
     logger.error(
-      { error, requestId, organizationId: scoped.organizationId },
+      { error, requestId, organizationId },
       '[model-policy] policy read failed; request refused',
     );
     return { readable: false };
@@ -3436,9 +3455,11 @@ const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
  * that never learned the flag would otherwise pay full input price for every
  * repeated prefix. A developer API key still opts in, since a cache write is
  * billed above the plain input price. The privacy class decides last. A
- * Temporary Chat promises nothing outlives the turn and a zero-retention
- * workspace promises the provider keeps nothing, so neither may leave a cached
- * prefix behind however the caller set the flag. The scope travels with the
+ * zero-retention workspace promises the provider keeps nothing, so it leaves
+ * no cache_control prefix however the caller set the flag; an adapter whose
+ * provider documents its cache as eligible under zero retention decides that
+ * itself through the plan. A Temporary Chat binds only our own history and
+ * caches like any other chat. The scope travels with the
  * turn so every adapter derives one key for it rather than one each.
  */
 export function resolveTurnPromptCache(input: {
@@ -3455,7 +3476,7 @@ export function resolveTurnPromptCache(input: {
   });
   const requested = input.requested ?? input.surface !== 'api';
   return {
-    usePromptCache: requested && privacyClass === 'standard',
+    usePromptCache: requested && privacyClass !== 'zero_retention',
     promptCacheScope: {
       organizationId: input.organizationId,
       userId: input.userId,
@@ -3583,14 +3604,11 @@ function checkModelTierAccess(model: string, subscriptionTier: string): boolean 
 /**
  * Names both provider identities of a model for the policy evaluator.
  *
- * `resolveProviderFromModel` answers a DISPATCH question, which adapter will
- * carry this request, and for the aggregator-routed vendors (MiniMax, Qwen,
- * Zhipu; see lib/services/aggregator-routing.ts) it collapses the vendor away
- * and returns `"openrouter"` the moment `OPENROUTER_API_KEY` is set. A policy
- * written about VENDORS cannot be answered with that alone: neither
- * `blockedProviders: ['minimax']` nor `allowedProviders: ['minimax']` would
- * match it. The two strings name different things, so normalization cannot
- * reconcile them.
+ * The VENDOR is who built the model; the TRANSPORT is who carries the request,
+ * which for a gateway route (OpenRouter, the Vercel gateway) is not the vendor.
+ * A policy written about vendors cannot be answered with the transport alone,
+ * and a block on a gateway cannot be answered with the vendor alone. The two
+ * strings name different things, so normalization cannot reconcile them.
  *
  * So the ask carries both, sourced from the two places that actually know:
  * the VENDOR from the canonical catalog (`getModelMetadataById(...).provider`,
@@ -3609,14 +3627,8 @@ function resolveProviderIdentities(
   vendor: string | null;
   transport: string | null;
 } {
-  let transport: string | null;
-  try {
-    transport = resolveProviderFromModel(model, routeId, {
-      trustMode: MANAGED_CLOUD_TRUST_MODE,
-    });
-  } catch {
-    transport = null;
-  }
+  const transportRouteId = routeId ?? listManagedRoutesForModel(model)[0]?.routeId;
+  const transport = transportRouteId ? (dispatchProviderForRoute(transportRouteId) ?? null) : null;
   const vendor = getModelMetadataById(model)?.provider ?? null;
   return { vendor: vendor ?? transport, transport };
 }
@@ -3640,6 +3652,47 @@ function evaluateCandidateModelAccess(
   return evaluateModelAccess(policy, modelAccessAskFor(model));
 }
 
+/**
+ * Whether the workspace policy is what left a named model with no route, and
+ * the decision that says so. Judged on the route the turn would otherwise have
+ * taken, so a block on the transport that carries the model is named as such
+ * rather than reported as a model with no route.
+ */
+function workspacePolicyRefusalFor(
+  request: AutoRoutingRequest,
+  policy: ModelAccessPolicy | null,
+  model: string,
+): ModelAccessDecision | null {
+  if (!policy) return null;
+  const ungoverned = resolveAutoRoute({ ...request, organizationPolicy: null });
+  if (ungoverned.status !== 'selected') return evaluateCandidateModelAccess(policy, model);
+  return evaluateModelAccess(policy, {
+    provider: getModelMetadataById(ungoverned.modelKey)?.provider ?? null,
+    transportProvider: ungoverned.provider,
+    modelId: ungoverned.modelKey,
+  });
+}
+
+function modelRouteUnavailableResponse(
+  providerPinned: boolean,
+  requestedModel: string,
+): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: providerPinned
+          ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
+          : isAutoModeModelId(requestedModel)
+            ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
+            : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
+}
+
 function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse {
   return NextResponse.json(
     {
@@ -3653,35 +3706,58 @@ function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse 
   );
 }
 
-function findCheaperFallbackModel(
-  currentModel: string,
-  currentProvider: string,
-  promptTokensFor: (model: string) => number,
-  maxTokens: number,
-  isPolicyAllowed: (model: string) => boolean,
-): { model: string; provider: string } | null {
-  const currentCost = LLMCostCalculator.estimateCost(
-    currentProvider,
-    currentModel,
-    promptTokensFor(currentModel),
-    maxTokens,
-  );
+const ECONOMY_AUTO_ALIAS = Object.entries(modelRegistry.policies.auto.aliases).find(
+  ([, alias]) => alias.profile === 'economy',
+)?.[0];
 
-  const canonicalCurrentModel = normalizeModelId(currentModel) ?? currentModel.toLowerCase();
-  return selectCheapestRequestFallback({
-    currentModelIds: new Set([canonicalCurrentModel, currentModel.toLowerCase()]),
-    currentRequestCostCents: currentCost,
-    // Filtered BEFORE ranking, so a forbidden cheapest candidate yields the
-    // next allowed one rather than removing the downgrade altogether.
-    candidates: getEconomyFallbackModels().filter((candidate) => isPolicyAllowed(candidate.model)),
-    estimateRequestCostCents: (fallback) =>
-      LLMCostCalculator.estimateCost(
-        fallback.provider,
-        fallback.model,
-        promptTokensFor(fallback.model),
-        maxTokens,
-      ),
+/**
+ * The Auto credit downgrade: the cheapest route the economy profile ADMITS for
+ * this turn, re-resolved from the turn's own routing request, so the cheaper
+ * turn clears every rule the turn was admitted under (workspace policy on
+ * developer and transport, ZDR, legal exclusion, region, qualification, cost
+ * guard, training, kill switches) instead of a list price on a default route.
+ * Only a different model that costs this request less than `currentCostMicrousd`
+ * qualifies; its plan is the economy decision's remaining routes.
+ */
+function cheaperEconomyRoute(
+  request: AutoRoutingRequest,
+  currentModel: string,
+  currentCostMicrousd: number,
+  costMicrousdOf: (route: SelectedAutoRoute) => number,
+): SelectedAutoRoute | null {
+  if (!ECONOMY_AUTO_ALIAS) return null;
+  const decision = resolveAutoRoute({
+    ...request,
+    selection: ECONOMY_AUTO_ALIAS,
+    currentModelKey: null,
+    previousTaskType: null,
+    preferredRouteId: null,
+    requiredRouteId: null,
+    preferSlots: undefined,
   });
+  if (decision.status !== 'selected') return null;
+  const candidates: SelectedAutoRoute[] = [
+    decision,
+    ...decision.fallbacks.map((fallback) => ({
+      ...decision,
+      modelKey: fallback.modelKey,
+      provider: fallback.provider,
+      providerModelId: fallback.providerModelId,
+      routeId: fallback.routeId,
+      harnessId: fallback.harnessId,
+    })),
+  ];
+  const chosen = candidates.find(
+    (candidate) =>
+      candidate.modelKey !== currentModel && costMicrousdOf(candidate) < currentCostMicrousd,
+  );
+  if (!chosen) return null;
+  return {
+    ...chosen,
+    fallbacks: decision.fallbacks.filter(
+      (fallback) => fallback.routeId !== chosen.routeId && fallback.modelKey !== currentModel,
+    ),
+  };
 }
 
 function quotaRecoveryFor(
@@ -5476,6 +5552,7 @@ async function processAdmittedRequest(
     userRoutingPreferences,
     rolloutInputs,
     workspaceRegion,
+    killSwitches,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
       resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
@@ -5483,7 +5560,13 @@ async function processAdmittedRequest(
         ? getServedRouteAffinity(chatRequest.conversation_id)
         : Promise.resolve(null),
       scopedDbPromise.then((scoped) => resolveZeroDataRetentionPolicy(scoped.db, userId)),
-      scopedDbPromise.then((scoped) => readWorkspaceModelPolicy(scoped, requestId)),
+      scopedDbPromise.then((scoped) =>
+        readWorkspaceModelPolicy(
+          scoped,
+          requestId,
+          subscription.seat_source?.organizationId ?? null,
+        ),
+      ),
       // Joins the block rather than adding a round trip of its own: it is
       // needed at exactly the same moment as the three beside it.
       scopedDbPromise.then((scoped) => resolveUserRoutingPreferences(scoped.db, userId)),
@@ -5509,11 +5592,27 @@ async function processAdmittedRequest(
       scopedDbPromise.then((scoped) =>
         scoped.organizationId ? readOrganizationRegion(scoped.db, scoped.organizationId) : null,
       ),
+      scopedDbPromise.then((scoped) =>
+        readInferenceKillSwitches(
+          buildFlagSubject(request, {
+            userId,
+            workspaceId: scoped.organizationId,
+            role: null,
+            plan: subscription.plan_tier,
+            surface: chatSurface,
+          }),
+          routeResolutionNowMs,
+        ),
+      ),
     ]),
   );
   if (!workspaceModelPolicyRead.readable) {
     return { ok: false, response: modelPolicyDenialResponse(MODEL_POLICY_UNAVAILABLE) };
   }
+  if (killSwitches.status === 'unverifiable') {
+    return { ok: false, response: modelPolicyDenialResponse(KILL_SWITCHES_UNVERIFIABLE) };
+  }
+  const switchedOff: InferenceSwitchedOff = killSwitches.switchedOff;
   const workspaceModelPolicy = workspaceModelPolicyRead.policy;
   const trainingOptOut = await trainingOptOutPromise;
   const managedProviderIds = listAvailableManagedProviderIds();
@@ -5610,6 +5709,7 @@ async function processAdmittedRequest(
         residencyRegion,
         ownership.selectedRouteId,
         trainingOptOut,
+        switchedOff,
       ),
       routeResolutionNowMs,
     );
@@ -5649,6 +5749,7 @@ async function processAdmittedRequest(
         rolloutInputs,
         residencyRegion,
         trainingOptOut,
+        switchedOff,
       )
     : null;
   const freeLaneNowMs = Date.now();
@@ -5740,7 +5841,7 @@ async function processAdmittedRequest(
   if (routeDecision.status === 'unavailable') {
     const explicitRefusal = isAutoModeModelId(requestedModel)
       ? null
-      : evaluateCandidateModelAccess(workspaceModelPolicy, routeSelection);
+      : workspacePolicyRefusalFor(baseRoutingRequest, workspaceModelPolicy, routeSelection);
     if (explicitRefusal && !explicitRefusal.allowed) {
       logger.info(
         {
@@ -5791,20 +5892,7 @@ async function processAdmittedRequest(
     );
     return {
       ok: false,
-      response: NextResponse.json(
-        {
-          error: {
-            message: ownership.selectedRouteId
-              ? 'Your selected API provider is unavailable for this model. Choose another provider or clear the provider pin, then try again.'
-              : isAutoModeModelId(requestedModel)
-                ? AUTO_ROUTE_UNAVAILABLE_MESSAGE
-                : EXPLICIT_ROUTE_UNAVAILABLE_MESSAGE,
-            type: 'invalid_request_error',
-            code: 'model_route_unavailable',
-          },
-        },
-        { status: 422 },
-      ),
+      response: modelRouteUnavailableResponse(Boolean(ownership.selectedRouteId), requestedModel),
     };
   }
 
@@ -5856,6 +5944,9 @@ async function processAdmittedRequest(
   }
 
   chatRequest.model = routeDecision.modelKey;
+  // The route this turn dispatches on: the admitted decision, or the economy
+  // route the credit downgrade below admits in its place.
+  let servedRoute: SelectedAutoRoute = routeDecision;
 
   // The workspace administrator's model policy, checked AFTER auto-routing has
   // resolved. Checking the requested model instead would let a blocked model be
@@ -5894,21 +5985,6 @@ async function processAdmittedRequest(
   }
 
   const scopedForPolicy = await scopedDbPromise;
-  const fallbackAllowedByPolicy = (candidateModel: string): boolean => {
-    const decision = evaluateCandidateModelAccess(workspaceModelPolicy, candidateModel);
-    if (!decision.allowed) {
-      logger.warn(
-        {
-          requestId,
-          organizationId: scopedForPolicy.organizationId,
-          model: candidateModel,
-          code: decision.code,
-        },
-        'Fallback candidate dropped by workspace model policy',
-      );
-    }
-    return decision.allowed;
-  };
 
   if (requestedModel !== chatRequest.model) {
     logger.info(
@@ -6498,9 +6574,11 @@ async function processAdmittedRequest(
   let usedFallback = false;
   let fallbackReason: string | undefined;
 
-  let provider = resolveProviderFromModel(chatRequest.model, routeDecision.routeId, {
-    trustMode: MANAGED_CLOUD_TRUST_MODE,
-  });
+  // Dispatch is the route admission chose, never a substitute for it. A route
+  // whose provider holds no key here fails at dispatch with
+  // `provider_not_configured`; it is not sent through a gateway nobody
+  // admitted (policy verification W4).
+  let provider = dispatchProviderForSelectedRoute(servedRoute);
 
   // Attribution only. Metering reads the model and the turn, never a slot lookup.
   const resolvedSlot: RoutingSlot | null = getSlotForModel(chatRequest.model);
@@ -6969,54 +7047,50 @@ async function processAdmittedRequest(
           }),
         ),
       });
-      const fallbackModel = ownership.selectedRouteId
+      const economyCostMicrousd = (route: SelectedAutoRoute): number =>
+        LLMCostCalculator.estimateCostMicrousd(
+          dispatchProviderForSelectedRoute(route),
+          route.modelKey,
+          promptTokensFor(route.modelKey),
+          Math.min(maxTokens, turnOutputTokensFor(route.modelKey)),
+        );
+      const fallbackRoute = ownership.selectedRouteId
         ? null
-        : findCheaperFallbackModel(
+        : cheaperEconomyRoute(
+            baseRoutingRequest,
             chatRequest.model,
-            provider,
-            promptTokensFor,
-            maxTokens,
-            (candidate) =>
-              fallbackAllowedByPolicy(candidate) &&
-              (!trainingOptOut || modelKeepsInputsOutOfTraining(candidate)),
+            estimatedCostMicrousd,
+            economyCostMicrousd,
           );
 
-      if (!fallbackModel && workspaceModelPolicy) {
+      if (!fallbackRoute && workspaceModelPolicy && !ownership.selectedRouteId) {
         // Name the control that actually closed the door. A cheaper model that
         // exists and is affordable, and was removed only by the workspace
         // policy, reported as a credit limit sends the member off to buy
         // credits that cannot help them.
-        const forbidden = findCheaperFallbackModel(
+        const forbidden = cheaperEconomyRoute(
+          { ...baseRoutingRequest, organizationPolicy: null },
           chatRequest.model,
-          provider,
-          promptTokensFor,
-          maxTokens,
-          () => true,
+          estimatedCostMicrousd,
+          economyCostMicrousd,
         );
         const decision = forbidden
-          ? evaluateCandidateModelAccess(workspaceModelPolicy, forbidden.model)
+          ? evaluateCandidateModelAccess(workspaceModelPolicy, forbidden.modelKey)
           : null;
         if (decision && !decision.allowed) {
           return { ok: false, response: modelPolicyDenialResponse(decision) };
         }
       }
 
-      if (fallbackModel) {
-        const fallbackRouteId = `${fallbackModel.provider}/${fallbackModel.model}`;
-        const fallbackProvider = resolveProviderFromModel(fallbackModel.model, fallbackRouteId, {
-          trustMode: MANAGED_CLOUD_TRUST_MODE,
-        });
+      if (fallbackRoute) {
+        const fallbackModel = { model: fallbackRoute.modelKey };
+        const fallbackProvider = dispatchProviderForSelectedRoute(fallbackRoute);
         if (trainingOptOut && !providerKeepsInputsOutOfTraining(fallbackProvider)) {
           return monthlyLimitRefusal();
         }
         const fallbackPromptTokens = promptTokensFor(fallbackModel.model);
         const fallbackMaxTokens = Math.min(maxTokens, turnOutputTokensFor(fallbackModel.model));
-        const fallbackCostMicrousd = LLMCostCalculator.estimateCostMicrousd(
-          fallbackProvider,
-          fallbackModel.model,
-          fallbackPromptTokens,
-          fallbackMaxTokens,
-        );
+        const fallbackCostMicrousd = economyCostMicrousd(fallbackRoute);
 
         const hasFallbackCredits = await CreditService.checkAvailableMicrousd(
           (await scopedDbPromise).db,
@@ -7042,6 +7116,7 @@ async function processAdmittedRequest(
           fallbackReason = 'insufficient_credits';
           chatRequest.model = fallbackModel.model;
           provider = fallbackProvider;
+          servedRoute = fallbackRoute;
           estimatedPromptTokens = fallbackPromptTokens;
           maxTokens = fallbackMaxTokens;
           estimatedCostMicrousd = fallbackCostMicrousd;
@@ -7426,7 +7501,7 @@ async function processAdmittedRequest(
     largeFileTurn = {
       assetIds: [...new Set(largeFiles.map((file) => file.assetId))],
       attachmentAssetIds,
-      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, routeDecision.routeId),
+      limitTokens: attachmentTurnTokenLimitForRoute(chatRequest.model, servedRoute.routeId),
       charged: 0,
       readingClosed: false,
       fileToolsOffered:
@@ -7894,7 +7969,7 @@ async function processAdmittedRequest(
   // stage's ranked tail, every member already verified zero-cost, so rotation
   // cannot leave the lane. The trial path is rotation-free.
   const failoverRoutes = (
-    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(routeDecision.fallbacks)
+    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(servedRoute.fallbacks)
   ).filter(
     (route) =>
       !trainingOptOut ||
@@ -7992,16 +8067,19 @@ async function processAdmittedRequest(
     ...(movedFromModel && movedReason ? { movedReason } : {}),
     fallbackModels: failoverRoutes.map((route) => route.modelKey),
     fallbackRoutes: failoverRoutes,
-    servingHarnessId: routeDecision.harnessId,
+    ...(ownership.selectedRouteId ? { pinnedRouteId: ownership.selectedRouteId } : {}),
+    admittedRouteId: servedRoute.routeId,
+    servingHarnessId: servedRoute.harnessId,
     ...(freeLanePlan ? { freeLane: freeLanePlan, routeLane: ROUTE_LANES.free } : {}),
     workModeResolution,
-    // Carried, not re-read: the OpenRouter route-retry inside managed failover
-    // is outside the plan above and must answer to this same snapshot.
+    // Carried, not re-read: every failover hop is re-admitted against this same
+    // snapshot (`routingPolicy`), which holds it too.
     modelPolicy: workspaceModelPolicy,
     ...(trainingOptOut ? { noTrainingOnly: true } : {}),
+    switchedOff,
     routingPolicy,
     subscriptionTier: subscription.plan_tier,
-    routePlanId: buildInterimRoutePlanId(routeDecision),
+    routePlanId: buildInterimRoutePlanId(servedRoute),
     resolvedTaskType,
     searchRequirement,
     searchEnforcement,

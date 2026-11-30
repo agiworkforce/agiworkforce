@@ -10,7 +10,7 @@ import {
   resolveEffectiveModelPricingForInputTokens,
   type PlatformCapability,
 } from '@agiworkforce/types';
-import { resolveAutoRoute, runtimeProfileImplementsTask } from '../auto';
+import { explainRouteAdmission, resolveAutoRoute, runtimeProfileImplementsTask } from '../auto';
 import { modelRegistry } from '@agiworkforce/model-registry';
 
 const FAST_MODEL_ID = getRoutingSlotModel('workhorse_general');
@@ -286,15 +286,29 @@ describe('resolveAutoRoute', () => {
     const substitutes = fallbacks.filter((entry) => entry.modelKey !== CODING_BALANCED_MODEL_ID);
     expect(fallbacks.indexOf(substitutes[0]!)).toBe(sameModel.length);
     // A fallback never repeats a provider, so a preferred substitute is offered
-    // only when some managed route serves it from outside the selected one.
-    const selectedProvider = result.status === 'selected' ? result.provider : null;
+    // only when an admitted managed route serves it through a provider neither
+    // the selected route nor the model's own fallbacks already use.
+    const usedProviders = new Set([
+      ...(result.status === 'selected' ? [result.provider] : []),
+      ...sameModel.map((entry) => entry.provider),
+    ]);
+    const request = {
+      selection: 'auto-premium',
+      taskType: 'coding',
+      subscriptionTier: 'max',
+      trustMode: 'managed_cloud',
+    } as const;
     const reachableSubstitutes = [CODING_ESCALATION_MODEL_ID].filter((modelKey) =>
-      listManagedRoutesForModel(modelKey).some((route) => route.provider !== selectedProvider),
+      listManagedRoutesForModel(modelKey).some(
+        (route) =>
+          !usedProviders.has(route.provider) &&
+          explainRouteAdmission(route.routeId, { ...request, selection: modelKey }).length === 0,
+      ),
     );
-    expect(reachableSubstitutes.length).toBeGreaterThan(0);
     expect(
       substitutes.slice(0, reachableSubstitutes.length).map((entry) => entry.modelKey),
     ).toEqual(reachableSubstitutes);
+    expect(new Set(fallbacks.map((entry) => entry.provider)).size).toBe(fallbacks.length);
   });
 
   it('uses the provider-native premium research route without a duplicate fallback', () => {

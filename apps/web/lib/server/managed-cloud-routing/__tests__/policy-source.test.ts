@@ -47,9 +47,14 @@ describe('the production policy source when the database cannot answer', () => {
 describe('the production policy source for an account outside any workspace', () => {
   const personal = { ...ACCOUNT, organizationId: null, conversationId: null };
 
-  it('has no workspace policy or region to read', async () => {
-    await expect(productionPolicySource.workspaceModelPolicy(personal)).resolves.toBeNull();
+  it('has no workspace region to read', async () => {
     await expect(productionPolicySource.workspaceRegion(personal)).resolves.toBeNull();
+  });
+
+  it('fails the model policy read when it cannot tell which organization funds the account', async () => {
+    // Personal scope answers to the organization whose seat pays for it (W5),
+    // so an unreadable entitlement is not an ungoverned account.
+    await expect(productionPolicySource.workspaceModelPolicy(personal)).rejects.toThrow();
   });
 
   it('has no conversation to protect', async () => {

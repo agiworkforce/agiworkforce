@@ -124,16 +124,20 @@ describe('MessageBubble timestamp (CLR-03)', () => {
     expect(screen.getByTestId('message-answered-by')).toHaveTextContent(SERVED_LABEL);
   });
 
-  it('reveals the chip on hover or focus and keeps it on a coarse pointer', () => {
+  it('keeps the chip visible under the reply while the setting is on', () => {
     render(
       <MessageBubble message={{ ...message('assistant'), metadata: { model: SERVED_MODEL.id } }} />,
     );
 
     const chip = screen.getByTestId('message-answered-by');
-    expect(chip).toHaveClass('opacity-0');
-    expect(chip).toHaveClass('group-hover:opacity-100');
-    expect(chip).toHaveClass('group-focus-within:opacity-100');
-    expect(chip).toHaveClass('pointer-coarse:opacity-100');
+    for (const hidden of [
+      'opacity-0',
+      'group-hover:opacity-100',
+      'group-focus-within:opacity-100',
+      'pointer-coarse:opacity-100',
+    ]) {
+      expect(chip).not.toHaveClass(hidden);
+    }
   });
 
   it('hides the model name under the reply by default and keeps it in the More menu', async () => {

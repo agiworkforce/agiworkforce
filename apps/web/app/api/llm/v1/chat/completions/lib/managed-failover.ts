@@ -25,13 +25,13 @@ import 'server-only';
  *     provider resolution, adapter availability), a stale plan entry is
  *     skipped, never served.
  *
- * The OpenRouter route-retry below is NOT drawn from the candidate plan, so the
- * policy filtering the request processor applies to `fallbackModels` does not
- * govern it. It is checked against the policy snapshot directly (`modelPolicy`
- * option), and a refusal falls through to the candidate rotation. The same holds
- * for the account's provider-training opt-out (`noTrainingOnly`): every hop,
- * planned, free-lane or route-retry, is re-checked against it here, so a hop
- * whose model or transport may train is skipped rather than served.
+ * Every hop, planned, free-lane, same-route or promotion, is admitted again at
+ * the moment it is chosen: against the turn's policy snapshot
+ * (`processed.routingPolicy`) by the routing owner's own route rules
+ * (`explainManagedHopAdmission`), and against the operator switches the
+ * instance holds then. A plan entry is never trusted because the plan held
+ * it, and a turn with no snapshot does not rotate. A route the person pinned
+ * (`processed.pinnedRouteId`) is never left: its failure is the answer.
  *
  * Deliberately NARROWER than the gateway in one dimension: once a provider has
  * minted tool-call ids for this turn, the turn stays on that provider. See
@@ -64,17 +64,25 @@ import {
   MAX_SAME_PROVIDER_RETRIES_FOR_GROUNDED_REQUEST,
 } from '@agiworkforce/provider-runtime';
 import { resilienceScopeForCategory, type ResilienceScope } from '@agiworkforce/routing';
-import { getModelMetadataById, isAutoModeModelId } from '@agiworkforce/types';
+import { getModelMetadataById, getRegistryRoute, isAutoModeModelId } from '@agiworkforce/types';
 import { canAccessModel } from '@/lib/model-tiers';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import { resolveProviderFromModel } from '@/lib/services/provider-adapter-service';
-import { canFailoverToOpenRouter } from '@/lib/services/aggregator-routing';
-import { toProviderApiModelId } from '@agiworkforce/provider-protocol';
 import { logger } from '@/lib/logger';
 import { nextFreeLaneRoute } from '@/lib/services/free-lane/plan';
-import { evaluateModelAccess, type ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import type { ModelAccessPolicy } from '@/lib/services/model-policy-evaluator';
+import {
+  explainManagedHopAdmission,
+  managedRouteIdForHop,
+  type ManagedHop,
+} from '@/lib/server/managed-cloud-routing/routing-request';
+import { rereadInferenceKillSwitches } from '@/lib/feature-flags/inference-kill-switches';
 import { modelKeepsInputsOutOfTraining } from '@/lib/server/provider-training-opt-out';
-import { providerKeepsInputsOutOfTraining } from '@agiworkforce/model-registry';
+import {
+  getProviderInferenceLocation,
+  providerKeepsInputsOutOfTraining,
+} from '@agiworkforce/model-registry';
+import { registryTransportForDispatchProvider } from '@/lib/services/aggregator-routing';
 import { nativeSearchToolName } from '@/lib/web-search/required-search';
 import { isGatewayBackedHarness, type FailoverRoute } from './failover-plan';
 import { retargetServingModel, servingModelFor, type ModelSelection } from './capability-preamble';
@@ -87,6 +95,21 @@ import {
   resolveRequestEffort,
 } from './request-processor';
 import { urlFetchToolDef } from '@/lib/url-fetch/url-fetch-tool';
+import { ProviderFirstTokenDeadlineError } from './provider-deadlines';
+
+/**
+ * Our own first-token deadline expiring is not a provider failure: the route
+ * was still working on the request. Re-running the same request elsewhere
+ * doubles the spend of the longest, most expensive turns (a maximum-effort
+ * reasoning run) and meets the same deadline again, so the turn ends with the
+ * timeout instead (E2E-55).
+ */
+export function isOwnDeadlineExpiry(error: unknown): boolean {
+  return (
+    error instanceof ProviderFirstTokenDeadlineError ||
+    (error instanceof Error && error.name === 'ProviderFirstTokenDeadlineError')
+  );
+}
 
 /** Availability classes only, plus direct-provider rate limits. A managed Auto
  *  request should not fail because one upstream project exhausted quota;
@@ -132,12 +155,16 @@ const FAILOVER_ELIGIBLE_CATEGORIES: ReadonlySet<string> = new Set([
  * valid credential; running out of money is an operator problem, not a routing
  * problem, and hiding it by spending elsewhere is the worst possible response.
  *
- * `isBillingRotationAllowed` below is the ONE exception, and it is narrow: an
- * Auto request may cross to another paid provider exactly once, because the
- * user never asked for the unfunded route by name and the turn's spend is
- * already bounded by the reservation ceiling the request processor took before
- * the first attempt. What the original rule forbids, unbounded shopping of an
- * unfunded account across every paid provider in the plan, is still forbidden.
+ * `billingRotationScope` below is the ONE exception, and it is narrow. An
+ * unfunded provider account says nothing about another account serving the
+ * SAME model, so any request whose provider the person did not pin may move to
+ * another route of the model it is on: the answer and its price are the
+ * model's, and only the account behind it changes. Auto, which never asked for
+ * a model by name, may additionally cross to a different model exactly once.
+ * The turn's spend is bounded by the reservation the request processor took
+ * before the first attempt either way. What the original rule forbids,
+ * unbounded shopping of an unfunded account across every paid model in the
+ * plan, is still forbidden, and a pinned route never leaves.
  *
  * `safety` is here for a different reason: a policy refusal must never be
  * shopped around providers until one accepts the content. `content_blocked`
@@ -151,6 +178,14 @@ const NEVER_ROTATE_CATEGORIES: ReadonlySet<string> = new Set([
 ]);
 
 const BILLING_EXHAUSTED_CATEGORY = 'billing_exhausted';
+/** The operations alert a managed account that cannot fund a turn raises. */
+export const MANAGED_ACCOUNT_UNFUNDED_ALERT = 'managed_account_unfunded';
+
+/** A gateway is a transport whose inference location depends on the upstream it picks. */
+function isGatewayTransport(provider: string): boolean {
+  const transport = registryTransportForDispatchProvider(provider);
+  return getProviderInferenceLocation(transport)?.scope === 'route_pin';
+}
 
 const REQUEST_REJECTION_CATEGORY = 'client_error';
 const REQUEST_REJECTION_STATUS = 400;
@@ -167,21 +202,22 @@ export function isNeverRotateCategory(category: string): boolean {
 }
 
 /**
- * An unfunded account may not spend on a provider the user did not choose.
- *
- * The resolver's plan for a pinned model reaches other PROVIDERS of that same
- * model, so the plan alone does not stop one, and this predicate is the rule
- * that does: an explicit selection never crosses to another provider's bill
- * because the first one ran out of money.
+ * Where an exhausted provider account may send the turn next: `same_model` for
+ * any request whose provider was not pinned, `any_model` for the one cross-model
+ * move Auto keeps, `none` otherwise.
  */
-function isBillingRotationAllowed(
+type BillingRotationScope = 'none' | 'same_model' | 'any_model';
+
+function billingRotationScope(
   processed: ProcessedRequest,
   category: string,
-  alreadyUsed: boolean,
-): boolean {
-  if (category !== BILLING_EXHAUSTED_CATEGORY) return false;
-  if (alreadyUsed) return false;
-  return isAutoModeModelId(processed.requestedModel);
+  crossModelUsed: boolean,
+): BillingRotationScope {
+  if (category !== BILLING_EXHAUSTED_CATEGORY) return 'none';
+  if (processed.pinnedRouteId) return 'none';
+  return isAutoModeModelId(processed.requestedModel) && !crossModelUsed
+    ? 'any_model'
+    : 'same_model';
 }
 
 export interface FailoverStepContext {
@@ -251,6 +287,7 @@ export function isFailoverEligibleError(error: unknown, signal?: AbortSignal): b
 }
 
 export function isFreePostToolSameRouteRetryEligible(error: unknown): boolean {
+  if (isOwnDeadlineExpiry(error)) return false;
   const { category, retryAfterSeconds } = classifyError(error);
   if (retryAfterSeconds !== undefined && retryAfterSeconds > 0) return false;
   return (
@@ -446,20 +483,12 @@ export function createFailoverPlan(
     signal: AbortSignal;
     isProviderDispatchable: (provider: string) => boolean;
     /**
-     * The workspace model policy snapshot the request processor already read,
-     * handed in so the OpenRouter route-retry below can be governed by it.
+     * The workspace model policy snapshot the request processor already read.
+     * Every hop is admitted against the turn's `routingPolicy`; a policy given
+     * here takes that snapshot's place for the workspace rule, so a caller that
+     * hands one in cannot be ungoverned by an older processed request.
      *
-     * It is a SNAPSHOT, deliberately: this plan runs inside a live stream's
-     * failure path, and a database read there would put policy availability on
-     * the critical path of every upstream hiccup. The request processor reads
-     * the row once, before the first attempt, and every hop in the request
-     * (primary gate, cheaper-model downgrade, plan filtering and the
-     * route-retry) answers to that same one snapshot.
-     *
-     * `null` or omitted means UNGOVERNED, matching the evaluator's contract: no
-     * policy row, personal scope, or a read that deliberately failed open. It
-     * does NOT mean deny, because a briefly unreachable policy table must not
-     * take failover away from every workspace that has no policy at all.
+     * `null` or omitted means the snapshot's own organisation policy applies.
      */
     modelPolicy?: ModelAccessPolicy | null;
     /**
@@ -530,14 +559,49 @@ export function createFailoverPlan(
   let latestView: ProcessedRequest = processed;
   let latestRouteId: string | null = freeLane ? freeLane.dispatchedRouteId : null;
   let latestHarnessId = processed.servingHarnessId;
-  let billingRotationUsed = false;
+  let billingCrossModelUsed = false;
   const hopMayTrain = (model: string, provider: string): boolean =>
     processed.noTrainingOnly === true &&
     !(modelKeepsInputsOutOfTraining(model) && providerKeepsInputsOutOfTraining(provider));
+  const hopPolicy = processed.routingPolicy
+    ? {
+        ...processed.routingPolicy,
+        organizationPolicy: options.modelPolicy ?? processed.routingPolicy.organizationPolicy,
+      }
+    : undefined;
+  // Judged at the hop, not at plan time: the routing owner's own route rules
+  // against the turn's snapshot, the switches the turn read plus every switch
+  // closed for everyone since, and the person's pinned route.
+  const hopRefused = (hop: ManagedHop, label: string): boolean => {
+    const routeId = managedRouteIdForHop(hop);
+    const reasons =
+      processed.pinnedRouteId && routeId !== processed.pinnedRouteId
+        ? [`the person pinned ${processed.pinnedRouteId}`]
+        : explainManagedHopAdmission({
+            hop: { ...hop, routeId },
+            policy: hopPolicy,
+            subscriptionTier: processed.subscriptionTier,
+            taskType: processed.resolvedTaskType,
+            switchedOff: rereadInferenceKillSwitches(processed.switchedOff),
+          });
+    if (reasons.length === 0) return false;
+    logger.warn(
+      { requestId: processed.requestId, ...hop, routeId, reasons },
+      `${label} candidate skipped: the hop is not admitted for this turn`,
+    );
+    return true;
+  };
 
-  const nextAdmissibleCandidate = (): FailoverAttempt | null => {
-    while (remaining.length > 0) {
-      const planned = remaining.shift() as PlannedCandidate;
+  const nextAdmissibleCandidate = (
+    accepts: (modelKey: string) => boolean = () => true,
+  ): FailoverAttempt | null => {
+    for (let index = 0; index < remaining.length;) {
+      const planned = remaining[index] as PlannedCandidate;
+      if (!accepts(planned.modelKey)) {
+        index += 1;
+        continue;
+      }
+      remaining.splice(index, 1);
       const candidate = planned.modelKey;
       let provider: string;
       if (planned.provider) {
@@ -612,6 +676,14 @@ export function createFailoverPlan(
           { requestId: processed.requestId, model: candidate, tier },
           'Managed failover candidate skipped: admission re-check failed',
         );
+        continue;
+      }
+      if (
+        hopRefused(
+          { modelKey: candidate, provider, routeId: planned.routeId ?? null },
+          'Managed failover',
+        )
+      ) {
         continue;
       }
       if (hopMayTrain(candidate, provider)) {
@@ -708,6 +780,14 @@ export function createFailoverPlan(
         );
         continue;
       }
+      if (
+        hopRefused(
+          { modelKey: route.modelKey, provider: route.provider, routeId: route.routeId },
+          'Free-lane failover',
+        )
+      ) {
+        continue;
+      }
       if (hopMayTrain(route.modelKey, route.provider)) {
         logger.warn(
           { requestId: processed.requestId, routeId: route.routeId, provider: route.provider },
@@ -738,7 +818,6 @@ export function createFailoverPlan(
     }
   };
 
-  let routeRetryUsed = false;
   const sameRouteRetryAttempt = (
     category: string,
     retryAfterSeconds: number | undefined,
@@ -770,7 +849,20 @@ export function createFailoverPlan(
         modelKey: latestView.chatRequest.model,
         provider: latestView.provider,
       }) ||
-      !options.isProviderDispatchable(latestView.provider)
+      !options.isProviderDispatchable(latestView.provider) ||
+      hopRefused(
+        {
+          modelKey: latestView.chatRequest.model,
+          provider: latestView.provider,
+          routeId:
+            latestRouteId ??
+            (getRegistryRoute(processed.admittedRouteId ?? '')?.modelKey ===
+            latestView.chatRequest.model
+              ? (processed.admittedRouteId ?? null)
+              : null),
+        },
+        'Same-route retry',
+      )
     ) {
       return null;
     }
@@ -784,65 +876,6 @@ export function createFailoverPlan(
     return {
       model: attemptView.chatRequest.model,
       provider: attemptView.provider,
-      processed: attemptView,
-    };
-  };
-
-  const routeRetryAttempt = (): FailoverAttempt | null => {
-    if (routeRetryUsed) return null;
-    const apiModelId = toProviderApiModelId(processed.llmRequest.model);
-    if (!canFailoverToOpenRouter(processed.provider, apiModelId)) return null;
-    if (!options.isProviderDispatchable('openrouter')) return null;
-    if (hopMayTrain(processed.llmRequest.model, 'openrouter')) return null;
-    const hasVendorNativeTools = (processed.llmRequest.tools ?? []).some(
-      (tool) => !(tool && typeof tool === 'object' && 'function' in tool),
-    );
-    if (hasVendorNativeTools) return null;
-    // The workspace may forbid OpenRouter outright. `next()` consults this
-    // route-retry BEFORE the candidate plan, and the retry does not draw from
-    // that plan, so filtering `fallbackModels` upstream does not govern it: a
-    // workspace pinned to `allowedProviders: ['anthropic']` is checked here.
-    // Same pure evaluator the primary gate uses, against the snapshot already
-    // in hand.
-    //
-    // Note this asks about the SAME model on a DIFFERENT provider, which is the
-    // whole point of the route-retry, so an explicit model allow can still
-    // carry it through a provider block, exactly as the evaluator's documented
-    // precedence says it should.
-    const decision = evaluateModelAccess(options.modelPolicy ?? null, {
-      provider: 'openrouter',
-      modelId: processed.llmRequest.model,
-    });
-    if (!decision.allowed) {
-      // Deliberately WITHOUT consuming `routeRetryUsed`: a policy refusal is not
-      // a spent retry, and `next()` must fall through to the ordinary candidate
-      // rotation rather than failing the request. The plan's candidates were
-      // already filtered against this same policy upstream, so what the member
-      // gets is a permitted model, not an error.
-      logger.warn(
-        {
-          requestId: processed.requestId,
-          model: processed.llmRequest.model,
-          fromProvider: processed.provider,
-          code: decision.code,
-        },
-        'Managed failover: OpenRouter route-retry refused by workspace model policy',
-      );
-      return null;
-    }
-    routeRetryUsed = true;
-    const attemptView = {
-      ...buildFailoverAttemptView(latestView, processed.llmRequest.model, 'openrouter'),
-      fallbackReason: 'openrouter_route_failover',
-    };
-    latestView = attemptView;
-    // The retry leaves the resolver's plan, so nothing here names the harness it
-    // lands on. Unknown reads as "not a gateway", which is the answer that keeps
-    // the next rejection from spending a rotation this path did not earn.
-    latestHarnessId = undefined;
-    return {
-      model: processed.llmRequest.model,
-      provider: 'openrouter',
       processed: attemptView,
     };
   };
@@ -873,6 +906,7 @@ export function createFailoverPlan(
     if (!options.isProviderDispatchable(provider)) return null;
     if (tier !== undefined && !canAccessModel(FREE_TRIAL_MODEL, tier)) return null;
     if (hopMayTrain(FREE_TRIAL_MODEL, provider)) return null;
+    if (hopRefused({ modelKey: FREE_TRIAL_MODEL, provider }, 'Promotion fallback')) return null;
     promotionFallbackUsed = true;
     const view = buildFailoverAttemptView(latestView, FREE_TRIAL_MODEL, provider);
     const attemptView: ProcessedRequest = {
@@ -890,6 +924,18 @@ export function createFailoverPlan(
   return {
     next: (error: unknown, context?: FailoverStepContext): FailoverAttempt | null => {
       if (options.signal.aborted) return null;
+      if (isOwnDeadlineExpiry(error)) {
+        logger.warn(
+          {
+            requestId: processed.requestId,
+            provider: latestView.provider,
+            model: latestView.chatRequest.model,
+            routeId: latestRouteId,
+          },
+          'Managed failover refused: our own first-token deadline expired, which is not a provider failure',
+        );
+        return null;
+      }
       // A promoted turn is bounded by the spend it reserved on one credential,
       // and its failures describe that credential rather than the managed one,
       // so nothing is reported to shared health and the only move is the free
@@ -937,12 +983,28 @@ export function createFailoverPlan(
           category,
         });
       }
+      if (category === BILLING_EXHAUSTED_CATEGORY) {
+        // Our own managed account (a gateway's prepaid balance included) has
+        // run out: an operator has to top it up, whatever the turn does next.
+        logger.error(
+          {
+            requestId: processed.requestId,
+            operationsAlert: MANAGED_ACCOUNT_UNFUNDED_ALERT,
+            provider: latestView.provider,
+            routeId: latestRouteId,
+            viaGateway:
+              isGatewayBackedHarness(latestHarnessId) || isGatewayTransport(latestView.provider),
+            code: classified.code,
+          },
+          'Operations alert: a managed provider account cannot fund the turn',
+        );
+      }
       // Checked FIRST and unconditionally: the credential-rotation path below
       // must not be able to re-open a class we have decided may never rotate.
       // This is the guard that stops an exhausted paid account from quietly
       // spending through a different paid provider.
-      const billingRotation = isBillingRotationAllowed(processed, category, billingRotationUsed);
-      if (isNeverRotateCategory(category) && !billingRotation) {
+      const billingScope = billingRotationScope(processed, category, billingCrossModelUsed);
+      if (isNeverRotateCategory(category) && billingScope === 'none') {
         logger.warn(
           {
             requestId: processed.requestId,
@@ -955,23 +1017,10 @@ export function createFailoverPlan(
         );
         return null;
       }
-      if (billingRotation) {
-        billingRotationUsed = true;
-        logger.warn(
-          {
-            requestId: processed.requestId,
-            provider: latestView.provider,
-            model: latestView.chatRequest.model,
-            category,
-            code: classified.code,
-          },
-          'Managed failover: spending the one Auto rotation an unfunded account is allowed',
-        );
-      }
       const credentialRotation = credentialFailover.recordFailure(latestView.provider, category);
       if (
         !credentialRotation &&
-        !billingRotation &&
+        billingScope === 'none' &&
         !isFailoverEligibleError(error, options.signal) &&
         !isRotatableAutoModelRefusal(latestView, classified, context) &&
         !isRotatableRequestRejection(processed, classified, context, latestHarnessId)
@@ -1014,23 +1063,31 @@ export function createFailoverPlan(
         return viaSameRoute;
       }
 
-      const viaRoute = routeRetryAttempt();
-      if (viaRoute) {
+      if (remaining.length === 0) return null;
+      let attempt: FailoverAttempt | null;
+      if (billingScope === 'none') {
+        attempt = nextAdmissibleCandidate();
+      } else {
+        const servingModel = latestView.chatRequest.model;
+        attempt = nextAdmissibleCandidate((modelKey) => modelKey === servingModel);
+        if (!attempt && billingScope === 'any_model') {
+          billingCrossModelUsed = true;
+          attempt = nextAdmissibleCandidate();
+        }
         logger.warn(
           {
             requestId: processed.requestId,
-            model: viaRoute.model,
-            fromProvider: processed.provider,
+            provider: latestView.provider,
+            model: servingModel,
             category,
-            credentialRejectedProviders: credentialFailover.rejectedProviders(),
+            toModel: attempt?.model ?? null,
+            toProvider: attempt?.provider ?? null,
           },
-          'Managed failover: retrying the same model via OpenRouter',
+          attempt
+            ? 'Managed failover: an exhausted provider account moves the turn to another route'
+            : 'Managed failover refused: no other route may serve the turn after an exhausted account',
         );
-        return viaRoute;
       }
-
-      if (remaining.length === 0) return null;
-      const attempt = nextAdmissibleCandidate();
       if (attempt) {
         logger.warn(
           {
