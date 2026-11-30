@@ -758,13 +758,13 @@
         "generation": "1.1",
         "lifecycle": "stable",
         "promotedAt": "2026-11-29",
-        "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the owner's account opened 1.1 sessions on 2026-11-29; the eval gate was not run and no live call was made here",
+        "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the lead reported that the account opened 1.1 sessions on 2026-11-29; the capabilityCoverage gate fails and is recorded as failing because the slot requires textOutput and the row declares audio output only while the page lists text input and output; the eval gate was not run and no live call was made here",
         "evaluation": {
           "gates": {
             "providerAvailability": "configured on openai",
             "familyIdentity": "matches live at tier balanced",
             "lifecycleEligibility": "lifecycle stable is allowed",
-            "capabilityCoverage": "covers 6 capabilities",
+            "capabilityCoverage": "missing textOutput",
             "regressionThresholds": "no shared benchmarks published"
           },
           "seeded": false
@@ -772,23 +772,34 @@
         "availability": "live",
         "pricingSnapshot": {
           "currency": "USD",
-          "unit": "per_million_tokens",
+          "unit": "per_session_minute",
           "inputPerMillion": 0,
-          "outputPerMillion": 0
+          "outputPerMillion": 0,
+          "sessionPerMinute": 0.05
         },
         "capabilitySnapshot": {
           "textInput": true,
           "imageInput": false,
           "audioInput": true,
           "videoInput": false,
-          "textOutput": true,
+          "textOutput": false,
           "imageOutput": false,
           "audioOutput": true,
           "videoOutput": false,
           "streaming": true,
           "structuredOutput": false,
           "functionCalling": true,
-          "reasoning": false
+          "reasoning": false,
+          "imageEditing": null,
+          "realtime": null,
+          "reranking": null,
+          "toolSchemaSupport": null,
+          "computerUse": false,
+          "agentic": false,
+          "webSearch": false,
+          "deepResearch": false,
+          "codeExecution": false,
+          "promptCaching": false
         },
         "limitSnapshot": {
           "contextTokens": 128000
@@ -837,7 +848,7 @@
           "promotedAt": "2026-11-29",
           "from": "gpt-live-1",
           "to": "gpt-live-1.1",
-          "reason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the owner's account opened 1.1 sessions on 2026-11-29; the eval gate was not run and no live call was made here"
+          "reason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the lead reported that the account opened 1.1 sessions on 2026-11-29; the capabilityCoverage gate fails and is recorded as failing because the slot requires textOutput and the row declares audio output only while the page lists text input and output; the eval gate was not run and no live call was made here"
         }
       ]
     },

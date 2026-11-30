@@ -41046,7 +41046,7 @@
       "previousModelKey": "gpt-live-1",
       "fallbackChain": [],
       "promotedAt": "2026-11-29",
-      "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the owner's account opened 1.1 sessions on 2026-11-29; the eval gate was not run and no live call was made here"
+      "promotionReason": "newest-version rule: the GPT-Live 1.1 model page and the GPT-Live guide name gpt-live-1.1 as the session model, and the lead reported that the account opened 1.1 sessions on 2026-11-29; the capabilityCoverage gate fails and is recorded as failing because the slot requires textOutput and the row declares audio output only while the page lists text input and output; the eval gate was not run and no live call was made here"
     },
     "anthropic/claude-fable": {
       "provider": "anthropic",
