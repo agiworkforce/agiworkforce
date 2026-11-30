@@ -78570,6 +78570,9 @@
     "LiveVoiceClientHandoff": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
     ],
+    "LiveVoiceCloseRequestSchema": [
+      "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
+    ],
     "LiveVoiceComposer": [
       "apps/mobile/src/features/voice/components/LiveVoiceComposer.tsx"
     ],
