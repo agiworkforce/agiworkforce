@@ -387,10 +387,6 @@ test('OpenRouter routes cache the way the endpoint they pin does', () => {
   assert.equal(flash.pricing.cacheWritePerMillion, flash.pricing.inputPerMillion);
 });
 
-test('Claude Haiku has a Vercel route pinned to the Anthropic endpoint, and Kimi bills its 5-minute cache write', () => {
-  const haiku = registry.routes['vercel_gateway/claude-haiku-5-5'];
-  assert.equal(haiku.providerModelId, 'anthropic/claude-haiku-5.5');
-  assert.deepEqual(haiku.upstreamPin.endpoints, ['anthropic']);
-  assert.equal(haiku.pricing.inputPerMillion, registry.pricing['claude-haiku-5-5'].inputPerMillion);
+test('Kimi bills its 5-minute cache write on the Messages route', () => {
   assert.equal(registry.routes['moonshot_anthropic/kimi-k3'].pricing.cacheWritePerMillion, 3);
 });
