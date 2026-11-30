@@ -250,7 +250,7 @@ export const CODE_COPY = {
   contextWindow: 'Context window',
   planUsage: 'Plan usage limits',
   usageDetail: 'See detailed breakdown',
-  usageSession: 'Five hour limit',
+  usageSession: '5-hour usage',
   usageWeekly: 'Weekly, all models',
   usageFlagship: 'Weekly, top model',
   usageResetPrefix: 'Resets in',

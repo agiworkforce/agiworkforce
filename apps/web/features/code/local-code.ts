@@ -103,7 +103,7 @@ export const LOCAL_CODE_COPY = {
   activityReloaded:
     'Some live activity could not be kept. The session was read again; check its history for details.',
   startFailed: 'That session could not be started.',
-  startNeedsCommandAccess: 'Starting a task requires command access for this folder.',
+  startNeedsCommandAccess: 'Allow command access for this folder to load models and start a task.',
   startCommandAccessDenied:
     'Command access was denied for this folder. To ask again, clear the refusal in Settings under Capabilities.',
   reviewCommandAccess: 'Open Capabilities',

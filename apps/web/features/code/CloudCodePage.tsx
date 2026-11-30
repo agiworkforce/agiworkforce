@@ -2185,6 +2185,12 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     models: localChoices,
     setups: localProviderSetups(draftRuntime, local.cliProgram),
     modelId: localModelId,
+    modelTrustMode: commandAccessGroup
+      ? null
+      : (draftRuntime?.hostModels.find((model) => model.id === localModelId)?.trustMode ??
+        (draftRuntime?.models.some((model) => model.id === localModelId && model.local)
+          ? 'local'
+          : null)),
     modelUnreachable: localModelSetup(draftRuntime, localModelId) !== null,
     adding: local.adding,
     placement: local.worktrees ? localPlacement : 'local',
