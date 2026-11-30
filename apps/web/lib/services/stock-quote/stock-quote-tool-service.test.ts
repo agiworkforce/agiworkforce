@@ -333,6 +333,20 @@ describe('sample provider', () => {
     expect(outcome.ok && outcome.plainContent).toContain('SAMPLE prices');
   });
 
+  it('says sample data in the text a client without the card shows, and keeps the flag in the saved card', async () => {
+    const outcome = await executeStockQuoteTool(
+      { symbol: 'NVDA' },
+      { toolCallId: 'c', provider: createSampleStockProvider() },
+    );
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.card.fallback.text).toContain('Sample data');
+    const [saved] = readPersistedInteractiveCards(
+      projectPersistedMessageMetadata({ interactiveCards: [outcome.card] }),
+    );
+    expect(saved?.recognized && saved.kind === 'stock-quote.v1' && saved.body.sample).toBe(true);
+  });
+
   it('is never chosen on a hosted deployment, only on a local or test run', () => {
     const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
     for (const vercelEnv of ['production', 'preview']) {
@@ -352,6 +366,9 @@ describe('sample provider', () => {
         env({ AGI_STOCK_SAMPLE: '1', VERCEL: '1', VERCEL_ENV: 'development' }),
       )?.sample,
     ).toBe(true);
+    expect(
+      resolveStockQuoteProvider(env({ AGI_STOCK_SAMPLE: '1', AGI_DEPLOY_ENV: 'staging' })),
+    ).toBeNull();
     expect(
       resolveStockQuoteProvider(env({ FMP_API_KEY: 'k', AGI_FMP_DISPLAY_LICENSE: '1' }))?.sample,
     ).toBe(false);
