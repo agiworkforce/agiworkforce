@@ -82,6 +82,13 @@ const mobileAppTransactionExportSchema = z.object({
   updated_at: timestampSchema,
 });
 
+const earlyAccessMembershipExportSchema = z.object({
+  source: z.string(),
+  enrolled_at: timestampSchema,
+  expires_at: timestampSchema,
+  revoked_at: nullableTimestampSchema,
+});
+
 const RESTRICTED_USER_EXPORT_SPECS = [
   {
     section: 'product_analytics_events',
@@ -141,6 +148,15 @@ const RESTRICTED_USER_EXPORT_SPECS = [
           where user_id = $1
           order by created_at asc`,
     schema: mobileAppTransactionExportSchema,
+  },
+  // code_id is withheld: it names an invite code the operator issued, not
+  // anything the subject supplied.
+  {
+    section: 'early_access_membership',
+    sql: `select source, enrolled_at, expires_at, revoked_at
+          from public.early_access_cohort_members
+          where user_id = $1`,
+    schema: earlyAccessMembershipExportSchema,
   },
 ] as const;
 

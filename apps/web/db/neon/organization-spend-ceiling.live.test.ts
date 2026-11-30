@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getOrganizationMonthToDateSpendCents } from '@/lib/services/cogs-ledger-service';
 import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
+import { ORGANIZATION_SCOPED_TABLES } from '@/lib/server/organization-erasure';
 
 vi.mock('server-only', () => ({}));
 
@@ -630,6 +631,38 @@ describe.skipIf(!connectionString)('organization spend ceiling under concurrent 
       [80, 8_500_000],
       [100, 9_500_000],
     ]);
+  });
+
+  it('erases the crossing record with the workspace, before the organization row goes', async () => {
+    const org = await openOrganization({ spendLimitCents: 1_000 });
+    const member = org.members[0]!;
+    expect((await singleReserve(member, `e80-${org.id.slice(0, 8)}`, 8_500_000)).decision).toBe(
+      'acquired',
+    );
+    const count = async () => {
+      const [row] = await control.query<{ rows: number }>(
+        `select count(*)::int as rows from public.organization_spend_ceiling_alerts
+          where organization_id = $1`,
+        [org.id],
+      );
+      return row?.rows;
+    };
+    expect(await count()).toBe(1);
+
+    const entry = ORGANIZATION_SCOPED_TABLES.find(
+      ({ table }) => table === 'organization_spend_ceiling_alerts',
+    );
+    expect(entry).toBeDefined();
+    await control.execute(`delete from public.${entry!.table} where ${entry!.column} = $1`, [
+      org.id,
+    ]);
+
+    expect(await count()).toBe(0);
+    const [kept] = await control.query<{ rows: number }>(
+      `select count(*)::int as rows from public.organizations where id = $1`,
+      [org.id],
+    );
+    expect(kept?.rows).toBe(1);
   });
   it('reports each organization and its members against the ceiling to the operator (0437)', async () => {
     const org = await openOrganization({ spendLimitCents: 1_000 });

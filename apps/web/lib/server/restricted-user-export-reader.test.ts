@@ -32,9 +32,10 @@ describe('restricted user export reader', () => {
       'mobile_iap_transactions',
       'mobile_iap_accounts',
       'mobile_app_transactions',
+      'early_access_membership',
     ]);
     expect(results.map(({ section }) => section)).toEqual(RESTRICTED_USER_EXPORT_SECTIONS);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(7);
     for (const [sql, values] of calls) {
       expect(values).toEqual([USER_ID]);
       expect(sql).toMatch(/where (?:user_id|owner_user_id) = \$1/);
@@ -112,7 +113,11 @@ describe('restricted user export reader', () => {
       'mobile_iap_transactions',
       'mobile_iap_accounts',
       'mobile_app_transactions',
+      'early_access_cohort_members',
     ]);
+    expect(
+      readFileSync(join(process.cwd(), 'db/neon/0439_early_access_cohort.sql'), 'utf8'),
+    ).toMatch(/revoke all on public\.early_access_cohort_members from app_rls/i);
     expect(
       readFileSync(join(process.cwd(), 'db/neon/0089_support_live_handoff.sql'), 'utf8'),
     ).toMatch(/revoke all on public\.support_handoff_sessions from app_rls/i);
