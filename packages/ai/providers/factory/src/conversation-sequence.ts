@@ -8,10 +8,13 @@ import type {
 } from '@agiworkforce/types';
 
 /**
- * Said to the model once, in front of an opening assistant message that had to
- * become a person turn (a thread that begins with a card the agent posted).
+ * The person turn put in front of a conversation that opens with the assistant
+ * (a thread that begins with a card the agent posted). It is fixed and carries
+ * nothing from the conversation: whatever the assistant wrote stays in the
+ * assistant role, because text the agent produced can hold content it read on
+ * a web page and must never be taken for the person's own words.
  */
-export const LEADING_ASSISTANT_PREFACE = 'Earlier in this conversation you posted:';
+export const OPENING_USER_PLACEHOLDER = '(The conversation continues.)';
 
 function plainText(message: ProviderMessage): TextBlock[] | null {
   if (typeof message.content === 'string') return [{ type: 'text', text: message.content }];
@@ -34,13 +37,14 @@ function joined(first: ProviderMessage, second: ProviderMessage): ProviderMessag
 /**
  * The turns a provider is asked to continue, in the one shape every family
  * accepts: after the system messages the first turn is the person's, and
- * plain assistant text never follows plain assistant text. Providers differ in
+ * plain assistant text never follows plain assistant text. Nothing the
+ * assistant wrote is ever moved into the person's role. Providers differ in
  * what they refuse (some join consecutive turns, some reject them, some
  * reject a conversation that opens with the assistant), so this is done once,
  * for all of them, where adapters are built.
  *
  * A sequence that already has that shape comes back unchanged. Only plain
- * text is joined or recast; a message with tool calls, results, images or
+ * assistant text is joined; a message with tool calls, results, images or
  * reasoning is left alone, and so are consecutive person turns.
  */
 export function normalizeConversationSequence(messages: ProviderMessage[]): ProviderMessage[] {
@@ -56,20 +60,12 @@ export function normalizeConversationSequence(messages: ProviderMessage[]): Prov
   }
 
   const opening = merged.findIndex((message) => message.role !== 'system');
-  const first = opening === -1 ? undefined : merged[opening];
-  if (!first || first.role !== 'assistant') return merged;
-  const text = plainText(first);
-  if (!text) return merged;
-
-  const recast: ProviderMessage = {
-    role: 'user',
-    content: `${LEADING_ASSISTANT_PREFACE}\n\n${text.map((block) => block.text).join('\n\n')}`,
-  };
-  const next = merged[opening + 1];
-  const folded = next && next.role === 'user' ? joined(recast, next) : null;
-  return folded
-    ? [...merged.slice(0, opening), folded, ...merged.slice(opening + 2)]
-    : [...merged.slice(0, opening), recast, ...merged.slice(opening + 1)];
+  if (opening === -1 || merged[opening]?.role !== 'assistant') return merged;
+  return [
+    ...merged.slice(0, opening),
+    { role: 'user', content: OPENING_USER_PLACEHOLDER },
+    ...merged.slice(opening),
+  ];
 }
 
 /** The adapter, with every request's turns put in that shape before it is sent. */
