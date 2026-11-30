@@ -169,6 +169,8 @@ function makeProcessed(): ProcessedRequest {
   return {
     requestId: 'req-genfile-001',
     chatRequest: { model: 'fixture-model', messages: [], stream: true },
+    // Required since 8ee62c0814, which reads the applied effort from it directly.
+    llmRequest: { model: 'fixture-model', messages: [], max_tokens: 1024, stream: true },
     requestedModel: 'fixture-model',
     provider: 'anthropic',
     estimatedCostCents: 5,
