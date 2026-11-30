@@ -734,24 +734,35 @@ export async function markCloudAgentProviderOperationAbsorbed(
   db: DatabaseAdapter,
   input: { userId: string; runId: string; operationKey: string },
 ): Promise<void> {
-  const operationKey = z.string().min(1).max(255).parse(input.operationKey);
-  // Written under the row lock so it cannot interleave with the attempt's own
-  // completion write to the same usage document.
   await db.transaction(async (tx) => {
-    await tx.query(
-      `select 1 from public.cloud_agent_execution_operations
-        where run_id = $1 and user_id = $2 and operation_key = $3
-        for update`,
-      [input.runId, input.userId, operationKey],
-    );
-    await tx.query(
-      `update public.cloud_agent_execution_operations
-          set usage = usage || '{"absorbed": true}'::jsonb, updated_at = now()
-        where run_id = $1 and user_id = $2 and operation_key = $3
-          and operation_kind = 'provider' and usage is not null`,
-      [input.runId, input.userId, operationKey],
-    );
+    await markCloudAgentProviderOperationAbsorbedLocked(tx, input);
   });
+}
+
+/**
+ * The write itself, for a caller that already holds a transaction (the data
+ * layer refuses to nest one). It takes the row with for update first so it
+ * cannot interleave with the attempt's own completion write to the usage
+ * document.
+ */
+export async function markCloudAgentProviderOperationAbsorbedLocked(
+  tx: DatabaseAdapter,
+  input: { userId: string; runId: string; operationKey: string },
+): Promise<void> {
+  const operationKey = z.string().min(1).max(255).parse(input.operationKey);
+  await tx.query(
+    `select 1 from public.cloud_agent_execution_operations
+      where run_id = $1 and user_id = $2 and operation_key = $3
+      for update`,
+    [input.runId, input.userId, operationKey],
+  );
+  await tx.query(
+    `update public.cloud_agent_execution_operations
+        set usage = usage || '{"absorbed": true}'::jsonb, updated_at = now()
+      where run_id = $1 and user_id = $2 and operation_key = $3
+        and operation_kind = 'provider' and usage is not null`,
+    [input.runId, input.userId, operationKey],
+  );
 }
 
 export async function getCloudAgentExecutionUsage(

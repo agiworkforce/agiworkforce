@@ -98,7 +98,7 @@ describe.skipIf(!connectionString)('a replaced durable workflow is told to stop 
   });
 
   it('stops billing a provider attempt once it is marked absorbed (item 7)', async () => {
-    const { getCloudAgentExecutionUsage, markCloudAgentProviderOperationAbsorbed } =
+    const { getCloudAgentExecutionUsage, markCloudAgentProviderOperationAbsorbedLocked } =
       await import('@/lib/services/cloud-agent-execution-service');
     await withRun(async (tx, runId) => {
       for (const [key, status, tokens] of [
@@ -135,7 +135,7 @@ describe.skipIf(!connectionString)('a replaced durable workflow is told to stop 
         });
       expect((await billed()).inputTokens).toBe(6_200);
 
-      await markCloudAgentProviderOperationAbsorbed(tx, {
+      await markCloudAgentProviderOperationAbsorbedLocked(tx, {
         userId: USER,
         runId,
         operationKey: 'provider:1',
