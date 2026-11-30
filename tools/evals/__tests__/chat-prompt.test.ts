@@ -270,3 +270,47 @@ describe('a corpus that needs the product chat prompt', () => {
     expect(outcome.recording.promptStamp).toBe('chat.system@5');
   });
 });
+
+describe('placing the guidance the way the chat route does', () => {
+  const asksForDraft: EvalCase = {
+    ...row('chat-prompt/public-office-contact'),
+    prompt: 'Draft a short email to my landlord about the heater.',
+  };
+
+  it('sends wording-dependent guidance with the time after the history, not in the system text', async () => {
+    const renderer = await loadChatPromptRenderer(26, '2026-11-29');
+    const { guidance } = { guidance: renderer.render(asksForDraft) };
+    const placed = renderer.place(asksForDraft);
+
+    expect(placed.turnContext.startsWith('<turn_context>')).toBe(true);
+    expect(placed.turnContext).toContain('The current UTC date');
+    expect(placed.turnContext).toContain('An email you draft shows as a card');
+    expect(placed.system).not.toContain('An email you draft shows as a card');
+    expect(guidance).toContain('An email you draft shows as a card');
+  });
+
+  it('keeps the guidance in the system text for the comparison arm', async () => {
+    const placed = (await loadChatPromptRenderer(26, '2026-11-29', undefined, 'system')).place(
+      asksForDraft,
+    );
+
+    expect(placed.system).toContain('An email you draft shows as a card');
+    expect(placed.turnContext).not.toContain('An email you draft shows as a card');
+    expect(placed.turnContext).toContain('The current UTC date');
+  });
+
+  it('appends the turn context to the latest user message of the request', async () => {
+    const [dataset] = withChatPrompt(
+      [{ ...corpus, cases: [asksForDraft] }],
+      await loadChatPromptRenderer(26, '2026-11-29'),
+    );
+    const request = buildRequest(dataset!.cases[0]!);
+    const last = request.messages.at(-1)!;
+
+    expect(last.role).toBe('user');
+    expect(Array.isArray(last.content)).toBe(true);
+    const blocks = last.content as ReadonlyArray<{ type: string; text?: string }>;
+    expect(blocks[0]?.text).toBe(asksForDraft.prompt);
+    expect(blocks.at(-1)?.text?.startsWith('<turn_context>')).toBe(true);
+  });
+});
