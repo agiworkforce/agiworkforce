@@ -1316,13 +1316,13 @@
       "residencyRegions": null,
       "evidenceRefs": []
     },
-    "gemini-omni-1.1-flash": {
+    "gemini-omni-1.2-flash": {
       "identity": {
-        "key": "gemini-omni-1.1-flash",
-        "displayName": "Gemini Omni 1.1 Flash",
+        "key": "gemini-omni-1.2-flash",
+        "displayName": "Gemini Omni 1.2 Flash",
         "provider": "google",
         "developer": "google",
-        "providerModelId": "gemini-omni-1.1-flash",
+        "providerModelId": "gemini-omni-1.2-flash",
         "kind": "video",
         "aliases": [],
         "family": null,
@@ -1331,13 +1331,13 @@
       "lifecycle": {
         "status": "active",
         "availability": "live",
-        "released": "August 27, 2026",
+        "released": "November 2026",
         "deprecationDate": null,
         "deprecated": false,
-        "releasedOn": "2026-08-27",
+        "releasedOn": null,
         "deprecatedOn": null,
         "stage": "registered",
-        "stagedOn": "2026-10-07",
+        "stagedOn": "2026-11-30",
         "stageSource": "https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash",
         "replacedBy": null
       },
@@ -12674,7 +12674,7 @@
       "veo-3.1",
       "veo-3.1-fast",
       "veo-3.1-lite",
-      "gemini-omni-1.1-flash",
+      "gemini-omni-1.2-flash",
       "gemini-3.5-live-translate-preview",
       "gemini-3.8-live",
       "gemini-3.8-flash-tts"
@@ -15731,10 +15731,10 @@
         "videoPerSecondByResolution": { "720p": 0.05, "1080p": 0.08 }
       }
     },
-    "google/gemini-omni-1.1-flash": {
-      "modelKey": "gemini-omni-1.1-flash",
+    "google/gemini-omni-1.2-flash": {
+      "modelKey": "gemini-omni-1.2-flash",
       "provider": "google",
-      "providerModelId": "gemini-omni-1.1-flash",
+      "providerModelId": "gemini-omni-1.2-flash",
       "harnessId": "google/media",
       "trustModes": ["managed_cloud", "byok"],
       "availability": "live",
@@ -15747,9 +15747,9 @@
         "currency": "USD",
         "unit": "per_second",
         "inputPerMillion": 1.5,
-        "outputPerMillion": 17.5,
-        "videoPerSecond": 0.10136,
-        "videoPerSecondByResolution": { "720p": 0.10136 }
+        "outputPerMillion": 12,
+        "videoPerSecond": 0.069504,
+        "videoPerSecondByResolution": { "720p": 0.069504 }
       }
     },
     "google/gemini-3.5-live-translate-preview": {
@@ -25175,7 +25175,7 @@
       "codeExecution": false,
       "promptCaching": false
     },
-    "gemini-omni-1.1-flash": {
+    "gemini-omni-1.2-flash": {
       "textInput": true,
       "imageInput": true,
       "audioInput": false,
@@ -34810,13 +34810,13 @@
       "videoPerSecond": 0.05,
       "videoPerSecondByResolution": { "720p": 0.05, "1080p": 0.08 }
     },
-    "gemini-omni-1.1-flash": {
+    "gemini-omni-1.2-flash": {
       "currency": "USD",
       "unit": "per_second",
       "inputPerMillion": 1.5,
-      "outputPerMillion": 17.5,
-      "videoPerSecond": 0.10136,
-      "videoPerSecondByResolution": { "720p": 0.10136 }
+      "outputPerMillion": 12,
+      "videoPerSecond": 0.069504,
+      "videoPerSecondByResolution": { "720p": 0.069504 }
     },
     "gemini-3.5-live-translate-preview": {
       "currency": "USD",
@@ -37794,10 +37794,10 @@
         "supportsSeed": true
       }
     },
-    "gemini-omni-1.1-flash": {
+    "gemini-omni-1.2-flash": {
       "contextTokens": 1048576,
       "videoGeneration": {
-        "durationSecs": [3, 4, 5, 6, 7, 8, 9, 10],
+        "durationSecs": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         "outputSizes": [
           { "resolution": "720p", "aspectRatio": "16:9", "width": 1280, "height": 720 },
           { "resolution": "720p", "aspectRatio": "9:16", "width": 720, "height": 1280 }
@@ -38342,7 +38342,7 @@
     "gpt-4o-mini-transcribe": {},
     "minimax-m3": {},
     "veo-3.1-lite": {},
-    "gemini-omni-1.1-flash": {},
+    "gemini-omni-1.2-flash": {},
     "gemini-3.5-live-translate-preview": {},
     "gemini-3.8-live": {},
     "gemini-3.8-flash-tts": {},
@@ -39497,6 +39497,13 @@
       "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
       "status": "ADDITION",
       "notes": "Cache writes with a 12-hour lifetime are priced: cached_write_12h on gpt-6.2-astra ($20), gpt-6.2-sol ($5), gpt-6.1-terra ($2.50) and gpt-6-luna ($0.25), each 2.5x its input rate, as an absolute price parallel to cached_write_1h. Read on 2026-11-29 from https://developers.openai.com/api/docs/guides/prompt-caching: the 12h lifetime is offered to GPT-5.6 and later in the Responses API only, a 30-minute write costs 1.25x input, a 12-hour write 2.5x input, reads cost the same whichever lifetime wrote them, and Responses usage reports cache_write_tokens_details.ttl_30m_tokens and ttl_12h_tokens, which do not overlap and sum to cache_write_tokens. The gpt-6.2-astra and gpt-6.1-terra model pages state the 12-hour figures ($20 and $2.50); the sol and luna figures are the guide's 2.5x applied to their input rates, because their pages state none, and support for all four rests on the guide's \"GPT-5.6 and later\" since no page lists the models. The price lives at the top of each row, not in costOverride, because the compiler reads only the costOverride keys it knows and would drop it there; the compiler does not yet carry it into the registry's pricing records or the route price sheets, and the schema does not list it, which the routes and schema owner must add. Nothing requests a 12-hour write today, so the price bills nothing yet. The OpenAI Responses parser now reads ttl_12h_tokens and the web cost calculator bills that count at this price, scaled with the long-prompt tier and falling back to the standard write rate where a model declares none; the count is not yet carried through the chat usage accumulators, the usage ledger or the agent event contract, so a 12-hour write would still bill at the standard write rate until it is."
+    },
+    {
+      "id": "verification/2026-11-30/115",
+      "date": "2026-11-30",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "Under the owner's standing rule of 2026-10-07, repeated on 2026-11-30, gemini-omni-1.2-flash replaces gemini-omni-1.1-flash, which is retired with replacedBy gemini-omni-1.2-flash. Read on 2026-11-30 from https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash: 1.2 is stable, 1.1 is stable but routes to 1.2 on 2026-12-03, input $1.50/1M, output $9.00/1M text and $12.00/1M video at 5,792 tokens per second of 720p, so $0.069504 per second, video output of 3 to 15 seconds. Runway's model list dates 1.2 to 2026-11-05. The row keeps 1.1's other fields; its 720p-only price and sizes are unchanged in kind, its duration range and price follow the page, and no live call was made. The rest of the sweep found no newer version for gpt-6-luna, gpt-6.1-terra (no 6.1 or 6.2 luna or terra page exists), gemini-3.5-flash-lite (no 3.8 flash-lite page), gemini-3.5-live-translate-preview (Google lists it as its current translate model; 3.8 Live is a voice-agent model), minimax-m3 (3.1 exists only as a Flash tier) or the Runway row, which is Gen-4.5 under an older key. Newer versions exist but are held for the routes file, a live probe or a billing change: claude-fable-5-2 over claude-fable-5-1, qwen-3.8-flash over qwen-3.5-flash, and gpt-transcribe and gpt-live-transcribe over the two gpt-4o transcribe rows, which OpenAI marks Deprecated."
     }
   ],
   "retiredModels": {
@@ -40009,6 +40016,39 @@
       "released": "August 2026",
       "retiredOn": "2026-09-02",
       "metadataSource": "packages/contracts/types/src/models.json@a82e29921",
+      "metadataPreserved": true
+    },
+    "gemini-omni-1.1-flash": {
+      "id": "gemini-omni-1.1-flash",
+      "displayName": "Gemini Omni 1.1 Flash",
+      "provider": "google",
+      "developer": "google",
+      "modelType": "video",
+      "contextWindow": 1048576,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": true,
+        "textOutput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": true,
+        "streaming": false,
+        "structuredOutput": false,
+        "functionCalling": false,
+        "reasoning": false,
+        "computerUse": false,
+        "agentic": false,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": false
+      },
+      "released": "August 27, 2026",
+      "retiredOn": "2026-11-30",
+      "replacedBy": "gemini-omni-1.2-flash",
+      "metadataSource": "catalog/models.curation.json#gemini-omni-1.1-flash",
       "metadataPreserved": true
     },
     "gemini-omni-flash-preview": {

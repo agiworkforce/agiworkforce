@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-29",
+  "lastUpdated": "2026-11-30",
   "verificationLog": [
     {
       "date": "2026-11-29",
@@ -685,6 +685,12 @@
       "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
       "status": "ADDITION",
       "notes": "Cache writes with a 12-hour lifetime are priced: cached_write_12h on gpt-6.2-astra ($20), gpt-6.2-sol ($5), gpt-6.1-terra ($2.50) and gpt-6-luna ($0.25), each 2.5x its input rate, as an absolute price parallel to cached_write_1h. Read on 2026-11-29 from https://developers.openai.com/api/docs/guides/prompt-caching: the 12h lifetime is offered to GPT-5.6 and later in the Responses API only, a 30-minute write costs 1.25x input, a 12-hour write 2.5x input, reads cost the same whichever lifetime wrote them, and Responses usage reports cache_write_tokens_details.ttl_30m_tokens and ttl_12h_tokens, which do not overlap and sum to cache_write_tokens. The gpt-6.2-astra and gpt-6.1-terra model pages state the 12-hour figures ($20 and $2.50); the sol and luna figures are the guide's 2.5x applied to their input rates, because their pages state none, and support for all four rests on the guide's \"GPT-5.6 and later\" since no page lists the models. The price lives at the top of each row, not in costOverride, because the compiler reads only the costOverride keys it knows and would drop it there; the compiler does not yet carry it into the registry's pricing records or the route price sheets, and the schema does not list it, which the routes and schema owner must add. Nothing requests a 12-hour write today, so the price bills nothing yet. The OpenAI Responses parser now reads ttl_12h_tokens and the web cost calculator bills that count at this price, scaled with the long-prompt tier and falling back to the standard write rate where a model declares none; the count is not yet carried through the chat usage accumulators, the usage ledger or the agent event contract, so a 12-hour write would still bill at the standard write rate until it is."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "Under the owner's standing rule of 2026-10-07, repeated on 2026-11-30, gemini-omni-1.2-flash replaces gemini-omni-1.1-flash, which is retired with replacedBy gemini-omni-1.2-flash. Read on 2026-11-30 from https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash: 1.2 is stable, 1.1 is stable but routes to 1.2 on 2026-12-03, input $1.50/1M, output $9.00/1M text and $12.00/1M video at 5,792 tokens per second of 720p, so $0.069504 per second, video output of 3 to 15 seconds. Runway's model list dates 1.2 to 2026-11-05. The row keeps 1.1's other fields; its 720p-only price and sizes are unchanged in kind, its duration range and price follow the page, and no live call was made. The rest of the sweep found no newer version for gpt-6-luna, gpt-6.1-terra (no 6.1 or 6.2 luna or terra page exists), gemini-3.5-flash-lite (no 3.8 flash-lite page), gemini-3.5-live-translate-preview (Google lists it as its current translate model; 3.8 Live is a voice-agent model), minimax-m3 (3.1 exists only as a Flash tier) or the Runway row, which is Gen-4.5 under an older key. Newer versions exist but are held for the routes file, a live probe or a billing change: claude-fable-5-2 over claude-fable-5-1, qwen-3.8-flash over qwen-3.5-flash, and gpt-transcribe and gpt-live-transcribe over the two gpt-4o transcribe rows, which OpenAI marks Deprecated."
     }
   ],
   "providers": {
@@ -4201,10 +4207,10 @@
         "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
       }
     },
-    "gemini-omni-1.1-flash": {
-      "id": "gemini-omni-1.1-flash",
-      "apiModelId": "gemini-omni-1.1-flash",
-      "name": "Gemini Omni 1.1 Flash",
+    "gemini-omni-1.2-flash": {
+      "id": "gemini-omni-1.2-flash",
+      "apiModelId": "gemini-omni-1.2-flash",
+      "name": "Gemini Omni 1.2 Flash",
       "provider": "google",
       "modelType": "video",
       "inputModalities": ["text", "image", "video"],
@@ -4215,12 +4221,12 @@
       "qualityTier": "best",
       "bestFor": ["Video Generation", "Conversational Video Editing"],
       "description": "Generates video and edits it by conversation.",
-      "videoPerSecondCost": 0.10136,
+      "videoPerSecondCost": 0.069504,
       "videoPerSecondCostByResolution": {
-        "720p": 0.10136
+        "720p": 0.069504
       },
       "videoGeneration": {
-        "durationSecs": [3, 4, 5, 6, 7, 8, 9, 10],
+        "durationSecs": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         "outputSizes": [
           {
             "resolution": "720p",
@@ -4244,7 +4250,7 @@
       },
       "costOverride": {
         "inputCost": 1.5,
-        "outputCost": 17.5
+        "outputCost": 12
       },
       "contextOverride": 1048576,
       "capabilitiesOverride": {
@@ -4264,11 +4270,11 @@
       },
       "speedOverride": "fast",
       "deprecation_date": null,
-      "pricingNote": "Paid tier only. Input $1.50/1M (text, image, video, audio); output $9.00/1M text and $17.50/1M video, billed at 5,792 output tokens per second of 720p video, $0.10136 per second (Google rounds it to approximately $0.10). Google publishes no token rate for 360p, 1080p or 4K output, so only 720p is priced and offered. Video output runs 3 to 10 seconds at 24 frames per second, always with a generated audio track. Google names this model as the replacement for gemini-omni-flash-preview and for the three Veo 3.1 ids, all of which shut down on 2026-10-22. Verified against ai.google.dev/gemini-api/docs/pricing, the deprecations page, the model page and the Omni guide, retrieved 2026-10-22.",
-      "releasedOverride": "August 27, 2026",
+      "pricingNote": "Paid tier only. Input $1.50/1M (text, image, video); output $9.00/1M text and $12.00/1M video, billed at 5,792 output tokens per second of 720p video, $0.069504 per second (Google rounds it to approximately $0.07). Google also states 360p at 1,931 tokens per second and 1080p and 4K at 8,688 and 17,376 with upsampling, but only 720p is priced and offered here. Video output runs 3 to 15 seconds at 24 frames per second, always with a generated audio track; first and last frame interpolation and per-turn extension run 3 to 10 seconds. The page lists gemini-omni-1.1-flash as stable and routing it to gemini-omni-1.2-flash on 2026-12-03, so 1.2 replaces it under the newest-version rule. Verified against ai.google.dev/gemini-api/docs/models/gemini-omni-flash, retrieved 2026-11-30; Runway's model list dates 1.2 to 2026-11-05. No live call was made.",
+      "releasedOverride": "November 2026",
       "lifecycle": {
         "stage": "registered",
-        "stagedOn": "2026-10-07",
+        "stagedOn": "2026-11-30",
         "source": "https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash"
       }
     },
