@@ -132,6 +132,25 @@ describe.skipIf(!connectionString)('an approval claim answers only for the run o
     expect(await checkpointState(checkpointId)).toBe('resolved');
   });
 
+  it('refuses to approve a run whose cancellation was requested', async () => {
+    const { runId, checkpointId } = await pausedRun();
+    await db.execute(
+      `update public.cloud_agent_runs set cancellation_requested_at = now() where id = $1`,
+      [runId],
+    );
+
+    await expect(
+      claimCloudAgentApprovalCheckpoint(db, { userId: OWNER, runId, approvals: APPROVE }),
+    ).rejects.toBeInstanceOf(CloudAgentApprovalCheckpointConflictError);
+
+    expect(await checkpointState(checkpointId)).toBe('pending');
+    const [run] = await db.query<{ state: string }>(
+      `select state from public.cloud_agent_runs where id = $1`,
+      [runId],
+    );
+    expect(run?.state).toBe('awaiting_input');
+  });
+
   it('refuses a concurrent second claim while the first is resuming', async () => {
     const { runId } = await pausedRun();
 
