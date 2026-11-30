@@ -172,7 +172,7 @@ function harness(fixture: Fixture = {}) {
     if (text.includes('from public.organization_spend_limits')) {
       const l = fixture.spendLimit;
       if (l === undefined || l === null) return [];
-      return [{ monthly_cap_cents: l.cap, enforcement: l.enforcement }];
+      return [{ monthly_cap_microusd: l.cap * 10_000, enforcement: l.enforcement }];
     }
     if (text.includes('from public.organization_connector_policies')) {
       const c = fixture.connectorRules;
