@@ -2030,6 +2030,23 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/admin/feature-flags/mandatory-restrictions",
+      "file": "apps/web/app/api/admin/feature-flags/mandatory-restrictions/route.ts",
+      "segments": [
+        "api",
+        "admin",
+        "feature-flags",
+        "mandatory-restrictions"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/admin/feature-flags/stale",
       "file": "apps/web/app/api/admin/feature-flags/stale/route.ts",
       "segments": [

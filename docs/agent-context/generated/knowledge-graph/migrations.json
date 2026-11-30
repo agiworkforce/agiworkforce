@@ -2723,6 +2723,23 @@
       "follows": "apps/web/db/neon/0449_lease_recovery_records_cost_of_goods.sql"
     },
     {
+      "path": "apps/web/db/neon/0451_provider_cost_events_updated_at.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0450_voice_sessions_provider_usage_split.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0452_route_restrictions_drop_stored_defaults.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0451_provider_cost_events_updated_at.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0453_mandatory_inference_restrictions.sql",
+      "tables": [
+        "public.mandatory_inference_restrictions"
+      ],
+      "follows": "apps/web/db/neon/0452_route_restrictions_drop_stored_defaults.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4491,6 +4508,21 @@
       "path": "apps/web/db/neon/down/0450_voice_sessions_provider_usage_split.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0449_lease_recovery_records_cost_of_goods.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0451_provider_cost_events_updated_at.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0450_voice_sessions_provider_usage_split.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0452_route_restrictions_drop_stored_defaults.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0451_provider_cost_events_updated_at.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0453_mandatory_inference_restrictions.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0452_route_restrictions_drop_stored_defaults.down.sql"
     }
   ]
 }
