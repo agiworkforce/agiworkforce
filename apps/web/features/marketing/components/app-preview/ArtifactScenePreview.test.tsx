@@ -13,6 +13,13 @@ import {
   ArtifactScenePreview,
 } from './ScenePreviews';
 
+type SandboxedIframeModule = typeof import('@/features/chat/components/SandboxedIframe');
+
+vi.mock('@/features/chat/components/SandboxedIframe', async (importOriginal) => ({
+  ...(await importOriginal<SandboxedIframeModule>()),
+  SandboxedIframe: ({ title }: { title: string }) => <iframe title={title} />,
+}));
+
 const CONVERSATION_ID = 'scene-conversation';
 const MESSAGE_ID = 'scene-message';
 
@@ -51,7 +58,8 @@ afterEach(() => {
 });
 
 describe('the artifact scene is a picture of the product it advertises', () => {
-  it('draws the cards the product renders for the same reply', () => {
+  // 0fd6fced44: a page small enough to read in the message draws there as a framed page.
+  it('draws the frames the product renders for the same reply', async () => {
     const artifacts = derived().map((artifact) => ({
       id: artifact.id,
       type: artifact.type,
@@ -61,20 +69,18 @@ describe('the artifact scene is a picture of the product it advertises', () => {
     }));
     render(<InlineArtifactCards artifacts={artifacts} />);
 
-    const list = screen.getByRole('list', { name: 'Artifacts' });
-    const cards = within(list).getAllByTestId('artifact-card');
+    const frames = await screen.findAllByTestId('inline-interactive-artifact');
     const root = scene();
-    expect(cards.map((card) => card.querySelector('.truncate')?.textContent)).toEqual(
+    expect(frames.map((frame) => frame.querySelector('figcaption .truncate')?.textContent)).toEqual(
       texts(root, '.agi-scene-card-title'),
     );
-    for (const [index, card] of cards.entries()) {
-      expect(card).toHaveTextContent(texts(root, '.agi-scene-card-sub')[index]!);
-      expect(within(card).queryByText('Hide')).toBeNull();
-      expect(within(card).queryByText('Open')).toBeNull();
+    for (const frame of frames) {
+      expect(within(frame).getByRole('button', { name: /^Open in panel: / })).toBeInTheDocument();
     }
-    expect(root.querySelector('.agi-scene-cards[data-grouped]') !== null).toBe(cards.length > 1);
-    expect(screen.getByRole('button', { name: 'Download all' })).toBeInTheDocument();
-    expect(root.querySelector('.agi-scene-ghost')?.textContent).toBe('Download all');
+    expect(root.querySelectorAll('.agi-scene-frame')).toHaveLength(frames.length);
+    expect(screen.queryByRole('list', { name: 'Artifacts' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Download all' })).toBeNull();
+    expect(root.querySelector('.agi-scene-ghost')).toBeNull();
   });
 
   it('draws the panel header controls the product renders, in the same order', () => {

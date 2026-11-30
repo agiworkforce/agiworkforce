@@ -194,10 +194,13 @@ function safeHref(value: string): string | null {
   }
 }
 
-function writingLabel(language: string): string {
-  if (language === 'message') return 'Chat message';
+// The block's language is the model's own choice, so the label claims no more than the word it
+// chose: a "Social post" label sat on a blog post and a "Chat message" on a customer welcome note.
+export function writingLabel(language: string): string {
+  if (language === 'message') return 'Message';
   if (language === 'document') return 'Document';
-  if (language === 'post') return 'Social post';
+  if (language === 'post') return 'Post';
+  if (language === 'prompt') return 'Prompt';
   if (language === 'snippet') return 'Snippet';
   return 'Writing';
 }

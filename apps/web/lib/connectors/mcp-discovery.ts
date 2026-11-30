@@ -38,7 +38,8 @@ import {
   isConnectorScopeCeilingEnforced,
 } from '@/lib/connectors/oauth-scope-allowlist';
 
-const NO_CALLBACK_ORIGIN_MESSAGE = "Connecting this server isn't available here yet.";
+const NO_CALLBACK_ORIGIN_MESSAGE =
+  'Connecting this server needs setup by the operator of this deployment.';
 
 export type McpAuthorizationStart =
   | { status: 'redirect'; authorizationUrl: string; state: string }

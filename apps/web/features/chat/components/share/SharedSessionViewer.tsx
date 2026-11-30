@@ -213,7 +213,9 @@ export function SharedSessionViewer({
                 </div>
               )}
               {message.role === 'user' ? (
-                <MarkdownContent content={message.content} literalHtml />
+                <div className="[&_p]:whitespace-pre-wrap">
+                  <MarkdownContent content={message.content} literalHtml />
+                </div>
               ) : (
                 <SharedAnswer message={message} />
               )}

@@ -1032,7 +1032,7 @@ describe('/api/connectors directory records', () => {
             connectorId,
             kind: 'oauth-client-pair',
             missingEnv: ['CONNECTOR_OAUTH_GMAIL_CLIENT_ID', 'CONNECTOR_OAUTH_GMAIL_CLIENT_SECRET'],
-            message: `Connecting ${displayName} isn't available here yet.`,
+            message: `Connecting ${displayName} needs setup by the operator of this deployment.`,
           }
         : null,
     );
@@ -1053,7 +1053,7 @@ describe('/api/connectors directory records', () => {
             connectorId,
             kind: 'oauth-redirect-base',
             missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'],
-            message: "Connecting notion isn't available here yet.",
+            message: 'Connecting notion needs setup by the operator of this deployment.',
           }
         : null,
     );
@@ -1288,7 +1288,7 @@ describe('/api/connectors directory record response bodies, exact', () => {
       connectorId: 'notion',
       kind: 'oauth-redirect-base',
       missingEnv: ['CONNECTOR_OAUTH_REDIRECT_BASE_URL'],
-      message: "Connecting Notion isn't available here yet.",
+      message: 'Connecting Notion needs setup by the operator of this deployment.',
     };
     mocks.describeSetup.mockImplementation((connectorId: string) =>
       connectorId === 'notion' ? requirement : null,

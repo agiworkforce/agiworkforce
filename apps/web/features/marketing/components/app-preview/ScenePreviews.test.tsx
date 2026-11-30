@@ -307,11 +307,9 @@ describe('artifact beside a chat', () => {
   it('shows the inline cards and the open panel', () => {
     expect(container.querySelector('.agi-app-side')).toBeNull();
     expect(texts(container, '.agi-scene-card-title')).toEqual(['Project notes', 'Next steps']);
-    expect(texts(container, '.agi-scene-card-sub')).toEqual(['Artifact', 'Artifact']);
-    expect(container.querySelector('.agi-scene-cards')?.getAttribute('data-grouped')).toBe('true');
-    expect(container.querySelector('.agi-scene-card-open')).toBeNull();
+    expect(container.querySelectorAll('.agi-scene-frame')).toHaveLength(2);
     expect(container.textContent).not.toMatch(/\bHide\b/u);
-    expect(text(container, '.agi-scene-ghost')).toBe('Download all');
+    expect(container.textContent).not.toContain('Download all');
     expect(container.querySelector('.agi-scene-artifacts-title')).toBeNull();
     expect(texts(container, '.agi-scene-file-tab')).toEqual(['Project notes', 'Next steps']);
     expect(container.querySelector('.agi-scene-file-tab[data-on]')?.textContent).toBe(
@@ -991,9 +989,8 @@ describe('artifact example follows the canonical derivation', () => {
       expect(texts(root, '.agi-scene-card-title')).toEqual(
         derived.map((artifact) => artifact.title),
       );
-      expect(texts(root, '.agi-scene-card-sub')).toEqual(derived.map(() => 'Artifact'));
       const several = derived.length > 1;
-      expect(root.querySelector('.agi-scene-ghost') !== null).toBe(several);
+      expect(root.querySelector('.agi-scene-ghost')).toBeNull();
       expect(texts(root, '.agi-scene-file-tab')).toEqual(
         several ? derived.map((artifact) => artifact.title) : [],
       );
@@ -1039,7 +1036,6 @@ describe('artifact example follows the canonical derivation', () => {
       store.getState().upsertArtifact(artifact);
     }
     expect(texts(root, '.agi-scene-card-title')).toEqual(derived.map((artifact) => artifact.title));
-    expect(texts(root, '.agi-scene-card-sub')).toEqual(derived.map(() => 'Artifact'));
     expect(texts(root, '.agi-scene-file-tab')).toEqual(derived.map((artifact) => artifact.title));
     const open = derived[0];
     if (!open) throw new Error('The example message derives no artifact');
@@ -1056,15 +1052,19 @@ describe('artifact example follows the canonical derivation', () => {
     );
   });
 
+  // 3aedbc98b7: a complete HTML document is an artifact without the marker; the marker is what a
+  // fragment of a page needs.
   it.each(Object.keys(ARTIFACT_SCENE_MESSAGES) as ArtifactSceneExample[])(
-    'the %s example requires the explicit marker while every page stays a renderable HTML example',
+    'the %s example is complete HTML documents, so each page derives with or without the marker',
     (example) => {
       const message = ARTIFACT_SCENE_MESSAGES[example];
       const marked = deriveArtifacts(message, { include });
       expect(message.split('<!-- @artifact -->')).toHaveLength(marked.length + 1);
       const unmarked = message.replaceAll('<!-- @artifact -->', '');
       expect(deriveArtifacts(unmarked, { include: 'renderable' })).toHaveLength(marked.length);
-      expect(deriveArtifacts(unmarked, { include })).toEqual([]);
+      expect(deriveArtifacts(unmarked, { include })).toHaveLength(marked.length);
+      const fragment = unmarked.replace(/<!doctype html>|<\/?html[^>]*>|<\/?body>/giu, '');
+      expect(deriveArtifacts(fragment, { include })).toEqual([]);
     },
   );
 });
@@ -2355,15 +2355,14 @@ describe('the /web close-up and research steps are scaled pictures of the produc
     );
   });
 
-  it('marks the artifact card, the More action and the model picker in that order', () => {
+  it('marks the artifact frame, the More action and the model picker in that order', () => {
     const root = draw(<WebProofPreview />);
     const marked = Array.from(root.querySelectorAll('.agi-app-marked'));
     expect(
       marked.map((node) => node.querySelector(':scope > .agi-app-marker')?.textContent),
     ).toEqual(['1', '2', '3']);
     expect(marked[0]?.querySelector('.agi-scene-card-title')?.textContent).toBe('Launch checklist');
-    expect(marked[0]?.querySelector('.agi-scene-card-sub')?.textContent).toBe('Artifact');
-    expect(marked[0]?.querySelector('.agi-scene-card-open')).toBeNull();
+    expect(marked[0]?.querySelector('.agi-scene-frame')).not.toBeNull();
     const actions = requiredNode(root, '.agi-app-actions');
     expect(actions.lastElementChild).toBe(marked[1]);
     expect(marked[2]?.querySelector('.agi-app-model')?.textContent).toBe('Auto');

@@ -431,6 +431,7 @@ function MenuToggleRow({
   onToggle,
   disabled,
   title,
+  reason,
   role,
 }: {
   icon: React.ComponentType<{ className?: string }>;
@@ -440,6 +441,8 @@ function MenuToggleRow({
   disabled?: boolean;
   /** Shown in a tooltip when the row is disabled (e.g. no search path). */
   title?: string;
+  /** Why the row is disabled, printed under it so touch and keyboard users read it too. */
+  reason?: string;
   role?: string;
 }) {
   const row = (
@@ -457,6 +460,20 @@ function MenuToggleRow({
       {checked && <Check className="h-4 w-4 text-foreground" />}
     </button>
   );
+
+  if (disabled && reason) {
+    return (
+      <>
+        {row}
+        <p
+          data-testid="menu-row-reason"
+          className="-mt-1 mb-1 ps-10 pe-3 text-xs text-muted-foreground"
+        >
+          {reason}
+        </p>
+      </>
+    );
+  }
 
   if (!disabled || !title) return row;
 
@@ -1488,6 +1505,7 @@ function ChatMenu(props: MenuProps) {
         onToggle={props.onToggleMemory}
         disabled={props.memoryDisabled}
         title={props.memoryTitle}
+        {...(props.memoryDisabled && props.memoryTitle ? { reason: props.memoryTitle } : {})}
       />
 
       <button
