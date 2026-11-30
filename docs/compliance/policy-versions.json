@@ -305,9 +305,9 @@
         },
         {
           "date": "2026-11-30",
-          "digest": "3e7d59951fe92a16",
-          "summary": "We now say that a deleted conversation cannot be restored after 30 days, and that its permanent deletion runs only once we switch the daily job on. We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI while Alibaba serves free models you choose by name. We remove the description of Experiential Labs promotional routes, which no longer exist.",
-          "note": "Substantive. The purge sentence matched no code default (SOFT_DELETED_RESOURCE_PURGE_ENABLED); the OpenRouter, direct-provider and Free plan sentences predated 53f37e75af, the jurisdiction exclusion and 3ca9aa73f0. Needs owner and human legal review before release."
+          "digest": "c2965c583687c32a",
+          "summary": "We correct which providers receive Cloud requests: DeepSeek, Moonshot and Zhipu models go through OpenRouter to named hosts, OpenRouter carries a request only on a route that names its hosts, and the Free plan default model goes to OpenAI while Alibaba serves free models you choose by name. We remove the description of Experiential Labs promotional routes, which no longer exist.",
+          "note": "Substantive. The OpenRouter, direct-provider and Free plan sentences predated 53f37e75af, the jurisdiction exclusion and 3ca9aa73f0. Needs owner and human legal review before release."
         }
       ]
     },

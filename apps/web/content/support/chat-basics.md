@@ -58,9 +58,7 @@ limit the request is refused and the message says which.
 The conversation title menu renames a chat. Archiving moves it out of the
 sidebar without deleting anything, and Settings holds an **Archived chats** list
 that restores a chat or moves it to **Recently deleted**. A deleted chat stays
-there for 30 days, so you can restore it. After 30 days it can no longer be
-restored. Permanent deletion of what is stored is done by a daily job that runs
-only once we switch it on.
+there for 30 days, so you can restore it, and is then deleted for good.
 
 ## Change the theme and appearance
 
