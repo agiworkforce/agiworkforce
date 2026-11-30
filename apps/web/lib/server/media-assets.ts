@@ -360,7 +360,7 @@ export interface ListLibraryAssetsOptions {
   offset?: number;
 }
 
-const UPLOAD_ORIGINS = ['upload', 'uploaded'] as const;
+export const UPLOAD_ORIGINS = ['upload', 'uploaded'] as const;
 
 const DELETED_ORDER_CLAUSE = 'deleted_at desc';
 
