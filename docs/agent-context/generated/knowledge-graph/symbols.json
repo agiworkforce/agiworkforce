@@ -63629,6 +63629,9 @@
     "grantMayReadGoogleUserData": [
       "apps/web/lib/server/support-access-service.ts"
     ],
+    "grantMicrousdForCredits": [
+      "apps/web/features/admin/lib/operator-actions.ts"
+    ],
     "grantMobileIapPurchaseFromStore": [
       "apps/web/lib/services/mobile-iap-notification-service.ts"
     ],
