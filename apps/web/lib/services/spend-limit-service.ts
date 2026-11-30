@@ -315,7 +315,7 @@ interface LimitRow {
   updated_at: string | Date;
 }
 
-// A row an older release wrote holds only cents (0456 expand step).
+// A row an older release wrote holds only cents (0458 expand step).
 const LIMIT_COLUMNS = `organization_id,
   coalesce(monthly_cap_microusd, monthly_cap_cents::bigint * 10000) as monthly_cap_microusd, enforcement,
   alert_threshold_pct, updated_by_user_id, updated_at`;

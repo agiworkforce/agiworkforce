@@ -169,12 +169,12 @@
     {
       "file": "apps/web/lib/services/spend-limit-service.ts",
       "migration": 456,
-      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0456 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0458 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
     },
     {
       "file": "apps/web/lib/services/workspace-posture-service.ts",
       "migration": 456,
-      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0456 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
+      "reason": "Reads the workspace spend cap from monthly_cap_microusd (with the cents column as fallback) and writes only micro-dollars. Apply 0458 before this code reaches production, or every workspace spend-limit read and governed turn fails on the missing column."
     }
   ]
 }
