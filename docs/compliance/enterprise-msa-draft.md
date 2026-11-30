@@ -2,7 +2,7 @@
 
 Status: Draft. Not reviewed by counsel. Do not send to a customer.
 Owner: Founder, pending counsel review
-Last updated: 2026-09-17
+Last updated: 2026-11-29
 
 This is an engineer-drafted Master Services Agreement ("MSA") for AGI
 Enterprise, written to be consistent with the published
@@ -202,10 +202,14 @@ updated from time to time consistent with the DPA's own change process.
    HIPAA-covered workflows. Do not represent otherwise in any Order Form or
    correspondence; `/trust` carries the current, dated posture and is the
    source both Parties should rely on at signature.
-2. AGI hosts Managed Cloud in the United States only. AGI does not offer a
-   regional or in-country hosting option, and does not commit to data
-   residency outside the United States, as of this draft. If Customer
-   requires data residency, that is a product gap to raise with AGI before
+2. AGI stores Managed Cloud customer data in the United States. AGI does
+   not offer a regional or in-country storage option, and does not commit to
+   data residency outside the United States, as of this draft. Inference is a
+   separate step. AGI's routing policy sends each request to a provider that
+   serves the chosen model, and that provider may process the request outside
+   the United States. Annex III to the DPA (the subprocessor list) names each
+   provider and its region. If Customer requires data residency or a fixed
+   inference location, that is a product gap to raise with AGI before
    signature, not a term this MSA can honestly grant.
 3. Security measures and their stated limits are as published in DPA
    Annex II. Nothing in this MSA expands on those measures.
