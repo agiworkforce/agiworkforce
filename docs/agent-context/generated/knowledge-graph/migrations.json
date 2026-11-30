@@ -2683,6 +2683,26 @@
       "follows": "apps/web/db/neon/0441_funding_class_cogs_and_plan_breaker.sql"
     },
     {
+      "path": "apps/web/db/neon/0443_cloud_agent_run_superseded_workflow.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0442_canonical_plan_keys.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0444_managed_usage_absorbed_cost_cap.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0443_cloud_agent_run_superseded_workflow.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0445_cost_event_stopped_outcome.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0444_managed_usage_absorbed_cost_cap.sql"
+    },
+    {
+      "path": "apps/web/db/neon/0446_managed_usage_queued_shortfall.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/0445_cost_event_stopped_outcome.sql"
+    },
+    {
       "path": "apps/web/db/neon/down/0097_connector_oauth_broker.down.sql",
       "tables": [],
       "follows": null
@@ -4411,6 +4431,26 @@
       "path": "apps/web/db/neon/down/0442_canonical_plan_keys.down.sql",
       "tables": [],
       "follows": "apps/web/db/neon/down/0441_funding_class_cogs_and_plan_breaker.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0443_cloud_agent_run_superseded_workflow.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0442_canonical_plan_keys.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0444_managed_usage_absorbed_cost_cap.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0443_cloud_agent_run_superseded_workflow.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0445_cost_event_stopped_outcome.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0444_managed_usage_absorbed_cost_cap.down.sql"
+    },
+    {
+      "path": "apps/web/db/neon/down/0446_managed_usage_queued_shortfall.down.sql",
+      "tables": [],
+      "follows": "apps/web/db/neon/down/0445_cost_event_stopped_outcome.down.sql"
     }
   ]
 }

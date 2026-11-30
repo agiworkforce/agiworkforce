@@ -956,6 +956,18 @@
     "ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX": [
       "apps/web/lib/services/managed-usage-request-service.ts"
     ],
+    "AbsorbedAttemptAccumulator": [
+      "apps/web/lib/services/managed-usage-accounting-service.ts"
+    ],
+    "AbsorbedManagedUsageBooking": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
+    "AbsorbedManagedUsageInput": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
+    "AbsorbedManagedUsageReason": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
+    ],
     "ABSTENTION_FALLBACK_TEXT": [
       "apps/web/features/support/lib/normalize-answer.ts"
     ],
@@ -21908,6 +21920,9 @@
     "classifyRoutes": [
       "scripts/check-support-access-coverage.mjs"
     ],
+    "classifySearchRefusal": [
+      "apps/web/lib/web-search/search-budget.ts"
+    ],
     "classifySensitiveSite": [
       "apps/extension/src/features/computer-use/approvalPolicy.ts"
     ],
@@ -24436,6 +24451,12 @@
     ],
     "CloudAgentWorkflowResearch": [
       "apps/web/lib/workflows/cloud-agent-workflow-input.ts"
+    ],
+    "CloudAgentWorkflowStop": [
+      "apps/web/lib/services/cloud-agent-run-service.ts"
+    ],
+    "cloudAgentWorkflowStopRequested": [
+      "apps/web/lib/services/cloud-agent-run-service.ts"
     ],
     "CloudAgentWorkflowUncertainStartError": [
       "apps/web/lib/workflows/start-cloud-agent-workflow.ts"
@@ -34790,6 +34811,9 @@
     ],
     "create_word": [
       "apps/desktop/src-tauri/src/features/document/mod.rs"
+    ],
+    "createAbsorbedAttemptAccumulator": [
+      "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
     "createAccountDeletionRequest": [
       "apps/web/features/settings/hooks/use-account-deletion-status.ts"
@@ -64411,6 +64435,9 @@
       "crates/agiworkforce-protocol/src/developer_session.rs",
       "packages/contracts/types/src/generated/protocol/HandoffWorkspace.ts"
     ],
+    "handOverStalledCloudAgentWorkflow": [
+      "apps/web/lib/workflows/start-cloud-agent-workflow.ts"
+    ],
     "handshake": [
       "apps/cli/src/cloud/mod.rs"
     ],
@@ -84866,6 +84893,9 @@
     "markClaimedVideoGenerationOutcomeUnknown": [
       "apps/web/lib/services/video-job-reconciliation-service.ts"
     ],
+    "markCloudAgentProviderOperationAbsorbed": [
+      "apps/web/lib/services/cloud-agent-execution-service.ts"
+    ],
     "markCloudConversationReady": [
       "apps/desktop/src/services/cloudChat.ts"
     ],
@@ -96060,6 +96090,9 @@
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
     "observedManagedUsageChargeMicrousd": [
+      "apps/web/lib/services/managed-usage-accounting-service.ts"
+    ],
+    "observedProviderCostMicrousd": [
       "apps/web/lib/services/managed-usage-accounting-service.ts"
     ],
     "ObservedProviderUsage": [
@@ -110850,6 +110883,9 @@
     "providerAttemptOperationKey": [
       "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.ts"
     ],
+    "providerAttemptWasAbandoned": [
+      "apps/web/lib/services/managed-usage-accounting-service.ts"
+    ],
     "ProviderAttributionEndpointClass": [
       "packages/ai/provider-protocol/src/index.ts"
     ],
@@ -116431,8 +116467,14 @@
     "record_within": [
       "crates/agiworkforce-worktree/src/checkpoint.rs"
     ],
+    "recordAbandonedProviderAttempt": [
+      "apps/web/lib/services/managed-usage-accounting-service.ts"
+    ],
     "RecordableTab": [
       "apps/extension/src/features/options/shortcuts-section.ts"
+    ],
+    "recordAbsorbedManagedUsage": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
     ],
     "recordAccountIdentityTier": [
       "apps/extension-vscode/src/integrations/tierResolver.ts"
@@ -116868,6 +116910,9 @@
     ],
     "recordManagedAutoMemoryTurn": [
       "apps/web/lib/services/managed-auto-memory-service.ts"
+    ],
+    "recordManagedUsageSpend": [
+      "apps/web/lib/services/managed-usage-request-service.ts"
     ],
     "recordMeasurement": [
       "tools/evals/scripts/measurement-integrity.d.mts",
@@ -132322,6 +132367,9 @@
       "packages/ui/ui/src/primitives/index.ts",
       "packages/ui/ui/src/primitives/SearchInput.tsx"
     ],
+    "searchLimitReachedMessage": [
+      "apps/web/lib/web-search/web-search-tool.ts"
+    ],
     "SearchMatchMode": [
       "packages/platform/data-layer/src/search/index.ts",
       "packages/platform/data-layer/src/search/types.ts"
@@ -132378,6 +132426,12 @@
     ],
     "searchRank": [
       "apps/web/features/plugins/server/directory/query.ts"
+    ],
+    "SearchRefusalCause": [
+      "apps/web/lib/web-search/search-budget.ts"
+    ],
+    "searchRefusalMessage": [
+      "apps/web/lib/web-search/web-search-tool.ts"
     ],
     "SearchRequest": [
       "packages/platform/data-layer/src/search/index.ts",
@@ -132474,6 +132528,9 @@
     "SearchStrategy": [
       "apps/desktop/src-tauri/src/core/research/mod.rs",
       "apps/desktop/src-tauri/src/core/research/types.rs"
+    ],
+    "searchTemporarilyUnavailableMessage": [
+      "apps/web/lib/web-search/web-search-tool.ts"
     ],
     "searchTerms": [
       "packages/platform/data-layer/src/search/index.ts",
@@ -145411,6 +145468,9 @@
     ],
     "supersede_messages": [
       "apps/desktop/src-tauri/src/sys/commands/chat/superseded.rs"
+    ],
+    "supersedeCloudAgentWorkflow": [
+      "apps/web/lib/services/cloud-agent-execution-service.ts"
     ],
     "superseded": [
       "apps/desktop/src-tauri/src/sys/commands/chat/mod.rs"
