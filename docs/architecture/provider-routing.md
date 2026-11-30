@@ -79,6 +79,13 @@ substituted. Members' clients are never sent the block; it is enforced on the
 server for managed traffic (the CLI and desktop have no policy source yet,
 `POLICY-CLIENT-ROUTE-POLICY-01`).
 
+What the catalog holds closed survives a rollback: every unqualified or blocked
+route is promoted into `mandatory_inference_restrictions` the first time an
+instance runs that catalog, the kill-switch read unions the active rows (routes,
+models, developers, operators, gateways) with the flag switches, and a row is
+lifted only by an audited platform-admin action under a new, monotonic revision
+(`/api/admin/feature-flags/mandatory-restrictions`).
+
 A canonical model (`models.curation.json`) has one developer, resolved from
 `catalog/developers.json`, and one or more serving routes compiled from
 `model-routes.json`, `harnesses.json` and `gateways.json`. The developer answers

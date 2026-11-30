@@ -16,6 +16,13 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   getNeonDb: () => db,
 }));
 
+vi.mock('../mandatory-restrictions', () => ({
+  readMandatoryRestrictions: vi.fn(async () => ({
+    status: 'read',
+    set: { revision: 0, subjects: [] },
+  })),
+}));
+
 import { resetFlagDefinitionCache } from '../flag-store';
 import type { FlagSubject } from '../evaluate-flags';
 import { readInferenceKillSwitches, rereadInferenceKillSwitches } from '../inference-kill-switches';
@@ -105,6 +112,32 @@ describe('readInferenceKillSwitches', () => {
     expect(read).toMatchObject({ status: 'read' });
     if (read.status !== 'read') return;
     expect(read.switchedOff.modelKeys).toEqual([MODEL_KEY]);
+  });
+
+  it('adds every mandatory restriction, which no flag override can reopen', async () => {
+    store([]);
+    const read = await readInferenceKillSwitches(SUBJECT, NOW, async () => ({
+      status: 'read',
+      set: {
+        revision: 4,
+        subjects: [
+          { kind: 'route', id: ROUTE_ID, reason: 'catalog qualification disabled' },
+          { kind: 'operator', id: 'baseten', reason: 'incident' },
+        ],
+      },
+    }));
+    expect(read).toMatchObject({
+      status: 'read',
+      switchedOff: { routeIds: [ROUTE_ID], operators: ['baseten'] },
+    });
+  });
+
+  it('is unverifiable when the mandatory restrictions cannot be read', async () => {
+    store([]);
+    const read = await readInferenceKillSwitches(SUBJECT, NOW, async () => ({
+      status: 'unverifiable',
+    }));
+    expect(read).toEqual({ status: 'unverifiable' });
   });
 
   it('is unverifiable on an instance that has never read the store', async () => {

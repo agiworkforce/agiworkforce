@@ -228,6 +228,10 @@ export interface SwitchedOffSubjects {
   modelKeys: ReadonlySet<string>;
   providers: ReadonlySet<string>;
   routeIds: ReadonlySet<string>;
+  /** Mandatory restrictions by route dimension: the route's developer, any operator it reaches, its gateway. */
+  developers?: ReadonlySet<string>;
+  operators?: ReadonlySet<string>;
+  gateways?: ReadonlySet<string>;
 }
 
 export interface AutoRoutingRequest {
@@ -1265,6 +1269,32 @@ export function routeAccessRefusalFor(request: AutoRoutingRequest): ModelAccessD
   return decision.allowed ? null : decision;
 }
 
+/**
+ * The developer, operator (the route's own and every pinned downstream one)
+ * or gateway an operator has switched off, if this route reaches one. A route
+ * whose downstream is unconstrained may reach any operator, so an operator
+ * switch refuses it.
+ */
+function switchedOffRouteDimension(
+  route: RegistryRoute,
+  switchedOff: SwitchedOffSubjects | undefined,
+): string | null {
+  if (!switchedOff) return null;
+  if (route.developer && switchedOff.developers?.has(route.developer)) return route.developer;
+  if (route.gateway && switchedOff.gateways?.has(route.gateway)) return route.gateway;
+  const operators = switchedOff.operators;
+  if (!operators || operators.size === 0) return null;
+  const reached = route.gateway
+    ? route.downstream?.mode === 'pinned'
+      ? route.downstream.operators
+      : null
+    : route.operator
+      ? [route.operator]
+      : null;
+  if (!reached) return 'an unknown operator';
+  return reached.find((operator) => operators.has(operator)) ?? null;
+}
+
 function routeAdmissionRejections(
   routeId: string,
   route: RegistryRoute,
@@ -1278,6 +1308,10 @@ function routeAdmissionRejections(
   }
   if (request.switchedOff?.providers.has(route.provider)) {
     reasons.push(`route ${routeId} dispatches through ${route.provider}, which is switched off`);
+  }
+  const switchedOffDimension = switchedOffRouteDimension(route, request.switchedOff);
+  if (switchedOffDimension) {
+    reasons.push(`route ${routeId} reaches ${switchedOffDimension}, which is switched off`);
   }
   if (request.excludedRouteHosts?.has(route.provider)) {
     reasons.push(`route ${routeId} ${EXCLUDED_TRANSPORT_REASON}`);
