@@ -19,6 +19,7 @@ import {
   deleteProjectKnowledgeObject,
   isProjectKnowledgeObjectStorageConfigured,
 } from '@/lib/server/project-knowledge-object-storage';
+import { destroyAgentHomesForAgent, destroyAgentHomesForUser } from '@/lib/e2b/agent-home';
 import { deleteE2BSessionsForUser } from '@/lib/e2b/session-store';
 import {
   DATA_EXPORT_BUILD_ARCHIVE_JOB,
@@ -968,6 +969,29 @@ function heldReport(userId: string, error: string | undefined): AccountErasureRe
   };
 }
 
+/**
+ * The person's cloud computers go before their sandbox mappings: every home of
+ * a `computer` agent they own (members' homes included, since the agent goes
+ * with them), then every home of theirs on anyone's agent. A failure here does
+ * not hold the erasure open: the mappings are deleted next, and the reclaim
+ * sweep kills any unmapped home on its next run.
+ */
+async function destroyCloudComputersOf(
+  db: ReturnType<typeof getNeonDb>,
+  userId: string,
+): Promise<void> {
+  try {
+    const agents = await db.query<{ id: string }>(
+      `select id from public.user_agents where user_id = $1 and environment = 'computer'`,
+      [userId],
+    );
+    for (const agent of agents) await destroyAgentHomesForAgent(agent.id);
+    await destroyAgentHomesForUser(userId);
+  } catch (error) {
+    logger.error({ error, userId }, '[erasure] cloud computers not destroyed; reclaim follows');
+  }
+}
+
 export async function eraseUserAccountData(
   userId: string,
   options: EraseUserAccountOptions = {},
@@ -1022,6 +1046,7 @@ export async function eraseUserAccountData(
     const exportArchives = await eraseUserDataExportArchives(db, userId);
     const avatar = await eraseUserAvatarObject(userId);
     const feedbackScreenshots = await eraseUserFeedbackScreenshots(userId);
+    await destroyCloudComputersOf(db, userId);
     const cache = await deleteE2BSessionsForUser(userId);
     const tables: AccountErasureReport['tables'] = {};
     const anonymized: AccountErasureReport['anonymized'] = {};
