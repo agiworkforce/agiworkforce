@@ -171,6 +171,15 @@ describe('chat dispatches the route admission chose', () => {
   it('keeps the admitted provider when that provider has no key', async () => {
     vi.stubEnv('ANTHROPIC_API_KEY', '');
     vi.stubEnv('OPENROUTER_API_KEY', 'fixture-gateway-configured');
+    // The model's other admitted route is a pinned Vercel route; with no
+    // Vercel key either, no admitted route holds a credential.
+    for (const key of [
+      'VERCEL_GATEWAY_API_KEY',
+      'VERCEL_AI_GATEWAY_API_KEY',
+      'AI_GATEWAY_API_KEY',
+    ]) {
+      vi.stubEnv(key, '');
+    }
 
     const result = await run();
 

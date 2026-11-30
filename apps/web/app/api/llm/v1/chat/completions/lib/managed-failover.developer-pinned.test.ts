@@ -37,7 +37,11 @@ vi.mock('./request-processor', async (importOriginal) => ({
   buildThinkingConfig: vi.fn(() => undefined),
 }));
 
-import { createFailoverPlan, MANAGED_ACCOUNT_UNFUNDED_ALERT } from './managed-failover';
+import {
+  createFailoverPlan,
+  isFreePostToolSameRouteRetryEligible,
+  MANAGED_ACCOUNT_UNFUNDED_ALERT,
+} from './managed-failover';
 import { ProviderFirstTokenDeadlineError } from './provider-deadlines';
 import { upstreamFailureCopy } from './upstream-error-copy';
 import type { FailoverRoute } from './failover-plan';
@@ -182,6 +186,12 @@ describe('E2E-55: our own first-token deadline', () => {
 
     expect(next(namedPick(DIRECT, PINNED), expired)).toBeNull();
     expect(upstreamFailureCopy(expired, DIRECT.provider).code).toBe('provider_timeout');
+  });
+
+  it('is never retried on the same route either', () => {
+    const expired = new ProviderFirstTokenDeadlineError(105_000, DIRECT.modelKey);
+
+    expect(isFreePostToolSameRouteRetryEligible(expired)).toBe(false);
   });
 
   it('still rotates a timeout the provider itself raised', () => {
