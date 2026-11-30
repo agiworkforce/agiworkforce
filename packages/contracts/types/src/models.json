@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-29",
+  "lastUpdated": "2026-11-30",
   "verificationLog": [
     {
       "date": "2026-11-29",
@@ -661,6 +661,36 @@
       "verifiedBy": "owner-direction-2026-11-27",
       "status": "ROSTER",
       "notes": "On the owner's instruction of 2026-11-27 to remove the Experiential Labs free models, the five experientiallabs-free-* provider offerings leave providerOfferings, with the Free-only route that served them. The experientiallabs provider, its gateway, harnesses and model routes stay, because paid managed routing still uses them when gateway routing is configured. No model, slot, tier, route or price changed, and no provider call was made."
+    },
+    {
+      "date": "2026-11-29",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
+      "status": "ADDITION",
+      "notes": "Under the newest-version rule, gpt-live-1.1 takes the openai/live slot and gpt-live-1 is retired with replacedBy gpt-live-1.1; the slot records gpt-live-1 as previous with an empty fallback chain, as the gpt-frontier slot does for gpt-6-astra. Read on 2026-11-29 from https://developers.openai.com/api/docs/models/gpt-live-1.1 and https://developers.openai.com/api/docs/guides/live: model id gpt-live-1.1 as its own and only snapshot, endpoint v1/live/sessions only, audio and text in, audio and text out, streaming and function calling supported, structured outputs unsupported, $0.05 per minute active and $0.02 per minute standby (the lower rate applies to WebRTC sessions while inference is paused), backend model and tool usage billed separately, and separate concurrent-session limits from gpt-live-1. Neither the 1.1 page nor the gpt-live-1 page states a context window, and the 1.1 page states no knowledge cutoff or default voice: the 128,000-token window is carried from the gpt-live-1 row because the slot requires it and a live row may not carry contextWindowUnpublished, and the knowledge cutoff is left unset rather than carried. The standby rate is recorded in the pricingNote and is not modelled; every session second is still metered at the active rate. The lead reported that the account's key opened 1.1 sessions on 2026-11-29; this change made no live call and did not run the eval gate. Registries and routing fixtures regenerated: the fixture changes are the gpt-live-1 keys renamed to gpt-live-1.1, and every explicit selection of the live model still reads explicit_model_ineligible."
+    },
+    {
+      "date": "2026-11-29",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
+      "status": "ADDITION",
+      "notes": "Prompt caching is flagged for zero data retention per Anthropic row (zeroRetentionPromptCache), so zero-retention Claude traffic can cache where Anthropic allows it. Read on 2026-11-29 from https://platform.claude.com/docs/en/manage-claude/api-and-data-retention: the feature eligibility table lists Prompt caching on /v1/messages as Legacy ZDR eligible (\"Your prompts and Claude's outputs are not stored. KV cache representations and cryptographic hashes are held in memory for the cache TTL and promptly deleted after expiry\"), and the page designates Claude Fable 5.2, Mythos 5.2, Fable 5.1, Mythos 5.1, Fable 5 and Mythos 5 as Covered Models, which require 30-day retention and are not available under Legacy ZDR unless Anthropic expressly authorizes it. The prompt caching page (https://platform.claude.com/docs/en/build-with-claude/prompt-caching) carries the same exclusion in its zdr metadata. The flag is true on claude-opus-5-5, claude-sonnet-5-5 and claude-haiku-5-5 and false on claude-fable-5-1 and claude-fable-5-2; a registry test requires every Anthropic row to declare it and marks any Fable or Mythos 5 row ineligible, so a row added without it fails rather than inheriting a default. This covers Anthropic's own API only: Amazon Bedrock and Google-managed Claude follow their cloud provider's terms. Catalog flag only: no adapter reads it yet, and the web turn resolver still refuses to cache any zero-retention turn."
+    },
+    {
+      "date": "2026-11-29",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
+      "status": "CORRECTION",
+      "notes": "Alibaba Model Studio caches prompts, so a route to it is not no_provider_cache. Read on 2026-11-29 from https://www.alibabacloud.com/help/en/model-studio/context-cache: implicit cache is on for every supported model and cannot be turned off (1,024-token minimum, hit not guaranteed, creation billed at 100% of input, hits typically 20% of input), and explicit cache is a separate mode a request opts into with cache_control (125% to create, 10% on a hit, 5-minute life). The page's Singapore implicit-cache list names qwen3.8-flash, qwen3.7-plus, deepseek-v4-pro and kimi-k3 (Alibaba-deployed); its explicit-cache list for Singapore names Qwen and Macaron models only, so Singapore deepseek-v4-pro and kimi-k3 are implicit only. The Qwen adapter sends no cache_control, so every route through dashscope-intl is in implicit mode. The page's billing rules say the cached-token price is 20% of input except for named models whose figure is console-only, and deepseek-v4-pro and qwen3.8-flash are on that list, so no published rate exists for either; kimi-k3 is not on the list, so the generic 20% applies, but the same pricing page prints kimi-k3.1-pro's cache hit at 10% of its input, so the 20% for kimi-k3 is a ceiling, not a read figure. The two additionalRoutes on the qwen harness in model-routes.json (deepseek-v4-pro and kimi-k3) are therefore misclassified and are corrected by the routes owner; qwen-3.8-flash's own row already states that its cache rates are console-only and is unchanged. qwen-3.7-plus carries an implicit read price (0.08) beside an explicit write price (0.5) that no adapter request can incur; that is left as recorded. No row, price or route changed in this entry."
+    },
+    {
+      "date": "2026-11-29",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-29-no-live-call",
+      "status": "ADDITION",
+      "notes": "Cache writes with a 12-hour lifetime are priced: cached_write_12h on gpt-6.2-astra ($20), gpt-6.2-sol ($5), gpt-6.1-terra ($2.50) and gpt-6-luna ($0.25), each 2.5x its input rate, as an absolute price parallel to cached_write_1h. Read on 2026-11-29 from https://developers.openai.com/api/docs/guides/prompt-caching: the 12h lifetime is offered to GPT-5.6 and later in the Responses API only, a 30-minute write costs 1.25x input, a 12-hour write 2.5x input, reads cost the same whichever lifetime wrote them, and Responses usage reports cache_write_tokens_details.ttl_30m_tokens and ttl_12h_tokens, which do not overlap and sum to cache_write_tokens. The gpt-6.2-astra and gpt-6.1-terra model pages state the 12-hour figures ($20 and $2.50); the sol and luna figures are the guide's 2.5x applied to their input rates, because their pages state none, and support for all four rests on the guide's \"GPT-5.6 and later\" since no page lists the models. The price lives at the top of each row, not in costOverride, because the compiler reads only the costOverride keys it knows and would drop it there; the compiler does not yet carry it into the registry's pricing records or the route price sheets, and the schema does not list it, which the routes and schema owner must add. Nothing requests a 12-hour write today, so the price bills nothing yet. The OpenAI Responses parser now reads ttl_12h_tokens and the web cost calculator bills that count at this price, scaled with the long-prompt tier and falling back to the standard write rate where a model declares none; the count is not yet carried through the chat usage accumulators, the usage ledger or the agent event contract, so a 12-hour write would still bill at the standard write rate until it is."
+    },
+    {
+      "date": "2026-11-30",
+      "verifiedBy": "wave-c-catalog-worker-2026-11-30-no-live-call",
+      "status": "ROSTER",
+      "notes": "Under the owner's standing rule of 2026-10-07, repeated on 2026-11-30, gemini-omni-1.2-flash replaces gemini-omni-1.1-flash, which is retired with replacedBy gemini-omni-1.2-flash. Read on 2026-11-30 from https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash: 1.2 is stable, 1.1 is stable but routes to 1.2 on 2026-12-03, input $1.50/1M, output $9.00/1M text and $12.00/1M video at 5,792 tokens per second of 720p, so $0.069504 per second, video output of 3 to 15 seconds. Runway's model list dates 1.2 to 2026-11-05. The row keeps 1.1's other fields; its 720p-only price and sizes are unchanged in kind, its duration range and price follow the page, and no live call was made. The rest of the sweep found no newer version for gpt-6-luna, gpt-6.1-terra (no 6.1 or 6.2 luna or terra page exists), gemini-3.5-flash-lite (no 3.8 flash-lite page), gemini-3.5-live-translate-preview (Google lists it as its current translate model; 3.8 Live is a voice-agent model), minimax-m3 (3.1 exists only as a Flash tier) or the Runway row, which is Gen-4.5 under an older key. Newer versions exist but are held for the routes file, a live probe or a billing change: claude-fable-5-2 over claude-fable-5-1, qwen-3.8-flash over qwen-3.5-flash, and gpt-transcribe and gpt-live-transcribe over the two gpt-4o transcribe rows, which OpenAI marks Deprecated."
     }
   ],
   "providers": {
@@ -1095,7 +1125,7 @@
           "outputCost": 60
         }
       ],
-      "pricingNote": "Standard rates are $8 input, $0.40 cached input, $10 cache write (30 minutes; $20 for 12 hours) and $40 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch is 50% of Standard, fast mode 2x, and Ultrafast 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time); none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 922,000 max input, 128,000 max output, May 18 2026 knowledge cutoff, text and image input, text output, reasoning tokens, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search. The page says the API rejects reasoning effort none and does not list the other levels, so the five levels and the 1,024-token cache minimum are carried from GPT-6 Astra. The 12-hour write price is not modelled. It holds the openai/gpt-frontier slot from 2026-11-29. Probed and measured live on 2026-11-29; see the verificationLog entry of that day.",
+      "pricingNote": "Standard rates are $8 input, $0.40 cached input, $10 cache write (30 minutes; $20 for 12 hours) and $40 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch is 50% of Standard, fast mode 2x, and Ultrafast 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time); none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 922,000 max input, 128,000 max output, May 18 2026 knowledge cutoff, text and image input, text output, reasoning tokens, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search. The page says the API rejects reasoning effort none and does not list the other levels, so the five levels and the 1,024-token cache minimum are carried from GPT-6 Astra. The 12-hour cache write, cached_write_12h, is $20 per million tokens, 2.5x input, from https://developers.openai.com/api/docs/guides/prompt-caching read on 2026-11-29, which offers the 12h lifetime to GPT-5.6 and later in the Responses API only and bills 12h writes at 2.5x the standard input rate against 1.25x for 30 minutes; the long-prompt tier doubles it with the other cache rates. It holds the openai/gpt-frontier slot from 2026-11-29. Probed and measured live on 2026-11-29; see the verificationLog entry of that day.",
       "openWeight": false,
       "license": "proprietary",
       "maxInputTokens": 922000,
@@ -1126,6 +1156,7 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
+      "cached_write_12h": 20,
       "tierPolicy": { "minTier": "max" },
       "lifecycle": {
         "stage": "promoted",
@@ -1179,7 +1210,7 @@
           "outputCost": 15
         }
       ],
-      "pricingNote": "Standard rates are $2 input, $0.10 cached input, $2.50 cache write and $10 output per million tokens, carried forward from GPT-6.1 Sol per OpenAI's GPT-6.2 launch post. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Reasoning cannot be turned off: none returns 400 and low is the floor. Verified against developers.openai.com/api/docs/models/gpt-6.2-sol (1,050,000 context, 922,000 input, 128,000 output, Jun 01 2026 cutoff, text and image input) and openai.com/index/introducing-gpt-6-2-astra-sol, retrieved 2026-11-26. OpenAI released it on 2026-11-17.",
+      "pricingNote": "Standard rates are $2 input, $0.10 cached input, $2.50 cache write and $10 output per million tokens, carried forward from GPT-6.1 Sol per OpenAI's GPT-6.2 launch post. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Reasoning cannot be turned off: none returns 400 and low is the floor. Verified against developers.openai.com/api/docs/models/gpt-6.2-sol (1,050,000 context, 922,000 input, 128,000 output, Jun 01 2026 cutoff, text and image input) and openai.com/index/introducing-gpt-6-2-astra-sol, retrieved 2026-11-26. OpenAI released it on 2026-11-17. The 12-hour cache write, cached_write_12h, is $5 per million tokens, 2.5x input, from https://developers.openai.com/api/docs/guides/prompt-caching read on 2026-11-29, which offers the 12h lifetime to GPT-5.6 and later in the Responses API only and bills 12h writes at 2.5x the standard input rate against 1.25x for 30 minutes; the long-prompt tier doubles it with the other cache rates.",
       "openWeight": false,
       "license": "proprietary",
       "maxInputTokens": 922000,
@@ -1210,6 +1241,7 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
+      "cached_write_12h": 5,
       "tierPolicy": { "minTier": "pro" },
       "lifecycle": {
         "stage": "promoted",
@@ -1261,7 +1293,7 @@
           "outputCost": 7.5
         }
       ],
-      "pricingNote": "Standard rates are $1 input, $0.05 cached input, $1.25 cache write (30 minutes; $2.50 for 12 hours) and $5 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are 50% of Standard, fast mode 2x and regional processing adds 10%; none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.1-terra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 128,000 max output, Jun 01 2026 knowledge cutoff, text and image input, text output, reasoning.effort none, low, medium (default), high, xhigh and max, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search; tool calling needs the Responses API. The page gives no maximum input, release date or cache minimum, so none is set for the first two and the 1,024-token minimum is carried from the other GPT-6 rows. The Pro plan floor is a proposal. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made.",
+      "pricingNote": "Standard rates are $1 input, $0.05 cached input, $1.25 cache write (30 minutes; $2.50 for 12 hours) and $5 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed in full at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are 50% of Standard, fast mode 2x and regional processing adds 10%; none of those are modelled. Verified against https://developers.openai.com/api/docs/models/gpt-6.1-terra and https://developers.openai.com/api/docs/models/all, read in the built-in browser on 2026-11-28: 1,050,000 context, 128,000 max output, Jun 01 2026 knowledge cutoff, text and image input, text output, reasoning.effort none, low, medium (default), high, xhigh and max, streaming, function calling and structured outputs, and in the Responses API web search, file search, image generation, code interpreter, hosted shell, apply patch, skills, computer use, MCP and tool search; tool calling needs the Responses API. The page gives no maximum input, release date or cache minimum, so none is set for the first two and the 1,024-token minimum is carried from the other GPT-6 rows. The Pro plan floor is a proposal. Listed as coming_soon, outside every tier list, family slot and routing slot, until it is verified in the app. No provider call was made. The 12-hour cache write, cached_write_12h, is $2.5 per million tokens, 2.5x input, from https://developers.openai.com/api/docs/guides/prompt-caching read on 2026-11-29, which offers the 12h lifetime to GPT-5.6 and later in the Responses API only and bills 12h writes at 2.5x the standard input rate against 1.25x for 30 minutes; the long-prompt tier doubles it with the other cache rates.",
       "openWeight": false,
       "license": "proprietary",
       "maxOutputTokens": 128000,
@@ -1295,6 +1327,7 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
+      "cached_write_12h": 2.5,
       "tierPolicy": { "minTier": "pro" },
       "lifecycle": {
         "stage": "probed",
@@ -1352,7 +1385,7 @@
           "outputCost": 0.75
         }
       ],
-      "pricingNote": "Standard rates are $0.10 input, $0.01 cached input, $0.125 cache write and $0.50 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are priced at 50% of standard and fast mode at 2x. Prompt caching needs at least 1,024 tokens, a cached prefix stays reusable for 30 minutes, cache writes cost 1.25x input and explicit breakpoints are supported, all stated for GPT-5.6 and later. Temperature, top_p and top_logprobs are rejected unless reasoning effort is none; the row declares rejectsSamplingParameters and the OpenAI adapter still sends them when the request resolves to none. Chat Completions supports function calling only with reasoning_effort none; the adapter uses the Responses API for this model. OpenAI gives no release date; the OpenRouter slug is dated 2026-09-22, so the row records September 2026. Verified against developers.openai.com/api/docs/models/gpt-6-luna, the latest-model guide and the prompt caching guide, retrieved 2026-10-07.",
+      "pricingNote": "Standard rates are $0.10 input, $0.01 cached input, $0.125 cache write and $0.50 output per million tokens. A request whose prompt exceeds 272,000 input tokens is billed at 2x the input and cache rates and 1.5x output, which is the inputTokenPricingTiers row. Batch and Flex are priced at 50% of standard and fast mode at 2x. Prompt caching needs at least 1,024 tokens, a cached prefix stays reusable for 30 minutes, cache writes cost 1.25x input and explicit breakpoints are supported, all stated for GPT-5.6 and later. Temperature, top_p and top_logprobs are rejected unless reasoning effort is none; the row declares rejectsSamplingParameters and the OpenAI adapter still sends them when the request resolves to none. Chat Completions supports function calling only with reasoning_effort none; the adapter uses the Responses API for this model. OpenAI gives no release date; the OpenRouter slug is dated 2026-09-22, so the row records September 2026. Verified against developers.openai.com/api/docs/models/gpt-6-luna, the latest-model guide and the prompt caching guide, retrieved 2026-10-07. The 12-hour cache write, cached_write_12h, is $0.25 per million tokens, 2.5x input, from https://developers.openai.com/api/docs/guides/prompt-caching read on 2026-11-29, which offers the 12h lifetime to GPT-5.6 and later in the Responses API only and bills 12h writes at 2.5x the standard input rate against 1.25x for 30 minutes; the long-prompt tier doubles it with the other cache rates.",
       "openWeight": false,
       "license": "proprietary",
       "maxInputTokens": 922000,
@@ -1387,6 +1420,7 @@
         "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
+      "cached_write_12h": 0.25,
       "tierPolicy": { "minTier": "free" },
       "lifecycle": {
         "stage": "promoted",
@@ -1457,6 +1491,7 @@
       },
       "tierPolicy": { "minTier": "max" },
       "promptCacheMinimumTokens": 512,
+      "zeroRetentionPromptCache": false,
       "providerCompatibility": { "forcedToolChoice": false },
       "lifecycle": {
         "stage": "registered",
@@ -1527,6 +1562,7 @@
       },
       "tierPolicy": { "minTier": "max" },
       "promptCacheMinimumTokens": 512,
+      "zeroRetentionPromptCache": false,
       "providerCompatibility": { "forcedToolChoice": false },
       "lifecycle": {
         "stage": "registered",
@@ -1598,6 +1634,7 @@
       "tierPolicy": { "minTier": "max" },
       "fastTier": { "priceMultiplier": 2 },
       "promptCacheMinimumTokens": 512,
+      "zeroRetentionPromptCache": true,
       "providerCompatibility": { "nativeWebFetch": true, "forcedToolChoice": false },
       "lifecycle": {
         "stage": "promoted",
@@ -1671,6 +1708,7 @@
       },
       "tierPolicy": { "minTier": "pro" },
       "promptCacheMinimumTokens": 512,
+      "zeroRetentionPromptCache": true,
       "providerCompatibility": { "forcedToolChoice": false },
       "lifecycle": {
         "stage": "promoted",
@@ -1755,6 +1793,7 @@
       },
       "tierPolicy": { "minTier": "free" },
       "promptCacheMinimumTokens": 512,
+      "zeroRetentionPromptCache": true,
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-10-10",
@@ -3692,10 +3731,10 @@
         "source": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.voice_transcription"
       }
     },
-    "gpt-live-1": {
-      "id": "gpt-live-1",
-      "apiModelId": "gpt-live-1",
-      "name": "GPT Live 1",
+    "gpt-live-1.1": {
+      "id": "gpt-live-1.1",
+      "apiModelId": "gpt-live-1.1",
+      "name": "GPT Live 1.1",
       "provider": "openai",
       "developer": "openai",
       "modelType": "audio",
@@ -3726,15 +3765,14 @@
       "description": "Live, two-way voice conversation.",
       "deprecation_date": null,
       "sessionPerMinuteCost": 0.05,
-      "pricingNote": "Priced per minute of session rather than per token: sessionPerMinuteCost is the published $0.05 per minute of voice session, billed per second, so the per-token fields on this entry are zero rather than a rate. The delegated backend model and any tool usage are billed separately. Only v1/live/sessions serves this model and it is not offered on OpenRouter. Audio and text in, audio out with the transcript delivered as session events, with streaming and function calling; image and video are unsupported. Default voice marin. Knowledge cutoff 2025-07-31. Verified against https://developers.openai.com/api/docs/models/gpt-live-1 and https://developers.openai.com/api/docs/guides/live on 2026-09-10.",
+      "pricingNote": "Priced per minute of session rather than per token: sessionPerMinuteCost is the published $0.05 per minute of active voice session, so the per-token fields on this entry are zero rather than a rate. The page also publishes a standby rate of $0.02 per minute, which applies to WebRTC sessions while inference is paused; it is recorded here as data and is not modelled, so every second is metered at the active rate. The delegated backend model and tool usage are billed separately. Only v1/live/sessions serves this model and it is not offered on OpenRouter. Audio and text in, audio out with the transcript delivered as session events, with streaming and function calling; image, video and structured outputs are unsupported. The page states no context window, knowledge cutoff or default voice: the 128,000-token window is carried from the gpt-live-1 row, which the family slot requires and neither page states, and the knowledge cutoff and default voice are left unset. Read on 2026-11-29 from https://developers.openai.com/api/docs/models/gpt-live-1.1 and https://developers.openai.com/api/docs/guides/live, which names gpt-live-1.1 as the session model.",
       "openWeight": false,
       "license": "proprietary",
-      "knowledgeCutoff": "2025-07-31",
       "reasoning": { "capable": false, "control": "none" },
       "endpoints": ["v1/live/sessions"],
       "lifecycle": {
         "stage": "promoted",
-        "stagedOn": "2026-09-10",
+        "stagedOn": "2026-11-29",
         "source": "packages/ai/model-registry/catalog/routing-policies.json#auto.slots.voice_live"
       }
     },
@@ -3896,17 +3934,17 @@
         "source": "packages/ai/model-registry/catalog/models.curation.json#verificationLog"
       }
     },
-    "gemini-omni-1.1-flash": {
-      "id": "gemini-omni-1.1-flash",
-      "apiModelId": "gemini-omni-1.1-flash",
-      "name": "Gemini Omni 1.1 Flash",
+    "gemini-omni-1.2-flash": {
+      "id": "gemini-omni-1.2-flash",
+      "apiModelId": "gemini-omni-1.2-flash",
+      "name": "Gemini Omni 1.2 Flash",
       "provider": "google",
       "developer": "google",
       "modelType": "video",
       "inputModalities": ["text", "image", "video"],
       "contextWindow": 1048576,
       "inputCost": 1.5,
-      "outputCost": 17.5,
+      "outputCost": 12,
       "capabilities": {
         "streaming": false,
         "tools": false,
@@ -3927,12 +3965,12 @@
       "qualityTier": "best",
       "bestFor": ["Video Generation", "Conversational Video Editing"],
       "description": "Generates video and edits it by conversation.",
-      "released": "August 27, 2026",
+      "released": "November 2026",
       "deprecation_date": null,
-      "videoPerSecondCost": 0.10136,
-      "videoPerSecondCostByResolution": { "720p": 0.10136 },
+      "videoPerSecondCost": 0.069504,
+      "videoPerSecondCostByResolution": { "720p": 0.069504 },
       "videoGeneration": {
-        "durationSecs": [3, 4, 5, 6, 7, 8, 9, 10],
+        "durationSecs": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         "outputSizes": [
           { "resolution": "720p", "aspectRatio": "16:9", "width": 1280, "height": 720 },
           { "resolution": "720p", "aspectRatio": "9:16", "width": 720, "height": 1280 }
@@ -3940,12 +3978,12 @@
         "supportsAudio": true,
         "supportsSeed": false
       },
-      "pricingNote": "Paid tier only. Input $1.50/1M (text, image, video, audio); output $9.00/1M text and $17.50/1M video, billed at 5,792 output tokens per second of 720p video, $0.10136 per second (Google rounds it to approximately $0.10). Google publishes no token rate for 360p, 1080p or 4K output, so only 720p is priced and offered. Video output runs 3 to 10 seconds at 24 frames per second, always with a generated audio track. Google names this model as the replacement for gemini-omni-flash-preview and for the three Veo 3.1 ids, all of which shut down on 2026-10-22. Verified against ai.google.dev/gemini-api/docs/pricing, the deprecations page, the model page and the Omni guide, retrieved 2026-10-22.",
+      "pricingNote": "Paid tier only. Input $1.50/1M (text, image, video); output $9.00/1M text and $12.00/1M video, billed at 5,792 output tokens per second of 720p video, $0.069504 per second (Google rounds it to approximately $0.07). Google also states 360p at 1,931 tokens per second and 1080p and 4K at 8,688 and 17,376 with upsampling, but only 720p is priced and offered here. Video output runs 3 to 15 seconds at 24 frames per second, always with a generated audio track; first and last frame interpolation and per-turn extension run 3 to 10 seconds. The page lists gemini-omni-1.1-flash as stable and routing it to gemini-omni-1.2-flash on 2026-12-03, so 1.2 replaces it under the newest-version rule. Verified against ai.google.dev/gemini-api/docs/models/gemini-omni-flash, retrieved 2026-11-30; Runway's model list dates 1.2 to 2026-11-05. No live call was made.",
       "imageInput": { "maxImagesPerRequest": 4 },
       "reasoning": { "capable": false, "control": "none" },
       "lifecycle": {
         "stage": "registered",
-        "stagedOn": "2026-10-07",
+        "stagedOn": "2026-11-30",
         "source": "https://ai.google.dev/gemini-api/docs/models/gemini-omni-flash"
       }
     },

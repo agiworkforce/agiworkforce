@@ -36,6 +36,9 @@ export interface VoiceSessionRecord {
   providerEndedAt: string | null;
   providerEndResult: VoiceProviderEndResult | null;
   providerUsageSeconds: number | null;
+  /** The provider's active and standby split of its usage, as reported; null before 0450 or when it reported none. */
+  providerActiveSeconds: number | null;
+  providerStandbySeconds: number | null;
   providerEndAttempts: number;
   billedSeconds: number | null;
   settledAt: string | null;
@@ -102,6 +105,8 @@ interface VoiceSessionRow {
   provider_ended_at: string | null;
   provider_end_result: VoiceProviderEndResult | null;
   provider_usage_seconds: number | string | null;
+  provider_active_seconds: number | string | null;
+  provider_standby_seconds: number | string | null;
   provider_end_attempts: number | string | null;
   billed_seconds: number | string | null;
   settled_at: string | null;
@@ -113,8 +118,14 @@ const COLUMNS = `id, user_id, organization_id, conversation_id, provider, provid
                  model_id, surface, voice, language, pace, active_tools, last_turn_id, status,
                  close_reason, started_at, last_seen_at, closed_at, funded_seconds,
                  provider_ended_at, provider_end_result, provider_usage_seconds,
-                 provider_end_attempts, billed_seconds, settled_at, backend_model_id,
+                 provider_active_seconds, provider_standby_seconds, provider_end_attempts, billed_seconds, settled_at, backend_model_id,
                  backend_price_model_id`;
+
+function reportedOrNull(value: number | string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 function wholeOrNull(value: number | string | null): number | null {
   if (value === null) return null;
@@ -151,6 +162,8 @@ function toRecord(row: VoiceSessionRow): VoiceSessionRecord {
     providerEndedAt: row.provider_ended_at,
     providerEndResult: row.provider_end_result,
     providerUsageSeconds: wholeOrNull(row.provider_usage_seconds),
+    providerActiveSeconds: reportedOrNull(row.provider_active_seconds),
+    providerStandbySeconds: reportedOrNull(row.provider_standby_seconds),
     providerEndAttempts: wholeOrNull(row.provider_end_attempts) ?? 0,
     billedSeconds: wholeOrNull(row.billed_seconds),
     settledAt: row.settled_at,
@@ -514,14 +527,21 @@ export async function recordVoiceProviderEnd(input: {
   record: Pick<VoiceSessionRecord, 'id' | 'userId'>;
   result: VoiceProviderEndResult;
   usageSeconds: number | null;
+  /** The provider's own split, stored as reported; evidence only, never priced. */
+  activeSeconds?: number | null;
+  standbySeconds?: number | null;
   countAttempt: boolean;
 }): Promise<VoiceSessionRecord | null> {
+  const reported = (value: number | null | undefined) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
   const [row] = await input.db.query<VoiceSessionRow>(
     `update public.voice_sessions
         set provider_ended_at = now(),
             provider_end_result = $3,
             provider_usage_seconds = $4,
-            provider_end_attempts = provider_end_attempts + case when $5::boolean then 1 else 0 end
+            provider_end_attempts = provider_end_attempts + case when $5::boolean then 1 else 0 end,
+            provider_active_seconds = $6,
+            provider_standby_seconds = $7
       where user_id = $1 and id = $2 and status = 'closed' and provider_ended_at is null
       returning ${COLUMNS}`,
     [
@@ -530,6 +550,8 @@ export async function recordVoiceProviderEnd(input: {
       input.result,
       input.usageSeconds === null ? null : Math.max(0, Math.ceil(input.usageSeconds)),
       input.countAttempt,
+      reported(input.activeSeconds),
+      reported(input.standbySeconds),
     ],
   );
   return row ? toRecord(row) : null;

@@ -25,7 +25,11 @@ import {
   liveVoiceProviderApiKey,
   type LiveSessionEnd,
 } from '@/lib/voice/live-voice-provider-session';
-import { LIVE_VOICE_RATE_CARD_FEATURE, settleVoiceSession } from './voice-session-settlement';
+import {
+  LIVE_VOICE_RATE_CARD_FEATURE,
+  providerUsageSplit,
+  settleVoiceSession,
+} from './voice-session-settlement';
 import {
   closeExpiredVoiceSessions,
   closeVoiceSessionsPastFunding,
@@ -123,6 +127,7 @@ async function recordProviderOverrun(db: DatabaseAdapter, record: VoiceSessionRe
     providerSku: getModelMetadataById(record.modelId)?.apiModelId ?? record.modelId,
     sessionId: record.providerSessionId,
     providerUsageSeconds: providerSeconds,
+    ...providerUsageSplit(record),
     billedSeconds,
     overrunSeconds,
     funding: 'company_absorbed',
@@ -179,11 +184,17 @@ async function endAtProvider(
 ): Promise<VoiceSessionRecord | null> {
   let result: VoiceProviderEndResult;
   let usageSeconds: number | null = null;
+  let activeSeconds: number | null = null;
+  let standbySeconds: number | null = null;
   let attemptCounted = false;
   try {
     const ended = await endProvider(record);
     result = ended.result;
-    if (ended.result === 'closed') usageSeconds = ended.usageSeconds;
+    if (ended.result === 'closed') {
+      usageSeconds = ended.usageSeconds;
+      activeSeconds = ended.activeSeconds ?? null;
+      standbySeconds = ended.standbySeconds ?? null;
+    }
   } catch (error) {
     if (!(error instanceof LiveSessionEndError)) throw error;
     const attempts =
@@ -224,6 +235,8 @@ async function endAtProvider(
     record,
     result,
     usageSeconds,
+    activeSeconds,
+    standbySeconds,
     countAttempt: !attemptCounted,
   });
 }

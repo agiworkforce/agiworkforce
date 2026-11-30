@@ -40,6 +40,8 @@ export interface ObservedProviderUsage {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   cacheWrite1hTokens: number;
+  /** The part of `cacheWriteTokens` written with OpenAI's 12-hour lifetime. */
+  cacheWrite12hTokens?: number;
   reasoningTokens: number;
   webSearchRequests?: number;
   webFetchRequests?: number;
@@ -69,6 +71,7 @@ export interface ProviderUsageObservation {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   cacheWrite1hTokens: number;
+  cacheWrite12hTokens?: number;
   reasoningTokens: number;
   provider?: string;
   model?: string;
@@ -192,6 +195,9 @@ function toTokenUsage(observation: ProviderUsageObservation): TokenUsage {
     cacheReadInputTokens: observation.cacheReadTokens,
     cacheCreationInputTokens: observation.cacheWriteTokens,
     cacheCreation1hInputTokens: observation.cacheWrite1hTokens,
+    ...(observation.cacheWrite12hTokens
+      ? { cacheCreation12hInputTokens: observation.cacheWrite12hTokens }
+      : {}),
     ...(observation.speed ? { speed: observation.speed } : {}),
   };
 }
@@ -221,6 +227,9 @@ function normalizeObservation(
     cacheReadTokens: nonNegative(observation.cacheReadTokens),
     cacheWriteTokens: nonNegative(observation.cacheWriteTokens),
     cacheWrite1hTokens: nonNegative(observation.cacheWrite1hTokens),
+    ...(nonNegative(observation.cacheWrite12hTokens) > 0
+      ? { cacheWrite12hTokens: nonNegative(observation.cacheWrite12hTokens) }
+      : {}),
     reasoningTokens: nonNegative(observation.reasoningTokens),
     ...(observation.tokenSource ? { tokenSource: observation.tokenSource } : {}),
     ...(observation.upstreamProvider ? { upstreamProvider: observation.upstreamProvider } : {}),
@@ -241,6 +250,7 @@ export function accumulateObservedProviderUsage(
   target.cacheReadTokens += normalized.cacheReadTokens;
   target.cacheWriteTokens += normalized.cacheWriteTokens;
   target.cacheWrite1hTokens += normalized.cacheWrite1hTokens;
+  addTwelveHourWrites(target, normalized.cacheWrite12hTokens);
   target.reasoningTokens += normalized.reasoningTokens;
 
   let priced: ProviderUsageObservation = normalized;
@@ -297,6 +307,7 @@ export function mergeObservedProviderUsage(
   target.cacheReadTokens += source.cacheReadTokens;
   target.cacheWriteTokens += source.cacheWriteTokens;
   target.cacheWrite1hTokens += source.cacheWrite1hTokens;
+  addTwelveHourWrites(target, source.cacheWrite12hTokens);
   target.reasoningTokens += source.reasoningTokens;
   if (source.providerCallObservations?.length) {
     (target.providerCallObservations ??= []).push(
@@ -315,6 +326,12 @@ export function mergeObservedProviderUsage(
     );
   }
   addToolSpend(target, source.toolSpendMicrousd);
+}
+
+/** Kept absent while zero, as a usage record without 12-hour writes always was. */
+function addTwelveHourWrites(target: ObservedProviderUsage, tokens: number | undefined): void {
+  const total = nonNegative(target.cacheWrite12hTokens) + nonNegative(tokens);
+  if (total > 0) target.cacheWrite12hTokens = total;
 }
 
 export function addToolSpend(target: ObservedProviderUsage, microusd: number | undefined): void {
@@ -355,6 +372,9 @@ function splitAggregateBySpeed(usage: ObservedProviderUsage): {
       cacheCreation1hInputTokens: less(
         usage.cacheWrite1hTokens,
         (observation) => observation.cacheWrite1hTokens,
+      ),
+      cacheCreation12hInputTokens: less(nonNegative(usage.cacheWrite12hTokens), (observation) =>
+        nonNegative(observation.cacheWrite12hTokens),
       ),
     },
   };
@@ -586,6 +606,21 @@ export function finalizeObservedManagedUsage(
   const actualCostMicrousd = observedManagedUsageChargeMicrousd(input.usage, pricing);
   const providerCostMicrousd =
     observedProviderUsageLedgerMicrousd(input.usage, pricing) + serverTools.providerMicrousd;
+  // Provider-hosted searches stay in this one row (E2E-95); the count and
+  // their part of the provider cost are named so analytics can read them.
+  const searchCalls = nonNegative(input.usage.webSearchRequests);
+  const hostedSearch =
+    searchCalls > 0
+      ? {
+          searchCalls,
+          searchCostMicrousd:
+            searchCalls *
+            nativeServerToolMicrousdPerRequest(
+              normalizeProviderId(input.provider) ?? '',
+              'web_search',
+            ),
+        }
+      : {};
 
   return finalizeManagedUsageRequest({
     ...input.reservation,
@@ -599,6 +634,7 @@ export function finalizeObservedManagedUsage(
       reason: input.reason,
       ...input.usage,
       totalTokens,
+      ...hostedSearch,
       ...input.cpst,
     },
   });

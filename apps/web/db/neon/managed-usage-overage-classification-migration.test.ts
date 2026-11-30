@@ -22,11 +22,11 @@ const ADDING_MIGRATION =
  * anything earlier describes a database that no longer exists.
  */
 function latestFunctionBody(name: string): { migration: string; body: string } {
-  const opening = `create or replace function public.${name}(`;
+  const opening = new RegExp(`create (?:or replace )?function public\\.${name}\\(`, 'g');
   for (const migration of [...MIGRATIONS].reverse()) {
     const source = SOURCES.get(migration) ?? '';
-    const start = source.lastIndexOf(opening);
-    if (start === -1) continue;
+    const start = [...source.matchAll(opening)].at(-1)?.index;
+    if (start === undefined) continue;
     const end = source.indexOf('$;', source.indexOf('language plpgsql', start));
     const body = end === -1 ? source.slice(start) : source.slice(start, end);
     return { migration, body };
@@ -34,15 +34,34 @@ function latestFunctionBody(name: string): { migration: string; body: string } {
   throw new Error(`no migration defines ${name}`);
 }
 
-function latestTriggerOn(table: string, timing: string): { migration: string; statement: string } {
-  const pattern = new RegExp(
-    `create trigger (\\w+)\\s+${timing} on public\\.${table}\\s+for each row execute function public\\.(\\w+)\\(\\)`,
+/**
+ * The labelling trigger the adding migration created, as the last migration to
+ * create it under that name left it. Other before-insert triggers on the same
+ * table (0438's funding organization one, for instance) are not the labeller.
+ */
+function labellingTrigger(): { name: string; statement: string } {
+  const pattern =
+    /create trigger (\w+)\s+before insert on public\.credit_transactions\s+for each row execute function public\.(\w+)\(\)/;
+  const added = pattern.exec(SOURCES.get(ADDING_MIGRATION) ?? '');
+  expect(added, 'the migration creates no labelling trigger').not.toBeNull();
+  const name = (added as RegExpExecArray)[1] as string;
+  const named = new RegExp(
+    `create trigger ${name}\\s+before insert on public\\.credit_transactions\\s+for each row execute function public\\.(\\w+)\\(\\)`,
   );
   for (const migration of [...MIGRATIONS].reverse()) {
-    const match = pattern.exec(SOURCES.get(migration) ?? '');
-    if (match) return { migration, statement: match[0] };
+    const source = SOURCES.get(migration) ?? '';
+    const match = [...source.matchAll(new RegExp(named.source, 'g'))].at(-1);
+    if (!match) continue;
+    const after = source.slice((match.index ?? 0) + match[0].length);
+    const laterMigrations = MIGRATIONS.slice(MIGRATIONS.indexOf(migration) + 1);
+    const dropped = [after, ...laterMigrations.map((later) => SOURCES.get(later) ?? '')].some(
+      (text) =>
+        text.includes(`drop trigger if exists ${name}`) || text.includes(`drop trigger ${name}`),
+    );
+    expect(dropped, `${name} is dropped after ${migration} and never recreated`).toBe(false);
+    return { name, statement: match[0] };
   }
-  throw new Error(`no migration creates a ${timing} trigger on ${table}`);
+  throw new Error(`no migration creates ${name}`);
 }
 
 /** The settlement kinds the ledger itself recognises, read out of its guard. */
@@ -136,7 +155,7 @@ describe('managed usage overage classification', () => {
   });
 
   it('inherits both classifications onto every ledger row of a request', () => {
-    const { statement } = latestTriggerOn('credit_transactions', 'before insert');
+    const { statement } = labellingTrigger();
     const labeller = /execute function public\.(\w+)\(\)/.exec(statement)?.[1];
     expect(labeller).toBeDefined();
 
@@ -147,11 +166,8 @@ describe('managed usage overage classification', () => {
   });
 
   it('keeps the labeller sorting before the unit trigger that must write last', () => {
-    const labeller = /create trigger (\w+)/.exec(
-      latestTriggerOn('credit_transactions', 'before insert').statement,
-    )?.[1];
-    expect(labeller).toBeDefined();
-    expect((labeller as string) < 'sync_credit_transactions_units').toBe(true);
+    const { name } = labellingTrigger();
+    expect(name < 'sync_credit_transactions_units').toBe(true);
   });
 
   it('gives every settlement kind the request id the labeller classifies by', () => {

@@ -33,8 +33,18 @@ export function liveVoiceProviderApiKey(provider: ManagedProviderId): string | n
 }
 
 export type LiveSessionEnd =
-  /** The provider confirmed the close; `usageSeconds` is what it will bill. */
-  | { result: 'closed'; usageSeconds: number | null; reason: string | null }
+  /**
+   * The provider confirmed the close; `usageSeconds` is what it will bill.
+   * `activeSeconds` and `standbySeconds` are its split of that time, as
+   * reported (unrounded), when it reports one.
+   */
+  | {
+      result: 'closed';
+      usageSeconds: number | null;
+      activeSeconds?: number | null;
+      standbySeconds?: number | null;
+      reason: string | null;
+    }
   /** The provider has no such session: it already ended. */
   | { result: 'not_found' }
   /** The close was sent and the socket ended before the provider confirmed it. */
@@ -104,13 +114,29 @@ function readEvent(data: unknown): Record<string, unknown> | null {
   }
 }
 
-function usageSecondsOf(event: Record<string, unknown>): number | null {
+function reportedSecondsOf(event: Record<string, unknown>, field: string): number | null {
   const usage = event['usage'];
   if (!usage || typeof usage !== 'object') return null;
-  const seconds = (usage as Record<string, unknown>)['seconds'];
-  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
-    ? Math.ceil(seconds)
-    : null;
+  const seconds = (usage as Record<string, unknown>)[field];
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+}
+
+/** GPT-Live's active and standby split, only the parts it reported. */
+function reportedSplitOf(event: Record<string, unknown>): {
+  activeSeconds?: number;
+  standbySeconds?: number;
+} {
+  const activeSeconds = reportedSecondsOf(event, 'active_seconds');
+  const standbySeconds = reportedSecondsOf(event, 'standby_seconds');
+  return {
+    ...(activeSeconds !== null ? { activeSeconds } : {}),
+    ...(standbySeconds !== null ? { standbySeconds } : {}),
+  };
+}
+
+function usageSecondsOf(event: Record<string, unknown>): number | null {
+  const seconds = reportedSecondsOf(event, 'seconds');
+  return seconds === null ? null : Math.ceil(seconds);
 }
 
 function errorCodeOf(event: Record<string, unknown>): string {
@@ -198,6 +224,7 @@ export function endProviderLiveSession(input: {
         finish({
           result: 'closed',
           usageSeconds: usageSecondsOf(event),
+          ...reportedSplitOf(event),
           reason: typeof event['reason'] === 'string' ? event['reason'] : null,
         });
         return;

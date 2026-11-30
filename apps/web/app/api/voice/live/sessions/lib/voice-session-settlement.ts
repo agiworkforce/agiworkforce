@@ -35,6 +35,30 @@ import {
 /** The rate-card feature the founder economics view classes live voice spend under. */
 export const LIVE_VOICE_RATE_CARD_FEATURE = 'voice_live_minute' satisfies RateCardFeature;
 
+/**
+ * What the provider reported it billed, next to the seconds AGI meters: its
+ * blended usage and, from GPT-Live, the active and standby split. Recorded on
+ * cost rows so the two can be compared (E2E-92); nothing is priced from it.
+ */
+export function providerUsageSplit(
+  record: Pick<
+    VoiceSessionRecord,
+    'providerUsageSeconds' | 'providerActiveSeconds' | 'providerStandbySeconds'
+  >,
+): Record<string, number> {
+  return {
+    ...(record.providerUsageSeconds !== null
+      ? { providerUsageSeconds: record.providerUsageSeconds }
+      : {}),
+    ...(record.providerActiveSeconds !== null
+      ? { providerActiveSeconds: record.providerActiveSeconds }
+      : {}),
+    ...(record.providerStandbySeconds !== null
+      ? { providerStandbySeconds: record.providerStandbySeconds }
+      : {}),
+  };
+}
+
 export interface VoiceSettlement {
   billedSeconds: number;
   actualCostMicrousd: number;
@@ -127,6 +151,7 @@ export async function settleVoiceSession(input: {
       sessionSeconds: span,
       reportedSeconds: input.reportedSeconds ?? 0,
       billedSeconds,
+      ...providerUsageSplit(record),
       reason: input.reason,
       ...(backendCost ? { backendCostMicrousd: backendCost.totalMicrousd } : {}),
       ...(providerCostMicrousd === null
@@ -194,6 +219,7 @@ async function recordFreeAllowanceSessionCost(
         sessionSeconds,
         reportedSeconds: input.reportedSeconds ?? 0,
         billedSeconds,
+        ...providerUsageSplit(record),
         reason: input.reason,
         funding: 'free_voice_allowance',
         providerCostMicrousd,

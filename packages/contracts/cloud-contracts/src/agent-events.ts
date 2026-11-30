@@ -93,6 +93,7 @@ const UsageSchema = z.object({
   cacheReadTokens: OptionalNonNegativeIntegerSchema,
   cacheWriteTokens: OptionalNonNegativeIntegerSchema,
   cacheWrite1hTokens: OptionalNonNegativeIntegerSchema,
+  cacheWrite12hTokens: OptionalNonNegativeIntegerSchema,
   reasoningTokens: OptionalNonNegativeIntegerSchema,
 });
 
