@@ -670,6 +670,7 @@ async function readCloudAgentUsage(
       where run_id = $1 and user_id = $2
         and operation_kind = 'provider'
         and (status = 'completed' or (status = 'failed' and usage is not null))
+        and not coalesce((usage->>'absorbed')::boolean, false)
         and ($3::text is null or usage->>'billingIdempotencyKey' = $3)`,
     [input.runId, input.userId, input.billingIdempotencyKey],
   );
@@ -723,6 +724,24 @@ async function readCloudAgentUsage(
       ? { providerCostDollars: recordedCosts.reduce((total, cost) => total + cost, 0) }
       : {}),
   };
+}
+
+/**
+ * A provider attempt the run retried or rotated away from: its spend is booked
+ * as absorbed cost, so the run's billed usage no longer counts it.
+ */
+export async function markCloudAgentProviderOperationAbsorbed(
+  db: DatabaseAdapter,
+  input: { userId: string; runId: string; operationKey: string },
+): Promise<void> {
+  const operationKey = z.string().min(1).max(255).parse(input.operationKey);
+  await db.query(
+    `update public.cloud_agent_execution_operations
+        set usage = usage || '{"absorbed": true}'::jsonb, updated_at = now()
+      where run_id = $1 and user_id = $2 and operation_key = $3
+        and operation_kind = 'provider' and usage is not null`,
+    [input.runId, input.userId, operationKey],
+  );
 }
 
 export async function getCloudAgentExecutionUsage(

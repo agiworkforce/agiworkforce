@@ -1211,6 +1211,7 @@ export const ABSORBED_MANAGED_USAGE_COST_SOURCE_PREFIX = 'absorbed_managed_usage
 export type AbsorbedManagedUsageReason =
   | 'provider_failed'
   | 'attempt_retried'
+  | 'attempt_rotated'
   | 'attempt_abandoned'
   | 'artifact_repair'
   | 'superseded_execution'

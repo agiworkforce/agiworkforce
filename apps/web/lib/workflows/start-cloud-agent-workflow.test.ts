@@ -30,6 +30,7 @@ vi.mock('@/lib/logger', () => ({
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 vi.mock('@/lib/services/cloud-agent-execution-service', () => ({
+  markCloudAgentProviderOperationAbsorbed: vi.fn(async () => undefined),
   attachCloudAgentWorkflow: workflowMocks.attach,
   supersedeCloudAgentWorkflow: workflowMocks.supersede,
 }));
