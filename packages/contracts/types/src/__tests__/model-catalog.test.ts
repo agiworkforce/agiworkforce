@@ -1260,3 +1260,22 @@ describe('getModelRegistryFacts version, replacement and region', () => {
     for (const [, entry] of entries) expect(entry).not.toHaveProperty('residencyRegions');
   });
 });
+
+describe('listManagedRoutesForModel and qualification', () => {
+  it('never lists a route held on qualification as a managed route', () => {
+    const routes = modelRegistry.routes as unknown as Record<
+      string,
+      { modelKey: string; qualification: { status: string } }
+    >;
+    const held = Object.entries(routes).filter(
+      ([, route]) => route.qualification.status !== 'qualified',
+    );
+    expect(held.length).toBeGreaterThan(0);
+    for (const [routeId, route] of held) {
+      expect(
+        listManagedRoutesForModel(route.modelKey).map((entry) => entry.routeId),
+        routeId,
+      ).not.toContain(routeId);
+    }
+  });
+});
