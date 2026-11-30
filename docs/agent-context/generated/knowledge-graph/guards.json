@@ -591,6 +591,12 @@
       ]
     },
     {
+      "path": "scripts/check-inference-admission.mjs",
+      "pnpm": [
+        "check:inference-admission"
+      ]
+    },
+    {
       "path": "scripts/check-interaction-modes.mjs",
       "pnpm": [
         "check:interaction-modes"

@@ -3101,6 +3101,9 @@
     "admissibleProviders": [
       "scripts/check-subprocessor-coverage.mjs"
     ],
+    "ADMISSION_ENTRY_POINTS": [
+      "scripts/check-inference-admission.mjs"
+    ],
     "ADMISSION_FILE": [
       "scripts/check-attachment-class-coverage.mjs"
     ],
@@ -3163,6 +3166,9 @@
     ],
     "admits": [
       "apps/desktop/src-tauri/src/automation/audit.rs"
+    ],
+    "admitsBeforeDispatch": [
+      "scripts/check-inference-admission.mjs"
     ],
     "admitScanUnavailableRefund": [
       "apps/web/lib/server/chat-file-intake/quotas.ts"
@@ -17000,9 +17006,6 @@
     "canEnterMediaMode": [
       "apps/mobile/src/features/chat/actions/mediaMode.ts"
     ],
-    "canFailoverToOpenRouter": [
-      "apps/web/lib/services/aggregator-routing.ts"
-    ],
     "canManageProjectSharing": [
       "apps/mobile/src/features/projects/projectSharing.ts"
     ],
@@ -20248,6 +20251,9 @@
     ],
     "checkImageJobTermination": [
       "scripts/check-image-job-termination.mjs"
+    ],
+    "checkInferenceAdmission": [
+      "scripts/check-inference-admission.mjs"
     ],
     "checkIosLoginService": [
       "apps/mobile/scripts/release/check-ios-login-service.mjs"
@@ -32202,6 +32208,9 @@
     "CONSTANTS": [
       "scripts/check-policy-versions.mjs"
     ],
+    "ConstrainedGatewayAdmission": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
     "Constraint": [
       "apps/desktop/src-tauri/src/core/agi/mod.rs"
     ],
@@ -35842,6 +35851,9 @@
     ],
     "createReadAloudRow": [
       "apps/extension/src/features/options/read-aloud-row.ts"
+    ],
+    "createRefusalJudge": [
+      "tools/evals/src/refusal-judge.ts"
     ],
     "createRemoteControlHost": [
       "packages/platform/utils/src/remoteControl/index.ts",
@@ -41285,6 +41297,9 @@
     ],
     "describeDisplays": [
       "apps/desktop/electron/runtime/computerUseProtocol.ts"
+    ],
+    "describeEffortStop": [
+      "packages/contracts/types/src/reasoning-settings.ts"
     ],
     "describeError": [
       "packages/contracts/types/src/error-taxonomy.ts"
@@ -47967,6 +47982,12 @@
     "effort_support": [
       "apps/cli/src/model_catalog.rs"
     ],
+    "EFFORT_VALUES": [
+      "packages/contracts/types/src/design-system/effort.ts"
+    ],
+    "effortDescriptionKey": [
+      "packages/contracts/types/src/design-system/effort.ts"
+    ],
     "EffortEntitlement": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
@@ -47975,6 +47996,12 @@
     ],
     "effortGaugeAngle": [
       "apps/mobile/src/features/model-picker/components/EffortGauge.tsx"
+    ],
+    "EffortLadder": [
+      "packages/contracts/types/src/reasoning-settings.ts"
+    ],
+    "effortLadderFor": [
+      "packages/contracts/types/src/reasoning-settings.ts"
     ],
     "EffortLevel": [
       "apps/desktop/src-tauri/src/core/llm/mod.rs",
@@ -48606,6 +48633,9 @@
     ],
     "EMPTY_CONNECTOR_TOOL_PERMISSIONS": [
       "apps/web/app/api/llm/v1/chat/completions/lib/connector-tool-permissions.ts"
+    ],
+    "EMPTY_EFFORT_LADDER": [
+      "packages/contracts/types/src/reasoning-settings.ts"
     ],
     "EMPTY_INSTALL_STATE": [
       "apps/web/features/directory/services/plugins-directory.ts"
@@ -51799,8 +51829,15 @@
     "explainCloudAgentRunEnding": [
       "apps/web/lib/services/cloud-agent-run-termination.ts"
     ],
+    "explainManagedHopAdmission": [
+      "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
+    ],
     "explainManagedUsageRequest": [
       "apps/web/lib/services/route-cache-observability-service.ts"
+    ],
+    "explainRouteAdmission": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
     ],
     "explanatory": [
       "apps/cli/src/output_styles.rs"
@@ -52631,9 +52668,6 @@
     ],
     "FailoverBreakerView": [
       "apps/web/app/api/llm/v1/chat/completions/lib/route-breaker.ts"
-    ],
-    "failoverMappedModelIds": [
-      "apps/web/lib/services/aggregator-routing.ts"
     ],
     "FailoverPolicy": [
       "packages/contracts/types/src/trust-mode-contract.ts"
@@ -60875,6 +60909,9 @@
     "getEffectiveOrganizationPolicy": [
       "apps/web/lib/services/organization-policy-service.ts"
     ],
+    "getEffortLadder": [
+      "packages/contracts/types/src/reasoning-settings.ts"
+    ],
     "getElementIndexMap": [
       "apps/extension/src/features/computer-use/cdpDriver.ts"
     ],
@@ -61113,6 +61150,9 @@
     "getLocalModelCatalog": [
       "packages/platform/local-llm/src/catalog.ts",
       "packages/platform/local-llm/src/index.ts"
+    ],
+    "getLongReasoningEffortStep": [
+      "packages/contracts/types/src/model-catalog.ts"
     ],
     "getManagedAutoModelOptions": [
       "apps/desktop/src/constants/llm.ts"
@@ -61718,6 +61758,9 @@
     "getProviderDisplayLabel": [
       "packages/contracts/types/src/model-catalog.ts"
     ],
+    "getProviderInferenceLocation": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
     "getProviderModeDisplay": [
       "packages/contracts/types/src/suite-contracts.ts"
     ],
@@ -61896,6 +61939,12 @@
       "packages/contracts/types/src/model-catalog.ts"
     ],
     "getRoutePricingForModel": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "getRouteQuantization": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "getRouteUpstreamPin": [
       "packages/ai/model-registry/generated/registry.ts"
     ],
     "getRoutingSlotDefinition": [
@@ -63295,6 +63344,9 @@
     "gradeCheckAsync": [
       "tools/evals/src/grader.ts"
     ],
+    "GradeContext": [
+      "tools/evals/src/grader.ts"
+    ],
     "gradeResult": [
       "apps/web/lib/services/developer-prompt-service.ts"
     ],
@@ -63840,6 +63892,9 @@
     ],
     "guidance": [
       "apps/desktop/gpui/src/workspace_select.rs"
+    ],
+    "GuidancePlacement": [
+      "tools/evals/src/chat-prompt.ts"
     ],
     "hand_back": [
       "apps/desktop/src-tauri/src/automation/computer_use/control.rs"
@@ -65290,6 +65345,9 @@
     ],
     "HeldFileLock": [
       "apps/cli/src/path_security/file_authority/instructions.rs"
+    ],
+    "heldFlagDefinitions": [
+      "apps/web/lib/feature-flags/flag-store.ts"
     ],
     "heldPermissions": [
       "apps/web/app/api/settings/organization/__tests__/workspace-admin-api-world.ts"
@@ -68098,8 +68156,26 @@
     "infer_provider_from_model": [
       "apps/desktop/src-tauri/src/core/llm/llm_router.rs"
     ],
+    "INFERENCE_KILL_SWITCH_PREFIXES": [
+      "apps/web/lib/feature-flags/kill-switches.ts"
+    ],
     "inferenceFamilies": [
       "scripts/check-client-inference.mjs"
+    ],
+    "InferenceKillSwitchRead": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
+    ],
+    "InferenceLocation": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "InferenceLocationScope": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "InferenceRegionAdmission": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
+    "inferenceRegionRejection": [
+      "packages/ai/routing/src/route-ranking.ts"
     ],
     "InferenceRouteSet": [
       "packages/contracts/compliance/src/data-residency.ts",
@@ -68111,6 +68187,9 @@
     ],
     "inferenceShapes": [
       "scripts/check-client-inference.mjs"
+    ],
+    "InferenceSwitchedOff": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
     ],
     "inferGenAiSystem": [
       "apps/web/lib/cost-tracker.ts"
@@ -72590,9 +72669,6 @@
     "isManagedOfficeFileTool": [
       "apps/web/lib/services/managed-office-file-service.ts"
     ],
-    "isManagedOpenRouterRoute": [
-      "apps/web/lib/services/aggregator-routing.ts"
-    ],
     "isManagedProviderId": [
       "apps/web/lib/server/provider-endpoints.ts"
     ],
@@ -72895,6 +72971,9 @@
       "apps/desktop/src/lib/egressGuard.ts",
       "apps/mobile/lib/egressGuard.ts",
       "packages/contracts/trust-boundaries/src/egress-policy.ts"
+    ],
+    "isOwnDeadlineExpiry": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts"
     ],
     "isOwnDocumentNavigation": [
       "apps/mobile/src/features/chat/components/artifact-viewers/DocumentFileView.tsx"
@@ -73928,6 +74007,9 @@
     ],
     "isSwept": [
       "apps/web/lib/services/retention-service.ts"
+    ],
+    "isSwitchedOff": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
     ],
     "isSyncableMessageRole": [
       "packages/client/sync/src/messages.ts"
@@ -75164,6 +75246,9 @@
       "scripts/check-feature-maturity.mjs",
       "scripts/check-kill-switch-readers.mjs"
     ],
+    "KILL_SWITCHES_UNVERIFIABLE": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
+    ],
     "kill_tree": [
       "apps/desktop/src-tauri/src/features/terminal/pty.rs"
     ],
@@ -75290,6 +75375,9 @@
     ],
     "KNOWN_REPLAY_UNSAFE": [
       "scripts/check-usage-reservation-replay.mjs"
+    ],
+    "KNOWN_UNADMITTED": [
+      "scripts/check-inference-admission.mjs"
     ],
     "KNOWN_UNRESERVED": [
       "scripts/check-provider-call-reservation.mjs"
@@ -76090,6 +76178,12 @@
     ],
     "LEGAL_HOLDS_QUERY_KEY": [
       "apps/web/features/workspace-console/hooks/use-legal-holds.ts"
+    ],
+    "LegalExclusionAdmission": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
+    "legalExclusionRejection": [
+      "packages/ai/routing/src/route-ranking.ts"
     ],
     "LegalHold": [
       "apps/web/features/workspace-console/hooks/use-legal-holds.ts",
@@ -81076,6 +81170,10 @@
       ".agents/skills/pdf-creation/scripts/docstyle.py",
       ".agents/skills/spreadsheet-creation/scripts/docstyle.py"
     ],
+    "LONG_REASONING_STREAM_IDLE_TIMEOUT_MS": [
+      "packages/ai/provider-runtime/src/index.ts",
+      "packages/ai/provider-runtime/src/watchdog.ts"
+    ],
     "LONG_RENDERING_FIXTURE": [
       "apps/web/test/fixtures/chat-rendering.ts"
     ],
@@ -81576,6 +81674,9 @@
     ],
     "managed_accepts": [
       "apps/cli/src/cloud/attachments.rs"
+    ],
+    "MANAGED_ACCOUNT_UNFUNDED_ALERT": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts"
     ],
     "managed_api_base": [
       "apps/cli/src/app_server/account.rs"
@@ -83673,6 +83774,9 @@
     "ManagedHookPolicyState": [
       "apps/cli/src/features/hooks/managed.rs"
     ],
+    "ManagedHop": [
+      "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
+    ],
     "ManagedImageGenerationInput": [
       "apps/web/app/api/media/image/lib/managed-image-generation.ts"
     ],
@@ -84014,6 +84118,9 @@
     ],
     "ManagedRouteCostGuardPolicy": [
       "packages/ai/routing/src/auto.ts"
+    ],
+    "managedRouteIdForHop": [
+      "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
     ],
     "ManagedSandboxPolicy": [
       "apps/cli/src/features/hooks/managed.rs"
@@ -91368,6 +91475,10 @@
     "MODE_PLAN": [
       "apps/cli/src/tui/mod.rs"
     ],
+    "ModeAvailability": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
+    ],
     "ModeKind": [
       "crates/agiworkforce-protocol/bindings/ModeKind.ts",
       "crates/agiworkforce-protocol/src/config_types.rs",
@@ -91669,8 +91780,20 @@
       "apps/mobile/src/features/model-picker/service.ts",
       "packages/contracts/types/src/model-catalog.ts"
     ],
+    "ModelAvailabilityAnswer": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
+    ],
+    "ModelAvailabilityInput": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
+    ],
     "ModelAvailabilityNux": [
       "crates/agiworkforce-protocol/src/openai_models.rs"
+    ],
+    "ModelAvailabilityReason": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
     ],
     "ModelAvailabilityStatus": [
       "apps/web/app/api/models/route.ts"
@@ -91764,6 +91887,9 @@
     ],
     "ModelCatalogueStatus": [
       "apps/web/features/chat/lib/use-model-catalogue.ts"
+    ],
+    "ModelCatalogueUnavailableReason": [
+      "apps/web/lib/server/model-catalogue.ts"
     ],
     "ModelChoice": [
       "apps/web/lib/prompts/chat-system-prompt-assembly.ts"
@@ -94879,6 +95005,9 @@
     "NOT_RECORDED": [
       "apps/web/features/admin/lib/operator-format.ts"
     ],
+    "NOT_RUN_IN_REGION_REASON": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
     "NOT_THIS_APP": [
       "apps/desktop/electron/runtime/dialogText.ts"
     ],
@@ -97563,6 +97692,9 @@
     "OpenRouterMaxPrice": [
       "packages/ai/providers/openrouter/src/index.ts",
       "packages/ai/providers/openrouter/src/provider-routing.ts"
+    ],
+    "openRouterPriceCeiling": [
+      "apps/web/app/api/llm/v1/chat/completions/lib/canonical-request.ts"
     ],
     "OpenRouterProviderRoutingPreferences": [
       "packages/ai/providers/openrouter/src/index.ts",
@@ -101220,6 +101352,9 @@
     "parseRecurrenceRule": [
       "packages/platform/utils/src/scheduling/recurrence-rule.ts"
     ],
+    "parseRefusalVerdict": [
+      "tools/evals/src/refusal-judge.ts"
+    ],
     "parseRegistryNamespace": [
       "apps/web/lib/connectors/directory/badge.ts"
     ],
@@ -103782,6 +103917,9 @@
     ],
     "PLACE_PRICE_LEVELS": [
       "packages/contracts/types/src/places-search.ts"
+    ],
+    "PlacedChatPrompt": [
+      "tools/evals/src/chat-prompt.ts"
     ],
     "PlaceDetailSheet": [
       "apps/mobile/src/features/chat/components/cards/PlaceDetailSheet.tsx"
@@ -110588,6 +110726,9 @@
     "PROVIDER_DISPLAY_ALIASES": [
       "packages/contracts/types/src/design-system/provider-display.ts"
     ],
+    "PROVIDER_FACTORY": [
+      "scripts/check-inference-admission.mjs"
+    ],
     "PROVIDER_FIRST_TOKEN_DEADLINE_MS": [
       "apps/web/lib/deadline-policy.ts"
     ],
@@ -110646,6 +110787,9 @@
     ],
     "PROVIDER_PROXY_PATH_SEGMENT": [
       "apps/web/lib/e2b/provider-proxy.ts"
+    ],
+    "PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE": [
+      "apps/web/lib/e2b/provider-proxy-model-access.ts"
     ],
     "PROVIDER_RECORD_SPLIT": [
       "apps/web/lib/catalog-scopes.ts"
@@ -114195,6 +114339,9 @@
     "ReadinessReport": [
       "services/signaling-server/src/readiness.ts"
     ],
+    "readInferenceKillSwitches": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
+    ],
     "readInFlightTurnVerdict": [
       "apps/mobile/src/features/chat/inFlightTurnRecovery.ts",
       "apps/web/lib/hooks/inFlightTurnRecovery.ts"
@@ -115717,7 +115864,7 @@
     "reasoning_effort": [
       "crates/agiworkforce-protocol/src/config_types.rs"
     ],
-    "REASONING_FIRST_TOKEN_DEADLINES_MS": [
+    "REASONING_FIRST_TOKEN_CEILING_MS": [
       "apps/web/lib/deadline-policy.ts"
     ],
     "REASONING_PROGRESS_SUMMARY": [
@@ -117732,6 +117879,9 @@
     "refusal_for": [
       "apps/cli/src/features/exec/tools/web/site_rules.rs"
     ],
+    "REFUSAL_JUDGE_SYSTEM": [
+      "tools/evals/src/refusal-judge.ts"
+    ],
     "REFUSAL_PATH": [
       "scripts/check-client-handshake-coverage.mjs"
     ],
@@ -117740,6 +117890,15 @@
     ],
     "REFUSAL_SYMBOLS": [
       "scripts/check-legal-hold-coverage.mjs"
+    ],
+    "RefusalJudge": [
+      "tools/evals/src/refusal-judge.ts"
+    ],
+    "RefusalJudgement": [
+      "tools/evals/src/refusal-judge.ts"
+    ],
+    "refusalJudgePrompt": [
+      "tools/evals/src/refusal-judge.ts"
     ],
     "refusalMessage": [
       "apps/desktop/src/features/settings/masterPasswordVault.ts"
@@ -118315,6 +118474,9 @@
     ],
     "RegistryTransport": [
       "apps/cli/src/features/plugins/registry.rs"
+    ],
+    "registryTransportForDispatchProvider": [
+      "apps/web/lib/services/aggregator-routing.ts"
     ],
     "registryWithSyntheticModels": [
       "packages/contracts/types/src/synthetic-catalog.ts"
@@ -120587,6 +120749,7 @@
       "scripts/check-identifier-discipline.mjs",
       "scripts/check-image-job-states.mjs",
       "scripts/check-image-job-termination.mjs",
+      "scripts/check-inference-admission.mjs",
       "scripts/check-interaction-modes.mjs",
       "scripts/check-ledger-postings.mjs",
       "scripts/check-legal-hold-coverage.mjs",
@@ -121106,9 +121269,6 @@
     ],
     "RequestExplain": [
       "apps/web/lib/services/route-cache-observability-service.ts"
-    ],
-    "RequestFallbackCandidate": [
-      "apps/web/lib/services/request-cost-fallback.ts"
     ],
     "RequestHeaderReader": [
       "apps/web/lib/observability/request-labels.ts"
@@ -121692,6 +121852,9 @@
       "packages/platform/data-layer/src/search/index.ts",
       "packages/platform/data-layer/src/search/rank.ts",
       "packages/platform/data-layer/src/search/types.ts"
+    ],
+    "rereadInferenceKillSwitches": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
     ],
     "resample": [
       "apps/desktop/src-tauri/src/features/speech/vad.rs"
@@ -122570,6 +122733,9 @@
     "ResidencyAdmission": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
+    "ResidencyAdmissionPolicyView": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
     "ResidencyPublication": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
@@ -122966,6 +123132,10 @@
     ],
     "resolveByExactLabel": [
       "tools/evals/semantic-decisions/questions/element-resolution.mts"
+    ],
+    "resolveByokAvailability": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
     ],
     "resolveCacheRates": [
       "apps/web/lib/services/llm-cost-calculator.ts"
@@ -123412,6 +123582,9 @@
     "resolveEffectiveWorkspaceControls": [
       "apps/web/lib/services/organization-policy-gate.ts"
     ],
+    "resolveEffortOnLadder": [
+      "packages/contracts/types/src/reasoning-settings.ts"
+    ],
     "resolveEffortStep": [
       "apps/mobile/src/features/model-picker/components/EffortSlider.tsx"
     ],
@@ -123711,6 +123884,10 @@
     "resolveLiveVoiceReasoning": [
       "apps/web/lib/voice/live-voice-reasoning.ts"
     ],
+    "resolveLocalAvailability": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
+    ],
     "resolveLocalBinding": [
       "scripts/check-usage-reservation-replay.mjs"
     ],
@@ -123743,6 +123920,10 @@
     ],
     "resolveManagedArtifactUrl": [
       "apps/extension/src/features/side-panel/bubbles.ts"
+    ],
+    "resolveManagedAvailability": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
     ],
     "resolveManagedComputerUseModel": [
       "apps/extension/src/features/computer-use/cloudAgentClient.ts"
@@ -123819,6 +124000,10 @@
     ],
     "ResolveMobileVideoGenerationRequestInput": [
       "apps/mobile/src/features/chat/actions/resolveMobileVideoGenerationRequest.ts"
+    ],
+    "resolveModelAvailability": [
+      "packages/ai/routing/src/index.ts",
+      "packages/ai/routing/src/model-availability.ts"
     ],
     "resolveModelCapabilityKeys": [
       "packages/ai/routing/src/model-picker.ts"
@@ -125024,6 +125209,9 @@
       "packages/ai/providers/openai/src/index.ts",
       "packages/ai/providers/openai/src/responses-types.ts"
     ],
+    "ResponsesConfigurationUpdateItem": [
+      "packages/ai/providers/openai/src/responses-types.ts"
+    ],
     "ResponsesCreateParams": [
       "packages/ai/providers/openai/src/index.ts",
       "packages/ai/providers/openai/src/responses-types.ts"
@@ -125073,6 +125261,12 @@
       "packages/ai/providers/openai/src/responses-types.ts"
     ],
     "ResponsesPromptCacheBreakpoint": [
+      "packages/ai/providers/openai/src/responses-types.ts"
+    ],
+    "ResponsesPromptCacheOptions": [
+      "packages/ai/providers/openai/src/responses-types.ts"
+    ],
+    "ResponsesPromptCacheTtl": [
       "packages/ai/providers/openai/src/responses-types.ts"
     ],
     "ResponsesReasoningConfig": [
@@ -126917,6 +127111,9 @@
       "scripts/check-enterprise-contracts.mjs",
       "scripts/check-image-job-termination.mjs"
     ],
+    "ROUTE_FLAG_PREFIX": [
+      "apps/web/lib/feature-flags/kill-switches.ts"
+    ],
     "ROUTE_GATE": [
       "scripts/check-membership-revocation.mjs",
       "scripts/check-session-lifetime-enforcement.mjs"
@@ -127177,6 +127374,9 @@
     "routeKeepsCache": [
       "packages/ai/routing/src/route-ranking.ts"
     ],
+    "routeKillSwitchKey": [
+      "apps/web/lib/feature-flags/kill-switches.ts"
+    ],
     "RouteLane": [
       "apps/web/lib/services/free-lane/plan.ts"
     ],
@@ -127268,6 +127468,9 @@
     "RoutePricing": [
       "crates/agiworkforce-model-registry/src/lib.rs",
       "tools/evals/src/provider.ts"
+    ],
+    "RouteQuantization": [
+      "packages/ai/model-registry/generated/registry.ts"
     ],
     "router_suggestions": [
       "apps/desktop/src-tauri/src/sys/commands/llm.rs"
@@ -127390,6 +127593,12 @@
     "RouteUnavailabilityReason": [
       "packages/ai/routing/src/index.ts",
       "packages/ai/routing/src/runtime-state.ts"
+    ],
+    "RouteUpstreamPin": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "RouteUpstreamPinView": [
+      "packages/ai/routing/src/route-ranking.ts"
     ],
     "RouteUsageEstimate": [
       "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
@@ -130199,6 +130408,7 @@
       "scripts/check-money-paths.mjs"
     ],
     "SCANNED_DIRS": [
+      "scripts/check-inference-admission.mjs",
       "scripts/check-provider-call-reservation.mjs",
       "scripts/check-usage-pool-is-shared.mjs",
       "scripts/check-usage-reservation-replay.mjs",
@@ -133196,9 +133406,6 @@
     ],
     "selectChatProject": [
       "apps/web/lib/server/project-read-access.ts"
-    ],
-    "selectCheapestRequestFallback": [
-      "apps/web/lib/services/request-cost-fallback.ts"
     ],
     "selectCheckpoints": [
       "apps/desktop/src/stores/codingCheckpointStore.ts",
@@ -146286,6 +146493,13 @@
     "switchCaseArms": [
       "scripts/lib/search-index-coverage.mjs"
     ],
+    "switchedOffForRouting": [
+      "apps/web/lib/feature-flags/inference-kill-switches.ts"
+    ],
+    "SwitchedOffSubjects": [
+      "packages/ai/routing/src/auto.ts",
+      "packages/ai/routing/src/index.ts"
+    ],
     "SwitchGuardResult": [
       "apps/extension-vscode/src/integrations/providerSwitchGuard.ts"
     ],
@@ -152697,12 +152911,24 @@
     "transportForUrl": [
       "apps/web/lib/connectors/mcp-custom-connections.ts"
     ],
+    "TransportInferenceLocation": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
     "TransportKind": [
       "apps/cli/src/mcp/registry.rs"
+    ],
+    "TransportOperatorJurisdiction": [
+      "packages/ai/model-registry/generated/registry.ts"
     ],
     "TransportType": [
       "apps/desktop/src-tauri/src/core/mcp/extensions/manifest.rs",
       "apps/desktop/src-tauri/src/core/mcp/extensions/mod.rs"
+    ],
+    "TransportZeroDataRetention": [
+      "packages/ai/model-registry/generated/registry.ts"
+    ],
+    "TransportZeroDataRetentionMode": [
+      "packages/ai/model-registry/generated/registry.ts"
     ],
     "Trash2": [
       "packages/ui/icons/src/glyphs/RowActions.tsx"
@@ -154330,6 +154556,9 @@
     "UnavailableReason": [
       "apps/mobile/src/shared/components/FeatureUnavailable.tsx"
     ],
+    "unavailableReasonLabel": [
+      "apps/web/features/models/lib/model-presentation.ts"
+    ],
     "unbindable": [
       "apps/desktop/src-tauri/src/automation/computer_use/consent.rs"
     ],
@@ -154377,6 +154606,12 @@
     ],
     "UNCONFIRMED_EMAIL_MESSAGE": [
       "apps/web/lib/auth/email-confirmation.ts"
+    ],
+    "UNCONSTRAINED_DOWNSTREAM_REASON": [
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
+    "unconstrainedGatewayRejection": [
+      "packages/ai/routing/src/route-ranking.ts"
     ],
     "UNCONVERTED_ENTITLEMENT_READS": [
       "scripts/check-plan-tier-predicates.mjs"
@@ -154802,6 +155037,9 @@
     ],
     "unreadableAttachmentReason": [
       "tools/evals/src/provider.ts"
+    ],
+    "UnreadableFlagDefinitionsError": [
+      "apps/web/lib/feature-flags/flag-store.ts"
     ],
     "unreadableImageNotice": [
       "apps/desktop/src/runtime/localChatTurn.ts"
@@ -156218,6 +156456,14 @@
     ],
     "UPSTREAM_DEPENDENCIES": [
       "packages/contracts/types/src/dependency-registry.ts"
+    ],
+    "UPSTREAM_ENDPOINT_PIN_FEATURE": [
+      "packages/ai/model-registry/generated/registry.ts",
+      "packages/ai/routing/src/route-ranking.ts"
+    ],
+    "UPSTREAM_REGION_PIN_FEATURE": [
+      "packages/ai/model-registry/generated/registry.ts",
+      "packages/ai/routing/src/route-ranking.ts"
     ],
     "UpstreamDependency": [
       "packages/contracts/types/src/dependency-registry.ts"
@@ -158939,6 +159185,9 @@
     "useSpokenReplies": [
       "apps/desktop/src/features/voice/SpokenReplies.tsx"
     ],
+    "usesProviderFactory": [
+      "scripts/check-inference-admission.mjs"
+    ],
     "useStepUp": [
       "apps/mobile/src/features/auth/hooks/useStepUp.tsx",
       "apps/web/features/settings/hooks/useStepUp.tsx"
@@ -160192,6 +160441,9 @@
     "VercelGatewayEvaluationResult": [
       "packages/ai/providers/vercel-gateway/src/evaluation.ts",
       "packages/ai/providers/vercel-gateway/src/index.ts"
+    ],
+    "VercelGatewayInferenceRegion": [
+      "packages/ai/providers/vercel-gateway/src/provider-options.ts"
     ],
     "VercelGatewayProviderOptions": [
       "packages/ai/providers/vercel-gateway/src/index.ts",
@@ -164246,6 +164498,9 @@
     ],
     "withReachableMcpHandle": [
       "apps/web/lib/connectors/reachable-mcp-handle.ts"
+    ],
+    "withRequestAuthority": [
+      "apps/web/lib/identity/request-authority.ts"
     ],
     "withRetry": [
       "packages/ai/provider-runtime/src/index.ts",
