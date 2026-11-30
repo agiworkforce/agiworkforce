@@ -1039,3 +1039,28 @@ describe('the two gateways whose routes are experimental', () => {
     expect(prose('app/privacy/page.tsx')).not.toMatch(/Experiential Labs promotional routes/iu);
   });
 });
+
+describe('where the pages say a Free plan chat goes', () => {
+  it('sends the default model to OpenAI and a free model chosen by name to Alibaba', () => {
+    expect(getDefaultModelFor('free', 'chat')).toBeDefined();
+    expect(read('lib/server/free-quota-catalogue.ts')).toContain('chosenOnlyByName');
+    const pages = {
+      privacy: prose('app/privacy/page.tsx'),
+      dataUse: prose('app/data-use/page.tsx'),
+      subprocessors: prose('app/subprocessors/page.tsx'),
+    };
+    for (const [name, text] of Object.entries(pages)) {
+      expect(text, name).not.toMatch(
+        /Alibaba Cloud Model Studio,? on AGI&rsquo;s own key at its international endpoint in Singapore, or OpenAI/u,
+      );
+      expect(text, name).not.toMatch(/OpenAI or Alibaba/u);
+      expect(text, name).not.toMatch(/answer a Free plan chat on the default model/u);
+      expect(text, name).not.toMatch(/Free plan&rsquo;s default model that can be Alibaba/u);
+    }
+    expect(pages.privacy).toContain('On the Free plan, a chat on the default model goes to OpenAI');
+    expect(pages.dataUse).toContain(
+      'On the Free plan, a chat on the default model goes to OpenAI.',
+    );
+    expect(pages.subprocessors).toContain('a free model you choose by name goes to Alibaba');
+  });
+});
