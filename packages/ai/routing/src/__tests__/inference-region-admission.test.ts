@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
 
-import { resolveAutoRoute, type AutoRoutingRequest } from '../auto';
+import { explainRouteAdmission, resolveAutoRoute, type AutoRoutingRequest } from '../auto';
 import {
   NOT_RUN_IN_REGION_REASON,
   UPSTREAM_ENDPOINT_PIN_FEATURE,
   UPSTREAM_REGION_PIN_FEATURE,
+  UNCONSTRAINED_DOWNSTREAM_REASON,
   inferenceRegionRejection,
   legalExclusionRejection,
+  unconstrainedGatewayRejection,
+  type ConstrainedGatewayAdmission,
   type InferenceRegionAdmission,
   type LegalExclusionAdmission,
 } from '../route-ranking';
@@ -337,5 +340,104 @@ describe('the resolver applies the registry policy', () => {
     expect(decision.status === 'unavailable' ? decision.reasons.join() : '').not.toContain(
       'a country of concern',
     );
+  });
+});
+
+function gateway(overrides: Partial<ConstrainedGatewayAdmission>): ConstrainedGatewayAdmission {
+  return {
+    routeId: 'gateway/model',
+    transport: 'gateway',
+    policy: { ...POLICY, enforcedRegions: [] },
+    location: { scope: 'route_pin', regions: ['global'] },
+    pin: null,
+    harnessSendsPin: () => true,
+    ...overrides,
+  };
+}
+
+describe('1g: a managed gateway route must name its downstream operators', () => {
+  it('refuses an unpinned gateway route', () => {
+    expect(unconstrainedGatewayRejection(gateway({}))).toContain(UNCONSTRAINED_DOWNSTREAM_REASON);
+  });
+
+  it('refuses a region-only pin, which narrows where but not who', () => {
+    expect(unconstrainedGatewayRejection(gateway({ pin: { region: 'us' } }))).toContain(
+      UNCONSTRAINED_DOWNSTREAM_REASON,
+    );
+  });
+
+  it('refuses an endpoint pin the harness never sends', () => {
+    const pin = { endpoints: ['host'], operatorJurisdiction: 'US' };
+    expect(unconstrainedGatewayRejection(gateway({ pin, harnessSendsPin: () => false }))).toContain(
+      UNCONSTRAINED_DOWNSTREAM_REASON,
+    );
+  });
+
+  it('admits a gateway route held to named endpoints', () => {
+    const pin = { endpoints: ['host'], operatorJurisdiction: 'US' };
+    expect(unconstrainedGatewayRejection(gateway({ pin }))).toBeNull();
+  });
+
+  it('does not judge a transport that is not a gateway, or an exempt route', () => {
+    expect(
+      unconstrainedGatewayRejection(gateway({ location: { scope: 'fixed', regions: ['us'] } })),
+    ).toBeNull();
+    expect(
+      unconstrainedGatewayRejection(
+        gateway({ policy: { ...POLICY, exemptRoutes: [{ routeId: 'gateway/model' }] } }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('1g in the resolver', () => {
+  type GatewayRoute = {
+    modelKey: string;
+    provider: string;
+    trustModes: string[];
+    selectable: boolean;
+    availability: string;
+    commercialStatus: string;
+    upstreamPin?: { endpoints?: string[] };
+  };
+  const gatewayRoutes = Object.entries(
+    modelRegistry.routes as unknown as Record<string, GatewayRoute>,
+  ).filter(
+    ([, route]) =>
+      ['open_router', 'vercel_gateway'].includes(route.provider) &&
+      route.trustModes.includes('managed_cloud') &&
+      route.trustModes.includes('byok') &&
+      route.selectable &&
+      route.availability === 'live' &&
+      route.commercialStatus === 'authorized_marketplace',
+  );
+  const unpinned = gatewayRoutes.find(([, route]) => !route.upstreamPin?.endpoints);
+  const pinned = gatewayRoutes.find(([, route]) => !!route.upstreamPin?.endpoints);
+
+  it('never admits an unpinned managed gateway route, and still serves it on a BYOK key', () => {
+    expect(unpinned).toBeDefined();
+    const [routeId, route] = unpinned!;
+    const managed = resolveAutoRoute({
+      ...pick(route.modelKey),
+      requiredRouteId: routeId,
+    } as AutoRoutingRequest);
+    expect(managed).toMatchObject({ status: 'unavailable', code: 'explicit_route_ineligible' });
+    expect(explainRouteAdmission(routeId, pick(route.modelKey)).join('\n')).toContain(
+      UNCONSTRAINED_DOWNSTREAM_REASON,
+    );
+    const byok = { ...pick(route.modelKey), trustMode: 'byok' } as AutoRoutingRequest;
+    expect(explainRouteAdmission(routeId, byok).join('\n')).not.toContain(
+      UNCONSTRAINED_DOWNSTREAM_REASON,
+    );
+  });
+
+  it('admits a managed gateway route held to named endpoints', () => {
+    expect(pinned).toBeDefined();
+    const [routeId, route] = pinned!;
+    const decision = resolveAutoRoute({
+      ...pick(route.modelKey),
+      requiredRouteId: routeId,
+    } as AutoRoutingRequest);
+    expect(decision.status === 'selected' ? decision.routeId : null).toBe(routeId);
   });
 });

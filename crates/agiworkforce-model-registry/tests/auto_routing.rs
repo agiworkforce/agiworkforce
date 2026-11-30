@@ -35,29 +35,6 @@ fn managed_provider_model_id(model_key: &str) -> String {
         .to_owned()
 }
 
-const MANAGED_TRAFFIC_COMMERCIAL_STATUSES: [&str; 3] =
-    ["agi_direct", "authorized_marketplace", "free_commercial"];
-
-fn has_managed_route_outside(model_key: &str, provider: &str) -> bool {
-    generated_registry()["routes"]
-        .as_object()
-        .expect("generated registry should expose routes")
-        .values()
-        .any(|route| {
-            route["modelKey"].as_str() == Some(model_key)
-                && route["provider"].as_str() != Some(provider)
-                && route["selectable"].as_bool() == Some(true)
-                && route["trustModes"].as_array().is_some_and(|modes| {
-                    modes
-                        .iter()
-                        .any(|mode| mode.as_str() == Some("managed_cloud"))
-                })
-                && route["commercialStatus"]
-                    .as_str()
-                    .is_some_and(|status| MANAGED_TRAFFIC_COMMERCIAL_STATUSES.contains(&status))
-        })
-}
-
 #[test]
 fn distinguishes_auto_profiles_from_concrete_model_ids() {
     assert!(is_auto_routing_selection("auto"));
@@ -358,12 +335,49 @@ fn auto_premium_coding_never_reaches_a_flagship_slot() {
         .filter(|route| route.model_key != selected.model_key)
         .collect();
     // A fallback never repeats a provider, so a preferred substitute is offered
-    // only when some managed route serves it from outside the selected one.
+    // only when an admitted managed route serves it through a provider neither
+    // the selected route nor the model's own fallbacks already use.
+    let used_providers: Vec<&str> = std::iter::once(selected.provider.as_str())
+        .chain(
+            selected
+                .fallbacks
+                .iter()
+                .filter(|route| route.model_key == selected.model_key)
+                .map(|route| route.provider.as_str()),
+        )
+        .collect();
     let reachable_substitutes: Vec<_> = [slot_model("escalation_coding")]
         .into_iter()
-        .filter(|model_key| has_managed_route_outside(model_key, &selected.provider))
+        .filter(|model_key| {
+            let AutoRouteDecision::Selected(substitute) = resolve_auto_route(&request(
+                model_key,
+                RoutingTaskType::Coding,
+                "max",
+                TrustMode::ManagedCloud,
+            ))
+            .expect("generated registry should load") else {
+                return false;
+            };
+            std::iter::once(&substitute)
+                .map(|route| route.provider.as_str())
+                .chain(
+                    substitute
+                        .fallbacks
+                        .iter()
+                        .filter(|route| route.model_key == *model_key)
+                        .map(|route| route.provider.as_str()),
+                )
+                .any(|provider| !used_providers.contains(&provider))
+        })
         .collect();
-    assert!(!reachable_substitutes.is_empty());
+    let mut fallback_providers: Vec<&str> = selected
+        .fallbacks
+        .iter()
+        .map(|route| route.provider.as_str())
+        .collect();
+    fallback_providers.sort_unstable();
+    fallback_providers.dedup();
+    assert_eq!(fallback_providers.len(), selected.fallbacks.len());
     assert_eq!(
         substitutes
             .iter()

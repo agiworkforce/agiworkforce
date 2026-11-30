@@ -3,6 +3,7 @@ import { getProviderDefaultModel, requireProviderDefaultModel } from '@agiworkfo
 import type { ProtocolRoute } from '@agiworkforce/types';
 
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { dispatchProviderForRoute } from '@/lib/services/aggregator-routing';
 type ScanModule0 = typeof import('@agiworkforce/types');
 
 vi.mock('server-only', () => ({}));
@@ -217,9 +218,10 @@ describe('resolveProviderFromModel', () => {
     () => {
       const route = managedMarketplaceRoute!;
 
+      // The dispatch id, which differs from the registry transport for OpenRouter.
       expect(
         resolveProviderFromModel(route.modelKey, route.routeId, { trustMode: 'managed_cloud' }),
-      ).toBe(route.provider);
+      ).toBe(dispatchProviderForRoute(route.routeId));
       expect(loggerWarn).not.toHaveBeenCalled();
     },
   );
