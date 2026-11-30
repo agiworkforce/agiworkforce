@@ -81,17 +81,9 @@ export function creditsPerMillionTokens(
   };
 }
 
-const GROUNDED_SEARCH_FEATURES: Readonly<Record<string, RateCardFeature>> = {
-  google: 'web_search_grounding',
-};
-
 export function researchSearchFeature(model: ModelMetadata): RateCardFeature {
   if (model.capabilities?.search === false) return FUNCTION_SEARCH_FEATURE;
-  return (
-    nativeSearchFeatureFor(model.provider) ??
-    GROUNDED_SEARCH_FEATURES[model.provider] ??
-    FUNCTION_SEARCH_FEATURE
-  );
+  return nativeSearchFeatureFor(model.provider) ?? FUNCTION_SEARCH_FEATURE;
 }
 
 function researchSearchCredits(model: ModelMetadata): number {
