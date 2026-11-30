@@ -89,6 +89,9 @@ describe('tool identity and definition', () => {
       properties: Record<string, { type?: string; description?: string }>;
     };
     expect(parameters.properties['language']?.type).toBe('string');
+    // Optional, the model never sent it: 0 of 50 searches on 2026-11-29, so an
+    // English question still cited Czech, Polish and Greek ECB pages (C03).
+    expect((def.function.parameters['required'] as string[]).includes('language')).toBe(true);
   });
 
   it('isWebSearchTool matches only the exact tool name', () => {
@@ -254,7 +257,7 @@ describe('executeWebSearch, happy path', () => {
       maximum: WEB_SEARCH_MAX_RESULTS,
     });
     expect(parameters.properties['max_results']?.description).toContain('single fact');
-    expect(parameters.required).toEqual(['query']);
+    expect(parameters.required).toEqual(['query', 'language']);
   });
 
   it('returns an empty (still ok:true) result set when Perplexity finds nothing', async () => {

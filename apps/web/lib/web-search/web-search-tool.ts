@@ -95,12 +95,13 @@ export function webSearchToolDef(): {
           language: {
             type: 'string',
             description:
-              'ISO 639-1 code of the language the results should be in, usually the language ' +
-              'the user writes in, such as en or fr. Leave it out only when the best sources ' +
-              'are in another language.',
+              'ISO 639-1 code of the language the results should be in: the language the ' +
+              'user writes in, such as en or fr, unless the best sources are published only ' +
+              'in another language.',
           },
         },
-        required: ['query'],
+        // Required because the model never sent it while optional (0 of 50 calls).
+        required: ['query', 'language'],
       },
     },
   };
