@@ -614,7 +614,11 @@ import {
   hasMapSearchIntent,
   MAP_SEARCH_TOOL_NAME,
 } from '@/lib/services/map-search-tool-service';
-import { ChatAttachmentHydrationError, hydrateChatAttachments } from './chat-attachment-hydration';
+import {
+  ChatAttachmentHydrationError,
+  hydrateChatAttachments,
+  SANDBOX_INLINE_TEXT_BUDGET,
+} from './chat-attachment-hydration';
 import {
   applyAttachmentTurnStep,
   attachmentTurnTokenLimitForRoute,
@@ -1163,17 +1167,32 @@ export function applyImplicitManagedToolIntent(
   }
 
   // A file too long to read whole is read by code, as the person would expect
-  // from ChatGPT; the plan and provisioning gates are the office turn's.
-  if (
-    context.textFileLeftToSandbox === true &&
-    request.code_execution === undefined &&
-    sandboxSurface &&
-    !hasExplicitCodeExecutionOptOut(context.prompt) &&
-    !isFreeOfChargePlanTier(requireBillingPlanTier(context.planTier)) &&
-    e2bProvisioningReady()
-  ) {
+  // from ChatGPT. Hydration bounded it only because codeCanReadLongTextFiles held.
+  if (context.textFileLeftToSandbox === true && request.code_execution === undefined) {
     request.code_execution = true;
   }
+}
+
+/**
+ * Whether this turn will offer the code sandbox to a text file too long to send
+ * whole, decided before hydration so a file is only cut when code can read the
+ * rest. The gates are the office turn's: a paid plan, a surface whose sandbox
+ * is the cloud one, a sandbox that can start, and no opt-out from the person or
+ * the caller. A workspace that switches cloud execution off is only known
+ * later; such a turn reports the file as partly read.
+ */
+export function codeCanReadLongTextFiles(
+  request: Pick<ChatCompletionRequest, 'stream' | 'code_execution'>,
+  params: { surface: CloudChatSurface; planTier: string | null | undefined; prompt: string },
+): boolean {
+  return (
+    request.stream === true &&
+    request.code_execution !== false &&
+    !IMPLICIT_SANDBOX_EXCLUDED_SURFACES.has(params.surface) &&
+    !hasExplicitCodeExecutionOptOut(params.prompt) &&
+    !isFreeOfChargePlanTier(requireBillingPlanTier(params.planTier)) &&
+    e2bProvisioningReady()
+  );
 }
 
 /**
@@ -5144,7 +5163,16 @@ async function processAdmittedRequest(
           contextPolicyScope.organizationId,
           {
             resolveOversizeAttachment: preparedAttachments.resolve,
-            onTextLeftToSandbox: (filename) => textFilesLeftToSandbox.push(filename),
+            ...(codeCanReadLongTextFiles(chatRequest, {
+              surface: chatSurface,
+              planTier: subscription.plan_tier,
+              prompt: lastUserMessageText(chatRequest),
+            })
+              ? {
+                  inlineTextBudget: SANDBOX_INLINE_TEXT_BUDGET,
+                  onTextLeftToSandbox: (filename: string) => textFilesLeftToSandbox.push(filename),
+                }
+              : {}),
           },
         ).then(
           (attachments) => ({ ok: true as const, attachments: attachments ?? [] }),
@@ -7585,6 +7613,17 @@ async function processAdmittedRequest(
   }
   if (turnToolProhibition?.allTools) resolvedTools = undefined;
   resolvedTools = attachSkillIndexToToolTurn(skillOffer, internalMessages, resolvedTools);
+  if (
+    textFilesLeftToSandbox.length > 0 &&
+    !(resolvedTools ?? []).some(
+      (tool) =>
+        (tool as { function?: { name?: unknown } } | null)?.function?.name === EXECUTE_CODE_TOOL,
+    )
+  ) {
+    for (const filename of textFilesLeftToSandbox) {
+      if (!truncatedAttachments.includes(filename)) truncatedAttachments.push(filename);
+    }
+  }
   if (!officeFileToolDeferred) {
     const indexDiscovery = withDiscoverableOfficeFileTool(chatRequest, resolvedTools, {
       skillNeedsOfficeFileTool: skillOffer.indexNeedsOfficeFileTool,

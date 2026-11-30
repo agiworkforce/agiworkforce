@@ -140,7 +140,8 @@ export interface InlineTextBudget {
   headTokens: number;
 }
 
-const DEFAULT_INLINE_TEXT_BUDGET: InlineTextBudget = {
+/** The policy's budget, for a turn where the code sandbox will be offered to read the rest. */
+export const SANDBOX_INLINE_TEXT_BUDGET: InlineTextBudget = {
   maxTokens: CHAT_LARGE_FILE_POLICY.turnBudget.inlineTextTokens,
   headTokens: CHAT_LARGE_FILE_POLICY.turnBudget.inlineTextHeadTokens,
 };
@@ -154,20 +155,16 @@ function lineCount(text: string): number {
   return text.endsWith('\n') ? lines - 1 : lines;
 }
 
+const ESTIMATED_CHARS_PER_TOKEN = 3.5;
+
+/** The start of the text within the head budget, cut at a line when one fits. */
 function headOfText(text: string, headTokens: number): string {
-  let cut = 0;
-  let index = text.indexOf('\n');
-  while (index !== -1 && estimateAttachmentTokens(text.slice(0, index + 1)) <= headTokens) {
-    cut = index + 1;
-    index = text.indexOf('\n', cut);
-  }
-  if (cut > 0) return text.slice(0, cut);
-  const chars = Array.from(text);
-  let end = chars.length;
-  while (end > 0 && estimateAttachmentTokens(chars.slice(0, end).join('')) > headTokens) {
-    end = Math.floor(end / 2);
-  }
-  return chars.slice(0, end).join('');
+  const window = text.slice(0, Math.floor(headTokens * ESTIMATED_CHARS_PER_TOKEN));
+  const lineEnd = window.lastIndexOf('\n');
+  if (lineEnd > 0) return window.slice(0, lineEnd + 1);
+  // No line fits: cut on a code point, never inside a surrogate pair.
+  const last = window.charCodeAt(window.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? window.slice(0, -1) : window;
 }
 
 /**
@@ -182,17 +179,20 @@ export function boundedTextFileParts(input: {
   text: string;
   byteSize: number;
   sandboxPath: string;
-  budget?: InlineTextBudget;
+  budget: InlineTextBudget;
 }): AttachmentReferencePart[] | null {
-  const budget = input.budget ?? DEFAULT_INLINE_TEXT_BUDGET;
+  const { budget } = input;
   if (estimateAttachmentTokens(input.text) <= budget.maxTokens) return null;
   const head = headOfText(input.text, budget.headTokens);
   const totalLines = lineCount(input.text);
-  const headLines = lineCount(head);
+  const headPortion =
+    input.text.slice(head.length).includes('\n') && head.endsWith('\n')
+      ? `its first ${lineCount(head).toLocaleString('en-US')} lines`
+      : `its first ${head.length.toLocaleString('en-US')} characters`;
   const note =
     `[${input.filename} is ${totalLines.toLocaleString('en-US')} lines ` +
-    `(${chatAttachmentSizeLabel(input.byteSize)}), too long to read in full here, so only its first ` +
-    `${headLines.toLocaleString('en-US')} lines were sent above. The whole file is at ${input.sandboxPath} ` +
+    `(${chatAttachmentSizeLabel(input.byteSize)}), too long to read in full here, so only ` +
+    `${headPortion} were sent above. The whole file is at ${input.sandboxPath} ` +
     'in the code sandbox: when execute_code is offered, answer from code that reads that file ' +
     '(count, filter, group or chart it) rather than from these lines, and say what the code ' +
     'counted. Without execute_code, say that your answer is based on the start of the file.]';
@@ -338,8 +338,13 @@ export type OversizeAttachmentResolver = (input: {
 
 export interface HydrateChatAttachmentsOptions {
   resolveOversizeAttachment?: OversizeAttachmentResolver;
+  /**
+   * Set only when the turn will offer the code sandbox: a text file above it
+   * is sent as its start and read whole by code (`boundedTextFileParts`).
+   * Without it every text file is sent whole, as no tool could read the rest.
+   */
   inlineTextBudget?: InlineTextBudget;
-  /** A text file on the turn being sent was too long to send whole (`boundedTextFileParts`). */
+  /** A text file was too long to send whole and was left to the sandbox. */
   onTextLeftToSandbox?: (filename: string) => void;
 }
 
@@ -890,23 +895,24 @@ export async function hydrateChatAttachments(
       continue;
     }
 
-    const decoded = decodedTextAttachment(filename, asset.mimeType, rawBase64);
+    const textBudget = options.inlineTextBudget;
+    const decoded = textBudget ? decodedTextAttachment(filename, asset.mimeType, rawBase64) : null;
     const bounded =
-      decoded !== null
+      textBudget && decoded !== null
         ? boundedTextFileParts({
             filename,
             text: decoded,
             byteSize: object.data.byteLength,
             sandboxPath:
               stagedAttachmentPaths([...turnAttachments, stagedEntry]).at(-1) ?? filename,
-            ...(options.inlineTextBudget ? { budget: options.inlineTextBudget } : {}),
+            budget: textBudget,
           })
         : null;
     if (bounded) {
       // Staged on a history turn too: a follow-up question about the file
       // reads it in the sandbox instead of resending the whole file.
       turnAttachments.push(stagedEntry);
-      if (live) options.onTextLeftToSandbox?.(filename);
+      options.onTextLeftToSandbox?.(filename);
       slot.resolved = [header, ...bounded];
       continue;
     }
