@@ -156,7 +156,7 @@ export default function PrivacyRequestsPanel() {
         <h2 id="privacy-requests-title" className="text-h5">
           Data rights requests
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Every request still open, oldest first within each window of 100. A request that does not
           record where the person is runs on the shorter of the two clocks, one month from receipt,
           so no queue position depends on assuming the longer one. A signed-in subject deletes their
@@ -200,16 +200,16 @@ export default function PrivacyRequestsPanel() {
             <tbody>
               {requests.map((request) => (
                 <tr key={request.reference} className="border-t border-border">
-                  <td className="p-3 font-mono text-xs">{request.reference}</td>
+                  <td className="p-3 font-mono text-sm">{request.reference}</td>
                   <td className="p-3">{REQUEST_TYPE_LABEL[request.requestType]}</td>
-                  <td className="p-3 text-xs">{request.status.replace('_', ' ')}</td>
-                  <td className="max-w-xs truncate p-3 text-xs">{request.contactEmail}</td>
-                  <td className="p-3 font-mono text-xs">{request.userId ?? 'no account'}</td>
-                  <td className="p-3 text-xs text-muted-foreground">
+                  <td className="p-3 text-sm">{request.status.replace('_', ' ')}</td>
+                  <td className="max-w-xs truncate p-3 text-sm">{request.contactEmail}</td>
+                  <td className="p-3 font-mono text-sm">{request.userId ?? 'no account'}</td>
+                  <td className="p-3 text-sm text-muted-foreground">
                     {formatDateTime(request.createdAt)}
                   </td>
                   <td
-                    className="p-3 text-xs"
+                    className="p-3 text-sm"
                     data-overdue={request.deadline.overdue ? 'true' : 'false'}
                   >
                     <span className="text-muted-foreground">
@@ -226,7 +226,7 @@ export default function PrivacyRequestsPanel() {
                       {describeClock(request.deadline)}
                     </span>
                   </td>
-                  <td className="max-w-sm p-3 text-xs text-muted-foreground">
+                  <td className="max-w-sm p-3 text-sm text-muted-foreground">
                     {request.details ?? 'none given'}
                   </td>
                 </tr>
@@ -238,7 +238,7 @@ export default function PrivacyRequestsPanel() {
 
       {requests !== null && requests.length > 0 ? (
         <div className="flex items-center gap-3">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Showing {formatCount(requests.length)} of {formatCount(total)} open requests.
           </p>
           {requests.length < total ? (
@@ -256,14 +256,14 @@ export default function PrivacyRequestsPanel() {
 
       <div className={CARD_CLASS}>
         <h3 className="text-h5">Erase a subject with no account</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Clears the waitlist, consent ledger and data rights rows held against one address. Rows
           that belong to a signed-up account are reported rather than deleted, because those belong
           to account deletion where the account owner is authenticated.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Subject email
             <input
               type="email"
@@ -272,7 +272,7 @@ export default function PrivacyRequestsPanel() {
               className={FIELD_CLASS}
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <label className="flex flex-col gap-1 text-sm text-muted-foreground">
             Reason, recorded on the audit entry
             <input
               value={reason}
@@ -315,10 +315,10 @@ export default function PrivacyRequestsPanel() {
                 <tbody>
                   {Object.entries(report.tables).map(([table, outcome]) => (
                     <tr key={table} className="border-t border-border">
-                      <td className="p-3 font-mono text-xs">{table}</td>
+                      <td className="p-3 font-mono text-sm">{table}</td>
                       <td className="p-3 tabular-nums">{formatCount(outcome.deleted)}</td>
                       <td className="p-3 tabular-nums">{formatCount(outcome.accountBound)}</td>
-                      <td className="p-3 text-xs text-muted-foreground">
+                      <td className="p-3 text-sm text-muted-foreground">
                         {outcome.error ?? 'done'}
                       </td>
                     </tr>

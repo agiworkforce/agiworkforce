@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useSession } from '@/lib/identity/client';
-import { centsFromCredits, formatCredits } from '@agiworkforce/types';
+import { formatCredits } from '@agiworkforce/types';
 import { useConfirmAction } from '@agiworkforce/ui';
 
 import type { FounderAccount, ResetPromotionOption } from '../services/founder-accounts';
 import { adminWrite, operatorAction, operatorRead } from '../services/founder-console-client';
 import { performAdminAccountAction } from '../services/admin-security-client';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
+import { grantMicrousdForCredits } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { toUserMessage } from '@/lib/user-error-message';
 
@@ -163,8 +164,9 @@ export default function AccountLookupPanel() {
   function giveCredits() {
     if (!account) return;
     const credits = Number(grantCredits);
-    if (!Number.isFinite(credits) || credits <= 0 || !grantReason.trim()) {
-      setError('Enter a positive number of credits and a reason.');
+    const amountMicrousd = grantMicrousdForCredits(credits);
+    if (amountMicrousd === null || !grantReason.trim()) {
+      setError('Enter a positive number of credits, to at most four decimal places, and a reason.');
       return;
     }
     confirm({
@@ -177,7 +179,7 @@ export default function AccountLookupPanel() {
           const result = await operatorAction<{ granted: boolean; credits: number }>({
             action: 'grant-credits',
             userId: account.id,
-            amountCents: Math.ceil(centsFromCredits(credits)),
+            amountMicrousd,
             reason: grantReason.trim(),
           });
           setGrantCredits('');
@@ -353,7 +355,7 @@ export default function AccountLookupPanel() {
           void lookUp(query);
         }}
       >
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
           Account email or id
           <input
             value={query}
@@ -383,47 +385,47 @@ export default function AccountLookupPanel() {
           <Section title={label}>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
               <div>
-                <dt className="text-xs text-muted-foreground">Plan</dt>
+                <dt className="text-sm text-muted-foreground">Plan</dt>
                 <dd>
                   {account.planTier ?? 'free'}
                   {account.subscriptionStatus ? ` · ${account.subscriptionStatus}` : ''}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Account</dt>
+                <dt className="text-sm text-muted-foreground">Account</dt>
                 <dd>{account.accountStatus ?? NOT_RECORDED}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Usage this period</dt>
+                <dt className="text-sm text-muted-foreground">Usage this period</dt>
                 <dd className="tabular-nums">
                   {formatCreditAmount(account.creditsUsed)} /{' '}
                   {formatCreditAmount(account.creditsAllocated)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Banked resets</dt>
+                <dt className="text-sm text-muted-foreground">Banked resets</dt>
                 <dd className="tabular-nums">{account.bankedResets}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Joined</dt>
+                <dt className="text-sm text-muted-foreground">Joined</dt>
                 <dd>{formatDateTime(account.createdAt)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Feedback sent</dt>
+                <dt className="text-sm text-muted-foreground">Feedback sent</dt>
                 <dd className="tabular-nums">{account.feedbackCount}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Open tickets</dt>
+                <dt className="text-sm text-muted-foreground">Open tickets</dt>
                 <dd className="tabular-nums">{account.openTickets}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Upgrade access</dt>
+                <dt className="text-sm text-muted-foreground">Upgrade access</dt>
                 <dd>
                   {account.upgradeAccessOverride ? 'Given to this account' : 'General switch'}
                 </dd>
               </div>
             </dl>
-            <p className="break-all font-mono text-xs text-muted-foreground">{account.id}</p>
+            <p className="break-all font-mono text-sm text-muted-foreground">{account.id}</p>
           </Section>
 
           <Section title="Usage and credits">
@@ -441,7 +443,7 @@ export default function AccountLookupPanel() {
               </button>
             </div>
             <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                 Credits
                 <input
                   type="number"
@@ -452,7 +454,7 @@ export default function AccountLookupPanel() {
                   className={`${FIELD_CLASS} w-32`}
                 />
               </label>
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
                 Reason
                 <input
                   value={grantReason}
@@ -467,7 +469,7 @@ export default function AccountLookupPanel() {
             </div>
             {data && data.resetPromotions.length > 0 ? (
               <div className="flex flex-wrap items-end gap-2">
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                   Reset promotion
                   <select
                     value={resetPromotion}
@@ -481,7 +483,7 @@ export default function AccountLookupPanel() {
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                   Resets
                   <input
                     type="number"
@@ -492,7 +494,7 @@ export default function AccountLookupPanel() {
                     className={`${FIELD_CLASS} w-20`}
                   />
                 </label>
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
                   Reason
                   <input
                     value={resetReason}
@@ -506,7 +508,7 @@ export default function AccountLookupPanel() {
                 </button>
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Banking resets needs an enabled reset promotion; create one under Plans and Free.
               </p>
             )}
@@ -544,7 +546,7 @@ export default function AccountLookupPanel() {
 
           <Section title="Account status">
             <div className="flex flex-wrap items-end gap-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
                 Reason, recorded with the change
                 <input
                   value={statusReason}
@@ -577,13 +579,13 @@ export default function AccountLookupPanel() {
 
           <Section title="Support access">
             {account.workspaces.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 This account belongs to no workspace, so there is nothing to grant access to.
               </p>
             ) : (
               <>
                 <div className="flex flex-wrap items-end gap-2">
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                     Workspace
                     <select
                       value={accessWorkspace}
@@ -597,7 +599,7 @@ export default function AccountLookupPanel() {
                       ))}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                     Purpose
                     <select
                       value={accessPurpose}
@@ -611,7 +613,7 @@ export default function AccountLookupPanel() {
                       ))}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                     Ticket reference
                     <input
                       value={accessTicket}
@@ -621,7 +623,7 @@ export default function AccountLookupPanel() {
                     />
                   </label>
                 </div>
-                <fieldset className="flex flex-wrap gap-3 text-xs">
+                <fieldset className="flex flex-wrap gap-3 text-sm">
                   <legend className="mb-1 text-muted-foreground">What support may read</legend>
                   {SUPPORT_ACCESS_SCOPES.map((scope) => (
                     <label key={scope} className="flex items-center gap-1">
@@ -641,7 +643,7 @@ export default function AccountLookupPanel() {
                   ))}
                 </fieldset>
                 <div className="flex flex-wrap items-end gap-2">
-                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-muted-foreground">
                     Reason, at least {MIN_ACCESS_REASON} characters
                     <input
                       value={accessReason}
@@ -664,7 +666,7 @@ export default function AccountLookupPanel() {
                     {grants.map((grant) => (
                       <li
                         key={grant.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                       >
                         <span>
                           {grant.status} · {grant.purpose} · {grant.scopes.join(', ')}
@@ -712,9 +714,9 @@ export default function AccountLookupPanel() {
 
           <Section title="Recent activity">
             {account.activity.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No credit activity recorded.</p>
+              <p className="text-sm text-muted-foreground">No credit activity recorded.</p>
             ) : (
-              <ul className="flex flex-col gap-1 text-xs">
+              <ul className="flex flex-col gap-1 text-sm">
                 {account.activity.map((entry) => (
                   <li key={`${entry.at}-${entry.type}`} className="flex flex-wrap gap-2">
                     <span className="text-muted-foreground">{formatDateTime(entry.at)}</span>
@@ -728,7 +730,7 @@ export default function AccountLookupPanel() {
               </ul>
             )}
             {account.resets.length > 0 ? (
-              <ul className="flex flex-col gap-1 text-xs">
+              <ul className="flex flex-col gap-1 text-sm">
                 {account.resets.map((reset) => (
                   <li key={reset.id} className="flex flex-wrap gap-2">
                     <span className="text-muted-foreground">{formatDateTime(reset.grantedAt)}</span>

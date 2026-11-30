@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
-import { creditsFromCents, creditsFromMicrousd } from '@agiworkforce/types';
+import { creditsFromMicrousd } from '@agiworkforce/types';
 
 import { getNeonDb } from '@/lib/server/neon-db';
 import {
@@ -403,16 +403,20 @@ export interface GoodwillGrant {
   expiresAt: string | null;
 }
 
+/**
+ * The amount is in micro-dollars, the unit the bonus ledger stores. A credit is
+ * half a cent, so a whole-cent amount cannot carry an odd number of credits.
+ */
 export async function grantBonusCredits(
   userId: string,
-  amountCents: number,
+  amountMicrousd: number,
   actorId: string,
 ): Promise<GoodwillGrant> {
-  if (!Number.isInteger(amountCents) || amountCents <= 0) {
-    throw new Error('Bonus credit must be a positive whole number of cents.');
+  if (!Number.isSafeInteger(amountMicrousd) || amountMicrousd <= 0) {
+    throw new Error('Bonus credit must be a positive whole number of micro-dollars.');
   }
   const db = getNeonDb();
-  const credits = creditsFromCents(amountCents);
+  const credits = creditsFromMicrousd(amountMicrousd);
   const [account] = await db.query<{ id: string }>(
     `select id from public.token_credits
       where user_id = $1 and period_end > now()

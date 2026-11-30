@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { creditsFromCents, formatCredits } from '@agiworkforce/types';
+import { creditsFromMicrousd, formatCredits, MICROUSD_PER_USD } from '@agiworkforce/types';
 import { getPrivateObject } from '@/lib/server/object-storage';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -139,7 +139,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-const MAX_GRANT_CENTS = 50_000;
+// $500 of usage, in the micro-dollars the bonus ledger stores.
+const MAX_GRANT_MICROUSD = 500 * MICROUSD_PER_USD;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -161,7 +162,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const body = await readJsonBody<{
       action?: string;
       userId?: string;
-      amountCents?: number;
+      amountMicrousd?: number;
+      amountCents?: unknown;
       reason?: string;
       confirm?: string;
       mode?: string;
@@ -203,19 +205,29 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (body?.action === 'grant-credits') {
       const targetUserId = typeof body.userId === 'string' ? body.userId.trim() : '';
       if (!targetUserId) throw createError.validation('userId is required.');
-      const amountCents = body.amountCents;
-      if (!Number.isInteger(amountCents) || (amountCents as number) <= 0) {
-        throw createError.validation('amountCents must be a positive whole number of cents.');
+      // A credit is half a cent, so the amount travels in micro-dollars, exactly
+      // as the ledger stores it. The old whole-cent field is refused rather than
+      // read, because it rounded every odd number of credits up.
+      if (body.amountCents !== undefined) {
+        throw createError.validation('Send amountMicrousd; amountCents is no longer accepted.');
       }
-      if ((amountCents as number) > MAX_GRANT_CENTS) {
+      const amountMicrousd = body.amountMicrousd;
+      if (
+        typeof amountMicrousd !== 'number' ||
+        !Number.isSafeInteger(amountMicrousd) ||
+        amountMicrousd <= 0
+      ) {
+        throw createError.validation('amountMicrousd must be a positive whole number.');
+      }
+      if (amountMicrousd > MAX_GRANT_MICROUSD) {
         throw createError.validation(
-          `A single grant is capped at ${formatCredits(creditsFromCents(MAX_GRANT_CENTS))}. Split a larger goodwill award.`,
+          `A single grant is capped at ${formatCredits(creditsFromMicrousd(MAX_GRANT_MICROUSD))}. Split a larger goodwill award.`,
         );
       }
       const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : '';
       if (!reason) throw createError.validation('reason is required so the grant is explainable.');
 
-      const result = await grantBonusCredits(targetUserId, amountCents as number, actorId);
+      const result = await grantBonusCredits(targetUserId, amountMicrousd, actorId);
       await logSecurityEvent({
         userId: actorId,
         eventType: 'admin_action',
@@ -224,7 +236,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         details: {
           action: 'grant-credits',
           target_user_id: targetUserId,
-          amount_cents: amountCents,
+          amount_microusd: amountMicrousd,
           reason,
           granted: result.granted,
           grant_id: result.grantId,

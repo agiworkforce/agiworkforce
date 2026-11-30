@@ -407,7 +407,7 @@ export default function DirectorySyncAdminPage({
             <button
               type="button"
               onClick={() => setRemovalReceipt(null)}
-              className="rounded-compact border border-border px-3 py-1 text-xs text-foreground"
+              className="rounded-compact border border-border px-3 py-1 text-sm text-foreground"
             >
               Dismiss
             </button>
@@ -432,7 +432,7 @@ export default function DirectorySyncAdminPage({
                       {connection.display_name ?? connection.directory_id}{' '}
                       <span className="text-muted-foreground">({connection.provider})</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Directory {connection.directory_id} · last sync{' '}
                       {formatTimestamp(connection.last_sync_at)}
                     </p>
@@ -449,7 +449,7 @@ export default function DirectorySyncAdminPage({
                         onConfirm: () => deleteConnection(connection.id),
                       })
                     }
-                    className="rounded-compact border border-danger-fill/60 px-3 py-1 text-xs text-danger-text disabled:opacity-50"
+                    className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -459,7 +459,7 @@ export default function DirectorySyncAdminPage({
           )}
 
           <form onSubmit={createConnection} className="mt-5 flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Provider
               <select
                 value={provider}
@@ -473,7 +473,7 @@ export default function DirectorySyncAdminPage({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Directory ID
               <input
                 value={directoryId}
@@ -483,7 +483,7 @@ export default function DirectorySyncAdminPage({
                 className="rounded-compact border border-input bg-background px-2 py-1 text-sm text-foreground"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Display name
               <input
                 value={displayName}
@@ -511,7 +511,7 @@ export default function DirectorySyncAdminPage({
 
           {freshToken ? (
             <div className="mt-4 rounded-compact border border-success-fill/40 bg-success-fill/10 p-3">
-              <p className="text-xs uppercase tracking-wide text-success-text">
+              <p className="text-sm uppercase tracking-wide text-success-text">
                 Copy this now, it will not be shown again
               </p>
               <code className="mt-2 block break-all text-sm text-success-text">{freshToken}</code>
@@ -530,13 +530,13 @@ export default function DirectorySyncAdminPage({
                       {token.name}{' '}
                       <span className="text-muted-foreground">scim_{token.token_prefix}_…</span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       Last used {formatTimestamp(token.last_used_at)}
                       {token.revoked_at ? ' · revoked' : ''}
                     </p>
                   </div>
                   {token.revoked_at ? (
-                    <span className="text-xs text-muted-foreground">Revoked</span>
+                    <span className="text-sm text-muted-foreground">Revoked</span>
                   ) : (
                     <button
                       type="button"
@@ -550,7 +550,7 @@ export default function DirectorySyncAdminPage({
                           onConfirm: () => revokeToken(token.id),
                         })
                       }
-                      className="rounded-compact border border-danger-fill/60 px-3 py-1 text-xs text-danger-text disabled:opacity-50"
+                      className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                     >
                       Revoke
                     </button>
@@ -561,7 +561,7 @@ export default function DirectorySyncAdminPage({
           ) : null}
 
           <form onSubmit={mintToken} className="mt-5 flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Connection
               <select
                 value={tokenConnectionId}
@@ -577,7 +577,7 @@ export default function DirectorySyncAdminPage({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+            <label className="flex flex-col gap-1 text-sm text-muted-foreground">
               Token name
               <input
                 value={tokenName}
@@ -623,14 +623,14 @@ export default function DirectorySyncAdminPage({
                 >
                   <div>
                     <p className="text-sm text-foreground">{group.display_name}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {plural('counts.members', group.member_count, {
                         one: '{{count}} member',
                         other: '{{count}} members',
                       })}
                     </p>
                   </div>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <label className="flex flex-col gap-1 text-sm text-muted-foreground">
                     Role for {group.display_name}
                     <select
                       value={group.mapped_role ?? ''}

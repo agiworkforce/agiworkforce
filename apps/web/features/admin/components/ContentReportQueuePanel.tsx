@@ -102,7 +102,7 @@ export default function ContentReportQueuePanel() {
     <section className="space-y-4" aria-labelledby="content-report-queue-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="font-mono text-xs uppercase text-info-text">Trust and safety</p>
+          <p className="font-mono text-sm uppercase text-info-text">Trust and safety</p>
           <h2 id="content-report-queue-title" className="mt-1 text-h2 text-foreground">
             Content report queue
           </h2>
@@ -162,7 +162,7 @@ export default function ContentReportQueuePanel() {
           ['Actioned', counts?.actioned],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-md border border-border bg-card p-4">
-            <p className="text-xs uppercase text-muted-foreground">{label}</p>
+            <p className="text-sm uppercase text-muted-foreground">{label}</p>
             <p className="mt-2 font-mono text-2xl text-foreground">
               {loading ? '…' : (value ?? 0)}
             </p>
@@ -180,15 +180,15 @@ export default function ContentReportQueuePanel() {
             <div className="flex flex-wrap items-center gap-2">
               <Flag className="h-4 w-4 text-warning-text" aria-hidden="true" />
               <span className="text-sm text-foreground">{report.category}</span>
-              <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs text-muted-foreground">
+              <span className="rounded-md border border-border bg-muted px-2 py-1 text-sm text-muted-foreground">
                 {report.status}
               </span>
               {report.overdue ? (
-                <span className="rounded-md border border-danger-fill/30 bg-danger-fill/10 px-2 py-1 text-xs text-danger-text">
+                <span className="rounded-md border border-danger-fill/30 bg-danger-fill/10 px-2 py-1 text-sm text-danger-text">
                   Past SLA · due {formatTimestamp(report.dueAt)}
                 </span>
               ) : null}
-              <span className="ms-auto text-xs text-muted-foreground">
+              <span className="ms-auto text-sm text-muted-foreground">
                 {formatTimestamp(report.createdAt)}
               </span>
             </div>
@@ -202,7 +202,7 @@ export default function ContentReportQueuePanel() {
               </p>
             ) : null}
             {report.asset ? (
-              <p className="mt-2 break-all text-xs text-muted-foreground">
+              <p className="mt-2 break-all text-sm text-muted-foreground">
                 Reported {report.asset.kind} reference, as the reporter sent it and never opened
                 here: <code className="font-mono">{report.asset.reference}</code>
                 {report.asset.inlineHeaderOnly
@@ -210,21 +210,21 @@ export default function ContentReportQueuePanel() {
                   : null}
               </p>
             ) : null}
-            <p className="mt-2 font-mono text-xs text-muted-foreground">
+            <p className="mt-2 font-mono text-sm text-muted-foreground">
               conversation {report.conversationId} · message {report.messageId}
               {report.subject ? ` · ${report.subject.kind} ${report.subject.id}` : null} · reporter{' '}
               {report.userId ?? 'anonymous'}
             </p>
 
             {report.reviewerNote ? (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Decision by {report.reviewerId ?? 'unknown'}: {report.reviewerNote}
               </p>
             ) : null}
 
             {report.status === 'actioned' || report.status === 'dismissed' ? null : (
               <div className="mt-3 grid gap-2 lg:grid-cols-[minmax(240px,1fr)_auto]">
-                <label className="space-y-1 text-xs text-muted-foreground">
+                <label className="space-y-1 text-sm text-muted-foreground">
                   Reviewer decision note
                   <input
                     value={notes[report.id] ?? ''}

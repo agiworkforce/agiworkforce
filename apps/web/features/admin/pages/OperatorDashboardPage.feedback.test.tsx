@@ -108,6 +108,17 @@ describe('feedback triage from the inbox', () => {
     );
   });
 
+  it('says the screenshot is unavailable in one line when it cannot be loaded, not a broken image', async () => {
+    render(<OperatorDashboardPage />);
+    const image = await screen.findByAltText('Screenshot attached to this feedback');
+    fireEvent.error(image);
+
+    expect((await screen.findByTestId('screenshot-unavailable')).textContent).toBe(
+      'Screenshot unavailable',
+    );
+    expect(screen.queryByAltText('Screenshot attached to this feedback')).toBeNull();
+  });
+
   it('marks an item resolved through the audited operator action', async () => {
     render(<OperatorDashboardPage />);
     const card = (await screen.findByText('This used the wrong source.')).closest(
