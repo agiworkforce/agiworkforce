@@ -14802,32 +14802,6 @@
       }
     },
     {
-      "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__26.effort-medium.searchfix-cp.s3.json",
-      "digest": "93ff8fee2ee539a566f6e6e4d40997477e7322817b5cc5bb7a059618faa5e483",
-      "runId": "18a9ecac-63b1-40aa-a65d-fb1a73c6a4b2",
-      "modelKey": "gpt-6-luna",
-      "routeId": "open_router/gpt-6-luna",
-      "measuredAt": "2026-11-30T06:01:03.136Z",
-      "suites": {
-        "chat": {
-          "version": 2,
-          "priority": "P1",
-          "score": 1,
-          "completeness": 1,
-          "met": true,
-          "measuredAt": "2026-11-30T05:57:30.467Z"
-        },
-        "chat-prompt": {
-          "version": 7,
-          "priority": "P1",
-          "score": 0.9047619047619048,
-          "completeness": 0.9694444444444444,
-          "met": false,
-          "measuredAt": "2026-11-30T06:01:03.136Z"
-        }
-      }
-    },
-    {
       "path": "prompt-evals/runs/open_router__gpt-6-luna.chat.system__28.effort-medium.searchfix-cp.s1.json",
       "digest": "5d1f30e3ac4d90062fa0a506a534ae1f148b5e3c20a5b79ce70688bad6e8c4c6",
       "runId": "3cf8c0d5-1117-4a32-964a-175ee8789977",
