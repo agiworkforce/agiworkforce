@@ -54,7 +54,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 
 - Ask 'write an email to my landlord about the leak', read the card, press Copy email, paste into a mail client.
 - Press Open in mail app to start a new mail with To and Subject filled in.
-- Ask for a chat message reply, get a 'Chat message' card, copy it.
+- Ask for a chat message reply, get a 'Message' card, copy it.
 - Open an email artifact in the artifact panel and copy it as text.
 
 ## 2. User experience

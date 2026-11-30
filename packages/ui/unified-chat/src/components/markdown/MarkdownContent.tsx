@@ -41,7 +41,7 @@ import {
 import { EMAIL_BLOCK_LANGUAGE, isRichBlockLanguage, parseEmailBlock } from './richBlocks';
 import { AnswerSurface } from './AnswerSurface';
 import { isAnswerSurfaceLanguage, liftAnswerBadges } from './answerSurfaces';
-import { settleStreamingFence } from './assistantFence';
+import { settleStreamingFence, writingLabel } from './assistantFence';
 import { FollowUpActionProvider } from './FollowUpAction';
 import {
   TaskItemIndexContext,
@@ -838,23 +838,13 @@ const RichFence = ({
     language === 'prompt' ||
     language === 'snippet'
   ) {
-    const label =
-      language === 'message'
-        ? 'Chat message'
-        : language === 'document'
-          ? 'Document'
-          : language === 'post'
-            ? 'Social post'
-            : language === 'prompt'
-              ? 'Prompt'
-              : 'Snippet';
     return (
       <WritingBlock
         source={source}
         streaming={streaming}
         renderBody={renderWritingBody}
         kind={language}
-        label={label}
+        label={writingLabel(language)}
       />
     );
   }

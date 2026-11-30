@@ -489,7 +489,7 @@ describe('writing block versions', () => {
   it('folds the earlier card and turns the revision into version 2 of 2 with a one-line summary', () => {
     const { first, second } = renderPair();
     const earlier = first.container.querySelector<HTMLElement>('[data-rich-block="post"]')!;
-    expect(earlier.getAttribute('aria-label')).toBe('Social post, earlier version');
+    expect(earlier.getAttribute('aria-label')).toBe('Post, earlier version');
     expect(within(earlier).getByRole('button', { name: 'Show' })).toBeTruthy();
     expect(earlier.textContent).not.toContain('living handbook');
 

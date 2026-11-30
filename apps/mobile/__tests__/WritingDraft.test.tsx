@@ -195,7 +195,7 @@ describe('writing drafts', () => {
     render(<Reply content={writing(ORIGINAL, 'message')} />);
     fireEvent.press(screen.getByRole('button', { name: 'Open larger to read and edit' }));
     const sheet = screen.getByTestId('writing-expand-sheet');
-    fireEvent.changeText(within(sheet).getByLabelText('Edit Chat message'), EDITED);
+    fireEvent.changeText(within(sheet).getByLabelText('Edit Message'), EDITED);
     await act(async () => {
       fireEvent.press(within(sheet).getByRole('button', { name: 'Copy draft' }));
     });
@@ -214,11 +214,7 @@ describe('writing drafts', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Open larger to read and edit' }));
     const sheet = screen.getByTestId('writing-expand-sheet');
     const ancestors: unknown[] = [];
-    for (
-      let node = within(sheet).getByLabelText('Edit Chat message').parent;
-      node;
-      node = node.parent
-    ) {
+    for (let node = within(sheet).getByLabelText('Edit Message').parent; node; node = node.parent) {
       ancestors.push(node.type);
       if (node === sheet) break;
     }
@@ -232,15 +228,15 @@ describe('saving writing drafts into the message', () => {
   it('saves the exact edit for this block and closes the editor', async () => {
     const save = jest.fn(async () => undefined);
     render(<ScopedReply content={writing(ORIGINAL, 'post')} save={save} />);
-    startEditing('Social post');
+    startEditing('Post');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    fireEvent.changeText(screen.getByLabelText('Edit Social post'), EDITED);
+    fireEvent.changeText(screen.getByLabelText('Edit Post'), EDITED);
 
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
     });
     expect(save).toHaveBeenCalledWith({ language: 'post', identity: ORIGINAL, content: EDITED });
-    expect(screen.queryByLabelText('Edit Social post')).toBeNull();
+    expect(screen.queryByLabelText('Edit Post')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
   });
 
