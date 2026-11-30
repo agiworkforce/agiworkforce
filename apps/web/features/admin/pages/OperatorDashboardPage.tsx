@@ -25,6 +25,8 @@ import SupportTicketQueuePanel from '../components/SupportTicketQueuePanel';
 import UpgradeAccessPanel from '../components/UpgradeAccessPanel';
 import WaitlistPanel from '../components/WaitlistPanel';
 import AccountLookupPanel from '../components/AccountLookupPanel';
+import FounderKpiRow from '../components/FounderKpiRow';
+import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
@@ -165,6 +167,7 @@ export function OperatorDashboardPage() {
     window.history.replaceState(null, '', url);
   }, []);
   const [overview, setOverview] = useState<OperatorOverview | null>(null);
+  const [kpis, setKpis] = useState<FounderKpis | null>(null);
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
@@ -181,6 +184,11 @@ export function OperatorDashboardPage() {
     // the last tab must not sit above a panel that owns its own error surface.
     setError(null);
     if (!DATABASE_VIEWS.includes(view)) return;
+    if (view === 'today') {
+      void requestJson<{ kpis: FounderKpis }>('/api/operator?view=kpis')
+        .then((body) => setKpis(body.kpis))
+        .catch((e: unknown) => setError(toUserMessage(e, 'Could not load the key numbers.')));
+    }
     try {
       const body = await requestJson<{
         overview: OperatorOverview;
@@ -385,12 +393,8 @@ export function OperatorDashboardPage() {
       {tab === 'today' ? (
         overview ? (
           <div className="flex flex-col gap-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label="Users"
-                value={String(overview.users.total)}
-                sub={`+${overview.users.last7} in 7d · +${overview.users.last30} in 30d`}
-              />
+            {kpis ? <FounderKpiRow kpis={kpis} /> : null}
+            <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 label="Feedback"
                 value={String(overview.feedback.total)}
@@ -400,16 +404,6 @@ export function OperatorDashboardPage() {
                 label="Beta applications"
                 value={String(overview.beta.pending)}
                 sub={`pending · ${overview.beta.approved} approved · ${overview.beta.rejected} rejected`}
-              />
-              <StatCard
-                label="Subscriptions"
-                value={String(overview.subscriptions.byTier.reduce((n, r) => n + r.count, 0))}
-                sub={
-                  overview.subscriptions.byTier
-                    .slice(0, 3)
-                    .map((r) => `${r.tier}/${r.status}: ${r.count}`)
-                    .join(' · ') || 'none'
-                }
               />
             </div>
             <GrowthChart points={overview.growth} />
