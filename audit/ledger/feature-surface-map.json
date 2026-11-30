@@ -3579,6 +3579,73 @@
       }
     },
     {
+      "id": "agents",
+      "label": "Agents",
+      "group": "native",
+      "ledgerItems": ["S52.01", "S39.25"],
+      "surfaces": {
+        "web": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/chat/agents/page.tsx",
+            "mount": "apps/web/app/chat/layout.tsx"
+          }
+        },
+        "desktop": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/chat/agents/page.tsx",
+            "mount": "apps/web/app/chat/layout.tsx"
+          }
+        },
+        "mobile": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/mobile/app/(app)/agents/index.tsx",
+            "mount": "apps/mobile/app/(app)/_layout.tsx"
+          }
+        },
+        "cli": {
+          "absent": "Nothing under apps/cli/src lists or talks to an account agent; phase 3 of docs/specs/agi-agents adds agi agents."
+        },
+        "vscode": {
+          "absent": "Nothing under apps/extension-vscode/src shows an account agent; phase 3 of docs/specs/agi-agents adds the Agents tree."
+        },
+        "chrome": {
+          "absent": "Nothing under apps/extension/src shows an account agent; phase 3 of docs/specs/agi-agents adds the side-panel agents."
+        },
+        "api": {
+          "reach": {
+            "via": "route",
+            "entry": "apps/web/app/api/custom-agents/route.ts",
+            "mount": "apps/web/app/layout.tsx"
+          }
+        }
+      },
+      "ledgerDisagreements": {
+        "web": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "desktop": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "mobile": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        },
+        "cli": {
+          "kind": "ledger-says-present",
+          "reason": "The ledger's CLI cell for the assistant manager is about local agent definitions; this cell is about account agents, which the CLI does not list until phase 3. Both can hold; nothing was changed."
+        },
+        "api": {
+          "kind": "ledger-has-no-support",
+          "reason": "Unresolved: every mapped ledger criterion that has a cell on this surface is missing or n/a, while this cell locates reachable code. Both can hold; nothing was changed."
+        }
+      }
+    },
+    {
       "id": "hooks",
       "label": "Hooks",
       "group": "native",

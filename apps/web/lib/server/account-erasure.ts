@@ -42,6 +42,7 @@ export const USER_SCOPED_TABLES: ReadonlyArray<{
   /** The key inside a jsonb `column` that holds the person's id. */
   jsonKey?: string;
 }> = [
+  { table: 'user_agent_threads', column: 'user_id' },
   { table: 'retrieval_chunks', column: 'user_id' },
   { table: 'retrieval_documents', column: 'user_id' },
   { table: 'web_conversations', column: 'user_id' },

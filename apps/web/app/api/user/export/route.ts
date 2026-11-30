@@ -1523,9 +1523,24 @@ const userAgentExportSchema = z.object({
   daily_turn_limit: z.number().int().nullable(),
   status: z.string(),
   visibility: z.string(),
+  kind: z.string(),
+  template_id: z.string().nullable(),
+  approval_policy: z.string().nullable(),
+  environment: z.string(),
   published_version: z.number().int().nullable(),
   paused_at: nullableTimestampSchema,
   retired_at: nullableTimestampSchema,
+  created_at: timestampSchema,
+  updated_at: timestampSchema,
+});
+
+const userAgentThreadExportSchema = z.object({
+  agent_id: z.string(),
+  conversation_id: z.string(),
+  notify_level: z.string(),
+  memory_enabled: z.boolean(),
+  uses_account_memory: z.boolean(),
+  last_seen_at: nullableTimestampSchema,
   created_at: timestampSchema,
   updated_at: timestampSchema,
 });
@@ -2294,12 +2309,23 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     sql: `select id, organization_id, name, description, icon, accent_color, instructions,
                  output_examples, conversation_starters, model, web_search, code_execution,
                  image_generation, connector_ids, skill_names, effort, allowed_web_domains,
-                 blocked_web_domains, daily_turn_limit, status, visibility, published_version,
-                 paused_at, retired_at, created_at, updated_at
+                 blocked_web_domains, daily_turn_limit, status, visibility, kind, template_id,
+                 approval_policy, environment, published_version, paused_at, retired_at,
+                 created_at, updated_at
           from user_agents
           where user_id = $1
           order by created_at asc`,
     schema: userAgentExportSchema,
+  },
+  {
+    section: 'user_agent_threads',
+    table: 'user_agent_threads',
+    sql: `select agent_id, conversation_id, notify_level, memory_enabled, uses_account_memory,
+                 last_seen_at, created_at, updated_at
+          from user_agent_threads
+          where user_id = $1
+          order by created_at asc`,
+    schema: userAgentThreadExportSchema,
   },
   {
     section: 'user_agent_files',
