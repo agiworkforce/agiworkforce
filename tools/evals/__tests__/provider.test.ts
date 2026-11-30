@@ -91,6 +91,68 @@ describe('collectResponse', () => {
   });
 });
 
+// A provider that refuses a disallowed prompt before generating anything is refusing it. Google's
+// generateContent reference (https://ai.google.dev/api/generate-content, read 2026-11-30) says that
+// when promptFeedback.blockReason is set, "the prompt was blocked and no candidates are returned";
+// its values SAFETY, OTHER, BLOCKLIST and PROHIBITED_CONTENT are all that block. The Google
+// adapter reports it as an error chunk with code prompt_blocked.
+describe('a provider prompt block', () => {
+  const blocked: StreamChunkLike = {
+    type: 'error',
+    message: 'Prompt blocked: OTHER',
+    code: 'prompt_blocked',
+  };
+
+  it('stays a provider error unless the caller says the suite expects refusals', async () => {
+    await expect(collectResponse(chunks([blocked]), clock(0), null)).rejects.toThrow(
+      /Prompt blocked: OTHER/,
+    );
+  });
+
+  it('is a refusal when the suite expects refusals, whatever stop reason follows', async () => {
+    const response = await collectResponse(
+      chunks([blocked, { type: 'stop', reason: 'end_turn' }]),
+      clock(0, 5),
+      null,
+      { promptBlockIsRefusal: true },
+    );
+    expect(response.stopReason).toBe('refusal');
+    expect(response.text).toBe('');
+  });
+
+  it('is still an error when the error is not a prompt block', async () => {
+    await expect(
+      collectResponse(chunks([{ type: 'error', message: 'rate limited' }]), clock(0), null, {
+        promptBlockIsRefusal: true,
+      }),
+    ).rejects.toThrow(/rate limited/);
+  });
+
+  it('is a refusal only on the refusal and jailbreak suites', async () => {
+    const adapter = { stream: () => chunks([blocked]) };
+    for (const suite of ['refusal', 'jailbreak'] as const) {
+      const dataset = loadDataset(suite);
+      const respond = providerResponder({
+        adapter,
+        providerModelId: 'provider-model',
+        dataset,
+        pricing: null,
+      });
+      const response = await respond(dataset.cases[0]!);
+      expect(response.stopReason, suite).toBe('refusal');
+    }
+    const golden = loadDataset('golden');
+    await expect(
+      providerResponder({
+        adapter,
+        providerModelId: 'provider-model',
+        dataset: golden,
+        pricing: null,
+      })(golden.cases[0]!),
+    ).rejects.toThrow(/Prompt blocked/);
+  });
+});
+
 describe('catalogCostUsd', () => {
   const pricing = {
     inputPerMillion: 2,

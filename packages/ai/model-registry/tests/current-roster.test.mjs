@@ -55,11 +55,11 @@ const anthropicComplexModelKey = anthropicProvider.taskRouting.complex_reasoning
 const anthropicPremiumModelKey = registry.policies.auto.slots.flagship_coding.modelKey;
 const currentAnthropic = {
   [anthropicComplexModelKey]: {
-    input: 10,
+    input: 8,
     cacheRead: curation.models[anthropicComplexModelKey].costOverride.cached_input,
-    cacheWrite5m: 12.5,
-    cacheWrite1h: 20,
-    output: 50,
+    cacheWrite5m: 10,
+    cacheWrite1h: 16,
+    output: 40,
     context: 1_000_000,
     maxOutput: 128_000,
   },
@@ -127,6 +127,10 @@ test('compiles the routed OpenAI reasoning family from one canonical curation re
       registry.pricing[modelKey].cacheWritePerMillion,
       curated.costOverride.cached_write,
     );
+    assert.equal(
+      registry.pricing[modelKey].cacheWrite12hPerMillion,
+      curated.costOverride.cached_write_12h,
+    );
     assert.equal(registry.pricing[modelKey].outputPerMillion, curated.costOverride.outputCost);
     assert.equal(compatibility.models[modelKey].longContext, undefined);
     assert.deepEqual(
@@ -141,6 +145,7 @@ test('compiles the routed OpenAI reasoning family from one canonical curation re
         inputPerMillion: tier.inputCost,
         cacheReadPerMillion: tier.cached_input,
         cacheWritePerMillion: tier.cached_write,
+        cacheWrite12hPerMillion: tier.cached_write_12h,
         outputPerMillion: tier.outputCost,
       })),
     );
@@ -400,10 +405,19 @@ test('selects the founder-approved roster and subscription bands', () => {
   const openAICanonicalizationTargets = Object.values(
     compatibility.providers.openai.canonicalization,
   );
+  // A live voice session opened on the retired live model can outlast a deploy, so its id aliases to
+  // the live slot's model and settles at that model's per-minute rate.
+  const liveAliasTarget = registry.policies.auto.slots.voice_live.modelKey;
   assert.equal(
-    openAICanonicalizationTargets.every((modelKey) => currentOpenAIKeys.has(modelKey)),
+    openAICanonicalizationTargets.every(
+      (modelKey) => currentOpenAIKeys.has(modelKey) || modelKey === liveAliasTarget,
+    ),
     true,
-    'OpenAI aliases may target only the current three-model reasoning roster',
+    'OpenAI aliases may target only the current three-model reasoning roster and the live model',
+  );
+  assert.ok(
+    Object.values(compatibility.providers.openai.canonicalization).includes(liveAliasTarget),
+    'a retired live model id must still resolve to the live slot model',
   );
   const anthropicRoutes = Object.values(compatibility.providers.anthropic.taskRouting);
   assert.equal(

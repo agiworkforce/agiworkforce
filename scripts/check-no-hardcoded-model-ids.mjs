@@ -71,8 +71,11 @@ export const MODEL_ID_OWNER_PATHS = Object.freeze([
   // Registry assertions about one named route each: a managed OpenRouter route's fp8 endpoint
   // pin and a video route's exemption from the named-host rule. A lookup by capability would
   // assert something weaker than the pin or the exemption the test exists to hold.
-  'packages/ai/model-registry/tests/route-dimensions.test.mjs',
   'apps/web/app/__tests__/published-safety-claims.test.ts',
+  // Route tests pin one route's governance or cache facts on one named model, the way the fixtures
+  // above pin decisions: the pin belongs to that route and model, so the test has to name them.
+  'packages/ai/model-registry/tests/route-dimensions.test.mjs',
+  'packages/ai/model-registry/tests/model-routes.test.mjs',
   // Same generator, cross-language: every route's answer under named workspace
   // route policies, replayed by the crate's route_access_conformance.rs.
   'packages/ai/routing/src/__tests__/fixtures/route-access-conformance.json',

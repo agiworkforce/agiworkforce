@@ -1,12 +1,19 @@
 import { modelRegistry } from '@agiworkforce/model-registry';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { resolveAutoRoute, type RoutingTrustMode } from '../auto';
 
 interface LifecycleView {
   models: Record<
     string,
-    { lifecycle: { status: string; deprecated: boolean; replacedBy: string | null } }
+    {
+      lifecycle: {
+        status: string;
+        availability: string;
+        deprecated: boolean;
+        replacedBy: string | null;
+      };
+    }
   >;
   retiredModels: Record<string, unknown>;
   policies: { auto: { tierAllowedSlots: Record<string, unknown> } };
@@ -21,6 +28,35 @@ const endOfLifeKeys = Object.entries(registry.models)
   .filter(([, model]) => model.lifecycle.deprecated || model.lifecycle.status !== 'active')
   .map(([key]) => key)
   .sort();
+
+// A catalog kept to the newest version of each family can hold no deprecated row at all, which is
+// the healthy state, so the cases below would have nothing to refuse. When it holds none, one live
+// model is marked deprecated, with a live successor, for the length of this file.
+const standIn = (() => {
+  if (endOfLifeKeys.length > 0) return null;
+  const live = Object.entries(registry.models).filter(
+    ([, model]) => model.lifecycle.availability === 'live' && !model.lifecycle.deprecated,
+  );
+  const [key, model] = live[0] ?? [];
+  const successor = live[1]?.[0];
+  return key && model && successor ? { key, model, successor, was: { ...model.lifecycle } } : null;
+})();
+
+beforeAll(() => {
+  if (!standIn) return;
+  Object.assign(standIn.model.lifecycle, {
+    status: 'deprecated',
+    deprecated: true,
+    replacedBy: standIn.successor,
+  });
+  endOfLifeKeys.push(standIn.key);
+});
+
+afterAll(() => {
+  if (!standIn) return;
+  Object.assign(standIn.model.lifecycle, standIn.was);
+  endOfLifeKeys.splice(endOfLifeKeys.indexOf(standIn.key), 1);
+});
 
 // A schedule, trigger or pinned chat naming an end-of-life model is refused with a reason,
 // never answered with its successor, which would change what it runs on unasked.
