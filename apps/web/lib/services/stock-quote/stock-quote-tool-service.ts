@@ -9,7 +9,7 @@ import {
   type StockQuoteCardBody,
   type StockQuoteChart,
 } from '@agiworkforce/types';
-import { deployEnvironment, isPlatformHosted } from '@/lib/server/hosting';
+import { deployEnvironment } from '@/lib/server/hosting';
 import { createFmpStockProvider } from './fmp-stock-provider';
 import { createSampleStockProvider } from './sample-stock-provider';
 import { thinPoints, type StockQuoteProvider, type StockSnapshot } from './stock-quote-provider';
@@ -33,13 +33,11 @@ export const FMP_DISPLAY_LICENSE_ENV = 'AGI_FMP_DISPLAY_LICENSE';
  * Otherwise there is no provider and the tool is not offered.
  */
 /**
- * Made-up prices run only where no customer can see them. A named deployment environment
- * (AGI_DEPLOY_ENV, or Vercel's VERCEL_ENV) must be development; with none named, the host
- * must show no platform marker at all, as a developer's machine or a local build does.
+ * Made-up prices run only where the environment is named development (AGI_DEPLOY_ENV, or
+ * Vercel's VERCEL_ENV). A host that names nothing, or anything else, never gets them.
  */
 function sampleStockAllowed(env: NodeJS.ProcessEnv): boolean {
-  const named = deployEnvironment(env);
-  return named !== undefined ? named === 'development' : !isPlatformHosted(env);
+  return deployEnvironment(env) === 'development';
 }
 
 export function resolveStockQuoteProvider(
