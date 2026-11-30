@@ -90,6 +90,23 @@ describe('Claude Code subagent markdown', () => {
     expect(unknown).not.toHaveProperty('effort');
   });
 
+  it('carries the approval level both ways, writes none for an agent that sets no level, and ignores one it does not know', () => {
+    const markdown = agentToSubagentMarkdown(agentConfig({ approvalPolicy: 'ask_every_time' }));
+    expect(markdown).toContain('approvalPolicy: ask_every_time\n');
+    expect(agentFromSubagentMarkdown(markdown).approvalPolicy).toBe('ask_every_time');
+    expect(agentToSubagentMarkdown(agentConfig())).not.toContain('approvalPolicy');
+    expect(agentToSubagentMarkdown(agentConfig({ approvalPolicy: null }))).not.toContain(
+      'approvalPolicy',
+    );
+    const unknown = agentFromSubagentMarkdown(
+      '---\nname: helper\napprovalPolicy: yolo\n---\nHelp.',
+    );
+    expect(unknown).not.toHaveProperty('approvalPolicy');
+    expect(agentFromSubagentMarkdown('---\nname: helper\n---\nHelp.')).not.toHaveProperty(
+      'approvalPolicy',
+    );
+  });
+
   it('keeps an instruction line that looks like the examples heading', () => {
     const config = agentConfig({
       instructions: 'Review the document.\n## Output examples\nKeep this instruction paragraph.',
