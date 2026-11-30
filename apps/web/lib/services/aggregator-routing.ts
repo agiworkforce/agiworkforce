@@ -5,7 +5,6 @@ import {
   getRegistryRoute,
   isModelLive,
   listCanonicalModels,
-  listManagedRoutesForModel,
   type ModelMetadata,
   type RouteCommercialStatus,
 } from '@agiworkforce/types';
@@ -48,19 +47,15 @@ function isOpenRouterFailoverRoute(model: ModelMetadata): boolean {
   );
 }
 
-export function isManagedOpenRouterRoute(apiModelId: string): boolean {
-  if (!process.env['OPENROUTER_API_KEY']) return false;
-  const model = getModelMetadataById(apiModelId);
-  if (!model) return false;
-  return listManagedRoutesForModel(model.id).some(
-    (route) => route.provider === OPEN_ROUTER_PROVIDER,
-  );
-}
-
 export function dispatchProviderForRoute(routeId: string): string | undefined {
   const route = getRegistryRoute(routeId);
   if (!route) return undefined;
   return route.provider === OPEN_ROUTER_PROVIDER ? OPEN_ROUTER_DISPATCH_PROVIDER : route.provider;
+}
+
+/** The registry transport a dispatch provider id names (OpenRouter dispatches as `openrouter`). */
+export function registryTransportForDispatchProvider(provider: string): string {
+  return provider === OPEN_ROUTER_DISPATCH_PROVIDER ? OPEN_ROUTER_PROVIDER : provider;
 }
 
 export function dispatchProviderForSelectedRoute(route: {
@@ -136,17 +131,4 @@ export function openRouterFailoverSlugFor(apiModelId: string): string | undefine
   const model = getModelMetadataById(apiModelId);
   if (!model || !isOpenRouterFailoverRoute(model)) return undefined;
   return model.openRouterSlug;
-}
-
-export function canFailoverToOpenRouter(providerId: string, apiModelId: string): boolean {
-  if (!process.env['OPENROUTER_API_KEY']) return false;
-  if (providerId === OPEN_ROUTER_DISPATCH_PROVIDER || providerId === OPEN_ROUTER_PROVIDER)
-    return false;
-  return openRouterFailoverSlugFor(apiModelId) !== undefined;
-}
-
-export function failoverMappedModelIds(): readonly string[] {
-  return listCanonicalModels()
-    .filter((model) => isOpenRouterFailoverRoute(model) && model.openRouterSlug)
-    .map(providerApiModelId);
 }

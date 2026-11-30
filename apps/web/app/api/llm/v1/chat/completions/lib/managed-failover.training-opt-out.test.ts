@@ -20,6 +20,17 @@ if (!KEEPS_OUT_VIA_OPENROUTER || !KEEPS_OUT || !MAY_TRAIN) {
   throw new Error('Canonical training-policy failover fixtures are missing');
 }
 
+// These fixtures rotate synthetic candidates the registry cannot name. The hop
+// admission rules are covered on registry routes by
+// managed-failover.readmission.test.ts and on a real turn by
+// failover-policy-plumbing.test.ts.
+type RoutingRequestModule = typeof import('@/lib/server/managed-cloud-routing/routing-request');
+
+vi.mock('@/lib/server/managed-cloud-routing/routing-request', async (importOriginal) => ({
+  ...(await importOriginal<RoutingRequestModule>()),
+  explainManagedHopAdmission: () => [],
+}));
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
@@ -114,10 +125,10 @@ afterEach(() => {
 });
 
 describe('managed failover honours the provider-training opt-out', () => {
-  it('retries through OpenRouter when the account has not opted out', () => {
+  it('never retries through OpenRouter outside the plan, opted out or not', () => {
     const attempt = makePlan(request()).next(httpError(503));
 
-    expect(attempt?.provider).toBe('openrouter');
+    expect(attempt?.provider).not.toBe('openrouter');
   });
 
   it('does not retry through OpenRouter for an account that opted out', () => {

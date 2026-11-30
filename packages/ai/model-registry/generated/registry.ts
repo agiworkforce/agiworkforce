@@ -83,7 +83,8 @@ interface RouteRecord {
 
 /** Where a gateway route is held to run, sent to the gateway with fallbacks off. */
 export interface RouteUpstreamPin {
-  region: string;
+  /** Absent on an endpoints pin whose location is not published. */
+  region?: string;
   endpoints?: readonly string[];
   /** Country of the company that operates the pinned endpoints, when the pin names them. */
   operatorJurisdiction?: string;

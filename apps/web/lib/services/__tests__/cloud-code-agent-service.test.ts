@@ -4,6 +4,18 @@ type ScanModule1 = typeof import('@/lib/services/managed-usage-request-service')
 type ScanModule2 = typeof import('@/lib/services/cloud-code-session-service');
 type ScanModule3 = typeof import('next/server');
 
+type AdmissionModule = typeof import('@/lib/server/managed-cloud-routing/admission');
+// These turns test what a Code turn does once its model is admitted. Admission
+// itself (kill switches, workspace policy, retention) is covered by
+// cloud-code-training-opt-out.test.ts.
+vi.mock('@/lib/server/managed-cloud-routing/admission', async (importOriginal) => ({
+  ...(await importOriginal<AdmissionModule>()),
+  admitManagedCloudRoute: async ({ need }: { need: { selection: string } }) => ({
+    status: 'admitted',
+    dispatchProvider: 'anthropic',
+    route: { modelKey: need.selection },
+  }),
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/e2b/runtime', () => ({

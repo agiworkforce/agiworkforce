@@ -3,7 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { getModelRegistryFacts, providerLabels } from '@agiworkforce/types';
+import { getModelRegistryFacts, getRegistryRoute, providerLabels } from '@agiworkforce/types';
 
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -24,6 +24,7 @@ import {
   capabilityKillSwitchKey,
   modelKillSwitchKey,
   providerKillSwitchKey,
+  routeKillSwitchKey,
 } from '@/lib/feature-flags/kill-switches';
 import { listLockedDownTenants } from '@/lib/feature-flags/tenant-lockdown';
 import type { FeatureVersionDisable } from '@/lib/feature-flags/version-disable';
@@ -51,7 +52,7 @@ const RangeSchema = z
 
 const EngageSchema = z
   .object({
-    scope: z.enum(['capability', 'model', 'provider']),
+    scope: z.enum(['capability', 'model', 'provider', 'route']),
     subject: z.string().trim().min(1).max(200),
     engaged: z.boolean(),
     range: RangeSchema.optional(),
@@ -107,6 +108,13 @@ function switchTarget(input: EngageInput): { key: string; description: string } 
     return {
       key: modelKillSwitchKey(input.subject),
       description: `Open unless ${input.subject} is switched off.`,
+    };
+  }
+  if (input.scope === 'route') {
+    if (!getRegistryRoute(input.subject)) throw createError.badRequest('No route by that id');
+    return {
+      key: routeKillSwitchKey(input.subject),
+      description: `Open unless the ${input.subject} route is switched off.`,
     };
   }
   if (!providerLabels[input.subject]) throw createError.badRequest('No provider by that id');

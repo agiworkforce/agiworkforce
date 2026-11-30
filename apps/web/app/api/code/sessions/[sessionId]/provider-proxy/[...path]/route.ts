@@ -34,7 +34,10 @@ import {
   readCachedProviderProxyAccess,
   writeCachedProviderProxyAccess,
 } from '@/lib/e2b/provider-proxy-access-cache';
-import { evaluateProviderProxyModelAccess } from '@/lib/e2b/provider-proxy-model-access';
+import {
+  PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE,
+  evaluateProviderProxyModelAccess,
+} from '@/lib/e2b/provider-proxy-model-access';
 import {
   getProviderProxyUsageParser,
   stoppedProviderProxyUsage,
@@ -427,6 +430,7 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
 
   const access = await evaluateProviderProxyModelAccess({
     db: input.db,
+    userId: input.userId,
     organizationId: input.organizationId,
     planTier: input.planTier,
     providerId: input.providerId,
@@ -436,7 +440,13 @@ async function reserveProxiedCall(input: ReserveInput): Promise<ReserveOutcome> 
   if (!access.allowed) {
     return {
       ok: false,
-      response: providerNativeError(input.providerId, 403, access.code, access.message),
+      // An unreadable rule is a moment's outage the SDK may retry; a refusal is not.
+      response: providerNativeError(
+        input.providerId,
+        access.code === PROVIDER_PROXY_POLICY_UNAVAILABLE_CODE ? 503 : 403,
+        access.code,
+        access.message,
+      ),
     };
   }
 

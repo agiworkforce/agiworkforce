@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { modelRegistry } from '@agiworkforce/model-registry';
+import {
+  inMemoryPolicySource,
+  type InMemoryPolicy,
+} from '@/lib/server/managed-cloud-routing/__tests__/in-memory-policy-source';
 import {
   canAccessModelForSubscriptionTier,
   getAllowedModelsForTier,
@@ -20,6 +25,19 @@ vi.mock('@/lib/services/model-policy-gate', () => ({
 const { evaluateProviderProxyModelAccess, PROVIDER_PROXY_MODEL_NOT_IN_PLAN_CODE } =
   await import('../provider-proxy-model-access');
 
+const ROUTE_PROVIDERS: ReadonlySet<string> = new Set(
+  Object.values(modelRegistry.routes).map((route) => route.provider),
+);
+
+/** The account rules the proxy's admission reads, held in memory. */
+function rules(policy: Partial<InMemoryPolicy> = {}) {
+  return inMemoryPolicySource({
+    availableProviderIds: ROUTE_PROVIDERS,
+    deploymentRegion: 'us',
+    ...policy,
+  });
+}
+
 const maxOnlyModel = getAllowedModelsForTier('flagship_additions').find(
   (model) => !canAccessModelForSubscriptionTier(model, 'pro'),
 );
@@ -35,6 +53,7 @@ function ask(
 ) {
   return {
     db,
+    userId: 'user-1',
     organizationId: overrides.organizationId === undefined ? 'org-1' : overrides.organizationId,
     planTier: overrides.planTier ?? 'pro',
     providerId: overrides.providerId ?? getModelMetadataById(model)?.provider ?? 'anthropic',
@@ -54,7 +73,7 @@ describe('a coding agent asking the proxy for a model', () => {
   });
 
   it('refuses a model the plan does not include, before asking the workspace', async () => {
-    const decision = await evaluateProviderProxyModelAccess(ask(maxOnlyModel!));
+    const decision = await evaluateProviderProxyModelAccess(ask(maxOnlyModel!), rules());
 
     expect(decision).toEqual({
       allowed: false,
@@ -65,9 +84,9 @@ describe('a coding agent asking the proxy for a model', () => {
   });
 
   it('admits the same model on a plan that includes it', async () => {
-    expect(await evaluateProviderProxyModelAccess(ask(maxOnlyModel!, { planTier: 'max' }))).toEqual(
-      { allowed: true },
-    );
+    expect(
+      await evaluateProviderProxyModelAccess(ask(maxOnlyModel!, { planTier: 'max' }), rules()),
+    ).toEqual({ allowed: true });
   });
 
   it('asks the workspace policy about the model and its vendor, and follows a refusal', async () => {
@@ -77,7 +96,7 @@ describe('a coding agent asking the proxy for a model', () => {
       reason: 'Your workspace does not allow this model.',
     });
 
-    const decision = await evaluateProviderProxyModelAccess(ask(proModel!));
+    const decision = await evaluateProviderProxyModelAccess(ask(proModel!), rules());
 
     expect(decision).toEqual({
       allowed: false,
@@ -91,24 +110,49 @@ describe('a coding agent asking the proxy for a model', () => {
   });
 
   it('asks the policy of the organization that owns the session, not a selected workspace', async () => {
-    await evaluateProviderProxyModelAccess(ask(proModel!, { organizationId: 'org-owner' }));
+    await evaluateProviderProxyModelAccess(
+      ask(proModel!, { organizationId: 'org-owner' }),
+      rules(),
+    );
 
     expect(policy.evaluate).toHaveBeenCalledWith(db, 'org-owner', expect.any(Object));
   });
 
   it('asks as personal scope for a session no organization owns', async () => {
-    await evaluateProviderProxyModelAccess(ask(proModel!, { organizationId: null }));
+    await evaluateProviderProxyModelAccess(ask(proModel!, { organizationId: null }), rules());
 
     expect(policy.evaluate).toHaveBeenCalledWith(db, null, expect.any(Object));
   });
 
   it('names the transport when the call travels through another provider', async () => {
-    await evaluateProviderProxyModelAccess(ask(proModel!, { providerId: 'openrouter' }));
+    await evaluateProviderProxyModelAccess(ask(proModel!, { providerId: 'openrouter' }), rules());
 
     expect(policy.evaluate).toHaveBeenCalledWith(
       db,
       'org-1',
       expect.objectContaining({ transportProvider: 'openrouter' }),
     );
+  });
+
+  it.each([
+    ['the model is switched off', { switchedOff: { modelKeys: [proModel!] } }],
+    [
+      'the provider it travels through is switched off',
+      { switchedOff: { providers: [getModelMetadataById(proModel!)!.provider] } },
+    ],
+    ['the workspace requires zero data retention', { zeroDataRetentionRequired: true }],
+  ])('refuses the model when %s (W7)', async (_, policy) => {
+    const decision = await evaluateProviderProxyModelAccess(ask(proModel!), rules(policy));
+
+    expect(decision).toMatchObject({ allowed: false });
+  });
+
+  it('refuses when the account rules cannot be read', async () => {
+    const decision = await evaluateProviderProxyModelAccess(
+      ask(proModel!),
+      rules({ switchedOff: 'unverifiable' }),
+    );
+
+    expect(decision).toMatchObject({ allowed: false, code: 'policy_unavailable' });
   });
 });
