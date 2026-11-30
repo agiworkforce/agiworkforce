@@ -6480,6 +6480,7 @@ export async function* runToolLoop(
           });
         }
       }
+      const searchCallOrdinal = webSearchCallsUsed;
       const callAbort = new AbortController();
       const callSignal = options.signal
         ? AbortSignal.any([options.signal, callAbort.signal])
