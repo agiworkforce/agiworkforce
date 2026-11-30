@@ -2300,6 +2300,7 @@ const MessageBubbleComponent = function MessageBubble({
     citationsByMarker,
     message.metadata?.agiWorkPlan,
     message.metadata?.interactiveCards,
+    message.metadata?.sourceListAskedInText,
     message.isStreaming,
   ]);
   const handleFenceEdit = useMemo(

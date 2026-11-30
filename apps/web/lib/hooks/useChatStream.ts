@@ -4624,7 +4624,14 @@ export function useChatStream(
       if (!adopted) authority.retire();
       if (timer) clearTimeout(timer);
     };
-  }, [activeConversationId, followActiveConversation, userId, isSignedIn, captureSessionSnapshot]);
+  }, [
+    activeConversationId,
+    followActiveConversation,
+    userId,
+    isSignedIn,
+    captureSessionSnapshot,
+    requestSettlements,
+  ]);
 
   const resolveToolApproval = useResolveToolApproval(abortControllersRef, requestSettlements);
   const resolveToolInput = useResolveToolInput(abortControllersRef, requestSettlements);
