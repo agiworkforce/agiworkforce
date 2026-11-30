@@ -167,7 +167,7 @@ describe('derivePromptCacheKey tenant scope', () => {
 });
 
 describe('derivePromptCacheKey privacy classes', () => {
-  function classed(privacyClass: 'temporary' | 'zero_retention'): ChatRequest {
+  function classed(privacyClass: 'standard' | 'temporary' | 'zero_retention'): ChatRequest {
     return {
       model: OPENAI_DEFAULT_MODEL_ID,
       system: 'You are a helpful agent.',
@@ -176,11 +176,11 @@ describe('derivePromptCacheKey privacy classes', () => {
     };
   }
 
-  it('emits no key for a Temporary Chat', () => {
-    expect(derivePromptCacheKey(classed('temporary'))).toBeUndefined();
-    expect(
-      translateChatRequest(classed('temporary'), { compat, provider: 'openai' }).prompt_cache_key,
-    ).toBeUndefined();
+  it('keys a Temporary Chat like any other chat, since it binds only our own history', () => {
+    expect(derivePromptCacheKey(classed('temporary'))).toBe(
+      derivePromptCacheKey(classed('standard')),
+    );
+    expect(derivePromptCacheKey(classed('temporary'))).toBeDefined();
   });
 
   it('emits no key for a zero-retention turn', () => {

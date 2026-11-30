@@ -3436,9 +3436,11 @@ const MODEL_NOT_AVAILABLE_IN_REGION_MESSAGE =
  * that never learned the flag would otherwise pay full input price for every
  * repeated prefix. A developer API key still opts in, since a cache write is
  * billed above the plain input price. The privacy class decides last. A
- * Temporary Chat promises nothing outlives the turn and a zero-retention
- * workspace promises the provider keeps nothing, so neither may leave a cached
- * prefix behind however the caller set the flag. The scope travels with the
+ * zero-retention workspace promises the provider keeps nothing, so it leaves
+ * no cache_control prefix however the caller set the flag; an adapter whose
+ * provider documents its cache as eligible under zero retention decides that
+ * itself through the plan. A Temporary Chat binds only our own history and
+ * caches like any other chat. The scope travels with the
  * turn so every adapter derives one key for it rather than one each.
  */
 export function resolveTurnPromptCache(input: {
@@ -3455,7 +3457,7 @@ export function resolveTurnPromptCache(input: {
   });
   const requested = input.requested ?? input.surface !== 'api';
   return {
-    usePromptCache: requested && privacyClass === 'standard',
+    usePromptCache: requested && privacyClass !== 'zero_retention',
     promptCacheScope: {
       organizationId: input.organizationId,
       userId: input.userId,
