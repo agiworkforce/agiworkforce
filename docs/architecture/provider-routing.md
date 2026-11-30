@@ -162,6 +162,17 @@ bounded premium for it only when the route's class keeps a cache
 | OpenRouter                                       | Passes `cache_control` to the upstream unchanged                                                                                                                | Markers for routes whose class needs them, with the conversation entry on the last person text; the hour-long lifetime only for Anthropic upstreams. `packages/ai/providers/openrouter/src/cache-control.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Vercel AI Gateway                                | Caches marker-only upstreams only when asked                                                                                                                    | `caching: 'auto'` for routes whose class needs markers, unless the plan refuses caching or the request is single-use. `packages/ai/providers/vercel-gateway/src/provider-options.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+**What holds on every provider** (their caching pages, read 2026-11-29 and 2026-11-30). Caches
+match by prefix, so anything that changes per request (time, request ids, per-turn guidance) sits
+after the last stable block. Tool definitions are part of the prefix: changing their set, order or
+bytes ends the hit, and on Anthropic so does a `tool_choice` change. Editing an earlier turn in
+place, as compaction does, invalidates everything after it unless a breakpoint sits before the
+rewritten part. An entry exists only once the first response has started (Anthropic, Alibaba,
+Bedrock), so the first request of a fan-out goes alone. Usage fields differ in shape: OpenAI's
+`input_tokens` includes cached reads and writes, Anthropic's excludes both. A cache key must carry
+no secret or personal data, and a longer lifetime keeps the prompt longer, so it is a retention
+choice as much as a price one.
+
 **Billing.** Usage parsers keep cache reads and writes apart, and writes by
 lifetime: Anthropic's 5-minute and 1-hour split, OpenAI's 12-hour writes, the
 cached-token fields of Google, Moonshot, Groq and the Vercel gateway. Each is
