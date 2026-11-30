@@ -353,7 +353,9 @@ test('footer measurements survive standard assertion failure but exclude setup f
   const standard = steps.find(
     (step) => step.name === 'Run the public acceptance matrix at this width',
   );
-  const footer = steps.find((step) => step.name === 'Measure the shared footer at this width');
+  const footer = steps.find(
+    (step) => step.name === 'Measure the shared footer and public frontend baseline',
+  );
   assert.equal(standard.id, 'public_standard');
   assert.equal(standard['continue-on-error'], undefined);
   assert.equal(
