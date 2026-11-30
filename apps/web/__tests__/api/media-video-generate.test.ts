@@ -21,6 +21,20 @@ vi.mock('@/lib/services/user-routing-preferences', async (importOriginal) => ({
   }),
 }));
 vi.mock('server-only', () => ({}));
+
+// The route gate adds managed admission to the workspace model policy, and its own test covers
+// that half; this file keeps the policy half it always exercised.
+vi.mock('@/lib/server/managed-cloud-routing/route-gate', async () => {
+  const { buildModelPolicyGateResponse } = await import('@/lib/managed-compute-gate');
+  return {
+    buildManagedRouteGateResponse: (
+      userId: string,
+      request: Parameters<typeof buildModelPolicyGateResponse>[1],
+      model: Parameters<typeof buildModelPolicyGateResponse>[2],
+      headers?: HeadersInit,
+    ) => buildModelPolicyGateResponse(userId, request, model, headers),
+  };
+});
 type AdultEligibilityModule = typeof import('@/lib/server/adult-eligibility');
 const ageDecision = vi.hoisted(() => ({
   row: { adult_eligibility_outcome: 'eligible', adult_eligibility_minimum_age: 18 } as {
