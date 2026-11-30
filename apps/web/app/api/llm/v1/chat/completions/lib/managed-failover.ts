@@ -287,6 +287,7 @@ export function isFailoverEligibleError(error: unknown, signal?: AbortSignal): b
 }
 
 export function isFreePostToolSameRouteRetryEligible(error: unknown): boolean {
+  if (isOwnDeadlineExpiry(error)) return false;
   const { category, retryAfterSeconds } = classifyError(error);
   if (retryAfterSeconds !== undefined && retryAfterSeconds > 0) return false;
   return (
