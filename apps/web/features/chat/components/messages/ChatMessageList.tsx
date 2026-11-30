@@ -88,6 +88,7 @@ import { currentReadAloudMessage, messageReadAloudUnavailable } from '@/lib/read
 import {
   isMessageContinuable,
   hasStreamError,
+  hasVisibleContent,
   getStreamErrorMessage,
 } from '../../lib/continue-generation';
 import {
@@ -1497,8 +1498,12 @@ const ChatMessageListComponent = ({
    */
   const showStoppedNotice = Boolean(onRegenerate && !isGenerating && isStoppedTurn(lastMessage));
   const voiceModeActive = useVoiceModeActive();
+  // A stop before the first word leaves nothing to keep, so the notice is the only way back.
   const stoppedNoticeOffersRetry = Boolean(
-    lastMessage && (voiceModeActive || isMediaGenerationTurn(lastMessage)),
+    lastMessage &&
+    (voiceModeActive ||
+      isMediaGenerationTurn(lastMessage) ||
+      !hasVisibleContent(lastMessage.content)),
   );
 
   /**
