@@ -27,6 +27,7 @@ import {
   RESUME_SCHEDULE_COMMAND,
   RUN_SCHEDULE_NOW_COMMAND,
   SHOW_SCHEDULE_RUNS_COMMAND,
+  resolveScheduleApprovalInteractively,
   runScheduleNowInteractively,
   schedulesWebUrl,
   setScheduleEnabledInteractively,
@@ -267,6 +268,33 @@ describe('schedule actions', () => {
     const [scheduleId, idempotencyKey] = client.runNow.mock.calls[0] as [string, string];
     expect(scheduleId).toBe('sched_1');
     expect(idempotencyKey).not.toBe('');
+  });
+
+  it('approves a waiting run with the action hash it showed, and denies without one', async () => {
+    const actionHash = 'd'.repeat(64);
+    const run = makeRun({
+      status: 'awaiting_approval',
+      pendingApproval: {
+        requestedAt: '2026-09-13T09:00:00.000Z',
+        expiresAt: '2026-09-14T09:00:00.000Z',
+        toolCalls: [{ id: 'call_1', name: 'send_email', summary: 'Send', input: null, actionHash }],
+      },
+    });
+    const client = { resolveRunApproval: vi.fn().mockResolvedValue(makeRun()) };
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Approve' as never);
+    await resolveScheduleApprovalInteractively(client, makeSchedule(), run, host);
+    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Deny' as never);
+    await resolveScheduleApprovalInteractively(client, makeSchedule(), run, host);
+
+    expect(client.resolveRunApproval).toHaveBeenNthCalledWith(1, 'sched_1', 'run_1', {
+      decision: 'approved',
+      toolCallIds: ['call_1'],
+      actionHashes: { call_1: actionHash },
+    });
+    expect(client.resolveRunApproval).toHaveBeenNthCalledWith(2, 'sched_1', 'run_1', {
+      decision: 'rejected',
+      toolCallIds: ['call_1'],
+    });
   });
 
   it('says a schedule has not run yet instead of showing an empty picker', async () => {
