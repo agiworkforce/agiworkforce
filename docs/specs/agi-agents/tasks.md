@@ -109,13 +109,32 @@ Tests that must fail first:
 Acceptance: schema and guards only. `pnpm check:neon-migrations`, `pnpm typecheck:all`,
 `pnpm check:surface-reachability` pass.
 
+What landed (names the other packages import):
+
+- `@agiworkforce/cloud-contracts`: `agent-presence.ts` (`AgentPresenceSchema`, `agentPresenceFor`,
+  `agentRunLabelFor`, `agentRunLabelText`, `agentPresenceText`, `AgentRunLabelSchema`,
+  `AgentThreadSettingsSchema`, `AgentThreadSettingsUpdateSchema`, `DEFAULT_AGENT_THREAD_SETTINGS`,
+  `AgentThreadResponseSchema`, `AgentThreadCardSchema`); `agents.ts` (`AGENT_KINDS`,
+  `AGENT_ENVIRONMENTS`, `AgentKindSchema`, `AgentEnvironmentSchema`, `AgentApprovalPolicySchema`,
+  `approvalPolicy` on the config); `agent-catalog.ts` (`PERSONAL_ASSISTANT_ENTRY`,
+  `PERSONAL_ASSISTANT_TEMPLATE_ID`, `AGENT_TEMPLATES`); `CloudAgentRun.agentId` and
+  `listRuns({ agentId })`, which sends `?agentId=` for WP2's route to read.
+- `AgentConfigSchema.approvalPolicy` is optional and nullable rather than defaulted, because the
+  service compares a published config with the row's config and a default would show every
+  published agent as edited until the service reads the column.
+- Notification target kind `agent` is in `NOTIFICATION_TARGET_KINDS`; resolving it to a link is WP5.
+- `PRODUCT_NAMES.agents` is `Agents`.
+- 0454 does not add `cloud_agent_runs.paused_by_agent_at`: row 2.7 owns it.
+
 ### WP1. Assistant and thread
 
 Files:
 
 - `apps/web/lib/services/custom-agent-service.ts`: `createAssistant` (idempotent, private, from the
   catalog entry); `getOrCreateAgentThread(agentId, userId)` creating the conversation with
-  `agent_id` and the thread row; thread settings read and write; `deleteAgent` tombstones the agent's
+  `agent_id` and the thread row; `COLUMN_FOR` gains `approvalPolicy: 'approval_policy'` (the web
+  typecheck fails on the missing key until it does) and `agentConfigOf` reads the column; thread
+  settings read and write; `deleteAgent` tombstones the agent's
   memories with `DELETED_MEMORY_ASSIGNMENTS` in the same transaction before deleting the row.
 - `apps/web/app/api/custom-agents/route.ts`: list and create carry kind, template, environment and
   presence (presence from WP2's reader).
