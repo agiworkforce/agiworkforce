@@ -5127,6 +5127,37 @@
     {
       "surface": "web",
       "kind": "endpoint",
+      "url": "/api/custom-agents/:id/memory",
+      "file": "apps/web/app/api/custom-agents/[id]/memory/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "memory"
+      ],
+      "methods": [
+        "GET",
+        "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/outputs",
+      "file": "apps/web/app/api/custom-agents/[id]/outputs/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "outputs"
+      ],
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
       "url": "/api/custom-agents/:id/publish",
       "file": "apps/web/app/api/custom-agents/[id]/publish/route.ts",
       "segments": [
@@ -5152,6 +5183,21 @@
       ],
       "methods": [
         "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/runs",
+      "file": "apps/web/app/api/custom-agents/[id]/runs/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "runs"
+      ],
+      "methods": [
+        "GET"
       ]
     },
     {
@@ -5183,6 +5229,23 @@
       ],
       "methods": [
         "POST"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/:id/thread",
+      "file": "apps/web/app/api/custom-agents/[id]/thread/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "[id]",
+        "thread"
+      ],
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
       ]
     },
     {
@@ -5244,6 +5307,20 @@
         "GET",
         "PATCH",
         "DELETE"
+      ]
+    },
+    {
+      "surface": "web",
+      "kind": "endpoint",
+      "url": "/api/custom-agents/assistant",
+      "file": "apps/web/app/api/custom-agents/assistant/route.ts",
+      "segments": [
+        "api",
+        "custom-agents",
+        "assistant"
+      ],
+      "methods": [
+        "POST"
       ]
     },
     {

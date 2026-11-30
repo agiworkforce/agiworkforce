@@ -2622,17 +2622,17 @@
       ],
       "dependents": [],
       "lanes": [],
-      "files": 9097,
+      "files": 9130,
       "roles": {
         "asset": 51,
         "config": 111,
         "doc": 51,
         "generated": 2,
-        "migration": 812,
+        "migration": 814,
         "other": 36,
-        "source": 3742,
+        "source": 3753,
         "style": 38,
-        "test": 4254
+        "test": 4274
       }
     },
     {
@@ -5086,13 +5086,13 @@
       "lanes": [
         "chat-artifacts"
       ],
-      "files": 593,
+      "files": 606,
       "roles": {
         "config": 3,
         "other": 1,
-        "source": 271,
+        "source": 275,
         "style": 3,
-        "test": 315
+        "test": 324
       }
     },
     {
