@@ -18065,6 +18065,9 @@
     "caseTokens": [
       "apps/web/lib/connectors/directory/display-name.ts"
     ],
+    "CaseUsage": [
+      "tools/evals/src/report.ts"
+    ],
     "catalog": [
       "apps/cli/src/model_catalog.rs"
     ],
@@ -19946,7 +19949,8 @@
       "apps/cli/src/permissions.rs",
       "apps/desktop/gpui/src/updates.rs",
       "apps/desktop/src-tauri/src/automation/browser/dom_operations.rs",
-      "crates/agiworkforce-execpolicy/src/policy.rs"
+      "crates/agiworkforce-execpolicy/src/policy.rs",
+      "tools/evals/app-tier/grade_app.py"
     ],
     "Check": [
       "apps/extension/src/assets/icons.ts",
@@ -71159,6 +71163,9 @@
     "isAccountDeletionSnapshotCurrent": [
       "apps/web/features/settings/hooks/use-account-deletion-status.ts"
     ],
+    "isAccountFailure": [
+      "tools/evals/src/provider.ts"
+    ],
     "isAccountMemory": [
       "apps/extension/src/features/cloud-bridge/memoryClient.ts"
     ],
@@ -82286,7 +82293,6 @@
       "packages/contracts/cloud-contracts/src/triggers.ts"
     ],
     "MANAGED_CLOUD_TRUST_MODE": [
-      "apps/web/__tests__/surface-page-claims.test.ts",
       "apps/web/features/docs/__tests__/support-article-claims.test.ts",
       "apps/web/lib/server/managed-cloud-routing/routing-request.ts"
     ],
@@ -112658,6 +112664,9 @@
     "pythonFigureProvenanceBootstrap": [
       "apps/web/lib/e2b/python-figure-provenance.ts"
     ],
+    "q": [
+      "tools/evals/app-tier/grade_app.py"
+    ],
     "QA_CALCULATOR_SOURCE": [
       "apps/web/test/fixtures/chat-rendering.ts"
     ],
@@ -113013,6 +113022,7 @@
       "apps/web/lib/services/quiz-tool-service.ts"
     ],
     "QuizCard": [
+      "apps/mobile/src/features/chat/components/cards/QuizCard.tsx",
       "apps/web/features/chat/components/messages/cards/QuizCard.tsx"
     ],
     "QuizCardBody": [
@@ -143090,6 +143100,9 @@
     "startSpan": [
       "services/signaling-server/src/otel.ts"
     ],
+    "startStockQuoteChartLoad": [
+      "apps/mobile/src/features/chat/services/stockQuoteChart.ts"
+    ],
     "startStudioOutput": [
       "apps/mobile/src/features/notebook/service.ts"
     ],
@@ -143692,11 +143705,11 @@
     "STOCK_CARD_PERSISTED_MAX_CHARS": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
-    "STOCK_CHART_ENDPOINT": [
-      "apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx"
-    ],
     "STOCK_QUOTE_CARD_KIND": [
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
+    ],
+    "STOCK_QUOTE_CHART_PATH": [
+      "packages/contracts/cloud-contracts/src/finance.ts"
     ],
     "STOCK_QUOTE_CHART_RANGES": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -143717,6 +143730,7 @@
       "apps/web/lib/services/stock-quote/stock-quote-tool-service.ts"
     ],
     "StockQuoteCard": [
+      "apps/mobile/src/features/chat/components/cards/StockQuoteCard.tsx",
       "apps/web/features/chat/components/messages/cards/StockQuoteCard.tsx"
     ],
     "stockQuoteCardBody": [
@@ -143733,6 +143747,9 @@
     ],
     "StockQuoteChart": [
       "packages/contracts/types/src/interactive-cards.ts"
+    ],
+    "StockQuoteChartLoad": [
+      "apps/mobile/src/features/chat/services/stockQuoteChart.ts"
     ],
     "StockQuoteChartRange": [
       "packages/contracts/types/src/interactive-cards.ts"
@@ -146696,7 +146713,6 @@
     ],
     "SURFACE_STATUS": [
       "apps/mobile/__tests__/mobile-release-state.test.ts",
-      "apps/web/__tests__/surface-page-claims.test.ts",
       "apps/web/lib/marketing-constants.ts",
       "apps/web/lib/surface-status.ts"
     ],
