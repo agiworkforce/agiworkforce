@@ -16,6 +16,7 @@ import privacy_2026_11_10 from './privacy/2026-11-10.json';
 import privacy_2026_11_11 from './privacy/2026-11-11.json';
 import privacy_2026_11_13 from './privacy/2026-11-13.json';
 import privacy_2026_11_16 from './privacy/2026-11-16.json';
+import privacy_2026_11_21 from './privacy/2026-11-21.json';
 import acceptableUse_2026_08_05 from './acceptableUse/2026-08-05.json';
 import acceptableUse_2026_09_22 from './acceptableUse/2026-09-22.json';
 import acceptableUse_2026_09_27 from './acceptableUse/2026-09-27.json';
@@ -41,6 +42,7 @@ import security_2026_08_14 from './security/2026-08-14.json';
 import security_2026_10_08 from './security/2026-10-08.json';
 import security_2026_11_10 from './security/2026-11-10.json';
 import security_2026_11_13 from './security/2026-11-13.json';
+import security_2026_11_21 from './security/2026-11-21.json';
 import sla_2026_09_04 from './sla/2026-09-04.json';
 import refunds_2026_08_13 from './refunds/2026-08-13.json';
 import refunds_2026_09_27 from './refunds/2026-09-27.json';
@@ -76,6 +78,7 @@ import dataUse_2026_10_08 from './dataUse/2026-10-08.json';
 import dataUse_2026_10_15 from './dataUse/2026-10-15.json';
 import dataUse_2026_11_10 from './dataUse/2026-11-10.json';
 import dataUse_2026_11_11 from './dataUse/2026-11-11.json';
+import dataUse_2026_11_13 from './dataUse/2026-11-13.json';
 import disclaimer_2026_09_02 from './disclaimer/2026-09-02.json';
 import agentPermissions_2026_09_02 from './agentPermissions/2026-09-02.json';
 import agentPermissions_2026_09_22 from './agentPermissions/2026-09-22.json';
@@ -106,6 +109,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-11': privacy_2026_11_11,
     '2026-11-13': privacy_2026_11_13,
     '2026-11-16': privacy_2026_11_16,
+    '2026-11-21': privacy_2026_11_21,
   },
   acceptableUse: {
     '2026-08-05': acceptableUse_2026_08_05,
@@ -141,6 +145,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-08': security_2026_10_08,
     '2026-11-10': security_2026_11_10,
     '2026-11-13': security_2026_11_13,
+    '2026-11-21': security_2026_11_21,
   },
   sla: {
     '2026-09-04': sla_2026_09_04,
@@ -200,6 +205,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-10-15': dataUse_2026_10_15,
     '2026-11-10': dataUse_2026_11_10,
     '2026-11-11': dataUse_2026_11_11,
+    '2026-11-13': dataUse_2026_11_13,
   },
   disclaimer: {
     '2026-09-02': disclaimer_2026_09_02,

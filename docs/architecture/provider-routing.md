@@ -121,6 +121,68 @@ price as `max_price`; a zero-retention workspace also sets `zdr`, and a route
 whose retention is conditional is refused for that workspace unless its harness
 honours the requirement per request.
 
+## Prompt caching by route
+
+Providers cache prompts in different ways, so caching is decided per route, not
+once for every provider (D-2026-11-30-18 and -19 in
+`docs/decisions/2026-11-30-recorded-founder-instructions.md`).
+
+**Shared contract.** `packages/contracts/types/src/prompt-cache-plan.ts` builds
+one plan per request: a tenant-scoped cache key, the privacy class, the
+zero-retention gate, a `single_use` flag for requests nothing repeats (titles,
+summaries), which get no breakpoint, and the four-breakpoint ceiling. It holds
+each dialect's two lifetimes (Anthropic 5 minutes and 1 hour, OpenAI 30 minutes
+and 12 hours). `chooseCacheLifetime` picks per layer: the layer every user is
+sent (tools, shared system text) gets the long lifetime only when traffic is too
+thin to keep a short entry warm, and one user's stable prefix gets it when that
+user came back often enough for `longCacheLifetimePays`. A zero-retention,
+Temporary Chat or single-use request never gets the long lifetime.
+
+**Registry.** Every route in `model-routes.json` carries a `cacheClass`:
+`provider_implicit_prompt_cache`, `provider_explicit_prompt_cache`,
+`gateway_prompt_cache` or `no_provider_cache`. A model's catalog row carries
+`promptCacheMinimumTokens`, `explicitPromptCache`, `zeroRetentionPromptCache`,
+cache read and write prices (the 1-hour and 12-hour writes priced separately)
+and `cachePolicy.effortUpdates` where the provider changes effort by message.
+`routeCachesOnlyWhenMarked` tells an adapter whether a route needs markers.
+Auto's route affinity keeps a chat on the route that holds its cache, paying a
+bounded premium for it only when the route's class keeps a cache
+(`packages/ai/routing/src/auto.ts`).
+
+**Per provider.**
+
+| Route                                            | How the provider caches                                                                                                                                         | What AGI sends                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anthropic, direct and Anthropic-compatible hosts | Opt-in breakpoints; prefix order tools, system, messages; reads look back 20 blocks; hour-long entries must precede five-minute ones                            | A marker at the end of the system text every user is sent, which covers the tools too (on the last tool when there is no such point), read by every conversation in the workspace; one on the end of the user's stable instructions; a five-minute conversation breakpoint on the last block the person wrote, ahead of the turn context; an anchor on an earlier person turn so long tool loops stay readable; the hour-long lifetime only on hosts that document it. A request the provider refuses for its markers is sent again without them. `packages/ai/provider-protocol/src/anthropic-payload-policy.ts`, `packages/ai/providers/anthropic/src/index.ts` |
+| Anthropic per-message effort                     | An effort change sent as a system message inside `messages` keeps the cached prefix; a top-level change does not                                                | Sent only when the model's `cachePolicy.effortUpdates` is set and the client resends each reply's applied effort (`replays_reply_effort`: web, the hosted desktop and mobile; not Chrome or VS Code, `CLIENTS-REPLY-EFFORT-NOT-REPLAYED-01`)                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| OpenAI Responses                                 | Automatic prefix caching, a cache key, explicit breakpoints, 30-minute and 12-hour lifetimes; on the newer models, top-level `instructions` are billed uncached | The tenant-scoped `prompt_cache_key` and breakpoints; the system text as a developer message at the start of the input; the turn context (time, the turn's guidance) as a developer message after the user message, so the cached prefix holds only what the next turn repeats; an effort change as a configuration update item when the catalog allows it. `packages/ai/providers/openai/src/translate-responses.ts`                                                                                                                                                                                                                                             |
+| Google direct                                    | Implicit                                                                                                                                                        | Nothing; prefix order matters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| DeepSeek, Moonshot, Zhipu, Groq                  | Automatic                                                                                                                                                       | Nothing extra; DeepSeek skips OpenAI's cache key                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| xAI                                              | Automatic; a cache key improves hits                                                                                                                            | The tenant-scoped `prompt_cache_key`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| OpenRouter                                       | Passes `cache_control` to the upstream unchanged                                                                                                                | Markers for routes whose class needs them, with the conversation entry on the last person text; the hour-long lifetime only for Anthropic upstreams. `packages/ai/providers/openrouter/src/cache-control.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Vercel AI Gateway                                | Caches marker-only upstreams only when asked                                                                                                                    | `caching: 'auto'` for routes whose class needs markers, unless the plan refuses caching or the request is single-use. `packages/ai/providers/vercel-gateway/src/provider-options.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+**What holds on every provider** (their caching pages, read 2026-11-29 and 2026-11-30). Caches
+match by prefix, so anything that changes per request (time, request ids, per-turn guidance) sits
+after the last stable block. Tool definitions are part of the prefix: changing their set, order or
+bytes ends the hit, and on Anthropic so does a `tool_choice` change. Editing an earlier turn in
+place, as compaction does, invalidates everything after it unless a breakpoint sits before the
+rewritten part. An entry exists only once the first response has started (Anthropic, Alibaba,
+Bedrock), so the first request of a fan-out goes alone. Usage fields differ in shape: OpenAI's
+`input_tokens` includes cached reads and writes, Anthropic's excludes both. A cache key must carry
+no secret or personal data, and a longer lifetime keeps the prompt longer, so it is a retention
+choice as much as a price one.
+
+**Billing.** Usage parsers keep cache reads and writes apart, and writes by
+lifetime: Anthropic's 5-minute and 1-hour split, OpenAI's 12-hour writes, the
+cached-token fields of Google, Moonshot, Groq and the Vercel gateway. Each is
+priced at the model's catalog rate for that kind of token.
+
+Known gaps: the Rust Anthropic body sends every breakpoint at the 5-minute
+default (`RUST-ANTHROPIC-CACHE-TTL-PARITY-01`), and no single test checks every
+route's request against its cache class
+(`MODELS-ROUTE-CACHE-CLASS-REQUEST-TEST-01`).
+
 ## Cost-aware Auto (task-family stage)
 
 Auto resolves a family floor before it resolves a price. `classifyTaskFamily`
