@@ -24,11 +24,15 @@ import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol'
 import type { AgentEventEnvelope } from '@agiworkforce/types/protocol';
 import {
   DomainErrorCode,
+  clampReasoningEffort,
   getModelMetadataById,
   getSlotForModel,
   getTierPolicy,
   isFlagshipModel,
+  resolveModelOutputTokenLimit,
+  resolveTurnOutputTokens,
   type DomainErrorCodeValue,
+  type Effort,
 } from '@agiworkforce/types';
 import {
   ADAPTER_PROVIDERS,
@@ -50,6 +54,8 @@ import {
 import { extractManagedAgentEventEnvelopes } from '@/app/api/llm/v1/chat/completions/lib/managed-agent-stream';
 import {
   appendWebSearchTool,
+  buildThinkingConfig,
+  resolveRequestEffort,
   resolveTurnWebDomainPolicy,
   resolveWebFetchTools,
   shouldOfferGenericWebSearchTool,
@@ -58,7 +64,17 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/request-processor';
 import type { ResearchDomainPolicy } from '@/app/api/llm/v1/chat/completions/lib/research-sources';
 import { runsUnattendedWithoutAsking } from '@/lib/services/unattended-tool-gate';
-import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
+import {
+  agentToolApprovalContext,
+  loadToolApprovalPolicy,
+  type AgentToolApprovalContext,
+} from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
+import {
+  resolveWebOpenAIReasoningEffort,
+  toCanonicalEffort,
+  toCanonicalGoogleThinking,
+  toCanonicalThinking,
+} from '@/app/api/llm/v1/chat/completions/lib/canonical-request';
 import {
   canonicalToolSummary,
   loadMcpToolDefs,
@@ -81,6 +97,7 @@ import {
   type LoadedProjectContext,
 } from '@/lib/services/project-context-service';
 import {
+  agentMemoryScope,
   disabledPastChatToggles,
   formatManagedMemorySystemPrompt,
   loadManagedMemoryPolicy,
@@ -117,6 +134,7 @@ import {
 } from '@/lib/services/provider-adapter-service';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
+import { resolveEffectiveWorkspaceControls } from '@/lib/services/organization-policy-gate';
 import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
@@ -141,9 +159,11 @@ import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { dispatchProviderForSelectedRoute } from '@/lib/services/aggregator-routing';
 import {
   agentConnectorSelection,
+  agentEffortFor,
   agentModelFor,
   agentSystemPrompt,
   loadAgentTurnConfig,
+  type AgentTurnConfig,
 } from '@/lib/agents/agent-turn-config';
 import {
   MANAGED_CLOUD_SCHEDULE_DEFAULT_SOURCES,
@@ -246,6 +266,8 @@ export async function buildScheduledToolPlan(input: {
   codeAllowed?: boolean;
   connectors: readonly string[] | null;
   agentWebDomains?: { name: string; allow: readonly string[]; deny: readonly string[] } | null;
+  /** The agent the run belongs to: its level can only tighten the account's. Absent for a run with no agent. */
+  agent?: AgentToolApprovalContext | null;
 }): Promise<ScheduledToolPlan> {
   const capabilities = getModelMetadataById(input.model)?.capabilities;
   const policy = getTierPolicy(input.planTier);
@@ -257,7 +279,7 @@ export async function buildScheduledToolPlan(input: {
   });
 
   const [toolApprovalPolicy, connectorPermissions] = await Promise.all([
-    loadToolApprovalPolicy(input.db, input.userId),
+    loadToolApprovalPolicy(input.db, input.userId, input.agent ?? null),
     !connectorsAllowed
       ? Promise.resolve(EMPTY_CONNECTOR_TOOL_PERMISSIONS)
       : loadConnectorToolPermissions(input.db, input.userId, input.organizationId ?? null),
@@ -421,14 +443,31 @@ async function resolveScheduledContext(input: {
   recentChatsIncluded: boolean;
 }> {
   const { scope, task } = input;
-  const [contextPolicy, memoryPolicy, memoryScope] = await Promise.all([
+  const [contextPolicy, memoryPolicy, projectScope, agentMemory] = await Promise.all([
     loadOrganizationContextPolicy(scope.db, scope.organizationId),
     loadManagedMemoryPolicy(scope.db, {
       userId: scope.userId,
       organizationId: scope.organizationId,
     }),
     loadProjectMemoryScope(scope.db, { userId: scope.userId, projectId: task.projectId ?? null }),
+    // The person's own switches for this agent, read from their thread row. Off is a
+    // variant of its own, never a missing scope: every loader reads a missing scope as
+    // account memory, which is the opposite of what the switch asks for.
+    task.agentId
+      ? agentMemoryScope(scope.db, {
+          userId: scope.userId,
+          agentId: task.agentId,
+          projectId: task.projectId ?? null,
+        })
+      : Promise.resolve(null),
   ]);
+  const memoryScope = agentMemory?.enabled ? agentMemory.scope : projectScope;
+  // With the agent's memory off the run still recalls the agent's own chats and nothing else.
+  const recallScope =
+    agentMemory && !agentMemory.enabled && task.agentId
+      ? { ...projectScope, agentId: task.agentId, usesAccountMemory: false }
+      : memoryScope;
+  const includeMemory = input.includeMemory && agentMemory?.enabled !== false;
   const memoryLoader = managedMemoryContextLoader(scope.db, {
     userId: scope.userId,
     organizationId: scope.organizationId,
@@ -440,7 +479,7 @@ async function resolveScheduledContext(input: {
       ? recentChatsContextLoader(scope.db, {
           userId: scope.userId,
           organizationId: scope.organizationId,
-          scope: memoryScope,
+          scope: recallScope,
         })
       : null;
 
@@ -454,7 +493,7 @@ async function resolveScheduledContext(input: {
     policy: contextPolicy,
     loaders: [
       ...(input.projectContext ? projectContextLoaders(input.projectContext) : []),
-      ...(input.includeMemory ? [memoryLoader] : []),
+      ...(includeMemory ? [memoryLoader] : []),
       ...(recentChatsLoader ? [recentChatsLoader] : []),
     ],
     disabledToggles: disabledPastChatToggles(memoryPolicy.searchPastChats, contextPolicy),
@@ -538,6 +577,7 @@ function buildScheduledProcessedRequest(input: {
   reservation: ManagedUsageRequestReservation;
   sensitiveContextPresent: boolean;
   googleUserData: boolean;
+  reasoning: ScheduledReasoning;
 }): ProcessedRequest {
   const chatRequest: ChatCompletionRequest = {
     model: input.route.modelKey,
@@ -562,7 +602,9 @@ function buildScheduledProcessedRequest(input: {
     estimatedCostMicrousd: input.estimatedCostMicrousd,
     estimatedCostCents: ledgerCentsFromMicrousd(input.estimatedCostMicrousd),
     estimatedPromptTokens: input.estimatedPromptTokens,
-    maxTokens: MAX_OUTPUT_TOKENS,
+    maxTokens: input.reasoning.maxOutputTokens,
+    ...(input.reasoning.roomInOutputCap ? { reasoningRoomInOutputCap: true } : {}),
+    ...(input.reasoning.effort ? { requestedEffort: input.reasoning.effort } : {}),
     usedFallback: false,
     fallbackReason: undefined,
     originalModel: input.task.model ?? 'auto',
@@ -578,9 +620,11 @@ function buildScheduledProcessedRequest(input: {
     llmRequest: {
       model: input.route.modelKey,
       messages: input.messages,
-      max_tokens: MAX_OUTPUT_TOKENS,
+      max_tokens: input.reasoning.maxOutputTokens,
       stream: true,
       tools: input.plan.tools,
+      ...(input.reasoning.effort ? { effort: input.reasoning.effort } : {}),
+      ...(input.reasoning.thinking ? { thinking: input.reasoning.thinking } : {}),
     },
   };
 }
@@ -677,15 +721,18 @@ export async function runScheduledCompletion(input: {
   messages: ScheduledMessages;
   route: ScheduledRunRoute;
   signal: AbortSignal;
+  reasoning?: ScheduledReasoning;
 }): Promise<ScheduledCompletion> {
   const dispatchProvider = dispatchProviderForSelectedRoute(input.route);
   const adapter = buildServerProviderAdapter(dispatchProvider);
+  const reasoning = input.reasoning ?? NO_SCHEDULED_REASONING;
   const chatRequest = openAIWireRequestToChatRequest({
     model: input.route.providerModelId,
     messages: input.messages.map((message) => ({ role: message.role, content: message.content })),
-    max_tokens: MAX_OUTPUT_TOKENS,
+    max_tokens: reasoning.maxOutputTokens,
     stream: false,
   });
+  applyScheduledReasoning(chatRequest, dispatchProvider, input.route.modelKey, reasoning);
   const wireMode = resolveWireMode(dispatchProvider);
   const response = await drainToLlmResponse(
     adapter.stream(chatRequest, input.signal),
@@ -714,6 +761,91 @@ export async function runScheduledCompletion(input: {
     ),
     toolsUsed: [],
   };
+}
+
+/**
+ * What the agent's effort makes of one scheduled run: the effort the plan and the
+ * workspace allow for the model that was routed, the thinking an attended turn
+ * would send with it, and an output cap with room for that reasoning, so a model
+ * that reasons inside the cap is not left with nothing to answer in.
+ */
+export interface ScheduledReasoning {
+  effort?: Effort;
+  thinking?: { type: string; budget_tokens?: number };
+  maxOutputTokens: number;
+  roomInOutputCap: boolean;
+}
+
+const NO_SCHEDULED_REASONING: ScheduledReasoning = {
+  maxOutputTokens: MAX_OUTPUT_TOKENS,
+  roomInOutputCap: false,
+};
+
+async function resolveScheduledReasoning(input: {
+  scope: UnattendedScope;
+  agentTurn: AgentTurnConfig | null;
+  provider: string;
+  model: string;
+  planTier: string;
+}): Promise<ScheduledReasoning> {
+  if (!input.agentTurn?.config.effort) return NO_SCHEDULED_REASONING;
+  const wanted = agentEffortFor({ model: input.model }, input.agentTurn.config);
+  if (!wanted) return NO_SCHEDULED_REASONING;
+  // The ceiling the workspace sets on reasoning applies to a run nobody is watching too.
+  const ceiling =
+    (await resolveEffectiveWorkspaceControls(input.scope.db, input.scope.userId))?.controls
+      .maxReasoningEffort ?? null;
+  const effort = clampReasoningEffort(
+    resolveRequestEffort(input.provider, input.model, wanted, input.planTier),
+    ceiling,
+  ) as Effort | undefined;
+  if (!effort) return NO_SCHEDULED_REASONING;
+  const thinking = buildThinkingConfig({
+    provider: input.provider,
+    model: input.model,
+    explicitThinking: undefined,
+    thinkingMode: true,
+    effort,
+  });
+  let maxOutputTokens = resolveTurnOutputTokens(input.model, MAX_OUTPUT_TOKENS, {
+    effort,
+    thinkingType: thinking?.type,
+    thinkingBudgetTokens: thinking?.budget_tokens,
+  });
+  if (
+    input.provider === 'anthropic' &&
+    thinking?.type === 'enabled' &&
+    typeof thinking.budget_tokens === 'number' &&
+    thinking.budget_tokens >= maxOutputTokens
+  ) {
+    maxOutputTokens = Math.min(
+      resolveModelOutputTokenLimit(input.model),
+      thinking.budget_tokens + MAX_OUTPUT_TOKENS,
+    );
+  }
+  return {
+    effort,
+    ...(thinking ? { thinking } : {}),
+    maxOutputTokens,
+    roomInOutputCap: maxOutputTokens > MAX_OUTPUT_TOKENS,
+  };
+}
+
+function applyScheduledReasoning(
+  chatRequest: ReturnType<typeof openAIWireRequestToChatRequest>,
+  provider: string,
+  model: string,
+  reasoning: ScheduledReasoning,
+): void {
+  if (!reasoning.effort) return;
+  const thinking =
+    toCanonicalThinking(provider, reasoning.thinking) ??
+    toCanonicalGoogleThinking(provider, reasoning.effort, model);
+  if (thinking) chatRequest.thinking = thinking;
+  const effort =
+    toCanonicalEffort(provider, reasoning.effort) ??
+    resolveWebOpenAIReasoningEffort(provider, reasoning.effort, model);
+  if (effort) chatRequest.effort = effort;
 }
 
 const NO_TRAINING_MODEL_MESSAGE =
@@ -965,6 +1097,15 @@ async function runScheduledAgent(
           deny: agentTurn.config.blockedWebDomains,
         }
       : null,
+    // Nobody is watching, so an agent with no level of its own asks before changes.
+    agent: agentToolApprovalContext(agentTurn, 'unattended'),
+  });
+  const reasoning = await resolveScheduledReasoning({
+    scope,
+    agentTurn,
+    provider: dispatchProvider,
+    model: route.modelKey,
+    planTier: subscriptionTier,
   });
   if (
     !modelKeepsInputsOutOfTraining(route.modelKey) &&
@@ -1041,7 +1182,7 @@ async function runScheduledAgent(
     route.provider,
     route.modelKey,
     estimatedPromptTokens,
-    MAX_OUTPUT_TOKENS,
+    reasoning.maxOutputTokens,
   );
   const idempotencyKey = resume
     ? `schedule-run:${runId}:resume:${resume.checkpoint.completedSteps}`
@@ -1094,6 +1235,7 @@ async function runScheduledAgent(
             reservation,
             sensitiveContextPresent,
             googleUserData: googleUserData || modelKeepsInputsOutOfTraining(route.modelKey),
+            reasoning,
           }),
           plan,
           approvalMode: loopInputs.approvalMode,
@@ -1103,7 +1245,7 @@ async function runScheduledAgent(
           pricing: unattendedToolLoopPricing(route),
           resume,
         })
-      : await runScheduledCompletion({ messages, route, signal });
+      : await runScheduledCompletion({ messages, route, signal, reasoning });
     if (!completion.approval && !completion.text) {
       throw new Error('Scheduled provider response contained no text');
     }
