@@ -1,6 +1,6 @@
 # Founder console
 
-Status: Plan awaiting owner approval; part of phase 2 built early
+Status: Plan approved 2026-11-30; phase 1 in progress, part of phase 2 built early
 Owner: Web platform (admin) with security review
 Last updated: 2026-11-30
 
@@ -99,11 +99,8 @@ Reused means the route and the panel both exist today; new means this plan build
 These need a code deploy or a database migration, so the console shows them with the step to take
 and has no button for them:
 
-- **Model family promote and rollback.** Slots compile into `models.json` and the Rust mirror at
-  `pnpm sync:models`; nothing resolves `family:` at request time, and a promotion carries eval
-  gate evidence. The runtime equivalent is the model, route and provider kill switches.
-- **Plan prices, plan limits and credit allocations.** Contracts in `packages/contracts/types`,
-  mirrored to Stripe and the app stores.
+- **Plan prices.** Contracts in `packages/contracts/types`, mirrored to Stripe and the app stores,
+  so a price change is a deploy plus the store and Stripe updates.
 - **`CONNECTOR_RELEASE_STATE`.** A contract constant shared with the CLI and desktop builds.
 - **Every `NEXT_PUBLIC_*` value**, including `NEXT_PUBLIC_CHECKOUT_ENABLED`: baked into the client
   bundle at build.
@@ -135,6 +132,11 @@ These are security controls, so a runtime control may only tighten them (phase 2
 **Phase 2: the KPI row and every remaining lever.**
 
 - KPI row as in the table above; a number with no population says "nothing to measure".
+- Owner-accepted on 2026-11-30: model family promote and rollback, and plan limits, become
+  runtime controls. An override names only a model already registered in the compiled catalog
+  (and for a family slot, one of that family's members), is audited with the old and new value,
+  and rolls back to the compiled value. The compiled catalog stays the default and the ceiling of
+  what can be chosen; a new model still arrives by `pnpm sync:models` and a deploy.
 - Controls for kill switches, mandatory restrictions, platform levers, the Free program, stale
   flag clean-up, data region completion and product update announcements; the remaining env
   levers above made runtime; tighten-only controls for the security levers.
@@ -157,6 +159,9 @@ lever store and `admin/platform-levers` route with audit, last change and rollba
 checkout and support agent levers wired to their consumers; typed phrases the server checks on
 kill switches and on restriction lifts.
 
-Drafted, not committed and not tested: migration 0454 (`feedback` triage columns) and its
-reversal, feedback triage and ticket services, account lookup and banked reset services, the KPI
-reader.
+Phase 1, in this branch: one console at `/admin` with `/operator` folded in; the feedback inbox
+with status, admin-gated screenshots, ticket creation and audited views (migration 0455 adds the
+triage columns; 0454 belongs to another branch, so the migration check passes only once that one
+merges); staff ticket status changes, escalation and account links from a ticket; account lookup
+with usage reset, credits, banked resets (give and use), per-account upgrade access, refunds,
+suspend and restore, and support access. The KPI reader is drafted for phase 2 and not committed.

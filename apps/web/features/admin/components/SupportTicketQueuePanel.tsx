@@ -6,7 +6,10 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { apiErrorMessage } from '@/shared/utils/api-error';
 import {
+  canTransition,
   describeDiagnostics,
+  TICKET_STATUSES,
+  type TicketStatus,
   MAX_TICKET_MESSAGE_CHARS,
   OPEN_TICKET_STATUSES,
   RECOVERY_TICKET_SUBJECT,
@@ -159,6 +162,150 @@ function asThread(body: unknown, fallback: string): StaffTicketThread {
   return { ticket: thread.ticket, replies: thread.replies };
 }
 
+const STATUS_EFFECT: Record<TicketStatus, string> = {
+  open: 'The ticket goes back to the top of the queue as unanswered.',
+  in_progress: 'The customer sees that support is working on it.',
+  resolved: 'The customer sees it as answered. They can still reply, which reopens it.',
+  closed:
+    'The ticket closes for good: neither side can reply, and the customer has to open a new one.',
+};
+
+function StaffTicketActions({
+  ticket,
+  onThread,
+}: {
+  ticket: StaffSupportTicket;
+  onThread: (next: StaffTicketThread) => void;
+}) {
+  const { confirm, dialog } = useConfirmAction();
+  const [summary, setSummary] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const targets = TICKET_STATUSES.filter((status) => canTransition(ticket.status, status));
+
+  function move(to: TicketStatus) {
+    confirm({
+      title: `Mark this ticket ${TICKET_STATUS_LABEL[to].toLowerCase()}?`,
+      description: STATUS_EFFECT[to],
+      confirmLabel: `Mark ${TICKET_STATUS_LABEL[to].toLowerCase()}`,
+      destructive: to === 'closed',
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          const next = await requestJson(
+            supportStaffTicketPath(ticket.id),
+            {
+              method: 'PATCH',
+              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ to }),
+            },
+            'The status did not change.',
+          );
+          onThread(asThread(next, 'The status changed, but the ticket could not be shown again.'));
+          setNotice(`Marked ${TICKET_STATUS_LABEL[to].toLowerCase()}.`);
+        } catch (moveError) {
+          setError(toUserMessage(moveError, 'The status did not change.'));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  function escalate() {
+    const text = summary.trim();
+    if (!text) return;
+    confirm({
+      title: 'Escalate this ticket to engineering?',
+      description:
+        'It is raised with a reference id at the severity its priority sets; an urgent or high ticket pages whoever is on call. The ticket moves to in progress.',
+      confirmLabel: 'Escalate',
+      onConfirm: async () => {
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          const result = (await requestJson(
+            `/api/support/tickets/${encodeURIComponent(ticket.id)}/escalate`,
+            {
+              method: 'POST',
+              headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ summary: text }),
+            },
+            'The ticket was not escalated.',
+          )) as { escalation?: { referenceId?: string } };
+          setSummary('');
+          setNotice(`Escalated as ${result.escalation?.referenceId ?? 'a new reference'}.`);
+        } catch (escalateError) {
+          setError(toUserMessage(escalateError, 'The ticket was not escalated.'));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  }
+
+  return (
+    <div className={CARD_CLASS}>
+      {dialog}
+      <div className="flex flex-wrap items-center gap-2">
+        {targets.map((status) => (
+          <button
+            key={status}
+            type="button"
+            disabled={busy}
+            className={ACTION_CLASS}
+            onClick={() => move(status)}
+          >
+            Mark {TICKET_STATUS_LABEL[status].toLowerCase()}
+          </button>
+        ))}
+        <a
+          href={`/admin?account=${encodeURIComponent(ticket.userId)}#accounts`}
+          className={ACTION_CLASS}
+        >
+          Account actions
+        </a>
+      </div>
+      {ticket.status !== 'closed' ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-xs font-medium">Escalation summary for engineering</span>
+            <input
+              className={FIELD_CLASS}
+              value={summary}
+              maxLength={2000}
+              disabled={busy}
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={busy || !summary.trim()}
+            className={ACTION_CLASS}
+            onClick={escalate}
+          >
+            Escalate
+          </button>
+        </div>
+      ) : null}
+      {notice ? (
+        <p role="status" className="mt-2 text-xs text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-2 text-xs text-danger-text">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function describePriority(ticket: StaffSupportTicket): string {
   const severity = severityForPriority(ticket.priority).toUpperCase();
   return ticket.supportTier
@@ -249,6 +396,8 @@ function StaffTicketThreadView({
           </p>
         )}
       </div>
+
+      <StaffTicketActions ticket={ticket} onThread={onThread} />
 
       {ticket.subject === RECOVERY_TICKET_SUBJECT && canReply ? (
         <RecoveryActions ticketId={ticket.id} />

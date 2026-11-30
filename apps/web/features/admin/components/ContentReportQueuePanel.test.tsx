@@ -224,6 +224,6 @@ describe('ContentReportQueuePanel', () => {
     await screen.findByText(/explained how to hurt someone/);
 
     const link = screen.getByRole('link', { name: /takedown control/i });
-    expect(link.getAttribute('href')).toBe('/operator#content');
+    expect(link.getAttribute('href')).toBe('/admin#safety');
   });
 });

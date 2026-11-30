@@ -9,7 +9,18 @@ import { requireCsrfToken } from '@/lib/csrf';
 import { createError, isAppError, type AppError } from '@/lib/errors';
 import { requirePlatformAdmin } from '@/lib/auth-guards';
 import { readJsonBody } from '@/lib/read-json-body';
-import { logSecurityEvent } from '@/lib/security-audit';
+import { logSecurityEvent, recordAuditEvent } from '@/lib/security-audit';
+import { isFeedbackTriageStatus } from '@/features/admin/lib/feedback-triage';
+import {
+  openTicketFromFeedback,
+  setFeedbackTriageStatus,
+} from '@/features/admin/services/founder-feedback';
+import {
+  grantOperatorBankedResets,
+  listResetPromotionOptions,
+  lookupFounderAccount,
+  applyBankedResetForAccount,
+} from '@/features/admin/services/founder-accounts';
 import { BULK_RESET_CONFIRMATION } from '@/features/admin/lib/operator-actions';
 import {
   readOperatorOverview,
@@ -65,11 +76,33 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     rejectBearerOperator(request);
-    await requirePlatformAdmin(request);
+    const { userId: actorId } = await requirePlatformAdmin(request);
     const view = request.nextUrl.searchParams.get('view') ?? 'overview';
 
+    // Reading what a user sent, or their account, is staff access to user data:
+    // every such read is on the audit trail with who read it.
     if (view === 'feedback') {
-      return NextResponse.json({ feedback: await readRecentFeedback(100) });
+      const feedback = await readRecentFeedback(100);
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'data_accessed',
+        request,
+        surface: 'operator',
+        detail: { resourceType: 'feedback', count: feedback.length },
+      });
+      return NextResponse.json({ feedback });
+    }
+    if (view === 'account') {
+      const account = await lookupFounderAccount(request.nextUrl.searchParams.get('q') ?? '');
+      if (!account) return NextResponse.json({ error: 'No account matches' }, { status: 404 });
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'data_accessed',
+        request,
+        surface: 'operator',
+        detail: { resourceType: 'account', resourceId: account.id, targetUserId: account.id },
+      });
+      return NextResponse.json({ account, resetPromotions: await listResetPromotionOptions() });
     }
     if (view === 'feedback-screenshot') {
       const key = request.nextUrl.searchParams.get('key') ?? '';
@@ -78,6 +111,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       }
       const stored = await getPrivateObject(key);
       if (!stored) return NextResponse.json({ error: 'unknown screenshot' }, { status: 404 });
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'data_accessed',
+        request,
+        surface: 'operator',
+        detail: { resourceType: 'feedback_screenshot', resourceId: key },
+      });
       return new NextResponse(new Uint8Array(stored.data), {
         headers: {
           'Content-Type': stored.contentType ?? 'application/octet-stream',
@@ -100,6 +140,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 const MAX_GRANT_CENTS = 50_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Resetting usage rewrites live billing state, so it is a POST behind CSRF and
@@ -124,6 +165,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       reason?: string;
       confirm?: string;
       mode?: string;
+      feedbackId?: string;
+      status?: string;
+      promotionId?: string;
+      count?: number;
     }>(request);
 
     // A preview mutates nothing, so it answers before any confirmation gate.
@@ -234,6 +279,108 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         },
       });
       return NextResponse.json(summary);
+    }
+
+    if (body?.action === 'feedback-status') {
+      const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId.trim() : '';
+      if (!UUID.test(feedbackId)) throw createError.validation('feedbackId is required.');
+      if (!isFeedbackTriageStatus(body.status)) {
+        throw createError.validation('status must be new, read or resolved.');
+      }
+      const change = await setFeedbackTriageStatus(feedbackId, body.status, actorId);
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'admin_policy_changed',
+        request,
+        surface: 'operator',
+        detail: {
+          resourceType: 'feedback',
+          resourceId: feedbackId,
+          status: 'triaged',
+          changesBefore: [change.previous],
+          changesAfter: [change.status],
+        },
+      });
+      return NextResponse.json(change);
+    }
+
+    if (body?.action === 'feedback-ticket') {
+      const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId.trim() : '';
+      if (!UUID.test(feedbackId)) throw createError.validation('feedbackId is required.');
+      const ticket = await openTicketFromFeedback(feedbackId, actorId);
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'admin_policy_changed',
+        request,
+        surface: 'operator',
+        detail: {
+          resourceType: 'feedback',
+          resourceId: feedbackId,
+          targetUserId: ticket.targetUserId,
+          status: ticket.created ? 'ticket_opened' : 'ticket_existing',
+          changesBefore: [ticket.previous],
+          changesAfter: [ticket.ticketId],
+        },
+      });
+      return NextResponse.json(ticket);
+    }
+
+    if (body?.action === 'grant-banked-reset') {
+      const targetUserId = typeof body.userId === 'string' ? body.userId.trim() : '';
+      const promotionId = typeof body.promotionId === 'string' ? body.promotionId.trim() : '';
+      const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 280) : '';
+      if (!targetUserId || !promotionId) {
+        throw createError.validation('userId and promotionId are required.');
+      }
+      if (!reason) throw createError.validation('reason is required so the grant is explainable.');
+      const count = Number(body.count);
+      const result = await grantOperatorBankedResets({ userId: targetUserId, promotionId, count });
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'usage_limit_reset_applied',
+        severity: 'warning',
+        request,
+        surface: 'operator',
+        detail: {
+          resourceType: 'usage_promotion',
+          resourceId: promotionId,
+          targetUserId,
+          status: 'granted',
+          count: result.granted,
+          reason,
+          expiresAt: result.expiresAt,
+        },
+      });
+      return NextResponse.json(result);
+    }
+
+    if (body?.action === 'use-banked-reset') {
+      const targetUserId = typeof body.userId === 'string' ? body.userId.trim() : '';
+      if (!targetUserId) throw createError.validation('userId is required.');
+      const outcome = await applyBankedResetForAccount(targetUserId);
+      await recordAuditEvent({
+        userId: actorId,
+        eventType: 'usage_limit_reset_applied',
+        outcome: outcome.status === 'refused' ? 'denied' : 'success',
+        severity: 'warning',
+        request,
+        surface: 'operator',
+        detail:
+          outcome.status === 'refused'
+            ? {
+                resourceType: 'usage_reset',
+                targetUserId,
+                status: 'refused',
+                reason: outcome.reason,
+              }
+            : {
+                resourceType: 'usage_reset',
+                resourceId: outcome.grantId,
+                targetUserId,
+                status: outcome.status,
+              },
+      });
+      return NextResponse.json(outcome);
     }
 
     if (body?.action !== 'reset-usage') {

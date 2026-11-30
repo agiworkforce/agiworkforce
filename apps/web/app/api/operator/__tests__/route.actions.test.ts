@@ -21,6 +21,7 @@ vi.mock('@/lib/server/account-security/gate', () => ({
 
 const securityEvents: Array<Record<string, unknown>> = [];
 vi.mock('@/lib/security-audit', () => ({
+  recordAuditEvent: vi.fn(async () => undefined),
   logSecurityEvent: vi.fn(async (e: Record<string, unknown>) => {
     securityEvents.push(e);
   }),

@@ -1,0 +1,255 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/logger', () => ({
+  PINO_LEVELS: vi.fn(),
+  loggerOptions: vi.fn(),
+  resolveLogLevel: vi.fn(),
+  shouldUsePrettyLogTransport: vi.fn(),
+  logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+}));
+vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
+vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
+vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn(async () => ({ userId: 'operator_1' })) }));
+const auth = vi.hoisted(() => ({
+  getClerkAuthUser: vi.fn(async () => ({ userId: 'operator_1' })),
+  assertAccountActive: vi.fn(async () => {}),
+}));
+vi.mock('@/lib/api-auth', () => auth);
+vi.mock('@/lib/server/account-security/gate', () => ({
+  assertAccountSecurity: vi.fn(async () => undefined),
+  isPasskeyRequiredError: vi.fn(() => false),
+  PasskeyRequiredError: class PasskeyRequiredError extends Error {},
+  subjectSessionPassesAccountSecurity: vi.fn(async () => true),
+}));
+
+const audits = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+vi.mock('@/lib/security-audit', () => ({
+  logSecurityEvent: vi.fn(async () => undefined),
+  recordAuditEvent: vi.fn(async (event: Record<string, unknown>) => {
+    audits.push(event);
+  }),
+  BLOCK_APPEAL_PATH: '/support',
+  logAuthFailure: vi.fn(async () => undefined),
+  logRateLimitExceeded: vi.fn(),
+}));
+
+const storage = vi.hoisted(() => ({ getPrivateObject: vi.fn() }));
+vi.mock('@/lib/server/object-storage', () => storage);
+
+const metrics = vi.hoisted(() => ({
+  previewBulkUsageReset: vi.fn(),
+  resetAllUsersUsage: vi.fn(),
+  grantBonusCredits: vi.fn(),
+  resetUserUsage: vi.fn(),
+  readOperatorOverview: vi.fn(),
+  readRecentFeedback: vi.fn(),
+  readRecentUsers: vi.fn(),
+}));
+vi.mock('@/features/admin/services/operator-metrics', () => metrics);
+
+const feedback = vi.hoisted(() => ({
+  setFeedbackTriageStatus: vi.fn(),
+  openTicketFromFeedback: vi.fn(),
+}));
+vi.mock('@/features/admin/services/founder-feedback', () => feedback);
+
+const accounts = vi.hoisted(() => ({
+  MAX_OPERATOR_RESETS_PER_GRANT: 10,
+  lookupFounderAccount: vi.fn(),
+  listResetPromotionOptions: vi.fn(),
+  grantOperatorBankedResets: vi.fn(),
+  applyBankedResetForAccount: vi.fn(),
+}));
+vi.mock('@/features/admin/services/founder-accounts', () => accounts);
+
+import { PLATFORM_ADMIN_ENV_VAR } from '@/features/admin/lib/platform-admin-access';
+
+process.env[PLATFORM_ADMIN_ENV_VAR] = 'operator_1';
+
+import { NextRequest } from 'next/server';
+import { GET, POST } from '../route';
+
+function get(query: string): NextRequest {
+  return new NextRequest(`http://localhost:3000/api/operator?${query}`);
+}
+
+function post(body: unknown): NextRequest {
+  return new NextRequest('http://localhost:3000/api/operator', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+const FEEDBACK_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+
+beforeEach(() => {
+  audits.length = 0;
+  vi.clearAllMocks();
+  auth.getClerkAuthUser.mockResolvedValue({ userId: 'operator_1' });
+  metrics.readRecentFeedback.mockResolvedValue([
+    { id: FEEDBACK_ID, userId: 'user_1' },
+    { id: 'f2', userId: null },
+  ]);
+});
+
+describe('staff access to user content is audited', () => {
+  it('records a data_accessed event when the feedback inbox is read', async () => {
+    const res = await GET(get('view=feedback'));
+    expect(res.status).toBe(200);
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({
+      userId: 'operator_1',
+      eventType: 'data_accessed',
+      detail: { resourceType: 'feedback', count: 2 },
+    });
+  });
+
+  it('records a data_accessed event for each screenshot opened', async () => {
+    storage.getPrivateObject.mockResolvedValue({
+      data: Buffer.from('png'),
+      contentType: 'image/png',
+    });
+    const res = await GET(get('view=feedback-screenshot&key=feedback%2Fuser_1%2Fshot.png'));
+    expect(res.status).toBe(200);
+    expect(audits[0]).toMatchObject({
+      eventType: 'data_accessed',
+      detail: { resourceType: 'feedback_screenshot', resourceId: 'feedback/user_1/shot.png' },
+    });
+  });
+
+  it('records a data_accessed event naming the account looked up', async () => {
+    accounts.lookupFounderAccount.mockResolvedValue({ id: 'user_1', email: 'a@example.com' });
+    accounts.listResetPromotionOptions.mockResolvedValue([]);
+    const res = await GET(get('view=account&q=a%40example.com'));
+    expect(res.status).toBe(200);
+    expect(audits[0]).toMatchObject({
+      eventType: 'data_accessed',
+      detail: { resourceType: 'account', resourceId: 'user_1', targetUserId: 'user_1' },
+    });
+  });
+
+  it('audits nothing and answers 404 when the lookup finds no account', async () => {
+    accounts.lookupFounderAccount.mockResolvedValue(null);
+    const res = await GET(get('view=account&q=nobody'));
+    expect(res.status).toBe(404);
+    expect(audits).toHaveLength(0);
+  });
+
+  it('refuses a non-admin before reading anything', async () => {
+    auth.getClerkAuthUser.mockResolvedValue({ userId: 'someone_else' });
+    const res = await GET(get('view=feedback'));
+    expect(res.status).toBe(404);
+    expect(metrics.readRecentFeedback).not.toHaveBeenCalled();
+  });
+});
+
+describe('feedback triage', () => {
+  it('sets a status and audits the old and new value', async () => {
+    feedback.setFeedbackTriageStatus.mockResolvedValue({
+      feedbackId: FEEDBACK_ID,
+      previous: 'new',
+      status: 'resolved',
+      triagedAt: '2026-11-30T00:00:00.000Z',
+    });
+    const res = await POST(
+      post({ action: 'feedback-status', feedbackId: FEEDBACK_ID, status: 'resolved' }),
+    );
+    expect(res.status).toBe(200);
+    expect(feedback.setFeedbackTriageStatus).toHaveBeenCalledWith(
+      FEEDBACK_ID,
+      'resolved',
+      'operator_1',
+    );
+    expect(audits[0]).toMatchObject({
+      eventType: 'admin_policy_changed',
+      detail: {
+        resourceType: 'feedback',
+        resourceId: FEEDBACK_ID,
+        changesBefore: ['new'],
+        changesAfter: ['resolved'],
+      },
+    });
+  });
+
+  it('refuses an unknown status', async () => {
+    const res = await POST(
+      post({ action: 'feedback-status', feedbackId: FEEDBACK_ID, status: 'done' }),
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(feedback.setFeedbackTriageStatus).not.toHaveBeenCalled();
+  });
+
+  it('opens a ticket from feedback and audits the link', async () => {
+    feedback.openTicketFromFeedback.mockResolvedValue({
+      feedbackId: FEEDBACK_ID,
+      ticketId: 'ticket_1',
+      created: true,
+      targetUserId: 'user_1',
+      previous: 'new',
+    });
+    const res = await POST(post({ action: 'feedback-ticket', feedbackId: FEEDBACK_ID }));
+    expect(res.status).toBe(200);
+    expect(audits[0]).toMatchObject({
+      detail: {
+        resourceType: 'feedback',
+        resourceId: FEEDBACK_ID,
+        targetUserId: 'user_1',
+        status: 'ticket_opened',
+      },
+    });
+  });
+});
+
+describe('banked resets', () => {
+  it('needs a reason before giving resets', async () => {
+    const res = await POST(
+      post({ action: 'grant-banked-reset', userId: 'user_1', promotionId: 'goodwill', count: 1 }),
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(accounts.grantOperatorBankedResets).not.toHaveBeenCalled();
+  });
+
+  it('gives resets and audits how many, from which promotion, to whom', async () => {
+    accounts.grantOperatorBankedResets.mockResolvedValue({
+      granted: 2,
+      expiresAt: '2026-12-30T00:00:00.000Z',
+      referenceId: 'operator-1',
+    });
+    const res = await POST(
+      post({
+        action: 'grant-banked-reset',
+        userId: 'user_1',
+        promotionId: 'goodwill',
+        count: 2,
+        reason: 'Outage on 29 November',
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(accounts.grantOperatorBankedResets).toHaveBeenCalledWith({
+      userId: 'user_1',
+      promotionId: 'goodwill',
+      count: 2,
+    });
+    expect(audits[0]).toMatchObject({
+      eventType: 'usage_limit_reset_applied',
+      detail: { targetUserId: 'user_1', resourceId: 'goodwill', count: 2, status: 'granted' },
+    });
+  });
+
+  it('uses a reset for the account and audits the outcome, including a refusal', async () => {
+    accounts.applyBankedResetForAccount.mockResolvedValue({
+      status: 'refused',
+      reason: 'no_reset',
+    });
+    const res = await POST(post({ action: 'use-banked-reset', userId: 'user_1' }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ status: 'refused', reason: 'no_reset' });
+    expect(audits[0]).toMatchObject({
+      eventType: 'usage_limit_reset_applied',
+      outcome: 'denied',
+      detail: { targetUserId: 'user_1', status: 'refused', reason: 'no_reset' },
+    });
+  });
+});

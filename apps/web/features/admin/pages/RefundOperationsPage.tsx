@@ -192,6 +192,16 @@ export default function RefundOperationsPage() {
     void loadPending();
   }, [loadPending]);
 
+  // The founder console links here with the account it was looking at.
+  useEffect(() => {
+    const preset = new URLSearchParams(window.location.search).get('account');
+    if (preset) {
+      setQuery(preset);
+      void lookUp(preset);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the link's account
+  }, []);
+
   async function lookUp(search = query) {
     const candidate = search.trim();
     if (!candidate) {
