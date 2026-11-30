@@ -155,6 +155,38 @@ describe('managed Office file service', () => {
       expect(xml.match(/<w:t[^>]*>Table of contents<\/w:t>/gi)).toHaveLength(1);
     });
 
+    it('keeps a list under a Contents heading that is not the document headings', async () => {
+      const xml = await documentXml(
+        ['## Contents', '', '- Two cables', '- One charger', '', '## Setup', 'Plug it in.'].join(
+          '\n',
+        ),
+      );
+
+      expect(xml).toContain('Two cables');
+      expect(xml).toContain('One charger');
+      expect(xml).not.toMatch(/<w:instrText[^>]*>TOC /);
+    });
+
+    it('keeps a real list after a Table of contents heading when its items are not headings', async () => {
+      const xml = await documentXml(
+        ['## Table of contents', '', '- Setup', '- Two cables', '', '## Setup', 'Plug it in.'].join(
+          '\n',
+        ),
+      );
+
+      expect(xml).toMatch(/<w:instrText[^>]*>TOC /);
+      expect(xml).toContain('Two cables');
+    });
+
+    it('keeps the list that follows a [TOC] marker', async () => {
+      const xml = await documentXml(
+        ['[TOC]', '', '- Setup', '', '## Setup', 'Plug it in.'].join('\n'),
+      );
+
+      expect(xml).toMatch(/<w:instrText[^>]*>TOC /);
+      expect(xml.match(/<w:t[^>]*>Setup<\/w:t>/g)?.length).toBeGreaterThanOrEqual(3);
+    });
+
     it('accepts a [TOC] marker line', async () => {
       const xml = await documentXml(['[TOC]', '', '## Welcome', 'Hello.'].join('\n'));
 
