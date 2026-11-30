@@ -1093,6 +1093,19 @@ async function recordManagedUsageObservedCost(
   );
 }
 
+/**
+ * Records what a single-call turn spent once its provider call has returned,
+ * before finalization: if the turn is lost after the provider billed it, lease
+ * recovery (0431) settles this figure instead of refunding the whole hold.
+ * Multi-step turns record the same figure at each step admission.
+ */
+export function recordManagedUsageSpend(
+  reservation: ManagedUsageRequestReservation,
+  spentMicrousd: number,
+): Promise<void> {
+  return recordManagedUsageObservedCost(reservation, spentMicrousd);
+}
+
 async function transition(
   reservation: ManagedUsageRequestReservation,
   functionName: 'mark_managed_usage_provider_started' | 'mark_managed_usage_client_delivered',
