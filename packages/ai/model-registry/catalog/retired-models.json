@@ -69,7 +69,8 @@
     "gpt-image-2.5-flare",
     "gpt-6-astra",
     "gpt-live-1",
-    "gemini-omni-1.1-flash"
+    "gemini-omni-1.1-flash",
+    "qwen-3.5-flash"
   ],
   "retiredModels": [
     {
@@ -1467,6 +1468,38 @@
       "retiredOn": "2026-11-30",
       "replacedBy": "gemini-omni-1.2-flash",
       "metadataSource": "catalog/models.curation.json#gemini-omni-1.1-flash"
+    },
+    {
+      "id": "qwen-3.5-flash",
+      "displayName": "Qwen 3.5 Flash",
+      "provider": "qwen",
+      "developer": "qwen",
+      "modelType": "multimodal",
+      "contextWindow": 1000000,
+      "capabilities": {
+        "textInput": true,
+        "imageInput": true,
+        "audioInput": false,
+        "videoInput": true,
+        "textOutput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "videoOutput": false,
+        "streaming": true,
+        "structuredOutput": true,
+        "functionCalling": true,
+        "reasoning": true,
+        "computerUse": false,
+        "agentic": true,
+        "webSearch": false,
+        "deepResearch": false,
+        "codeExecution": false,
+        "promptCaching": true
+      },
+      "released": "February 2026",
+      "retiredOn": "2026-11-30",
+      "replacedBy": "qwen-3.8-flash",
+      "metadataSource": "catalog/models.curation.json#qwen-3.5-flash"
     }
   ],
   "grandfatheredWithoutMetadata": [

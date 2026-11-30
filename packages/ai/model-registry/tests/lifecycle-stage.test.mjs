@@ -121,14 +121,14 @@ test('the backfill census is the one the compiler prints', () => {
   assert.equal(census.get(LIFECYCLE_STAGE.evaluated), 5);
   assert.equal(census.get(LIFECYCLE_STAGE.registered), 22);
   assert.equal(census.get(LIFECYCLE_STAGE.probed), 1);
-  assert.equal(census.get(LIFECYCLE_STAGE.deprecated), 1);
+  assert.equal(census.get(LIFECYCLE_STAGE.deprecated), 0);
   assert.equal(
     [...census.values()].reduce((total, count) => total + count, 0),
     Object.keys(REGISTRY.models).length,
   );
   assert.equal(
     formatStageCensus(stages),
-    'discovered 347, registered 22, probed 1, evaluated 5, promoted 21, deprecated 1',
+    'discovered 347, registered 22, probed 1, evaluated 5, promoted 21',
   );
 });
 

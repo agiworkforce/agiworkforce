@@ -307,36 +307,6 @@
         }
       ]
     },
-    "qwen-3.5-flash": {
-      "additionalRoutes": [
-        {
-          "provider": "open_router",
-          "harnessId": "open-router/chat-completions-managed",
-          "upstreamModelId": "qwen/qwen3.5-flash-02-23",
-          "cacheClass": "no_provider_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 0.065,
-            "outputPerMillion": 0.26,
-            "cacheReadPerMillion": 0,
-            "cacheWritePerMillion": 0
-          }
-        },
-        {
-          "provider": "vercel_gateway",
-          "harnessId": "vercel_gateway/chat-completions",
-          "upstreamModelId": "alibaba/qwen3.5-flash",
-          "cacheClass": "provider_implicit_prompt_cache",
-          "commercialStatus": "authorized_marketplace",
-          "pricing": {
-            "inputPerMillion": 0.1,
-            "outputPerMillion": 0.4,
-            "cacheReadPerMillion": 0.001,
-            "cacheWritePerMillion": 0.125
-          }
-        }
-      ]
-    },
     "qwen-3.7-plus": {
       "additionalRoutes": [
         {
