@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   ),
   deleteBackupObject: vi.fn(async (_key: string, _options?: unknown) => 'deleted'),
   forgetBackupReplicas: vi.fn(async (_keys: readonly string[]) => 0),
+  destroyAgentHomesForAgent: vi.fn(async (_agentId: string) => true),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -47,6 +48,9 @@ vi.mock('@/lib/server/neon-db', async () => {
     }),
   };
 });
+vi.mock('@/lib/e2b/agent-home', () => ({
+  destroyAgentHomesForAgent: (agentId: string) => mocks.destroyAgentHomesForAgent(agentId),
+}));
 vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
   deleteStoredMediaObjects: (...args: unknown[]) => mocks.deleteStoredMediaObjects(...args),
   sealedChatAttachmentPathname: (await importOriginal<MediaStorageModule>())
@@ -386,6 +390,44 @@ describe('eraseOrganizationData', () => {
     ]);
     expect(mocks.forgetBackupReplicas).toHaveBeenNthCalledWith(1, ['private-media/b.png']);
     expect(mocks.forgetBackupReplicas).toHaveBeenNthCalledWith(2, ['private-media/a.png']);
+  });
+
+  it("destroys the cloud computers of the workspace's computer agents before the agents go", async () => {
+    primeDb();
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) =>
+      sql.includes('from public.user_agents') && sql.includes("environment = 'computer'")
+        ? [{ id: 'agent-computer' }]
+        : base(sql, params),
+    );
+    let agentsDeletedFirst = false;
+    mocks.destroyAgentHomesForAgent.mockImplementation(async () => {
+      agentsDeletedFirst = executedStatements().some((sql) =>
+        sql.includes('delete from public.user_agents'),
+      );
+      return true;
+    });
+
+    await eraseOrganizationData('org-1');
+
+    expect(mocks.destroyAgentHomesForAgent).toHaveBeenCalledWith('agent-computer');
+    expect(agentsDeletedFirst).toBe(false);
+  });
+
+  it('erases the workspace even when a cloud computer could not be destroyed', async () => {
+    primeDb();
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params: unknown[]) =>
+      sql.includes('from public.user_agents') && sql.includes("environment = 'computer'")
+        ? [{ id: 'agent-computer' }]
+        : base(sql, params),
+    );
+    mocks.destroyAgentHomesForAgent.mockRejectedValue(new Error('E2B unreachable'));
+
+    const report = await eraseOrganizationData('org-1');
+
+    expect(report.tables['user_agents']).toEqual({ deleted: true });
+    expect(report.complete).toBe(true);
   });
 
   it('does not erase the backup while deletion of its primary failed', async () => {

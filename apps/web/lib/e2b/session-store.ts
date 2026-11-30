@@ -254,6 +254,40 @@ export async function deleteE2BSessionsForUser(userId: string): Promise<E2BCache
   return { deleted, failed, reachable: true };
 }
 
+/**
+ * Forgets every person's mapping of one agent's homes. Used when the agent goes
+ * and the homes themselves could not all be killed: an unmapped home is an
+ * orphan, which the reclaim sweep kills.
+ */
+export async function deleteAgentHomeMappingsForAgent(
+  agentId: string,
+): Promise<E2BCachePurgeResult> {
+  const store = getKeyValueStore();
+  if (!store) return { deleted: 0, failed: 0, reachable: false };
+  const agent = encodeKeyPart(agentId);
+  if (GLOB_METACHARACTERS.test(agent)) {
+    logger.error({ agentId }, '[e2b] refusing to purge agent homes: the id would widen the match');
+    return { deleted: 0, failed: 1, reachable: true };
+  }
+  const match = `e2b:session:v3:*:*:agent_home:${agent}`;
+  let deleted = 0;
+  let cursor = SCAN_START_CURSOR;
+  try {
+    do {
+      const page = await store.scan(cursor, { match, count: SCAN_PAGE });
+      cursor = page.cursor;
+      if (page.keys.length > 0) {
+        await store.delete(...page.keys);
+        deleted += page.keys.length;
+      }
+    } while (cursor !== SCAN_START_CURSOR);
+  } catch (err) {
+    logger.error({ err, agentId }, '[e2b] agent home mappings could not be purged');
+    return { deleted, failed: 1, reachable: true };
+  }
+  return { deleted, failed: 0, reachable: true };
+}
+
 const SANDBOX_LOCK_TTL_MS = 30_000;
 const SANDBOX_LOCK_WAIT_MS = 10_000;
 const SANDBOX_LOCK_POLL_MS = 100;

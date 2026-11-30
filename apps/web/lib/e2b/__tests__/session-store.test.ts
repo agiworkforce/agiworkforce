@@ -141,6 +141,28 @@ describe('E2B session-store tenant isolation', () => {
     expect(chatCall![2]?.['ex']).toBe(24 * 60 * 60);
   });
 
+  it("forgets every person's mapping of one agent's homes", async () => {
+    const { deleteAgentHomeMappingsForAgent } = await import('../session-store');
+    const keys = [
+      'e2b:session:v3:managed-cloud:user-a:agent_home:agent-1',
+      'e2b:session:v3:managed-cloud:user-b:agent_home:agent-1',
+    ];
+    (
+      redisMocks.scan as unknown as { mockResolvedValueOnce: (value: unknown) => void }
+    ).mockResolvedValueOnce(['0', keys]);
+
+    expect(await deleteAgentHomeMappingsForAgent('agent-1')).toEqual({
+      deleted: 2,
+      failed: 0,
+      reachable: true,
+    });
+    expect(redisMocks.scan).toHaveBeenCalledWith(
+      '0',
+      expect.objectContaining({ match: 'e2b:session:v3:*:*:agent_home:agent-1' }),
+    );
+    expect(redisMocks.del).toHaveBeenCalledWith(...keys);
+  });
+
   it('keeps managed Code sessions in a resource-kind-isolated v3 namespace', async () => {
     const { getE2BSession } = await import('../session-store');
 
