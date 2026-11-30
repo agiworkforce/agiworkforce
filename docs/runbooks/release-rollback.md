@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 Until 2026-09-18 the only rollback in this repository was a step inside the job
 that deployed, and that step still exists. It fires on `failure()` of the same
@@ -41,6 +41,12 @@ migrations:
    Record the new applied-through number in
    `scripts/config/production-migrations-applied.json`.
 2. Only then probe and promote the new code.
+
+Migration 0453 (`mandatory_inference_restrictions`) makes the order load-bearing. A cold
+instance reads that table before it serves managed traffic and refuses all of it when the
+table is missing, so promoting the code before step 1 takes managed inference down on every
+fresh instance rather than on one route. Apply 0453 first, as part of the single apply from 0426
+onward, and confirm it with `pnpm db:migrate -- verify` before step 2.
 
 Code that reads a table or column from a migration production has not yet applied
 is written for this order. `pnpm check:migration-dependencies` fails any such
