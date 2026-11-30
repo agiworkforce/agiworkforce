@@ -3533,6 +3533,9 @@
     "AGENT_EFFORTS": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AGENT_ENVIRONMENTS": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
     "AGENT_EVENT_MESSAGE_KINDS": [
       "packages/contracts/types/src/message-block-kinds.ts"
     ],
@@ -3572,6 +3575,9 @@
     "AGENT_INSTRUCTIONS_MAX_CHARS": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AGENT_KINDS": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
     "AGENT_MENTION_PREFIX": [
       "apps/cli/src/mentions.rs"
     ],
@@ -3590,6 +3596,9 @@
     "AGENT_NAME_MAX_CHARS": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AGENT_NOTIFY_LEVELS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
     "AGENT_OUTPUT_EXAMPLES_MAX_CHARS": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
@@ -3601,6 +3610,9 @@
     ],
     "agent_picker": [
       "apps/cli/src/tui/widgets/mod.rs"
+    ],
+    "AGENT_PRESENCES": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AGENT_PUSH_PREFERENCE_KEY": [
       "apps/web/lib/services/agent-notification-service.ts"
@@ -3614,6 +3626,9 @@
     ],
     "AGENT_RUN_ID_HEADER": [
       "crates/agiworkforce-llm/src/stream.rs"
+    ],
+    "AGENT_RUN_LABELS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "agent_scope_label": [
       "apps/cli/src/agents.rs"
@@ -3647,6 +3662,21 @@
     ],
     "AGENT_TASK_STATE_LABELS": [
       "packages/contracts/types/src/cross-device.ts"
+    ],
+    "AGENT_TEMPLATES": [
+      "packages/contracts/cloud-contracts/src/agent-catalog.ts"
+    ],
+    "AGENT_THREAD_CARD_KINDS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AGENT_THREAD_CARD_LINK_MAX_CHARS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AGENT_THREAD_CARD_SUMMARY_MAX_CHARS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AGENT_THREAD_CARD_TITLE_MAX_CHARS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AGENT_THREAD_STACK_BYTES": [
       "apps/cli/src/subagent.rs"
@@ -3792,6 +3822,9 @@
     ],
     "agentAllowsSkill": [
       "apps/web/lib/agents/agent-turn-config.ts"
+    ],
+    "AgentApprovalPolicySchema": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
     ],
     "AgentApprovalRequest": [
       "packages/contracts/types/src/agent.ts",
@@ -3972,6 +4005,12 @@
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
     "AgentEffortSchema": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "AgentEnvironment": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "AgentEnvironmentSchema": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
     "AgentEvent": [
@@ -4259,6 +4298,12 @@
     "AgentImportRequestSchema": [
       "packages/contracts/cloud-contracts/src/agents.ts"
     ],
+    "AgentKind": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
+    "AgentKindSchema": [
+      "packages/contracts/cloud-contracts/src/agents.ts"
+    ],
     "AgentKnowledgePanel": [
       "apps/web/features/agents/components/AgentKnowledgePanel.tsx"
     ],
@@ -4358,6 +4403,12 @@
     "AgentNotifierDeps": [
       "apps/desktop/electron/agentNotifications.ts"
     ],
+    "AgentNotifyLevel": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentNotifyLevelSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
     "AgentOption": [
       "apps/web/features/agents/hooks/use-agent-options.ts"
     ],
@@ -4382,8 +4433,20 @@
     "AgentPickerState": [
       "apps/cli/src/tui/widgets/agent_picker.rs"
     ],
+    "AgentPresence": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "agentPresenceFor": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
     "AgentPresenceRow": [
       "apps/web/lib/support/handoff/store.ts"
+    ],
+    "AgentPresenceSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "agentPresenceText": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AgentProgress": [
       "apps/desktop/src-tauri/src/core/agent/background_agent.rs",
@@ -4461,6 +4524,18 @@
     ],
     "AgentRow": [
       "apps/web/lib/services/custom-agent-service.ts"
+    ],
+    "AgentRunLabel": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "agentRunLabelFor": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentRunLabelSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "agentRunLabelText": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "AgentRunNotice": [
       "apps/web/lib/services/agent-notification-service.ts"
@@ -4653,6 +4728,36 @@
     ],
     "agentTaskStatesReadAs": [
       "packages/contracts/types/src/cross-device.ts"
+    ],
+    "AgentThreadCard": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadCardKind": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadCardKindSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadCardSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadResponse": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadResponseSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadSettings": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadSettingsSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadSettingsUpdate": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
+    ],
+    "AgentThreadSettingsUpdateSchema": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "agentToSubagentMarkdown": [
       "apps/web/lib/agents/agent-markdown.ts"
@@ -39254,6 +39359,9 @@
     ],
     "DEFAULT_AGENT_ICON": [
       "apps/web/lib/services/custom-agent-service.ts"
+    ],
+    "DEFAULT_AGENT_THREAD_SETTINGS": [
+      "packages/contracts/cloud-contracts/src/agent-presence.ts"
     ],
     "DEFAULT_AGENT_TIMEOUT_SECS": [
       "apps/desktop/src-tauri/src/core/agent/background_agent.rs",
@@ -103640,6 +103748,12 @@
     ],
     "person_at_terminal_with": [
       "apps/cli/src/interactive.rs"
+    ],
+    "PERSONAL_ASSISTANT_ENTRY": [
+      "packages/contracts/cloud-contracts/src/agent-catalog.ts"
+    ],
+    "PERSONAL_ASSISTANT_TEMPLATE_ID": [
+      "packages/contracts/cloud-contracts/src/agent-catalog.ts"
     ],
     "PERSONAL_GRANT_PLAN_SENTENCE": [
       "apps/web/features/billing/lib/subscription-owner-presentation.ts"
