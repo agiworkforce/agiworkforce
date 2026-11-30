@@ -17,7 +17,17 @@ import {
   TriangleAlert,
   X,
 } from '@agiworkforce/icons';
-import { Sheet, SheetContent, SheetTitle, Spinner, useConfirmAction } from '@agiworkforce/ui';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  Spinner,
+  useConfirmAction,
+} from '@agiworkforce/ui';
 import type {
   CloudCodeAvailability,
   CloudCodeRuntime,
@@ -55,7 +65,6 @@ import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { emitAppCommand, onAppCommand, openUpgrade } from '@shared/lib/app-commands';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
-import { useGreeting } from '@features/chat/components/GreetingBanner/useGreeting';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -120,6 +129,7 @@ import {
   LOCAL_PANEL_COPY,
   LOCAL_FALLBACK_AGENT_MODE,
   LOCAL_MODELS_HELP_ARTICLE,
+  isLocalFilesShortcut,
   localCloudModelsPlanLine,
   localDiscardArchivesConsequence,
   localDraftNeedsPlan,
@@ -177,7 +187,6 @@ const NOTICE_GLYPH_SIZE = 16;
 const DEFAULT_SESSION_TITLE_WORDS = 6;
 const GREETING_MARK_SIZE = 28;
 const CODE_RAIL_DRAWER_ID = 'code-rail-drawer';
-const GREETING_NAME_SLOT = '{name}';
 const UPGRADE_PLAN_SLOT = '{plan}';
 const UPGRADE_PATH = '/upgrade';
 const DOCUMENT_TITLE_SEPARATOR = ' · ';
@@ -355,6 +364,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [draftSideTool, setDraftSideTool] = useState<DraftSideTool | null>(null);
   const lastDraftSideTool = useRef<DraftSideTool>('launcher');
   const [draftSideExpanded, setDraftSideExpanded] = useState(false);
+  const [draftFilesFocusKey, setDraftFilesFocusKey] = useState(0);
   const terminals = useWorkspaceTerminalDocks();
   const toggleSessionRail = useCallback(() => {
     if (narrow) {
@@ -492,7 +502,6 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   );
   const routeLocalRef = useRef(localRoute);
   const githubNotice = searchParams.get('github');
-  const { firstName, nameResolved } = useGreeting();
   const selectedModelId = useModelStore((state) => state.selectedModelId);
   const planTier = normalizeBillingPlanTier(availability?.planTier);
   const agentModel = useMemo(
@@ -511,14 +520,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const desktopHost = useDesktopHost();
   const localModeHost = useLocalModeHost();
   const firstRun = useCodeFirstRun(!pane && !sessionId && desktopHost === null, api, capture);
+  const [setupOpen, setSetupOpen] = useState(false);
   useEffect(() => {
     routeLocalRef.current = localRoute;
   }, [localRoute]);
 
   useEffect(() => {
-    if (pane || firstRun.state === 'checking' || firstRun.state === 'show') return;
+    if (pane || setupOpen) return;
     return onAppCommand('toggle-sidebar', toggleSessionRail);
-  }, [firstRun.state, pane, toggleSessionRail]);
+  }, [pane, setupOpen, toggleSessionRail]);
 
   const leaveLocalEdits = useCallback(
     (proceed: () => void) => {
@@ -2082,15 +2092,38 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const draftFolder = localFolderChoice(local.groups, draft.localRootId);
   const folderChoices = localFolderChoices(local.groups);
   const desktopCode = desktopHost?.shell === 'electron';
-  const showDraftTools = desktopCode && !pane && !localSession && !selectedSession;
+  const codeDraft = !pane && !localSession && !selectedSession;
+  const desktopDraft = desktopCode && codeDraft;
+  const showDraftTools = desktopDraft;
   const draftTools = useCodeSideTools(showDraftTools);
-  const changeDraftSideTool = (tool: DraftSideTool | null) => {
+  const changeDraftSideTool = useCallback((tool: DraftSideTool | null) => {
     if (tool !== null) lastDraftSideTool.current = tool;
+    if (tool === 'files') setDraftFilesFocusKey((key) => key + 1);
     setDraftSideExpanded(false);
     setDraftSideTool(tool);
-  };
+  }, []);
   const needsLocalFolder = desktopCode && local.settled && folderChoices.length === 0;
   const isLocalDraft = draft.environment === 'local';
+  const draftFilesRootId = isLocalDraft ? (draftFolder?.rootId ?? null) : null;
+  useEffect(() => {
+    if (!showDraftTools || draftFilesRootId === null) return undefined;
+    const showFiles = () => changeDraftSideTool('files');
+    const unsubscribeFind = onAppCommand('find-in-files', showFiles);
+    const unsubscribeToggle = onAppCommand('toggle-files', () => {
+      changeDraftSideTool(draftSideTool === 'files' ? 'launcher' : 'files');
+    });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !isLocalFilesShortcut(event)) return;
+      event.preventDefault();
+      showFiles();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      unsubscribeFind();
+      unsubscribeToggle();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showDraftTools, draftFilesRootId, draftSideTool, changeDraftSideTool]);
   const localDraftBlocked = isLocalDraft ? (draftFolder?.unavailable ?? null) : null;
   const localDraftStartError =
     isLocalDraft && localStartError?.rootId === draft.localRootId ? localStartError.message : null;
@@ -2516,7 +2549,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const narrowHeaderSlot = sessionListInAppHeader ? (
     <div className={styles['appBarSlot']} data-testid="code-app-bar">
       {sessionListButton}
-      <span className={styles['appBarTitle']}>{CODE_COPY.surface}</span>
+      <span className={styles['appBarTitle']}>
+        {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
+      </span>
+      {codeDraft && <CodeUsageDashboard planTier={accountPlanTier} linkOnly collapsed />}
       {draftPanelButton}
     </div>
   ) : null;
@@ -2531,22 +2567,10 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     />
   ) : null;
 
-  if (firstRun.state === 'checking' || firstRun.state === 'show') {
-    return (
-      <CodePageFrame pane={pane} narrowHeaderSlot={null}>
-        {firstRun.state === 'show' ? (
-          <CodeFirstRunWizard onFinish={firstRun.finish} />
-        ) : (
-          <div className={styles['wizard']}>
-            <Spinner size="sm" aria-label={CODE_COPY.wizardChecking} />
-          </div>
-        )}
-      </CodePageFrame>
-    );
-  }
-
   const showSetupLinks =
-    !selectedSession &&
+    codeDraft &&
+    !desktopDraft &&
+    !planUpgradeRequired &&
     !pageLoading &&
     sessions.length === 0 &&
     statusFilter === 'open' &&
@@ -2656,14 +2680,19 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
             <>
               {(selectedSession ||
                 sessionListInCodeHeader ||
-                (showDraftTools && !sessionListInAppHeader)) && (
+                (codeDraft && !sessionListInAppHeader)) && (
                 <header
                   className={styles['header']}
                   data-window-edge={sessionListInCodeHeader ? 'left' : undefined}
                 >
                   {sessionListInCodeHeader && sessionHeaderControls}
                   {!selectedSession && (
-                    <h1 className={styles['headerTitle']}>{CODE_COPY.surface}</h1>
+                    <h1 className={styles['headerTitle']}>
+                      {codeDraft ? CODE_COPY.newSessionTitle : CODE_COPY.surface}
+                    </h1>
+                  )}
+                  {codeDraft && !sessionListInAppHeader && (
+                    <CodeUsageDashboard planTier={accountPlanTier} collapsed />
                   )}
                   {!sessionListInAppHeader && draftPanelButton}
                   {selectedSession && (
@@ -2840,77 +2869,84 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       </div>
                     </div>
                   ) : (
-                    <div className={styles['greetingArea']} data-testid="code-home">
-                      <div className={styles['center']}>
-                        <h1 className={styles['greeting']}>
-                          <AgiMark size={GREETING_MARK_SIZE} spinning={busy} />
-                          {/* The nameless variant waits for the account, so the name
-                          never pops in after the greeting has already rendered. */}
-                          {firstName
-                            ? CODE_COPY.greetingWithName.replace(GREETING_NAME_SLOT, firstName)
-                            : nameResolved
-                              ? CODE_COPY.greeting
-                              : null}
-                        </h1>
-                        {needsLocalFolder && (
-                          <div className={styles['setupLinks']}>
-                            <button
-                              type="button"
-                              className={styles['setupChip']}
-                              disabled={local.adding || busy}
-                              onClick={() => {
-                                const owner = captureView(true);
-                                void local.addFolder().then((root) => {
-                                  if (root && owner.isCurrent()) {
-                                    handleDraftChange({
-                                      environment: 'local',
-                                      localRootId: root.id,
-                                    });
-                                  }
-                                });
-                              }}
-                            >
-                              {local.adding
-                                ? LOCAL_CODE_COPY.addingFolder
-                                : LOCAL_CODE_COPY.chooseFolder}
-                            </button>
-                          </div>
-                        )}
-                        {showSetupLinks && !needsLocalFolder && (
-                          <nav className={styles['setupLinks']} aria-label={CODE_COPY.setupLabel}>
-                            <span className={styles['setupLabel']}>{CODE_COPY.setupLabel}</span>
-                            <div className={styles['setupChips']} data-testid="code-setup-chips">
-                              <Link href={CODE_ROUTES.cli} className={styles['setupChip']}>
-                                <TerminalSquare size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                                {CODE_COPY.setupTerminal}
-                              </Link>
-                              <Link
-                                href={CODE_ROUTES.editorExtension}
-                                className={styles['setupChip']}
-                              >
-                                <Code2 size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
-                                {CODE_COPY.setupEditor}
-                              </Link>
-                              <ContinueOnDesktop
-                                label={CODE_COPY.setupDesktop}
-                                fallbackHref={CODE_ROUTES.desktop}
-                                glyphSize={NOTICE_GLYPH_SIZE}
-                                className={styles['setupChip']}
-                              />
-                            </div>
-                          </nav>
-                        )}
-                        <CodeUsageDashboard
-                          planTier={accountPlanTier}
-                          linkOnly={phone}
-                          collapsed={desktopCode}
-                        />
-                      </div>
-                    </div>
+                    <div className={styles['draftCanvas']} data-testid="code-home" />
                   )}
 
                   <div className={styles['noticeArea']} data-testid="code-notices">
-                    <div className={styles['center']}>{notices}</div>
+                    <div className={styles['center']}>
+                      {notices}
+                      {codeDraft && firstRun.state === 'show' && (
+                        <div className={styles['draftWorkspaceAction']}>
+                          <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
+                            <DialogTrigger asChild>
+                              <button type="button" className={styles['setupChip']}>
+                                {CODE_COPY.wizardIntroTitle}
+                              </button>
+                            </DialogTrigger>
+                            <DialogContent
+                              aria-describedby={undefined}
+                              className={styles['codeSetupDialog']}
+                            >
+                              <DialogTitle className="sr-only">
+                                {CODE_COPY.wizardIntroTitle}
+                              </DialogTitle>
+                              <CodeFirstRunWizard
+                                onExit={() => setSetupOpen(false)}
+                                onFinish={() => {
+                                  setSetupOpen(false);
+                                  firstRun.finish();
+                                }}
+                              />
+                            </DialogContent>
+                          </Dialog>
+                        </div>
+                      )}
+                      {showSetupLinks && (
+                        <details className={styles['codeEntryLinks']}>
+                          <summary className={styles['setupLabel']}>{CODE_COPY.setupLabel}</summary>
+                          <nav className={styles['setupChips']} aria-label={CODE_COPY.setupLabel}>
+                            <Link href={CODE_ROUTES.cli} className={styles['setupChip']}>
+                              <TerminalSquare size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
+                              {CODE_COPY.setupTerminal}
+                            </Link>
+                            <Link
+                              href={CODE_ROUTES.editorExtension}
+                              className={styles['setupChip']}
+                            >
+                              <Code2 size={NOTICE_GLYPH_SIZE} aria-hidden="true" />
+                              {CODE_COPY.setupEditor}
+                            </Link>
+                            <ContinueOnDesktop
+                              label={CODE_COPY.setupDesktop}
+                              fallbackHref={CODE_ROUTES.desktop}
+                              glyphSize={NOTICE_GLYPH_SIZE}
+                              className={styles['setupChip']}
+                            />
+                          </nav>
+                        </details>
+                      )}
+                      {desktopDraft && needsLocalFolder && !planUpgradeRequired && (
+                        <div className={styles['draftWorkspaceAction']}>
+                          <button
+                            type="button"
+                            className={styles['setupChip']}
+                            disabled={local.adding || busy}
+                            onClick={() => {
+                              const owner = captureView(true);
+                              void local.addFolder().then((root) => {
+                                if (root && owner.isCurrent()) {
+                                  handleDraftChange({ environment: 'local', localRootId: root.id });
+                                }
+                              });
+                            }}
+                          >
+                            {local.adding
+                              ? LOCAL_CODE_COPY.addingFolder
+                              : LOCAL_CODE_COPY.chooseFolder}
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {planUpgradeRequired ? null : archived ? (
@@ -2987,7 +3023,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                       busy={busy || selectedTurnRunning}
                       showChips={!selectedSession}
                       showHint={
-                        !selectedSession && !isLocalDraft && sessions.length === 0 && !hintDismissed
+                        !codeDraft &&
+                        !selectedSession &&
+                        !isLocalDraft &&
+                        sessions.length === 0 &&
+                        !hintDismissed
                       }
                       onDismissHint={() => setHintDismissed(true)}
                       draft={draft}
@@ -3018,6 +3058,8 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                     tool={draftSideTool}
                     available={draftTools}
                     expanded={draftSideExpanded}
+                    filesRootId={draftFilesRootId}
+                    filesFocusKey={draftFilesFocusKey}
                     terminalUnavailableReason={draftTerminalReason}
                     onOpenTerminal={openDraftTerminal}
                     onExpandedChange={setDraftSideExpanded}

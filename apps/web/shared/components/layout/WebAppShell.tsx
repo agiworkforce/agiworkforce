@@ -516,7 +516,7 @@ export function WebAppShell({
     <AccountMenuItems
       email={accountUser?.email}
       onManageWorkspace={() => openShellSettings('team')}
-      onOpenSettings={() => openShellSettings('general')}
+      onOpenSettings={openShellSettings}
       onOpenHelp={() => router.push(helpHrefForPath(pathname))}
       onOpenFeedback={() => openAfterMobileNavClose(() => setFeedbackOpen(true))}
       onOpenKeyboardShortcuts={handleShowShortcuts}

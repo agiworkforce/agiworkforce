@@ -84,6 +84,42 @@ async function confirmIn(dialogAction: string): Promise<void> {
   await userEvent.click(within(dialog).getByRole('button', { name: dialogAction }));
 }
 
+describe('previewing a local file in a draft', () => {
+  it('uses syntax highlighting and line numbers without exposing editing controls', async () => {
+    const code = 'const answer = 42;\nexport { answer };';
+    readWorkspaceText.mockResolvedValueOnce(onDisk(code, OPENED));
+    renderEditor({ previewOnly: true });
+
+    const preview = await screen.findByRole('region', { name: PATH });
+    expect(preview).toHaveAttribute('tabindex', '0');
+    expect(preview.querySelector('pre[aria-hidden="true"]')?.textContent).toBe('1\n2');
+    await waitFor(() => {
+      expect(preview.querySelector('code .shiki-token')).toBeInTheDocument();
+    });
+    expect(preview.querySelector('code')?.textContent).toBe(code);
+    expect(screen.queryByRole('textbox', { name: PATH })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(writeWorkspaceText).not.toHaveBeenCalled();
+  });
+
+  it.each(['sample.unknown', 'sample.constructor'])(
+    'treats %s as text and bounds the preview line count',
+    async (path) => {
+      const source = Array.from({ length: 2_000 }, () => '<img src=x>').join('\n');
+      readWorkspaceText.mockResolvedValueOnce(onDisk(`${source}\nafter the preview`, OPENED));
+      renderEditor({ path, previewOnly: true });
+
+      const preview = await screen.findByRole('region', { name: path });
+      expect(preview.querySelector('img')).not.toBeInTheDocument();
+      expect(preview.querySelector('code')?.textContent).toBe(source);
+      expect(
+        preview.querySelector('pre[aria-hidden="true"]')?.textContent?.split('\n'),
+      ).toHaveLength(2_000);
+      expect(screen.getByText('Showing the beginning of this file.')).toBeVisible();
+    },
+  );
+});
+
 describe('saving a local file', () => {
   it('sends the version it read, then the version it wrote', async () => {
     readWorkspaceText.mockResolvedValueOnce(onDisk('one', OPENED));

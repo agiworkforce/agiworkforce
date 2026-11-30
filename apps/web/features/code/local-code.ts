@@ -173,6 +173,8 @@ export const LOCAL_CODE_COPY = {
     'Start it to keep running, such as a dev server, and stop it from the list above.',
   startedInBackground: 'Running in the background. Stop it from Running in this folder.',
   files: 'Files',
+  filePreviewReadOnly: 'Read-only',
+  filePreviewLimited: 'Showing the beginning of this file.',
   filesShortcut: 'Files (⌘P)',
   closeFiles: 'Close files',
   searchFiles: 'Search files by name',
