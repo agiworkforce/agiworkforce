@@ -22,7 +22,9 @@ const PERSONAL_BUCKETS_SQL = `select distinct floor(extract(epoch from m.created
    from public.web_conversations c
    join public.web_messages m on m.conversation_id = c.id
   where c.user_id = $1
+    and c.organization_id is not distinct from $4::uuid
     and c.deleted_at is null
+    and m.deleted_at is null
     and c.updated_at > now() - make_interval(mins => $3::int)
     and m.role = 'user'
     and m.created_at > now() - make_interval(mins => $3::int)`;
@@ -46,11 +48,17 @@ async function sessionsFor(
   dialect: PromptCacheLifetimeDialect,
   db: DatabaseAdapter,
   now: number,
+  extraParams: unknown[] = [],
 ): Promise<number> {
   const cached = readings.get(key);
   if (cached && cached.expiresAt > now) return cached.sessions;
   const { shortMinutes, longMinutes } = PROMPT_CACHE_LIFETIMES[dialect];
-  const rows = await db.query<BucketRow>(sql, [subject, shortMinutes * 60, longMinutes]);
+  const rows = await db.query<BucketRow>(sql, [
+    subject,
+    shortMinutes * 60,
+    longMinutes,
+    ...extraParams,
+  ]);
   const sessions = countCacheSessions(rows.map((row) => Number(row.bucket)));
   if (readings.size >= MAX_CACHED_READINGS) readings.clear();
   readings.set(key, { expiresAt: now + READING_REUSE_MS, sessions });
@@ -68,6 +76,8 @@ async function sessionsFor(
 export async function readPromptCacheReuse(
   input: {
     userId: string;
+    /** The workspace the turn runs in: reuse in another workspace does not warm this one's prefix. */
+    organizationId: string | null;
     model: string;
     dialect: PromptCacheLifetimeDialect;
     privacyClass: PromptCacheScope['privacyClass'];
@@ -79,12 +89,13 @@ export async function readPromptCacheReuse(
   try {
     const [personal, shared] = await Promise.all([
       sessionsFor(
-        `p:${input.dialect}:${input.userId}`,
+        `p:${input.dialect}:${input.userId}:${input.organizationId ?? 'personal'}`,
         PERSONAL_BUCKETS_SQL,
         input.userId,
         input.dialect,
         db,
         now,
+        [input.organizationId],
       ),
       sessionsFor(
         `s:${input.dialect}:${input.model}`,

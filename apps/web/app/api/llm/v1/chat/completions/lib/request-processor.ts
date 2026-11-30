@@ -7975,6 +7975,7 @@ async function processAdmittedRequest(
   if (llmRequest.usePromptCache && llmRequest.promptCacheScope && cacheDialect) {
     const recentSessions = await readPromptCacheReuse({
       userId,
+      organizationId: scopedForPolicy.organizationId,
       model: chatRequest.model,
       dialect: cacheDialect,
       privacyClass: llmRequest.promptCacheScope.privacyClass,
