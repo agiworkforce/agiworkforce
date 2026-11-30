@@ -80,6 +80,7 @@ describe('reading what a cloud computer step acts on', () => {
       [{ tag: 'input', type: 'password', editable: true }, 'credential'],
       [{ tag: 'input', autocomplete: 'one-time-code', editable: true }, 'credential'],
       [{ tag: 'input', autocomplete: 'cc-number', editable: true }, 'payment_details'],
+      [{ tag: 'input', type: 'file' }, 'send'],
       [{ tag: 'iframe', frameOrigin: 'https://pay.example' }, 'unreadable'],
       [{ tag: 'iframe', frameOrigin: 'https://www.google.com', captchaFrame: true }, 'captcha'],
       [
@@ -129,7 +130,7 @@ describe('reading what a cloud computer step acts on', () => {
     expect(classOf(type('example.com'), facts({ pageHasFocus: false }))).toBe('unreadable');
   });
 
-  it('classes Enter by what it submits, and Control-Enter in a composer as a send', () => {
+  it('classes Enter by what it submits, and Enter in a composer as a send', () => {
     const enter: DeviceStepRequest = { tool: 'device_key', key: 'enter', modifiers: [] };
     const sendKeys: DeviceStepRequest = {
       tool: 'device_key',
@@ -139,7 +140,7 @@ describe('reading what a cloud computer step acts on', () => {
     const field = element({ tag: 'input', type: 'email', editable: true, form: POST_FORM });
     const composer = element({ tag: 'div', editable: true });
     expect(classOf(enter, facts({ focused: field }))).toBe('submit');
-    expect(classOf(enter, facts({ focused: composer }))).toBe('interact');
+    expect(classOf(enter, facts({ focused: composer }))).toBe('send');
     expect(classOf(sendKeys, facts({ focused: composer }))).toBe('send');
     expect(
       classOf({ tool: 'device_key', key: 'tab', modifiers: [] }, facts({ focused: field })),

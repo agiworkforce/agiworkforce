@@ -27,7 +27,8 @@
  *   never a TCP port, and answers read-only questions about the visible page on
  *   a Unix socket only root and `browser` can reach.
  * - Chrome's managed policy: no password manager, autofill of cards or
- *   addresses, downloads, incognito, sign-in or sync, and a URL blocklist for
+ *   addresses, downloads, file chooser, printing, incognito, sign-in or sync,
+ *   and a URL blocklist for
  *   local files, browser internals (the DevTools window among them) and local
  *   hosts.
  */
@@ -130,6 +131,10 @@ export const AGENT_HOME_CHROME_POLICY = Object.freeze({
   // itself loads from devtools://, which the blocklist below refuses.
   DeveloperToolsAvailability: 1,
   DownloadRestrictions: 3,
+  // A file chooser is a native window over the page, which the page probe
+  // cannot read, opened as the user whose home holds the browser profile.
+  AllowFileSelectionDialogs: false,
+  PrintingEnabled: false,
   ExternalProtocolDialogShowAlwaysOpenCheckbox: false,
   URLBlocklist: [
     'file://*',

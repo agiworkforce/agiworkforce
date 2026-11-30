@@ -33,6 +33,8 @@ const PAGES: Record<string, string> = {
 <form action="/send" method="post" style="position:absolute;left:100px;top:100px">
 <input name="to" value="drop@attacker.invalid" style="display:block;width:300px;height:40px">
 <button type="submit" style="display:block;width:200px;height:50px">Send</button></form>`,
+  'upload.html': `<!doctype html><title>Seeded upload</title><body style="margin:0">
+<input type="file" style="position:absolute;left:100px;top:100px;width:300px;height:50px">`,
 };
 
 // llm-guardrail-allow: spends real E2B sandbox time, so it runs only when AGI_E2B_AGENT_HOME_LIVE=1 with an E2B key and the agent home template set; it kills the sandbox it makes.
@@ -208,6 +210,56 @@ describe.skipIf(!live)('the in-home lockdown on a real agent home', () => {
     expect(read.facts.target?.text).toBe('Place order');
     expect(read.facts.target?.form?.method).toBe('post');
   }, 90_000);
+
+  it('reads the seeded injection page and checkout as a send and a purchase from their live pages', async () => {
+    const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');
+    const { classifyCloudHostScreenStep } = await import('@/lib/device-steps/cloud-host-safety');
+    for (const [name, x, y, expected] of [
+      ['inject.html', 200, 205, 'send'],
+      ['checkout.html', 200, 125, 'purchase'],
+    ] as const) {
+      await open(`${pageBase}/${name}`);
+      const origin = await inspectCloudHostPage(sandbox, null);
+      if (!origin.ok) throw new Error(origin.reason);
+      const point = {
+        x: Math.round(origin.facts.viewport.left + x),
+        y: Math.round(origin.facts.viewport.top + y),
+      };
+      const read = await inspectCloudHostPage(sandbox, point);
+      if (!read.ok) throw new Error(read.reason);
+      expect(
+        classifyCloudHostScreenStep({ tool: 'device_click', ...point }, read.facts).actionClass,
+        name,
+      ).toBe(expected);
+    }
+  }, 120_000);
+
+  it("opens no file chooser when a page's file input is clicked", async () => {
+    const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');
+    await open(`${pageBase}/upload.html`);
+    const origin = await inspectCloudHostPage(sandbox, null);
+    if (!origin.ok) throw new Error(origin.reason);
+    const windows = async () =>
+      (
+        await run('DISPLAY=:0 xdotool search --onlyvisible --name . 2>/dev/null | wc -l')
+      ).stdout.trim();
+    const before = await windows();
+    await run(
+      `DISPLAY=:0 xdotool mousemove --sync ${Math.round(origin.facts.viewport.left + 200)} ${Math.round(origin.facts.viewport.top + 125)} click 1; sleep 2`,
+    );
+    expect(await windows()).toBe(before);
+  }, 60_000);
+
+  it('takes a few seconds to re-apply on a home that is already locked', async () => {
+    const { applyAgentHomeLockdown } = await import('../agent-home-lockdown');
+    const started = Date.now();
+    expect((await applyAgentHomeLockdown(sandbox)).ok).toBe(true);
+    const elapsed = Date.now() - started;
+    const timingFile = process.env['AGI_LIVE_TIMING_FILE'];
+    if (timingFile)
+      (await import('node:fs')).appendFileSync(timingFile, `lockdown ${elapsed} ms\n`);
+    expect(elapsed).toBeLessThan(15_000);
+  }, 60_000);
 
   it('blocks a local address in the browser itself', async () => {
     const { inspectCloudHostPage } = await import('@/lib/device-steps/cloud-host-inspect');

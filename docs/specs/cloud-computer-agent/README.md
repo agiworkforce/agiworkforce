@@ -212,7 +212,7 @@ Enforced, and described in `docs/security/security.md` section 1.1e:
   the server on every wake, which is refused when a check fails: egress deny for every user but
   root, the root-owned display locked to its cookie, a browser-only desktop with no panel or
   terminal, the system-path sweep, Chrome under a page probe with DevTools on a pipe, and
-  Chrome's managed policy (URL blocklist, no password manager, card autofill or downloads).
+  Chrome's managed policy (URL blocklist; no password manager, card autofill, downloads, file chooser or printing).
 - **Take-over class, rules and screen-step review** (`apps/web/lib/device-steps/cloud-host-safety.ts`,
   gate ranks 2 to 5): every click, drag, keystroke, typed text and navigation is read against
   the page in front and classed; passwords, codes, card fields, CAPTCHAs and a page holding a
@@ -235,7 +235,7 @@ cannot reach the metadata address or an RFC 1918 address, and a blocklisted addr
 (`tool-loop.cloud-host-safety.test.ts`, `agent-home-lockdown.e2b.live.test.ts`). Not yet seen in
 the running app.
 
-Not built in WP9c: a model review of screen steps (the spec's cheap-model review of ask-class
+Not enforced: text the agent types into a page and the addresses it opens still leave without an ask (the trifecta decision below). Each risky screen step wakes the home twice (gate and executor), and each wake re-applies the lockdown in about 3 s (measured on a locked home). Not built in WP9c: a model review of screen steps (the spec's cheap-model review of ask-class
 actions in unattended runs loosens the ask class, which is a founder decision); class binding
 on schedule and Slack approvals (they are refused at the re-check and asked again); the
 workspace's site rules for addresses typed into Chrome's own address bar; non-English labels.
