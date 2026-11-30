@@ -5,8 +5,10 @@ import { getMediaAssetById } from '@/lib/server/media-assets';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { StoredObjectTooLargeError } from '@/lib/server/object-storage';
 import {
+  CHAT_LARGE_FILE_POLICY,
   MAX_CHAT_ATTACHMENT_BYTES,
   MAX_CHAT_ATTACHMENT_MESSAGE_BYTES,
+  chatAttachmentSizeLabel,
   isChatImageMimeType,
   isSupportedChatAttachment,
   normalizeChatDocumentMimeType,
@@ -25,7 +27,13 @@ import {
 import { untrustedDocumentText } from '@/lib/server/untrusted-document-text';
 import { truncateExtractedText, wasExtractionTruncated } from '@/lib/server/extraction-truncation';
 import { withSpan } from '@/lib/observability/span';
-import type { TurnAttachment } from '@/lib/e2b/attachment-staging';
+import {
+  decodeTextFileBlock,
+  isTextLikeFileMediaType,
+  UnsupportedFileInputError,
+} from '@agiworkforce/types';
+import { stagedAttachmentPaths, type TurnAttachment } from '@/lib/e2b/attachment-staging';
+import { estimateAttachmentTokens } from './attachment-turn-budget';
 import type { ImageDetailValue } from './image-detail';
 import { markNativeDocument, type NativeDocument } from './media-input';
 import { ModelImageUnreadableError, prepareModelImage } from './model-image';
@@ -123,6 +131,86 @@ function textDocumentParts(filename: string, text: string): AttachmentReferenceP
       },
     },
   ];
+}
+
+export interface InlineTextBudget {
+  /** A text file estimated above this many tokens is not sent whole. */
+  maxTokens: number;
+  /** How much of the start of such a file is sent with it. */
+  headTokens: number;
+}
+
+const DEFAULT_INLINE_TEXT_BUDGET: InlineTextBudget = {
+  maxTokens: CHAT_LARGE_FILE_POLICY.turnBudget.inlineTextTokens,
+  headTokens: CHAT_LARGE_FILE_POLICY.turnBudget.inlineTextHeadTokens,
+};
+
+function lineCount(text: string): number {
+  if (text.length === 0) return 0;
+  let lines = 1;
+  for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n', index + 1)) {
+    lines += 1;
+  }
+  return text.endsWith('\n') ? lines - 1 : lines;
+}
+
+function headOfText(text: string, headTokens: number): string {
+  let cut = 0;
+  let index = text.indexOf('\n');
+  while (index !== -1 && estimateAttachmentTokens(text.slice(0, index + 1)) <= headTokens) {
+    cut = index + 1;
+    index = text.indexOf('\n', cut);
+  }
+  if (cut > 0) return text.slice(0, cut);
+  const chars = Array.from(text);
+  let end = chars.length;
+  while (end > 0 && estimateAttachmentTokens(chars.slice(0, end).join('')) > headTokens) {
+    end = Math.floor(end / 2);
+  }
+  return chars.slice(0, end).join('');
+}
+
+/**
+ * A text file too long to read in the prompt: a pasted log, an export. Sent
+ * whole it can cost more than the answer is worth (a 412 KB paste was 194k
+ * input tokens), and the model reads it less reliably than code would. The
+ * model gets its start and where the whole file sits in the code sandbox, so
+ * it counts, filters and charts it there. Null when the file fits.
+ */
+export function boundedTextFileParts(input: {
+  filename: string;
+  text: string;
+  byteSize: number;
+  sandboxPath: string;
+  budget?: InlineTextBudget;
+}): AttachmentReferencePart[] | null {
+  const budget = input.budget ?? DEFAULT_INLINE_TEXT_BUDGET;
+  if (estimateAttachmentTokens(input.text) <= budget.maxTokens) return null;
+  const head = headOfText(input.text, budget.headTokens);
+  const totalLines = lineCount(input.text);
+  const headLines = lineCount(head);
+  const note =
+    `[${input.filename} is ${totalLines.toLocaleString('en-US')} lines ` +
+    `(${chatAttachmentSizeLabel(input.byteSize)}), too long to read in full here, so only its first ` +
+    `${headLines.toLocaleString('en-US')} lines were sent above. The whole file is at ${input.sandboxPath} ` +
+    'in the code sandbox: when execute_code is offered, answer from code that reads that file ' +
+    '(count, filter, group or chart it) rather than from these lines, and say what the code ' +
+    'counted. Without execute_code, say that your answer is based on the start of the file.]';
+  return [...textDocumentParts(input.filename, head), { type: 'text', text: note }];
+}
+
+/** The file's characters, or null when its bytes are not text: such a file keeps the file part. */
+function decodedTextAttachment(filename: string, mimeType: string, base64: string): string | null {
+  if (!isTextLikeFileMediaType(mimeType)) return null;
+  try {
+    return decodeTextFileBlock({
+      filename,
+      source: { type: 'base64', mediaType: mimeType, data: base64 },
+    });
+  } catch (error) {
+    if (error instanceof UnsupportedFileInputError) return null;
+    throw error;
+  }
 }
 
 function isNotebookAttachment(filename: string, mimeType: string): boolean {
@@ -250,6 +338,9 @@ export type OversizeAttachmentResolver = (input: {
 
 export interface HydrateChatAttachmentsOptions {
   resolveOversizeAttachment?: OversizeAttachmentResolver;
+  inlineTextBudget?: InlineTextBudget;
+  /** A text file on the turn being sent was too long to send whole (`boundedTextFileParts`). */
+  onTextLeftToSandbox?: (filename: string) => void;
 }
 
 export const defaultOversizeAttachmentResolver: OversizeAttachmentResolver = async ({ turn }) =>
@@ -799,6 +890,26 @@ export async function hydrateChatAttachments(
       continue;
     }
 
+    const decoded = decodedTextAttachment(filename, asset.mimeType, rawBase64);
+    const bounded =
+      decoded !== null
+        ? boundedTextFileParts({
+            filename,
+            text: decoded,
+            byteSize: object.data.byteLength,
+            sandboxPath:
+              stagedAttachmentPaths([...turnAttachments, stagedEntry]).at(-1) ?? filename,
+            ...(options.inlineTextBudget ? { budget: options.inlineTextBudget } : {}),
+          })
+        : null;
+    if (bounded) {
+      // Staged on a history turn too: a follow-up question about the file
+      // reads it in the sandbox instead of resending the whole file.
+      turnAttachments.push(stagedEntry);
+      if (live) options.onTextLeftToSandbox?.(filename);
+      slot.resolved = [header, ...bounded];
+      continue;
+    }
     stageForSandbox();
     const mimeType = normalizeChatDocumentMimeType(asset.mimeType);
     slot.resolved = [

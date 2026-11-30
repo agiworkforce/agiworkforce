@@ -88,3 +88,56 @@ describe('a file-creation turn gets the code sandbox', () => {
     expect(request.code_execution).toBeUndefined();
   });
 });
+
+describe('a text file too long to send whole gets the code sandbox (E2E-65)', () => {
+  const QUESTION = 'Which route had the most late runs?';
+
+  function longFileTurn(
+    planTier: string,
+    overrides: Partial<ChatCompletionRequest> = {},
+    surface: 'web' | 'cli' = 'web',
+    prompt = QUESTION,
+  ) {
+    const request = {
+      model: 'catalog-model',
+      stream: true,
+      messages: [{ role: 'user', content: prompt }],
+      ...overrides,
+    } as ChatCompletionRequest;
+    applyImplicitManagedToolIntent(request, {
+      prompt,
+      taskType: 'general',
+      planTier,
+      surface,
+      textFileLeftToSandbox: true,
+    });
+    return request;
+  }
+
+  beforeEach(() => {
+    vi.stubEnv('AGI_E2B_EXECUTION', '1');
+    vi.stubEnv('E2B_API_KEY', 'e2b-test-key');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('turns code execution on for a paid plan whose sandbox can start', () => {
+    expect(longFileTurn('pro').code_execution).toBe(true);
+  });
+
+  it('leaves Free, the developer surfaces, an opt-out and a caller choice alone', () => {
+    expect(longFileTurn('free').code_execution).toBeUndefined();
+    expect(longFileTurn('pro', {}, 'cli').code_execution).toBeUndefined();
+    expect(
+      longFileTurn('pro', {}, 'web', `${QUESTION} Do not run code.`).code_execution,
+    ).toBeUndefined();
+    expect(longFileTurn('pro', { code_execution: false }).code_execution).toBe(false);
+  });
+
+  it('stays off when no sandbox can start', () => {
+    vi.stubEnv('AGI_E2B_EXECUTION', '0');
+    expect(longFileTurn('pro').code_execution).toBeUndefined();
+  });
+});
