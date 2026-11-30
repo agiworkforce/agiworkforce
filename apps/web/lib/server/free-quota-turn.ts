@@ -1522,6 +1522,7 @@ export async function serveFreeQuotaTurn(
     }
     const moderation = await moderateGeneratedMedia({
       userId: scoped.userId,
+      organizationId: scoped.organizationId,
       media: mediaKind,
       operation: 'free_quota_generation',
       bytes: generated.data,

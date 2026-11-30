@@ -6,7 +6,7 @@ import { logger } from '@/lib/logger';
 import { recordProviderCostEvent } from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { LLMCostCalculator, type TokenUsage } from '@/lib/services/llm-cost-calculator';
-import { sideCallProviderAllowed } from '@/lib/server/side-call-training-policy';
+import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
 import { matchDenylistedSha256, sha256Hex, sha256HexFromFile } from './hash-denylist';
 import { inspectImageBytes, type ImageStructureRejection } from './image-structure';
@@ -27,6 +27,8 @@ export type OutputModerationReason =
 
 interface GeneratedMediaModerationSubject {
   userId: string;
+  /** The workspace whose rules bind the classifier call; null is personal scope. */
+  organizationId?: string | null | undefined;
   media: GeneratedMediaKind;
   operation: string;
   mimeType?: string | undefined;
@@ -192,7 +194,16 @@ async function classifyGeneratedImage(
 
   const model = resolveOutputClassifierModel();
   if (!model) return null;
-  if (!(await sideCallProviderAllowed(null, input.userId, model.providerId))) return null;
+  // The generated image is the user's content, so the classifier is admitted on
+  // its exact route under the account's rules and the operator switches. A
+  // refusal skips the classifier as an outage does; the deterministic checks
+  // above have run.
+  const admission = await admitManagedCloudRoute({
+    kind: 'fixed_model',
+    account: { db: null, userId: input.userId, organizationId: input.organizationId ?? null },
+    need: { modelKey: model.catalogModelId, provider: model.providerId },
+  });
+  if (admission.status === 'refused') return null;
 
   const mediaType = input.mimeType ?? 'image/png';
   const messages: ProviderMessage[] = [

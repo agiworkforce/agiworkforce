@@ -743,9 +743,11 @@ export async function generateManagedImage(
   // The semantic half of the safety floor, after every cheap refusal and before
   // the reservation and any image provider call: a refused request is never
   // charged and never reaches an image model. It fails closed.
+  const screenScope = await input.scope();
   const screened = await screenImageRequest({
     userId,
-    db: (await input.scope()).db,
+    organizationId: screenScope.organizationId,
+    db: screenScope.db,
     prompt,
     negativePrompt: negative_prompt,
     context: input.moderationContext,

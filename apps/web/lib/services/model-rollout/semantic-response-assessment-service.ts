@@ -26,6 +26,7 @@ import {
   policyRestrictsAnything,
   type ModelAccessPolicy,
 } from '@/lib/services/model-policy-evaluator';
+import type { InferenceSwitchedOff } from '@/lib/feature-flags/inference-kill-switches';
 import { resolveServerProviderCredentials } from '@/lib/services/provider-adapter-service';
 
 type AssessmentMode = 'off' | 'shadow' | 'active';
@@ -73,6 +74,8 @@ export interface SemanticResponseAssessmentInput {
   noTrainingOnly: boolean;
   residencyRegion: string | null;
   workspaceModelPolicy: ModelAccessPolicy | null;
+  /** What an operator has switched off for this turn; the evaluator's transport and operator are judged against it. */
+  switchedOff?: InferenceSwitchedOff;
   enableResponseAssessment?: boolean;
   applyResponseAssessment?: boolean;
   message: string;
@@ -136,6 +139,13 @@ export function semanticResponseAssessmentSkipReason(
   if (input.isFreePlan) return 'free_plan';
   if (input.hasMedia) return 'media_turn';
   if (input.initialBudget?.source !== 'default') return 'deterministic_budget';
+  if (
+    input.switchedOff?.providers.some(
+      (provider) => provider === CONFIG.transportProvider || provider === CONFIG.upstreamProvider,
+    )
+  ) {
+    return 'switched_off';
+  }
   if (input.zeroDataRetentionOnly && !CONFIG.zeroDataRetentionVerified) {
     return 'zero_data_retention_unverified';
   }

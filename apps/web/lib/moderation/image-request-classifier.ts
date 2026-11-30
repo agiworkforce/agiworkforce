@@ -1,7 +1,6 @@
 import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { toProviderApiModelId } from '@agiworkforce/provider-protocol';
 import {
   COMPANY_SITE_NAME,
   getModelMetadataById,
@@ -12,14 +11,11 @@ import {
   type StreamChunk,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
-import { sideCallProviderAllowed } from '@/lib/server/side-call-training-policy';
+import { admitManagedCloudRoute } from '@/lib/server/managed-cloud-routing/admission';
 import { recordSettledProviderCost } from '@/lib/services/cogs-ledger-service';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
 import { LLMCostCalculator } from '@/lib/services/llm-cost-calculator';
-import {
-  buildServerProviderAdapter,
-  hasServerProviderKey,
-} from '@/lib/services/provider-adapter-service';
+import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
 import { parseClassifierVerdict } from './output-moderation';
 import { recordModerationEvent } from './reporting';
 
@@ -31,8 +27,9 @@ import { recordModerationEvent } from './reporting';
  * run, or it does not answer, the image is not made.
  */
 
-// Registry routing slots, in preference order; the deployment's routing owns
-// which model fills each, so this file names no model.
+// Registry routing slots a classifier on the image provider's own provider can
+// come from; the deployment's routing owns which model fills each, so this file
+// names no model. Which classifier runs is managed admission's answer.
 const CLASSIFIER_SLOTS: readonly RoutingSlot[] = ['general_fast', 'fast_anthropic', 'vision_fast'];
 
 const CLASSIFIER_TIMEOUT_MS = 10_000;
@@ -83,7 +80,9 @@ export function imageRequestRefusal(
 
 export interface ImageRequestScreenInput {
   userId: string;
-  /** Read for the side-call training policy; null resolves a claimed scope. */
+  /** The active workspace, whose model, operator, retention and region rules bind the check. */
+  organizationId: string | null;
+  /** Kept for callers; admission reads the account's rules through a claimed scope. */
   db: Pick<DatabaseAdapter, 'query'> | null;
   prompt: string;
   negativePrompt?: string | undefined;
@@ -99,7 +98,10 @@ export interface ImageRequestScreenInput {
   conversationId?: string | null | undefined;
   /** What is being made; a video is screened by the same rules. Defaults to image. */
   media?: ScreenedMedia | undefined;
-  /** A classifier on the image provider's own provider sends the prompt nowhere new. */
+  /**
+   * A classifier on the image provider's own provider sends the prompt nowhere
+   * new, so its slot is preferred; a preference among admitted routes, never a gate.
+   */
   preferProvider?: string | undefined;
   signal?: AbortSignal | undefined;
   adapterFor?: (providerId: string) => Pick<ProviderAdapter, 'stream'>;
@@ -116,49 +118,62 @@ export type ImageRequestScreen =
   | { allowed: false; reason: 'unavailable'; refusal: string };
 
 interface ClassifierCandidate {
+  /** The provider the adapter dispatches through. */
   providerId: string;
+  /** The registry transport the route's price sheet belongs to. */
+  routeProvider: string;
   catalogModelId: string;
   apiModelId: string;
 }
 
+function slotsOnProvider(provider: string): RoutingSlot[] {
+  return CLASSIFIER_SLOTS.filter((slot) => {
+    try {
+      return String(getModelMetadataById(getRoutingSlotModel(slot))?.provider) === provider;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * The classifier reads the user's prompt and images, so it is admitted like
+ * any other utility call on the user's content: the workspace's developer,
+ * operator and model rules, zero data retention, the training opt-out, the
+ * legal exclusion, a region pin and the operator switches all bind it. No
+ * admitted route means no check, and the image is refused.
+ */
 async function resolveClassifier(
   input: ImageRequestScreenInput,
   needsImageInput: boolean,
 ): Promise<ClassifierCandidate | null> {
-  const seen = new Set<string>();
-  const candidates: ClassifierCandidate[] = [];
-  for (const slot of CLASSIFIER_SLOTS) {
-    let modelId: string;
-    try {
-      modelId = getRoutingSlotModel(slot);
-    } catch {
-      continue;
-    }
-    if (seen.has(modelId)) continue;
-    seen.add(modelId);
-    const metadata = getModelMetadataById(modelId);
-    if (!metadata) continue;
-    if (needsImageInput && !metadata.inputModalities?.includes('image')) continue;
-    const providerId = String(metadata.provider);
-    if (!hasServerProviderKey(providerId)) continue;
-    candidates.push({
-      providerId,
-      catalogModelId: metadata.id,
-      apiModelId: toProviderApiModelId(metadata.id),
-    });
-  }
-  if (input.preferProvider) {
-    const preferred = input.preferProvider;
-    candidates.sort(
-      (a, b) => Number(b.providerId === preferred) - Number(a.providerId === preferred),
+  const preferSlots = input.preferProvider ? slotsOnProvider(input.preferProvider) : [];
+  const admission = await admitManagedCloudRoute({
+    kind: 'utility',
+    account: {
+      db: null,
+      userId: input.userId,
+      organizationId: input.organizationId,
+      conversationId: input.conversationId ?? null,
+    },
+    need: {
+      ...(needsImageInput ? { requiredCapabilities: ['imageInput'] as const } : {}),
+      ...(preferSlots.length > 0 ? { preferSlots } : {}),
+    },
+  });
+  if (admission.status === 'refused') {
+    logger.warn(
+      { userId: input.userId, reason: admission.reason, code: admission.code },
+      '[moderation] no image request classifier route is admitted',
     );
+    return null;
   }
-  for (const candidate of candidates) {
-    if (await sideCallProviderAllowed(input.db, input.userId, candidate.providerId)) {
-      return candidate;
-    }
-  }
-  return null;
+  return {
+    providerId: admission.dispatchProvider,
+    routeProvider: admission.route.provider,
+    catalogModelId: admission.route.modelKey,
+    apiModelId: admission.route.providerModelId,
+  };
 }
 
 function buildMessages(input: ImageRequestScreenInput): ProviderMessage[] {
@@ -196,7 +211,7 @@ async function recordClassifierCost(
   try {
     const dollars =
       usage.costUsd ??
-      LLMCostCalculator.calculateCostDollars(model.providerId, model.catalogModelId, {
+      LLMCostCalculator.calculateCostDollars(model.routeProvider, model.catalogModelId, {
         promptTokens: usage.inputTokens,
         completionTokens: usage.outputTokens,
         totalTokens: usage.inputTokens + usage.outputTokens,
@@ -205,7 +220,7 @@ async function recordClassifierCost(
     if (microusd === 0) return;
     await recordSettledProviderCost({
       userId: input.userId,
-      provider: model.providerId,
+      provider: model.routeProvider,
       model: model.catalogModelId,
       actualCostCents: ledgerCentsFromMicrousd(microusd),
       providerEstimatedCostMicrousd: microusd,
@@ -251,7 +266,7 @@ export async function screenImageRequest(
   if (!model) {
     logger.error(
       { userId: input.userId, slots: CLASSIFIER_SLOTS },
-      '[moderation] no image request classifier is configured or allowed; refusing the image',
+      '[moderation] no image request classifier is admitted; refusing the image',
     );
     return unavailable;
   }

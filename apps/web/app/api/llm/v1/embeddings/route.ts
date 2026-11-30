@@ -19,8 +19,8 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { requireCsrfToken } from '@/lib/csrf';
 import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
@@ -174,7 +174,7 @@ async function handleEmbeddings(request: NextRequest): Promise<Response> {
   const spendGateResponse = await buildSpendLimitGateResponse(userId);
   if (spendGateResponse) return spendGateResponse;
 
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider: String(model.provider), modelId: model.id },

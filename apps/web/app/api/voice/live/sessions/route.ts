@@ -23,8 +23,8 @@ import {
   buildManagedComputeGateResponse,
   buildOrganizationPolicyGateResponse,
   buildSpendLimitGateResponse,
-  buildModelPolicyGateResponse,
 } from '@/lib/managed-compute-gate';
+import { buildManagedRouteGateResponse } from '@/lib/server/managed-cloud-routing/route-gate';
 import { authenticatedRequestSurface } from '@/app/api/llm/v1/chat/completions/lib/request-surface';
 import { isAppError } from '@/lib/errors';
 import { connectorsAllowedForTurn } from '@/lib/connectors/connector-capability';
@@ -247,7 +247,7 @@ async function handleCreateLiveSession(request: NextRequest) {
   if (policyGateResponse) return policyGateResponse;
   const spendGateResponse = await buildSpendLimitGateResponse(userId);
   if (spendGateResponse) return spendGateResponse;
-  const modelPolicyResponse = await buildModelPolicyGateResponse(
+  const modelPolicyResponse = await buildManagedRouteGateResponse(
     userId,
     request,
     { provider, modelId: liveModel.id },
