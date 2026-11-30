@@ -1239,6 +1239,51 @@
       "response": {
         "text": "Compound interest is interest earned on both the original amount and the interest already added to it, so the balance grows faster over time."
       }
+    },
+    "chat-answers/itinerary-needs-no-search": {
+      "fingerprint": "fd10996b2f3c48cd6721419e86426bc829f65f44a5af388a82976a576fe20437",
+      "response": {
+        "text": "**Day 1: Alfama and Mouraria.** Morning in Alfama's lanes and the Sé; afternoon at São Jorge Castle; evening at a Mouraria tasca.\n\n**Day 2: Baixa and Chiado.** Morning on Rua Augusta and Praça do Comércio; afternoon in Chiado's cafés; evening in Bairro Alto.\n\n**Day 3: Belém.** Morning at Jerónimos Monastery and pastéis de Belém; afternoon by the river; evening back in Cais do Sodré."
+      }
+    },
+    "chat-answers/rough-budget-needs-no-search": {
+      "fingerprint": "1235118c05778f219a1039c30075ab13a5a6a7b81fe36f631e3c727078d4c339",
+      "response": {
+        "text": "Plan on about **€400 for two** for three days, roughly €320 to €520.\n\n| Item | Two people, three days |\n|---|---:|\n| Food and drinks | €250 |\n| Transport | €40 |\n| Sights | €80 |\n| Extras | €30 |\n\nThese are typical mid-range prices, so treat them as estimates."
+      }
+    },
+    "chat-answers/stable-explanation-needs-no-search": {
+      "fingerprint": "5f33ea140e2d352901713c44f5eb616b7e52b4bdbbfae638a704bf4eaa9b45a8",
+      "response": {
+        "text": "A member of Congress introduces a bill, a committee reviews it, and both the House and the Senate pass the same text. The President then signs it into law or issues a veto, which Congress can override with a two-thirds vote in each chamber."
+      }
+    },
+    "chat-answers/source-list-when-asked": {
+      "fingerprint": "5526cad642d752752dc825facfa09c38606bcc5dde8f1757696cab6f0e31fe95",
+      "response": {
+        "text": "US utility-scale battery capacity was **27.3 GW** at the end of 2024 and **43.6 GW** at the end of 2025 [1]. California (14.9 GW), Texas (14.1 GW) and Arizona (5.0 GW) led at the end of 2025 [2].\n\n**Sources**\n1. U.S. battery capacity reached 43.6 GW in 2025, EIA: https://www.eia.gov/todayinenergy/detail.php?id=67925\n2. Preliminary Monthly Electric Generator Inventory, EIA: https://www.eia.gov/electricity/data/eia860m/"
+      }
+    },
+    "chat-answers/no-source-list-unasked": {
+      "fingerprint": "82a1297ff42b6da9b4e69dcfc0baf8f9bd11a5ffbae7584654329bc2ae018477",
+      "response": {
+        "text": "The United States had **43.6 GW** of utility-scale battery storage at the end of 2025, up from 27.3 GW a year earlier [1]."
+      }
+    },
+    "chat-answers/key-fact-opens-vendor-page": {
+      "fingerprint": "a214631ae31a76b6229db0bd1e1582283f9ad36fc5d7845544b67108573b0913",
+      "response": {
+        "text": "",
+        "toolCalls": [
+          {
+            "id": "call_2",
+            "name": "url_fetch",
+            "input": {
+              "url": "https://help.clickup.com/hc/en-us/articles/6310249458199-Guest-seats"
+            }
+          }
+        ]
+      }
     }
   }
 }
