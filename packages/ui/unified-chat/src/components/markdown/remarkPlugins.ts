@@ -65,6 +65,37 @@ function remarkLiteralHtml() {
   };
 }
 
+// A user's own text is shown as typed: Markdown strips the leading spaces of every paragraph line
+// after the first, which flattened pasted code. The plugin puts each line's indentation back from
+// the source and turns the line breaks into newlines, so the bubble can print the paragraph with
+// `white-space: pre-wrap`. It leaves a paragraph alone unless every source line has one break.
+function remarkKeepLineIndentation() {
+  return (tree: MarkdownAstNode, file: { value: unknown }) => {
+    if (typeof file.value !== 'string') return;
+    const source = file.value;
+    for (const node of tree.children ?? []) {
+      const children = node.children;
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      if (node.type !== 'paragraph' || !children || start === undefined || end === undefined) {
+        continue;
+      }
+      const lines = source.slice(start, end).split(/\r\n|\r|\n/);
+      if (children.filter((child) => child.type === 'break').length !== lines.length - 1) continue;
+      let line = 0;
+      // The newline and the indent are separate nodes: the text handler trims the spaces that
+      // follow a newline inside one node.
+      node.children = children.flatMap((child): MarkdownAstNode[] => {
+        if (child.type !== 'break') return [child];
+        line += 1;
+        const indent = /^[ \t]*/.exec(lines[line] ?? '')?.[0] ?? '';
+        const newline: MarkdownAstNode = { type: 'text', value: '\n' };
+        return indent ? [newline, { type: 'text', value: indent }] : [newline];
+      });
+    }
+  };
+}
+
 // Kept apart from MarkdownContent so splitMarkdownBlocks can share the exact
 // plugin list without pulling the renderer - and with it every syntax grammar,
 // KaTeX and the icon set - into a module that only needs to parse.
@@ -79,4 +110,5 @@ export const REMARK_PLUGINS = [
 export const LITERAL_HTML_REMARK_PLUGINS = [
   ...REMARK_PLUGINS,
   remarkLiteralHtml,
+  remarkKeepLineIndentation,
 ] satisfies Options['remarkPlugins'];
