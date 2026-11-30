@@ -357,6 +357,11 @@ export interface CostSummary {
   readonly meanUsd: number | null;
   readonly inputTokens: number;
   readonly outputTokens: number;
+  /** Reasoning tokens the provider reported, already inside or beside `outputTokens` per its billing class. */
+  readonly reasoningTokens?: number;
+  /** Input tokens the provider served from its prompt cache, already inside `inputTokens`. */
+  readonly cacheReadTokens?: number;
+  readonly cacheWriteTokens?: number;
 }
 
 export interface LatencySummary {
@@ -412,6 +417,8 @@ export interface SuiteReport {
   readonly cost: CostSummary;
   readonly latency: LatencySummary;
   readonly retries: RetrySummary;
+  /** Cases the provider still failed after every retry; each is graded as failed. */
+  readonly providerErrors?: number;
   readonly slices: SuiteSlices;
   readonly skipped: readonly SkippedCase[];
   readonly cases: readonly CaseResult[];

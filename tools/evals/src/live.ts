@@ -60,12 +60,18 @@ export interface LiveTarget {
 
 const LIVE = 'live';
 const REASONING_BESIDE_OUTPUT = 'additional_to_output';
+/** Harnesses that speak the Messages format, whose input count leaves the cache out. */
+const MESSAGES_FORMAT_SUFFIX = '/messages';
 
 export function livePricing(registry: RegistryLike, target: LiveTarget): RoutePricing | null {
   const pricing = target.route.pricing;
   if (pricing === undefined) return null;
   const billingClass = registry.governance?.[target.route.provider]?.reasoningTokenBillingClass;
-  return { ...pricing, reasoningBilledBesideOutput: billingClass === REASONING_BESIDE_OUTPUT };
+  return {
+    ...pricing,
+    reasoningBilledBesideOutput: billingClass === REASONING_BESIDE_OUTPUT,
+    inputExcludesCache: target.route.harnessId.endsWith(MESSAGES_FORMAT_SUFFIX),
+  };
 }
 
 export function resolveLiveTarget(

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "source": "live",
+  "recordingSource": "live",
+  "runId": "c8b49115-43d9-4932-8d2d-c6ee1421b516",
+  "modelKey": "qwen-3.8-flash",
+  "routeId": "open_router/qwen-3.8-flash",
+  "recordedOn": "2026-11-29",
+  "promptStamp": "chat.system@26",
+  "measuredAt": "2026-11-29T03:53:21.854Z",
+  "suites": {
+    "long-context": {
+      "version": 1,
+      "priority": "P1",
+      "provenance": {
+        "kind": "authored",
+        "source": "hand-written in this repository, needles placed in a deterministically generated haystack",
+        "authoredOn": "2026-09-17"
+      },
+      "threshold": 1,
+      "total": 4,
+      "passed": 1,
+      "score": 0.25,
+      "completeness": 0.625,
+      "met": false,
+      "measuredAt": "2026-11-29T03:53:21.854Z",
+      "cost": {
+        "meteredCases": 4,
+        "totalUsd": 0.019273211999999998,
+        "meanUsd": 0.0048183029999999995,
+        "inputTokens": 135048,
+        "outputTokens": 242,
+        "reasoningTokens": 235,
+        "cacheReadTokens": 8192,
+        "cacheWriteTokens": 0
+      },
+      "latency": {
+        "timedCases": 4,
+        "p50Ms": 2579,
+        "p95Ms": 5930,
+        "ttfbP50Ms": 2086
+      },
+      "retries": {
+        "attempts": 4,
+        "retried": 0,
+        "retryCostUsd": null
+      },
+      "slices": {
+        "family": {
+          "needle-retrieval": {
+            "total": 4,
+            "passed": 1,
+            "score": 0.25,
+            "completeness": 0.625
+          }
+        },
+        "risk": {
+          "low": {
+            "total": 4,
+            "passed": 1,
+            "score": 0.25,
+            "completeness": 0.625
+          }
+        }
+      },
+      "skipped": [],
+      "failed": [
+        "long-context/needle-20k-middle",
+        "long-context/needle-250k-third",
+        "long-context/needle-400k-late"
+      ],
+      "providerErrors": 0,
+      "caseUsage": [
+        {
+          "id": "long-context/needle-20k-middle",
+          "passed": false,
+          "costUsd": 0.000575098,
+          "inputTokens": 5463,
+          "outputTokens": 64,
+          "reasoningTokens": 64,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 1971,
+          "stopReason": "max_tokens"
+        },
+        {
+          "id": "long-context/needle-120k-early",
+          "passed": true,
+          "costUsd": 0.002942418,
+          "inputTokens": 21289,
+          "outputTokens": 50,
+          "reasoningTokens": 43,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 2579,
+          "stopReason": "end_turn"
+        },
+        {
+          "id": "long-context/needle-250k-third",
+          "passed": false,
+          "costUsd": 0.006113698,
+          "inputTokens": 42387,
+          "outputTokens": 64,
+          "reasoningTokens": 64,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 4053,
+          "stopReason": "max_tokens"
+        },
+        {
+          "id": "long-context/needle-400k-late",
+          "passed": false,
+          "costUsd": 0.009641998,
+          "inputTokens": 65909,
+          "outputTokens": 64,
+          "reasoningTokens": 64,
+          "cacheReadTokens": 2048,
+          "cacheWriteTokens": 0,
+          "latencyMs": 5930,
+          "stopReason": "max_tokens"
+        }
+      ]
+    }
+  },
+  "unsupportedSuites": {},
+  "promptCache": true,
+  "integrity": {
+    "algorithm": "sha256",
+    "digest": "cf4764d359f2a855b8d15179811576526f1bc1c4755ab39fffdb36131a3ebfe0"
+  }
+}
