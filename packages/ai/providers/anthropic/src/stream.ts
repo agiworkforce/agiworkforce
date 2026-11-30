@@ -43,6 +43,14 @@ function codeExecutionRequestCount(serverToolUse: object | null | undefined): nu
   return typeof counted === 'number' && Number.isFinite(counted) && counted > 0 ? counted : 0;
 }
 
+function laterCount(
+  started: number | undefined,
+  cumulative: number | null | undefined,
+): number | undefined {
+  if (typeof cumulative !== 'number' || !Number.isFinite(cumulative)) return started;
+  return started === undefined ? cumulative : Math.max(started, cumulative);
+}
+
 const KNOWN_BLOCK_START_TYPES: ReadonlySet<string> = new Set([
   'tool_use',
   'text',
@@ -165,6 +173,14 @@ export async function* translateAnthropicStream(
         const usage = event.usage;
         const outputTokens = usage?.output_tokens;
         speed = servedSpeed(usage) ?? speed;
+        // message_delta carries the request's cumulative usage. A server tool
+        // (web search, web fetch) samples again after its results, so input
+        // and cache counts here exceed message_start's, and the extra writes
+        // are the five-minute entries Anthropic inserts after tool results
+        // unasked: the hour-long share stays what message_start reported.
+        inputTokens = laterCount(inputTokens, usage?.input_tokens);
+        cacheReadTokens = laterCount(cacheReadTokens, usage?.cache_read_input_tokens);
+        cacheWriteTokens = laterCount(cacheWriteTokens, usage?.cache_creation_input_tokens);
         const serverToolUse = usage?.server_tool_use;
         const webSearchRequests = Math.min(
           serverToolUse?.web_search_requests ?? 0,
