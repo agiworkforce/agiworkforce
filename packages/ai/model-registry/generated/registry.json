@@ -15498,25 +15498,26 @@
       "isDefault": false,
       "cacheClass": "provider_implicit_prompt_cache",
       "commercialStatus": "authorized_marketplace",
-      "dataRetention": "conditional",
+      "dataRetention": "provider_default",
       "pricing": {
         "currency": "USD",
         "unit": "per_million_tokens",
-        "inputPerMillion": 2.55,
-        "outputPerMillion": 12.95,
-        "cacheReadPerMillion": 0.255,
+        "inputPerMillion": 3,
+        "outputPerMillion": 15,
+        "cacheReadPerMillion": 0.3,
         "cacheWritePerMillion": 0
       },
       "upstreamPin": {
-        "endpoints": ["wafer/us", "digitalocean"],
+        "endpoints": ["baseten/fp8"],
         "operatorJurisdiction": "US",
         "source": "https://openrouter.ai/api/v1/models/moonshotai/kimi-k3/endpoints",
-        "verifiedOn": "2026-11-29"
+        "verifiedOn": "2026-11-30"
       },
+      "quantization": "fp8",
       "developer": "moonshot",
-      "operator": null,
+      "operator": "baseten",
       "gateway": "open_router",
-      "downstream": { "mode": "pinned", "operators": ["wafer", "digitalocean"] },
+      "downstream": { "mode": "pinned", "operators": ["baseten"] },
       "processingLocations": null,
       "storageLocations": null,
       "qualification": { "status": "qualified", "reasons": [], "reviewedOn": null, "source": null }

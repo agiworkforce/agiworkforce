@@ -87,3 +87,11 @@ test('the operator Model Studio routes are held pending counsel rather than gues
     if (route.provider === 'qwen') assert.equal(route.qualification.status, 'disabled', routeId);
   }
 });
+
+test('managed Kimi K3 through OpenRouter is pinned to an fp8 endpoint only', () => {
+  const route = registry.routes['open_router/kimi-k3'];
+  assert.deepEqual(route.upstreamPin.endpoints, ['baseten/fp8']);
+  assert.equal(route.quantization, 'fp8');
+  assert.equal(route.qualification.status, 'qualified');
+  assert.equal(route.dataRetention, 'provider_default');
+});
