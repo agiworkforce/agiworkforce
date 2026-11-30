@@ -479,7 +479,7 @@ same key. Rejected: a single `thread_conversation_id` on `user_agents`, which br
 agents.
 
 A `BEFORE DELETE` trigger on `user_agents` (migration 0454, a `security definer` function with a
-fixed search path) cleans up after the agent for every person, before the row goes. It tombstones
+fixed search path) cleans up after the agent for every person, before the row goes. It asks every run of the agent that has not ended to stop (`deleteAgent` has already stopped them through the Stop paths, ending those parked on a person, and refuses to delete if one could not be stopped), so no run outlives its agent with no level to hold it to. It tombstones
 every person's memory for the agent, with the same assignments as `DELETED_MEMORY_ASSIGNMENTS` (a
 test fails if they differ); deletes the agent's schedules as `deleteSchedule` does (shares revoked,
 then the row, its runs and triggers cascading); and moves every person's thread conversation to

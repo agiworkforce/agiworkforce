@@ -138,7 +138,7 @@ Files:
   catalog entry); `getOrCreateAgentThread(agentId, userId)` creating the conversation with
   `agent_id` and the thread row; `COLUMN_FOR` gains `approvalPolicy: 'approval_policy'` (the web
   typecheck fails on the missing key until it does) and `agentConfigOf` reads the column; thread
-  settings read and write; `deleteAgent` deletes the row in a transaction, and 0454's trigger
+  settings read and write; `deleteAgent` first stops every person's active runs (`stopActiveAgentRuns`), then deletes the row in a transaction, and 0454's trigger
   tombstones the agent's memories, deletes its schedules and moves every thread to Recently
   deleted, for every person, first. `getOrCreateAgentThread` is the lookup; GET on the thread route
   reads (404 until opened) and POST opens.
