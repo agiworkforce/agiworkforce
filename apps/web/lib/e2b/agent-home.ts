@@ -30,6 +30,7 @@ import { e2bExecutionEnabled } from './gate';
 import { AGENT_HOME_TEMPLATE_ENV, agentHomeComputeShape } from './templates';
 import {
   AGENT_HOME_METADATA_KEY,
+  deleteAgentHomeMappingsForAgent,
   deleteE2BSession,
   getE2BSession,
   managedCloudAgentHomeScope,
@@ -656,8 +657,13 @@ export async function destroyAgentHomesForAgent(
   nowMs: () => number = Date.now,
 ): Promise<boolean> {
   const Sandbox = await importDesktopSandbox();
-  if (!Sandbox) return false;
-  return destroyListedHomes(Sandbox, { [AGENT_HOME_METADATA_KEY]: agentId }, nowMs);
+  const destroyed = Sandbox
+    ? await destroyListedHomes(Sandbox, { [AGENT_HOME_METADATA_KEY]: agentId }, nowMs)
+    : false;
+  // Whatever could not be listed or killed loses its mapping here, so the
+  // reclaim sweep kills it as an orphan.
+  const forgotten = await deleteAgentHomeMappingsForAgent(agentId);
+  return destroyed && forgotten.failed === 0;
 }
 
 /** Every home a person has, for account erasure. Other sandboxes are left to the reclaim sweep. */
