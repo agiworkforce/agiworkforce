@@ -2981,6 +2981,25 @@
           "name": "types a credential from the private form into the focused field, where the agent cannot read it"
         }
       ]
+    },
+    {
+      "id": "cloud-computer-page-reading-replaces-trifecta",
+      "section": "1.1 Managed Cloud, default tool authority",
+      "kind": "prose",
+      "sentence": "For screen steps the page reading asks before submissions, sends, payments and account changes instead; it does not stop text typed into a page, or an address the agent opens, from carrying data out (section 1.1e).",
+      "implementation": ["apps/web/lib/device-steps/cloud-host-safety.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.cloud-host-safety.test.ts",
+          "name": "asks before the Send click a seeded injection page asked for, and does not click"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/e2b/__tests__/agent-home-lockdown.e2b.live.test.ts",
+          "name": "reads the seeded injection page and checkout as a send and a purchase from their live pages"
+        }
+      ]
     }
   ],
   "unproven": [

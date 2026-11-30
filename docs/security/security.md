@@ -77,8 +77,10 @@ first read against the page in front by the cloud computer's safety plane
 (section 1.1e), and its reading decides between ranks 2 to 5; one that reaches
 the gate unread asks. Screenshots, waits, scrolling and file reads run. The
 trifecta does not escalate cloud-computer steps: a screenshot is both untrusted
-and private, so it would escalate every click after the first capture. The
-safety plane's reading of the page takes its place for screen steps.
+and private, so it would escalate every click after the first capture. For
+screen steps the page reading asks before submissions, sends, payments and
+account changes instead; it does not stop text typed into a page, or an address
+the agent opens, from carrying data out (section 1.1e).
 
 `approvalMode` comes from `classifyToolLoopInputs` in `tool-loop-routing.ts`. It
 is `manual` when the turn offers an MCP or connector tool, and also whenever any
@@ -376,7 +378,7 @@ moved aside; before this, `/usr/local/bin` sat writable ahead of `/usr/bin` on r
 Chrome runs as `browser` under a page probe that holds the DevTools protocol on a pipe and
 never on a TCP port. Its managed policy blocks `file://`, browser-internal pages (the DevTools
 window among them), `localhost` and the metadata address, and turns off the password manager,
-card and address autofill and downloads.
+card and address autofill, downloads, the file chooser and printing.
 
 **Screen steps.** A click, drag, keystroke, typed text or navigation is read by the page probe
 and classed (`lib/device-steps/cloud-host-safety.ts`); the class, the person's rules and the
@@ -404,10 +406,16 @@ sign-in name field on the origin the person was shown. The value travels in the 
 to a root-only file in the home, is typed by root and deleted, and is never put in a command
 line, a log, the database or the conversation.
 
-**Limits.** The page writes the DOM the probe reads, so the classes hold for honest pages and
-are a hurdle for hostile ones: a form submission asks whatever its label says, password, card
-and CAPTCHA fields are recognised by type and attributes, and labels are matched in English.
-Typing into Chrome's own address bar meets Chrome's policy but not the workspace's site rules.
+**Limits.** Text the agent types into a page's field and the address it opens leave the
+computer with no ask, so a page that persuades the agent can still carry data out through
+them; whether screen steps escalate on untrusted content is the founder's open decision. The
+page writes the DOM the probe reads, so the classes hold for honest pages and are a hurdle for
+hostile ones: a form submission asks whatever its label says, password, card and CAPTCHA
+fields are recognised by type and attributes, and labels are matched in English. The probe
+reads the page, not native windows over it; Chrome's file chooser and printing are turned off
+so that no such window opens from a page. A port in the home is reachable by the agent and the
+browser, as by anyone, through the sandbox's public address; no unauthenticated service
+listens there today. Typing into Chrome's own address bar meets Chrome's policy but not the workspace's site rules.
 Approvals answered through a schedule or Slack carry no page class, so the step they approve
 is refused at the re-check and asked again. A model review of screen steps is not built.
 

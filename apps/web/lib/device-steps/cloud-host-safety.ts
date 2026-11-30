@@ -145,6 +145,8 @@ function formSubmissionClass(
 /** What activating a control (a click, or Enter or Space on it) does. */
 function activationClass(element: ElementFacts): CloudComputerActionClass {
   if (element.captchaFrame) return 'captcha';
+  // Choosing a file to give a page is an upload, whatever the control says.
+  if (element.tag === 'input' && element.type === 'file') return 'send';
   if (element.frameOrigin !== null || element.tag === 'iframe') return 'unreadable';
   if (isCredentialField(element)) return 'credential';
   if (isPaymentField(element)) return 'payment_details';
@@ -169,19 +171,20 @@ function stricter(
 }
 
 /** Enter on the focused element: a newline in a text area, a submission in a form field. */
-function enterClass(focused: ElementFacts, modifiers: readonly string[]): CloudComputerActionClass {
+function enterClass(focused: ElementFacts): CloudComputerActionClass {
   if (
     focused.tag === 'textarea' ||
     (focused.editable && focused.form === null && focused.tag !== 'input')
   ) {
-    // Control or Command with Enter sends in most mail and chat composers.
-    return modifiers.some((modifier) => modifier === 'control' || modifier === 'command')
-      ? 'send'
-      : 'interact';
+    // Enter sends in chat composers, and Control or Command with Enter in mail
+    // composers; a new line in a text box looks the same, so it asks.
+    return 'send';
   }
   if (focused.form && (focused.editable || isSubmitControl(focused))) {
     return formSubmissionClass(focused.form, focused.editable ? '' : focused.text);
   }
+  // A field outside any form submits through the page's own script, if at all.
+  if (focused.editable) return 'submit';
   return activationClass(focused);
 }
 
@@ -226,7 +229,7 @@ export function classifyCloudHostScreenStep(
           cls = stricter(cls, 'payment_details', rules);
         }
         // xdotool presses Return for a newline, which submits a form field.
-        if (/[\r\n]/.test(text)) cls = stricter(cls, enterClass(focused, []), rules);
+        if (/[\r\n]/.test(text)) cls = stricter(cls, enterClass(focused), rules);
       }
       return { actionClass: cls };
     }
@@ -242,7 +245,7 @@ export function classifyCloudHostScreenStep(
       }
       if (isCredentialField(focused)) return { actionClass: 'credential' };
       if (isPaymentField(focused)) return { actionClass: 'payment_details' };
-      if (key === 'enter') return { actionClass: enterClass(focused, step.modifiers ?? []) };
+      if (key === 'enter') return { actionClass: enterClass(focused) };
       if (key === 'space' && !focused.editable) return { actionClass: activationClass(focused) };
       return { actionClass: 'interact' };
     }
