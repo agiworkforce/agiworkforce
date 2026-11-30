@@ -7,6 +7,30 @@ export const LIVE_VOICE_TOOL_DECISIONS = ['approved', 'rejected'] as const;
 export const LIVE_VOICE_TOOL_ARGUMENTS_MAX_CHARS = 65_536;
 export const LIVE_VOICE_TOOL_INPUT_PREVIEW_MAX_CHARS = 4_000;
 
+/** What a client reports when it ends a live voice session. */
+export const LiveVoiceCloseRequestSchema = z.object({
+  seconds: z
+    .number()
+    .min(0)
+    .max(24 * 60 * 60),
+  reason: z.string().max(64).optional(),
+  lastTurnId: z.string().min(1).max(128).optional(),
+  /**
+   * What the delegated backend responses model spent during the session, which
+   * the provider bills separately from the per-minute session rate. Optional,
+   * because a session that never delegated has none, and a client that does not
+   * send it still settles the session itself correctly.
+   */
+  backend: z
+    .object({
+      inputTokens: z.number().int().min(0).optional(),
+      outputTokens: z.number().int().min(0).optional(),
+      cachedTokens: z.number().int().min(0).optional(),
+      webSearchCalls: z.number().int().min(0).optional(),
+    })
+    .optional(),
+});
+
 export const LiveVoiceToolCallRequestSchema = z.object({
   callId: z.string().min(1).max(128),
   name: z.string().min(1).max(128),
