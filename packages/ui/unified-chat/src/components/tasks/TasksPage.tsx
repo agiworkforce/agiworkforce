@@ -23,7 +23,7 @@ import { cn } from '../../lib/utils';
 import { toUserMessageWithStatus } from '../../lib/network-error';
 import { getManagedModelPresentationLabel } from '../../lib/modelInfo';
 import { TaskDetailPanel } from './TaskDetailPanel';
-import { TasksBoard } from './TasksBoard';
+import { TasksBoard, type TasksBoardAgent } from './TasksBoard';
 import {
   TASK_TONE_BADGE_CLASS,
   type AgentTaskState,
@@ -210,9 +210,19 @@ export interface TasksTransport {
 export interface TasksPageProps {
   transport: TasksTransport;
   initialRunId?: string | null;
+  /** The person's agents, for the board's agent filter. No filter shows without them. */
+  agents?: readonly TasksBoardAgent[];
+  /** The agent the board opens filtered to, as from an agent's Activity. */
+  initialAgentId?: string | null;
 }
 
-export function TasksPage({ transport, initialRunId = null }: TasksPageProps) {
+export function TasksPage({
+  transport,
+  initialRunId = null,
+  agents,
+  initialAgentId = null,
+}: TasksPageProps) {
+  const [agentFilter, setAgentFilter] = useState<string | null>(initialAgentId);
   const [filter, setFilter] = useState<TaskFilter>('active');
   const [layout, setLayout] = useState<TaskLayout>('list');
   const [runs, setRuns] = useState<CloudAgentRun[]>([]);
@@ -616,6 +626,9 @@ export function TasksPage({ transport, initialRunId = null }: TasksPageProps) {
           <div className="flex min-w-0 flex-col gap-3">
             <TasksBoard
               runs={runs}
+              agents={agents}
+              agentFilter={agentFilter}
+              onAgentFilterChange={setAgentFilter}
               showEmptyStages={filter !== 'archived'}
               selectedRunId={selectedRunId}
               runTitle={runTitle}
