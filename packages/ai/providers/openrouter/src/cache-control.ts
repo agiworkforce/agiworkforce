@@ -5,7 +5,11 @@ import {
   type ChatRequest,
   type TextBlock,
 } from '@agiworkforce/types';
-import { isTurnContextText, splitSystemPromptCacheBoundary } from '@agiworkforce/provider-protocol';
+import {
+  isTurnContextText,
+  splitSystemPromptCacheBoundary,
+  splitTrailingTurnContext,
+} from '@agiworkforce/provider-protocol';
 import type {
   OpenAIChatCompletionCreateParams,
   OpenAIChatMessageParam,
@@ -67,8 +71,19 @@ function markPersonTurn(params: OpenAIChatCompletionCreateParams): void {
         : [...(message.content ?? [])];
     for (let partIndex = parts.length - 1; partIndex >= 0; partIndex -= 1) {
       const part = parts[partIndex]!;
-      if (part['type'] !== 'text' || isTurnContextText(part['text'])) continue;
-      parts[partIndex] = { ...part, cache_control: { type: 'ephemeral' } };
+      const text = part['text'];
+      if (part['type'] !== 'text' || typeof text !== 'string' || isTurnContextText(text)) continue;
+      const split = splitTrailingTurnContext(text);
+      parts.splice(
+        partIndex,
+        1,
+        ...(split
+          ? [
+              { ...part, text: split.before, cache_control: { type: 'ephemeral' } },
+              { type: 'text', text: split.context },
+            ]
+          : [{ ...part, cache_control: { type: 'ephemeral' } }]),
+      );
       message.content = parts;
       return;
     }
