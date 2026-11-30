@@ -13064,6 +13064,9 @@
       "crates/agiworkforce-model-registry/src/lib.rs",
       "packages/contracts/types/src/billing-catalog.ts"
     ],
+    "BILLING_PLAN_UNRECOGNIZED_MESSAGE": [
+      "packages/contracts/types/src/billing-catalog.ts"
+    ],
     "BILLING_UPGRADES_CLOSED_STATUS": [
       "apps/web/lib/feature-flags/flag-admin-service.ts"
     ],
@@ -13203,6 +13206,9 @@
     ],
     "BillingPlanTier": [
       "packages/contracts/types/src/billing-catalog.ts"
+    ],
+    "billingPlanTierOfUITier": [
+      "packages/contracts/types/src/design-system/user-identity.ts"
     ],
     "billingPlanUpgradeHighlights": [
       "packages/contracts/types/src/billing-catalog.ts"
@@ -72575,6 +72581,9 @@
       "apps/web/features/chat/lib/live-voices.ts",
       "packages/contracts/types/src/live-voices.ts"
     ],
+    "isLiveVoiceWebSearchDone": [
+      "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
+    ],
     "isLlmGateOpen": [
       "apps/mobile/services/llmGate.ts",
       "packages/contracts/compliance/src/index.ts",
@@ -78329,6 +78338,9 @@
     "LIVE_VOICE_TOOL_REGISTRY": [
       "apps/web/lib/voice/live-voice-tools.ts"
     ],
+    "LIVE_VOICE_WEB_SEARCH_STEP": [
+      "apps/web/features/chat/lib/live-voice-turn-record.ts"
+    ],
     "LIVE_VOICE_WORK_TASK_TOOL": [
       "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
     ],
@@ -78498,6 +78510,9 @@
     "LiveTarget": [
       "tools/evals/src/live.ts"
     ],
+    "LiveTranscriptKind": [
+      "apps/web/features/chat/lib/live-voice-session.ts"
+    ],
     "LiveTranscriptRole": [
       "apps/mobile/src/features/voice/services/liveVoiceSession.ts",
       "apps/web/features/chat/lib/live-voice-session.ts"
@@ -78514,6 +78529,9 @@
     ],
     "liveVoiceBackendAllowanceMicrousd": [
       "apps/web/lib/voice/live-voice-billing.ts"
+    ],
+    "liveVoiceBackendAnswerOf": [
+      "packages/contracts/cloud-contracts/src/live-voice-tools.ts"
     ],
     "LiveVoiceBackendCost": [
       "apps/web/lib/voice/live-voice-backend-cost.ts"
@@ -78702,6 +78720,9 @@
     ],
     "LiveVoiceTurnRole": [
       "apps/web/app/api/voice/live/sessions/lib/live-voice-context.ts"
+    ],
+    "LiveVoiceTurnWork": [
+      "apps/web/features/chat/lib/live-voice-turn-record.ts"
     ],
     "liveVoiceUnavailableReason": [
       "apps/mobile/src/features/voice/services/liveVoiceAvailability.ts"
@@ -155131,6 +155152,15 @@
     "UnrecognizedInteractiveCard": [
       "packages/contracts/types/src/interactive-cards.ts"
     ],
+    "unrecognizedPlanAppError": [
+      "apps/web/lib/billing/unrecognized-plan.ts"
+    ],
+    "UnrecognizedPlanContext": [
+      "apps/web/lib/billing/unrecognized-plan.ts"
+    ],
+    "unrecognizedPlanGatewayResponse": [
+      "apps/web/lib/billing/unrecognized-plan.ts"
+    ],
     "unregister": [
       "apps/cli/src/features/a2a/jsonrpc.rs",
       "apps/desktop/src-tauri/src/core/agent/triggers.rs"
@@ -161579,6 +161609,10 @@
     "voice_list_whisper_models": [
       "apps/desktop/src-tauri/src/sys/commands/voice.rs"
     ],
+    "VOICE_MICROPHONE": [
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/voice/voice-session-machine.ts"
+    ],
     "VOICE_MODEL_IMPROVEMENT_KEY": [
       "apps/mobile/src/features/settings/cloud-privacy/trainingPreferences.ts",
       "apps/web/lib/server/model-improvement-consent.ts"
@@ -161906,6 +161940,9 @@
     "VoiceLanguageScreen": [
       "apps/mobile/src/features/settings/voice-language/index.tsx"
     ],
+    "VoiceLatestReply": [
+      "apps/web/features/chat/hooks/use-voice-session.ts"
+    ],
     "VoiceLimitResets": [
       "apps/web/app/api/voice/live/sessions/lib/voice-session-budget.ts"
     ],
@@ -161918,6 +161955,10 @@
     "VoiceMeteringEvent": [
       "apps/mobile/src/features/voice/services/voice.ts",
       "packages/contracts/types/src/voice.ts"
+    ],
+    "VoiceMicrophone": [
+      "packages/ui/unified-chat/src/index.ts",
+      "packages/ui/unified-chat/src/voice/voice-session-machine.ts"
     ],
     "voiceMinutesFree": [
       "scripts/research/unit-economics-2026-09-05.mjs"
