@@ -15,6 +15,7 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableOfContents,
   TableRow,
   TextRun,
   WidthType,
@@ -352,7 +353,7 @@ export function createManagedOfficeFileToolDefinition(
             type: 'string',
             maxLength: 100_000,
             description:
-              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |.',
+              'DOCX and PDF only. Leave it out for every other format. Document content with optional # headings, - bullet lines, and | pipe | tables |. In DOCX, a line [TOC] writes a real Word contents field over the headings.',
           },
           verify_render: {
             type: 'boolean',
@@ -576,8 +577,16 @@ function documentTable(rows: string[][]): Table {
   });
 }
 
-function documentParagraphs(title: string, content: string): (Paragraph | Table)[] {
-  const paragraphs: (Paragraph | Table)[] = [
+// A line that asks for a contents list: a "Contents" or "Table of contents" heading or label, or [TOC].
+const CONTENTS_LINE =
+  /^(?:#{1,3}\s+)?(?:(?:\*\*|__)?(?:table of contents|contents):?(?:\*\*|__)?|\[{1,2}toc\]{1,2})$/i;
+const LIST_LINE = /^(?:[-*+]\s+|\d+[.)]\s+)/;
+
+function documentParagraphs(
+  title: string,
+  content: string,
+): (Paragraph | Table | TableOfContents)[] {
+  const paragraphs: (Paragraph | Table | TableOfContents)[] = [
     new Paragraph({
       text: title,
       heading: HeadingLevel.TITLE,
@@ -609,6 +618,28 @@ function documentParagraphs(title: string, content: string): (Paragraph | Table)
       if (rows.length > 0) {
         paragraphs.push(documentTable(rows));
         paragraphs.push(new Paragraph({ text: '', spacing: { after: 120 } }));
+      }
+      continue;
+    }
+
+    if (CONTENTS_LINE.test(line)) {
+      const label = line.includes('[') ? '' : stripInlineMarkdown(line.replace(/^#+\s+/, ''));
+      if (label) {
+        // Not a Heading style, so the field does not list its own title.
+        paragraphs.push(
+          new Paragraph({
+            spacing: { before: 320, after: 160 },
+            keepNext: true,
+            children: [new TextRun({ text: label, bold: true, size: 32, color: '2E74B5' })],
+          }),
+        );
+      }
+      paragraphs.push(
+        new TableOfContents('Table of Contents', { hyperlink: true, headingStyleRange: '1-3' }),
+      );
+      // A typed list under the label stands in for what the field writes, so it is dropped.
+      while (index + 1 < lines.length && (!lines[index + 1] || LIST_LINE.test(lines[index + 1]!))) {
+        index += 1;
       }
       continue;
     }
