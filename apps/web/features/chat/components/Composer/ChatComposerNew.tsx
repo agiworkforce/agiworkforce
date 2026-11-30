@@ -1533,6 +1533,9 @@ const ChatComposerNewComponent = ({
     mediaModelsSettled,
     pendingImageSettings,
     setComposerToggles,
+    setExplicitImageModel,
+    setImageAspectRatio,
+    setImageModelId,
   ]);
 
   useEffect(() => {
@@ -4070,6 +4073,7 @@ const ChatComposerNewComponent = ({
       imageModelId,
       mediaAdmissionFor,
       mediaAvailabilityError,
+      paidImageModelAvailable,
       mediaAvailabilityStatus,
       mediaModelsReady,
       onGenerateImage,
