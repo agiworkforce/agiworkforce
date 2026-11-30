@@ -197,6 +197,8 @@ async function generateCompactionSummary(params: {
     temperature: 0,
     stream: false,
   });
+  // A summary is written once; caching its prompt would only add the write rate.
+  chatRequest.promptCache = { reuse: 'single_use' };
   const wireMode = resolveWireMode(dispatchProvider);
 
   const idempotencyKey = `context-compaction:${params.conversationId}:${params.coverageDigest.slice(0, 40)}`;

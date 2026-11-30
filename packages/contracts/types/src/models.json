@@ -1122,7 +1122,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.95,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": { "minTier": "max" },
@@ -1205,7 +1206,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.95,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": { "minTier": "pro" },
@@ -1289,7 +1291,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.95,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": { "minTier": "pro" },
@@ -1380,7 +1383,8 @@
         "writeMultiplier": 1.25,
         "readDiscount": 0.9,
         "minCacheLifeMin": 30,
-        "explicitBreakpoints": true
+        "explicitBreakpoints": true,
+        "effortUpdates": true
       },
       "promptCacheMinimumTokens": 1024,
       "tierPolicy": { "minTier": "free" },

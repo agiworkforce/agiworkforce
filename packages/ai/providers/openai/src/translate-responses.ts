@@ -80,29 +80,19 @@ function collapseTextOnly(blocks: ContentBlock[]): string | undefined {
 const EXPLICIT_PROMPT_CACHE_BREAKPOINT: ResponsesPromptCacheBreakpoint = { mode: 'explicit' };
 
 /**
- * The turn context rides on the latest user message and is absent from that
- * message on the next turn, so the implicit breakpoint at the message's end
- * writes an entry no later turn can read. The explicit breakpoint marks the
- * part before it, the prefix the next turn repeats, and user messages keep
- * their parts uncollapsed so that prefix serializes alike with and without the
- * turn context.
+ * The turn context (time, the turn's guidance) holds for one turn and is gone
+ * from the next. Inside the user message it would be written to the cache with
+ * that message and never read again, so on a turn that caches it travels as a
+ * developer message right after the user message: the implicit breakpoint at
+ * the end of the user message then covers only what the next turn repeats,
+ * and a developer message after the opening ones is never a cache boundary.
  */
-function userContentWithTurnBreakpoint(blocks: ContentBlock[]): ResponsesInputContent[] {
-  const parts = blocksToInputContent(blocks);
-  let turnContextIndex = -1;
-  for (let index = parts.length - 1; index >= 0; index -= 1) {
-    const part = parts[index]!;
-    if (part.type === 'input_text' && isTurnContextText(part.text)) {
-      turnContextIndex = index;
-      break;
-    }
-  }
-  if (turnContextIndex <= 0) return parts;
-  return parts.map((part, index) =>
-    index === turnContextIndex - 1
-      ? { ...part, prompt_cache_breakpoint: EXPLICIT_PROMPT_CACHE_BREAKPOINT }
-      : part,
-  );
+function turnContextMessage(texts: readonly string[]): ResponsesInputMessage {
+  return {
+    type: 'message',
+    role: 'developer',
+    content: [{ type: 'input_text', text: texts.join('\n\n') }],
+  };
 }
 
 function carriesTurnContext(msg: ProviderMessage): boolean {
@@ -120,6 +110,7 @@ function translateMessage(msg: ProviderMessage, cacheBreakpoints: boolean): Resp
   const keepUserParts = cacheBreakpoints && msg.role === 'user';
 
   if (typeof msg.content === 'string') {
+    if (keepUserParts && isTurnContextText(msg.content)) return [turnContextMessage([msg.content])];
     if (keepUserParts && msg.content.length > 0) {
       items.push({
         type: 'message',
@@ -161,10 +152,14 @@ function translateMessage(msg: ProviderMessage, cacheBreakpoints: boolean): Resp
     // previous_response_id; replaying it confuses the model).
   }
 
-  if (messageContent.length > 0) {
-    const content = keepUserParts
-      ? userContentWithTurnBreakpoint(messageContent)
-      : (collapseTextOnly(messageContent) ?? blocksToInputContent(messageContent));
+  if (messageContent.length > 0 && keepUserParts) {
+    const isContext = (b: ContentBlock) => isTextBlock(b) && isTurnContextText(b.text);
+    const own = blocksToInputContent(messageContent.filter((b) => !isContext(b)));
+    if (own.length > 0) items.push({ type: 'message', role: msg.role, content: own });
+    const context = messageContent.filter(isContext).map((b) => (b as TextBlock).text);
+    if (context.length > 0) items.push(turnContextMessage(context));
+  } else if (messageContent.length > 0) {
+    const content = collapseTextOnly(messageContent) ?? blocksToInputContent(messageContent);
     if (typeof content === 'string' ? content.length > 0 : content.length > 0) {
       items.push({ type: 'message', role: msg.role, content });
     }
@@ -208,7 +203,8 @@ function holdsTurnContext(msg: ProviderMessage): boolean {
  * every turn that carries it, so it travels as a developer message right after
  * the turn's own message, where the turn context already sits, with the same
  * authority as `instructions`. Without a turn context there is no turn to pin
- * it to, and it stays in `instructions`.
+ * it to, and it stays with the stable text. Returns the text that opens the
+ * conversation.
  */
 function placeSystemText(
   systemText: string | undefined,
@@ -230,6 +226,26 @@ function placeSystemText(
     });
   }
   return split.stablePrefix;
+}
+
+/**
+ * On models with explicit breakpoints the opening system text is the first
+ * developer message of `input`, not `instructions`: on the newest of them,
+ * `instructions` render after the input and are billed uncached on every
+ * request, and `instructions` cannot carry a breakpoint on any of them. The
+ * breakpoint after it lets every conversation of the same cache key reuse the
+ * tools and system text, not only later turns of one conversation.
+ */
+function openingDeveloperMessage(text: string, breakpoint: boolean): ResponsesInputMessage {
+  return {
+    type: 'message',
+    role: 'developer',
+    content: [
+      breakpoint
+        ? { type: 'input_text', text, prompt_cache_breakpoint: EXPLICIT_PROMPT_CACHE_BREAKPOINT }
+        : { type: 'input_text', text },
+    ],
+  };
 }
 
 function translateTool(tool: ToolDef, supportsStrictMode: boolean): ResponsesFunctionTool {
@@ -335,6 +351,40 @@ function resolveReasoningConfig(
     : undefined;
 }
 
+/**
+ * Effort for a model that changes it mid-conversation with a
+ * `configuration_update` item. The request-level effort renders into the
+ * hidden system text ahead of the tools, so it stays at the model's default on
+ * every turn and the turn's own effort travels as an update at the end of the
+ * input, where nothing a later turn repeats follows it.
+ */
+function resolveEffortByUpdate(
+  req: ChatRequest,
+  compat: OpenAICompletionsCompatDefaults,
+  turn: ResponsesReasoningConfig | undefined,
+): { reasoning: ResponsesReasoningConfig | undefined; update: ResponsesInputItem | undefined } {
+  const base = resolveReasoningConfig({ ...req, effort: undefined, thinking: undefined }, compat);
+  if (!base) return { reasoning: turn, update: undefined };
+  const turnEffort =
+    turn?.effort ??
+    (req.thinking?.type === 'disabled' && compat.supportsReasoningEffort
+      ? resolveOpenAIReasoningEffortForModel({
+          model: { provider: 'openai', id: req.model },
+          effort: 'none',
+        })
+      : undefined);
+  if (turnEffort === undefined || turnEffort === base.effort) {
+    return { reasoning: base, update: undefined };
+  }
+  return {
+    reasoning: base,
+    update: {
+      type: 'configuration_update',
+      reasoning: { effort: turnEffort as NonNullable<ResponsesReasoningConfig['effort']> },
+    },
+  };
+}
+
 export interface TranslateResponsesOptions {
   compat: OpenAICompletionsCompatDefaults;
   previousResponseId?: string;
@@ -349,11 +399,20 @@ export function translateChatRequestToResponses(
 ): ResponsesCreateParams {
   const { compat } = options;
 
-  const cacheBreakpoints =
-    options.promptCacheBreakpoints === true &&
-    getModelMetadataById(req.model)?.cachePolicy?.explicitBreakpoints === true &&
-    req.messages.some(carriesTurnContext) &&
-    buildPromptCachePlan(req).cacheable;
+  const cachePolicy = getModelMetadataById(req.model)?.cachePolicy;
+  const explicitCaching =
+    options.promptCacheBreakpoints === true && cachePolicy?.explicitBreakpoints === true;
+  // OpenAI documents every prompt caching feature, both the 30m and 12h
+  // lifetimes, as compatible with zero data retention: encrypted KV tensors in
+  // GPU-local storage, gone within 24 hours (developers.openai.com/api/docs/
+  // guides/prompt-caching and /guides/your-data, read 2026-11-29), so a
+  // zero-retention turn caches here. A single-use request nothing will repeat
+  // marks no breakpoint and turns the implicit one off, so it writes nothing.
+  const writesCache =
+    explicitCaching &&
+    buildPromptCachePlan(req, { zeroRetentionCaching: true }).cacheable &&
+    req.promptCache?.reuse !== 'single_use';
+  const cacheBreakpoints = writesCache && req.messages.some(holdsTurnContext);
   const inputItems: ResponsesInputItem[] = [];
   let turnItemsEnd = -1;
   for (const msg of req.messages) {
@@ -361,12 +420,19 @@ export function translateChatRequestToResponses(
     if (holdsTurnContext(msg)) turnItemsEnd = inputItems.length;
   }
 
-  const instructions = placeSystemText(
+  const openingText = placeSystemText(
     joinedSystemText(req.messages, req.system),
     inputItems,
     turnItemsEnd,
     compat.supportsDeveloperRole,
   );
+  const opensWithDeveloper =
+    explicitCaching &&
+    compat.supportsDeveloperRole &&
+    openingText !== undefined &&
+    openingText !== '';
+  if (opensWithDeveloper) inputItems.unshift(openingDeveloperMessage(openingText, writesCache));
+  const instructions = opensWithDeveloper ? undefined : openingText;
 
   const tools: ResponsesTool[] = [
     ...(req.tools?.map((t) => translateTool(t, compat.supportsStrictMode)) ?? []),
@@ -377,7 +443,14 @@ export function translateChatRequestToResponses(
   );
   const toolChoice = translateToolChoice(req.toolChoice, tools);
 
-  const reasoning = resolveReasoningConfig(req, compat);
+  const turnReasoning = resolveReasoningConfig(req, compat);
+  // Only a conversation turn, whose prefix the next turn repeats, keeps the
+  // default effort; any other request states its own.
+  const { reasoning, update } =
+    cacheBreakpoints && cachePolicy?.effortUpdates === true
+      ? resolveEffortByUpdate(req, compat, turnReasoning)
+      : { reasoning: turnReasoning, update: undefined };
+  if (update) inputItems.push(update);
   const sampling = acceptsSamplingParameters(req.model, reasoning?.effort);
 
   const promptCacheKey = derivePromptCacheKey(req);
@@ -401,6 +474,9 @@ export function translateChatRequestToResponses(
     ...(metadata ? { metadata } : {}),
     ...(req.endUserId ? { user: req.endUserId } : {}),
     ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
+    ...(explicitCaching && !writesCache
+      ? { prompt_cache_options: { mode: 'explicit' as const } }
+      : {}),
     ...(req.responseFormat ? { text: { format: req.responseFormat } } : {}),
   };
 

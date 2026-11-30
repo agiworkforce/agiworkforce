@@ -144,6 +144,8 @@ export async function generateFollowUpSuggestions(
     stream: false,
   });
   if (getModelEffortOptions(route.modelKey).includes('none')) chatRequest.effort = 'none';
+  // Follow-ups are asked once per reply; caching their prompt would only add the write rate.
+  chatRequest.promptCache = { reuse: 'single_use' };
 
   const sourceContent = chatRequest.messages
     .map((message) =>

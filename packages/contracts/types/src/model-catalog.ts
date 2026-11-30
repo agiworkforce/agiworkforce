@@ -783,6 +783,11 @@ export interface ModelMetadata {
     readDiscount: number;
     minCacheLifeMin: number;
     explicitBreakpoints: boolean;
+    /**
+     * The provider changes reasoning effort mid-conversation with an input item
+     * (OpenAI `configuration_update`) that leaves the cached prefix intact.
+     */
+    effortUpdates?: boolean;
   };
 }
 
