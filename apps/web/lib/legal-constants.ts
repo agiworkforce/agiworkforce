@@ -90,7 +90,7 @@ export const POLICY_LAST_UPDATED = {
   dataRights: '2026-11-13',
   dataUse: '2026-11-30',
   disclaimer: '2026-10-08',
-  agentPermissions: '2026-11-13',
+  agentPermissions: '2026-11-30',
   modelLicenses: '2026-10-08',
   supportedCountries: '2026-10-08',
   governmentRequests: '2026-10-08',

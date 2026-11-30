@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead, with Legal/compliance co-owning section 1
-Last updated: 2026-11-27
+Last updated: 2026-11-30
 Rotation cadence: every 12 months per key, plus immediately on suspected exposure
 
 The single security document for this repository. Four live policies live here as
@@ -287,6 +287,58 @@ A provider timeout after the provider accepted the message is still reported
 as a failure, and neither Gmail nor Outlook takes an idempotency key, so a
 person who presses Send again after that failure can send a second copy. Bodies
 are plain text; the request schema has no HTML field.
+
+#### 1.1d Agent approval level and exact-action consent
+
+**Level.** `withAgentToolApprovalLevel` in `tool-approval-policy.ts` runs a turn
+bound to an agent (`processed.agentTurn`) at the strictest of the agent's
+`approvalPolicy` and the account policy, which `loadToolApprovalPolicy` has
+already resolved against every governing workspace. The agent can only tighten
+it, so a shared agent never makes a member's turn more permissive than that
+member's own account. An unset agent level is the account level in an attended
+turn; in an unattended turn it is `auto_approve_read_only` (spec Q4), and only an
+explicit `autonomous` agent level lets unattended work act on changes, still
+capped by the account. The level is applied in the completions route's tool loop and research loop,
+`/approve`, `/resume-input`, and the device and caller-result resumes, all
+attended. The paths that still run at the account level, and the agent row's
+level, which the agent config ignores for now, are listed under
+WEB-AGENT-APPROVAL-LEVEL-WIRING-01 in `audit/registers/known-flaws.md`.
+
+**Exact action.** Each `x_tool_approval_request` from `tool-loop.ts` carries an
+`action_hash`: SHA-256 over the pause point (event session, turn and completed
+steps), the tool call id, the qualified tool name and the arguments with their
+keys sorted (`tool-approval-action.ts`). `/approve` recomputes it from the
+claimed checkpoint. A decision whose hash does not match is refused with 409
+`tool_approval_action_mismatch` and the checkpoint is put back, so a card shown
+for another call or an earlier pause approves nothing. On an agent-bound run a
+decision without a hash is refused with 400 `tool_approval_action_required`.
+Other runs still accept a decision without a hash, because the mobile, Chrome,
+VS Code, CLI and native desktop clients do not send one yet; the web app sends it
+with every decision and keeps it in the persisted approval projection.
+
+**Owner only.** `claimCloudAgentApprovalCheckpoint` matches the run, its latest
+pending checkpoint and the signed-in user, so a decision from another account
+finds nothing (404) and an answered checkpoint cannot be claimed again (409).
+The signed-in user is whoever the auth gate resolves: a session, or an API key
+of that account with `inference:write`.
+
+**Text never approves.** A decision reaches the tool loop only from an approval
+route: `/approve`, the schedule approval route, or a Slack approval button
+(`slack-assistant.ts`). Text in a prompt, a saved schedule, a tool result or a
+page is model input, and the gate never reads it as a decision
+(`tool-loop.exact-action-approval.test.ts`).
+
+**The card.** `ToolApprovalCard` shows the agent, why the call asks (from the
+gate reason and risk tier), every recipient or destination field (`to`, `cc`,
+`bcc`, attendees, channel, URL and the like) one per row in full, the full
+subject and body of a send, any amount with its currency, every other parameter
+untruncated, and when the request expires (24 hours after it was made,
+`APPROVAL_CHECKPOINT_TTL_HOURS`). An expired request offers no decision. The
+approvals inbox and the mobile card still shorten long values.
+
+**Still open.** The "Allow for this task" and "Allow for this agent" scopes, the
+wider class of actions spec section 5.5 adds to the critical tier, and hash
+binding on the schedule and Slack approval paths are listed under the same row.
 
 ---
 
