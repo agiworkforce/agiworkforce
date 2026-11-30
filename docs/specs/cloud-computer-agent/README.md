@@ -75,7 +75,7 @@ Wake-ups enter the same loop through `cloudAgentWorkflow`.
   holds control and discards screenshots taken across a change; Return control and closing the
   view release the lock and resume the waiting run.
 - **Files and terminal.** One home for files, terminal and browser. The shell runs as Linux user
-  `agent` in `/home/agent`; uploads land in `~/Uploads`, outputs leave from `~/Outputs` through
+  `agent` in that user's home directory; uploads land in `~/Uploads`, outputs leave from `~/Outputs` through
   the existing staging and generated-file paths.
 - **Approvals.** A cloud-host rank before the paired-device rank: the user takes over for
   passwords, two-factor codes, payments, purchases and CAPTCHA; the agent asks before submitting
@@ -143,7 +143,7 @@ killed after measuring.
 
 ## Built, on local branch `fin/dot-p0` (head `93a4f6c5d1`, three commits, not merged)
 
-- `a4940343ed`: the template definition, `apps/web/scripts/build-e2b-agent-home-template.mjs`
+- `a4940343ed`: the template definition, a template build script under `apps/web/scripts` on that branch
   (alias `agi-agent-home`, from E2B's `desktop` template, 2 vCPU / 4096 MiB), with the wake-time
   lockdown, the stream script and the clean-exit browser setting.
 - `1f379f38f1`: the cloud-host gate rank before the paired-device rank. It fails closed; every gate
