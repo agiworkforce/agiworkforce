@@ -143,6 +143,24 @@ export async function resolveSearchBudget(input: SearchBudgetInput): Promise<Sea
     : { outcome: 'blocked', reason: 'plan_bound' };
 }
 
+/** Why a search admission was refused, in the terms the model may repeat to the user. */
+export type SearchRefusalCause = 'credits' | 'limit' | 'unavailable';
+
+const CREDIT_REFUSAL_CODES: ReadonlySet<string> = new Set(['insufficient_credits']);
+
+/**
+ * Only a refusal the ledger made for want of credits is a credit refusal; a
+ * rolling window or workspace cap is a limit, and anything else (a replayed or
+ * conflicting key, billing that could not be reached) says nothing about the
+ * account at all.
+ */
+export function classifySearchRefusal(error: unknown): SearchRefusalCause {
+  if (!(error instanceof ManagedUsageRequestError)) return 'unavailable';
+  if (CREDIT_REFUSAL_CODES.has(error.code)) return 'credits';
+  if (error.status === 402 || error.status === 429) return 'limit';
+  return 'unavailable';
+}
+
 export interface SearchCharge {
   idempotencyKey: string;
   chargeMicrousd: number;

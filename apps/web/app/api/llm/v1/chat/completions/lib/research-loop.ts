@@ -139,7 +139,8 @@ import {
   formatWebSearchResultForModel,
   isWebSearchTool,
   resolveRoutingRedirectUrls,
-  searchUnaffordableMessage,
+  searchRefusalMessage,
+  searchTemporarilyUnavailableMessage,
   webSearchBudgetExhaustedMessage,
   webSearchResultsToFetchedSources,
   WEB_SEARCH_MAX_CALLS_PER_TURN,
@@ -1933,32 +1934,38 @@ export async function* runResearchLoop(
   }
 
   async function admitResearchSearch(
-    callOrdinal: number,
-  ): Promise<{ admitted: false } | { admitted: true; admission: SearchAdmission }> {
+    callRef: string,
+  ): Promise<
+    { admitted: false; message: string } | { admitted: true; admission: SearchAdmission }
+  > {
     try {
       const decision = await resolveSearchBudget({
         userId: _billing.userId,
         planTier: processed.subscriptionTier ?? null,
         callerKind: 'automated',
       });
-      if (decision.outcome !== 'charge') return { admitted: false };
+      if (decision.outcome !== 'charge') {
+        return { admitted: false, message: searchTemporarilyUnavailableMessage() };
+      }
       const reserved = await reserveSearchCharge({
         userId: _billing.userId,
         organizationId: processed.organizationId ?? null,
         planTier: processed.subscriptionTier ?? null,
         requestId: processed.requestId,
-        callRef: callOrdinal,
+        callRef,
         feature: PERPLEXITY_SEARCH_FEATURE,
         provider: PERPLEXITY_SEARCH_PROVIDER_ID,
         chargeMicrousd: perplexitySearchChargeMicrousd(),
         attribution: processed.managedUsage?.attribution,
         db: researchScopedDb(),
       });
-      if (reserved.outcome === 'refused') return { admitted: false };
+      if (reserved.outcome === 'refused') {
+        return { admitted: false, message: searchRefusalMessage(reserved.error) };
+      }
       return { admitted: true, admission: reserved.admission };
     } catch (error) {
       logger.warn({ error }, '[research] search charge could not be held; the search is skipped');
-      return { admitted: false };
+      return { admitted: false, message: searchTemporarilyUnavailableMessage() };
     }
   }
 
@@ -2869,18 +2876,17 @@ export async function* runResearchLoop(
           }
           // Deep research runs unattended and searches in bulk, so its calls
           // are charged at the rate card rather than included.
-          const searchOrdinal = totalSearches + roundCounts.searches;
           yield encoder.encode(
             loopToolStatusEvent(call, 'running', responseModel, call.args, parallelGroup),
           );
           const record = launch('search', call, async (sourceAdds, turnToCommit) => {
-            const searchCharge = await admitResearchSearch(searchOrdinal);
+            const searchCharge = await admitResearchSearch(call.id);
             if (!searchCharge.admitted) {
               return {
                 content: await applyToolResultSecretPolicy(
                   _billing.userId,
                   call.name,
-                  searchUnaffordableMessage(),
+                  searchCharge.message,
                 ),
                 isError: true,
                 sourceAdds,
@@ -2899,7 +2905,7 @@ export async function* runResearchLoop(
               billableCalls: outcome.billableCalls,
               answered: outcome.ok,
               turnRef: turnId,
-              callOrdinal: searchOrdinal,
+              callRef: call.id,
               surface: processed.chatSurface,
               attribution: processed.managedUsage?.attribution,
               db: researchScopedDb(),
