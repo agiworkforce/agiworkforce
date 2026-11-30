@@ -142,7 +142,6 @@ export default async function RootLayout({
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <div
           id={UNSUPPORTED_BROWSER_NOTICE_ID}
-          role="alert"
           hidden
           suppressHydrationWarning
           className="border-b border-border bg-background px-4 py-3 text-center text-sm text-foreground"
