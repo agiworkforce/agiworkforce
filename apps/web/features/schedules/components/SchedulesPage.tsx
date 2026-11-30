@@ -54,6 +54,7 @@ import {
   scheduleTemplateIcon,
   type ScheduleTemplate,
 } from '../lib/schedule-templates';
+import { scheduleApprovalPayload } from '../lib/schedule-approval';
 import type { ScheduleApprovalDecision, ScheduleHistoryState } from './ScheduleRunHistory';
 import {
   deriveScheduleName,
@@ -676,14 +677,12 @@ export function SchedulesPage({
     run: ScheduleRun,
     decision: ScheduleApprovalDecision,
   ) => {
-    if (!run.pendingApproval) return;
+    const answer = scheduleApprovalPayload(run, decision);
+    if (!answer) return;
     setOperation(schedule.id, 'approval');
     setRowError(schedule.id, null);
     try {
-      const resolved = await api.resolveRunApproval(schedule.id, run.id, {
-        decision,
-        toolCallIds: run.pendingApproval.toolCalls.map((call) => call.id),
-      });
+      const resolved = await api.resolveRunApproval(schedule.id, run.id, answer);
       setHistoryById((all) => {
         const current = all[schedule.id] ?? EMPTY_HISTORY;
         return {

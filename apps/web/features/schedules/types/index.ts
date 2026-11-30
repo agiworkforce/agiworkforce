@@ -102,6 +102,8 @@ export interface ScheduleDraft {
   retryBackoffMinutes: string;
   missedExecutionPolicy: ManagedCloudScheduleMissedExecutionPolicy;
   conditionUrl: string;
+  /** A monitor: a schedule that runs, and notifies, only when the page it watches changed. */
+  monitor?: boolean;
   notificationSettings?: ManagedCloudScheduleNotificationSettings;
   sources: ManagedCloudScheduleSources;
   connectors: string[] | null;

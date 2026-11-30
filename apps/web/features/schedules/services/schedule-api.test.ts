@@ -118,6 +118,18 @@ describe('schedule API client', () => {
     });
   });
 
+  it("scopes the list request to one agent for the agent's Upcoming tab", async () => {
+    fetchImpl.mockResolvedValueOnce(
+      response({ schedules: [], pagination: { limit: 20, offset: 0 } }),
+    );
+
+    await api.listSchedules({ limit: 20, offset: 0, agentId: 'agent-1' });
+    expect(fetchImpl).toHaveBeenCalledWith('/api/schedules?limit=20&offset=0&agentId=agent-1', {
+      credentials: 'include',
+      signal: undefined,
+    });
+  });
+
   it('rejects malformed API responses instead of rendering untrusted shapes', async () => {
     fetchImpl.mockResolvedValueOnce(response({ schedules: [{ id: 'partial' }] }));
 
