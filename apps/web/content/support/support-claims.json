@@ -3579,39 +3579,6 @@
       ]
     },
     {
-      "id": "troubleshooting-extensions-unpublished",
-      "doc": "troubleshooting",
-      "section": "An extension will not connect",
-      "kind": "prose",
-      "sentence": "Until one is released there is no public build to connect, so use the web app.",
-      "implementation": [
-        "apps/web/lib/surface-status.ts#SURFACE_STATUS",
-        "apps/web/lib/support/agent/corpus/index.ts#SURFACE_STATUS_TOKENS"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/lib/__tests__/marketing-constants.test.ts",
-          "name": "keeps the surfaces with no release tag marked unreleased"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/lib/surface-status.ts",
-          "text": "chrome: COMING_SOON_LABEL,"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/lib/surface-status.ts",
-          "text": "vscode: COMING_SOON_LABEL,"
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/support/agent/__tests__/fact-tokens.test.ts",
-          "name": "gives help articles a status word for every surface, read from the registry"
-        }
-      ]
-    },
-    {
       "id": "chat-branch-single-flight",
       "doc": "chat-basics",
       "section": "Branch a conversation",
@@ -3656,52 +3623,6 @@
           "kind": "copy",
           "file": "apps/web/lib/services/conversation-branch-service.ts",
           "text": "This conversation already has the maximum number of forks"
-        }
-      ]
-    },
-    {
-      "id": "chrome-extension-status-and-notify-list",
-      "doc": "chrome-extension",
-      "section": "Availability",
-      "kind": "prose",
-      "sentence": "Until it is released there is no Web Store listing to install from.",
-      "implementation": [
-        "apps/web/lib/surface-status.ts#SURFACE_STATUS",
-        "apps/web/app/chrome-extension/page.tsx",
-        "apps/web/app/download/page.tsx",
-        "apps/web/app/download/DownloadSurfaces.tsx",
-        "apps/extension/manifest.json"
-      ],
-      "proof": [
-        {
-          "kind": "test",
-          "file": "apps/web/lib/__tests__/marketing-constants.test.ts",
-          "name": "keeps the surfaces with no release tag marked unreleased"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/lib/surface-status.ts",
-          "text": "chrome: COMING_SOON_LABEL,"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/app/chrome-extension/page.tsx",
-          "text": "Extension · {SURFACE_STATUS.chrome}"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/web/app/download/DownloadSurfaces.tsx",
-          "text": "<Section id={NOTIFY_FORM_ID}"
-        },
-        {
-          "kind": "copy",
-          "file": "apps/extension/manifest.json",
-          "text": "\"name\": \"AGI Extension\""
-        },
-        {
-          "kind": "test",
-          "file": "apps/web/lib/support/agent/__tests__/fact-tokens.test.ts",
-          "name": "gives help articles a status word for every surface, read from the registry"
         }
       ]
     },

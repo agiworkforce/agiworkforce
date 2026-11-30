@@ -9,7 +9,7 @@ revision: "f51d16e747"
 ---
 # chrome app
 
-The Chrome extension (surface:chrome) is a Manifest V3 side panel that reads pages and, on sites the user approves, clicks and types. It signs in through Clerk, needs an AGI account (free or paid), and talks to Managed Cloud only. No own-key mode. Version 0.0.6. Web status shows Coming soon. Release workflow exists; no store release is proven in the tree.
+The Chrome extension (surface:chrome) is a Manifest V3 side panel that reads pages and, on sites the user approves, clicks and types. It signs in through Clerk, needs an AGI account (free or paid), and talks to Managed Cloud only. No own-key mode. Version 0.0.5 is published in the Chrome Web Store. The source checkout is at version 0.0.6.
 
 ## What it is and who uses it
 
@@ -151,11 +151,9 @@ I did not run any of these (read-only task); test status is [unknown] here.
 
 **Implementation status.** Code is broad and connected; version 0.0.6 in both package.json and manifest.json (they must equal the tag). [code] (package.json:3; manifest.json:4; release workflow metadata step)
 
-**Public status.** The web app marks Chrome as "Coming soon" and sends the call to action to `/chrome-extension`, with a notify list. [code] (apps/web/lib/surface-status.ts:12, 69-73)
+**Public status.** The [Chrome Web Store listing](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa) showed version 0.0.5, updated November 25, 2026, and an Add to Chrome action when checked on November 30, 2026. [observed] The web source marks Chrome as "Available now" and uses the Store listing for the installation action. [code] (apps/web/lib/surface-status.ts)
 
 **Pipeline.** `.github/workflows/release-chrome-extension.yml` runs on tags `v-ext-X.Y.Z` or manual dispatch, checks that tag, package and manifest versions agree, builds, verifies one ZIP, and submits only after protected-environment approval when `publish` is true. Publishing uses Chrome Web Store API v2 with workload identity, no stored keys. [code] [requirement] (docs/runbooks/chrome-web-store-publish.md:11-14) The first version must be uploaded by hand in the Developer Dashboard. [requirement] (same, line 14, 46+)
-
-**Whether it has ever run or been published is not in the tree.** [requirement] (docs/product/surface-feature-matrix.md:28) The 2026-11-03 live audit states it is "not evidence of a published Chrome Web Store release". [requirement] (audit/live-check/chrome-assistant-parity-2026-11-03.md:6)
 
 **Verification status.** Real Chromium runs are recorded for many flows in audit/registers/known-flaws.md (for example a local 0.0.6 ZIP on 2026-11-24 answered the signed-out bridge). Authenticated sign-in with the store identity and the tagged release remain unverified. [requirement] (known-flaws.md:363)
 
@@ -217,9 +215,9 @@ All rows are from audit/registers/known-flaws.md unless stated.
 | Conversations are mirrored to the account store only when every turn has Managed Cloud provenance; Chrome keeps its local copy authoritative. | stated requirement | `docs/architecture/overview.md:75`; `docs/product/suite.md:70-74`; `apps/extension/docs/threat-model.md` |
 | Browser control needs a per-origin Chrome host-permission grant plus stored consent; the AGI account origins are refused for every browser-control capability. | read in the code | `apps/extension/src/features/computer-use/browserControlConsent.ts`; `apps/extension/src/features/computer-use/accountOrigins.ts`; `apps/extension/docs/threat-model.md` |
 | Approval modes: Auto (default) stops for crucial actions, Ask first confirms every action, no mode completes a purchase; -yolo runs routine actions unattended on approved sites. | stated requirement | `apps/extension/docs/threat-model.md`; `apps/extension/README.md` |
-| Web surface status marks chrome as Coming soon with CTA href /chrome-extension and a notify list. | read in the code | `apps/web/lib/surface-status.ts:12,69-73` |
+| Web source offers Add to Chrome for the available Chrome extension. | read in the code | `apps/web/lib/surface-status.ts` |
 | Release workflow triggers on tags v-ext-X.Y.Z, requires tag, package.json and manifest versions to match, and publishes only after protected-environment approval. | read in the code | `.github/workflows/release-chrome-extension.yml` |
-| Whether the release workflow has ever run, or the extension is in the Chrome Web Store, is not established in the tree. | stated requirement | `docs/product/surface-feature-matrix.md:28`; `audit/live-check/chrome-assistant-parity-2026-11-03.md:6` |
+| Version 0.0.5 is publicly listed and offers installation. | observed on 2026-11-30 | [Chrome Web Store listing](https://chromewebstore.google.com/detail/cmjndabmlffdjbjpkhdkofcaigjcegaa) |
 | The first Chrome Web Store version must be uploaded manually in the Developer Dashboard; the API cannot create the item. | stated requirement | `docs/runbooks/chrome-web-store-publish.md:14` |
 | Unattended Chrome Cloud runs that fail, time out, are partial or cancelled are reported as success (High, open). | stated requirement | `audit/registers/known-flaws.md:372 (EXT-UNATTENDED-FAILED-RUN-SUCCESS-01)`; `apps/extension/src/features/cloud-bridge/managedChatHandler.ts:480-502` |
 | Production sign-in with the Chrome Web Store identity is unverified; only the signed-out bridge answered in Chromium on 2026-11-24. | stated requirement | `audit/registers/known-flaws.md:363` |
