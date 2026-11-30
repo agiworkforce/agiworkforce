@@ -217,6 +217,20 @@ export function normalizeRouteId(routeId: string): string {
   return `${provider}${routeId.slice(separator)}`;
 }
 
+/**
+ * Rounds a charge up to a whole unit without charging for floating-point
+ * noise. A price sum such as $0.80 + $0.40 is 1.2000000000000002 dollars in
+ * binary, so a bare ceil bills one extra unit for an exact amount, and one
+ * large call then costs more than the same tokens split across many calls.
+ * Anything within a millionth of a unit of a whole number is that number.
+ */
+const FLOAT_NOISE_UNITS = 1e-6;
+
+function ceilUnits(units: number): number {
+  const nearest = Math.round(units);
+  return Math.abs(units - nearest) < FLOAT_NOISE_UNITS ? nearest : Math.ceil(units);
+}
+
 export class LLMCostCalculator {
   private static resolveTierInputTokens(
     provider: string,
@@ -251,7 +265,7 @@ export class LLMCostCalculator {
     routeId?: string | null,
   ): number {
     const costCents = this.calculateCostDollars(provider, model, usage, now, routeId) * 100;
-    return costCents > 0 ? Math.max(1, Math.ceil(costCents)) : 0;
+    return costCents > 0 ? Math.max(1, ceilUnits(costCents)) : 0;
   }
 
   /**
@@ -356,7 +370,7 @@ export class LLMCostCalculator {
     now: Date = new Date(),
     routeId?: string | null,
   ): number {
-    return Math.ceil(this.calculateCostDollars(provider, model, usage, now, routeId) * 1_000_000);
+    return ceilUnits(this.calculateCostDollars(provider, model, usage, now, routeId) * 1_000_000);
   }
 
   static calculateCostDollars(
