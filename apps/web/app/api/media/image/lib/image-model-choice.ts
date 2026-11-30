@@ -55,6 +55,15 @@ export function staleImageModelNotice(modelId: string): string {
   return `${name} isn't available for this image, so Automatic was used.`;
 }
 
+function imageModelName(modelId: string): string {
+  return getModelMetadataById(modelId)?.name ?? modelId;
+}
+
+/** Automatic named one model and the edit ran on another that can take the image: say so. */
+export function automaticEditNotice(preferredId: string, usedId: string): string {
+  return `${imageModelName(preferredId)} can't edit images, so Automatic used ${imageModelName(usedId)}.`;
+}
+
 export function resolveImageModelChoice(input: {
   /** `routing_preferences.image_model`, already read from the account. */
   savedModelId: string | null;
@@ -76,6 +85,12 @@ export function resolveImageModelChoice(input: {
   const automatic = automaticImageModel({ needsEdit: input.needsEdit });
   const automaticProvider = automatic ? resolveImageProviderFromCatalogModel(automatic.id) : null;
   if (!automatic || !automaticProvider) return { ok: false };
+  if (!notice && input.needsEdit) {
+    const preferred = automaticImageModel();
+    if (preferred && preferred.id !== automatic.id) {
+      notice = automaticEditNotice(preferred.id, automatic.id);
+    }
+  }
   return {
     ok: true,
     provider: automaticProvider,
