@@ -391,6 +391,60 @@ describe('withProviderStreamDeadline, the signal handed to the adapter', () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(50);
   });
 
+  it('waits the long first-token deadline only once the provider has shown it is alive', async () => {
+    await expect(
+      withProviderStreamDeadline(
+        async (_signal, markFirstToken, markAlive) => {
+          markAlive();
+          await new Promise((resolve) => setTimeout(resolve, 60));
+          markFirstToken();
+          return 'answered after a long silent think';
+        },
+        60_000,
+        undefined,
+        200,
+        20,
+      ),
+    ).resolves.toBe('answered after a long silent think');
+  });
+
+  it('gives up at the short connect deadline when the provider never shows it is alive', async () => {
+    const error = await withProviderStreamDeadline(
+      () => new Promise<never>(() => {}),
+      60_000,
+      undefined,
+      200,
+      20,
+    ).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ProviderFirstTokenDeadlineError);
+    expect((error as ProviderFirstTokenDeadlineError).deadlineMs).toBe(20);
+  });
+
+  it('gives up at the long deadline when an alive provider then says nothing', async () => {
+    const error = await withProviderStreamDeadline(
+      async (signal, _markFirstToken, markAlive) => {
+        markAlive();
+        await new Promise<never>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true });
+        });
+      },
+      60_000,
+      undefined,
+      80,
+      20,
+    ).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+
+    expect(error).toBeInstanceOf(ProviderFirstTokenDeadlineError);
+    expect((error as ProviderFirstTokenDeadlineError).deadlineMs).toBe(80);
+  });
+
   it('leaves the whole-stream budget in charge when no first-token bound is given', async () => {
     await expect(
       withProviderStreamDeadline(() => new Promise<never>(() => {}), 20),
