@@ -141,6 +141,10 @@ pub struct AutoRoutingRequest<'a> {
     pub estimated_input_tokens: Option<u64>,
     pub estimated_output_tokens: Option<u64>,
     pub prefer_slots: &'a [String],
+    /// The governing organisation's route policy. `None` is ungoverned. Every
+    /// route is judged by [`evaluate_route_access`], the mirror of
+    /// `evaluateRouteAccess` in `packages/ai/routing/src/model-policy.ts`.
+    pub route_policy: Option<&'a RouteAccessPolicy>,
 }
 
 impl Default for AutoRoutingRequest<'_> {
@@ -161,8 +165,218 @@ impl Default for AutoRoutingRequest<'_> {
             estimated_input_tokens: None,
             estimated_output_tokens: None,
             prefer_slots: &[],
+            route_policy: None,
         }
     }
+}
+
+/// Mirrors `InferenceRouteRestrictions` in
+/// `packages/ai/routing/src/model-policy.ts`. Allow-lists are `None` when
+/// unrestricted and a list when restricted, so an empty list allows nothing;
+/// block lists only add. Entries are registry ids, matched after folding case
+/// and separators, with no synonym table.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct InferenceRouteRestrictions {
+    pub allowed_developers: Option<Vec<String>>,
+    #[serde(deserialize_with = "null_as_empty")]
+    pub blocked_developers: Vec<String>,
+    pub allowed_operators: Option<Vec<String>>,
+    #[serde(deserialize_with = "null_as_empty")]
+    pub blocked_operators: Vec<String>,
+    /// `Some(vec![])` means direct routes only: a route with no gateway passes.
+    pub allowed_gateways: Option<Vec<String>>,
+    #[serde(deserialize_with = "null_as_empty")]
+    pub blocked_gateways: Vec<String>,
+    pub processing_locations: Option<Vec<String>>,
+    pub storage_locations: Option<Vec<String>>,
+}
+
+fn null_as_empty<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<Vec<String>>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/// The route-relevant half of a workspace policy: model lists plus the
+/// inference block. The legacy provider lists stay TypeScript-only, because
+/// their matching depends on a synonym table this crate does not carry.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RouteAccessPolicy {
+    #[serde(deserialize_with = "null_as_empty")]
+    pub allowed_models: Vec<String>,
+    #[serde(deserialize_with = "null_as_empty")]
+    pub blocked_models: Vec<String>,
+    pub inference: Option<InferenceRouteRestrictions>,
+}
+
+/// Which restriction refused a route; `code` is the TypeScript `ModelAccessCode`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RouteAccessDecision {
+    pub allowed: bool,
+    pub code: &'static str,
+    pub dimension: Option<&'static str>,
+}
+
+const ROUTE_ACCESS_ALLOWED: RouteAccessDecision = RouteAccessDecision {
+    allowed: true,
+    code: "allowed",
+    dimension: None,
+};
+
+fn route_access_refused(code: &'static str, dimension: &'static str) -> RouteAccessDecision {
+    RouteAccessDecision {
+        allowed: false,
+        code,
+        dimension: Some(dimension),
+    }
+}
+
+fn squash_registry_id(value: &str) -> String {
+    value
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|character| character.to_ascii_lowercase())
+        .collect()
+}
+
+fn in_ids(entries: &[String], value: &str) -> bool {
+    let target = squash_registry_id(value);
+    !target.is_empty()
+        && entries
+            .iter()
+            .any(|entry| squash_registry_id(entry) == target)
+}
+
+fn in_models(entries: &[String], model: &str) -> bool {
+    let target = model.trim().to_ascii_lowercase();
+    !target.is_empty()
+        && entries
+            .iter()
+            .any(|entry| entry.trim().to_ascii_lowercase() == target)
+}
+
+fn locations_within(published: Option<&Vec<String>>, allowed: &[String]) -> bool {
+    let Some(published) = published.filter(|published| !published.is_empty()) else {
+        return false;
+    };
+    published.iter().all(|place| {
+        allowed
+            .iter()
+            .any(|entry| entry.trim().eq_ignore_ascii_case(place.trim()))
+    })
+}
+
+fn reachable_operators(route: &RegistryRoute) -> Option<Vec<&str>> {
+    if route.gateway.is_some() {
+        let downstream = route.downstream.as_ref()?;
+        if downstream.mode != "pinned" || downstream.operators.is_empty() {
+            return None;
+        }
+        return Some(downstream.operators.iter().map(String::as_str).collect());
+    }
+    route.operator.as_deref().map(|operator| vec![operator])
+}
+
+/// Mirrors `evaluateRouteAccess`: model block; route blocks and location rules
+/// (no model allow overrides them); an explicit model allow excepts the
+/// developer dimension only; developer rules; then operator and gateway
+/// allow-lists. Unknown operators or locations refuse under any rule on them.
+fn evaluate_registry_route_access(
+    registry: &Registry,
+    policy: &RouteAccessPolicy,
+    route: &RegistryRoute,
+) -> RouteAccessDecision {
+    let model = route.model_key.as_str();
+    if in_models(&policy.blocked_models, model) {
+        return route_access_refused("model_blocked", "model");
+    }
+    let inference = policy.inference.as_ref();
+    if let Some(inference) = inference {
+        let operators = reachable_operators(route);
+        let operator_rule =
+            inference.allowed_operators.is_some() || !inference.blocked_operators.is_empty();
+        if operator_rule && operators.is_none() {
+            return route_access_refused("operator_unknown", "operator");
+        }
+        if operators.as_ref().is_some_and(|operators| {
+            operators
+                .iter()
+                .any(|op| in_ids(&inference.blocked_operators, op))
+        }) {
+            return route_access_refused("operator_blocked", "operator");
+        }
+        if let Some(gateway) = route.gateway.as_deref()
+            && in_ids(&inference.blocked_gateways, gateway)
+        {
+            return route_access_refused("gateway_blocked", "gateway");
+        }
+        if let Some(allowed) = inference.processing_locations.as_deref()
+            && !locations_within(route.processing_locations.as_ref(), allowed)
+        {
+            return route_access_refused("processing_location_not_allowed", "processing_location");
+        }
+        if let Some(allowed) = inference.storage_locations.as_deref()
+            && !locations_within(route.storage_locations.as_ref(), allowed)
+        {
+            return route_access_refused("storage_location_not_allowed", "storage_location");
+        }
+    }
+
+    if !in_models(&policy.allowed_models, model) {
+        let developer = route.developer.as_deref().or_else(|| {
+            registry
+                .models
+                .get(model)
+                .map(|entry| entry.identity.provider.as_str())
+        });
+        if let Some(inference) = inference
+            && developer.is_some_and(|developer| in_ids(&inference.blocked_developers, developer))
+        {
+            return route_access_refused("developer_blocked", "developer");
+        }
+        if !policy.allowed_models.is_empty() {
+            return route_access_refused("model_not_allowed", "model");
+        }
+        if let Some(allowed) =
+            inference.and_then(|inference| inference.allowed_developers.as_deref())
+            && !developer.is_some_and(|developer| in_ids(allowed, developer))
+        {
+            return route_access_refused("developer_not_allowed", "developer");
+        }
+    }
+
+    if let Some(inference) = inference {
+        if let Some(allowed) = inference.allowed_operators.as_deref()
+            && reachable_operators(route)
+                .is_some_and(|operators| operators.iter().any(|op| !in_ids(allowed, op)))
+        {
+            return route_access_refused("operator_not_allowed", "operator");
+        }
+        if let (Some(gateway), Some(allowed)) = (
+            route.gateway.as_deref(),
+            inference.allowed_gateways.as_deref(),
+        ) && !in_ids(allowed, gateway)
+        {
+            return route_access_refused("gateway_not_allowed", "gateway");
+        }
+    }
+
+    ROUTE_ACCESS_ALLOWED
+}
+
+/// Whether `policy` admits the registry route `route_id`; `None` for an unknown id.
+pub fn evaluate_route_access(
+    policy: &RouteAccessPolicy,
+    route_id: &str,
+) -> Result<Option<RouteAccessDecision>, RegistryError> {
+    let registry = registry()?;
+    Ok(registry
+        .routes
+        .get(route_id)
+        .map(|route| evaluate_registry_route_access(registry, policy, route)))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -450,6 +664,28 @@ struct RegistryRoute {
     upstream_pin: Option<RegistryUpstreamPin>,
     #[serde(default)]
     qualification: Option<RegistryRouteQualification>,
+    #[serde(default)]
+    developer: Option<String>,
+    #[serde(default)]
+    operator: Option<String>,
+    #[serde(default)]
+    gateway: Option<String>,
+    #[serde(default)]
+    downstream: Option<RegistryRouteDownstream>,
+    #[serde(default)]
+    processing_locations: Option<Vec<String>>,
+    #[serde(default)]
+    storage_locations: Option<Vec<String>>,
+}
+
+/// Mirrors a gateway route's compiled `downstream`: the operators its endpoint
+/// pin reaches, or `unconstrained` when nothing pins them.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RegistryRouteDownstream {
+    mode: String,
+    #[serde(default)]
+    operators: Vec<String>,
 }
 
 /// Mirrors a route's compiled `qualification`: whether managed traffic may
@@ -1363,18 +1599,17 @@ fn route_admission_rejections(
             "route {route_id} is experimental_only and cannot serve managed traffic"
         ));
     }
-    if request.trust_mode == TrustMode::ManagedCloud {
-        if let Some(qualification) = route
+    if request.trust_mode == TrustMode::ManagedCloud
+        && let Some(qualification) = route
             .qualification
             .as_ref()
             .filter(|qualification| qualification.status != QUALIFIED_ROUTE_STATUS)
-        {
-            reasons.push(format!(
-                "route {route_id} is {} for managed traffic ({})",
-                qualification.status,
-                qualification.reasons.join(", ")
-            ));
-        }
+    {
+        reasons.push(format!(
+            "route {route_id} is {} for managed traffic ({})",
+            qualification.status,
+            qualification.reasons.join(", ")
+        ));
     }
     if !route.selectable || route.availability != "live" {
         reasons.push(format!("route {route_id} is not selectable"));
@@ -1397,6 +1632,15 @@ fn route_admission_rejections(
             && let Some(rejection) = inference_region_rejection(registry, route_id, route, region)
         {
             reasons.push(rejection);
+        }
+    }
+    if let Some(policy) = request.route_policy {
+        let decision = evaluate_registry_route_access(registry, policy, route);
+        if !decision.allowed {
+            reasons.push(format!(
+                "route {route_id} is refused by workspace model policy: {}",
+                decision.code
+            ));
         }
     }
     if let Some(allowed_harnesses) = request.allowed_harnesses

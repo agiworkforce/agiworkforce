@@ -69,6 +69,8 @@ function ruleControl(rule: WorkspacePolicyBlockingRule): string {
       return 'Countries restricted';
     case 'surface':
       return 'Apps restricted';
+    case 'inference':
+      return 'Model providers restricted';
   }
 }
 
