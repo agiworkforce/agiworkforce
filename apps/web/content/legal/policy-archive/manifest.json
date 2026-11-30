@@ -84,7 +84,7 @@
         {
           "date": "2026-11-21",
           "summary": "AGI is now for adults: you must be at least 18. Section 09 sets out how your age is asked on the web, in chat without an account, for accounts with no decision on record and on a phone; that on the web the age is asked once a new account exists, or at the next sign-in for an account with no decision, that an age under 18 is refused on the screen and not sent, and that an age of 18 or over is sent once and not kept; and that the account keeps only the decision, never an age, an age range or a birth date, and erases it with the account. The marketing email choice is asked only when you first accept the terms after signing in, not on the sign-up screen. The earlier policy said accounts were open from 13 with a parent or guardian's permission and that the age never reached our servers. We also describe how VS Code sessions, credentials and optional account features handle data.",
-          "status": "missing",
+          "status": "archived",
           "published": true
         },
         {
@@ -353,7 +353,7 @@
         {
           "date": "2026-11-21",
           "summary": "The India row now names the age gap correctly. AGI is not offered to anyone under 18, so the gap is that the age is self-declared and not verified, rather than missing parental consent for accounts held from 13.",
-          "status": "missing",
+          "status": "archived",
           "published": true
         },
         {
@@ -719,7 +719,7 @@
         {
           "date": "2026-11-13",
           "summary": "Corrects the answer on whether it depends on how you run AGI: web and Desktop chat use Cloud, and a local coding session in Desktop runs the CLI and can also use Local or BYOK; the page used to say web and Desktop are cloud-only. Corrects the answer on deleting everything: deletion is scheduled 24 hours out and carried out by a daily job, and if an active legal hold covers your account, it waits until the hold is released; the answer used to say deletion is then performed without that exception. The hosted mode is also called Cloud throughout, where it said Managed Cloud.",
-          "status": "missing",
+          "status": "archived",
           "published": true
         },
         {
