@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   canAccessModelForSubscriptionTier,
+  getRoutingSlotModel,
   getVoiceLiveBackendModel,
   isModelLive,
   listChatModels,
@@ -84,7 +85,7 @@ function record(overrides: Record<string, unknown> = {}) {
     conversationId: 'conv-1',
     provider: 'openai',
     providerSessionId: 'live_1',
-    modelId: 'gpt-live-1',
+    modelId: getRoutingSlotModel('voice_live'),
     status: 'active',
     activeTools: [],
     backendModelId: DEFAULT,
